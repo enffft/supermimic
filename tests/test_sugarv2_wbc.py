@@ -33,3 +33,28 @@ def test_new_contract_contains_nominal_joint_positions():
     for name, default, (low, high) in zip(spec.joint_names, spec.default_joint_pos, spec.position_target_bounds):
         if name not in spec.wheel_joint_names:
             assert low < default < high
+
+
+def test_sampled_standing_command_and_tcp_velocity():
+    from supermimic.sugarv2.sampled_wbc import Sampler
+
+    sampler = Sampler([.4, 0., .3], [[.45, .02, .28]], 2, "cpu", 4)
+    sampler.reset(torch.ones(2, dtype=torch.bool), 1., force_motion=False)
+    sampler.age[:] = .48
+    start = sampler.command()
+    sampler.age += .0001
+    end = sampler.command()
+    torch.testing.assert_close(start[:, :3], torch.zeros(2, 3))
+    torch.testing.assert_close((end[:, 3:6] - start[:, 3:6]) / .0001,
+                               start[:, 6:9], atol=.001, rtol=0.)
+
+
+def test_sampled_targets_fit_compact_standing_workspace():
+    import numpy as np
+
+    from supermimic.sugarv2.sampled_wbc import STAND_HEIGHT, reachable_targets
+
+    nominal, targets = reachable_targets(seed=42, count=24)
+    assert np.linalg.norm(targets - nominal, axis=1).max() <= .115 + 1e-8
+    assert (targets[:, 2] + STAND_HEIGHT >= .16).all()
+    assert np.ptp(targets, axis=0).min() > .02

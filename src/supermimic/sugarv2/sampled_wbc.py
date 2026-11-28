@@ -1,0 +1,380 @@
+"""Train a standing-reach and low-speed M1 controller from sampled commands."""
+
+import argparse
+from collections import defaultdict
+from dataclasses import asdict
+from datetime import datetime, timedelta
+import json
+from pathlib import Path
+import signal
+from time import monotonic
+
+import mujoco
+import numpy as np
+import torch
+from mjlab.envs import ManagerBasedRlEnv
+from mjlab.utils.torch import configure_torch_backends
+from torch import nn
+from torch.nn import functional as F
+
+from supermimic.envs.tracking_env_cfg import SuperMimicEnvCfgArgs, make_env_cfg
+from supermimic.kinematics.rotations import quat_apply, quat_apply_inverse, yaw_quat
+from supermimic.policy.nets import Policy, PolicyCfg
+from supermimic.robots.mjlab_assets import load_robot_spec_model
+from supermimic.robots.spec import M1_ARM_JOINTS, get_robot_spec
+from supermimic.sugarv2.online import advantages, checkpoint
+from supermimic.sugarv2.wbc import relative_tcp_velocity
+
+VERSION = "m1_sampled_near_tcp_v1"
+PROFILE = "dataset_carry"
+TCP_BODY = "piper_x_gripper_base"
+# Calibrated pad midpoint in the gripper frame, rounded to 0.1 mm.
+TCP_OFFSET = (0., -.016, .108)
+STAND_HEIGHT = .39
+MAX_TWIST = (.26, .07, .22)
+FIELDS = ("vx_heading", "vy_heading", "wz", "tcp_x_body", "tcp_y_body", "tcp_z_body",
+          "tcp_vx_body", "tcp_vy_body", "tcp_vz_body")
+
+
+def reachable_targets(seed, count=512):
+    """Sample compact arm configurations at a fixed upright base pose."""
+    model = load_robot_spec_model("m1_piper")
+    data = mujoco.MjData(model)
+    spec = get_robot_spec("m1_piper", m1_pose_profile=PROFILE)
+    qadr = np.array([model.joint(name).qposadr[0] for name in spec.joint_names])
+    arm = np.array([model.joint(name).qposadr[0] for name in M1_ARM_JOINTS])
+    q0 = np.asarray(spec.default_joint_pos)[[spec.joint_names.index(name) for name in M1_ARM_JOINTS]]
+    ranges = np.array([model.joint(name).range for name in M1_ARM_JOINTS])
+    body = model.body(TCP_BODY).id
+    # MuJoCo's compiled URDF model carries robot collision meshes. The
+    # simulator supplies the floor separately.
+    floor_margin = .16
+
+    def geometry(joints):
+        data.qpos[arm] = joints
+        mujoco.mj_forward(model, data)
+        point = data.xpos[body] + data.xmat[body].reshape(3, 3) @ TCP_OFFSET
+        contacts = {tuple(sorted((int(c.geom1), int(c.geom2)))) for c in data.contact if c.dist < -.001}
+        return point, contacts
+
+    data.qpos[:7] = [0., 0., STAND_HEIGHT, 1., 0., 0., 0.]
+    data.qpos[qadr] = spec.default_joint_pos
+    nominal_world, rest_contacts = geometry(q0)
+    rng = np.random.default_rng(seed)
+    half_range = np.array([.18, .23, .25, .20, .13, .12])
+    points = []
+    configuration_count = count * 8
+    for sample in rng.uniform(-half_range, half_range, (configuration_count, 6)):
+        target = q0 + sample
+        if np.any(target < ranges[:, 0] + .03) or np.any(target > ranges[:, 1] - .03):
+            continue
+        point, contacts = geometry(target)
+        if (np.linalg.norm(point - nominal_world) > .115 or point[2] < floor_margin
+                or contacts - rest_contacts):
+            continue
+        _, middle_contacts = geometry(q0 + .5 * sample)
+        if middle_contacts - rest_contacts:
+            continue
+        points.append(point - data.qpos[:3])
+        if len(points) == count:
+            break
+    if len(points) != count:
+        raise ValueError(f"Sampled only {len(points)} of {count} requested standing-reach poses")
+    return nominal_world - data.qpos[:3], np.asarray(points)
+
+
+class Sampler:
+    def __init__(self, nominal, targets, num_envs, device, seed):
+        self.nominal = torch.tensor(nominal, device=device, dtype=torch.float32)
+        self.targets = torch.tensor(targets, device=device, dtype=torch.float32)
+        self.start = self.nominal.expand(num_envs, -1).clone()
+        self.target = self.start.clone()
+        self.twist_start = torch.zeros_like(self.start)
+        self.twist = torch.zeros_like(self.start)
+        self.age = torch.full((num_envs,), 3., device=device)
+        self.move = torch.zeros(num_envs, dtype=torch.bool, device=device)
+        self.max_twist = self.start.new_tensor(MAX_TWIST)
+        self.rng = torch.Generator(device=device).manual_seed(seed)
+
+    def reset(self, reset, motion_scale, force_motion=None):
+        """Reset completed episodes, and smoothly resample commands every 2.4 s."""
+        command = self.command()
+        old = self.age >= 2.4 - 1e-5
+        select = old | reset
+        if not bool(select.any()):
+            return
+        count = int(select.sum())
+        fresh = reset[select, None]
+        self.start[select] = torch.where(fresh, self.nominal, command[select, 3:6])
+        self.twist_start[select] = torch.where(fresh, 0., command[select, :3])
+        ids = torch.randint(len(self.targets), (count,), device=self.age.device, generator=self.rng)
+        self.target[select] = self.targets[ids]
+        random = torch.rand((count, 4), device=self.age.device, generator=self.rng)
+        self.move[select] = random[:, 3] >= .30 if force_motion is None else force_motion
+        self.twist[select] = (2 * random[:, :3] - 1) * self.max_twist * motion_scale * self.move[select, None]
+        self.age[select] = 0.
+
+    def command(self):
+        duration = 1.2
+        u = (self.age / duration).clamp(0., 1.)[:, None]
+        blend = u.square() * (3. - 2. * u)
+        rate = 6. * u * (1. - u) / duration
+        return torch.cat((torch.lerp(self.twist_start, self.twist, blend),
+                          torch.lerp(self.start, self.target, blend),
+                          rate * (self.target - self.start)), dim=-1)
+
+
+def make_environment(num_envs, seed, device):
+    # Reuse the M1 scene, action manager, observations and fall termination.
+    args = SuperMimicEnvCfgArgs(
+        npz_files=[], robot_name="m1_piper", task_name="world_point_reach",
+        m1_pose_profile=PROFILE, num_envs=num_envs, history_length=5, obs_noise=False,
+        reset_noise=False, domain_randomization=False, action_noise_std=0.,
+        episode_length_s=8., velocity_fall_tilt_deg=45., m1_fall_height=.23,
+        record_transitions=False, seed=seed,
+    )
+    cfg = make_env_cfg(args)
+    cfg.commands = {}
+    cfg.rewards = {}
+    del cfg.observations["goal"]
+    cfg.scene.entities["robot"].init_state.pos = (0., 0., STAND_HEIGHT)
+    action = cfg.actions["mixed"]
+    action.action_scales = tuple(9. if name.endswith("FOOT_JOINT") else
+                                 .55 if name.startswith("piper_x") else .34
+                                 for name in action.joint_names)
+    configure_torch_backends()
+    return ManagerBasedRlEnv(cfg, device=device), action.action_scales
+
+
+def policy_config():
+    return PolicyCfg(
+        encoder_hidden=(128, 128), decoder_hidden=(256, 192, 128), latent_dim=32, history=5,
+        num_joints=22, goal_interface=VERSION, goal_dim=len(FIELDS),
+        goal_term_sizes=(3, 3, 3), goal_term_scale=(.22, .40, .22),
+    )
+
+
+def errors(robot, command, tool_id, offset):
+    data = robot.data
+    base, quat = data.root_link_pos_w, data.root_link_quat_w
+    linear, angular = data.root_link_lin_vel_w, data.root_link_ang_vel_w
+    lever = quat_apply(data.body_link_quat_w[:, tool_id], offset)
+    tcp = data.body_link_pos_w[:, tool_id] + lever
+    tcp_lin = data.body_link_lin_vel_w[:, tool_id] + torch.cross(
+        data.body_link_ang_vel_w[:, tool_id], lever, dim=-1)
+    tcp_pos = quat_apply_inverse(quat, tcp - base)
+    tcp_vel = relative_tcp_velocity(base, quat, linear, angular, tcp, tcp_lin)
+    planar = quat_apply_inverse(yaw_quat(quat), linear)[:, :2]
+    return {
+        "tcp_pos_m": (tcp_pos - command[:, 3:6]).norm(dim=-1),
+        "tcp_vel_m_s": (tcp_vel - command[:, 6:9]).norm(dim=-1),
+        "base_xy_vel_m_s": (planar - command[:, :2]).norm(dim=-1),
+        "yaw_rate_rad_s": (angular[:, 2] - command[:, 2]).abs(),
+        "base_height_m": (base[:, 2] - STAND_HEIGHT).abs(),
+        "base_tilt_rad": (-data.projected_gravity_b[:, 2]).clamp(-1., 1.).acos(),
+    }
+
+
+REWARD_SCALES = {
+    "tcp_pos_m": (.08, 3.), "tcp_vel_m_s": (.28, .8), "base_xy_vel_m_s": (.14, 2.),
+    "yaw_rate_rad_s": (.25, .8), "base_height_m": (.07, .55), "base_tilt_rad": (.22, .8),
+}
+
+
+def objective(tracking, action, previous, fall):
+    score = sum(weight / (1. + (tracking[name] / scale).square())
+                for name, (scale, weight) in REWARD_SCALES.items())
+    return score - .11 * (action - previous).square().mean(-1) - .025 * action.square().mean(-1) - 5. * fall
+
+
+def validate(policy, args):
+    nominal, targets = reachable_targets(args.seed + 1000, count=128)
+    env, _ = make_environment(16, args.seed + 2000, args.device)
+    try:
+        robot = env.scene["robot"]
+        tool = robot.body_names.index(TCP_BODY)
+        offset = torch.tensor(TCP_OFFSET, device=args.device).expand(env.num_envs, -1)
+        summary = {}
+        for label, moving in (("standing_reach", False), ("walking_reach", True)):
+            sampler = Sampler(nominal, targets, env.num_envs, args.device, args.seed + 3000)
+            obs, _ = env.reset()
+            done = torch.ones(env.num_envs, dtype=torch.bool, device=args.device)
+            sums = defaultdict(float)
+            peaks = defaultdict(float)
+            fall_count = 0
+            with torch.no_grad():
+                for _ in range(240):
+                    sampler.reset(done, 1., force_motion=moving)
+                    desired = sampler.command()
+                    tracking = errors(robot, desired, tool, offset)
+                    for name, val in tracking.items():
+                        sums[name] += float(val.mean())
+                        peaks[name] = max(peaks[name], float(val.max()))
+                    action = policy(obs["policy"], desired).tanh()
+                    obs, _, fall, timeout, _ = env.step(action)
+                    done = fall | timeout
+                    fall_count += int(fall.sum())
+                    sampler.age += env.step_dt
+            summary[label] = {"envs": env.num_envs, "seconds_per_env": 240 * env.step_dt,
+                              "fall_terminations": fall_count,
+                              "mean": {name: val / 240 for name, val in sums.items()},
+                              "max": dict(peaks)}
+        return summary
+    finally:
+        env.close()
+
+
+def train_loop(args, env, nominal, targets, action_scales, policy, stop):
+    device = args.device
+    robot = env.scene["robot"]
+    tool = robot.body_names.index(TCP_BODY)
+    offset = torch.tensor(TCP_OFFSET, device=device).expand(env.num_envs, -1)
+    sampler = Sampler(nominal, targets, env.num_envs, device, args.seed + 1)
+    critic = nn.Sequential(nn.Linear(policy.input_contract.obs_dim + len(FIELDS), 256),
+                           nn.SiLU(), nn.Linear(256, 128), nn.SiLU(), nn.Linear(128, 1)).to(device)
+    optimizer = torch.optim.AdamW([
+        {"params": policy.parameters(), "lr": .0003},
+        {"params": critic.parameters(), "lr": .0008},
+    ])
+    obs, _ = env.reset()
+    done = torch.ones(env.num_envs, dtype=torch.bool, device=device)
+    sampler.reset(done, .20)
+    previous = torch.zeros((env.num_envs, 22), device=device)
+    std = .14
+    latest = args.output_dir / "wbc_latest.pt"
+    payload = {"command_version": VERSION, "command_fields": FIELDS, "policy_cfg": asdict(policy.cfg),
+               "policy_to_motor": "tanh", "action_scales": action_scales, "initialization": "random",
+               "uses_demonstrations": False, "seed": args.seed}
+    start = monotonic()
+    next_snapshot = 20
+    iteration = 0
+    with (args.output_dir / "progress.jsonl").open("w", buffering=1) as progress:
+        while not stop[0] and (iteration == 0 or monotonic() - start < args.minutes * 60):
+            samples = defaultdict(list)
+            diagnostics = defaultdict(float)
+            falls = 0
+            with torch.no_grad():
+                motion_scale = min(1., .20 + (monotonic() - start) / 900.)
+                for _ in range(args.steps):
+                    goal = sampler.command()
+                    obs_policy = obs["policy"].clone()
+                    tracking = errors(robot, goal, tool, offset)
+                    value = critic(torch.cat((obs_policy, goal), dim=-1)).squeeze(-1)
+                    dist = torch.distributions.Normal(policy(obs_policy, goal), std)
+                    raw = dist.sample()
+                    action = raw.tanh()
+                    obs, _, fall, timeout, _ = env.step(action)
+                    reward = objective(tracking, action, previous, fall)
+                    done = fall | timeout
+                    previous = action * (~done)[:, None]
+                    sampler.age += env.step_dt
+                    sampler.reset(done, motion_scale)
+                    falls += int(fall.sum())
+                    for name, val in tracking.items():
+                        diagnostics[name] += float(val.mean())
+                    for name, tensor in (("obs", obs_policy), ("goal", goal), ("raw", raw),
+                                         ("logp", dist.log_prob(raw).sum(-1)), ("value", value),
+                                         ("reward", reward), ("done", done.clone())):
+                        samples[name].append(tensor)
+                final_g = sampler.command()
+                final_v = critic(torch.cat((obs["policy"], final_g), dim=-1)).squeeze(-1)
+                stack = {name: torch.stack(items) for name, items in samples.items()}
+                gae = advantages(stack["reward"], stack["value"], stack["done"], final_v)
+                returns = (gae + stack["value"]).flatten()
+                adv = (gae.flatten() - gae.mean()) / gae.std().clamp_min(1e-6)
+                batch = {name: items.flatten(0, 1) for name, items in stack.items()}
+            for _ in range(4):
+                for ids in torch.randperm(len(adv), device=device).split(1024):
+                    current_obs, goals = batch["obs"][ids], batch["goal"][ids]
+                    dist = torch.distributions.Normal(policy(current_obs, goals), std)
+                    log_ratio = dist.log_prob(batch["raw"][ids]).sum(-1) - batch["logp"][ids]
+                    ratio = log_ratio.clamp(-15., 15.).exp()
+                    score = torch.minimum(ratio * adv[ids], ratio.clamp(.8, 1.2) * adv[ids])
+                    predicted_v = critic(torch.cat((current_obs, goals), dim=-1)).squeeze(-1)
+                    loss = -score.mean() + .025 * F.mse_loss(predicted_v, returns[ids])
+                    if not torch.isfinite(loss):
+                        raise FloatingPointError("Nonfinite PPO loss")
+                    optimizer.zero_grad(set_to_none=True)
+                    loss.backward()
+                    nn.utils.clip_grad_norm_([*policy.parameters(), *critic.parameters()], 1.)
+                    optimizer.step()
+            iteration += 1
+            seconds = monotonic() - start
+            report = {"iteration": iteration, "elapsed_s": round(seconds, 2), "motion_scale": motion_scale,
+                      "fall_terminations": falls, "mean_reward": float(batch["reward"].mean()),
+                      **{name: val / args.steps for name, val in diagnostics.items()}}
+            progress.write(json.dumps(report, allow_nan=False) + "\n")
+            if iteration == 1 or iteration % 10 == 0:
+                checkpoint(latest, payload, policy, critic, optimizer, iteration)
+            if seconds >= next_snapshot * 60:
+                checkpoint(args.output_dir / f"wbc_{next_snapshot:03d}m.pt",
+                           payload, policy, critic, optimizer, iteration)
+                next_snapshot += 20
+    checkpoint(latest, payload, policy, critic, optimizer, iteration)
+
+
+def run(args):
+    torch.manual_seed(args.seed)
+    nominal, targets = reachable_targets(args.seed)
+    policy = Policy(policy_config()).to(args.device)
+    args.output_dir.mkdir(parents=True, exist_ok=False)
+    model, action_scales = make_environment(args.num_envs, args.seed, args.device)
+    started = datetime.now().astimezone()
+    job = {"start": started.isoformat(),
+           "estimated_finish": (started + timedelta(minutes=args.minutes)).isoformat(),
+           "status": "training", "minutes": args.minutes, "num_envs": args.num_envs,
+           "command_version": VERSION, "initialization": "random", "demonstrations": False,
+           "nominal_tcp_body_m": nominal.tolist(), "target_min_body_m": targets.min(axis=0).tolist(),
+           "target_max_body_m": targets.max(axis=0).tolist(), "target_count": len(targets),
+           "max_twist_m_s_rad_s": MAX_TWIST}
+    meta = args.output_dir / "run.json"
+
+    def publish(status):
+        job["status"] = status
+        path = meta.with_suffix(".tmp")
+        path.write_text(json.dumps(job, indent=2) + "\n")
+        path.replace(meta)
+
+    stop = [False]
+
+    def request_stop(_signum, _frame):
+        stop[0] = True
+
+    signal.signal(signal.SIGINT, request_stop)
+    signal.signal(signal.SIGTERM, request_stop)
+    publish("training")
+    status = "failed"
+    try:
+        try:
+            train_loop(args, model, nominal, targets, action_scales, policy, stop)
+        finally:
+            model.close()
+        if stop[0]:
+            status = "interrupted"
+        else:
+            publish("evaluating")
+            result = validate(policy.eval(), args)
+            (args.output_dir / "validation.json").write_text(json.dumps(result, indent=2) + "\n")
+            status = "complete"
+    finally:
+        job["end"] = datetime.now().astimezone().isoformat()
+        publish(status)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--minutes", type=float, default=180.)
+    parser.add_argument("--num-envs", type=int, default=128)
+    parser.add_argument("--steps", type=int, default=96)
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--device", default="cuda:0")
+    args = parser.parse_args()
+    if min(args.minutes, args.num_envs, args.steps) <= 0 or args.num_envs * args.steps < 2:
+        parser.error("Positive training budget and at least two transitions are required")
+    torch.set_num_threads(1)
+    run(args)
+
+
+if __name__ == "__main__":
+    main()

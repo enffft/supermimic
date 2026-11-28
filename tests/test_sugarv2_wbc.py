@@ -58,3 +58,26 @@ def test_sampled_targets_fit_compact_standing_workspace():
     assert np.linalg.norm(targets - nominal, axis=1).max() <= .115 + 1e-8
     assert (targets[:, 2] + STAND_HEIGHT >= .16).all()
     assert np.ptp(targets, axis=0).min() > .02
+
+
+def test_sampled_twist_uses_heading_xy_and_world_yaw():
+    from supermimic.sugarv2.sampled_wbc import base_twist
+
+    half_sqrt = 2. ** -.5
+    quat = torch.tensor([[half_sqrt, 0., 0., half_sqrt]])
+    result = base_twist(quat, torch.tensor([[.05, .2, .3]]), torch.tensor([[.4, .5, -.12]]))
+    torch.testing.assert_close(result, torch.tensor([[.2, -.05, -.12]]))
+
+
+def test_sampled_twist_reward_distinguishes_partial_response_from_standing():
+    from supermimic.sugarv2.sampled_wbc import TWIST_SCALES, TWIST_WEIGHTS, twist_reward
+
+    # The yaw target is +.20. Over- and underspeed with the same error cost the same.
+    err = torch.tensor([[0., 0., yaw] for yaw in (0., -.10, -.20, -.40, .20, -.60)])
+    scales = torch.tensor(TWIST_SCALES)
+    weights = torch.tensor(TWIST_WEIGHTS)
+    ideal, half_speed, stationary, wrong_direction, overspeed, larger_error = twist_reward(err, scales, weights)
+    assert ideal > half_speed > stationary > wrong_direction > larger_error
+    torch.testing.assert_close(stationary, overspeed)
+    torch.testing.assert_close(wrong_direction - larger_error, weights[2] * .20 / scales[2])
+    assert ideal - stationary > 1.

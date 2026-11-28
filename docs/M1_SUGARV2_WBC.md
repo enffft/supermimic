@@ -41,3 +41,29 @@ PYTHONPATH=src OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
 ```
 
 正式运行在 `logs/sugarv2_sampled_near_3h_20261128`。训练结束后写入 `validation.json`，每 20 分钟保留一份权重。到地面抓球、展开到远距目标、夹爪接触和上层学生策略均待后续验证。
+
+## 地面单球特权 Actor 实验
+
+`supermimic.sugarv2.ball_actor` 使用 V3 数据集中五个独立单球场景，固定种子分成三个训练场景和两个留出场景。仿真从首次接触前的参考位姿初始化。球是带自由关节、质量和碰撞的刚体，夹爪由两只滑动关节驱动。球体及机器人通过 MuJoCo 步进更新。抓取要求双指同时接触、球上升至少 5 cm，并连续满足 12 个控制帧。完整投放窗口还检查球在篮筐内静止并脱离夹爪。命令及仿真控制频率为 50 Hz。
+
+教师读取实时特权状态和参考轨迹，使用 PPO 学习参考命令的修正量。学生读取机器人的本体状态、球和篮筐相对位置、球速度和夹爪接触状态。训练时在学生访问的状态上求教师动作，联合优化 PPO 和命令蒸馏损失。两级 Actor 都输出归一化的 9 维 WBC 命令和夹爪开度。同一轮 Actor 训练固定使用 `--wbc` 指定的权重。`run.json` 记录 checkpoint 哈希、分组和命令缩放。
+
+```bash
+conda activate supermimic
+export PYTHONPATH=src OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+python -m supermimic.sugarv2.ball_actor \
+  --dataset /home/yifeiy/AMP-LOCO-M1/experiments/ball_collection_dataset_v1 \
+  --wbc logs/sugarv2_huber_continue_20m_20261128_2002/wbc_latest.pt \
+  --output-dir logs/m1_ball_actor_trial --window pickup \
+  --num-envs 48 --teacher-minutes 10 --student-minutes 10
+
+MUJOCO_GL=egl python -m supermimic.sugarv2.ball_replay \
+  --run-dir logs/m1_ball_actor_trial --rollout student \
+  --output logs/m1_ball_actor_trial/student_preview.mp4
+```
+
+`--window pickup` 验证预抓、闭合和抬升。 `--window full` 延伸到参考投放后的静置。 `validation.json` 分别保存直接参考命令、教师和学生在相同留出场景上的物理结果。`student_rollout.npz` 保存学生的实测仿真状态，可与 `scene.mjb` 一起回放。
+
+首轮 Actor 试验发现环境初始化清除了新夹爪面的碰撞掩码。修正并复测后，直接关节控制从抓球位姿开始能让两指同时接触球，球心最高升至约 5.6 cm。正式 Actor 试验在三个训练场景上分别运行教师 149 次和学生 151 次更新，每阶段约 10 分钟。留出场景 `ep_006` 和 `ep_001` 中教师与学生均未抓起球。学生完整窗口复测也未完成投放。学生末端与球心的最小距离约为 12.2 cm。 [正式训练和复测](../logs/sugarv2_ball_actor_contact_20261128/final_recheck.json) · [双指接触诊断](../logs/sugarv2_ball_actor_contact_20261128/physical_pinch_diagnostic.json) · [学生回放](../logs/sugarv2_ball_actor_contact_20261128/student_preview.mp4)
+
+在 `ep_001` 抓球帧固定底盘姿态后，用 16 个起点做位置 IK。现有 WBC 关节指令范围内，求得的最小末端距离为 44.1 cm。采用完整 URDF 关节范围时，位置 IK 可以到达球心。该参考抓取姿态的 `piper_x_joint2` 为 2.92 rad，而 WBC 指令范围上限为 1.05 rad。此次诊断只计算固定底盘构型下的几何位置。 [关节指令范围诊断](../logs/sugarv2_ball_actor_contact_20261128/wbc_reach_diagnostic.json)

@@ -32,6 +32,8 @@ TCP_BODY = "piper_x_gripper_base"
 TCP_OFFSET = (0., -.016, .108)
 STAND_HEIGHT = .39
 MAX_TWIST = (.26, .07, .22)
+TWIST_SCALES = (.10, .045, .12)  # m/s, m/s, rad/s
+TWIST_WEIGHTS = (1.25, .45, 1.15)
 FIELDS = ("vx_heading", "vy_heading", "wz", "tcp_x_body", "tcp_y_body", "tcp_z_body",
           "tcp_vx_body", "tcp_vy_body", "tcp_vz_body")
 
@@ -124,7 +126,7 @@ class Sampler:
                           rate * (self.target - self.start)), dim=-1)
 
 
-def make_environment(num_envs, seed, device):
+def make_environment(num_envs, seed, device, *, configure=None):
     # Reuse the M1 scene, action manager, observations and fall termination.
     args = SuperMimicEnvCfgArgs(
         npz_files=[], robot_name="m1_piper", task_name="world_point_reach",
@@ -142,6 +144,8 @@ def make_environment(num_envs, seed, device):
     action.action_scales = tuple(9. if name.endswith("FOOT_JOINT") else
                                  .55 if name.startswith("piper_x") else .34
                                  for name in action.joint_names)
+    if configure is not None:
+        configure(cfg)
     configure_torch_backends()
     return ManagerBasedRlEnv(cfg, device=device), action.action_scales
 
@@ -154,6 +158,12 @@ def policy_config():
     )
 
 
+def base_twist(quat, linear, angular):
+    """Planar velocity in the heading frame and angular speed about world Z."""
+    planar = quat_apply_inverse(yaw_quat(quat), linear)[:, :2]
+    return torch.cat((planar, angular[:, 2:3]), dim=-1)
+
+
 def errors(robot, command, tool_id, offset):
     data = robot.data
     base, quat = data.root_link_pos_w, data.root_link_quat_w
@@ -164,27 +174,87 @@ def errors(robot, command, tool_id, offset):
         data.body_link_ang_vel_w[:, tool_id], lever, dim=-1)
     tcp_pos = quat_apply_inverse(quat, tcp - base)
     tcp_vel = relative_tcp_velocity(base, quat, linear, angular, tcp, tcp_lin)
-    planar = quat_apply_inverse(yaw_quat(quat), linear)[:, :2]
+    twist_error = base_twist(quat, linear, angular) - command[:, :3]
     return {
         "tcp_pos_m": (tcp_pos - command[:, 3:6]).norm(dim=-1),
         "tcp_vel_m_s": (tcp_vel - command[:, 6:9]).norm(dim=-1),
-        "base_xy_vel_m_s": (planar - command[:, :2]).norm(dim=-1),
-        "yaw_rate_rad_s": (angular[:, 2] - command[:, 2]).abs(),
+        "base_vx_m_s": twist_error[:, 0].abs(),
+        "base_vy_m_s": twist_error[:, 1].abs(),
+        "base_xy_vel_m_s": twist_error[:, :2].norm(dim=-1),
+        "yaw_rate_rad_s": twist_error[:, 2].abs(),
         "base_height_m": (base[:, 2] - STAND_HEIGHT).abs(),
         "base_tilt_rad": (-data.projected_gravity_b[:, 2]).clamp(-1., 1.).acos(),
     }
 
 
-REWARD_SCALES = {
-    "tcp_pos_m": (.08, 3.), "tcp_vel_m_s": (.28, .8), "base_xy_vel_m_s": (.14, 2.),
-    "yaw_rate_rad_s": (.25, .8), "base_height_m": (.07, .55), "base_tilt_rad": (.22, .8),
+POSE_REWARD_SCALES = {
+    "tcp_pos_m": (.08, 3.), "tcp_vel_m_s": (.28, .8),
+    "base_height_m": (.07, .55), "base_tilt_rad": (.22, .8),
 }
+LEGACY_TWIST_REWARD_SCALES = {"base_xy_vel_m_s": (.14, 2.), "yaw_rate_rad_s": (.25, .8)}
 
 
-def objective(tracking, action, previous, fall):
-    score = sum(weight / (1. + (tracking[name] / scale).square())
-                for name, (scale, weight) in REWARD_SCALES.items())
+def twist_reward(axis_error, scales, weights):
+    """Huber penalty on independently normalized speed errors."""
+    magnitude = (axis_error / scales).abs()
+    quadratic = magnitude.clamp_max(1.)
+    penalty = .5 * quadratic.square() + F.relu(magnitude - 1.)
+    return 2.8 - (weights * penalty).sum(dim=-1)
+
+
+def objective(tracking, action, previous, fall, twist_parameters):
+    score = sum(weight / (1 + (tracking[name] / scale).square())
+                for name, (scale, weight) in POSE_REWARD_SCALES.items())
+    if twist_parameters is None:
+        score += sum(weight / (1 + (tracking[name] / scale).square())
+                     for name, (scale, weight) in LEGACY_TWIST_REWARD_SCALES.items())
+    else:
+        axis_error = torch.stack((tracking["base_vx_m_s"], tracking["base_vy_m_s"],
+                                  tracking["yaw_rate_rad_s"]), dim=-1)
+        score += twist_reward(axis_error, *twist_parameters)
     return score - .11 * (action - previous).square().mean(-1) - .025 * action.square().mean(-1) - 5. * fall
+
+
+@torch.no_grad()
+def validate_twist(policy, env, nominal):
+    """Measure signed response to individual axes and combined commands."""
+    commands = [(0., 0., 0.)]
+    for axis, magnitude in enumerate(MAX_TWIST):
+        for fraction in (-1., -.5, .5, 1.):
+            target = [0., 0., 0.]
+            target[axis] = fraction * magnitude
+            commands.append(tuple(target))
+    commands.extend(((.15, 0., .15), (.15, 0., -.15), (.15, .04, .15)))
+    desired = torch.zeros((len(commands), len(FIELDS)), device=env.device)
+    desired[:, 3:6] = desired.new_tensor(nominal)
+    targets = desired.new_tensor(commands)
+    robot = env.scene["robot"]
+    tool = robot.body_names.index(TCP_BODY)
+    offset = desired.new_tensor(TCP_OFFSET).expand(len(commands), -1)
+    obs, _ = env.reset()
+    responses = []
+    tcp_errors = []
+    falls = torch.zeros(len(commands), dtype=torch.int32, device=env.device)
+    for step in range(round(5. / env.step_dt)):
+        t = (step + 1) * env.step_dt
+        u = min(t / 1.2, 1.)
+        desired[:, :3] = targets * (u * u * (3. - 2. * u))
+        obs, _, fall, _, _ = env.step(policy(obs["policy"], desired).tanh())
+        falls += fall
+        if t > 2.:
+            data = robot.data
+            responses.append(base_twist(data.root_link_quat_w, data.root_link_lin_vel_w,
+                                        data.root_link_ang_vel_w))
+            tcp_errors.append(errors(robot, desired, tool, offset)["tcp_pos_m"])
+    response = torch.stack(responses)
+    return [
+        {"command": command, "measured_mean": mean, "mae": mae,
+         "tcp_pos_mae_m": tcp, "fall_terminations": count}
+        for command, mean, mae, tcp, count in zip(
+            commands, response.mean(dim=0).tolist(), (response - targets).abs().mean(dim=0).tolist(),
+            torch.stack(tcp_errors).mean(dim=0).tolist(), falls.tolist(),
+        )
+    ]
 
 
 def validate(policy, args):
@@ -219,42 +289,56 @@ def validate(policy, args):
                               "fall_terminations": fall_count,
                               "mean": {name: val / 240 for name, val in sums.items()},
                               "max": dict(peaks)}
+        summary["fixed_twist"] = validate_twist(policy, env, nominal)
         return summary
     finally:
         env.close()
 
 
-def train_loop(args, env, nominal, targets, action_scales, policy, stop):
+def train_loop(args, env, nominal, targets, action_scales, policy, stop, resume=None):
     device = args.device
     robot = env.scene["robot"]
     tool = robot.body_names.index(TCP_BODY)
     offset = torch.tensor(TCP_OFFSET, device=device).expand(env.num_envs, -1)
-    sampler = Sampler(nominal, targets, env.num_envs, device, args.seed + 1)
+    start_iteration = 0 if resume is None else resume["iteration"]
+    sampler = Sampler(nominal, targets, env.num_envs, device, args.seed + 1 + start_iteration)
     critic = nn.Sequential(nn.Linear(policy.input_contract.obs_dim + len(FIELDS), 256),
                            nn.SiLU(), nn.Linear(256, 128), nn.SiLU(), nn.Linear(128, 1)).to(device)
     optimizer = torch.optim.AdamW([
         {"params": policy.parameters(), "lr": .0003},
         {"params": critic.parameters(), "lr": .0008},
     ])
+    if resume is not None:
+        policy.load_state_dict(resume["policy"])
+        critic.load_state_dict(resume["value"])
+        optimizer.load_state_dict(resume["optimizer"])
+        torch.manual_seed(args.seed + start_iteration)
     obs, _ = env.reset()
     done = torch.ones(env.num_envs, dtype=torch.bool, device=device)
-    sampler.reset(done, .20)
+    sampler.reset(done, args.motion_scale if args.motion_scale is not None else .20)
     previous = torch.zeros((env.num_envs, 22), device=device)
     std = .14
+    twist_parameters = None
+    if args.twist_reward == "huber":
+        twist_parameters = (previous.new_tensor(TWIST_SCALES), previous.new_tensor(TWIST_WEIGHTS))
     latest = args.output_dir / "wbc_latest.pt"
     payload = {"command_version": VERSION, "command_fields": FIELDS, "policy_cfg": asdict(policy.cfg),
                "policy_to_motor": "tanh", "action_scales": action_scales, "initialization": "random",
-               "uses_demonstrations": False, "seed": args.seed}
+               "uses_demonstrations": False, "seed": args.seed, "twist_reward": args.twist_reward,
+               "motion_scale": args.motion_scale}
+    if resume is not None:
+        payload.update(resumed_from=str(args.resume_from.resolve()), resume_iteration=start_iteration)
     start = monotonic()
     next_snapshot = 20
-    iteration = 0
+    iteration = start_iteration
     with (args.output_dir / "progress.jsonl").open("w", buffering=1) as progress:
-        while not stop[0] and (iteration == 0 or monotonic() - start < args.minutes * 60):
+        while not stop[0] and (iteration == start_iteration or monotonic() - start < args.minutes * 60):
             samples = defaultdict(list)
             diagnostics = defaultdict(float)
             falls = 0
             with torch.no_grad():
-                motion_scale = min(1., .20 + (monotonic() - start) / 900.)
+                motion_scale = args.motion_scale if args.motion_scale is not None else min(
+                    1., .20 + (monotonic() - start) / 900.)
                 for _ in range(args.steps):
                     goal = sampler.command()
                     obs_policy = obs["policy"].clone()
@@ -264,7 +348,7 @@ def train_loop(args, env, nominal, targets, action_scales, policy, stop):
                     raw = dist.sample()
                     action = raw.tanh()
                     obs, _, fall, timeout, _ = env.step(action)
-                    reward = objective(tracking, action, previous, fall)
+                    reward = objective(tracking, action, previous, fall, twist_parameters)
                     done = fall | timeout
                     previous = action * (~done)[:, None]
                     sampler.age += env.step_dt
@@ -304,7 +388,7 @@ def train_loop(args, env, nominal, targets, action_scales, policy, stop):
                       "fall_terminations": falls, "mean_reward": float(batch["reward"].mean()),
                       **{name: val / args.steps for name, val in diagnostics.items()}}
             progress.write(json.dumps(report, allow_nan=False) + "\n")
-            if iteration == 1 or iteration % 10 == 0:
+            if iteration == start_iteration + 1 or iteration % 10 == 0:
                 checkpoint(latest, payload, policy, critic, optimizer, iteration)
             if seconds >= next_snapshot * 60:
                 checkpoint(args.output_dir / f"wbc_{next_snapshot:03d}m.pt",
@@ -314,11 +398,30 @@ def train_loop(args, env, nominal, targets, action_scales, policy, stop):
 
 
 def run(args):
+    resume = None
+    if args.resume_from is not None:
+        resume = torch.load(args.resume_from, map_location="cpu", weights_only=True)
+        if (
+            resume["command_version"] != VERSION
+            or tuple(resume["command_fields"]) != FIELDS
+            or resume["policy_cfg"] != asdict(policy_config())
+            or resume.get("twist_reward", "legacy") != args.twist_reward
+            or resume["seed"] != args.seed
+            or resume["uses_demonstrations"]
+        ):
+            raise ValueError("Resume requires a matching sampled WBC command, policy, reward and seed")
+        if args.motion_scale is None:
+            args.motion_scale = resume.get("motion_scale")
+        if args.motion_scale is None:
+            raise ValueError("Set --motion-scale to the command scale to use when resuming")
     torch.manual_seed(args.seed)
     nominal, targets = reachable_targets(args.seed)
     policy = Policy(policy_config()).to(args.device)
     args.output_dir.mkdir(parents=True, exist_ok=False)
     model, action_scales = make_environment(args.num_envs, args.seed, args.device)
+    if resume is not None and tuple(resume["action_scales"]) != action_scales:
+        model.close()
+        raise ValueError("Resume checkpoint action scales differ from the current environment")
     started = datetime.now().astimezone()
     job = {"start": started.isoformat(),
            "estimated_finish": (started + timedelta(minutes=args.minutes)).isoformat(),
@@ -326,7 +429,12 @@ def run(args):
            "command_version": VERSION, "initialization": "random", "demonstrations": False,
            "nominal_tcp_body_m": nominal.tolist(), "target_min_body_m": targets.min(axis=0).tolist(),
            "target_max_body_m": targets.max(axis=0).tolist(), "target_count": len(targets),
-           "max_twist_m_s_rad_s": MAX_TWIST}
+           "max_twist_m_s_rad_s": MAX_TWIST, "twist_reward": args.twist_reward,
+           "fixed_motion_scale": args.motion_scale}
+    if args.twist_reward == "huber":
+        job.update(twist_scales=TWIST_SCALES, twist_weights=TWIST_WEIGHTS)
+    if resume is not None:
+        job.update(resumed_from=str(args.resume_from.resolve()), resume_iteration=resume["iteration"])
     meta = args.output_dir / "run.json"
 
     def publish(status):
@@ -346,7 +454,7 @@ def run(args):
     status = "failed"
     try:
         try:
-            train_loop(args, model, nominal, targets, action_scales, policy, stop)
+            train_loop(args, model, nominal, targets, action_scales, policy, stop, resume)
         finally:
             model.close()
         if stop[0]:
@@ -369,9 +477,14 @@ def main():
     parser.add_argument("--steps", type=int, default=96)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--device", default="cuda:0")
+    parser.add_argument("--twist-reward", choices=("legacy", "huber"), default="legacy")
+    parser.add_argument("--motion-scale", type=float, help="Use a fixed fraction of the command range")
+    parser.add_argument("--resume-from", type=Path, help="Continue a sampled WBC checkpoint into a new output directory")
     args = parser.parse_args()
     if min(args.minutes, args.num_envs, args.steps) <= 0 or args.num_envs * args.steps < 2:
         parser.error("Positive training budget and at least two transitions are required")
+    if args.motion_scale is not None and not 0. <= args.motion_scale <= 1.:
+        parser.error("--motion-scale must be within [0, 1]")
     torch.set_num_threads(1)
     run(args)
 

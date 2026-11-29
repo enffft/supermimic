@@ -40,6 +40,7 @@ class Reference:
     attached: np.ndarray
     grasp_frame: int
     release_frame: int
+    transport_frame: int = -1
 
 
 def load_references(dataset, window):
@@ -122,8 +123,46 @@ def ground_pickup_references(refs):
         joints[:, -2:] = (JAW_TRAVEL - .040 * close)[:, None]
         object_pos = np.tile(ball, (count, 1))
         object_pos[:, 2] += .105 * lift
-        local.append(Reference(ref.episode, root, joints, np.zeros_like(joints), tcp, command,
-                               object_pos, t >= 1.68, 70, count + 1))
+        reference = Reference(ref.episode, root, joints, np.zeros_like(joints), tcp, command,
+                              object_pos, t >= 1.68, 70, count + 1)
+        local.append(reference)
+    return local
+
+
+def coordinated_place_references(refs):
+    local = []
+    for index, ref in enumerate(refs):
+        standoff = (.43, .445, .455, .435, .450)[index % 5]
+        lateral = (0., .006, -.006, .004, -.004)[index % 5]
+        roll_start, roll_duration, release = 2.90, 1.35, 4.34
+        t = np.arange(0., 6.65, .02)
+        n = len(t)
+        u = np.clip((t - roll_start) / roll_duration, 0., 1.)
+        r = u**2 * (3. - 2. * u)
+        travel = standoff - .112
+        start = np.array(BASKET_POSITION) + (-standoff - .72, lateral, ground_wbc.COORDINATED_HEIGHT)
+        root = np.zeros((n, 13))
+        root[:, :3] = start
+        root[:, 0] += travel * r
+        root[:, 3:7] = ground_wbc.RESET_QUAT
+        root[:, 7] = travel * 6. * u * (1. - u) / roll_duration
+        command = np.zeros((n, 9))
+        command[:, 0] = root[:, 7]
+        command[:, 3:6] = ground_wbc.coordinated_tcp(t)
+        command[:, 6:9] = np.gradient(command[:, 3:6], .02, axis=0)
+        tcp = ground_wbc.COORDINATED_ROTATION.apply(command[:, 3:6]) + root[:, :3]
+        close = np.clip((t - 1.75) / .30, 0., 1.)
+        opening = np.clip((t - release) / .30, 0., 1.)
+        jaw = .05 - .025 * close**2 * (3. - 2. * close) + .025 * opening**2 * (3. - 2. * opening)
+        joints = np.tile((*ground_wbc.LEGS, *ground_wbc.ARM, 0., 0.), (n, 1))
+        joints[:, -2:] = jaw[:, None]
+        ball = tcp + (.027, 0., .004)
+        ball[t < 2.20] = start + (.72, 0., .0275 - start[2])
+        after = t >= release
+        ball[after, 2] = np.maximum(.0425, ball[after, 2] - 4.905 * (t[after] - release)**2)
+        local.append(Reference(ref.episode, root, joints, np.zeros_like(joints), tcp, command, ball,
+                               (t >= 2.05) & ~after, 88, int(np.searchsorted(t, release)),
+                               int(np.searchsorted(t, roll_start))))
     return local
 
 
@@ -140,11 +179,13 @@ def _ball_spec(radius, mass):
 class BallTask:
     """One free sphere, two actuated jaws and reference-state episode resets."""
 
-    def __init__(self, refs, scene, device, seed, num_envs, *, deterministic=False, ground=False):
+    def __init__(self, refs, scene, device, seed, num_envs, *, deterministic=False, ground=False,
+                 place=False):
         self.device = device
         self.count = num_envs
         self.deterministic = deterministic
         self.ground = ground
+        self.place = place
         self.rng = torch.Generator(device=device).manual_seed(seed + 1)
         self.scene = scene
         self.refs = refs
@@ -156,6 +197,7 @@ class BallTask:
         self.length = torch.tensor([len(r.root) for r in refs], device=device)
         self.grasp_frame = torch.tensor([r.grasp_frame for r in refs], device=device)
         self.release_frame = torch.tensor([r.release_frame for r in refs], device=device)
+        self.transport_frame = torch.tensor([r.transport_frame for r in refs], device=device)
         self.clip_id = torch.zeros(num_envs, device=device, dtype=torch.long)
         self.start = torch.zeros_like(self.clip_id)
         self.jitter = torch.zeros(num_envs, 3, device=device)
@@ -163,6 +205,9 @@ class BallTask:
         self.ever_grasped = torch.zeros_like(self.clip_id, dtype=torch.bool)
         self.settle = torch.zeros_like(self.clip_id)
         self.ever_placed = torch.zeros_like(self.ever_grasped)
+        self.cleared_rim = torch.zeros_like(self.ever_grasped)
+        self.basket_collision = torch.zeros_like(self.ever_grasped)
+        self.basket_touched = torch.zeros_like(self.ever_grasped)
         self.grasp_event = torch.zeros_like(self.ever_grasped)
         self.place_event = torch.zeros_like(self.ever_grasped)
         self.step_contact = torch.zeros_like(self.ever_grasped)
@@ -187,7 +232,7 @@ class BallTask:
 
     def configure(self, cfg):
         if self.ground:
-            ground_wbc.configure(cfg)
+            ground_wbc.configure(cfg, place=self.place)
         robot = cfg.scene.entities["robot"]
         original_spec = robot.spec_fn
         source = get_robot_spec("m1_piper").model_path.parent / "meshes/piper_x/dae"
@@ -247,6 +292,15 @@ class BallTask:
             name="grasp_contacts", primary=ContactMatch("geom", r"piper_x_link[78]_pad", "robot"),
             secondary=ContactMatch("geom", "sphere", "ball"), fields=("found",), reduce="mindist",
         ))
+        if self.place:
+            cfg.scene.sensors += (
+                ContactSensorCfg(name="basket_support", primary=ContactMatch("geom", "sphere", "ball"),
+                                 secondary=ContactMatch("geom", "basket_0"),
+                                 fields=("found",), reduce="mindist"),
+                ContactSensorCfg(name="basket_collision", primary=ContactMatch("subtree", "BASE_LINK", "robot"),
+                                 secondary=ContactMatch("subtree", "basket"),
+                                 fields=("found",), reduce="mindist"),
+            )
         # Manager configs are copied during initialization. These callbacks share
         # the task state that the rollout and evaluation code also read.
         def reset_reference(env, env_ids):
@@ -272,12 +326,13 @@ class BallTask:
         else:
             ids = torch.randint(len(self.refs), env_ids.shape, device=self.device, generator=self.rng)
             start = torch.randint(0, 10, env_ids.shape, device=self.device, generator=self.rng)
-            if self.ground:
+            if self.ground and not self.place:
                 # Start some trials just before closing, with the real ball on
                 # the ground and the fingers open. Evaluation uses full resets.
                 near_contact = torch.rand(start.shape, device=self.device, generator=self.rng) < .30
                 start += 60 * near_contact
-            self.jitter[env_ids, :2] = .024 * (
+            jitter_width = .006 if self.place else .024
+            self.jitter[env_ids, :2] = jitter_width * (
                 torch.rand((len(env_ids), 2), device=self.device, generator=self.rng) - .5
             )
         self.clip_id[env_ids], self.start[env_ids] = ids, start
@@ -297,6 +352,9 @@ class BallTask:
         self.settle[env_ids] = 0
         self.ever_grasped[env_ids] = False
         self.ever_placed[env_ids] = False
+        self.cleared_rim[env_ids] = False
+        self.basket_collision[env_ids] = False
+        self.basket_touched[env_ids] = False
         self.filtered_command[env_ids, :-1] = self.data["command"][ids, start]
         self.filtered_command[env_ids, -1] = 1.
 
@@ -321,7 +379,8 @@ class BallTask:
         robot, tcp, ball = self.objects(env)
         frame = self.frame(env)
         ids = self.clip_id
-        contact = self.contact(env)
+        jaw_contacts = env.scene["grasp_contacts"].data.found > 0
+        contact = jaw_contacts.all(dim=-1)
         self.step_contact = contact
         self.distance = (tcp - ball.root_link_pos_w).norm(dim=-1)
         ref_tcp = self.data["tcp"][ids, frame]
@@ -332,10 +391,18 @@ class BallTask:
         self.hold = torch.where(lifted, self.hold + 1, 0)
         self.grasp_event = (self.hold >= GRASP_HOLD_FRAMES) & ~self.ever_grasped
         self.ever_grasped |= self.grasp_event
-        inside = (((ball.root_link_pos_w[:, :2] - self.basket[:2]).abs() + self.radius <= self.half).all(dim=-1)
+        over_opening = ((ball.root_link_pos_w[:, :2] - self.basket[:2]).abs() + self.radius <= self.half).all(dim=-1)
+        inside = (over_opening
                   & (ball.root_link_pos_w[:, 2] >= self.radius)
                   & (ball.root_link_pos_w[:, 2] < self.top - self.radius)
                   & (ball.root_link_lin_vel_w.norm(dim=-1) < .08) & ~contact & self.ever_grasped)
+        if self.place:
+            self.basket_collision = (env.scene["basket_collision"].data.found > 0).any(dim=-1)
+            self.basket_touched |= self.basket_collision
+            support = (env.scene["basket_support"].data.found > 0).any(dim=-1)
+            above_rim = ball.root_link_pos_w[:, 2] - self.radius > self.top
+            self.cleared_rim |= self.ever_grasped & contact & over_opening & above_rim
+            inside &= support & self.cleared_rim & ~self.basket_touched & ~jaw_contacts.any(dim=-1)
         self.settle = torch.where(inside, self.settle + 1, 0)
         self.place_event = (self.settle >= GRASP_HOLD_FRAMES) & ~self.ever_placed
         self.ever_placed |= self.place_event
@@ -350,7 +417,15 @@ class BallTask:
             score = (2. * torch.exp(-tcp_error / .045**2) + .65 * near
                      + 1.2 * intended * contact + 2.4 * contact * lift_progress
                      + 3. * lifted + 3. * self.grasp_event)
-            score -= 1.5 * robot.root_link_lin_vel_w[:, :2].norm(dim=-1)
+            if self.place:
+                carry_error = (ball.root_link_pos_w - ref_ball).square().sum(dim=-1)
+                score += (1.0 * torch.exp(-carry_error / .12**2) * intended * contact
+                          + 2.0 * intended * self.cleared_rim + 5. * inside + 12. * self.place_event)
+                score -= 2. * self.basket_collision
+                ref_speed = self.data["root"][ids, frame, 7:9]
+                score -= 1.5 * (robot.root_link_lin_vel_w[:, :2] - ref_speed).norm(dim=-1)
+            else:
+                score -= 1.5 * robot.root_link_lin_vel_w[:, :2].norm(dim=-1)
             score -= 5. * F.relu(.015 - tcp[:, 2])
         self.received_reward = score - 5. * env.reset_terminated
         return self.received_reward
@@ -374,15 +449,26 @@ class BallTask:
         ), dim=-1)
         if self.ground:
             elapsed = env.episode_length_buf[:, None].to(student.dtype) * env.step_dt
-            student = torch.cat((student, self.filtered_command, (elapsed / 4.7).clamp_max(1.)),
+            horizon = self.length[self.clip_id, None] * env.step_dt if self.place else 4.7
+            student = torch.cat((student, self.filtered_command, (elapsed / horizon).clamp_max(1.)),
                                 dim=-1)
-        ids, frame = self.clip_id, self.frame(env, 4)
+        if self.place:
+            student = torch.cat((student, self.cleared_rim[:, None].float()), dim=-1)
+        ids, frame = self.clip_id, self.frame(env, 0 if self.place else 4)
         command = self.data["command"][ids, frame].clone()
         reference_tcp = self.data["tcp"][ids, frame]
         pregrasp = (frame < self.grasp_frame[ids] + 25) | self.ground
-        command[:, 3:6] = quat_apply_inverse(
-            quat, reference_tcp + pregrasp[:, None] * self.jitter - pos,
-        )
+        if self.place:
+            tcp_jitter = quat_apply_inverse(quat, self.jitter)
+            command[:, 3:6] += tcp_jitter * (frame < self.release_frame[ids])[:, None]
+            position_error = self.data["root"][ids, frame, 0] - pos[:, 0]
+            drive = (command[:, 0] + 2.13 * position_error).clamp(-.2522, .2522)
+            hold = (.097 * 22. * position_error).clamp(-.0776, .0776)
+            command[:, 0] = torch.where(frame >= self.transport_frame[ids], drive, hold)
+        else:
+            command[:, 3:6] = quat_apply_inverse(
+                quat, reference_tcp + pregrasp[:, None] * self.jitter - pos,
+            )
         jaw = self.data["joints"][ids, frame, -2:].mean(dim=-1, keepdim=True) / JAW_TRAVEL
         teacher_command = torch.cat((command, jaw), dim=-1)
         reference = torch.cat((
@@ -396,7 +482,9 @@ class BallTask:
     def apply(self, wbc, obs, command):
         robot = self.env.scene["robot"]
         jaws = robot.find_joints(JAW_NAMES, preserve_order=True)[0]
-        if self.ground:
+        if self.place:
+            self.filtered_command.copy_(command)
+        elif self.ground:
             self.filtered_command.lerp_(command, .30)
             command = self.filtered_command
         robot.set_joint_position_target(command[:, -1:].expand(-1, 2) * JAW_TRAVEL, joint_ids=jaws)

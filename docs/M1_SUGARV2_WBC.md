@@ -88,3 +88,23 @@ PYTHONPATH=src OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
   --output-dir logs/ground_actor_run --window pickup \
   --num-envs 48 --teacher-minutes 60 --student-minutes 60
 ```
+
+## 地面单球抓取、运输和落框
+
+`--window local_full` 在篮筐正前方布置单球，使用 V3 的球半径、球质量和篮筐尺寸。末端用较深的入爪位置抓球，并在底盘开始前滚时继续抬升。完整任务使用单独的几何 WBC，通过局部 IK、重力补偿和位置误差反馈执行 50 Hz 的机体系 TCP 和底盘前进速度命令。它使用低姿态 WBC 的机器人姿态配置。完整任务的 Actor 通过 `--reference-residual` 在该参考命令上学习状态反馈修正。
+
+仿真从球在地面时开始。成功需要先满足双指夹持抬升，再带球越过框沿。松开后，球必须接触框底并静止至少 0.24 秒。评估检查机器人与篮筐的接触。短跑中教师和学生各完成 73 次更新，两者在各自的两个相同留出场景均完成落框。独立重载学生 checkpoint 后同样通过 2/2，夹持期间水平运输约 28 cm，两次全程无机器人碰框。测试场景均为局部直线单球任务。 [学生回放](../logs/sugarv2_ground_pick_place_residual_verified_20261129/student_preview.mp4) · [独立复测](../logs/sugarv2_ground_pick_place_residual_verified_20261129/validation.json) · [完整任务训练](../logs/sugarv2_ground_pick_place_2h_20261129/run.json)
+
+```bash
+export PYTHONPATH=src OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+python -m supermimic.sugarv2.ball_actor \
+  --dataset /home/yifeiy/AMP-LOCO-M1/experiments/ball_collection_dataset_v1 \
+  --wbc logs/sugarv2_ground_lift_3h_20261129/wbc_for_actor_2h.pt \
+  --window local_full \
+  --evaluate-actor logs/sugarv2_ground_pick_place_residual_smoke_20261129/student.pt \
+  --output-dir logs/ground_place_recheck
+
+MUJOCO_GL=egl python -m supermimic.sugarv2.ball_replay \
+  --run-dir logs/ground_place_recheck --rollout student \
+  --output logs/ground_place_recheck/student_preview.mp4
+```

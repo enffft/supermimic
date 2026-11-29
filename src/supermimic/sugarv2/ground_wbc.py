@@ -21,12 +21,16 @@ LEGS = (0., 1.316350, -2.568976, 0., 0., 1.316350, -2.568976, 0.,
 ARM = (.001666, 2.869709, -1.633167, -.573634, .001404, 3.092501)
 # Joint 2 needs room for both the retracted lift pose and its gravity offset.
 ACTION_SCALES = (.26, .28, .31, 9.) * 4 + (.35, .85, .48, .38, .32, .26)
+PLACE_ACTION_SCALES = ACTION_SCALES[:17] + (1.28,) + ACTION_SCALES[18:]
 MAX_TWIST = (.12, 0., 0.)
 TCP_BODY = "piper_x_gripper_base"
 TCP_OFFSET = (0., -.016, .108)
 WORLD_MIN = (.685, -.040, .029)
 WORLD_MAX = (.754, .040, .170)
 WORLD_STANCE = (.72, 0., .08)
+PLACE_WORLD_MAX = (.754, .035, .263)
+COORDINATED_HEIGHT = .269
+COORDINATED_ROTATION = Rotation.from_euler("y", .17)
 BASE_ROTATION = Rotation.from_quat(RESET_QUAT, scalar_first=True)
 APPROACH = np.array([np.cos(.72), 0., -np.sin(.72)])
 CLOSING = np.array([0., 1., 0.])
@@ -36,7 +40,7 @@ WRIST_WORLD = Rotation.from_matrix(
 WRIST_BODY = tuple((BASE_ROTATION.inv() * WRIST_WORLD).as_quat(scalar_first=True))
 
 
-def configure(cfg):
+def configure(cfg, *, place=False):
     robot = cfg.scene.entities["robot"]
     robot.init_state.pos = (0., 0., RESET_HEIGHT)
     robot.init_state.rot = RESET_QUAT
@@ -44,7 +48,7 @@ def configure(cfg):
     # Reuse the original URDF limits. The near-standing range would exclude
     # the crouch and wrist branch required to approach the floor.
     robot.articulation.soft_joint_pos_limit_factor = 1.
-    cfg.actions["mixed"].action_scales = ACTION_SCALES
+    cfg.actions["mixed"].action_scales = PLACE_ACTION_SCALES if place else ACTION_SCALES
 
 
 def reachable_targets(seed, count=512, *, fit_prior=False):
@@ -58,8 +62,9 @@ def reachable_targets(seed, count=512, *, fit_prior=False):
     qpos = model.jnt_qposadr[arm_ids]
     data.qpos[model.jnt_qposadr[all_ids]] = LEGS + ARM
     lower, upper = model.jnt_range[arm_ids].T
-    lower = np.maximum(lower + .012, np.array(ARM) - np.array(ACTION_SCALES[-6:]))
-    upper = np.minimum(upper - .012, np.array(ARM) + np.array(ACTION_SCALES[-6:]))
+    scales = np.array(ACTION_SCALES[-6:])
+    lower = np.maximum(lower + .012, np.array(ARM) - scales)
+    upper = np.minimum(upper - .012, np.array(ARM) + scales)
     tool = model.body(TCP_BODY).id
     wrist = Rotation.from_quat(WRIST_BODY, scalar_first=True).as_matrix()
 
@@ -88,13 +93,14 @@ def reachable_targets(seed, count=512, *, fit_prior=False):
         data.qpos[qpos] = solution.x
         if penetrating_pairs() - base_contacts:
             continue
-        points.append(target)
         if fit_prior:
             data.qpos[:7] = (0., 0., RESET_HEIGHT, *RESET_QUAT)
             mujoco.mj_forward(model, data)
             bias = data.qfrc_bias[model.jnt_dofadr[arm_ids]]
-            controls.append((solution.x + bias / 32. - ARM) / ACTION_SCALES[-6:])
+            control = (solution.x + bias / 32. - ARM) / scales
             data.qpos[:7] = (0., 0., 0., 1., 0., 0., 0.)
+            controls.append(control)
+        points.append(target)
         if len(points) == count:
             positions = np.asarray(points)
             if not fit_prior:
@@ -140,3 +146,72 @@ class GroundController(nn.Module):
 
     def forward(self, obs, command):
         return self.prior(command) + .50 * self.policy(obs, command)
+
+
+def coordinated_tcp(time):
+    """Cartesian approach and lift with a deeper grip on the jaw pads."""
+    lower = np.clip((time - .5) / 1., 0., 1.)
+    lower = lower**2 * (3. - 2. * lower)
+    lift = np.clip((time - 2.2) / 1.8, 0., 1.)
+    lift = lift**2 * (3. - 2. * lift)
+    world = np.column_stack((.72 - .034 * lower, np.zeros_like(time),
+                             .087 - .073 * lower + .242 * lift))
+    return COORDINATED_ROTATION.inv().apply(world - (0., 0., COORDINATED_HEIGHT))
+
+
+class CoordinatedPlacementController(nn.Module):
+    """Local Cartesian-to-motor calibration with position and gravity feedforward."""
+
+    def __init__(self):
+        super().__init__()
+        points = coordinated_tcp(np.arange(0., 4.80, .02))
+        model = load_robot_spec_model("m1_piper")
+        data = mujoco.MjData(model)
+        data.qpos[:7] = (0., 0., COORDINATED_HEIGHT,
+                         *COORDINATED_ROTATION.as_quat(scalar_first=True))
+        ids = [model.joint(name).id for name in M1_JOINTS]
+        qpos = model.jnt_qposadr[ids]
+        data.qpos[qpos] = LEGS + ARM
+        dofs = model.jnt_dofadr[ids[-6:]]
+        lower, upper = model.jnt_range[ids[-6:]].T
+        tool = model.body(TCP_BODY).id
+        wrist = WRIST_WORLD.as_matrix()
+        scales = np.asarray(PLACE_ACTION_SCALES[-6:])
+        jac_position = np.zeros((3, model.nv))
+        jac_rotation = np.zeros_like(jac_position)
+        actions, jacobians = [], []
+        state = np.array(ARM)
+
+        def residual(q, target):
+            data.qpos[qpos[-6:]] = q
+            mujoco.mj_kinematics(model, data)
+            rotation = data.xmat[tool].reshape(3, 3)
+            return np.r_[data.xpos[tool] + rotation @ TCP_OFFSET - target,
+                         .18 * Rotation.from_matrix(rotation @ wrist.T).as_rotvec()]
+
+        for point in points:
+            target = COORDINATED_ROTATION.apply(point) + (0., 0., COORDINATED_HEIGHT)
+            result = least_squares(residual, np.clip(state, lower + .001, upper - .001),
+                                   args=(target,), bounds=(lower + .001, upper - .001), max_nfev=22)
+            state = result.x
+            data.qpos[qpos[-6:]] = state
+            mujoco.mj_forward(model, data)
+            lever = data.xmat[tool].reshape(3, 3) @ TCP_OFFSET
+            mujoco.mj_jac(model, data, jac_position, jac_rotation, data.xpos[tool] + lever, tool)
+            jac = np.vstack((jac_position[:, dofs], .18 * jac_rotation[:, dofs]))
+            local = np.linalg.solve(jac.T @ jac + .002 * np.eye(6), jac.T)[:, :3]
+            actions.append((state + data.qfrc_bias[dofs] / 32. - ARM) / scales)
+            jacobians.append((local @ COORDINATED_ROTATION.as_matrix()) / scales[:, None])
+        self.register_buffer("points", torch.as_tensor(points, dtype=torch.float32))
+        self.register_buffer("actions", torch.as_tensor(np.array(actions), dtype=torch.float32))
+        self.register_buffer("jacobians", torch.as_tensor(np.array(jacobians), dtype=torch.float32))
+
+    def forward(self, obs, command):
+        diff = command[:, None, 3:6] - self.points
+        indices = diff.square().sum(-1).argmin(-1)
+        local = command[:, 3:6] - self.points[indices]
+        correction = (self.jacobians[indices] @ local[:, :, None]).squeeze(-1)
+        arm = self.actions[indices] + correction.clamp(-.10, .10)
+        wheel = (command[:, :1] / (.097 * PLACE_ACTION_SCALES[3])).clamp(-2.6 / 9., 2.6 / 9.)
+        legs = torch.cat((torch.zeros_like(command[:, :3]), wheel), dim=-1).repeat(1, 4)
+        return torch.cat((legs, arm), dim=-1).clamp(-.999, .999).atanh()

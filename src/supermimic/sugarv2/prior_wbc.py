@@ -6,6 +6,7 @@ from dataclasses import asdict, replace
 from datetime import datetime, timedelta
 import json
 from pathlib import Path
+import shutil
 import signal
 from time import monotonic
 
@@ -34,6 +35,7 @@ LIMITS = (.55, .15, .40)
 VELOCITY_SCALES = (.13, .047, .13)
 VELOCITY_WEIGHTS = (2.1, 3.0, 3.2)
 WHEEL_RADIUS = .0975
+TASK_NAMES = ("base_tracking", "stationary_tcp", "whole_body")
 FIXED_COMMANDS = (
     (0., 0., 0.),
     (.25, 0., 0.), (.50, 0., 0.), (-.25, 0., 0.), (-.43, 0., 0.),
@@ -191,7 +193,7 @@ def pretrain(policy, optimizer, prior, spec, labels, nominal, targets, arm_targe
 class CommandSampler:
     """Blend commands at 50 Hz and assign V3 tracking episodes in a fixed proportion."""
 
-    def __init__(self, env, nominal, targets, prior, labels, seed):
+    def __init__(self, env, nominal, targets, prior, labels, seed, *, balanced_tasks=False):
         self.env = env
         self.nominal, self.targets = nominal, targets
         self.twists, self.labels = prior["twist"], labels
@@ -205,6 +207,13 @@ class CommandSampler:
         self.end = self.start.clone()
         self.start[:, 3:] = self.end[:, 3:] = nominal
         self.cap = nominal.new_tensor(LIMITS)
+        self.task_masks = None
+        if balanced_tasks:
+            base_end = round(.40 * env.num_envs)
+            tcp_end = base_end + max(1, round(.25 * env.num_envs))
+            self.task_masks = torch.stack((self.rows < base_end,
+                                           (self.rows >= base_end) & (self.rows < tcp_end),
+                                           self.rows >= tcp_end), dim=-1)
         self.modes = torch.tensor(((0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1),
                                    (1, 1, 0), (1, 0, 1), (0, 1, 1), (1, 1, 1)),
                                   device=env.device)
@@ -214,17 +223,26 @@ class CommandSampler:
         old = self.command()[0][:, :6]
         n = len(self.rows)
         draws = torch.rand((n, 9), device=self.env.device, generator=self.rng)
-        self.imitation = torch.where(reset, draws[:, 0] < .45, self.imitation)
+        imitate = draws[:, 0] < .45
+        if self.task_masks is not None:
+            imitate = self.task_masks[:, 0] & (draws[:, 0] < .75)
+        self.imitation = torch.where(reset, imitate, self.imitation)
         self.assisted = torch.where(reset, draws[:, 1] < .5, self.assisted)
         choices = (draws[:, 2] * len(self.twists)).long()
         self.clip = torch.where(reset, choices, self.clip)
-        mode = self.modes[(draws[:, 3] * len(self.modes)).long()]
+        if self.task_masks is None:
+            mode = self.modes[(draws[:, 3] * len(self.modes)).long()]
+        else:
+            mode = self.modes[1 + (draws[:, 3] * (len(self.modes) - 1)).long()]
+            mode = mode * (~self.task_masks[:, 1, None])
         signed = torch.where(draws[:, 4:7] < .5, -1., 1.)
         magnitude = (.35 + .65 * draws[:, 7:8]) * self.cap
         twist = mode * signed * magnitude * motion_scale
         twist[:, 0].clamp_min_(-.45)
         twist = twist / ((twist / self.cap).norm(dim=-1, keepdim=True) / 1.10).clamp_min(1.)
         target = self.targets[(draws[:, 8] * len(self.targets)).long()]
+        if self.task_masks is not None:
+            target = torch.where(self.task_masks[:, 0, None], self.nominal, target)
         self.start = torch.where(select[:, None], torch.where(reset[:, None], self.start * 0., old),
                                  self.start)
         self.start[:, 3:] = torch.where(reset[:, None], self.nominal, self.start[:, 3:])
@@ -251,24 +269,28 @@ def yaw_assistance(robot, measured, command, eligible, max_torque, forces, torqu
 
 
 @torch.no_grad()
-def validate(policy, env, nominal, targets):
+def validate(policy, env, nominal, targets, *, balanced_tasks=False):
     """Check signed tracking with neither reference targets nor external assistance."""
     commands = nominal.new_tensor(FIXED_COMMANDS)
+    cases = torch.cat((commands, commands)) if balanced_tasks else commands
     robot = env.scene["robot"]
     tool = robot.body_names.index(TCP_BODY)
     offset = nominal.new_tensor(TCP_OFFSET).expand(env.num_envs, 3)
     base = robot.body_names.index("BASE_LINK")
     zero = nominal.new_zeros((env.num_envs, 1, 3))
     records = []
-    for start in range(0, len(commands), env.num_envs):
-        chunk = commands[start:start+env.num_envs]
+    for start in range(0, len(cases), env.num_envs):
+        chunk = cases[start:start+env.num_envs]
         count = len(chunk)
         desired = nominal.new_zeros((env.num_envs, 9))
         desired[:, 3:6] = nominal
         goal = desired[:, :3].clone()
         goal[:count] = chunk
         tcp = nominal.expand(env.num_envs, -1).clone()
-        tcp[:count] = targets[torch.arange(start, start+count, device=env.device) * 7 % len(targets)]
+        ids = torch.arange(start, start + count, device=env.device)
+        tcp[:count] = torch.where(
+            (ids < len(commands))[:, None], targets[ids * 7 % len(targets)], nominal,
+        )
         obs, _ = env.reset()
         robot.write_external_wrench_to_sim(zero, zero, body_ids=[base])
         actuals, position_errors, velocity_errors = [], [], []
@@ -297,6 +319,8 @@ def validate(policy, env, nominal, targets):
         ):
             records.append(dict(command=target, mean=measured, mae=mae, tcp_pos_mae_m=pos,
                                 tcp_vel_mae_m_s=vel, falls=fall))
+    base_only_records = records[len(commands):]
+    records = records[:len(commands)]
     normalized = np.array([row["mae"] for row in records]) / VELOCITY_SCALES
     active = np.abs(np.array(FIXED_COMMANDS)) > 0.
     normalized_speed_error = float(normalized[active].mean())
@@ -327,47 +351,84 @@ def validate(policy, env, nominal, targets):
         dynamic.append(dict(command=command.tolist(), tcp_pos_mae_m=position, tcp_vel_mae_m_s=velocity,
                             falls=int(falls)))
     tcp = float(np.mean([r["tcp_pos_mae_m"] for r in records]))
-    return dict(commands=records, active_axis_mae_normalized=normalized_speed_error,
-                inactive_axis_mae_normalized=inactive_axis_error, dynamic_tcp=dynamic,
-                tcp_pos_mae_m=tcp, falls=sum(r["falls"] for r in records),
-                selection_score=normalized_speed_error + .65 * inactive_axis_error + tcp / .15
-                + sum(r["falls"] for r in records) + sum(r["falls"] for r in dynamic) / env.num_envs)
+    result = dict(commands=records, active_axis_mae_normalized=normalized_speed_error,
+                  inactive_axis_mae_normalized=inactive_axis_error, dynamic_tcp=dynamic,
+                  tcp_pos_mae_m=tcp, falls=sum(r["falls"] for r in records),
+                  selection_score=normalized_speed_error + .65 * inactive_axis_error + tcp / .15
+                  + sum(r["falls"] for r in records) + sum(r["falls"] for r in dynamic) / env.num_envs)
+    if balanced_tasks:
+        result["task_evaluations"] = {
+            "base_tracking": base_only_records,
+            "stationary_tcp": dynamic[0],
+            "whole_body": dynamic[1],
+        }
+    return result
 
 
-def train(args, env, policy, prior, labels, nominal, targets, test_targets, payload, stop, status):
+def train(args, env, policy, prior, labels, nominal, targets, evaluate, payload, stop, status,
+          resume=None):
     robot = env.scene["robot"]
     tool = robot.body_names.index(TCP_BODY)
     base = robot.body_names.index("BASE_LINK")
     offset = nominal.new_tensor(TCP_OFFSET).expand(env.num_envs, 3)
     forces = nominal.new_zeros((env.num_envs, 1, 3))
     torques = torch.zeros_like(forces)
-    sampler = CommandSampler(env, nominal, targets, prior, labels, args.seed + 1)
+    sampler = CommandSampler(env, nominal, targets, prior, labels, args.seed + 1,
+                             balanced_tasks=args.balanced_tasks)
+    task_weights = None
+    if sampler.task_masks is not None:
+        task_weights = sampler.task_masks.T.to(nominal.dtype)
+        status["task_envs"] = dict(zip(TASK_NAMES, sampler.task_masks.sum(dim=0).tolist()))
     critic = nn.Sequential(nn.Linear(policy.input_contract.obs_dim + 9, 256),
                            nn.SiLU(), nn.Linear(256, 128), nn.SiLU(), nn.Linear(128, 1)).to(env.device)
     optimizer = torch.optim.AdamW([{"params": policy.parameters(), "lr": .00017},
                                    {"params": critic.parameters(), "lr": .00075}])
+    start_iteration = 0
+    previous_seconds = 0.
+    if resume is not None:
+        start_iteration = resume["iteration"]
+        previous_seconds = resume["elapsed_s"]
+        critic.load_state_dict(resume["value"])
+        optimizer.load_state_dict(resume["optimizer"])
+        torch.manual_seed(args.seed + start_iteration)
+    sample_count = env.num_envs * args.steps
+    minibatch_size = args.minibatch_size or max(1024, (sample_count + 6) // 7)
     std = nominal.new_tensor([.075, .08, .08, .075] * 4 + [.055] * 6)
     all_reset = torch.ones(env.num_envs, dtype=torch.bool, device=env.device)
     obs, _ = env.reset()
     previous = nominal.new_zeros((env.num_envs, 22))
-    sampler.sample(all_reset, .65)
+    sampler.sample(all_reset, min(1., .65 + .35 * previous_seconds / (55. * 60.)))
     started = monotonic()
-    iteration = 0
+    iteration = start_iteration
     best = float("inf")
-    next_eval = args.eval_every
+    if resume is not None and resume.get("best_validation"):
+        best = resume["best_validation"]["selection_score"]
+        publish(args.output_dir / "validation_inherited_best.json", resume["best_validation"])
+        shutil.copy2(resume["best_checkpoint"], args.output_dir / "wbc_best.pt")
+    next_eval = (int(previous_seconds // (60 * args.eval_every)) + 1) * args.eval_every
     output = args.output_dir
-    status.update(status="training", start=datetime.now().astimezone().isoformat(),
-                  estimated_finish=(datetime.now().astimezone() + timedelta(minutes=args.minutes)).isoformat())
+    remaining = args.minutes * 60. - previous_seconds
+    status.update(status="benchmark" if args.benchmark_updates else "training",
+                  start=datetime.now().astimezone().isoformat(), minibatch_size=minibatch_size,
+                  resume_iteration=start_iteration, carryover_s=previous_seconds,
+                  estimated_finish=(datetime.now().astimezone() + timedelta(seconds=remaining)).isoformat())
     publish(output / "run.json", status)
     with (output / "progress.jsonl").open("w", buffering=1) as stream:
-        while not stop[0] and monotonic() - started < args.minutes * 60:
-            elapsed = (monotonic() - started) / 60.
+        while not stop[0]:
+            segment_elapsed = monotonic() - started
+            if args.benchmark_updates:
+                if iteration - start_iteration >= args.benchmark_updates:
+                    break
+            elif segment_elapsed >= remaining:
+                break
+            elapsed = (previous_seconds + segment_elapsed) / 60.
             # Command coverage expands without changing the prior clips.
             motion_scale = min(1., .65 + .35 * elapsed / 55.)
             assist = args.assist_torque * max(0., 1. - elapsed / args.assist_minutes)
             imitation_weight = max(.32, .85 - elapsed / 160.)
             samples = defaultdict(list)
             metric_total = nominal.new_zeros(7)
+            task_total = nominal.new_zeros((len(TASK_NAMES), 5)) if task_weights is not None else None
             with torch.no_grad():
                 for _ in range(args.steps):
                     desired, target = sampler.command()
@@ -405,6 +466,10 @@ def train(args, env, policy, prior, labels, nominal, targets, test_targets, payl
                         tracking["tcp_pos_m"].mean(), tracking["tcp_vel_m_s"].mean(),
                         fall.sum(), torques[:, 0, 2].abs().mean(),
                     ))))
+                    if task_total is not None:
+                        task_measurement = torch.cat((velocity_error, tracking["tcp_pos_m"][:, None],
+                                                      tracking["tcp_vel_m_s"][:, None]), dim=-1)
+                        task_total += task_weights @ task_measurement
                     previous = action * (~done)[:, None]
                     sampler.age += env.step_dt
                     sampler.sample(done, motion_scale)
@@ -415,7 +480,7 @@ def train(args, env, policy, prior, labels, nominal, targets, test_targets, payl
                 adv = (gae.flatten() - gae.mean()) / gae.std().clamp_min(1e-6)
                 batch = {key: v.flatten(0, 1) for key, v in stack.items()}
             for _ in range(4):
-                for ids in torch.randperm(len(adv), device=env.device).split(1024):
+                for ids in torch.randperm(len(adv), device=env.device).split(minibatch_size):
                     goals, inputs = batch["goal"][ids], batch["obs"][ids]
                     mean = policy(inputs, goals)
                     dist = torch.distributions.Normal(mean, std)
@@ -433,24 +498,31 @@ def train(args, env, policy, prior, labels, nominal, targets, test_targets, payl
                     nn.utils.clip_grad_norm_([*policy.parameters(), *critic.parameters()], 1.)
                     optimizer.step()
             iteration += 1
-            elapsed_s = monotonic() - started
+            elapsed_s = previous_seconds + monotonic() - started
+            payload["elapsed_s"] = elapsed_s
             vx, vy, yaw, tcp_pos, tcp_vel, falls, force = metric_total.tolist()
-            stream.write(json.dumps(dict(
+            report = dict(
                 iteration=iteration, elapsed_s=elapsed_s, motion_scale=motion_scale,
                 assist_cap_nm=assist, assist_mean_nm=force / args.steps, imitation_weight=imitation_weight,
                 reward_mean=float(batch["reward"].mean()), vx_mae_m_s=vx / args.steps,
                 vy_mae_m_s=vy / args.steps, yaw_mae_rad_s=yaw / args.steps,
                 tcp_pos_mae_m=tcp_pos / args.steps, tcp_vel_mae_m_s=tcp_vel / args.steps,
                 fall_terminations=int(falls),
-            ), allow_nan=False) + "\n")
-            if iteration == 1 or iteration % 25 == 0:
+            )
+            if task_total is not None:
+                values = (task_total / (task_weights.sum(1, keepdim=True) * args.steps)).tolist()
+                fields = ("vx_mae_m_s", "vy_mae_m_s", "yaw_mae_rad_s", "tcp_pos_mae_m", "tcp_vel_mae_m_s")
+                report["tasks"] = {name: dict(zip(fields, v)) for name, v in zip(TASK_NAMES, values)}
+            stream.write(json.dumps(report, allow_nan=False) + "\n")
+            if iteration == start_iteration + 1 or iteration % 25 == 0:
                 checkpoint(output / "wbc_latest.pt", payload, policy, critic, optimizer, iteration)
-            if elapsed_s / 60. >= next_eval:
-                result = validate(policy, env, nominal, test_targets)
+            if not args.benchmark_updates and elapsed_s / 60. >= next_eval:
+                result = evaluate(policy)
                 result["iteration"] = iteration
                 publish(output / f"validation_{int(next_eval):03d}m.json", result)
                 if result["selection_score"] < best:
                     best = result["selection_score"]
+                    payload["best_validation"] = result
                     checkpoint(output / "wbc_best.pt", payload, policy, critic, optimizer, iteration)
                 if next_eval % 60 == 0:
                     checkpoint(output / f"wbc_{int(next_eval):03d}m.pt",
@@ -460,12 +532,47 @@ def train(args, env, policy, prior, labels, nominal, targets, test_targets, payl
                 sampler.sample(all_reset, motion_scale)
                 previous.zero_()
         checkpoint(output / "wbc_latest.pt", payload, policy, critic, optimizer, iteration)
-    if not stop[0]:
-        result = validate(policy, env, nominal, test_targets)
+    if not stop[0] and not args.benchmark_updates:
+        result = evaluate(policy)
         result["iteration"] = iteration
         publish(output / "validation.json", result)
         if result["selection_score"] < best:
+            payload["best_validation"] = result
             checkpoint(output / "wbc_best.pt", payload, policy, critic, optimizer, iteration)
+            checkpoint(output / "wbc_latest.pt", payload, policy, critic, optimizer, iteration)
+
+
+def load_resume(path, expected, minutes):
+    resume = torch.load(path, map_location="cpu", weights_only=True)
+    keys = ("command_version", "command_fields", "policy_cfg", "action_scales",
+            "initial_joint_pos", "prior_sha256", "seed")
+    mismatch = [key for key in keys if resume.get(key) != expected[key]]
+    if mismatch:
+        raise ValueError(f"Incompatible WBC checkpoint fields: {mismatch}")
+    if "elapsed_s" not in resume:
+        with (path.parent / "progress.jsonl").open() as log:
+            for line in log:
+                row = json.loads(line)
+                if row["iteration"] == resume["iteration"]:
+                    resume["elapsed_s"] = row["elapsed_s"]
+                    break
+    if not 0 <= resume.get("elapsed_s", -1) < minutes * 60.:
+        raise ValueError("Resume requires the checkpoint training time and a larger total budget")
+    best_path = path.with_name("wbc_best.pt")
+    best_validation = resume.pop("best_validation", None)
+    if best_path.is_file():
+        best = torch.load(best_path, map_location="cpu", weights_only=True)
+        if all(best.get(key) == expected[key] for key in keys) and best["iteration"] <= resume["iteration"]:
+            best_validation = best.get("best_validation", best_validation)
+            if not best_validation or best_validation["iteration"] != best["iteration"]:
+                best_validation = next((
+                    value for path in sorted(best_path.parent.glob("validation*.json"))
+                    if (value := json.loads(path.read_text())).get("iteration") == best["iteration"]
+                ), None)
+            if best_validation is not None:
+                resume["best_validation"] = best_validation
+                resume["best_checkpoint"] = best_path
+    return resume
 
 
 def run(args):
@@ -479,8 +586,21 @@ def run(args):
         torch.as_tensor(x, dtype=torch.float32, device=args.device)
         for x in (nominal, targets, arm_joints, test_targets)
     )
-    env, action_scales = make_environment(args.num_envs, args.seed, args.device,
-                                          configure=lambda cfg: configure(cfg, spec))
+    def make_env(count, seed):
+        return make_environment(count, seed, args.device, configure=lambda cfg: configure(cfg, spec))
+
+    env, action_scales = make_env(args.num_envs, args.seed)
+
+    def evaluate(policy):
+        if args.num_envs <= 96:
+            return validate(policy, env, nominal, test_targets, balanced_tasks=args.balanced_tasks)
+        evaluation_env, _ = make_env(48, args.seed + 2000)
+        try:
+            return validate(policy, evaluation_env, nominal, test_targets,
+                            balanced_tasks=args.balanced_tasks)
+        finally:
+            evaluation_env.close()
+
     args.output_dir.mkdir(parents=True, exist_ok=False)
     stop = [False]
 
@@ -489,8 +609,9 @@ def run(args):
 
     signal.signal(signal.SIGINT, request_stop)
     signal.signal(signal.SIGTERM, request_stop)
-    status = dict(status="pretraining", minutes=args.minutes, seed=args.seed, num_envs=args.num_envs,
-                  steps=args.steps, prior=str(args.prior.resolve()),
+    status = dict(status="loading_checkpoint" if args.resume_from else "pretraining",
+                  minutes=args.minutes, seed=args.seed, num_envs=args.num_envs,
+                  steps=args.steps, prior=str(args.prior.resolve()), balanced_tasks=args.balanced_tasks,
                   prior_sha256=manifest["references_sha256"], prior_clips=manifest["clips"],
                   pretrain_epochs=args.pretrain_epochs, command_fields=FIELDS,
                   max_command=LIMITS, min_forward_speed=-.45,
@@ -498,6 +619,8 @@ def run(args):
                   tcp_target_upper_m=targets.max(0).values.tolist(),
                   assist_minutes=args.assist_minutes, assist_torque_nm=args.assist_torque)
     meta = args.output_dir / "run.json"
+    if args.resume_from:
+        status["resumed_from"] = str(args.resume_from.resolve())
     publish(meta, status)
     try:
         scales = nominal.new_tensor(action_scales)
@@ -505,22 +628,35 @@ def run(args):
         cfg = replace(policy_config(), goal_interface=VERSION, goal_term_sizes=(1, 1, 1, 3, 3),
                       goal_term_scale=(*LIMITS, .45, .20))
         policy = PriorPolicy(cfg).to(args.device)
-        calibrated_arm = fit_arm_feedforward(policy, spec, nominal, targets, arm_joints, scales)
-        labels[..., 16:] = calibrated_arm[0]
-        optimizer = torch.optim.AdamW(policy.parameters(), lr=.001)
-        loss = pretrain(policy, optimizer, prior, spec, labels, nominal, targets, calibrated_arm[1:],
-                        args.pretrain_epochs)
-        status["pretrain_last_batch_loss"] = loss
         payload = dict(command_version=VERSION, command_fields=FIELDS, policy_cfg=asdict(cfg),
                        policy_to_motor="tanh", action_scales=action_scales,
                        initial_joint_pos=spec.default_joint_pos, initial_base_height=HEIGHT,
                        nominal_tcp_body_m=nominal.tolist(), prior_sha256=manifest["references_sha256"],
                        uses_demonstrations=True, seed=args.seed)
-        first = validate(policy, env, nominal, test_targets)
-        publish(args.output_dir / "validation_pretrain.json", first)
+        payload["balanced_tasks"] = args.balanced_tasks
+        resume = None
+        if args.resume_from:
+            resume = load_resume(args.resume_from, payload, args.minutes)
+            policy.load_state_dict(resume["policy"])
+            payload["resumed_from"] = status["resumed_from"]
+            if "best_validation" in resume:
+                payload["best_validation"] = resume["best_validation"]
+            if args.balanced_tasks and not args.benchmark_updates and not stop[0]:
+                result = evaluate(policy)
+                result["iteration"] = resume["iteration"]
+                publish(args.output_dir / "validation_resumed.json", result)
+        else:
+            calibrated_arm = fit_arm_feedforward(policy, spec, nominal, targets, arm_joints, scales)
+            labels[..., 16:] = calibrated_arm[0]
+            optimizer = torch.optim.AdamW(policy.parameters(), lr=.001)
+            loss = pretrain(policy, optimizer, prior, spec, labels, nominal, targets, calibrated_arm[1:],
+                            args.pretrain_epochs)
+            status["pretrain_last_batch_loss"] = loss
+            first = evaluate(policy)
+            publish(args.output_dir / "validation_pretrain.json", first)
         if not stop[0]:
-            train(args, env, policy, prior, labels, nominal, targets, test_targets, payload,
-                  stop, status)
+            train(args, env, policy, prior, labels, nominal, targets, evaluate, payload,
+                  stop, status, resume)
         status["status"] = "interrupted" if stop[0] else "complete"
     except BaseException:
         status["status"] = "failed"
@@ -538,7 +674,14 @@ def main():
     parser.add_argument("--minutes", type=float, default=480.)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--num-envs", type=int, default=96)
+    parser.add_argument("--balanced-tasks", action="store_true",
+                        help="Allocate envs to base, stationary TCP, and combined tracking tasks.")
     parser.add_argument("--steps", type=int, default=72)
+    parser.add_argument("--minibatch-size", type=int, default=0,
+                        help="PPO minibatch size, or 0 to use about seven minibatches per epoch.")
+    parser.add_argument("--resume-from", type=Path, help="Resume actor, critic and optimizer in a new run.")
+    parser.add_argument("--benchmark-updates", type=int, default=0,
+                        help="Run a fixed number of PPO updates from a checkpoint without evaluation.")
     parser.add_argument("--pretrain-epochs", type=int, default=16)
     parser.add_argument("--eval-every", type=int, default=20)
     parser.add_argument("--assist-torque", type=float, default=2.5)
@@ -551,6 +694,12 @@ def main():
         parser.error("Training, evaluation and fade budgets must be positive. Assistance can be zero.")
     if args.num_envs * args.steps < 2:
         parser.error("PPO requires at least two transitions")
+    if args.balanced_tasks and args.num_envs < 3:
+        parser.error("Balanced task sampling requires at least three environments")
+    if min(args.minibatch_size, args.benchmark_updates) < 0 or (
+        args.benchmark_updates and args.resume_from is None
+    ):
+        parser.error("Benchmarking needs --resume-from and nonnegative update and minibatch settings")
     torch.set_num_threads(1)
     run(args)
 

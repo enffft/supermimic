@@ -147,6 +147,8 @@ python -m supermimic.sugarv2.ball_actor \
 
 `supermimic.sugarv2.prior_wbc` 从新权重开始模仿腿部位置和轮速。PPO 使用实际 MuJoCo 步进，45% 的训练 Episode 复用先验速度与轮腿参考，其余独立采样底盘速度和机体系 TCP 目标。目标平滑切换，九维接口保留 TCP 位置和相对线速度。前进轮速和机械臂静态重力使用模型前馈。速度奖励逐轴比较实测响应与同一命令下的静止响应，反向运动和非指令方向的漂移都会扣分。
 
+`--balanced-tasks` 按约 40%、25%、35% 把仿真环境分配给底盘跟踪、原地 TCP 和全身协同。底盘组保持名义 TCP 并采样底盘速度，其中约 75% 的 Episode 跟踪 V3 先验。原地 TCP 组命令底盘速度为零，机器人的底盘与轮腿继续参与物理仿真。全身组同时改变底盘速度与 TCP 目标。三组共享同一个 actor 和 critic。日志按组记录速度与末端误差，无辅助评估也分别测量这三类任务。
+
 前 65 分钟对部分环境施加最多 2.5 N·m 的偏航辅助力矩，并线性减到零。每 20 分钟在 21 组带符号速度命令和两组动态 TCP 测试上关闭辅助进行评估。保存最近一次、评估得分最佳和每小时的检查点。读取检查点时使用本模块的 `PriorPolicy(PolicyCfg(**checkpoint["policy_cfg"]))`，并按检查点中的名义姿态和动作尺度配置执行器。 [短测结果](../logs/m1_v3_prior_wbc_feedforward_smoke_20261129/validation.json)
 
 ```bash
@@ -158,6 +160,8 @@ PYTHONPATH="$amp_repo" CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=1 OPENBLAS_NUM_TH
 export PYTHONPATH=src OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 conda run -n supermimic python -m supermimic.sugarv2.prior_wbc \
   --prior logs/m1_twist_prior/references.npz --output-dir logs/m1_prior_wbc_8h \
-  --minutes 480 --num-envs 96 --steps 72 --eval-every 20 \
+  --minutes 480 --num-envs 1024 --balanced-tasks --steps 72 --eval-every 20 \
   --assist-torque 2.5 --assist-minutes 65
 ```
+
+续训可在新输出目录中使用 `--resume-from OLD_RUN/wbc_latest.pt`。它恢复 actor、critic、优化器和累计训练时间，继续原有的命令范围和偏航辅助调度。`--minutes` 为累计训练分钟数。大批量训练使用 48 个独立评估环境。 [本轮续训基线](../logs/m1_v3_prior_wbc_8h_balanced_1024_20261129/validation_resumed.json)

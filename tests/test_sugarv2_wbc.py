@@ -135,3 +135,27 @@ def test_prior_wbc_scores_signed_motion_over_standing_on_each_axis():
     assert (locomotion_reward(.5 * commands, commands) > 0.).all()
     assert (locomotion_reward(-commands, commands) < 0.).all()
     assert (locomotion_reward(commands, stand) < 0.).all()
+
+
+def test_prior_wbc_balanced_tasks_isolate_base_and_tcp_commands():
+    from types import SimpleNamespace
+
+    from supermimic.sugarv2.prior_wbc import CommandSampler
+
+    env = SimpleNamespace(num_envs=20, device="cpu", episode_length_buf=torch.zeros(20, dtype=torch.long))
+    nominal = torch.tensor([.4, 0., .25])
+    target = nominal + torch.tensor([.04, .03, -.04])
+    prior = {"twist": torch.zeros(1, 2, 3)}
+    labels = torch.zeros(1, 2, 22)
+    sampler = CommandSampler(env, nominal, target[None], prior, labels, seed=13, balanced_tasks=True)
+    sampler.sample(torch.ones(20, dtype=torch.bool), 1.)
+    sampler.age.fill_(.6)
+    commands, _ = sampler.command()
+    base, arm, combined = sampler.task_masks.T
+    assert (int(base.sum()), int(arm.sum()), int(combined.sum())) == (8, 5, 7)
+    torch.testing.assert_close(commands[base, 3:6], nominal.expand(8, 3))
+    torch.testing.assert_close(commands[base, 6:9], torch.zeros(8, 3))
+    torch.testing.assert_close(commands[arm, :3], torch.zeros(5, 3))
+    assert (commands[arm | combined, 6:9].norm(dim=1) > 0).all()
+    assert (commands[combined, :3].norm(dim=1) > 0).all()
+    assert not sampler.imitation[arm | combined].any()

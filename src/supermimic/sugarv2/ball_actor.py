@@ -11,7 +11,8 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-from supermimic.sugarv2.ball_task import BallTask, load_references
+from supermimic.sugarv2 import ground_wbc
+from supermimic.sugarv2.ball_task import BallTask, ground_pickup_references, load_references
 from supermimic.sugarv2.online import advantages
 from supermimic.sugarv2.sampled_wbc import FIELDS, MAX_TWIST, VERSION, Policy, PolicyCfg, reachable_targets
 from supermimic.sugarv2.student import file_sha256
@@ -20,16 +21,32 @@ from supermimic.sugarv2.student import file_sha256
 class CommandRange:
     """Normalize physical command units before policy prediction and distillation."""
 
-    def __init__(self, nominal, device):
+    def __init__(self, nominal, device, *, ground=False):
         self.center = torch.tensor([0., 0., 0., *nominal, 0., 0., 0., .5],
                                    device=device, dtype=torch.float32)
         self.scale = self.center.new_tensor([*MAX_TWIST, .48, .28, .58, .5, .5, .5, .5])
+        self.ground = ground
+        if ground:
+            midpoint = (np.array(ground_wbc.WORLD_MIN) + ground_wbc.WORLD_MAX) * .5
+            midpoint[2] -= ground_wbc.HEIGHT_REFERENCE
+            self.center[3:6] = self.center.new_tensor(ground_wbc.BASE_ROTATION.inv().apply(midpoint))
+            self.scale = self.center.new_tensor((.12, 1., 1., .065, .052, .090, .20, .20, .25, .5))
+            self.lower = self.center.new_tensor(ground_wbc.WORLD_MIN)
+            self.upper = self.center.new_tensor(ground_wbc.WORLD_MAX)
+            self.lower[2] -= ground_wbc.HEIGHT_REFERENCE
+            self.upper[2] -= ground_wbc.HEIGHT_REFERENCE
+            self.rotation = self.center.new_tensor(ground_wbc.BASE_ROTATION.as_matrix())
 
     def encode(self, command):
         return ((command - self.center) / self.scale).clamp(-.99, .99)
 
     def decode(self, normalized):
-        return self.center + self.scale * normalized
+        command = self.center + self.scale * normalized
+        if self.ground:
+            command[:, 1:3] = 0.
+            world_relative = command[:, 3:6] @ self.rotation.T
+            command[:, 3:6] = world_relative.clamp(self.lower, self.upper) @ self.rotation
+        return command
 
 
 def build_network(input_dim, output_dim):
@@ -63,6 +80,10 @@ def load_controller(path, device):
         raise ValueError("The ball actor requires a sampled 9-D WBC checkpoint")
     wbc = Policy(PolicyCfg(**payload["policy_cfg"])).to(device)
     wbc.load_state_dict(payload["policy"])
+    if payload.get("workspace") == "ground":
+        state = payload["ground_prior"]
+        prior = ground_wbc.GroundPrior(state["center"], state["scale"], state["weights"])
+        wbc = ground_wbc.GroundController(wbc, prior.to(device))
     return wbc.eval().requires_grad_(False), payload
 
 
@@ -202,20 +223,31 @@ def evaluate(task, wbc, limits, actor, *, record=None):
 def run(args):
     torch.manual_seed(args.seed)
     wbc, payload = load_controller(args.wbc, args.device)
-    nominal, _ = reachable_targets(payload["seed"], count=1)
-    limits = CommandRange(nominal, args.device)
+    ground = payload.get("workspace") == "ground"
+    if ground and args.window != "pickup":
+        raise ValueError("The low-stance WBC supports the local pickup window")
+    target_sampler = ground_wbc.reachable_targets if ground else reachable_targets
+    nominal, _ = target_sampler(payload["seed"], count=1)
+    limits = CommandRange(nominal, args.device, ground=ground)
     refs, scene = load_references(args.dataset, args.window)
+    if ground:
+        refs = ground_pickup_references(refs)
     shuffled = np.random.default_rng(args.seed).permutation(len(refs))
+    if ground:
+        # The first scene was used to tune the pregrasp compensation.
+        shuffled = np.r_[0, shuffled[shuffled != 0]]
     train_refs = [refs[i] for i in shuffled[:-2]]
     held_out = [refs[i] for i in shuffled[-2:]]
     args.output_dir.mkdir(parents=True, exist_ok=False)
     metadata = {"wbc_sha256": file_sha256(args.wbc), "wbc": str(args.wbc.resolve()),
                 "dataset": str(args.dataset.resolve()), "window": args.window, "seed": args.seed,
+                "workspace": payload.get("workspace", "standing"),
+                "teacher_minutes": args.teacher_minutes, "student_minutes": args.student_minutes,
                 "training_scenes": [r.episode for r in train_refs],
                 "held_out_scenes": [r.episode for r in held_out],
                 "command_center": limits.center.tolist(), "command_scale": limits.scale.tolist()}
     (args.output_dir / "run.json").write_text(json.dumps(metadata, indent=2) + "\n")
-    test = BallTask(held_out, scene, args.device, args.seed + 100, len(held_out), deterministic=True)
+    test = BallTask(held_out, scene, args.device, args.seed + 100, len(held_out), deterministic=True, ground=ground)
     try:
         if tuple(payload["action_scales"]) != test.action_scales:
             raise ValueError("WBC and ball environment action scales differ")
@@ -226,7 +258,7 @@ def run(args):
         (args.output_dir / "validation.json").write_text(json.dumps(evaluation, indent=2) + "\n")
         if args.baseline_only:
             return
-        task = BallTask(train_refs, scene, args.device, args.seed, args.num_envs)
+        task = BallTask(train_refs, scene, args.device, args.seed, args.num_envs, ground=ground)
         try:
             with torch.no_grad():
                 task.env.reset()

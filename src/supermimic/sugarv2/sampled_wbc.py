@@ -18,10 +18,11 @@ from torch import nn
 from torch.nn import functional as F
 
 from supermimic.envs.tracking_env_cfg import SuperMimicEnvCfgArgs, make_env_cfg
-from supermimic.kinematics.rotations import quat_apply, quat_apply_inverse, yaw_quat
+from supermimic.kinematics.rotations import quat_apply, quat_apply_inverse, quat_mul, yaw_quat
 from supermimic.policy.nets import Policy, PolicyCfg
 from supermimic.robots.mjlab_assets import load_robot_spec_model
 from supermimic.robots.spec import M1_ARM_JOINTS, get_robot_spec
+from supermimic.sugarv2 import ground_wbc
 from supermimic.sugarv2.online import advantages, checkpoint
 from supermimic.sugarv2.wbc import relative_tcp_velocity
 
@@ -86,7 +87,7 @@ def reachable_targets(seed, count=512):
 
 
 class Sampler:
-    def __init__(self, nominal, targets, num_envs, device, seed):
+    def __init__(self, nominal, targets, num_envs, device, seed, max_twist=MAX_TWIST):
         self.nominal = torch.tensor(nominal, device=device, dtype=torch.float32)
         self.targets = torch.tensor(targets, device=device, dtype=torch.float32)
         self.start = self.nominal.expand(num_envs, -1).clone()
@@ -95,7 +96,7 @@ class Sampler:
         self.twist = torch.zeros_like(self.start)
         self.age = torch.full((num_envs,), 3., device=device)
         self.move = torch.zeros(num_envs, dtype=torch.bool, device=device)
-        self.max_twist = self.start.new_tensor(MAX_TWIST)
+        self.max_twist = self.start.new_tensor(max_twist)
         self.rng = torch.Generator(device=device).manual_seed(seed)
 
     def reset(self, reset, motion_scale, force_motion=None):
@@ -164,7 +165,7 @@ def base_twist(quat, linear, angular):
     return torch.cat((planar, angular[:, 2:3]), dim=-1)
 
 
-def errors(robot, command, tool_id, offset):
+def errors(robot, command, tool_id, offset, *, wrist=None):
     data = robot.data
     base, quat = data.root_link_pos_w, data.root_link_quat_w
     linear, angular = data.root_link_lin_vel_w, data.root_link_ang_vel_w
@@ -175,16 +176,23 @@ def errors(robot, command, tool_id, offset):
     tcp_pos = quat_apply_inverse(quat, tcp - base)
     tcp_vel = relative_tcp_velocity(base, quat, linear, angular, tcp, tcp_lin)
     twist_error = base_twist(quat, linear, angular) - command[:, :3]
-    return {
+    result = {
         "tcp_pos_m": (tcp_pos - command[:, 3:6]).norm(dim=-1),
         "tcp_vel_m_s": (tcp_vel - command[:, 6:9]).norm(dim=-1),
         "base_vx_m_s": twist_error[:, 0].abs(),
         "base_vy_m_s": twist_error[:, 1].abs(),
         "base_xy_vel_m_s": twist_error[:, :2].norm(dim=-1),
         "yaw_rate_rad_s": twist_error[:, 2].abs(),
-        "base_height_m": (base[:, 2] - STAND_HEIGHT).abs(),
+        "base_height_m": (base[:, 2] - (STAND_HEIGHT if wrist is None else ground_wbc.HEIGHT_REFERENCE)).abs(),
         "base_tilt_rad": (-data.projected_gravity_b[:, 2]).clamp(-1., 1.).acos(),
     }
+    if wrist is not None:
+        expected = quat_mul(quat, wrist.expand_as(quat))
+        alignment = (data.body_link_quat_w[:, tool_id] * expected).sum(dim=-1).abs()
+        result["tcp_orientation_rad"] = 2. * alignment.clamp_max(1.).acos()
+        result["base_tilt_rad"] = (result["base_tilt_rad"] - ground_wbc.PITCH).abs()
+        result["tcp_floor_depth_m"] = F.relu(.020 - tcp[:, 2])
+    return result
 
 
 POSE_REWARD_SCALES = {
@@ -192,6 +200,10 @@ POSE_REWARD_SCALES = {
     "base_height_m": (.07, .55), "base_tilt_rad": (.22, .8),
 }
 LEGACY_TWIST_REWARD_SCALES = {"base_xy_vel_m_s": (.14, 2.), "yaw_rate_rad_s": (.25, .8)}
+GROUND_POSE_REWARD_SCALES = {
+    **POSE_REWARD_SCALES, "tcp_pos_m": (.027, 4.), "tcp_vel_m_s": (.12, .8),
+    "base_height_m": (.045, .55), "tcp_orientation_rad": (.13, 1.6),
+}
 
 
 def twist_reward(axis_error, scales, weights):
@@ -203,8 +215,9 @@ def twist_reward(axis_error, scales, weights):
 
 
 def objective(tracking, action, previous, fall, twist_parameters):
+    pose_scales = GROUND_POSE_REWARD_SCALES if "tcp_orientation_rad" in tracking else POSE_REWARD_SCALES
     score = sum(weight / (1 + (tracking[name] / scale).square())
-                for name, (scale, weight) in POSE_REWARD_SCALES.items())
+                for name, (scale, weight) in pose_scales.items())
     if twist_parameters is None:
         score += sum(weight / (1 + (tracking[name] / scale).square())
                      for name, (scale, weight) in LEGACY_TWIST_REWARD_SCALES.items())
@@ -212,7 +225,8 @@ def objective(tracking, action, previous, fall, twist_parameters):
         axis_error = torch.stack((tracking["base_vx_m_s"], tracking["base_vy_m_s"],
                                   tracking["yaw_rate_rad_s"]), dim=-1)
         score += twist_reward(axis_error, *twist_parameters)
-    return score - .11 * (action - previous).square().mean(-1) - .025 * action.square().mean(-1) - 5. * fall
+    floor_cost = 30. * tracking.get("tcp_floor_depth_m", 0.)
+    return score - floor_cost - .11 * (action - previous).square().mean(-1) - .025 * action.square().mean(-1) - 5. * fall
 
 
 @torch.no_grad()
@@ -257,16 +271,56 @@ def validate_twist(policy, env, nominal):
     ]
 
 
+@torch.no_grad()
+def validate_ground_height(policy, env, nominal):
+    heights = (.032, .055, .09, .140)
+    world = np.array([(x, 0., z) for x in (.700, .715, .725, .740) for z in heights])
+    body = ground_wbc.BASE_ROTATION.inv().apply(world - (0., 0., ground_wbc.HEIGHT_REFERENCE))
+    desired = torch.zeros((env.num_envs, len(FIELDS)), device=env.device)
+    settled_targets = desired.new_tensor(body)
+    start = desired.new_tensor(nominal)
+    robot = env.scene["robot"]
+    tool = robot.body_names.index(TCP_BODY)
+    offset = desired.new_tensor(TCP_OFFSET).expand(env.num_envs, -1)
+    wrist = desired.new_tensor(ground_wbc.WRIST_BODY)
+    obs, _ = env.reset()
+    observations = []
+    falls = torch.zeros(env.num_envs, device=env.device, dtype=torch.long)
+    for i in range(200):
+        u = min(i * env.step_dt / 1.2, 1.)
+        desired[:, 3:6] = torch.lerp(start, settled_targets, u * u * (3. - 2. * u))
+        desired[:, 6:9] = (settled_targets - start) * (6. * u * (1. - u) / 1.2)
+        obs, _, fall, _, _ = env.step(policy(obs["policy"], desired).tanh())
+        falls += fall
+        if i >= 100:
+            err = errors(robot, desired, tool, offset, wrist=wrist)
+            data = robot.data
+            tcp = data.body_link_pos_w[:, tool] + quat_apply(data.body_link_quat_w[:, tool], offset)
+            observations.append(torch.stack((err["tcp_pos_m"], err["tcp_orientation_rad"], tcp[:, 2])))
+    means = torch.stack(observations).mean(dim=0).T.tolist()
+    return [
+        {"nominal_world_x_m": float(x), "nominal_world_z_m": float(z), "position_mae_m": mae,
+         "orientation_mae_rad": angle, "measured_world_z_m": measured_z, "falls": fall}
+        for (x, _, z), (mae, angle, measured_z), fall in zip(world, means, falls.tolist())
+    ]
+
+
 def validate(policy, args):
-    nominal, targets = reachable_targets(args.seed + 1000, count=128)
-    env, _ = make_environment(16, args.seed + 2000, args.device)
+    ground = getattr(args, "workspace", "standing") == "ground"
+    target_fn = ground_wbc.reachable_targets if ground else reachable_targets
+    max_twist = ground_wbc.MAX_TWIST if ground else MAX_TWIST
+    nominal, targets = target_fn(args.seed + 1000, count=128)
+    env, _ = make_environment(
+        16, args.seed + 2000, args.device, configure=ground_wbc.configure if ground else None,
+    )
     try:
         robot = env.scene["robot"]
         tool = robot.body_names.index(TCP_BODY)
         offset = torch.tensor(TCP_OFFSET, device=args.device).expand(env.num_envs, -1)
+        wrist = offset.new_tensor(ground_wbc.WRIST_BODY) if ground else None
         summary = {}
         for label, moving in (("standing_reach", False), ("walking_reach", True)):
-            sampler = Sampler(nominal, targets, env.num_envs, args.device, args.seed + 3000)
+            sampler = Sampler(nominal, targets, env.num_envs, args.device, args.seed + 3000, max_twist)
             obs, _ = env.reset()
             done = torch.ones(env.num_envs, dtype=torch.bool, device=args.device)
             sums = defaultdict(float)
@@ -276,7 +330,7 @@ def validate(policy, args):
                 for _ in range(240):
                     sampler.reset(done, 1., force_motion=moving)
                     desired = sampler.command()
-                    tracking = errors(robot, desired, tool, offset)
+                    tracking = errors(robot, desired, tool, offset, wrist=wrist)
                     for name, val in tracking.items():
                         sums[name] += float(val.mean())
                         peaks[name] = max(peaks[name], float(val.max()))
@@ -289,19 +343,25 @@ def validate(policy, args):
                               "fall_terminations": fall_count,
                               "mean": {name: val / 240 for name, val in sums.items()},
                               "max": dict(peaks)}
-        summary["fixed_twist"] = validate_twist(policy, env, nominal)
+        if ground:
+            summary["fixed_ground_height"] = validate_ground_height(policy, env, nominal)
+        else:
+            summary["fixed_twist"] = validate_twist(policy, env, nominal)
         return summary
     finally:
         env.close()
 
 
-def train_loop(args, env, nominal, targets, action_scales, policy, stop, resume=None):
+def train_loop(args, env, nominal, targets, action_scales, policy, stop, resume=None, prior=None):
     device = args.device
     robot = env.scene["robot"]
     tool = robot.body_names.index(TCP_BODY)
     offset = torch.tensor(TCP_OFFSET, device=device).expand(env.num_envs, -1)
+    ground = args.workspace == "ground"
+    wrist = offset.new_tensor(ground_wbc.WRIST_BODY) if ground else None
+    max_twist = ground_wbc.MAX_TWIST if ground else MAX_TWIST
     start_iteration = 0 if resume is None else resume["iteration"]
-    sampler = Sampler(nominal, targets, env.num_envs, device, args.seed + 1 + start_iteration)
+    sampler = Sampler(nominal, targets, env.num_envs, device, args.seed + 1 + start_iteration, max_twist)
     critic = nn.Sequential(nn.Linear(policy.input_contract.obs_dim + len(FIELDS), 256),
                            nn.SiLU(), nn.Linear(256, 128), nn.SiLU(), nn.Linear(128, 1)).to(device)
     optimizer = torch.optim.AdamW([
@@ -317,7 +377,7 @@ def train_loop(args, env, nominal, targets, action_scales, policy, stop, resume=
     done = torch.ones(env.num_envs, dtype=torch.bool, device=device)
     sampler.reset(done, args.motion_scale if args.motion_scale is not None else .20)
     previous = torch.zeros((env.num_envs, 22), device=device)
-    std = .14
+    std = .045 if ground else .14
     twist_parameters = None
     if args.twist_reward == "huber":
         twist_parameters = (previous.new_tensor(TWIST_SCALES), previous.new_tensor(TWIST_WEIGHTS))
@@ -325,9 +385,16 @@ def train_loop(args, env, nominal, targets, action_scales, policy, stop, resume=
     payload = {"command_version": VERSION, "command_fields": FIELDS, "policy_cfg": asdict(policy.cfg),
                "policy_to_motor": "tanh", "action_scales": action_scales, "initialization": "random",
                "uses_demonstrations": False, "seed": args.seed, "twist_reward": args.twist_reward,
-               "motion_scale": args.motion_scale}
+               "motion_scale": args.motion_scale, "workspace": args.workspace}
     if resume is not None:
         payload.update(resumed_from=str(args.resume_from.resolve()), resume_iteration=start_iteration)
+    if prior is not None:
+        payload["ground_prior"] = {key: value.cpu() for key, value in prior.state_dict().items()}
+
+    def action_mean(obs, goal):
+        output = policy(obs, goal)
+        return output if prior is None else prior(goal) + .50 * output
+
     start = monotonic()
     next_snapshot = 20
     iteration = start_iteration
@@ -342,9 +409,9 @@ def train_loop(args, env, nominal, targets, action_scales, policy, stop, resume=
                 for _ in range(args.steps):
                     goal = sampler.command()
                     obs_policy = obs["policy"].clone()
-                    tracking = errors(robot, goal, tool, offset)
+                    tracking = errors(robot, goal, tool, offset, wrist=wrist)
                     value = critic(torch.cat((obs_policy, goal), dim=-1)).squeeze(-1)
-                    dist = torch.distributions.Normal(policy(obs_policy, goal), std)
+                    dist = torch.distributions.Normal(action_mean(obs_policy, goal), std)
                     raw = dist.sample()
                     action = raw.tanh()
                     obs, _, fall, timeout, _ = env.step(action)
@@ -370,7 +437,7 @@ def train_loop(args, env, nominal, targets, action_scales, policy, stop, resume=
             for _ in range(4):
                 for ids in torch.randperm(len(adv), device=device).split(1024):
                     current_obs, goals = batch["obs"][ids], batch["goal"][ids]
-                    dist = torch.distributions.Normal(policy(current_obs, goals), std)
+                    dist = torch.distributions.Normal(action_mean(current_obs, goals), std)
                     log_ratio = dist.log_prob(batch["raw"][ids]).sum(-1) - batch["logp"][ids]
                     ratio = log_ratio.clamp(-15., 15.).exp()
                     score = torch.minimum(ratio * adv[ids], ratio.clamp(.8, 1.2) * adv[ids])
@@ -398,6 +465,7 @@ def train_loop(args, env, nominal, targets, action_scales, policy, stop, resume=
 
 
 def run(args):
+    ground = args.workspace == "ground"
     resume = None
     if args.resume_from is not None:
         resume = torch.load(args.resume_from, map_location="cpu", weights_only=True)
@@ -408,6 +476,7 @@ def run(args):
             or resume.get("twist_reward", "legacy") != args.twist_reward
             or resume["seed"] != args.seed
             or resume["uses_demonstrations"]
+            or resume.get("workspace", "standing") != args.workspace
         ):
             raise ValueError("Resume requires a matching sampled WBC command, policy, reward and seed")
         if args.motion_scale is None:
@@ -415,10 +484,19 @@ def run(args):
         if args.motion_scale is None:
             raise ValueError("Set --motion-scale to the command scale to use when resuming")
     torch.manual_seed(args.seed)
-    nominal, targets = reachable_targets(args.seed)
+    prior = None
+    if ground:
+        nominal, targets, prior = ground_wbc.reachable_targets(args.seed, fit_prior=True)
+        if resume is not None:
+            prior.load_state_dict(resume["ground_prior"])
+        prior = prior.to(args.device)
+    else:
+        nominal, targets = reachable_targets(args.seed)
     policy = Policy(policy_config()).to(args.device)
     args.output_dir.mkdir(parents=True, exist_ok=False)
-    model, action_scales = make_environment(args.num_envs, args.seed, args.device)
+    model, action_scales = make_environment(
+        args.num_envs, args.seed, args.device, configure=ground_wbc.configure if ground else None,
+    )
     if resume is not None and tuple(resume["action_scales"]) != action_scales:
         model.close()
         raise ValueError("Resume checkpoint action scales differ from the current environment")
@@ -429,7 +507,8 @@ def run(args):
            "command_version": VERSION, "initialization": "random", "demonstrations": False,
            "nominal_tcp_body_m": nominal.tolist(), "target_min_body_m": targets.min(axis=0).tolist(),
            "target_max_body_m": targets.max(axis=0).tolist(), "target_count": len(targets),
-           "max_twist_m_s_rad_s": MAX_TWIST, "twist_reward": args.twist_reward,
+           "max_twist_m_s_rad_s": ground_wbc.MAX_TWIST if ground else MAX_TWIST,
+           "twist_reward": args.twist_reward, "workspace": args.workspace,
            "fixed_motion_scale": args.motion_scale}
     if args.twist_reward == "huber":
         job.update(twist_scales=TWIST_SCALES, twist_weights=TWIST_WEIGHTS)
@@ -454,14 +533,16 @@ def run(args):
     status = "failed"
     try:
         try:
-            train_loop(args, model, nominal, targets, action_scales, policy, stop, resume)
+            train_loop(args, model, nominal, targets, action_scales, policy, stop, resume, prior)
         finally:
             model.close()
         if stop[0]:
             status = "interrupted"
         else:
             publish("evaluating")
-            result = validate(policy.eval(), args)
+            policy.eval()
+            controller = policy if prior is None else ground_wbc.GroundController(policy, prior)
+            result = validate(controller, args)
             (args.output_dir / "validation.json").write_text(json.dumps(result, indent=2) + "\n")
             status = "complete"
     finally:
@@ -478,6 +559,7 @@ def main():
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--device", default="cuda:0")
     parser.add_argument("--twist-reward", choices=("legacy", "huber"), default="legacy")
+    parser.add_argument("--workspace", choices=("standing", "ground"), default="standing")
     parser.add_argument("--motion-scale", type=float, help="Use a fixed fraction of the command range")
     parser.add_argument("--resume-from", type=Path, help="Continue a sampled WBC checkpoint into a new output directory")
     args = parser.parse_args()

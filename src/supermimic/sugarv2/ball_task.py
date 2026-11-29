@@ -6,6 +6,7 @@ import json
 import mujoco
 import numpy as np
 import torch
+from torch.nn import functional as F
 from mjlab.actuator import BuiltinPositionActuatorCfg
 from mjlab.entity import EntityCfg
 from mjlab.managers import EventTermCfg, RewardTermCfg
@@ -15,6 +16,7 @@ from scipy.spatial.transform import Rotation
 from supermimic.kinematics.rotations import quat_apply, quat_apply_inverse
 from supermimic.robots.mjlab_assets import _convert_visual_mesh
 from supermimic.robots.spec import M1_ARM_JOINTS, M1_JOINTS, get_robot_spec
+from supermimic.sugarv2 import ground_wbc
 from supermimic.sugarv2.sampled_wbc import TCP_BODY, TCP_OFFSET, make_environment
 from supermimic.sugarv2.student import privileged_features
 from supermimic.sugarv2.wbc import commands_from_reference
@@ -84,6 +86,47 @@ def load_references(dataset, window):
     return refs, scene
 
 
+def ground_pickup_references(refs):
+    """Keep the V3 ball locations and initialize a local, stationary pickup."""
+    local = []
+    for ref in refs:
+        contact = ref.grasp_frame
+        heading = Rotation.from_quat(ref.root[contact, 3:7], scalar_first=True).as_euler("zyx")[0]
+        yaw = Rotation.from_euler("z", heading)
+        rot = yaw * ground_wbc.BASE_ROTATION
+        ball = ref.ball[contact].copy()
+        root_position = ball - yaw.apply((.72, 0., 0.))
+        root_position[2] = ground_wbc.HEIGHT_REFERENCE
+        count = 236
+        root = np.zeros((count, 13))
+        root[:, :3] = root_position
+        root[:, 3:7] = rot.as_quat(scalar_first=True)
+        t = np.arange(count) * .02
+        u = np.clip((t - .55) / .80, 0., 1.)
+        v = np.clip((t - 2.13) / 1.25, 0., 1.)
+        down = u*u*(3. - 2.*u)
+        lift = v*v*(3. - 2.*v)
+        tcp = np.tile(ball, (count, 1))
+        # Compensate the observed approach error before closing. Lift follows
+        # a short squeeze hold so the compliant pads can settle on the ball.
+        tcp += down[:, None] * yaw.apply((-.015, 0., -.009))
+        tcp[:, 2] += .054 * (1. - down) + .105 * lift
+        command = np.zeros((count, 9))
+        command[:, 3:6] = rot.inv().apply(tcp - root_position)
+        command[:, 6:9] = np.gradient(command[:, 3:6], .02, axis=0)
+        joints = np.tile((*ground_wbc.LEGS, *ground_wbc.ARM, JAW_TRAVEL, JAW_TRAVEL), (count, 1))
+        # Geometry-only IK at the reset base height and original ground ball.
+        floor_arm = np.array((.001640, 3.063560, -1.850985, -.549666, .001382, 3.092489))
+        joints[:, 16:22] += down[:, None] * (floor_arm - ground_wbc.ARM)
+        close = np.clip((t - 1.40) / .28, 0., 1.)
+        joints[:, -2:] = (JAW_TRAVEL - .040 * close)[:, None]
+        object_pos = np.tile(ball, (count, 1))
+        object_pos[:, 2] += .105 * lift
+        local.append(Reference(ref.episode, root, joints, np.zeros_like(joints), tcp, command,
+                               object_pos, t >= 1.68, 70, count + 1))
+    return local
+
+
 def _ball_spec(radius, mass):
     spec = mujoco.MjSpec()
     ball = spec.worldbody.add_body(name="ball", pos=(4., 0., .2))
@@ -97,10 +140,11 @@ def _ball_spec(radius, mass):
 class BallTask:
     """One free sphere, two actuated jaws and reference-state episode resets."""
 
-    def __init__(self, refs, scene, device, seed, num_envs, *, deterministic=False):
+    def __init__(self, refs, scene, device, seed, num_envs, *, deterministic=False, ground=False):
         self.device = device
         self.count = num_envs
         self.deterministic = deterministic
+        self.ground = ground
         self.rng = torch.Generator(device=device).manual_seed(seed + 1)
         self.scene = scene
         self.refs = refs
@@ -124,6 +168,7 @@ class BallTask:
         self.step_contact = torch.zeros_like(self.ever_grasped)
         self.distance = torch.zeros(num_envs, device=device)
         self.received_reward = torch.zeros_like(self.distance)
+        self.filtered_command = torch.zeros(num_envs, 10, device=device)
         self.data = {}
         width = max(len(r.root) for r in refs)
         for key in ("root", "joints", "velocities", "tcp", "command", "ball", "attached"):
@@ -141,6 +186,8 @@ class BallTask:
             raise RuntimeError("Both Piper-X pads must be able to collide with the physical ball")
 
     def configure(self, cfg):
+        if self.ground:
+            ground_wbc.configure(cfg)
         robot = cfg.scene.entities["robot"]
         original_spec = robot.spec_fn
         source = get_robot_spec("m1_piper").model_path.parent / "meshes/piper_x/dae"
@@ -225,13 +272,21 @@ class BallTask:
         else:
             ids = torch.randint(len(self.refs), env_ids.shape, device=self.device, generator=self.rng)
             start = torch.randint(0, 10, env_ids.shape, device=self.device, generator=self.rng)
+            if self.ground:
+                # Start some trials just before closing, with the real ball on
+                # the ground and the fingers open. Evaluation uses full resets.
+                near_contact = torch.rand(start.shape, device=self.device, generator=self.rng) < .30
+                start += 60 * near_contact
             self.jitter[env_ids, :2] = .024 * (
                 torch.rand((len(env_ids), 2), device=self.device, generator=self.rng) - .5
             )
         self.clip_id[env_ids], self.start[env_ids] = ids, start
         robot, ball = env.scene["robot"], env.scene["ball"]
         joint_ids = robot.find_joints(M1_JOINTS + JAW_NAMES, preserve_order=True)[0]
-        robot.write_root_state_to_sim(self.data["root"][ids, start], env_ids)
+        root_state = self.data["root"][ids, start].clone()
+        if self.ground:
+            root_state[:, 2] = ground_wbc.RESET_HEIGHT
+        robot.write_root_state_to_sim(root_state, env_ids)
         robot.write_joint_state_to_sim(self.data["joints"][ids, start], self.data["velocities"][ids, start],
                                        joint_ids=joint_ids, env_ids=env_ids)
         ball_state = torch.zeros((len(ids), 13), device=self.device)
@@ -242,6 +297,8 @@ class BallTask:
         self.settle[env_ids] = 0
         self.ever_grasped[env_ids] = False
         self.ever_placed[env_ids] = False
+        self.filtered_command[env_ids, :-1] = self.data["command"][ids, start]
+        self.filtered_command[env_ids, -1] = 1.
 
     def frame(self, env, lookahead=0):
         return (env.episode_length_buf + self.start + lookahead).minimum(self.length[self.clip_id] - 1)
@@ -287,6 +344,14 @@ class BallTask:
                  + torch.exp(-(ball.root_link_pos_w - ref_ball).square().sum(dim=-1) / .10**2))
         near = torch.exp(-self.distance.square() / .08**2) * (frame < self.release_frame[ids])
         score = track + .8 * near + .8 * intended * contact + 2. * lifted + 3. * inside
+        if self.ground:
+            tcp_error = (tcp - ref_tcp - self.jitter).square().sum(dim=-1)
+            lift_progress = ((ball.root_link_pos_w[:, 2] - self.radius) / .09).clamp(0., 1.)
+            score = (2. * torch.exp(-tcp_error / .045**2) + .65 * near
+                     + 1.2 * intended * contact + 2.4 * contact * lift_progress
+                     + 3. * lifted + 3. * self.grasp_event)
+            score -= 1.5 * robot.root_link_lin_vel_w[:, :2].norm(dim=-1)
+            score -= 5. * F.relu(.015 - tcp[:, 2])
         self.received_reward = score - 5. * env.reset_terminated
         return self.received_reward
 
@@ -307,10 +372,14 @@ class BallTask:
             quat_apply_inverse(quat, ball.root_link_lin_vel_w),
             self.ever_grasped[:, None].float(),
         ), dim=-1)
+        if self.ground:
+            elapsed = env.episode_length_buf[:, None].to(student.dtype) * env.step_dt
+            student = torch.cat((student, self.filtered_command, (elapsed / 4.7).clamp_max(1.)),
+                                dim=-1)
         ids, frame = self.clip_id, self.frame(env, 4)
         command = self.data["command"][ids, frame].clone()
         reference_tcp = self.data["tcp"][ids, frame]
-        pregrasp = frame < self.grasp_frame[ids] + 25
+        pregrasp = (frame < self.grasp_frame[ids] + 25) | self.ground
         command[:, 3:6] = quat_apply_inverse(
             quat, reference_tcp + pregrasp[:, None] * self.jitter - pos,
         )
@@ -327,5 +396,8 @@ class BallTask:
     def apply(self, wbc, obs, command):
         robot = self.env.scene["robot"]
         jaws = robot.find_joints(JAW_NAMES, preserve_order=True)[0]
+        if self.ground:
+            self.filtered_command.lerp_(command, .30)
+            command = self.filtered_command
         robot.set_joint_position_target(command[:, -1:].expand(-1, 2) * JAW_TRAVEL, joint_ids=jaws)
         return self.env.step(wbc(obs, command[:, :-1]).tanh())

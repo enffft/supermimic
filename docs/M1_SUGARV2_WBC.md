@@ -67,3 +67,24 @@ MUJOCO_GL=egl python -m supermimic.sugarv2.ball_replay \
 首轮 Actor 试验发现环境初始化清除了新夹爪面的碰撞掩码。修正并复测后，直接关节控制从抓球位姿开始能让两指同时接触球，球心最高升至约 5.6 cm。正式 Actor 试验在三个训练场景上分别运行教师 149 次和学生 151 次更新，每阶段约 10 分钟。留出场景 `ep_006` 和 `ep_001` 中教师与学生均未抓起球。学生完整窗口复测也未完成投放。学生末端与球心的最小距离约为 12.2 cm。 [正式训练和复测](../logs/sugarv2_ball_actor_contact_20261128/final_recheck.json) · [双指接触诊断](../logs/sugarv2_ball_actor_contact_20261128/physical_pinch_diagnostic.json) · [学生回放](../logs/sugarv2_ball_actor_contact_20261128/student_preview.mp4)
 
 在 `ep_001` 抓球帧固定底盘姿态后，用 16 个起点做位置 IK。现有 WBC 关节指令范围内，求得的最小末端距离为 44.1 cm。采用完整 URDF 关节范围时，位置 IK 可以到达球心。该参考抓取姿态的 `piper_x_joint2` 为 2.92 rad，而 WBC 指令范围上限为 1.05 rad。此次诊断只计算固定底盘构型下的几何位置。 [关节指令范围诊断](../logs/sugarv2_ball_actor_contact_20261128/wbc_reach_diagnostic.json)
+
+## 低姿态地面抓取续试
+
+原近距 WBC 续训 3 小时后，±0.22 rad/s 的转向命令分别达到 −0.014 和 +0.023 rad/s。移动伸手位置平均误差为 4.25 cm。低姿态版本优先验证局部地面单球抓取，底盘接受 ±0.12 m/s 的前后速度命令，机身系 TCP 位置和速度仍走同一个九维接口。用 URDF 轮腿几何校准低姿态，用局部 IK 和静态重力项构造机械臂前馈。PPO 残差网络从随机权重开始，训练数据为采样命令和仿真状态。 [近距 WBC 评估](../logs/sugarv2_huber_actor_parallel_20261128/validation.json)
+
+第一次低姿态试验里，补偿重力后的肩关节指令达到了下限。输入 14 cm 的高度时，实测末端高度约 2 cm。给肩关节留出抬升和重力补偿所需的指令余量后，低姿态 WBC 从头开始 3 小时训练。校准场景的参考命令回放中，球心最高到 9.7 cm，而且达到了双指接触持续 12 帧的抓取判据。 [校准回放统计](../logs/sugarv2_ground_lift_3h_20261129/pinch_preflight.json)
+
+局部抓取的 Actor 教师和学生各跑 60 分钟。教师从接触前参考状态学习，约 30% 的重置从闭合前的状态开始。奖励使用实测双指接触和球体抬升高度，连续抬升的成功判据仍为实测上升 5 cm 且保持 12 帧。学生继续使用状态蒸馏和 PPO。长跑固定底层权重，两个留出场景从完整的预抓过程开始评估。这轮覆盖原地抓取和抬升。
+
+```bash
+PYTHONPATH=src OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+  python -m supermimic.sugarv2.sampled_wbc --workspace ground --twist-reward huber \
+  --output-dir logs/ground_wbc_run --minutes 180 --num-envs 128 --motion-scale 1
+
+PYTHONPATH=src OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+  python -m supermimic.sugarv2.ball_actor \
+  --dataset /home/yifeiy/AMP-LOCO-M1/experiments/ball_collection_dataset_v1 \
+  --wbc logs/sugarv2_ground_lift_3h_20261129/wbc_for_actor_2h.pt \
+  --output-dir logs/ground_actor_run --window pickup \
+  --num-envs 48 --teacher-minutes 60 --student-minutes 60
+```

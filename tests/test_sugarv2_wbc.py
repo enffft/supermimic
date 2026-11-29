@@ -60,6 +60,22 @@ def test_sampled_targets_fit_compact_standing_workspace():
     assert np.ptp(targets, axis=0).min() > .02
 
 
+def test_ground_prior_has_shoulder_headroom_at_lift_height():
+    import numpy as np
+
+    from supermimic.sugarv2 import ground_wbc
+
+    _, _, prior = ground_wbc.reachable_targets(seed=42, count=96, fit_prior=True)
+    targets_world = np.array([[.72, 0., .035], [.72, 0., .140]])
+    targets_body = ground_wbc.BASE_ROTATION.inv().apply(
+        targets_world - (0., 0., ground_wbc.HEIGHT_REFERENCE),
+    )
+    command = torch.zeros((2, 9))
+    command[:, 3:6] = torch.as_tensor(targets_body)
+    shoulder_action = prior(command).tanh()[:, -5]
+    assert -.94 < shoulder_action[1] < shoulder_action[0] - .2
+
+
 def test_sampled_twist_uses_heading_xy_and_world_yaw():
     from supermimic.sugarv2.sampled_wbc import base_twist
 

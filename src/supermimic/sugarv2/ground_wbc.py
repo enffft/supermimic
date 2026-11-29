@@ -162,8 +162,9 @@ def coordinated_tcp(time):
 class CoordinatedPlacementController(nn.Module):
     """Local Cartesian-to-motor calibration with position and gravity feedforward."""
 
-    def __init__(self):
+    def __init__(self, *, max_forward=.2522):
         super().__init__()
+        self.max_wheel_speed = max_forward / .097
         points = coordinated_tcp(np.arange(0., 4.80, .02))
         model = load_robot_spec_model("m1_piper")
         data = mujoco.MjData(model)
@@ -212,6 +213,7 @@ class CoordinatedPlacementController(nn.Module):
         local = command[:, 3:6] - self.points[indices]
         correction = (self.jacobians[indices] @ local[:, :, None]).squeeze(-1)
         arm = self.actions[indices] + correction.clamp(-.10, .10)
-        wheel = (command[:, :1] / (.097 * PLACE_ACTION_SCALES[3])).clamp(-2.6 / 9., 2.6 / 9.)
+        wheel_limit = self.max_wheel_speed / PLACE_ACTION_SCALES[3]
+        wheel = (command[:, :1] / (.097 * PLACE_ACTION_SCALES[3])).clamp(-wheel_limit, wheel_limit)
         legs = torch.cat((torch.zeros_like(command[:, :3]), wheel), dim=-1).repeat(1, 4)
         return torch.cat((legs, arm), dim=-1).clamp(-.999, .999).atanh()

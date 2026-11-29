@@ -108,3 +108,35 @@ MUJOCO_GL=egl python -m supermimic.sugarv2.ball_replay \
   --run-dir logs/ground_place_recheck --rollout student \
   --output logs/ground_place_recheck/student_preview.mp4
 ```
+
+## 四球局部任务
+
+`--window local_full --ball-count 4` 从 V3 数据集读取五条四球示范的抓取顺序、篮内槽位和操作帧。场景沿篮筐前方的直线重建，记录在 `reference_sources.json`。仿真保留示范的球尺寸、质量和篮筐几何。每个球有独立自由关节和接触传感器。机器人投放后倒车退出并继续抓取下一球，整个回放只在开头初始化场景。该任务覆盖局部前后运输和抓放，原示范的长距离导航及转向尚未纳入控制任务。
+
+教师和学生在相同的局部参考命令上学习残差。学生读取机体系球位置、篮筐位置、夹爪、关节与底盘状态。当前操作和运动参考由任务层提供。完整窗口使用几何 WBC 执行命令，地面 WBC 检查点提供命令与姿态配置。评估要求每颗球连续 12 帧双指夹持抬升、持球越过框沿，然后脱爪、接触框底，并在终点前连续 12 帧留框静止。整个 Episode 同时检查机器人倒地和碰框。
+
+普通前滚时后两颗球可能在越框前脱爪。`--fast-carry` 将第三和第四次参考运输的巡航速度提高至 0.285 和 0.35 m/s，控制器速度上限为 0.45 m/s。无残差参考控制在 `ep_024` 和 `ep_010` 的局部场景都完成 4/4，未倒地或碰框。两场在训练中留出，但用于参考控制开发和复核。报告中的 `reference_commands`、`teacher` 和 `student` 分别记录参考控制、教师和学生的实际仿真结果。
+
+限制残差幅度至 0.015 的试跑完成了教师 24 次和学生 41 次 PPO 更新。独立重载学生权重，在约 46.6 秒的原始时限内，`ep_024` 通过全部判据，`ep_010` 的第四颗球已落框但直到终点才从内壁弹开，未满足连续 12 帧的净空判据。保持同一学生及最终参考命令再观察 1.5 秒，两个场景均为 4/4，均无倒地或机器人碰框。 [原时限复测](../logs/sugarv2_four_ball_student_verified_20261129/validation.json) · [延长观察复测](../logs/sugarv2_four_ball_student_extended_20261129/validation.json) · [学生权重](../logs/sugarv2_four_ball_bounded_pilot_20261129/student.pt)
+
+```bash
+export PYTHONPATH=src OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+python -m supermimic.sugarv2.ball_actor \
+  --dataset /home/yifeiy/AMP-LOCO-M1/experiments/ball_collection_dataset_v1 \
+  --wbc logs/sugarv2_ground_lift_3h_20261129/wbc_for_actor_2h.pt \
+  --window local_full --ball-count 4 --fast-carry --reference-residual \
+  --initialize-from logs/sugarv2_ground_pick_place_residual_smoke_20261129 \
+  --num-envs 40 --steps 96 --teacher-minutes 45 --student-minutes 65 \
+  --checkpoint-minutes 5 --output-dir logs/four_ball_actor
+
+MUJOCO_GL=egl python -m supermimic.sugarv2.ball_replay \
+  --run-dir logs/four_ball_actor --rollout reference --episode ep_024 \
+  --output logs/four_ball_actor/reference_ep_024.mp4
+
+python -m supermimic.sugarv2.ball_actor \
+  --dataset /home/yifeiy/AMP-LOCO-M1/experiments/ball_collection_dataset_v1 \
+  --wbc logs/sugarv2_ground_lift_3h_20261129/wbc_for_actor_2h.pt \
+  --window local_full --ball-count 4 --settle-seconds 1.5 \
+  --evaluate-actor logs/sugarv2_four_ball_bounded_pilot_20261129/student.pt \
+  --output-dir logs/four_ball_student_recheck
+```

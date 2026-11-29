@@ -129,31 +129,68 @@ def ground_pickup_references(refs):
     return local
 
 
-def coordinated_place_references(refs):
+def coordinated_place_references(refs, *, standoffs=None, drop_offsets=None, cruise_speeds=None):
     local = []
+    multi = drop_offsets is not None
     for index, ref in enumerate(refs):
-        standoff = (.43, .445, .455, .435, .450)[index % 5]
-        lateral = (0., .006, -.006, .004, -.004)[index % 5]
+        standoff = (.43, .445, .455, .435, .450)[index % 5] if standoffs is None else standoffs[index]
+        lateral = 0. if multi else (0., .006, -.006, .004, -.004)[index % 5]
         roll_start, roll_duration, release = 2.90, 1.35, 4.34
-        t = np.arange(0., 6.65, .02)
+        travel = standoff - .112
+        lift_delay = 0.
+        if multi:
+            travel += drop_offsets[index]
+            roll_start, release = 2.64, 4.70
+            lift_delay = max(standoff - .55, 0.) * 4.
+            release += lift_delay
+            if standoff >= .64:
+                roll_start -= .13
+        t = np.arange(0., 7.30 if multi else 6.65, .02)
         n = len(t)
         u = np.clip((t - roll_start) / roll_duration, 0., 1.)
         r = u**2 * (3. - 2. * u)
-        travel = standoff - .112
+        speed = travel * 6. * u * (1. - u) / roll_duration
+        if multi:
+            # Ramp on and off around a constant-speed approach. Start rolling
+            # after the grasp is off the ground so the ball reaches the rim
+            # while the grip is still stable.
+            ramp = .24
+            cruise = .242 if cruise_speeds is None else cruise_speeds[index]
+            if cruise > .242:
+                elapsed = t - 2.64
+            else:
+                elapsed = t - roll_start
+            duration = travel / cruise + ramp
+            speed = cruise * np.minimum(
+                (elapsed / ramp).clip(0., 1.), ((duration - elapsed) / ramp).clip(0., 1.),
+            )
+            distance = cruise * (
+                elapsed.clip(0., ramp)**2 / (2. * ramp)
+                + (elapsed - ramp).clip(0., duration - 2. * ramp)
+                + ramp / 2. - (duration - elapsed).clip(0., ramp)**2 / (2. * ramp)
+            )
+            r = distance / travel
         start = np.array(BASKET_POSITION) + (-standoff - .72, lateral, ground_wbc.COORDINATED_HEIGHT)
         root = np.zeros((n, 13))
         root[:, :3] = start
         root[:, 0] += travel * r
         root[:, 3:7] = ground_wbc.RESET_QUAT
-        root[:, 7] = travel * 6. * u * (1. - u) / roll_duration
+        root[:, 7] = speed
         command = np.zeros((n, 9))
         command[:, 0] = root[:, 7]
-        command[:, 3:6] = ground_wbc.coordinated_tcp(t)
+        delay_progress = ((t - 3.25) / 1.10).clip(0., 1.)
+        arm_time = t - lift_delay * delay_progress**2 * (3. - 2. * delay_progress)
+        command[:, 3:6] = ground_wbc.coordinated_tcp(arm_time)
+        if multi and standoff >= .64:
+            rim_lift = ((arm_time - 3.02) / .95).clip(0., 1.)
+            upward = ground_wbc.COORDINATED_ROTATION.inv().apply((0., 0., .018))
+            command[:, 3:6] += (rim_lift**2 * (3. - 2. * rim_lift))[:, None] * upward
         command[:, 6:9] = np.gradient(command[:, 3:6], .02, axis=0)
         tcp = ground_wbc.COORDINATED_ROTATION.apply(command[:, 3:6]) + root[:, :3]
         close = np.clip((t - 1.75) / .30, 0., 1.)
         opening = np.clip((t - release) / .30, 0., 1.)
-        jaw = .05 - .025 * close**2 * (3. - 2. * close) + .025 * opening**2 * (3. - 2. * opening)
+        squeeze = .029 if multi and standoff >= .64 else .025
+        jaw = .05 - squeeze * close**2 * (3. - 2. * close) + squeeze * opening**2 * (3. - 2. * opening)
         joints = np.tile((*ground_wbc.LEGS, *ground_wbc.ARM, 0., 0.), (n, 1))
         joints[:, -2:] = jaw[:, None]
         ball = tcp + (.027, 0., .004)
@@ -166,12 +203,13 @@ def coordinated_place_references(refs):
     return local
 
 
-def _ball_spec(radius, mass):
+def _ball_spec(radius, mass, slot=0):
     spec = mujoco.MjSpec()
-    ball = spec.worldbody.add_body(name="ball", pos=(4., 0., .2))
+    ball = spec.worldbody.add_body(name="ball", pos=(4., slot * .2, .2))
     ball.add_freejoint(name="free")
     ball.add_geom(name="sphere", type=mujoco.mjtGeom.mjGEOM_SPHERE, size=(radius, 0., 0.),
-                  mass=mass, rgba=(.45, .87, .12, 1.), friction=(.8, .005, .0001),
+                  mass=mass, rgba=(.45, .87, .12, 1.) if slot % 2 == 0 else (.97, .64, .10, 1.),
+                  friction=(.8, .005, .0001),
                   contype=1, conaffinity=5)
     return spec
 
@@ -180,12 +218,13 @@ class BallTask:
     """One free sphere, two actuated jaws and reference-state episode resets."""
 
     def __init__(self, refs, scene, device, seed, num_envs, *, deterministic=False, ground=False,
-                 place=False):
+                 place=False, ball_count=1):
         self.device = device
         self.count = num_envs
         self.deterministic = deterministic
         self.ground = ground
         self.place = place
+        self.ball_names = ("ball", *(f"ball_{i}" for i in range(1, ball_count)))
         self.rng = torch.Generator(device=device).manual_seed(seed + 1)
         self.scene = scene
         self.refs = refs
@@ -224,9 +263,9 @@ class BallTask:
             self.data[key] = torch.as_tensor(np.stack(blocks), device=device, dtype=torch.float32)
         self.env, self.action_scales = make_environment(num_envs, seed, device, configure=self.configure)
         model = self.env.sim.mj_model
-        sphere = model.geom("ball/sphere").id
         pads = [model.geom(f"robot/{link}_pad").id for link in JAW_LINKS]
-        if not np.all(model.geom_contype[pads] & model.geom_conaffinity[sphere]):
+        spheres = [model.geom(f"{name}/sphere").id for name in self.ball_names]
+        if not np.all(model.geom_contype[pads, None] & model.geom_conaffinity[spheres]):
             self.env.close()
             raise RuntimeError("Both Piper-X pads must be able to collide with the physical ball")
 
@@ -258,10 +297,11 @@ class BallTask:
         robot.init_state.joint_pos.update({name: JAW_TRAVEL for name in JAW_NAMES})
         for name in ("joint_pos", "joint_vel"):
             cfg.observations["policy"].terms[name].params["asset_cfg"].preserve_order = True
-        cfg.scene.entities["ball"] = EntityCfg(
-            init_state=EntityCfg.InitialStateCfg(pos=(1., 0., self.radius)),
-            spec_fn=lambda: _ball_spec(self.radius, float(self.scene["ball_mass"])),
-        )
+        for i, name in enumerate(self.ball_names):
+            cfg.scene.entities[name] = EntityCfg(
+                init_state=EntityCfg.InitialStateCfg(pos=(1., i * .2, self.radius)),
+                spec_fn=lambda slot=i: _ball_spec(self.radius, float(self.scene["ball_mass"]), slot),
+            )
 
         def basket_and_floor(spec):
             # Entity collision editing disables unmatched geoms. Register the
@@ -288,15 +328,20 @@ class BallTask:
                                         contype=1, conaffinity=5)
 
         cfg.scene.spec_fn = basket_and_floor
-        cfg.scene.sensors = (*cfg.scene.sensors, ContactSensorCfg(
-            name="grasp_contacts", primary=ContactMatch("geom", r"piper_x_link[78]_pad", "robot"),
-            secondary=ContactMatch("geom", "sphere", "ball"), fields=("found",), reduce="mindist",
-        ))
+        for i, name in enumerate(self.ball_names):
+            suffix = "" if i == 0 else f"_{i}"
+            cfg.scene.sensors += (ContactSensorCfg(
+                name=f"grasp_contacts{suffix}",
+                primary=ContactMatch("geom", r"piper_x_link[78]_pad", "robot"),
+                secondary=ContactMatch("geom", "sphere", name), fields=("found",), reduce="mindist",
+            ),)
+            if self.place:
+                cfg.scene.sensors += (ContactSensorCfg(
+                                 name=f"basket_support{suffix}", primary=ContactMatch("geom", "sphere", name),
+                                 secondary=ContactMatch("geom", "basket_0"),
+                                 fields=("found",), reduce="mindist"),)
         if self.place:
             cfg.scene.sensors += (
-                ContactSensorCfg(name="basket_support", primary=ContactMatch("geom", "sphere", "ball"),
-                                 secondary=ContactMatch("geom", "basket_0"),
-                                 fields=("found",), reduce="mindist"),
                 ContactSensorCfg(name="basket_collision", primary=ContactMatch("subtree", "BASE_LINK", "robot"),
                                  secondary=ContactMatch("subtree", "basket"),
                                  fields=("found",), reduce="mindist"),

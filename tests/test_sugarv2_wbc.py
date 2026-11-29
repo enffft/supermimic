@@ -97,3 +97,28 @@ def test_sampled_twist_reward_distinguishes_partial_response_from_standing():
     torch.testing.assert_close(stationary, overspeed)
     torch.testing.assert_close(wrong_direction - larger_error, weights[2] * .20 / scales[2])
     assert ideal - stationary > 1.
+
+
+def test_multi_ball_teacher_transfer_keeps_reference_and_ball_features(tmp_path):
+    from supermimic.sugarv2.ball_actor import Actor, initialize_multi_actor
+
+    common, teacher_only = 48, 17
+    torch.manual_seed(5)
+    old = Actor(common + 9 + teacher_only, teacher=True, reference_residual=True)
+    with torch.no_grad():
+        old.net[-1].weight.normal_(std=.1)
+    path = tmp_path / "teacher.pt"
+    torch.save({"window": "local_full", "ball_count": 2, "teacher": True,
+                "reference_residual": True, "actor": old.state_dict()}, path)
+    new = Actor(common + 17 + teacher_only, teacher=True, reference_residual=True)
+    initialize_multi_actor(new, path, ball_count=4)
+
+    live, balls, placed, retreat, reference = (
+        torch.randn(3, width) for width in (common, 6, 2, 1, teacher_only)
+    )
+    new_balls = torch.cat((balls, torch.randn_like(balls)), dim=1)
+    new_placed = torch.cat((placed, torch.randn_like(placed)), dim=1)
+    old_obs = torch.cat((live, balls, placed, retreat, reference), dim=1)
+    new_obs = torch.cat((live, new_balls, new_placed, retreat, reference), dim=1)
+    baseline = torch.zeros(3, 10)
+    torch.testing.assert_close(new(new_obs, baseline), old(old_obs, baseline))

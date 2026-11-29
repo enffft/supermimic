@@ -15,6 +15,9 @@ from supermimic.sugarv2 import ground_wbc
 from supermimic.sugarv2.ball_task import (
     BallTask, coordinated_place_references, ground_pickup_references, load_references,
 )
+from supermimic.sugarv2.multi_ball import (
+    FOUR_BALL_MAX_FORWARD, MultiBallTask, evaluate_multi, load_multi_references,
+)
 from supermimic.sugarv2.online import advantages
 from supermimic.sugarv2.sampled_wbc import FIELDS, MAX_TWIST, VERSION, Policy, PolicyCfg, reachable_targets
 from supermimic.sugarv2.student import file_sha256
@@ -23,7 +26,7 @@ from supermimic.sugarv2.student import file_sha256
 class CommandRange:
     """Normalize physical command units before policy prediction and distillation."""
 
-    def __init__(self, nominal, device, *, ground=False, place=False):
+    def __init__(self, nominal, device, *, ground=False, place=False, lateral_limit=None):
         self.center = torch.tensor([0., 0., 0., *nominal, 0., 0., 0., .5],
                                    device=device, dtype=torch.float32)
         self.scale = self.center.new_tensor([*MAX_TWIST, .48, .28, .58, .5, .5, .5, .5])
@@ -47,6 +50,10 @@ class CommandRange:
                 self.lower[0] = .665
                 self.lower[2] = .005 - ground_wbc.HEIGHT_REFERENCE
                 self.upper[2] = .278 - ground_wbc.HEIGHT_REFERENCE
+            if lateral_limit is not None:
+                self.center[4] = 0.
+                self.scale[4] = lateral_limit / .99
+                self.lower[1], self.upper[1] = -lateral_limit, lateral_limit
 
     def encode(self, command):
         return ((command - self.center) / self.scale).clamp(-.99, .99)
@@ -66,10 +73,11 @@ def build_network(input_dim, output_dim):
 
 
 class Actor(nn.Module):
-    def __init__(self, input_dim, *, teacher, reference_residual=False):
+    def __init__(self, input_dim, *, teacher, reference_residual=False, residual_bound=None):
         super().__init__()
         self.teacher = teacher
         self.reference_residual = reference_residual
+        self.residual_bound = residual_bound
         self.net = build_network(input_dim, 10)
         nn.init.zeros_(self.net[-1].weight)
         nn.init.zeros_(self.net[-1].bias)
@@ -77,6 +85,8 @@ class Actor(nn.Module):
     def forward(self, inputs, base_action):
         residual = self.net(inputs)
         if self.reference_residual:
+            if self.residual_bound is not None:
+                return base_action.atanh() + self.residual_bound * residual.tanh()
             return base_action.atanh() + .15 * residual
         return base_action.atanh() + residual if self.teacher else residual
 
@@ -121,11 +131,14 @@ def train_actor(task, wbc, limits, actor, args, output, metadata, teacher=None):
         obs, _ = task.env.reset()
     start = monotonic()
     iteration = 0
+    checkpoint_interval = args.checkpoint_minutes * 60.
+    next_checkpoint = checkpoint_interval
+    multi = isinstance(task, MultiBallTask)
     with (output / f"{phase}_progress.jsonl").open("w", buffering=1) as progress:
         while iteration == 0 or monotonic() - start < duration * 60:
             samples = []
             with torch.no_grad():
-                counts = torch.zeros(3, dtype=torch.long, device=task.device)
+                counts = torch.zeros(5 if multi else 3, dtype=torch.long, device=task.device)
                 distance = torch.zeros((), device=task.device)
                 for _ in range(args.steps):
                     live, critic_obs, baseline = task_inputs(task, limits)
@@ -135,7 +148,10 @@ def train_actor(task, wbc, limits, actor, args, output, metadata, teacher=None):
                     normalized = raw.tanh()
                     obs, _, fall, timeout, _ = task.apply(wbc, obs["policy"], limits.decode(normalized))
                     done = fall | timeout
-                    counts += torch.stack((fall.sum(), task.grasp_event.sum(), task.place_event.sum()))
+                    counts[:3] += torch.stack((fall.sum(), task.grasp_event.sum(), task.place_event.sum()))
+                    if multi:
+                        counts[3] += done.sum()
+                        counts[4] += (done & task.episode_complete).sum()
                     distance += task.distance.mean()
                     targets = baseline if teacher is None else teacher(critic_obs, baseline).tanh()
                     action_cost = normalized - baseline if actor.reference_residual else normalized
@@ -168,14 +184,19 @@ def train_actor(task, wbc, limits, actor, args, output, metadata, teacher=None):
                     nn.utils.clip_grad_norm_([*actor.parameters(), *critic.parameters()], 1.)
                     optimizer.step()
             iteration += 1
-            fall, grasp, place = map(int, counts.tolist())
+            fall, grasp, place, *episodes = counts.tolist()
             report = {"iteration": iteration, "elapsed_s": monotonic() - start,
                       "reward": float(batch[6].mean()), "mean_tcp_ball_m": float(distance / args.steps),
                       "fall_terminations": fall, "new_grasps": grasp, "new_placements": place,
                       "distillation_mse_last_batch": float(distill.detach()) if teacher is not None else None}
+            if multi:
+                report.update(completed_episodes=episodes[0], full_task_successes=episodes[1])
             progress.write(json.dumps(report, allow_nan=False) + "\n")
             if iteration == 1 or iteration % 10 == 0:
                 save_actor(output / f"{phase}.pt", actor, iteration, metadata)
+            if checkpoint_interval and report["elapsed_s"] >= next_checkpoint:
+                save_actor(output / f"{phase}_{iteration:05d}.pt", actor, iteration, metadata)
+                next_checkpoint += checkpoint_interval
     save_actor(output / f"{phase}.pt", actor, iteration, metadata)
 
 
@@ -185,6 +206,35 @@ def save_actor(path, actor, iteration, metadata):
                 "teacher": actor.teacher, "reference_residual": actor.reference_residual,
                 "iteration": iteration, "actor": actor.state_dict()}, temp)
     temp.replace(path)
+
+
+def initialize_multi_actor(actor, path, ball_count):
+    payload = torch.load(path, map_location="cpu", weights_only=True)
+    old_count = payload.get("ball_count", 1)
+    if (payload["window"] != "local_full" or not payload.get("reference_residual")
+            or not 1 <= old_count <= ball_count or payload["teacher"] != actor.teacher):
+        raise ValueError("Expected a compatible residual checkpoint for the same actor role")
+    state = payload["actor"]
+    old_weight = state["net.0.weight"]
+    teacher_width = 17 if actor.teacher else 0
+    old_extra = 4 * old_count + 1 if old_count > 1 else 0
+    new_extra = 4 * ball_count + 1
+    live_width = old_weight.shape[1] - teacher_width - old_extra
+    if live_width + new_extra + teacher_width != actor.net[0].in_features:
+        raise ValueError("Unexpected observation dimensions in the single-ball checkpoint")
+    weight = old_weight.new_zeros(actor.net[0].weight.shape)
+    weight[:, :live_width] = old_weight[:, :live_width]
+    if old_count > 1:
+        old_position_end = live_width + 3 * old_count
+        new_position_end = live_width + 3 * ball_count
+        weight[:, live_width:old_position_end] = old_weight[:, live_width:old_position_end]
+        weight[:, new_position_end:new_position_end + old_count] = old_weight[
+            :, old_position_end:old_position_end + old_count
+        ]
+        weight[:, live_width + new_extra - 1] = old_weight[:, live_width + old_extra - 1]
+    weight[:, live_width + new_extra:] = old_weight[:, live_width + old_extra:]
+    state["net.0.weight"] = weight
+    actor.load_state_dict(state)
 
 
 def warm_start_student(task, wbc, limits, actor, teacher, optimizer):
@@ -214,6 +264,8 @@ def warm_start_student(task, wbc, limits, actor, teacher, optimizer):
 
 @torch.no_grad()
 def evaluate(task, wbc, limits, actor, *, record=None):
+    if isinstance(task, MultiBallTask):
+        return evaluate_multi(task, wbc, limits, actor, task_inputs, record=record)
     env = task.env
     obs, _ = env.reset()
     active = torch.ones(task.count, dtype=torch.bool, device=task.device)
@@ -301,24 +353,36 @@ def run(args):
     wbc, payload = load_controller(args.wbc, args.device)
     ground = payload.get("workspace") == "ground"
     place = args.window == "local_full"
+    multi = args.ball_count > 1
     saved_actor = None
     if args.evaluate_actor is not None:
         saved_actor = torch.load(args.evaluate_actor, map_location="cpu", weights_only=True)
         if (saved_actor["window"] != args.window or saved_actor["wbc_sha256"] != file_sha256(args.wbc)
-                or saved_actor["seed"] != args.seed):
-            raise ValueError("Actor evaluation requires its original window, WBC checkpoint and seed")
+                or saved_actor["seed"] != args.seed or saved_actor.get("ball_count", 1) != args.ball_count):
+            raise ValueError("Actor evaluation requires its original window, WBC, seed and ball count")
         args.reference_residual = saved_actor.get("reference_residual", False)
+        args.fast_carry = saved_actor.get("fast_carry", False)
+        args.residual_bound = saved_actor.get("residual_bound")
     if args.reference_residual and not place:
         raise ValueError("--reference-residual is for the calibrated local_full run")
     if (ground and args.window == "full") or (place and not ground):
         raise ValueError("Use local_full for the low-stance WBC pickup and placement experiment")
     target_sampler = ground_wbc.reachable_targets if ground else reachable_targets
     nominal, _ = target_sampler(payload["seed"], count=1)
-    limits = CommandRange(nominal, args.device, ground=ground, place=place)
-    refs, scene = load_references(args.dataset, args.window)
+    limits = CommandRange(nominal, args.device, ground=ground, place=place,
+                          lateral_limit=.085 if multi else None)
+    if args.fast_carry:
+        limits.scale[0] = .65
+    if multi:
+        plans, scene = load_multi_references(args.dataset, args.ball_count, fast_carry=args.fast_carry)
+        refs = [p.reference for p in plans]
+    else:
+        refs, scene = load_references(args.dataset, args.window)
     if place:
-        refs = coordinated_place_references(refs)
-        placement_prior = ground_wbc.CoordinatedPlacementController().to(args.device).eval()
+        if not multi:
+            refs = coordinated_place_references(refs)
+        max_forward = FOUR_BALL_MAX_FORWARD if args.fast_carry else .2522
+        placement_prior = ground_wbc.CoordinatedPlacementController(max_forward=max_forward).to(args.device).eval()
         if saved_actor is not None:
             prior_path = args.evaluate_actor.parent / "placement_prior.pt"
             placement_prior.load_state_dict(torch.load(prior_path, map_location="cpu", weights_only=True))
@@ -331,20 +395,39 @@ def run(args):
         shuffled = np.r_[0, shuffled[shuffled != 0]]
     train_refs = [refs[i] for i in shuffled[:-2]]
     held_out = [refs[i] for i in shuffled[-2:]]
+    if not train_refs:
+        raise ValueError("Need at least one training scene and two held-out scenes")
+
+    def make_task(indices, seed, count, *, deterministic=False, settle_seconds=0.):
+        if multi:
+            return MultiBallTask([plans[i] for i in indices], scene, args.device, seed, count,
+                                 deterministic=deterministic, fast_carry=args.fast_carry,
+                                 settle_seconds=settle_seconds)
+        return BallTask([refs[i] for i in indices], scene, args.device, seed, count,
+                        deterministic=deterministic, ground=ground, place=place)
+
     args.output_dir.mkdir(parents=True, exist_ok=False)
     metadata = {"wbc_sha256": file_sha256(args.wbc), "wbc": str(args.wbc.resolve()),
                 "dataset": str(args.dataset.resolve()), "window": args.window, "seed": args.seed,
                 "workspace": payload.get("workspace", "standing"), "coordinated": place,
+                "ball_count": args.ball_count,
+                "fast_carry": args.fast_carry,
+                "checkpoint_minutes": args.checkpoint_minutes,
+                "initialize_from": str(args.initialize_from.resolve()) if args.initialize_from else None,
                 "reference_residual": args.reference_residual,
+                "residual_bound": args.residual_bound,
                 "teacher_minutes": args.teacher_minutes, "student_minutes": args.student_minutes,
                 "training_scenes": [r.episode for r in train_refs],
                 "held_out_scenes": [r.episode for r in held_out],
                 "command_center": limits.center.tolist(), "command_scale": limits.scale.tolist()}
     (args.output_dir / "run.json").write_text(json.dumps(metadata, indent=2) + "\n")
+    if multi:
+        source = {plan.reference.episode: plan.source for plan in plans}
+        (args.output_dir / "reference_sources.json").write_text(json.dumps(source, indent=2) + "\n")
     if place:
         torch.save(placement_prior.state_dict(), args.output_dir / "placement_prior.pt")
-    test = BallTask(held_out, scene, args.device, args.seed + 100, len(held_out), deterministic=True,
-                    ground=ground, place=place)
+    test = make_task(shuffled[-2:], args.seed + 100, len(held_out), deterministic=True,
+                     settle_seconds=args.settle_seconds)
     try:
         expected_scales = ground_wbc.ACTION_SCALES if place else test.action_scales
         if tuple(payload["action_scales"]) != expected_scales:
@@ -352,10 +435,13 @@ def run(args):
         mujoco.mj_saveModel(test.env.sim.mj_model, str(args.output_dir / "scene.mjb"), None)
         if saved_actor is not None:
             actor = Actor(saved_actor["input_dim"], teacher=saved_actor["teacher"],
-                          reference_residual=args.reference_residual).to(args.device).eval()
+                          reference_residual=args.reference_residual,
+                          residual_bound=args.residual_bound).to(args.device).eval()
             actor.load_state_dict(saved_actor["actor"])
             kind = "teacher" if actor.teacher else "student"
-            evaluation = {kind: evaluate(test, wbc, limits, actor, record=args.output_dir / f"{kind}_rollout")}
+            evaluation = {kind: evaluate(
+                test, wbc, limits, actor, record=args.output_dir / f"{kind}_rollout",
+            )}
             (args.output_dir / "validation.json").write_text(json.dumps(evaluation, indent=2) + "\n")
             return
         evaluation = {"reference_commands": evaluate(
@@ -364,16 +450,20 @@ def run(args):
         (args.output_dir / "validation.json").write_text(json.dumps(evaluation, indent=2) + "\n")
         if args.baseline_only:
             return
-        task = BallTask(train_refs, scene, args.device, args.seed, args.num_envs, ground=ground,
-                        place=place)
+        task = make_task(shuffled[:-2], args.seed, args.num_envs)
         try:
             with torch.no_grad():
                 task.env.reset()
                 live, privileged, _ = task_inputs(task, limits)
             teacher = Actor(privileged.shape[-1], teacher=True,
-                            reference_residual=args.reference_residual).to(args.device)
+                            reference_residual=args.reference_residual,
+                            residual_bound=args.residual_bound).to(args.device)
             student = Actor(live.shape[-1], teacher=False,
-                            reference_residual=args.reference_residual).to(args.device)
+                            reference_residual=args.reference_residual,
+                            residual_bound=args.residual_bound).to(args.device)
+            if args.initialize_from is not None:
+                initialize_multi_actor(teacher, args.initialize_from / "teacher.pt", args.ball_count)
+                initialize_multi_actor(student, args.initialize_from / "student.pt", args.ball_count)
             train_actor(task, wbc, limits, teacher, args, args.output_dir, metadata)
             teacher.eval().requires_grad_(False)
             evaluation["teacher"] = evaluate(test, wbc, limits, teacher)
@@ -404,10 +494,38 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--baseline-only", action="store_true")
     mode.add_argument("--evaluate-actor", type=Path)
+    parser.add_argument("--settle-seconds", type=float, default=0.,
+                        help="Extra observation time with the final reference in multi-ball evaluation.")
     parser.add_argument("--reference-residual", action="store_true")
+    parser.add_argument("--residual-bound", type=float,
+                        help="Bound the learned command correction before action squashing.")
+    parser.add_argument("--ball-count", type=int, choices=(1, 2, 3, 4), default=1)
+    parser.add_argument("--initialize-from", type=Path,
+                        help="Residual run used to initialize both multi-ball actors.")
+    parser.add_argument("--checkpoint-minutes", type=float, default=0.,
+                        help="Keep separate actor snapshots at this interval in each training stage.")
+    parser.add_argument("--fast-carry", action="store_true",
+                        help="Use the higher-speed transport profile in the four-ball task.")
     args = parser.parse_args()
+    if args.ball_count > 1 and args.window != "local_full":
+        parser.error("Multi-ball training uses --window local_full")
+    if args.fast_carry and args.ball_count != 4:
+        parser.error("--fast-carry is for the four-ball local task")
+    if not np.isfinite(args.settle_seconds) or args.settle_seconds < 0 or (
+        args.settle_seconds and (args.ball_count == 1 or args.evaluate_actor is None)
+    ):
+        parser.error("--settle-seconds requires a nonnegative time and multi-ball checkpoint evaluation")
+    if args.initialize_from and (args.ball_count == 1 or not args.reference_residual
+                                 or args.baseline_only or args.evaluate_actor):
+        parser.error("--initialize-from is for multi-ball residual training")
     if min(args.num_envs, args.steps) < 1 or args.num_envs * args.steps < 2:
         parser.error("Training requires at least two transitions per update")
+    if not np.isfinite(args.checkpoint_minutes) or args.checkpoint_minutes < 0:
+        parser.error("--checkpoint-minutes must be finite and nonnegative")
+    if args.residual_bound is not None and (
+        not args.reference_residual or not 0. < args.residual_bound <= .15
+    ):
+        parser.error("--residual-bound requires --reference-residual and a bound in (0, .15]")
     if not np.isfinite([args.teacher_minutes, args.student_minutes]).all() or min(
         args.teacher_minutes, args.student_minutes,
     ) <= 0:

@@ -83,7 +83,7 @@ def reference_actions(reference, spec, *, clip=True):
 
 
 def pretrain_features(reference, target, frames, spec):
-    history_frames = (frames[:, None] + torch.arange(1 - HISTORY, 1)).clamp_min(0)
+    history_frames = (frames[:, None] + torch.arange(1 - HISTORY, 1, device=frames.device)).clamp_min(0)
     q = reference["joint_pos"] - reference["joint_pos"].new_tensor(spec.default_joint_pos)
     q[:, wheel_indices(spec)] = 0.
     angular = quat_apply_inverse(reference["root_quat_w"], reference["root_ang_vel_w"])

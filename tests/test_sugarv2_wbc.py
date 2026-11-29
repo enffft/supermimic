@@ -122,3 +122,16 @@ def test_multi_ball_teacher_transfer_keeps_reference_and_ball_features(tmp_path)
     new_obs = torch.cat((live, new_balls, new_placed, retreat, reference), dim=1)
     baseline = torch.zeros(3, 10)
     torch.testing.assert_close(new(new_obs, baseline), old(old_obs, baseline))
+
+
+def test_prior_wbc_scores_signed_motion_over_standing_on_each_axis():
+    from supermimic.sugarv2.prior_wbc import locomotion_reward
+
+    commands = torch.diag(torch.tensor([.2, .07, .20]))
+    commands = torch.cat((commands, -commands, torch.tensor([[.18, -.06, .18]])))
+    stand = torch.zeros_like(commands)
+    torch.testing.assert_close(locomotion_reward(stand, commands), torch.zeros(len(commands)))
+    assert (locomotion_reward(commands, commands) > locomotion_reward(.5 * commands, commands)).all()
+    assert (locomotion_reward(.5 * commands, commands) > 0.).all()
+    assert (locomotion_reward(-commands, commands) < 0.).all()
+    assert (locomotion_reward(commands, stand) < 0.).all()

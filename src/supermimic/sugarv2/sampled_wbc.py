@@ -39,14 +39,16 @@ FIELDS = ("vx_heading", "vy_heading", "wz", "tcp_x_body", "tcp_y_body", "tcp_z_b
           "tcp_vx_body", "tcp_vy_body", "tcp_vz_body")
 
 
-def reachable_targets(seed, count=512):
+def reachable_targets(seed, count=512, *, default_pose=None, base_height=STAND_HEIGHT,
+                      return_joints=False):
     """Sample compact arm configurations at a fixed upright base pose."""
     model = load_robot_spec_model("m1_piper")
     data = mujoco.MjData(model)
     spec = get_robot_spec("m1_piper", m1_pose_profile=PROFILE)
     qadr = np.array([model.joint(name).qposadr[0] for name in spec.joint_names])
     arm = np.array([model.joint(name).qposadr[0] for name in M1_ARM_JOINTS])
-    q0 = np.asarray(spec.default_joint_pos)[[spec.joint_names.index(name) for name in M1_ARM_JOINTS]]
+    default_pose = np.asarray(spec.default_joint_pos if default_pose is None else default_pose)
+    q0 = default_pose[[spec.joint_names.index(name) for name in M1_ARM_JOINTS]]
     ranges = np.array([model.joint(name).range for name in M1_ARM_JOINTS])
     body = model.body(TCP_BODY).id
     # MuJoCo's compiled URDF model carries robot collision meshes. The
@@ -60,12 +62,13 @@ def reachable_targets(seed, count=512):
         contacts = {tuple(sorted((int(c.geom1), int(c.geom2)))) for c in data.contact if c.dist < -.001}
         return point, contacts
 
-    data.qpos[:7] = [0., 0., STAND_HEIGHT, 1., 0., 0., 0.]
-    data.qpos[qadr] = spec.default_joint_pos
+    data.qpos[:7] = [0., 0., base_height, 1., 0., 0., 0.]
+    data.qpos[qadr] = default_pose
     nominal_world, rest_contacts = geometry(q0)
     rng = np.random.default_rng(seed)
     half_range = np.array([.18, .23, .25, .20, .13, .12])
     points = []
+    joints = []
     configuration_count = count * 8
     for sample in rng.uniform(-half_range, half_range, (configuration_count, 6)):
         target = q0 + sample
@@ -79,11 +82,13 @@ def reachable_targets(seed, count=512):
         if middle_contacts - rest_contacts:
             continue
         points.append(point - data.qpos[:3])
+        joints.append(target)
         if len(points) == count:
             break
     if len(points) != count:
         raise ValueError(f"Sampled only {len(points)} of {count} requested standing-reach poses")
-    return nominal_world - data.qpos[:3], np.asarray(points)
+    result = (nominal_world - data.qpos[:3], np.asarray(points))
+    return (*result, np.asarray(joints)) if return_joints else result
 
 
 class Sampler:

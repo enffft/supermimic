@@ -15,7 +15,6 @@ from supermimic.robots.spec import M1_JOINTS
 from supermimic.sugarv2.ball_task import JAW_LINKS, JAW_NAMES, JAW_TRAVEL
 from supermimic.sugarv2.control import TCP_BODY
 
-
 CONTACT_GROUPS = {
     "grasp_contacts": tuple(f"grasp_contacts_{link}_pad_found" for link in JAW_LINKS),
     "basket_support": ("basket_support_sphere_found",),
@@ -65,15 +64,19 @@ class Entity:
 
 
 class UniLabBallEnv:
-    """Reuse teacher reset/reward/termination with one packed CPU physics step."""
+    """Run the shared packed CPU physics step and dispatch task callbacks."""
 
-    def __init__(self, task, scene_file, cpu_ids):
+    def __init__(self, task, scene_file, cpu_ids, *, physical_step=None, after_reset=None, restore_dynamics=False):
         if task.device != "cpu":
             raise ValueError("UniLab ball collection requires CPU tensors")
         self.task = task
+        self.physical_step = physical_step
+        self.after_reset = after_reset
         self.device = "cpu"
         self.num_envs = task.count
         model = mujoco.MjModel.from_xml_path(str(scene_file))
+        if physical_step is not None and model.neq:
+            raise ValueError("Hierarchical ball training requires an equality-free physical scene")
         self.sim = SimpleNamespace(mj_model=model, data=SimpleNamespace(), model=SimpleNamespace(),
                                    expand_model_fields=self.expand_model_fields)
         self.decimation = round(.02 / model.opt.timestep)
@@ -116,6 +119,15 @@ class UniLabBallEnv:
                 sensor_names=tuple(sensor for sensors in CONTACT_GROUPS.values() for sensor in sensors),
                 body_names=(f"robot/{TCP_BODY}",), body_fields=("pos_w", "quat_w"), device="cpu",
             ))
+            self.dynamics = {}
+            if restore_dynamics:
+                # UniSim 2.7 does not expose these channels in its packed I/O.
+                # The MJBatch bindings are synchronized by the same native step.
+                self.dynamics = {
+                    "ctrl": torch.from_numpy(self.backend._ctrl_view),
+                    "qacc_warmstart": torch.from_numpy(self.backend._warm_view),
+                    "act": torch.from_numpy(self.backend._act_view),
+                }
         except BaseException:
             self.backend.close()
             raise
@@ -151,6 +163,8 @@ class UniLabBallEnv:
         self.action_manager.prev_action[ids] = 0.
         self.task.reset_reference(self, ids)
         self.backend.set_state_tensor(ids, self.reset_qpos[ids], self.reset_qvel[ids])
+        if self.after_reset is not None:
+            self.after_reset(self, ids)
         self.refresh()
 
     def step(self, action):
@@ -165,10 +179,13 @@ class UniLabBallEnv:
         self.io.step(nsteps=self.decimation)
         self.refresh()
         self.episode_length_buf += 1
-        drop = self.task.drop_terminal(self)
         robot = self.scene["robot"].data
         tilt = 2. * robot.root_link_quat_w[:, 1:3].square().sum(-1)
         fallen = (robot.root_link_pos_w[:, 2] < .23) | (tilt > 1. - cos(pi / 4.))
+        if self.physical_step is not None:
+            reward, self.reset_terminated, timeout, info = self.physical_step(self, fallen)
+            return {}, reward, self.reset_terminated, timeout, info
+        drop = self.task.drop_terminal(self)
         self.reset_terminated = drop | fallen
         timeout = self.task.clip_end(self) | (self.episode_length_buf >= self.steps_max)
         reward = self.task.reward(self)

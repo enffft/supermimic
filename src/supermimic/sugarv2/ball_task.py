@@ -38,6 +38,17 @@ class Reference:
     transport_frame: int = -1
 
 
+def reference_joints(clip, selection, count):
+    def interleave(legs, wheels):
+        return np.concatenate((legs.reshape(count, 4, 3), wheels[..., None]), axis=-1).reshape(count, 16)
+
+    joints = np.column_stack((interleave(clip["leg_q"][selection], clip["wheel_q"][selection]),
+                              clip["arm_q"][selection], clip["gripper_q"][selection]))
+    velocities = np.column_stack((interleave(clip["leg_qd"][selection], clip["wheel_qd"][selection]),
+                                  clip["arm_qd"][selection], np.zeros((count, 2))))
+    return joints, velocities
+
+
 def load_references(dataset, window, *, ball_count=1):
     refs, scenes = [], []
     for line in (dataset / "dataset_index.jsonl").read_text().splitlines():
@@ -60,16 +71,7 @@ def load_references(dataset, window, *, ball_count=1):
                 )])
                 root[:, :3] -= origin
                 count = len(root)
-                joints = np.column_stack((
-                    np.concatenate((clip["leg_q"][selection].reshape(count, 4, 3),
-                                    clip["wheel_q"][selection, :, None]), axis=-1).reshape(count, 16),
-                    clip["arm_q"][selection], clip["gripper_q"][selection],
-                ))
-                velocities = np.column_stack((
-                    np.concatenate((clip["leg_qd"][selection].reshape(count, 4, 3),
-                                    clip["wheel_qd"][selection, :, None]), axis=-1).reshape(count, 16),
-                    clip["arm_qd"][selection], np.zeros((count, 2)),
-                ))
+                joints, velocities = reference_joints(clip, selection, count)
                 command = commands[selection]
                 tcp = clip["ee_pose_reference_world"][selection, :3] - origin
                 refs.append(Reference(

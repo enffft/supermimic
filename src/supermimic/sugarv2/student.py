@@ -1,19 +1,13 @@
 """Train a privileged-state student to predict the frozen motion latent and jaws."""
 
 import argparse
-import hashlib
-import json
 from pathlib import Path
 
 import torch
 from torch import nn
 
 from supermimic.kinematics.rotations import quat_apply_inverse, yaw_quat
-
-
-def file_sha256(path):
-    with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
+from supermimic.sugarv2.artifacts import file_sha256 as file_sha256
 
 
 def privileged_features(root, quat, linear, angular, joints, joint_vel, tcp, ball, basket, holding):

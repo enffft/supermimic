@@ -19,14 +19,16 @@ from torch.nn import functional as F
 from supermimic.policy.nets import Policy
 from supermimic.robots.mjlab_assets import load_robot_spec_model
 from supermimic.robots.spec import M1_ARM_JOINTS, M1_JOINTS, get_robot_spec
+from supermimic.sugarv2.artifacts import file_sha256, publish
+from supermimic.sugarv2.contact_gait import ContactGait, configure_wheel_loads, diagonal_support
 from supermimic.sugarv2.online import advantages, checkpoint
 from supermimic.sugarv2.references import m1_joint_array
 from supermimic.sugarv2.sampled_wbc import (
     FIELDS, PROFILE, TCP_BODY, TCP_OFFSET, base_twist, errors, make_environment,
     policy_config, reachable_targets,
 )
-from supermimic.sugarv2.student import file_sha256
 from supermimic.sugarv2.wbc import pretrain_features, wheel_indices
+from supermimic.sugarv2.wbc_reset import WbcReset, load_physical_states
 
 
 VERSION = "m1_v3_prior_tcp_twist_v1"
@@ -36,6 +38,7 @@ VELOCITY_SCALES = (.13, .047, .13)
 VELOCITY_WEIGHTS = (2.1, 3.0, 3.2)
 WHEEL_RADIUS = .0975
 TASK_NAMES = ("base_tracking", "stationary_tcp", "whole_body")
+COMBINED_TCP_STRESS = (.24, -.064, .18)
 FIXED_COMMANDS = (
     (0., 0., 0.),
     (.25, 0., 0.), (.50, 0., 0.), (-.25, 0., 0.), (-.43, 0., 0.),
@@ -44,12 +47,6 @@ FIXED_COMMANDS = (
     (.30, .08, 0.), (-.30, -.08, 0.), (.28, 0., .24), (.28, 0., -.24),
     (0., .08, .24), (0., -.08, -.24), (.23, .07, -.21), (-.23, -.07, .21),
 )
-
-
-def publish(path, result):
-    temp = path.with_suffix(".tmp")
-    temp.write_text(json.dumps(result, allow_nan=False, indent=2) + "\n")
-    temp.replace(path)
 
 
 def huber(value):
@@ -67,8 +64,9 @@ def locomotion_reward(actual, command):
 class PriorPolicy(Policy):
     """SuperMimic actor with normalized motor feedforward for wheels and arm."""
 
-    def __init__(self, cfg):
+    def __init__(self, cfg, *, arm_feedforward_only=False):
         super().__init__(cfg)
+        self.arm_feedforward_only = arm_feedforward_only
         self.register_buffer("tcp_nominal", torch.zeros(3))
         self.register_buffer("arm_map", torch.zeros(10, 6))
         self.register_buffer("wheel_speed_scale", torch.tensor(9.))
@@ -82,6 +80,8 @@ class PriorPolicy(Policy):
         feedforward = torch.zeros_like(residual)
         feedforward[:, 3:16:4] = goal[:, :1] / (WHEEL_RADIUS * self.wheel_speed_scale)
         feedforward[:, 16:] = self.arm_features(goal[:, 3:6]) @ self.arm_map
+        if self.arm_feedforward_only:
+            residual = torch.cat((residual[:, :16], torch.zeros_like(residual[:, 16:])), dim=-1)
         return residual + feedforward.clamp(-.92, .92).atanh()
 
 
@@ -115,7 +115,7 @@ def fit_arm_feedforward(policy, spec, nominal, targets, arm_joints, scales):
     return normalized.clamp(-.92, .92)
 
 
-def load_prior(path, device):
+def load_prior(path, device, *, reference_resets=False):
     manifest = json.loads(path.with_name("manifest.json").read_text())
     if file_sha256(path) != manifest["references_sha256"]:
         raise ValueError("The prior archive does not match the audited manifest")
@@ -129,6 +129,9 @@ def load_prior(path, device):
             "joint_vel": m1_joint_array(archive["leg_qd"], archive["wheel_qd"], archive["arm_qd"]),
             "twist": archive["base_command_body"],
         }
+        if reference_resets:
+            data.update(root_pos_w=archive["base_pos"], root_lin_vel_w=archive["base_lin_vel"],
+                        contact_mask=archive["contact_mask"])
     if not all(np.isfinite(v).all() for v in data.values()):
         raise ValueError("The V3 prior contains nonfinite states")
     spec = get_robot_spec("m1_piper", m1_pose_profile=PROFILE)
@@ -193,7 +196,9 @@ def pretrain(policy, optimizer, prior, spec, labels, nominal, targets, arm_targe
 class CommandSampler:
     """Blend commands at 50 Hz and assign V3 tracking episodes in a fixed proportion."""
 
-    def __init__(self, env, nominal, targets, prior, labels, seed, *, balanced_tasks=False):
+    def __init__(self, env, nominal, targets, prior, labels, seed, *, balanced_tasks=False,
+                 contact_gait=False, state_reset=None):
+        self.state_reset = state_reset
         self.env = env
         self.nominal, self.targets = nominal, targets
         self.twists, self.labels = prior["twist"], labels
@@ -207,6 +212,7 @@ class CommandSampler:
         self.end = self.start.clone()
         self.start[:, 3:] = self.end[:, 3:] = nominal
         self.cap = nominal.new_tensor(LIMITS)
+        self.contact_gait = contact_gait
         self.task_masks = None
         if balanced_tasks:
             base_end = round(.40 * env.num_envs)
@@ -226,6 +232,8 @@ class CommandSampler:
         imitate = draws[:, 0] < .45
         if self.task_masks is not None:
             imitate = self.task_masks[:, 0] & (draws[:, 0] < .75)
+        if self.contact_gait:
+            imitate = torch.zeros_like(imitate)
         self.imitation = torch.where(reset, imitate, self.imitation)
         self.assisted = torch.where(reset, draws[:, 1] < .5, self.assisted)
         choices = (draws[:, 2] * len(self.twists)).long()
@@ -248,6 +256,11 @@ class CommandSampler:
         self.start[:, 3:] = torch.where(reset[:, None], self.nominal, self.start[:, 3:])
         self.end = torch.where(select[:, None], torch.cat((twist, target), dim=-1), self.end)
         self.age = torch.where(select, 0., self.age)
+        if self.state_reset is not None:
+            seeded = (reset & (self.state_reset.kind != 0))[:, None]
+            seeded_goal = torch.cat((self.state_reset.command, self.nominal.expand(n, -1)), dim=-1)
+            self.start = torch.where(seeded, seeded_goal, self.start)
+            self.end = torch.where(seeded, seeded_goal, self.end)
 
     def command(self):
         u = (self.age / 1.2).clamp(0., 1.)[:, None]
@@ -268,17 +281,36 @@ def yaw_assistance(robot, measured, command, eligible, max_torque, forces, torqu
     robot.write_external_wrench_to_sim(forces, torques, body_ids=[base_id])
 
 
+def mean_before_fall(samples, alive, start_frame=0):
+    """Average each trial before its first fall, including early failures."""
+    values = torch.stack(samples)
+    valid = torch.stack(alive)
+    keep = valid.clone()
+    keep[:start_frame] = False
+    keep = torch.where(keep.any(dim=0), keep, valid)
+    totals = values.masked_fill(~keep[..., None], 0.).sum(dim=0)
+    return totals / keep.sum(dim=0).clamp_min(1)[:, None]
+
+
+def validation_rank(result):
+    return result.get("evaluation_falls", 0), result["selection_score"]
+
+
 @torch.no_grad()
-def validate(policy, env, nominal, targets, *, balanced_tasks=False):
+def validate(policy, env, nominal, targets, *, balanced_tasks=False, contact_gait=False):
     """Check signed tracking with neither reference targets nor external assistance."""
     commands = nominal.new_tensor(FIXED_COMMANDS)
     cases = torch.cat((commands, commands)) if balanced_tasks else commands
+    duration = 7.2 if contact_gait else 4.8
+    steps = round(duration / env.step_dt)
+    steady_frame = int(1.8 / env.step_dt + 1e-6) + 1
     robot = env.scene["robot"]
     tool = robot.body_names.index(TCP_BODY)
     offset = nominal.new_tensor(TCP_OFFSET).expand(env.num_envs, 3)
     base = robot.body_names.index("BASE_LINK")
     zero = nominal.new_zeros((env.num_envs, 1, 3))
     records = []
+    gait = ContactGait(env) if contact_gait else None
     for start in range(0, len(cases), env.num_envs):
         chunk = cases[start:start+env.num_envs]
         count = len(chunk)
@@ -293,32 +325,42 @@ def validate(policy, env, nominal, targets, *, balanced_tasks=False):
         )
         obs, _ = env.reset()
         robot.write_external_wrench_to_sim(zero, zero, body_ids=[base])
-        actuals, position_errors, velocity_errors = [], [], []
-        falls = torch.zeros(env.num_envs, dtype=torch.long, device=env.device)
-        for frame in range(240):
+        measurements, alive = [], []
+        diagonal_frames = torch.zeros(env.num_envs, device=env.device)
+        switches = torch.zeros_like(diagonal_frames)
+        if gait is not None:
+            gait.transitions.reset(slice(None))
+        fell = torch.zeros(env.num_envs, dtype=torch.bool, device=env.device)
+        for frame in range(steps):
             time = frame * env.step_dt
             ramp = min(1., time / 1.2)
             desired[:, :3] = goal * (ramp * ramp * (3. - 2. * ramp))
             desired[:, 3:6] = torch.lerp(nominal, tcp, ramp * ramp * (3. - 2. * ramp))
             desired[:, 6:9] = (tcp - nominal) * (6. * ramp * (1. - ramp) / 1.2)
-            if time > 1.8:
-                data = robot.data
-                actuals.append(base_twist(data.root_link_quat_w, data.root_link_lin_vel_w,
-                                          data.root_link_ang_vel_w)[:count])
-                tracking = errors(robot, desired, tool, offset)
-                position_errors.append(tracking["tcp_pos_m"][:count])
-                velocity_errors.append(tracking["tcp_vel_m_s"][:count])
+            data = robot.data
+            actual = base_twist(data.root_link_quat_w, data.root_link_lin_vel_w, data.root_link_ang_vel_w)[:count]
+            tracking = errors(robot, desired, tool, offset)
+            measurements.append(torch.column_stack((actual, (actual - chunk).abs(),
+                                                    tracking["tcp_pos_m"][:count], tracking["tcp_vel_m_s"][:count])))
+            alive.append(~fell[:count])
             obs, _, fall, _, _ = env.step(policy(obs["policy"], desired).tanh())
-            falls += fall
-        speeds = torch.stack(actuals)
-        positions = torch.stack(position_errors).mean(0)
-        velocities = torch.stack(velocity_errors).mean(0)
-        for target, measured, mae, pos, vel, fall in zip(
-            chunk.tolist(), speeds.mean(0).tolist(), (speeds - chunk).abs().mean(0).tolist(),
-            positions.tolist(), velocities.tolist(), falls[:count].tolist(),
-        ):
+            fell |= fall
+            if gait is not None:
+                load, _, active = gait.observe(desired)
+                _, confirmed = diagonal_support(load)
+                stable, alternate = gait.transitions.update(confirmed, active & ~fell)
+                diagonal_frames += stable
+                switches += alternate
+        averages = mean_before_fall(measurements, alive, steady_frame)
+        for target, row, fall in zip(chunk.tolist(), averages.tolist(), fell[:count].tolist()):
+            measured, mae, pos, vel = row[:3], row[3:6], row[6], row[7]
+            fall = int(fall)
             records.append(dict(command=target, mean=measured, mae=mae, tcp_pos_mae_m=pos,
                                 tcp_vel_mae_m_s=vel, falls=fall))
+        if gait is not None:
+            for row, frames, count_swaps in zip(records[-count:], diagonal_frames[:count].tolist(),
+                                                 switches[:count].tolist()):
+                row.update(diagonal_loaded_s=frames * env.step_dt, confirmed_swaps=int(count_swaps))
     base_only_records = records[len(commands):]
     records = records[:len(commands)]
     normalized = np.array([row["mae"] for row in records]) / VELOCITY_SCALES
@@ -326,7 +368,10 @@ def validate(policy, env, nominal, targets, *, balanced_tasks=False):
     normalized_speed_error = float(normalized[active].mean())
     inactive_axis_error = float(normalized[~active].mean())
     dynamic = []
-    for command in (commands[0], commands[19]):
+    dynamic_commands = [commands[0], commands[19]]
+    if contact_gait:
+        dynamic_commands.append(nominal.new_tensor(COMBINED_TCP_STRESS))
+    for command in dynamic_commands:
         goal = nominal.new_zeros((env.num_envs, 9))
         goal[:, :3] = command
         delta = targets[:min(env.num_envs, len(targets))] - nominal
@@ -334,9 +379,9 @@ def validate(policy, env, nominal, targets, *, balanced_tasks=False):
         delta = delta[indices]
         obs, _ = env.reset()
         robot.write_external_wrench_to_sim(zero, zero, body_ids=[base])
-        track_sum = nominal.new_zeros(2)
-        falls = nominal.new_zeros(())
-        for frame in range(240):
+        measurements, alive = [], []
+        fell = torch.zeros(env.num_envs, dtype=torch.bool, device=env.device)
+        for frame in range(steps):
             time = frame * env.step_dt
             ramp = min(1., time / 1.2)
             s = time * 2. * np.pi / 3.
@@ -344,14 +389,15 @@ def validate(policy, env, nominal, targets, *, balanced_tasks=False):
             goal[:, 3:6] = nominal + (.5 - .5 * np.cos(s)) * delta
             goal[:, 6:9] = (np.pi / 3. * np.sin(s)) * delta
             tracking = errors(robot, goal, tool, offset)
-            track_sum += torch.stack((tracking["tcp_pos_m"].mean(), tracking["tcp_vel_m_s"].mean()))
+            measurements.append(torch.stack((tracking["tcp_pos_m"], tracking["tcp_vel_m_s"]), dim=-1))
+            alive.append(~fell)
             obs, _, fall, _, _ = env.step(policy(obs["policy"], goal).tanh())
-            falls += fall.sum()
-        position, velocity = (track_sum / 240).tolist()
+            fell |= fall
+        position, velocity = mean_before_fall(measurements, alive).mean(dim=0).tolist()
         dynamic.append(dict(command=command.tolist(), tcp_pos_mae_m=position, tcp_vel_mae_m_s=velocity,
-                            falls=int(falls)))
+                            falls=int(fell.sum())))
     tcp = float(np.mean([r["tcp_pos_mae_m"] for r in records]))
-    result = dict(commands=records, active_axis_mae_normalized=normalized_speed_error,
+    result = dict(duration_s=steps * env.step_dt, commands=records, active_axis_mae_normalized=normalized_speed_error,
                   inactive_axis_mae_normalized=inactive_axis_error, dynamic_tcp=dynamic,
                   tcp_pos_mae_m=tcp, falls=sum(r["falls"] for r in records),
                   selection_score=normalized_speed_error + .65 * inactive_axis_error + tcp / .15
@@ -362,11 +408,20 @@ def validate(policy, env, nominal, targets, *, balanced_tasks=False):
             "stationary_tcp": dynamic[0],
             "whole_body": dynamic[1],
         }
+    if contact_gait:
+        result["evaluation_falls"] = sum(row["falls"] for row in (*records, *base_only_records, *dynamic))
+        challenging = active.copy()
+        challenging[:, 0] = False
+        result["selection_score"] += .7 * float(normalized[challenging].mean())
+        result["selection_score"] += float(np.mean([
+            row["tcp_pos_mae_m"] / .10 + .25 * row["tcp_vel_mae_m_s"] / .20 for row in dynamic
+        ]))
+        result["selection_score"] += .5 * sum(row["falls"] for row in base_only_records)
     return result
 
 
 def train(args, env, policy, prior, labels, nominal, targets, evaluate, payload, stop, status,
-          resume=None):
+          resume=None, state_reset=None):
     robot = env.scene["robot"]
     tool = robot.body_names.index(TCP_BODY)
     base = robot.body_names.index("BASE_LINK")
@@ -374,7 +429,9 @@ def train(args, env, policy, prior, labels, nominal, targets, evaluate, payload,
     forces = nominal.new_zeros((env.num_envs, 1, 3))
     torques = torch.zeros_like(forces)
     sampler = CommandSampler(env, nominal, targets, prior, labels, args.seed + 1,
-                             balanced_tasks=args.balanced_tasks)
+                             balanced_tasks=args.balanced_tasks, contact_gait=args.contact_gait,
+                             state_reset=state_reset)
+    gait = ContactGait(env) if args.contact_gait else None
     task_weights = None
     if sampler.task_masks is not None:
         task_weights = sampler.task_masks.T.to(nominal.dtype)
@@ -391,18 +448,29 @@ def train(args, env, policy, prior, labels, nominal, targets, evaluate, payload,
         critic.load_state_dict(resume["value"])
         optimizer.load_state_dict(resume["optimizer"])
         torch.manual_seed(args.seed + start_iteration)
+    if args.actor_lr is not None:
+        optimizer.param_groups[0]["lr"] = args.actor_lr
     sample_count = env.num_envs * args.steps
     minibatch_size = args.minibatch_size or max(1024, (sample_count + 6) // 7)
     std = nominal.new_tensor([.075, .08, .08, .075] * 4 + [.055] * 6)
+    if args.arm_feedforward_only:
+        std[16:] = 1e-5
+    origin = nominal.new_zeros((1 if state_reset is None else 3, env.num_envs))
+    origin[0].fill_(1.)
+    origin_ids = torch.arange(len(origin), device=env.device)[:, None]
     all_reset = torch.ones(env.num_envs, dtype=torch.bool, device=env.device)
     obs, _ = env.reset()
     previous = nominal.new_zeros((env.num_envs, 22))
     sampler.sample(all_reset, min(1., .65 + .35 * previous_seconds / (55. * 60.)))
     started = monotonic()
     iteration = start_iteration
-    best = float("inf")
-    if resume is not None and resume.get("best_validation"):
-        best = resume["best_validation"]["selection_score"]
+    best = (float("inf"), float("inf"))
+    if args.contact_gait and "best_validation" in payload:
+        best = validation_rank(payload["best_validation"])
+        payload["elapsed_s"] = previous_seconds
+        checkpoint(args.output_dir / "wbc_best.pt", payload, policy, critic, optimizer, start_iteration)
+    elif resume is not None and resume.get("best_validation") and not args.contact_gait:
+        best = validation_rank(resume["best_validation"])
         publish(args.output_dir / "validation_inherited_best.json", resume["best_validation"])
         shutil.copy2(resume["best_checkpoint"], args.output_dir / "wbc_best.pt")
     next_eval = (int(previous_seconds // (60 * args.eval_every)) + 1) * args.eval_every
@@ -425,13 +493,16 @@ def train(args, env, policy, prior, labels, nominal, targets, evaluate, payload,
             # Command coverage expands without changing the prior clips.
             motion_scale = min(1., .65 + .35 * elapsed / 55.)
             assist = args.assist_torque * max(0., 1. - elapsed / args.assist_minutes)
-            imitation_weight = max(.32, .85 - elapsed / 160.)
+            imitation_weight = 0. if args.contact_gait else max(.32, .85 - elapsed / 160.)
             samples = defaultdict(list)
             metric_total = nominal.new_zeros(7)
+            contact_total = nominal.new_zeros((len(origin), 4))
             task_total = nominal.new_zeros((len(TASK_NAMES), 5)) if task_weights is not None else None
             with torch.no_grad():
                 for _ in range(args.steps):
                     desired, target = sampler.command()
+                    if state_reset is not None:
+                        origin = (state_reset.kind == origin_ids).to(nominal.dtype)
                     inputs = obs["policy"].clone()
                     distribution = torch.distributions.Normal(policy(inputs, desired), std)
                     raw = distribution.sample()
@@ -455,6 +526,20 @@ def train(args, env, policy, prior, labels, nominal, targets, evaluate, payload,
                     reward = speed + (.25 + .75 * gate) * tcp - .55 * gate * prior_error * imit
                     reward -= height_cost + tilt_cost + .14 * (action - previous).square().mean(-1)
                     reward -= .015 * action.square().mean(-1) + 7. * fall
+                    if gait is not None:
+                        data = robot.data
+                        after = base_twist(data.root_link_quat_w, data.root_link_lin_vel_w,
+                                           data.root_link_ang_vel_w)
+                        tilt = (-data.projected_gravity_b[:, 2]).clamp(-1., 1.).acos()
+                        contact_reward, active, stable, alternate, slip = gait.reward(
+                            desired, after, done, data.root_link_pos_w[:, 2], tilt,
+                        )
+                        reward += contact_reward
+                        contact_total += origin @ torch.stack(
+                            (active, stable, alternate, active * slip), dim=1,
+                        ).to(nominal.dtype)
+                        if state_reset is not None:
+                            state_reset.collect(env, desired, after, sampler.age, stable & (slip < .06))
                     value = critic(torch.cat((inputs, desired), -1)).squeeze(-1)
                     for key, value_tensor in (
                         ("obs", inputs), ("goal", desired), ("raw", raw),
@@ -487,10 +572,11 @@ def train(args, env, policy, prior, labels, nominal, targets, evaluate, payload,
                     ratio = (dist.log_prob(batch["raw"][ids]).sum(-1) - batch["logp"][ids]).clamp(-12., 12.).exp()
                     ppo = torch.minimum(ratio * adv[ids], ratio.clamp(.8, 1.2) * adv[ids])
                     value = critic(torch.cat((inputs, goals), -1)).squeeze(-1)
-                    imitation = F.smooth_l1_loss(mean[:, :16].tanh(), batch["target"][ids, :16],
-                                                  beta=.09, reduction="none").mean(-1)
                     loss = -ppo.mean() + .04 * F.mse_loss(value, returns[ids])
-                    loss += imitation_weight * (imitation * batch["imit"][ids]).mean()
+                    if imitation_weight:
+                        imitation = F.smooth_l1_loss(mean[:, :16].tanh(), batch["target"][ids, :16],
+                                                      beta=.09, reduction="none").mean(-1)
+                        loss += imitation_weight * (imitation * batch["imit"][ids]).mean()
                     if not bool(torch.isfinite(loss)):
                         raise FloatingPointError("Nonfinite WBC PPO loss")
                     optimizer.zero_grad(set_to_none=True)
@@ -513,6 +599,19 @@ def train(args, env, policy, prior, labels, nominal, targets, evaluate, payload,
                 values = (task_total / (task_weights.sum(1, keepdim=True) * args.steps)).tolist()
                 fields = ("vx_mae_m_s", "vy_mae_m_s", "yaw_mae_rad_s", "tcp_pos_mae_m", "tcp_vel_mae_m_s")
                 report["tasks"] = {name: dict(zip(fields, v)) for name, v in zip(TASK_NAMES, values)}
+            if gait is not None:
+                active, diagonal, swaps, slip = contact_total.sum(0).tolist()
+                report.update(diagonal_loaded_fraction=diagonal / max(active, 1.),
+                              confirmed_swaps=int(swaps), loaded_lateral_slip_m_s=slip / max(active, 1.))
+                if state_reset is not None:
+                    names = ("standing", "reference", "sim_pool")
+                    report["reset_counts"] = dict(zip(names, state_reset.reset_counts.tolist()))
+                    report["pool_size"] = state_reset.pool_size
+                    report["contact_by_reset"] = {
+                        name: dict(active_steps=int(n), diagonal_loaded_fraction=d / max(n, 1.),
+                                   confirmed_swaps=int(s), loaded_lateral_slip_m_s=l / max(n, 1.))
+                        for name, (n, d, s, l) in zip(names, contact_total.tolist())
+                    }
             stream.write(json.dumps(report, allow_nan=False) + "\n")
             if iteration == start_iteration + 1 or iteration % 25 == 0:
                 checkpoint(output / "wbc_latest.pt", payload, policy, critic, optimizer, iteration)
@@ -520,8 +619,9 @@ def train(args, env, policy, prior, labels, nominal, targets, evaluate, payload,
                 result = evaluate(policy)
                 result["iteration"] = iteration
                 publish(output / f"validation_{int(next_eval):03d}m.json", result)
-                if result["selection_score"] < best:
-                    best = result["selection_score"]
+                rank = validation_rank(result)
+                if rank < best:
+                    best = rank
                     payload["best_validation"] = result
                     checkpoint(output / "wbc_best.pt", payload, policy, critic, optimizer, iteration)
                 if next_eval % 60 == 0:
@@ -531,12 +631,14 @@ def train(args, env, policy, prior, labels, nominal, targets, evaluate, payload,
                 obs, _ = env.reset()
                 sampler.sample(all_reset, motion_scale)
                 previous.zero_()
+                if gait is not None:
+                    gait.transitions.reset(all_reset)
         checkpoint(output / "wbc_latest.pt", payload, policy, critic, optimizer, iteration)
     if not stop[0] and not args.benchmark_updates:
         result = evaluate(policy)
         result["iteration"] = iteration
         publish(output / "validation.json", result)
-        if result["selection_score"] < best:
+        if validation_rank(result) < best:
             payload["best_validation"] = result
             checkpoint(output / "wbc_best.pt", payload, policy, critic, optimizer, iteration)
             checkpoint(output / "wbc_latest.pt", payload, policy, critic, optimizer, iteration)
@@ -577,7 +679,7 @@ def load_resume(path, expected, minutes):
 
 def run(args):
     torch.manual_seed(args.seed)
-    prior, spec, manifest = load_prior(args.prior, args.device)
+    prior, spec, manifest = load_prior(args.prior, args.device, reference_resets=args.rsi_fraction > 0.)
     nominal, targets, arm_joints = reachable_targets(args.seed, count=768, default_pose=spec.default_joint_pos,
                                                       base_height=HEIGHT, return_joints=True)
     _, test_targets = reachable_targets(args.seed + 1000, count=256, default_pose=spec.default_joint_pos,
@@ -586,20 +688,39 @@ def run(args):
         torch.as_tensor(x, dtype=torch.float32, device=args.device)
         for x in (nominal, targets, arm_joints, test_targets)
     )
-    def make_env(count, seed):
-        return make_environment(count, seed, args.device, configure=lambda cfg: configure(cfg, spec))
+    state_reset = None
+    pool_metadata = {}
+    if args.rsi_fraction:
+        state_reset = WbcReset(prior, nominal, args.num_envs, args.rsi_fraction, args.seed + 3,
+                               balanced_tasks=args.balanced_tasks, use_pool=args.pspi)
+        if args.pspi_seed_pool is not None:
+            states, sha = load_physical_states(args.pspi_seed_pool, manifest["references_sha256"], args.device)
+            state_reset.seed_pool(states)
+            pool_metadata = dict(pspi_seed_pool=str(args.pspi_seed_pool.resolve()),
+                                 pspi_seed_states=len(states), pspi_seed_sha256=sha)
 
-    env, action_scales = make_env(args.num_envs, args.seed)
+    def make_env(count, seed, *, training=False):
+        def configure_env(cfg):
+            configure(cfg, spec)
+            if args.contact_gait:
+                configure_wheel_loads(cfg)
+            if training and state_reset is not None:
+                state_reset.configure(cfg)
+
+        return make_environment(count, seed, args.device, configure=configure_env)
+
+    env, action_scales = make_env(args.num_envs, args.seed, training=True)
+    evaluation_env = None
 
     def evaluate(policy):
-        if args.num_envs <= 96:
-            return validate(policy, env, nominal, test_targets, balanced_tasks=args.balanced_tasks)
-        evaluation_env, _ = make_env(48, args.seed + 2000)
-        try:
-            return validate(policy, evaluation_env, nominal, test_targets,
-                            balanced_tasks=args.balanced_tasks)
-        finally:
-            evaluation_env.close()
+        nonlocal evaluation_env
+        if args.num_envs <= 96 and state_reset is None:
+            return validate(policy, env, nominal, test_targets, balanced_tasks=args.balanced_tasks,
+                            contact_gait=args.contact_gait)
+        if evaluation_env is None:
+            evaluation_env, _ = make_env(48, args.seed + 2000)
+        return validate(policy, evaluation_env, nominal, test_targets,
+                        balanced_tasks=args.balanced_tasks, contact_gait=args.contact_gait)
 
     args.output_dir.mkdir(parents=True, exist_ok=False)
     stop = [False]
@@ -617,7 +738,11 @@ def run(args):
                   max_command=LIMITS, min_forward_speed=-.45,
                   nominal_tcp_body_m=nominal.tolist(), tcp_target_lower_m=targets.min(0).values.tolist(),
                   tcp_target_upper_m=targets.max(0).values.tolist(),
-                  assist_minutes=args.assist_minutes, assist_torque_nm=args.assist_torque)
+                  assist_minutes=args.assist_minutes, assist_torque_nm=args.assist_torque,
+                  contact_gait=args.contact_gait, arm_feedforward_only=args.arm_feedforward_only,
+                  rsi_fraction=args.rsi_fraction, pspi=args.pspi, actor_lr_override=args.actor_lr,
+                  rsi_candidate_frames=0 if state_reset is None else state_reset.reference_count)
+    status.update(pool_metadata)
     meta = args.output_dir / "run.json"
     if args.resume_from:
         status["resumed_from"] = str(args.resume_from.resolve())
@@ -627,24 +752,29 @@ def run(args):
         labels = action_targets(prior, spec, scales)
         cfg = replace(policy_config(), goal_interface=VERSION, goal_term_sizes=(1, 1, 1, 3, 3),
                       goal_term_scale=(*LIMITS, .45, .20))
-        policy = PriorPolicy(cfg).to(args.device)
+        policy = PriorPolicy(cfg, arm_feedforward_only=args.arm_feedforward_only).to(args.device)
         payload = dict(command_version=VERSION, command_fields=FIELDS, policy_cfg=asdict(cfg),
                        policy_to_motor="tanh", action_scales=action_scales,
                        initial_joint_pos=spec.default_joint_pos, initial_base_height=HEIGHT,
                        nominal_tcp_body_m=nominal.tolist(), prior_sha256=manifest["references_sha256"],
                        uses_demonstrations=True, seed=args.seed)
-        payload["balanced_tasks"] = args.balanced_tasks
+        payload.update(balanced_tasks=args.balanced_tasks, contact_gait=args.contact_gait,
+                       arm_feedforward_only=args.arm_feedforward_only,
+                       rsi_fraction=args.rsi_fraction, pspi=args.pspi, actor_lr_override=args.actor_lr)
+        payload.update(pool_metadata)
         resume = None
         if args.resume_from:
             resume = load_resume(args.resume_from, payload, args.minutes)
             policy.load_state_dict(resume["policy"])
             payload["resumed_from"] = status["resumed_from"]
-            if "best_validation" in resume:
+            if "best_validation" in resume and not args.contact_gait:
                 payload["best_validation"] = resume["best_validation"]
-            if args.balanced_tasks and not args.benchmark_updates and not stop[0]:
+            if (args.balanced_tasks or args.contact_gait) and not args.benchmark_updates and not stop[0]:
                 result = evaluate(policy)
                 result["iteration"] = resume["iteration"]
                 publish(args.output_dir / "validation_resumed.json", result)
+                if args.contact_gait:
+                    payload["best_validation"] = result
         else:
             calibrated_arm = fit_arm_feedforward(policy, spec, nominal, targets, arm_joints, scales)
             labels[..., 16:] = calibrated_arm[0]
@@ -653,10 +783,13 @@ def run(args):
                             args.pretrain_epochs)
             status["pretrain_last_batch_loss"] = loss
             first = evaluate(policy)
+            first["iteration"] = 0
             publish(args.output_dir / "validation_pretrain.json", first)
+            if args.contact_gait:
+                payload["best_validation"] = first
         if not stop[0]:
             train(args, env, policy, prior, labels, nominal, targets, evaluate, payload,
-                  stop, status, resume)
+                  stop, status, resume, state_reset)
         status["status"] = "interrupted" if stop[0] else "complete"
     except BaseException:
         status["status"] = "failed"
@@ -664,6 +797,8 @@ def run(args):
     finally:
         status["end"] = datetime.now().astimezone().isoformat()
         publish(meta, status)
+        if evaluation_env is not None:
+            evaluation_env.close()
         env.close()
 
 
@@ -676,9 +811,20 @@ def main():
     parser.add_argument("--num-envs", type=int, default=96)
     parser.add_argument("--balanced-tasks", action="store_true",
                         help="Allocate envs to base, stationary TCP, and combined tracking tasks.")
+    parser.add_argument("--contact-gait", action="store_true",
+                        help="Replace timed action imitation with measured wheel support and slip rewards.")
+    parser.add_argument("--rsi-fraction", type=float, default=0.,
+                        help="Probability of a seeded rather than standing reset for locomotion envs.")
+    parser.add_argument("--pspi", action="store_true",
+                        help="Progressively replace some RSI resets with qualified simulated states.")
+    parser.add_argument("--pspi-seed-pool", type=Path,
+                        help="Optional verified CPU MuJoCo state pool to seed PSPI.")
+    parser.add_argument("--arm-feedforward-only", action="store_true",
+                        help="Hold the arm output at its calibrated feedforward during locomotion tuning.")
     parser.add_argument("--steps", type=int, default=72)
     parser.add_argument("--minibatch-size", type=int, default=0,
                         help="PPO minibatch size, or 0 to use about seven minibatches per epoch.")
+    parser.add_argument("--actor-lr", type=float, help="Override only the PPO actor learning rate.")
     parser.add_argument("--resume-from", type=Path, help="Resume actor, critic and optimizer in a new run.")
     parser.add_argument("--benchmark-updates", type=int, default=0,
                         help="Run a fixed number of PPO updates from a checkpoint without evaluation.")
@@ -692,6 +838,14 @@ def main():
            args.pretrain_epochs, args.assist_minutes) <= 0 or not np.isfinite(
                [args.minutes, args.assist_minutes, args.assist_torque]).all() or args.assist_torque < 0:
         parser.error("Training, evaluation and fade budgets must be positive. Assistance can be zero.")
+    if not 0. <= args.rsi_fraction <= 1. or (args.rsi_fraction and not args.contact_gait):
+        parser.error("--rsi-fraction must be between 0 and 1 and requires --contact-gait")
+    if args.pspi and not args.rsi_fraction:
+        parser.error("--pspi requires a positive --rsi-fraction")
+    if args.pspi_seed_pool is not None and not args.pspi:
+        parser.error("--pspi-seed-pool requires --pspi")
+    if args.actor_lr is not None and (not np.isfinite(args.actor_lr) or args.actor_lr <= 0.):
+        parser.error("--actor-lr must be a finite positive rate")
     if args.num_envs * args.steps < 2:
         parser.error("PPO requires at least two transitions")
     if args.balanced_tasks and args.num_envs < 3:

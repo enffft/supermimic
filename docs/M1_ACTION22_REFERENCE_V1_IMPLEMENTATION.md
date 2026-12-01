@@ -66,7 +66,7 @@ The V3.3 direct-reference physical smoke was run on `cuda:0` (3 environments, 10
 
 ```bash
 PYTHONPATH=src OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MUJOCO_GL=egl \
-  /home/yifeiy/miniconda3/envs/supermimic/bin/python scripts/validate_m1_v33_physics.py \
+  /home/yifeiy/miniconda3/envs/supermimic/bin/python scripts/validate_m1_prior_physics.py \
   --num-envs 3 --steps 10 --device cuda:0 --out /tmp/m1_action22_v1_physics_smoke.json
 ```
 

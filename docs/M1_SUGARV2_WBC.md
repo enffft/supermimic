@@ -1,5 +1,7 @@
 # M1 + Piper-X 特权策略与底层 WBC
 
+2026-12-01 的直接动作教师、学生和底层 WBC 固定权重复测见 [M1 评测](M1_SUGAR_EVALUATION.md)，仿真吞吐对照见 [UniLab 迁移](M1_UNILAB_MIGRATION.md)。以下记录保留各训练阶段的设置。
+
 开发分支为 `feat/sugarv2-m1-student`，基于 `ws_supermimic` 的 `5d59b4e` 建立独立 worktree。训练数据为 Ball Collection V3 的 30 条已审核示范，按场景及球数分层切为 18 条训练、6 条验证和 6 条测试。保留原 50 Hz 采样、M1 关节顺序及轮速。转换使用 SuperMimic 现有 FK 计算模型各跟踪连杆的参考状态。
 
 每个 WBC 命令帧为 18 维，包括航向系底盘平移速度、世界系 Yaw Rate、机身高度与 Roll/Pitch、机身系 TCP 位置与线速度、TCP 朝向矩阵的前两列。机械臂线速度是机身坐标下相对位置的导数，在世界速度差上扣除机身角速度与末端力臂的叉积后转到机身系。窗口取当前及未来第 2、4、6、8 帧。底层用 SuperMimic 的 `Policy` 编码为 32 维 latent，decoder 接收 5 帧本体感知并输出 18 个关节位置目标和 4 个轮速度目标。模拟动作限幅采用 URDF 位置限位和 12 rad/s 轮速上限。正式命令与动作接口使用随机初始化训练的 WBC。
@@ -19,8 +21,8 @@ python -m supermimic.sugarv2.references --dataset "$dataset" --output-dir logs/v
 python -m supermimic.sugarv2.wbc --dataset "$dataset" --output-dir logs/wbc_pretrain --device cuda:0
 python -m supermimic.sugarv2.refine --dataset "$dataset" --references logs/v3_refs \
   --initial-wbc logs/wbc_pretrain/wbc.pt --output-dir logs/wbc_refined
-bash scripts/run_sugarv2_wbc.sh "$dataset" logs/v3_refs logs/wbc_refined/wbc.pt logs/wbc_smoke 1
-bash scripts/run_sugarv2_wbc.sh "$dataset" logs/v3_refs logs/wbc_smoke/wbc_latest.pt logs/wbc_long 180
+bash scripts/run_m1_wbc.sh "$dataset" logs/v3_refs logs/wbc_refined/wbc.pt logs/wbc_smoke 1
+bash scripts/run_m1_wbc.sh "$dataset" logs/v3_refs logs/wbc_smoke/wbc_latest.pt logs/wbc_long 180
 ```
 
 正式长跑目录为 `logs/sugarv2_m1_wbc_3h_20261128`。`run.json` 记录启动、预计结束及运行状态。`progress.jsonl` 记录末端和底盘跟踪误差。`wbc_latest.pt` 原子写入，每 20 分钟另存一份。`final_approach.json` 和 `final_place.json` 在长跑后生成。
@@ -165,3 +167,30 @@ conda run -n supermimic python -m supermimic.sugarv2.prior_wbc \
 ```
 
 续训可在新输出目录中使用 `--resume-from OLD_RUN/wbc_latest.pt`。它恢复 actor、critic、优化器和累计训练时间，继续原有的命令范围和偏航辅助调度。`--minutes` 为累计训练分钟数。大批量训练使用 48 个独立评估环境。 [本轮续训基线](../logs/m1_v3_prior_wbc_8h_balanced_1024_20261129/validation_resumed.json)
+
+## 实测对角轮载奖励与 RSI/PSPI
+
+`--contact-gait` 使用物理仿真中的四轮竖向轮载。FAR＋RBL 与 FBL＋RAR 分别评分。某组支撑轮都达到 40 N 且另一组都低于 18 N，连续保持 3 帧后才算确认。与上一组不同且间隔达到 0.14 秒才计入换边。奖励考虑指令方向上的实际运动，长期保持同一组支撑会使支撑奖励衰减，接地轮横滑会扣分。横滑采用轮轴和轮胎底部速度估计。PPO 采样速度和 TCP 命令，逐帧动作模仿项系数为零。
+
+`--rsi-fraction .40` 将移动组的 40% 重置分配给状态池。原地 TCP 组继续从正常站姿起步。RSI 使用 V3 已进入对角摆动的状态，并同步加载相应速度命令。开启 `--pspi` 后逐步采样仿真状态。在线入池要求已确认支撑、姿态安全、指令方向跟踪、低横滑及收臂目标稳定。评估环境从正常站姿起步，外部偏航辅助为零。SUGAR 提出的 PSPI 提供了筛选仿真中间状态的设计参考。 [SUGAR 论文](https://arxiv.org/abs/2605.20373)
+
+CPU 回放中，直接播放 V3 关节目标使纯侧移和转向的平均机身高度由参考 0.43 m 降至约 0.394 m。给支撑轮力矩做关节位置前馈，再给摆动轮额外 25 mm 净空，在四个有符号侧移和转向样例中都得到 7 次实测换边。正负侧移分别达到约 +0.103 和 −0.076 m/s，正负偏航分别达到约 +0.224 和 −0.187 rad/s。这些数据来自参考驱动的 MuJoCo 回放。 [CPU 对照数据](../logs/m1_wbc_contact_seed_probe_20261130/results.json)
+
+`build_m1_wbc_state_pool.py` 使用同一个 M1 模型、执行器范围和物理步长回放速度先验。它对回放的姿态、实测交替轮载和有符号速度跟踪筛选，得到 96 条轨迹中的 832 个初始化状态。权重预训练和 PPO 可以独立于该物理回放过程。状态文件及对应先验通过 SHA-256 关联。 [初始池清单](../logs/m1_wbc_physics_pool_20261130/manifest.json)
+
+```bash
+export PYTHONPATH=src OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+prior=logs/m1_twist_prior_v3_audited_20261129/references.npz
+pool=logs/m1_wbc_physics_pool_repro
+CUDA_VISIBLE_DEVICES="" python scripts/build_m1_wbc_state_pool.py \
+  --prior "$prior" --output-dir "$pool"
+
+python -m supermimic.sugarv2.prior_wbc \
+  --prior "$prior" --output-dir logs/m1_wbc_refined_pspi_repro \
+  --resume-from logs/m1_v3_prior_wbc_8h_balanced_1024_20261129/wbc_best.pt \
+  --minutes 255.1793203353 --num-envs 256 --steps 64 --eval-every 5 \
+  --balanced-tasks --contact-gait --arm-feedforward-only --assist-torque 0 \
+  --rsi-fraction .40 --pspi --pspi-seed-pool "$pool/states.npz" --actor-lr .000035
+```
+
+本次续训从累计 220.18 分钟的检查点增加 35 分钟。实验关闭机械臂残差，读权重时按 `arm_feedforward_only` 元数据构造 `PriorPolicy`。较小 actor 学习率用于保护已有前后滚动能力。仅用接触奖励的约 10 分钟实验中，站姿起步综合评估由 2.856 恶化至 5.660，分数越低越好。用原始 RSI 加在线 PSPI 的约 10 分钟对照中，最佳阶段分数为 3.034，末段为 5.774。最佳阶段记录到 0 次换边。末段全身组记录到 0 次换边，底盘组记录到 1 次换边及 3 次倒地终止。 [接触奖励对照](../logs/m1_wbc_contact_ppo_20261130/validation.json) · [原始 RSI/PSPI 对照](../logs/m1_wbc_rsi_pspi_35m_20261130/validation_230m.json) · [35 分钟实验状态](../logs/m1_wbc_refined_pspi_35m_20261130/run.json)

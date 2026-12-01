@@ -27,6 +27,8 @@
 
 ## 文档
 
+M1 + Piper-X 当前分支的抓放、WBC 和 UniLab 吞吐结果见 [M1 评测](docs/M1_SUGAR_EVALUATION.md) 和 [UniLab 迁移](docs/M1_UNILAB_MIGRATION.md)。已完成的 40 分钟辅助轮详见 [教师续训评测](docs/M1_UNILAB_TEACHER_EVALUATION.md)。
+
 | 文件 | 内容 |
 |---|---|
 | [docs/PAPER_SPEC.md](docs/PAPER_SPEC.md) | 论文全部数值、公式、协议的逐条转录；"未指明"清单 U1–U20 |

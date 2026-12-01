@@ -286,7 +286,7 @@ def main() -> None:
     parser.add_argument(
         "--output-dir",
         type=Path,
-        default=Path("results/m1_action22_v1_LM50_2048_1h_20261103"),
+        default=Path("results/m1_action22_balanced"),
     )
     args = parser.parse_args()
     args.output_dir.mkdir(parents=True, exist_ok=True)

@@ -38,7 +38,7 @@ Reset 使用统一的 L 高站姿，确保 L 对齐 V3.3。M 的 `dataset_carry`
 
 运行时 Git `HEAD` 是上表提交，但工作树当时有未提交代码。训练启动后又修正了训练日志聚合分母和正向命令反向速度比例的筛选条件；正在运行的 Python 进程不会热加载这些更改。因此，代码修复通过了当前全套测试，但这两项日志修正没有在本次训练过程中生效；相应的最终比例以独立固定评估为准，不把训练 TensorBoard 的这些分项当作精确统计。此次提交只包含 M1 相关文件，原有 Go2/G1 工作保留在工作树并未一并提交。
 
-完整配置摘要、Checkpoint SHA256、GPU 采样和评估指标见 [`summary.json`](../results/m1_action22_v1_LM50_2048_1h_20261103/summary.json)；TensorBoard 全部 226 个 scalar tag 已导出到 [`training_scalars.csv`](../results/m1_action22_v1_LM50_2048_1h_20261103/training_scalars.csv)。
+完整配置摘要、Checkpoint SHA256、GPU 采样和评估指标见 [`summary.json`](results/legacy/m1_action22_v1_LM50_2048_1h_20261103/summary.json)；TensorBoard 全部 226 个 scalar tag 已导出到 [`training_scalars.csv`](results/legacy/m1_action22_v1_LM50_2048_1h_20261103/training_scalars.csv)。
 
 ## WM 误差：不是 Actor 想象 rollout 太短
 
@@ -90,7 +90,7 @@ Reset 使用统一的 L 高站姿，确保 L 对齐 V3.3。M 的 `dataset_carry`
 
 `*` 侧向目标 x 偏移 0.10m，低于训练目标 x 的 0.12m 下限，按 OOD 单列。Actor 在前方/组合目标上比 Prior Direct 更接近目标，但仍未稳定保持，且跌倒明显；向上目标没有取得进展。Prior Direct 稳定但目标方向/幅度不正确。
 
-四份完整最终评估 JSON 与六份快照评估 JSON 位于 [`results/...`](../results/m1_action22_v1_LM50_2048_1h_20261103/)。评估使用相同 seed、初始 Reset 契约、环境数量、步数、无 DR/noise。测试时 episode 会因跌倒而提前结束，episode 数在组间不同。
+四份完整最终评估 JSON 与六份快照评估 JSON 位于 [`results/...`](results/legacy/m1_action22_v1_LM50_2048_1h_20261103/)。评估使用相同 seed、初始 Reset 契约、环境数量、步数、无 DR/noise。测试时 episode 会因跌倒而提前结束，episode 数在组间不同。
 
 ## 15/30/45 分钟快照趋势
 
@@ -107,7 +107,7 @@ Reset 使用统一的 L 高站姿，确保 L 对齐 V3.3。M 的 `dataset_carry`
 
 性能波动大且没有随训练单调改善。15 分钟时 L 前进表现最好；之后跌倒和反向比例大幅上升。最终 M 有前向与组合目标进展，但 hold 仍为零。训练 Loss 下降不能替代真实 MuJoCo 指标。
 
-![训练曲线](../results/m1_action22_v1_LM50_2048_1h_20261103/training_curves.png)
+![训练曲线](results/legacy/m1_action22_v1_LM50_2048_1h_20261103/training_curves.png)
 
 ## Actor、Prior、WM 的故障归属
 
@@ -145,10 +145,10 @@ Reset 使用统一的 L 高站姿，确保 L 对齐 V3.3。M 的 `dataset_carry`
 
 验证：`pytest -q` 在 CUDA 可见环境中通过，`145 passed, 65 warnings`；覆盖 M1 终止损失、梯度、配额、Replay、Gate/rollback 和真实 MuJoCo smoke tests。`compileall`、`git diff --check` 和启动脚本 `bash -n` 也通过。
 
-- 训练标量 CSV：[`training_scalars.csv`](../results/m1_action22_v1_LM50_2048_1h_20261103/training_scalars.csv)
-- 固定评估指标 CSV：[`evaluation_metrics.csv`](../results/m1_action22_v1_LM50_2048_1h_20261103/evaluation_metrics.csv)
-- 训练曲线：[`training_curves.png`](../results/m1_action22_v1_LM50_2048_1h_20261103/training_curves.png)
-- GPU 监控：[`gpu_monitor.csv`](../results/m1_action22_v1_LM50_2048_1h_20261103/gpu_monitor.csv)
-- 结构化汇总及 Checkpoint 哈希：[`summary.json`](../results/m1_action22_v1_LM50_2048_1h_20261103/summary.json)
+- 训练标量 CSV：[`training_scalars.csv`](results/legacy/m1_action22_v1_LM50_2048_1h_20261103/training_scalars.csv)
+- 固定评估指标 CSV：[`evaluation_metrics.csv`](results/legacy/m1_action22_v1_LM50_2048_1h_20261103/evaluation_metrics.csv)
+- 训练曲线：[`training_curves.png`](results/legacy/m1_action22_v1_LM50_2048_1h_20261103/training_curves.png)
+- GPU 监控：[`gpu_monitor.csv`](results/legacy/m1_action22_v1_LM50_2048_1h_20261103/gpu_monitor.csv)
+- 结构化汇总及 Checkpoint 哈希：[`summary.json`](results/legacy/m1_action22_v1_LM50_2048_1h_20261103/summary.json)
 - V3.3 CVAE SHA256：`05a858520790d474f6c1c3dd1f791507c3da91f68899ca88f00348ea4bbff10c`
 - Checkpoint 二进制约 115 MB，不提交到 Git；本地保存在被忽略的 `logs/m1_prior_actor/m1_action22_v1_LM50_2048_1h_20261103/`，SHA256 列在 `summary.json`。

@@ -15,7 +15,7 @@
 - 基线 HEAD：`4ba2991de8ec8ff8bff88a13c51a87674c72d430`
 - 本次不执行 reset、stash、clean、commit 或 push。
 - 保留原有 Go2/G1 未提交成果；本次只在已有共享 `config.py`、`training/loop.py` 中添加 M1 专属改动，没有触碰 Go2/G1 代码路径。
-- 旧一小时实验的五个 V4 Actor 快照和 V3.3 Prior 二进制均在本机；SHA256、评估设置和逐场景数据见 `results/m1_action22_p0p1_20261104/alpha_sweep/summary.json` 与同目录 JSON。
+- 旧一小时实验的五个 V4 Actor 快照和 V3.3 Prior 二进制均在本机；SHA256、评估设置和逐场景数据见 `docs/results/legacy/m1_action22_p0p1_20261104/alpha_sweep/summary.json` 与同目录 JSON。
 
 ## 修补内容
 
@@ -110,7 +110,7 @@ Future31 参考平滑现在包括真实 root 线/角速度与首帧参考速度�
 
 15m 时 M 正 residual 对该组合目标明显有害，最终时 Alpha 0.5–1 有局部末端进展却伴随跌倒 episode；同一个训练快照不是所有 alpha 的表现单调缩放。因此训练恶化既包括后期 L residual 变得更破坏，也有 M 目标相关的修正收益/稳定性代价。
 
-详表、其余 alpha、stop/yaw/OOD 场景、关节/轮跟踪、动作饱和与 residual 组 RMS 均见 `results/m1_action22_p0p1_20261104/actor_residual_alpha_metrics.csv` 和 `alpha_sweep/*.json`。episode_count=0 时 fall rate 未定义；表格不把它写成零跌倒概率。Alpha=0 与 Prior Direct 等价性 hash 检查详见 `alpha0_equivalence_probe/*.json`。
+详表、其余 alpha、stop/yaw/OOD 场景、关节/轮跟踪、动作饱和与 residual 组 RMS 均见 `docs/results/legacy/m1_action22_p0p1_20261104/actor_residual_alpha_metrics.csv` 和 `alpha_sweep/*.json`。episode_count=0 时 fall rate 未定义；表格不把它写成零跌倒概率。Alpha=0 与 Prior Direct 等价性 hash 检查详见 `alpha0_equivalence_probe/*.json`。
 
 ## World Model ↔ MuJoCo 动作响应
 

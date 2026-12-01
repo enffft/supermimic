@@ -38,4 +38,4 @@ CPU 对拍结果和扰动扫描详见 [CVAE 输入兼容审计 JSON](artifacts/m
 - 原有 `test_m1_prior_joint.py` 与 `test_m1_reward_audit.py`：`16 passed, 2 skipped`。
 - `compileall`、新测试/脚本 Ruff、`git diff --check` 通过。修改前后对本次 touched Python 文件进行 Ruff 诊断差分后，没有新增诊断；仓库既有 lint 诊断仍存在。
 - 未完成：真实 mjlab 环境的 Carry Reset 动态站立、Position Actuator 的实际参考跟踪、Actor/WM v3 Action 对拍、跌倒/负载下的关节/力矩/速度验证。这些需要 G1 空闲后的短 CPU MuJoCo 环境验证，再决定是否安排 GPU 训练。
-- CPU 审计复现：在 worktree 设置 `PYTHONPATH=src`、`CUDA_VISIBLE_DEVICES=''`、线程环境变量为 2，并使用 `supermimic` Python 执行 `scripts/audit_m1_action_contract_v3.py --stride 35` 和 `scripts/audit_m1_cvae_input_compat.py`。原始 Motion Bank、AMP checkpoint、G1 进程均未更改。
+- CPU 审计复现：在 worktree 设置 `PYTHONPATH=src`、`CUDA_VISIBLE_DEVICES=''`、线程环境变量为 2，并使用 `supermimic` Python 执行 `scripts/audit_m1_action_contract.py --stride 35` 和 `scripts/audit_m1_cvae_input_compat.py`。原始 Motion Bank、AMP checkpoint、G1 进程均未更改。

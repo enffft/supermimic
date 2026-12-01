@@ -7,17 +7,12 @@ import mujoco
 import numpy as np
 import torch
 from torch.nn import functional as F
-from mjlab.actuator import BuiltinPositionActuatorCfg
-from mjlab.entity import EntityCfg
-from mjlab.managers import EventTermCfg, RewardTermCfg
-from mjlab.sensor import ContactMatch, ContactSensorCfg
 from scipy.spatial.transform import Rotation
 
 from supermimic.kinematics.rotations import quat_apply, quat_apply_inverse
 from supermimic.robots.mjlab_assets import _convert_visual_mesh
 from supermimic.robots.spec import M1_ARM_JOINTS, M1_JOINTS, get_robot_spec
-from supermimic.sugarv2 import ground_wbc
-from supermimic.sugarv2.sampled_wbc import TCP_BODY, TCP_OFFSET, make_environment
+from supermimic.sugarv2.control import TCP_BODY, TCP_OFFSET
 from supermimic.sugarv2.student import privileged_features
 from supermimic.sugarv2.wbc import commands_from_reference
 
@@ -43,52 +38,58 @@ class Reference:
     transport_frame: int = -1
 
 
-def load_references(dataset, window):
-    refs = []
+def load_references(dataset, window, *, ball_count=1):
+    refs, scenes = [], []
     for line in (dataset / "dataset_index.jsonl").read_text().splitlines():
         row = json.loads(line)
-        if row["ball_count"] != 1:
+        if row["ball_count"] != ball_count:
             continue
         scene = json.loads((dataset / row["scene_path"]).read_text())
         origin = np.asarray(scene["basket_pose"][:3]) - BASKET_POSITION
-        event, = row["operations"]
-        grasp = event["grasp_start_frame"]
-        first = max(0, grasp - 35)
-        last = event["safe_lift_frame"] + 80 if window == "pickup" else event["settled_frame"] + 60
+        scenes.append(scene)
         with np.load(dataset / row["npz_path"], allow_pickle=False) as clip:
-            selection = slice(first, last + 1)
-            root = np.column_stack([clip[k][selection] for k in (
-                "base_pos", "base_quat", "base_lin_vel", "base_ang_vel",
-            )])
-            root[:, :3] -= origin
-            count = len(root)
-            joints = np.column_stack((
-                np.concatenate((clip["leg_q"][selection].reshape(count, 4, 3),
-                                clip["wheel_q"][selection, :, None]), axis=-1).reshape(count, 16),
-                clip["arm_q"][selection], clip["gripper_q"][selection],
-            ))
-            velocities = np.column_stack((
-                np.concatenate((clip["leg_qd"][selection].reshape(count, 4, 3),
-                                clip["wheel_qd"][selection, :, None]), axis=-1).reshape(count, 16),
-                clip["arm_qd"][selection], np.zeros((count, 2)),
-            ))
-            command = commands_from_reference(clip)[selection][:, [0, 1, 2, 6, 7, 8, 9, 10, 11]].numpy()
-            tcp = clip["ee_pose_reference_world"][selection, :3] - origin
-            refs.append(Reference(
-                row["episode_id"], root, joints, velocities, tcp, command,
-                clip["ball_reference_positions"][selection, 0] - origin,
-                clip["object_attached_reference"][selection, 0],
-                grasp - first, event["release_frame"] - first,
-            ))
+            commands = commands_from_reference(clip)[:, [0, 1, 2, 6, 7, 8, 9, 10, 11]].numpy()
+            for event in row["operations"]:
+                ball_id = event["ball_id"]
+                grasp = event["grasp_start_frame"]
+                first = max(0, grasp - 35) if ball_count == 1 else event["prepare_start_frame"]
+                last = event["safe_lift_frame"] + 80 if window == "pickup" else event["settled_frame"] + 60
+                selection = slice(first, last + 1)
+                root = np.column_stack([clip[k][selection] for k in (
+                    "base_pos", "base_quat", "base_lin_vel", "base_ang_vel",
+                )])
+                root[:, :3] -= origin
+                count = len(root)
+                joints = np.column_stack((
+                    np.concatenate((clip["leg_q"][selection].reshape(count, 4, 3),
+                                    clip["wheel_q"][selection, :, None]), axis=-1).reshape(count, 16),
+                    clip["arm_q"][selection], clip["gripper_q"][selection],
+                ))
+                velocities = np.column_stack((
+                    np.concatenate((clip["leg_qd"][selection].reshape(count, 4, 3),
+                                    clip["wheel_qd"][selection, :, None]), axis=-1).reshape(count, 16),
+                    clip["arm_qd"][selection], np.zeros((count, 2)),
+                ))
+                command = commands[selection]
+                tcp = clip["ee_pose_reference_world"][selection, :3] - origin
+                refs.append(Reference(
+                    row["episode_id"] if ball_count == 1 else f'{row["episode_id"]}/ball_{ball_id}',
+                    root, joints, velocities, tcp, command,
+                    clip["ball_reference_positions"][selection, ball_id] - origin,
+                    clip["object_attached_reference"][selection, ball_id],
+                    grasp - first, event["release_frame"] - first,
+                ))
         if not np.isclose(clip_dt := float(row["dt"]), .02):
             raise ValueError(f"Expected a 50 Hz reference, got dt={clip_dt}")
-    if len(refs) < 3:
-        raise ValueError("The pilot needs at least three independent single-ball scenes")
-    return refs, scene
+    if len(scenes) < 3:
+        raise ValueError("The pilot needs at least three independent source scenes")
+    return refs, scenes[-1]
 
 
 def ground_pickup_references(refs):
     """Keep the V3 ball locations and initialize a local, stationary pickup."""
+    from supermimic.sugarv2 import ground_wbc
+
     local = []
     for ref in refs:
         contact = ref.grasp_frame
@@ -216,9 +217,11 @@ def _ball_spec(radius, mass, slot=0):
 
 class BallTask:
     """One free sphere, two actuated jaws and reference-state episode resets."""
+    from supermimic.sugarv2 import ground_wbc
+
 
     def __init__(self, refs, scene, device, seed, num_envs, *, deterministic=False, ground=False,
-                 place=False, ball_count=1):
+                 place=False, ball_count=1, environment_factory=None):
         self.device = device
         self.count = num_envs
         self.deterministic = deterministic
@@ -261,7 +264,12 @@ class BallTask:
                 values = getattr(reference, key)
                 blocks.append(values[np.minimum(np.arange(width), len(values) - 1)])
             self.data[key] = torch.as_tensor(np.stack(blocks), device=device, dtype=torch.float32)
-        self.env, self.action_scales = make_environment(num_envs, seed, device, configure=self.configure)
+        if environment_factory is None:
+            from supermimic.sugarv2.sampled_wbc import make_environment
+
+            self.env, self.action_scales = make_environment(num_envs, seed, device, configure=self.configure)
+        else:
+            self.env, self.action_scales = environment_factory(self)
         model = self.env.sim.mj_model
         pads = [model.geom(f"robot/{link}_pad").id for link in JAW_LINKS]
         spheres = [model.geom(f"{name}/sphere").id for name in self.ball_names]
@@ -270,6 +278,13 @@ class BallTask:
             raise RuntimeError("Both Piper-X pads must be able to collide with the physical ball")
 
     def configure(self, cfg):
+        from mjlab.actuator import BuiltinPositionActuatorCfg
+        from mjlab.entity import EntityCfg
+        from mjlab.managers import EventTermCfg, RewardTermCfg
+        from mjlab.sensor import ContactMatch, ContactSensorCfg
+
+        from supermimic.sugarv2 import ground_wbc
+
         if self.ground:
             ground_wbc.configure(cfg, place=self.place)
         robot = cfg.scene.entities["robot"]
@@ -385,6 +400,8 @@ class BallTask:
         joint_ids = robot.find_joints(M1_JOINTS + JAW_NAMES, preserve_order=True)[0]
         root_state = self.data["root"][ids, start].clone()
         if self.ground:
+            from supermimic.sugarv2 import ground_wbc
+
             root_state[:, 2] = ground_wbc.RESET_HEIGHT
         robot.write_root_state_to_sim(root_state, env_ids)
         robot.write_joint_state_to_sim(self.data["joints"][ids, start], self.data["velocities"][ids, start],
@@ -420,18 +437,12 @@ class BallTask:
     def contact(self, env):
         return (env.scene["grasp_contacts"].data.found > 0).all(dim=-1)
 
-    def reward(self, env):
+    def update_interaction(self, env):
         robot, tcp, ball = self.objects(env)
-        frame = self.frame(env)
-        ids = self.clip_id
         jaw_contacts = env.scene["grasp_contacts"].data.found > 0
         contact = jaw_contacts.all(dim=-1)
         self.step_contact = contact
         self.distance = (tcp - ball.root_link_pos_w).norm(dim=-1)
-        ref_tcp = self.data["tcp"][ids, frame]
-        ref_root = self.data["root"][ids, frame, :3]
-        ref_ball = self.data["ball"][ids, frame] + self.jitter
-        intended = self.data["attached"][ids, frame]
         lifted = (ball.root_link_pos_w[:, 2] > self.radius + .05) & contact
         self.hold = torch.where(lifted, self.hold + 1, 0)
         self.grasp_event = (self.hold >= GRASP_HOLD_FRAMES) & ~self.ever_grasped
@@ -451,6 +462,16 @@ class BallTask:
         self.settle = torch.where(inside, self.settle + 1, 0)
         self.place_event = (self.settle >= GRASP_HOLD_FRAMES) & ~self.ever_placed
         self.ever_placed |= self.place_event
+        return robot, tcp, ball, contact, lifted, inside
+
+    def reward(self, env):
+        robot, tcp, ball, contact, lifted, inside = self.update_interaction(env)
+        frame = self.frame(env)
+        ids = self.clip_id
+        ref_tcp = self.data["tcp"][ids, frame]
+        ref_root = self.data["root"][ids, frame, :3]
+        ref_ball = self.data["ball"][ids, frame] + self.jitter
+        intended = self.data["attached"][ids, frame]
         track = (1.4 * torch.exp(-(tcp - ref_tcp).square().sum(dim=-1) / .15**2)
                  + .5 * torch.exp(-(robot.root_link_pos_w - ref_root).square().sum(dim=-1) / .22**2)
                  + torch.exp(-(ball.root_link_pos_w - ref_ball).square().sum(dim=-1) / .10**2))

@@ -29,7 +29,7 @@ Tests compare AMP's original `predict(State53, Goal8)` with SuperMimic `forward_
 
 ## Dataset and Reset alignment
 
-`scripts/audit_m1_v33_dataset.py` reads the raw Motion Bank at
+`scripts/audit_m1_prior_dataset.py` reads the raw Motion Bank at
 `/home/yifeiy/AMP-LOCO-M1/dataset/m1_kinematic_motion_bank_v3_3_variable_l/`.
 It found 999 L, 1000 M and 1273 LM motions (3272 total), with 923,892 frames. All 999 L initial frames use the same `nominal_high/m1_standing_pose_v2_3/carry` group:
 
@@ -48,7 +48,7 @@ V3.3 L effective command percentiles are vx `[-0.08949, 0, 0.14412]`, vy `[-0.05
 
 ## CPU prior check
 
-`scripts/audit_m1_v33_cpu_prior.py` evaluates the old CVAE with its old v2 contract, the old CVAE with the A+B v3 contract, and the new V3.3 CVAE with the matching high-carry v3 profile. These are kinematic reference comparisons, not task success measurements. No `vx` or yaw-rate motion was added by hand.
+`scripts/audit_m1_cpu_prior.py` evaluates the old CVAE with its old v2 contract, the old CVAE with the A+B v3 contract, and the new V3.3 CVAE with the matching high-carry v3 profile. These are kinematic reference comparisons, not task success measurements. No `vx` or yaw-rate motion was added by hand.
 
 For the high static L history:
 
@@ -64,7 +64,7 @@ For the new Prior, q6/qd6 compatibility projection count is zero. The old Prior 
 
 ## Physical interface smoke check
 
-With no other training process present, `scripts/validate_m1_v33_physics.py` ran the real mjlab/MuJoCo Warp environment on CUDA:0 for 12 envs × 50 control steps (1.0 simulated second), no observation/reset/domain/action noise, seed 20261103. The high Reset was exactly 0.470 m. MuJoCo contact pairs included wheel-related collision geoms against the terrain. The observed means were:
+With no other training process present, `scripts/validate_m1_prior_physics.py` ran the real mjlab/MuJoCo Warp environment on CUDA:0 for 12 envs × 50 control steps (1.0 simulated second), no observation/reset/domain/action noise, seed 20261103. The high Reset was exactly 0.470 m. MuJoCo contact pairs included wheel-related collision geoms against the terrain. The observed means were:
 
 | Fixed command | Signed forward displacement | Body vx | Mean wheel reference / measured rate | Root z | Roll / pitch |
 |---|---:|---:|---:|---:|---:|
@@ -76,4 +76,4 @@ Leg and Piper reference RMSEs were about 0.047–0.049 rad and 0.057–0.064 rad
 
 ## Training
 
-The first 30-minute run used [`scripts/run_m1_v33_l_2048_30min.sh`](../scripts/run_m1_v33_l_2048_30min.sh), and its Checkpoints remain preserved. After the CUDA-mapped RNG restoration fix, the run resumed through it 3000 in [`logs/m1_prior_actor/m1_v33_L_2048_2h_resume90m_rngfix`](../logs/m1_prior_actor/m1_v33_L_2048_2h_resume90m_rngfix). The same-seed MuJoCo evaluation and CPU WM action-response audit failed forward/reverse direction checks, so the continuation used an Actor-only phase with the Prior frozen at it 3000. The user stopped the run at it 5150 to focus on analysis; the latest complete Checkpoint is it 5000. It used about 86.8 minutes of cumulative training across all segments. Final physical evaluations, same-Actor Prior swaps, and WM response audits are in [`M1_V33_L_2048_TRAINING_RESULTS.md`](M1_V33_L_2048_TRAINING_RESULTS.md).
+The first 30-minute run used [`scripts/run_m1_l_prior.sh`](../scripts/run_m1_l_prior.sh), and its Checkpoints remain preserved. After the CUDA-mapped RNG restoration fix, the run resumed through it 3000 in [`logs/m1_prior_actor/m1_v33_L_2048_2h_resume90m_rngfix`](../logs/m1_prior_actor/m1_v33_L_2048_2h_resume90m_rngfix). The same-seed MuJoCo evaluation and CPU WM action-response audit failed forward/reverse direction checks, so the continuation used an Actor-only phase with the Prior frozen at it 3000. The user stopped the run at it 5150 to focus on analysis; the latest complete Checkpoint is it 5000. It used about 86.8 minutes of cumulative training across all segments. Final physical evaluations, same-Actor Prior swaps, and WM response audits are in [`M1_V33_L_2048_TRAINING_RESULTS.md`](M1_V33_L_2048_TRAINING_RESULTS.md).

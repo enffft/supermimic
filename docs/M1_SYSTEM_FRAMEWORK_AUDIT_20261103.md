@@ -71,7 +71,7 @@ flowchart LR
 
 ## 4. 最新失败实验告诉了我们什么
 
-详细原始结果见 [一小时训练报告](M1_ACTION22_LM50_2048_1H_RESULTS.md) 和 [实验汇总](../results/m1_action22_v1_LM50_2048_1h_20261103/summary.json)。
+详细原始结果见 [一小时训练报告](M1_ACTION22_LM50_2048_1H_RESULTS.md) 和 [实验汇总](results/legacy/m1_action22_v1_LM50_2048_1h_20261103/summary.json)。
 
 | 同种子真实评估 | Actor | Prior Direct |
 |---|---:|---:|

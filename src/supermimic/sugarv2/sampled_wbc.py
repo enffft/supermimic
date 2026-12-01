@@ -23,14 +23,12 @@ from supermimic.policy.nets import Policy, PolicyCfg
 from supermimic.robots.mjlab_assets import load_robot_spec_model
 from supermimic.robots.spec import M1_ARM_JOINTS, get_robot_spec
 from supermimic.sugarv2 import ground_wbc
+from supermimic.sugarv2.control import TCP_BODY, TCP_OFFSET
 from supermimic.sugarv2.online import advantages, checkpoint
 from supermimic.sugarv2.wbc import relative_tcp_velocity
 
 VERSION = "m1_sampled_near_tcp_v1"
 PROFILE = "dataset_carry"
-TCP_BODY = "piper_x_gripper_base"
-# Calibrated pad midpoint in the gripper frame, rounded to 0.1 mm.
-TCP_OFFSET = (0., -.016, .108)
 STAND_HEIGHT = .39
 MAX_TWIST = (.26, .07, .22)
 TWIST_SCALES = (.10, .045, .12)  # m/s, m/s, rad/s
@@ -132,7 +130,7 @@ class Sampler:
                           rate * (self.target - self.start)), dim=-1)
 
 
-def make_environment(num_envs, seed, device, *, configure=None):
+def environment_config(num_envs, seed):
     # Reuse the M1 scene, action manager, observations and fall termination.
     args = SuperMimicEnvCfgArgs(
         npz_files=[], robot_name="m1_piper", task_name="world_point_reach",
@@ -150,10 +148,15 @@ def make_environment(num_envs, seed, device, *, configure=None):
     action.action_scales = tuple(9. if name.endswith("FOOT_JOINT") else
                                  .55 if name.startswith("piper_x") else .34
                                  for name in action.joint_names)
+    return cfg
+
+
+def make_environment(num_envs, seed, device, *, configure=None):
+    cfg = environment_config(num_envs, seed)
     if configure is not None:
         configure(cfg)
     configure_torch_backends()
-    return ManagerBasedRlEnv(cfg, device=device), action.action_scales
+    return ManagerBasedRlEnv(cfg, device=device), cfg.actions["mixed"].action_scales
 
 
 def policy_config():

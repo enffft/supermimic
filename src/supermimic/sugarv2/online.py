@@ -16,6 +16,7 @@ from supermimic.envs.tracking_env_cfg import SuperMimicEnvCfgArgs
 from supermimic.kinematics.rotations import (
     matrix_from_quat, quat_apply, quat_apply_inverse, quat_inv, quat_mul, yaw_quat,
 )
+from supermimic.sugarv2.control import advantages
 from supermimic.sugarv2.evaluate import make_wbc_env
 from supermimic.sugarv2.references import pilot_index
 from supermimic.sugarv2.wbc import (
@@ -68,19 +69,6 @@ def rewards(error, action, previous_action, fallen):
 
 def gaussian_mean(policy, obs, goal):
     return torch.atanh(policy(obs, goal).clamp(-.985, .985))
-
-
-def advantages(reward, values, done, final_value):
-    carry = torch.zeros_like(final_value)
-    result = torch.empty_like(reward)
-    next_value = final_value
-    for timestep in reversed(range(len(reward))):
-        continuing = (~done[timestep]).to(reward.dtype)
-        delta = reward[timestep] + .99 * continuing * next_value - values[timestep]
-        carry = delta + .99 * .95 * continuing * carry
-        result[timestep] = carry
-        next_value = values[timestep]
-    return result
 
 
 def checkpoint(path, payload, policy, critic, optimizer, iteration):

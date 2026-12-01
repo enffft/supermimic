@@ -43,9 +43,9 @@ The real command-compliance curve did not improve: velocity RMSE was about 0.360
 
 ## Fixed-seed real-MuJoCo checkpoint evaluation
 
-![Task L training curves](figures/M1_L_training_curves.png)
+![Task L training curves](../figures/M1_L_training_curves.png)
 
-![Paired-seed fixed-checkpoint evaluation](figures/M1_fixed_checkpoint_evaluation.png)
+![Paired-seed fixed-checkpoint evaluation](../figures/M1_fixed_checkpoint_evaluation.png)
 
 Checkpoints were evaluated with the same seed, 64 environments, 500 control steps, zero noise and no domain randomization. The forward group uses `[0.30, 0, 0]`; lateral/yaw-only commands are separate out-of-training-distribution diagnostics. Values below are for the forward group.
 
@@ -59,7 +59,7 @@ Checkpoints were evaluated with the same seed, 64 environments, 500 control step
 
 The Actor learned to track some joint references better than at iteration 500, but the fixed command evaluation shows no reliable velocity improvement. The last checkpoint has materially worse yaw tracking than the early checkpoint. Higher base displacement at iterations 1000–1500 did not correspond to good velocity tracking; it was mostly uncontrolled drift.
 
-Evaluation JSON and logs are in the local, Git-ignored directory `logs/m1_prior_actor/fixed_eval_20261102/`. The fixed-evaluation runner is [evaluate_m1_prior_joint.py](../scripts/evaluate_m1_prior_joint.py).
+Evaluation JSON and logs are in the local, Git-ignored directory `logs/m1_prior_actor/fixed_eval_20261102/`. The fixed-evaluation runner is [evaluate_m1_prior_joint.py](../../scripts/evaluate_m1_prior_joint.py).
 
 ## Conclusion
 

@@ -8,13 +8,13 @@ Run: `logs/m1_prior_actor/m1_prior_M_2048_30min_ctrl_v2_20261102`
 
 This run was stopped on the user's instruction after 1450 iterations, about 0.31 hours (18.6 minutes). It did not run for 30 minutes. It used the same independent 2048-environment configuration as L, but sampled only fixed-world EE Reach goals. No L checkpoint or Replay was resumed.
 
-![Task M training curves](figures/M1_M_training_curves.png)
+![Task M training curves](../figures/M1_M_training_curves.png)
 
 The console and TensorBoard logs preserve metrics through iteration 1450. Regular Checkpoints exist at iterations 500 and 1000; `ckpt_latest.pt` is iteration 1000 because the user-requested SIGINT interrupted the loop before its final save. The latest saved Checkpoint has WM/Actor/Prior optimizer counts 384/184/0. The live interrupted run had reached 564/364/0, so 180 Actor updates and 180 WM updates after iteration 1000 are present in logs but are not recoverable from a Checkpoint. No Prior update occurred. Logs and checkpoints remain locally under `logs/m1_prior_actor/m1_prior_M_2048_30min_ctrl_v2_20261102/`; these run artifacts are intentionally not stored in Git.
 
 The run remained in `controlled_joint_warmup`, with 142 real safety samples. Survival, base-height, base-tilt and action-saturation checks passed, as did the finite-metric and WM-event checks. The controlled Actor-pretrain gate did not pass: it required 384 Actor updates and had 364 at the stop. The stricter Actor Gate also remained false because arm and wheel tracking exceeded their thresholds. Strict WM readiness remained false because task-specific held-out NSE thresholds are not calibrated. This run must be reported as **frozen-Prior Actor training**, not joint Prior/Actor training.
 
-The requested signal interrupted MuJoCo Warp's current simulation step, so the process exited with `KeyboardInterrupt` before its final save. This was user-directed stopping, not an OOM or training crash. No other process was stopped. The GPU returned to its idle memory use. The exact command is [command.sh](../logs/m1_prior_actor/m1_prior_M_2048_30min_ctrl_v2_20261102/command.sh).
+The requested signal interrupted MuJoCo Warp's current simulation step, so the process exited with `KeyboardInterrupt` before its final save. This was user-directed stopping, not an OOM or training crash. No other process was stopped. The GPU returned to its idle memory use. The exact command is [command.sh](../../logs/m1_prior_actor/m1_prior_M_2048_30min_ctrl_v2_20261102/command.sh).
 
 ## Training observations
 

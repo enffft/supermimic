@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-echo "ARCHIVED: this command resumes the pre-v4 Future31 Actor and is incompatible with Action22-reference v4. See docs/M1_ACTION22_REFERENCE_V1_IMPLEMENTATION.md for the current safe command." >&2
+echo "ARCHIVED: this command resumes the pre-v4 Future31 Actor. See docs/archive/M1_ACTION22_REFERENCE_V1_IMPLEMENTATION.md for Action22-reference v4." >&2
 exit 2
 
 repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"

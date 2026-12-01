@@ -6,7 +6,7 @@
 
 **结论：队列正常完成。PPO 已学会一部分大范围全身到点，但低位目标和操作稳定性仍有明显问题；SuperMimic 最终策略退化为动作饱和、低位停滞、几乎不响应目标的控制器。现有证据将 world model 的物理响应误差和 Actor 饱和列为优先问题。**
 
-![结果与诊断](figures/M1_V2_RESULTS_AND_DIAGNOSTICS_20261106.png)
+![结果与诊断](../figures/M1_V2_RESULTS_AND_DIAGNOSTICS_20261106.png)
 
 ## 1. 训练与评测是否正常完成
 
@@ -88,7 +88,7 @@ SM 的 root 高度距 0.20 m 终止线只有约 2 cm，明显低于约 0.47 m �
 
 训练曲线记录到：首次平均动作幅度超过 0.95 在 **03:32、it1800**；超过 0.99 在 **03:41、it1900**；最后约 0.998。退化发生在训练过程中，并非最终导出突然换了策略。
 
-![SM 训练曲线](figures/M1_V2_SUPERMIMIC_TRAINING_20261106.png)
+![SM 训练曲线](../figures/M1_V2_SUPERMIMIC_TRAINING_20261106.png)
 
 ## 4. 已验证的问题二：WM 在相关动作区域失准，存在错误的动作响应方向
 
@@ -229,8 +229,8 @@ PYTHONPATH=src OMP_NUM_THREADS=1 /home/yifeiy/miniconda3/envs/supermimic/bin/pyt
 
 ## 8. 可复核材料
 
-- [全部正式评测、训练完成信息及诊断 JSON](results/m1_v2_20261106/)。
-- [策略路径与 SHA256、诊断范围](results/m1_v2_20261106/provenance.json)。
+- [全部正式评测、训练完成信息及诊断 JSON](../results/m1_v2_20261106/)。
+- [策略路径与 SHA256、诊断范围](../results/m1_v2_20261106/provenance.json)。
 - 原始队列：`logs/m1_comparison/v2_lm50_2048_3p5h_seed2026/`。
 - 局部物理响应与姿态诊断脚本及日志：上述目录 `diagnostics/`，没有 optimizer 更新。
 - [本轮任务/奖励设计](M1_V2_AND_SEQUENTIAL_TRAINING_20261105.md)。

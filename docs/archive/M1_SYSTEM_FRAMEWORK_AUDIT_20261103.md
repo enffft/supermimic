@@ -71,7 +71,7 @@ flowchart LR
 
 ## 4. 最新失败实验告诉了我们什么
 
-详细原始结果见 [一小时训练报告](M1_ACTION22_LM50_2048_1H_RESULTS.md) 和 [实验汇总](results/legacy/m1_action22_v1_LM50_2048_1h_20261103/summary.json)。
+详细原始结果见 [一小时训练报告](M1_ACTION22_LM50_2048_1H_RESULTS.md) 和 [实验汇总](../results/legacy/m1_action22_v1_LM50_2048_1h_20261103/summary.json)。
 
 | 同种子真实评估 | Actor | Prior Direct |
 |---|---:|---:|
@@ -115,7 +115,7 @@ flowchart LR
 
 此次 8 项检查通过，包括两仓库同 State53/Goal8 的 V3.3 `prior_mean` 一致性。**这些检查支持接口实现正确，不代表完整资产的质量/惯量/摩擦一致，也不证明动力学可执行性。** 本次没有重新对所有原始运动逐帧重算两仓库 FK 与碰撞。
 
-相关实现：[features.py](../src/supermimic/motion_prior/features.py)、[reference.py](../src/supermimic/motion_prior/reference.py)、AMP 的 `motion_prior/cvae_features.py`、`cvae_data.py`、`strict_fcl_adapter.py`。
+相关实现：[features.py](../../src/supermimic/motion_prior/features.py)、[reference.py](../../src/supermimic/motion_prior/reference.py)、AMP 的 `motion_prior/cvae_features.py`、`cvae_data.py`、`strict_fcl_adapter.py`。
 
 AMP 仍保留旧 `motion_prior/bridge.py`：它使用 Goal14 和 canonical feature 风格的 57 维布局，不能当当前物理 State57/Goal8 的通用桥接。当前 SuperMimic 不调用它，因此不是本轮已发生故障；但建议显式标为 legacy，防止后续集成误用。AMP 总体协议文档仍有旧 TCP 未对齐等描述，也应以版本化可执行契约更新。
 
@@ -153,7 +153,7 @@ AMP 仍保留旧 `motion_prior/bridge.py`：它使用 Goal14 和 canonical featu
 
 ### 6.1 稠密项与终端项：有终端距离，但没有合理覆盖整个任务
 
-代码位置：[losses.py:110](../src/supermimic/motion_prior/losses.py#L110)。全有效时默认 M 项为：
+代码位置：[losses.py:110](../../src/supermimic/motion_prior/losses.py#L110)。全有效时默认 M 项为：
 
 \[
 L_M=\frac{d_H}{0.1}+0.1\frac{\bar d}{0.1}-\frac{d_0-d_H}{0.1}
@@ -185,7 +185,7 @@ L_M=\frac{d_H}{0.1}+0.1\frac{\bar d}{0.1}-\frac{d_0-d_H}{0.1}
 
 ### 6.3 终止损失存在排序漏洞
 
-位置：[rollout.py:126](../src/supermimic/motion_prior/rollout.py#L126)、[losses.py:93](../src/supermimic/motion_prior/losses.py#L93)。
+位置：[rollout.py:126](../../src/supermimic/motion_prior/rollout.py#L126)、[losses.py:93](../../src/supermimic/motion_prior/losses.py#L93)。
 
 当前 `p_fail>=0.5` 后，hard alive mask 会去掉任务/跟踪项；第一帧失败状态保留 safety 项。额外 failure cost 为 `mean(1-survival)`，上限 1，默认权重 1。
 
@@ -197,7 +197,7 @@ L_M=\frac{d_H}{0.1}+0.1\frac{\bar d}{0.1}-\frac{d_0-d_H}{0.1}
 
 ### 6.4 平滑项漏了真实初速度边界
 
-位置：[losses.py:225](../src/supermimic/motion_prior/losses.py#L225)。root/joint acceleration 来自 `[当前位置, 未来位置]` 差分后的速度再差分，没有把当前真实 `v/qd` 接到速度序列前。轮速分支已经接当前轮速，问题不是所有通道均漏掉。
+位置：[losses.py:225](../../src/supermimic/motion_prior/losses.py#L225)。root/joint acceleration 来自 `[当前位置, 未来位置]` 差分后的速度再差分，没有把当前真实 `v/qd` 接到速度序列前。轮速分支已经接当前轮速，问题不是所有通道均漏掉。
 
 本次反例：真实 root 静止，未来参考沿 x 每 20 ms 增加 2 cm。参考内部速度恒为 1 m/s，计算出的全部平滑项为零，但首段相对于真实速度隐含 `50 m/s²` 加速度。
 
@@ -221,9 +221,9 @@ L_M=\frac{d_H}{0.1}+0.1\frac{\bar d}{0.1}-\frac{d_0-d_H}{0.1}
 
 ### 7.2 当前 Gate 不保护 Actor，且物理响应覆盖不够
 
-`training/loop.py` 的 `policy_enabled` 由预热计数决定；[trainer.py:597](../src/supermimic/motion_prior/trainer.py#L597) 在 policy_allowed 后始终可更新 Actor。`finite_wm` 是诊断量，不是质量门槛；配置里的若干 readiness 名称也不应被误认为实际控制了该分支。
+`training/loop.py` 的 `policy_enabled` 由预热计数决定；[trainer.py:597](../../src/supermimic/motion_prior/trainer.py#L597) 在 policy_allowed 后始终可更新 Actor。`finite_wm` 是诊断量，不是质量门槛；配置里的若干 readiness 名称也不应被误认为实际控制了该分支。
 
-现有 [真实响应审计脚本](../scripts/audit_m1_action22_real_response.py) 是有用基础：配对初态/xi、正负轮速、髋关节扰动、1/5/10 步；但它目前只构造 L reset 状态，最终通过条件主要检查正负轮速对 root dx 的方向/相对误差。髋扰动虽采集，不进入主要 pass 判据；没有 Piper/TCP 动作响应，没有 M/LM 运行状态覆盖，也不是全部任务损失的方向导数验收。128 个 reset 状态不等于128种有代表性的动态接触状态。
+现有 [真实响应审计脚本](../../scripts/audit_m1_action22_real_response.py) 是有用基础：配对初态/xi、正负轮速、髋关节扰动、1/5/10 步；但它目前只构造 L reset 状态，最终通过条件主要检查正负轮速对 root dx 的方向/相对误差。髋扰动虽采集，不进入主要 pass 判据；没有 Piper/TCP 动作响应，没有 M/LM 运行状态覆盖，也不是全部任务损失的方向导数验收。128 个 reset 状态不等于128种有代表性的动态接触状态。
 
 建议 Actor 也采用分布分桶的准入/降级机制。对每个桶固定完整物理初态和上下文，围绕真实采集动作做 `a±εv` 配对实验；比较 root velocity、wheel rate、TCP、tilt、任务变化在 1/2/4/8/10 步的响应方向和幅度。小动作近零信号需剔除或单独标记；在接触非光滑区域用多 ε、多方向及置信区间，不把某一个有限差分当精确梯度真值。
 
@@ -285,7 +285,7 @@ Prior Gate 匹配已审计 WM 快照是好的。当前源码中 `set_validation_
 
 ## 9. 相关工作的具体启示
 
-以下为本次实际读取的一手论文/项目和固定 commit 源码；第三方复现的性能是作者自报，未在此复现。获取记录见 [web_sources.json](audits/m1_framework_20261103/web_sources.json)。
+以下为本次实际读取的一手论文/项目和固定 commit 源码；第三方复现的性能是作者自报，未在此复现。获取记录见 [web_sources.json](../audits/m1_framework_20261103/web_sources.json)。
 
 | 工作 | 已核实机制 | 对当前系统的启示与边界 |
 |---|---|---|
@@ -348,10 +348,10 @@ SuperMimic 原文报告：其 LAFAN1 消融中 H≤16 的无critic配置失败�
 
 ## 12. 本次交付与限制
 
-- [离线审计脚本](audits/m1_framework_20261103/offline_probes.py)：损失反例、任务局部系数、初速度边界、实际V3.3 Prior静态输入推理、源码哈希。
-- [结构化结果](audits/m1_framework_20261103/offline_probes.json)：所有新增数值及版本身份。
-- [CPU检查记录](audits/m1_framework_20261103/contract_checks.txt)：8 passed；35条既有TorchScript弃用警告。
-- [网络来源清单](audits/m1_framework_20261103/web_sources.json)：论文、公开实现commit、读取文件哈希与阅读范围。
+- [离线审计脚本](../audits/m1_framework_20261103/offline_probes.py)：损失反例、任务局部系数、初速度边界、实际V3.3 Prior静态输入推理、源码哈希。
+- [结构化结果](../audits/m1_framework_20261103/offline_probes.json)：所有新增数值及版本身份。
+- [CPU检查记录](../audits/m1_framework_20261103/contract_checks.txt)：8 passed；35条既有TorchScript弃用警告。
+- [网络来源清单](../audits/m1_framework_20261103/web_sources.json)：论文、公开实现commit、读取文件哈希与阅读范围。
 
 复现离线probe：
 

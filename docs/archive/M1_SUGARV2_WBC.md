@@ -1,6 +1,6 @@
 # M1 + Piper-X 特权策略与底层 WBC
 
-2026-12-01 的直接动作教师、学生和底层 WBC 固定权重复测见 [M1 评测](M1_SUGAR_EVALUATION.md)，仿真吞吐对照见 [UniLab 迁移](M1_UNILAB_MIGRATION.md)。以下记录保留各训练阶段的设置。
+2026-12-01 的直接动作教师、学生和底层 WBC 固定权重复测见 [M1 评测](../M1_SUGAR_EVALUATION.md)，仿真吞吐对照见 [UniLab 迁移](../M1_UNILAB_MIGRATION.md)。以下记录保留各训练阶段的设置。
 
 开发分支为 `feat/sugarv2-m1-student`，基于 `ws_supermimic` 的 `5d59b4e` 建立独立 worktree。训练数据为 Ball Collection V3 的 30 条已审核示范，按场景及球数分层切为 18 条训练、6 条验证和 6 条测试。保留原 50 Hz 采样、M1 关节顺序及轮速。转换使用 SuperMimic 现有 FK 计算模型各跟踪连杆的参考状态。
 
@@ -66,15 +66,15 @@ MUJOCO_GL=egl python -m supermimic.sugarv2.ball_replay \
 
 `--window pickup` 验证预抓、闭合和抬升。 `--window full` 延伸到参考投放后的静置。 `validation.json` 分别保存直接参考命令、教师和学生在相同留出场景上的物理结果。`student_rollout.npz` 保存学生的实测仿真状态，可与 `scene.mjb` 一起回放。
 
-首轮 Actor 试验发现环境初始化清除了新夹爪面的碰撞掩码。修正并复测后，直接关节控制从抓球位姿开始能让两指同时接触球，球心最高升至约 5.6 cm。正式 Actor 试验在三个训练场景上分别运行教师 149 次和学生 151 次更新，每阶段约 10 分钟。留出场景 `ep_006` 和 `ep_001` 中教师与学生均未抓起球。学生完整窗口复测也未完成投放。学生末端与球心的最小距离约为 12.2 cm。 [正式训练和复测](../logs/sugarv2_ball_actor_contact_20261128/final_recheck.json) · [双指接触诊断](../logs/sugarv2_ball_actor_contact_20261128/physical_pinch_diagnostic.json) · [学生回放](../logs/sugarv2_ball_actor_contact_20261128/student_preview.mp4)
+首轮 Actor 试验发现环境初始化清除了新夹爪面的碰撞掩码。修正并复测后，直接关节控制从抓球位姿开始能让两指同时接触球，球心最高升至约 5.6 cm。正式 Actor 试验在三个训练场景上分别运行教师 149 次和学生 151 次更新，每阶段约 10 分钟。留出场景 `ep_006` 和 `ep_001` 中教师与学生均未抓起球。学生完整窗口复测也未完成投放。学生末端与球心的最小距离约为 12.2 cm。 [正式训练和复测](../../logs/sugarv2_ball_actor_contact_20261128/final_recheck.json) · [双指接触诊断](../../logs/sugarv2_ball_actor_contact_20261128/physical_pinch_diagnostic.json) · [学生回放](../../logs/sugarv2_ball_actor_contact_20261128/student_preview.mp4)
 
-在 `ep_001` 抓球帧固定底盘姿态后，用 16 个起点做位置 IK。现有 WBC 关节指令范围内，求得的最小末端距离为 44.1 cm。采用完整 URDF 关节范围时，位置 IK 可以到达球心。该参考抓取姿态的 `piper_x_joint2` 为 2.92 rad，而 WBC 指令范围上限为 1.05 rad。此次诊断只计算固定底盘构型下的几何位置。 [关节指令范围诊断](../logs/sugarv2_ball_actor_contact_20261128/wbc_reach_diagnostic.json)
+在 `ep_001` 抓球帧固定底盘姿态后，用 16 个起点做位置 IK。现有 WBC 关节指令范围内，求得的最小末端距离为 44.1 cm。采用完整 URDF 关节范围时，位置 IK 可以到达球心。该参考抓取姿态的 `piper_x_joint2` 为 2.92 rad，而 WBC 指令范围上限为 1.05 rad。此次诊断只计算固定底盘构型下的几何位置。 [关节指令范围诊断](../../logs/sugarv2_ball_actor_contact_20261128/wbc_reach_diagnostic.json)
 
 ## 低姿态地面抓取续试
 
-原近距 WBC 续训 3 小时后，±0.22 rad/s 的转向命令分别达到 −0.014 和 +0.023 rad/s。移动伸手位置平均误差为 4.25 cm。低姿态版本优先验证局部地面单球抓取，底盘接受 ±0.12 m/s 的前后速度命令，机身系 TCP 位置和速度仍走同一个九维接口。用 URDF 轮腿几何校准低姿态，用局部 IK 和静态重力项构造机械臂前馈。PPO 残差网络从随机权重开始，训练数据为采样命令和仿真状态。 [近距 WBC 评估](../logs/sugarv2_huber_actor_parallel_20261128/validation.json)
+原近距 WBC 续训 3 小时后，±0.22 rad/s 的转向命令分别达到 −0.014 和 +0.023 rad/s。移动伸手位置平均误差为 4.25 cm。低姿态版本优先验证局部地面单球抓取，底盘接受 ±0.12 m/s 的前后速度命令，机身系 TCP 位置和速度仍走同一个九维接口。用 URDF 轮腿几何校准低姿态，用局部 IK 和静态重力项构造机械臂前馈。PPO 残差网络从随机权重开始，训练数据为采样命令和仿真状态。 [近距 WBC 评估](../../logs/sugarv2_huber_actor_parallel_20261128/validation.json)
 
-第一次低姿态试验里，补偿重力后的肩关节指令达到了下限。输入 14 cm 的高度时，实测末端高度约 2 cm。给肩关节留出抬升和重力补偿所需的指令余量后，低姿态 WBC 从头开始 3 小时训练。校准场景的参考命令回放中，球心最高到 9.7 cm，而且达到了双指接触持续 12 帧的抓取判据。 [校准回放统计](../logs/sugarv2_ground_lift_3h_20261129/pinch_preflight.json)
+第一次低姿态试验里，补偿重力后的肩关节指令达到了下限。输入 14 cm 的高度时，实测末端高度约 2 cm。给肩关节留出抬升和重力补偿所需的指令余量后，低姿态 WBC 从头开始 3 小时训练。校准场景的参考命令回放中，球心最高到 9.7 cm，而且达到了双指接触持续 12 帧的抓取判据。 [校准回放统计](../../logs/sugarv2_ground_lift_3h_20261129/pinch_preflight.json)
 
 局部抓取的 Actor 教师和学生各跑 60 分钟。教师从接触前参考状态学习，约 30% 的重置从闭合前的状态开始。奖励使用实测双指接触和球体抬升高度，连续抬升的成功判据仍为实测上升 5 cm 且保持 12 帧。学生继续使用状态蒸馏和 PPO。长跑固定底层权重，两个留出场景从完整的预抓过程开始评估。这轮覆盖原地抓取和抬升。
 
@@ -95,7 +95,7 @@ PYTHONPATH=src OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
 
 `--window local_full` 在篮筐正前方布置单球，使用 V3 的球半径、球质量和篮筐尺寸。末端用较深的入爪位置抓球，并在底盘开始前滚时继续抬升。完整任务使用单独的几何 WBC，通过局部 IK、重力补偿和位置误差反馈执行 50 Hz 的机体系 TCP 和底盘前进速度命令。它使用低姿态 WBC 的机器人姿态配置。完整任务的 Actor 通过 `--reference-residual` 在该参考命令上学习状态反馈修正。
 
-仿真从球在地面时开始。成功需要先满足双指夹持抬升，再带球越过框沿。松开后，球必须接触框底并静止至少 0.24 秒。评估检查机器人与篮筐的接触。短跑中教师和学生各完成 73 次更新，两者在各自的两个相同留出场景均完成落框。独立重载学生 checkpoint 后同样通过 2/2，夹持期间水平运输约 28 cm，两次全程无机器人碰框。测试场景均为局部直线单球任务。 [学生回放](../logs/sugarv2_ground_pick_place_residual_verified_20261129/student_preview.mp4) · [独立复测](../logs/sugarv2_ground_pick_place_residual_verified_20261129/validation.json) · [完整任务训练](../logs/sugarv2_ground_pick_place_2h_20261129/run.json)
+仿真从球在地面时开始。成功需要先满足双指夹持抬升，再带球越过框沿。松开后，球必须接触框底并静止至少 0.24 秒。评估检查机器人与篮筐的接触。短跑中教师和学生各完成 73 次更新，两者在各自的两个相同留出场景均完成落框。独立重载学生 checkpoint 后同样通过 2/2，夹持期间水平运输约 28 cm，两次全程无机器人碰框。测试场景均为局部直线单球任务。 [学生回放](../../logs/sugarv2_ground_pick_place_residual_verified_20261129/student_preview.mp4) · [独立复测](../../logs/sugarv2_ground_pick_place_residual_verified_20261129/validation.json) · [完整任务训练](../../logs/sugarv2_ground_pick_place_2h_20261129/run.json)
 
 ```bash
 export PYTHONPATH=src OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
@@ -119,7 +119,7 @@ MUJOCO_GL=egl python -m supermimic.sugarv2.ball_replay \
 
 普通前滚时后两颗球可能在越框前脱爪。`--fast-carry` 将第三和第四次参考运输的巡航速度提高至 0.285 和 0.35 m/s，控制器速度上限为 0.45 m/s。无残差参考控制在 `ep_024` 和 `ep_010` 的局部场景都完成 4/4，未倒地或碰框。两场在训练中留出，但用于参考控制开发和复核。报告中的 `reference_commands`、`teacher` 和 `student` 分别记录参考控制、教师和学生的实际仿真结果。
 
-限制残差幅度至 0.015 的试跑完成了教师 24 次和学生 41 次 PPO 更新。独立重载学生权重，在约 46.6 秒的原始时限内，`ep_024` 通过全部判据，`ep_010` 的第四颗球已落框但直到终点才从内壁弹开，未满足连续 12 帧的净空判据。保持同一学生及最终参考命令再观察 1.5 秒，两个场景均为 4/4，均无倒地或机器人碰框。 [原时限复测](../logs/sugarv2_four_ball_student_verified_20261129/validation.json) · [延长观察复测](../logs/sugarv2_four_ball_student_extended_20261129/validation.json) · [学生权重](../logs/sugarv2_four_ball_bounded_pilot_20261129/student.pt)
+限制残差幅度至 0.015 的试跑完成了教师 24 次和学生 41 次 PPO 更新。独立重载学生权重，在约 46.6 秒的原始时限内，`ep_024` 通过全部判据，`ep_010` 的第四颗球已落框但直到终点才从内壁弹开，未满足连续 12 帧的净空判据。保持同一学生及最终参考命令再观察 1.5 秒，两个场景均为 4/4，均无倒地或机器人碰框。 [原时限复测](../../logs/sugarv2_four_ball_student_verified_20261129/validation.json) · [延长观察复测](../../logs/sugarv2_four_ball_student_extended_20261129/validation.json) · [学生权重](../../logs/sugarv2_four_ball_bounded_pilot_20261129/student.pt)
 
 ```bash
 export PYTHONPATH=src OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
@@ -145,13 +145,13 @@ python -m supermimic.sugarv2.ball_actor \
 
 ## V3 速度先验与九维 WBC
 
-`scripts/build_m1_twist_prior.py` 复用 V3 的滚动接触、对角摆轮、全身 IK 及原有几何审核。先验以 50 Hz 保存，覆盖各轴正负速度和二轴、三轴组合。生成范围为 `vx = −0.45～0.55 m/s`、`vy = ±0.15 m/s`、`wz = ±0.40 rad/s`。本批 111 条共 33,411 帧，几何审核全部通过。先验审核覆盖接触、碰撞、FK 与关节限位。 [先验清单](../logs/m1_twist_prior_v3_audited_20261129/manifest.json)
+`scripts/build_m1_twist_prior.py` 复用 V3 的滚动接触、对角摆轮、全身 IK 及原有几何审核。先验以 50 Hz 保存，覆盖各轴正负速度和二轴、三轴组合。生成范围为 `vx = −0.45～0.55 m/s`、`vy = ±0.15 m/s`、`wz = ±0.40 rad/s`。本批 111 条共 33,411 帧，几何审核全部通过。先验审核覆盖接触、碰撞、FK 与关节限位。 [先验清单](../../logs/m1_twist_prior_v3_audited_20261129/manifest.json)
 
 `supermimic.sugarv2.prior_wbc` 从新权重开始模仿腿部位置和轮速。PPO 使用实际 MuJoCo 步进，45% 的训练 Episode 复用先验速度与轮腿参考，其余独立采样底盘速度和机体系 TCP 目标。目标平滑切换，九维接口保留 TCP 位置和相对线速度。前进轮速和机械臂静态重力使用模型前馈。速度奖励逐轴比较实测响应与同一命令下的静止响应，反向运动和非指令方向的漂移都会扣分。
 
 `--balanced-tasks` 按约 40%、25%、35% 把仿真环境分配给底盘跟踪、原地 TCP 和全身协同。底盘组保持名义 TCP 并采样底盘速度，其中约 75% 的 Episode 跟踪 V3 先验。原地 TCP 组命令底盘速度为零，机器人的底盘与轮腿继续参与物理仿真。全身组同时改变底盘速度与 TCP 目标。三组共享同一个 actor 和 critic。日志按组记录速度与末端误差，无辅助评估也分别测量这三类任务。
 
-前 65 分钟对部分环境施加最多 2.5 N·m 的偏航辅助力矩，并线性减到零。每 20 分钟在 21 组带符号速度命令和两组动态 TCP 测试上关闭辅助进行评估。保存最近一次、评估得分最佳和每小时的检查点。读取检查点时使用本模块的 `PriorPolicy(PolicyCfg(**checkpoint["policy_cfg"]))`，并按检查点中的名义姿态和动作尺度配置执行器。 [短测结果](../logs/m1_v3_prior_wbc_feedforward_smoke_20261129/validation.json)
+前 65 分钟对部分环境施加最多 2.5 N·m 的偏航辅助力矩，并线性减到零。每 20 分钟在 21 组带符号速度命令和两组动态 TCP 测试上关闭辅助进行评估。保存最近一次、评估得分最佳和每小时的检查点。读取检查点时使用本模块的 `PriorPolicy(PolicyCfg(**checkpoint["policy_cfg"]))`，并按检查点中的名义姿态和动作尺度配置执行器。 [短测结果](../../logs/m1_v3_prior_wbc_feedforward_smoke_20261129/validation.json)
 
 ```bash
 amp_repo=/home/yifeiy/AMP-LOCO-M1
@@ -166,7 +166,7 @@ conda run -n supermimic python -m supermimic.sugarv2.prior_wbc \
   --assist-torque 2.5 --assist-minutes 65
 ```
 
-续训可在新输出目录中使用 `--resume-from OLD_RUN/wbc_latest.pt`。它恢复 actor、critic、优化器和累计训练时间，继续原有的命令范围和偏航辅助调度。`--minutes` 为累计训练分钟数。大批量训练使用 48 个独立评估环境。 [本轮续训基线](../logs/m1_v3_prior_wbc_8h_balanced_1024_20261129/validation_resumed.json)
+续训可在新输出目录中使用 `--resume-from OLD_RUN/wbc_latest.pt`。它恢复 actor、critic、优化器和累计训练时间，继续原有的命令范围和偏航辅助调度。`--minutes` 为累计训练分钟数。大批量训练使用 48 个独立评估环境。 [本轮续训基线](../../logs/m1_v3_prior_wbc_8h_balanced_1024_20261129/validation_resumed.json)
 
 ## 实测对角轮载奖励与 RSI/PSPI
 
@@ -174,9 +174,9 @@ conda run -n supermimic python -m supermimic.sugarv2.prior_wbc \
 
 `--rsi-fraction .40` 将移动组的 40% 重置分配给状态池。原地 TCP 组继续从正常站姿起步。RSI 使用 V3 已进入对角摆动的状态，并同步加载相应速度命令。开启 `--pspi` 后逐步采样仿真状态。在线入池要求已确认支撑、姿态安全、指令方向跟踪、低横滑及收臂目标稳定。评估环境从正常站姿起步，外部偏航辅助为零。SUGAR 提出的 PSPI 提供了筛选仿真中间状态的设计参考。 [SUGAR 论文](https://arxiv.org/abs/2605.20373)
 
-CPU 回放中，直接播放 V3 关节目标使纯侧移和转向的平均机身高度由参考 0.43 m 降至约 0.394 m。给支撑轮力矩做关节位置前馈，再给摆动轮额外 25 mm 净空，在四个有符号侧移和转向样例中都得到 7 次实测换边。正负侧移分别达到约 +0.103 和 −0.076 m/s，正负偏航分别达到约 +0.224 和 −0.187 rad/s。这些数据来自参考驱动的 MuJoCo 回放。 [CPU 对照数据](../logs/m1_wbc_contact_seed_probe_20261130/results.json)
+CPU 回放中，直接播放 V3 关节目标使纯侧移和转向的平均机身高度由参考 0.43 m 降至约 0.394 m。给支撑轮力矩做关节位置前馈，再给摆动轮额外 25 mm 净空，在四个有符号侧移和转向样例中都得到 7 次实测换边。正负侧移分别达到约 +0.103 和 −0.076 m/s，正负偏航分别达到约 +0.224 和 −0.187 rad/s。这些数据来自参考驱动的 MuJoCo 回放。 [CPU 对照数据](../../logs/m1_wbc_contact_seed_probe_20261130/results.json)
 
-`build_m1_wbc_state_pool.py` 使用同一个 M1 模型、执行器范围和物理步长回放速度先验。它对回放的姿态、实测交替轮载和有符号速度跟踪筛选，得到 96 条轨迹中的 832 个初始化状态。权重预训练和 PPO 可以独立于该物理回放过程。状态文件及对应先验通过 SHA-256 关联。 [初始池清单](../logs/m1_wbc_physics_pool_20261130/manifest.json)
+`build_m1_wbc_state_pool.py` 使用同一个 M1 模型、执行器范围和物理步长回放速度先验。它对回放的姿态、实测交替轮载和有符号速度跟踪筛选，得到 96 条轨迹中的 832 个初始化状态。权重预训练和 PPO 可以独立于该物理回放过程。状态文件及对应先验通过 SHA-256 关联。 [初始池清单](../../logs/m1_wbc_physics_pool_20261130/manifest.json)
 
 ```bash
 export PYTHONPATH=src OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
@@ -193,4 +193,4 @@ python -m supermimic.sugarv2.prior_wbc \
   --rsi-fraction .40 --pspi --pspi-seed-pool "$pool/states.npz" --actor-lr .000035
 ```
 
-本次续训从累计 220.18 分钟的检查点增加 35 分钟。实验关闭机械臂残差，读权重时按 `arm_feedforward_only` 元数据构造 `PriorPolicy`。较小 actor 学习率用于保护已有前后滚动能力。仅用接触奖励的约 10 分钟实验中，站姿起步综合评估由 2.856 恶化至 5.660，分数越低越好。用原始 RSI 加在线 PSPI 的约 10 分钟对照中，最佳阶段分数为 3.034，末段为 5.774。最佳阶段记录到 0 次换边。末段全身组记录到 0 次换边，底盘组记录到 1 次换边及 3 次倒地终止。 [接触奖励对照](../logs/m1_wbc_contact_ppo_20261130/validation.json) · [原始 RSI/PSPI 对照](../logs/m1_wbc_rsi_pspi_35m_20261130/validation_230m.json) · [35 分钟实验状态](../logs/m1_wbc_refined_pspi_35m_20261130/run.json)
+本次续训从累计 220.18 分钟的检查点增加 35 分钟。实验关闭机械臂残差，读权重时按 `arm_feedforward_only` 元数据构造 `PriorPolicy`。较小 actor 学习率用于保护已有前后滚动能力。仅用接触奖励的约 10 分钟实验中，站姿起步综合评估由 2.856 恶化至 5.660，分数越低越好。用原始 RSI 加在线 PSPI 的约 10 分钟对照中，最佳阶段分数为 3.034，末段为 5.774。最佳阶段记录到 0 次换边。末段全身组记录到 0 次换边，底盘组记录到 1 次换边及 3 次倒地终止。 [接触奖励对照](../../logs/m1_wbc_contact_ppo_20261130/validation.json) · [原始 RSI/PSPI 对照](../../logs/m1_wbc_rsi_pspi_35m_20261130/validation_230m.json) · [35 分钟实验状态](../../logs/m1_wbc_refined_pspi_35m_20261130/run.json)

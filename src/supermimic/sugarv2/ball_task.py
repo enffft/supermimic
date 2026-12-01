@@ -215,6 +215,19 @@ def _ball_spec(radius, mass, slot=0):
     return spec
 
 
+def unilab_environment_factory(scene, cpu_ids):
+    if scene is None:
+        return None
+    from supermimic.sugarv2.ball_unilab import UniLabBallEnv
+
+    scene = scene.resolve()
+
+    def make(task):
+        return UniLabBallEnv(task, scene, cpu_ids), task.scales
+
+    return make
+
+
 class BallTask:
     """One free sphere, two actuated jaws and reference-state episode resets."""
     from supermimic.sugarv2 import ground_wbc

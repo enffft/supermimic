@@ -3,7 +3,7 @@
 ## Run setup
 
 Run name: `m1_v33_L_2048_30min`
-Launch script: [`scripts/run_m1_l_prior.sh`](../scripts/run_m1_l_prior.sh)
+Launch script: [`scripts/run_m1_l_prior.sh`](../../scripts/run_m1_l_prior.sh)
 Environment: Conda `supermimic`; device `cuda:0`; 2048 envs; privileged State57; history 5; 10-step Prior and imagination; fixed seed 20261103.
 Prior: V3.3 checkpoint SHA256 `05a858520790d474f6c1c3dd1f791507c3da91f68899ca88f00348ea4bbff10c`; `legacy_v1`; Action Contract v3; `dataset_v3_3_l_high_carry`.
 Training mode: controlled joint experiment, 200 WM-only updates, Actor pretrain 384 updates, then Prior updates only after the safety/readiness checks. Commands use L vx `[-0.09, 0.145]` m/s and vy/wz fixed at zero. Observation, reset, domain and action noise are disabled.

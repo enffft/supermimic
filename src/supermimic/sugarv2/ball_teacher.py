@@ -1,4 +1,4 @@
-"""Train a direct-action single-ball teacher with MuJoCo and model-based gradients."""
+"""Train the M1 ball teacher on UniLab CPU MuJoCo with PPO or SuperMimic."""
 
 from __future__ import annotations
 
@@ -22,7 +22,9 @@ from torch.nn import functional as F
 from supermimic.kinematics.rotations import heading_quat, quat_apply, quat_apply_inverse, quat_normalize
 from supermimic.robots.spec import M1_JOINTS
 from supermimic.sugarv2.artifacts import publish
-from supermimic.sugarv2.ball_task import BallTask, JAW_NAMES, JAW_TRAVEL, load_references
+from supermimic.sugarv2.ball_task import (
+    BallTask, JAW_NAMES, JAW_TRAVEL, load_references, unilab_environment_factory,
+)
 from supermimic.sugarv2.control import TCP_BODY, TCP_OFFSET, advantages
 from supermimic.sugarv2.training import split_scenes
 from supermimic.world_model.dynamics import DynamicsMLP, MLP
@@ -694,15 +696,18 @@ def imagine(task, teacher, model, optimizer, block, critic, *, batch_size, horiz
     return float(total.detach().mean()), float(norm)
 
 
-def ppo(task, teacher, critic, actor_opt, critic_opt, block, bootstrap, std, *, update_actor=True):
+def update_from_rollout(task, teacher, critic, actor_opt, critic_opt, block, bootstrap, std, *, update_actor):
+    """Fit the critic to real returns and optionally take PPO actor updates."""
     gae = advantages(block["reward"], block["value"], block["done"], bootstrap)
     target = (gae + block["value"]).flatten()
-    gain = gae.flatten()
-    gain = (gain - gain.mean()) / gain.std().clamp_min(1e-6)
-    batch = {key: block[key].flatten(0, 1) for key in ("state", "goal", "anchor", "last", "raw", "logp")}
-    minibatch = (len(gain) + 7) // 8
+    batch = {key: block[key].flatten(0, 1) for key in ("state", "goal", "last")}
+    if update_actor:
+        gain = gae.flatten()
+        gain = (gain - gain.mean()) / gain.std().clamp_min(1e-6)
+        batch.update({key: block[key].flatten(0, 1) for key in ("anchor", "raw", "logp")})
+    minibatch = (len(target) + 7) // 8
     for _ in range(3):
-        for index in torch.randperm(len(gain), device=task.device).split(minibatch):
+        for index in torch.randperm(len(target), device=task.device).split(minibatch):
             obs = task.normalize(batch["state"][index])
             goal, last = batch["goal"][index], batch["last"][index]
             critic_loss = F.mse_loss(critic(torch.cat((obs, last, goal), dim=-1)).squeeze(-1), target[index])
@@ -741,10 +746,11 @@ def load_resume(path, metadata, minutes):
     return saved
 
 
-def train(args, task, test, metadata, stop, resume):
+def train(args, task, test, metadata, stop, resume, initial_teacher):
     collector = task
     collector.env.reset()
     split_devices = str(args.device) != str(collector.device)
+    use_world_model = args.algorithm == "supermimic"
     if split_devices:
         task = copy(collector)
         task.device = args.device
@@ -753,11 +759,13 @@ def train(args, task, test, metadata, stop, resume):
                 setattr(task, name, value.to(task.device))
         task.data = {name: value.to(task.device) for name, value in collector.data.items()}
     teacher = Teacher().to(task.device)
-    model = BallWorldModel().to(task.device)
+    if initial_teacher is not None:
+        teacher.load_state_dict(initial_teacher)
     critic = MLP(STATE_SIZE + ACTIONS + GOAL_SIZE, (256, 128), 1).to(task.device)
     actor_opt = torch.optim.AdamW(teacher.parameters(), lr=8e-5)
-    model_opt = torch.optim.AdamW(model.parameters(), lr=3e-4)
     critic_opt = torch.optim.AdamW(critic.parameters(), lr=3e-4)
+    model = BallWorldModel().to(task.device) if use_world_model else None
+    model_opt = torch.optim.AdamW(model.parameters(), lr=3e-4) if model is not None else None
     reward_changed = resume is not None and resume["metadata"].get("interaction_reward") != task.interaction_version
     std = task.basket.new_tensor([.085, .085, .085, .11] * 4 + [.09] * 6 + [.14])
     out = args.output_dir
@@ -765,11 +773,13 @@ def train(args, task, test, metadata, stop, resume):
     elapsed = 0.
     if resume is not None:
         teacher.load_state_dict(resume["teacher"])
-        model.load_state_dict(resume["world_model"])
+        if model is not None:
+            model.load_state_dict(resume["world_model"])
         critic.load_state_dict(resume["critic"])
         actor_state, model_state, critic_state = resume["optimizers"]
         actor_opt.load_state_dict(actor_state)
-        model_opt.load_state_dict(model_state)
+        if model_opt is not None:
+            model_opt.load_state_dict(model_state)
         if not reward_changed:
             critic_opt.load_state_dict(critic_state)
         iteration, elapsed = resume["iteration"], resume["elapsed_s"]
@@ -788,9 +798,10 @@ def train(args, task, test, metadata, stop, resume):
     def save(path):
         temporary = path.with_suffix(".tmp")
         torch.save(dict(iteration=iteration, elapsed_s=elapsed,
-                        teacher=teacher.state_dict(), world_model=model.state_dict(),
-                        critic=critic.state_dict(), optimizers=[opt.state_dict() for opt in
-                                                                 (actor_opt, model_opt, critic_opt)],
+                        teacher=teacher.state_dict(), critic=critic.state_dict(),
+                        world_model=model.state_dict() if model is not None else None,
+                        optimizers=[actor_opt.state_dict(), model_opt.state_dict() if model_opt else None,
+                                    critic_opt.state_dict()],
                         metadata=metadata), temporary)
         temporary.replace(path)
 
@@ -838,15 +849,17 @@ def train(args, task, test, metadata, stop, resume):
                 block = {name: value.to(task.device, non_blocking=True) for name, value in block.items()}
                 bootstrap = bootstrap.to(task.device, non_blocking=True)
             wm_loss, wm_error = None, None
-            if not task.assist_hold:
+            if use_world_model:
                 replay.append(block)
                 wm_loss, wm_error = fit_model(task, model, model_opt, block, args.model_batch)
                 if worker is None or len(replay) == 1:
                     fit_model(task, model, model_opt, replay[iteration % len(replay)], args.model_batch)
-            update_actor = iteration >= critic_adapt_until
-            ppo(task, teacher, critic, actor_opt, critic_opt, block, bootstrap, std, update_actor=update_actor)
+            update_ppo_actor = not use_world_model and iteration >= critic_adapt_until
+            update_from_rollout(task, teacher, critic, actor_opt, critic_opt, block, bootstrap, std,
+                                update_actor=update_ppo_actor)
+            update_imagined_actor = use_world_model and iteration >= max(critic_adapt_until, args.wm_warmup)
             imag_return, imag_grad = None, None
-            if not task.assist_hold and update_actor and iteration >= args.wm_warmup:
+            if update_imagined_actor:
                 imag_return, imag_grad = imagine(task, teacher, model, actor_opt, block, critic,
                                                 batch_size=args.imagination_batch, horizon=12, weight=.12)
             iteration += 1
@@ -860,7 +873,8 @@ def train(args, task, test, metadata, stop, resume):
                 grasp_events=int(grasped), place_events=int(placed), falls=int(falls),
                 completed_segments=int(done), dual_contact_frames=int(contact),
                 drop_failures=int(drops), rim_clearance_events=int(rim), held_transport_frames=int(held),
-                mean_signed_carry_progress=carry_progress / max(held, 1.), actor_updated=update_actor,
+                mean_signed_carry_progress=carry_progress / max(held, 1.),
+                actor_updated=update_ppo_actor or update_imagined_actor,
                 model_loss=wm_loss, model_normalized_error=wm_error,
                 imagined_return=imag_return, imagined_actor_grad_norm=imag_grad,
             ), allow_nan=False) + "\n")
@@ -897,14 +911,17 @@ def main():
     parser.add_argument("--minutes", type=float, default=120., help="Total training minutes including time before resume.")
     parser.add_argument("--envs", type=int, default=1024)
     checkpoints = parser.add_mutually_exclusive_group()
-    checkpoints.add_argument("--resume-from", type=Path, help="Restore teacher, world model, critic, and optimizer states.")
+    checkpoints.add_argument("--resume-from", type=Path, help="Continue a checkpoint from the same algorithm.")
+    checkpoints.add_argument("--initialize-from", type=Path, help="Start a new run with compatible teacher weights.")
     checkpoints.add_argument("--evaluate-checkpoint", type=Path, help="Evaluate fixed teacher weights without training.")
+    parser.add_argument("--algorithm", choices=("ppo", "supermimic"), default="ppo")
     parser.add_argument("--assist-hold", action="store_true",
                         help="Assist physical grasps during carry and penalize premature jaw opening.")
     parser.add_argument("--steps", type=int, default=64)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--device", default="cuda:0")
-    parser.add_argument("--unilab-scene", type=Path, help="Exported physical MJCF for UniLab CPU collection")
+    parser.add_argument("--backend", choices=("unilab", "mjlab"), default="unilab")
+    parser.add_argument("--unilab-scene", type=Path, help="Exported MJCF for UniLab CPU collection")
     parser.add_argument("--collector-cpus", type=int, nargs="+", help="CPU affinity for native MuJoCo workers")
     parser.add_argument("--eval-every", type=float, default=20.)
     parser.add_argument("--carry-progress", choices=tuple(INTERACTION_VERSIONS), default="radial",
@@ -917,14 +934,13 @@ def main():
         parser.error("Training and evaluation intervals must be finite and positive.")
     if args.steps < 5 or min(args.envs, args.model_batch, args.imagination_batch) < 1 or args.wm_warmup < 0:
         parser.error("Rollouts need at least five steps and all batch sizes must be positive.")
-    if args.collector_cpus is not None and args.unilab_scene is None:
-        parser.error("--collector-cpus requires --unilab-scene")
-    factory = None
-    if args.unilab_scene is not None:
-        from supermimic.sugarv2.ball_unilab import UniLabBallEnv
-
-        def factory(task):
-            return UniLabBallEnv(task, args.unilab_scene.resolve(), args.collector_cpus), task.scales
+    if args.backend == "unilab" and args.unilab_scene is None:
+        parser.error("UniLab requires --unilab-scene. See docs/TRAINING.md for scene export.")
+    if args.backend == "mjlab" and (args.unilab_scene is not None or args.collector_cpus is not None):
+        parser.error("--unilab-scene and --collector-cpus require --backend unilab")
+    if args.algorithm == "supermimic" and args.assist_hold and args.evaluate_checkpoint is None:
+        parser.error("SuperMimic needs an unassisted scene for its differentiable reward.")
+    factory = unilab_environment_factory(args.unilab_scene, args.collector_cpus)
 
     collector_device = "cpu" if factory is not None else args.device
     torch.set_num_threads(1)
@@ -937,7 +953,8 @@ def main():
                     envs=args.envs, steps=args.steps, minutes=args.minutes, seed=args.seed,
                     motor_center=envelope[0], motor_scales=envelope[1],
                     actions=[*M1_JOINTS, "symmetric_jaw_opening"], future_offset_frames=FUTURE,
-                    algorithm="MuJoCo PPO" if args.assist_hold else "MuJoCo PPO and differentiable world-model return",
+                    algorithm=args.algorithm,
+                    wm_warmup=args.wm_warmup if args.algorithm == "supermimic" else None,
                     interaction_reward=interaction_version(args.carry_progress, args.assist_hold),
                     carry_progress_mode=args.carry_progress, ball_drop_frames=DROP_FRAMES,
                     ball_drop_reward=DROP_REWARD,
@@ -950,13 +967,22 @@ def main():
                     collector_device=collector_device, learner_device=args.device,
                     collector_cpus=args.collector_cpus,
                     collector_scene=str(args.unilab_scene.resolve()) if args.unilab_scene else None)
-    resume = None
+    resume = initial_teacher = None
     if args.resume_from is not None:
         resume = load_resume(args.resume_from, metadata, args.minutes)
+        previous_algorithm = resume["metadata"].get("algorithm")
+        if previous_algorithm == "MuJoCo PPO":
+            previous_algorithm = "ppo"
+        if previous_algorithm != args.algorithm:
+            parser.error("Resume requires the same algorithm. Use --initialize-from to transfer the actor.")
         metadata["resumed_from"] = str(args.resume_from.resolve())
+    if args.initialize_from is not None:
+        initial_teacher = load_resume(args.initialize_from, metadata, float("inf"))["teacher"]
+        metadata["initialized_from"] = str(args.initialize_from.resolve())
     if args.evaluate_checkpoint is not None:
         resume = load_resume(args.evaluate_checkpoint, metadata, float("inf"))
         metadata["evaluated_checkpoint"] = str(args.evaluate_checkpoint.resolve())
+        metadata["algorithm"] = resume["metadata"].get("algorithm")
     args.output_dir.mkdir(parents=True, exist_ok=False)
     publish(args.output_dir / "run.json", metadata)
     stop = [False]
@@ -983,7 +1009,7 @@ def main():
             task = TeacherTask(learn, scene, collector_device, args.seed, args.envs, envelope,
                                carry_progress=args.carry_progress, assist_hold=args.assist_hold,
                                environment_factory=factory)
-            train(args, task, test, metadata, stop, resume)
+            train(args, task, test, metadata, stop, resume, initial_teacher)
     except BaseException:
         metadata["status"] = "failed"
         raise

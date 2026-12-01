@@ -4,7 +4,7 @@
 
 **结论：M1 的饱和不是参数 NaN，也不能简单归因于终点奖励过大；已发现上一动作历史会把策略输出放大到饱和，局部 Actor 梯度又常受 Critic 主导。Go2 旧模型的漂亮步态对应约 4.55 小时完整训练链路，而非从零 2.5 小时；约 3 小时的旧中间模型低速时也还在拖地，不能据此证明中断续训本身优于连续训练。**
 
-![Go2 同口径复测](figures/GO2_TRAINING_HISTORY_MATCHED_20261106.png)
+![Go2 同口径复测](../figures/GO2_TRAINING_HISTORY_MATCHED_20261106.png)
 
 ## 1. Go2 究竟累计训练了多久
 
@@ -104,7 +104,7 @@ Actor 的输入含 10 帧上一动作，虽然网络是 MLP，整个控制器仍
 
 **边界：这是人工冻结物理输入的局部反事实测试，并非真实机器人动力学，也没有证明原始训练先由哪个环节触发。** 它证明了最终 Actor 中存在这一放大机制，不证明删除上一动作输入一定能修好。直接删历史会改变部署合同，也丢失执行器时序信息，不建议未经消融就改。
 
-![M1 饱和与梯度诊断](figures/M1_SATURATION_GRADIENT_DIAGNOSTICS_20261106.png)
+![M1 饱和与梯度诊断](../figures/M1_SATURATION_GRADIENT_DIAGNOSTICS_20261106.png)
 
 ## 4. M1：哪一部分目标在推动 Actor
 
@@ -209,7 +209,7 @@ PYTHONPATH=src OMP_NUM_THREADS=1 /home/yifeiy/miniconda3/envs/supermimic/bin/pyt
 
 若按 Actor 链约 3 小时，将文件名换为 `ckpt_0024000.pt`；要看旧最终较好步态，换为 `ckpt_0034000.pt`。三份权重都仍在本机。四个主要任务的其他 play 命令见 [昨晚结果报告](M1_V2_RESULTS_AND_FAILURE_ANALYSIS_20261106.md#7-play-命令)。
 
-- [本次新增评测、时钟、梯度、快照、脚本和源码节选](results/training_audit_20261106/)。
-- [前次 M1 正式评测与物理响应诊断](results/m1_v2_20261106/)。
-- [审计源码 SHA256 与环境版本](results/training_audit_20261106/provenance.json)。训练工作区存在未提交实现，脚本依赖该工作区；本次上传的是分析材料，不是完整可重现训练代码发行版。关键公式的实际工作区文本已保存，避免把 GitHub HEAD 误当成运行源码。
+- [本次新增评测、时钟、梯度、快照、脚本和源码节选](../results/training_audit_20261106/)。
+- [前次 M1 正式评测与物理响应诊断](../results/m1_v2_20261106/)。
+- [审计源码 SHA256 与环境版本](../results/training_audit_20261106/provenance.json)。训练工作区存在未提交实现，脚本依赖该工作区；本次上传的是分析材料，不是完整可重现训练代码发行版。关键公式的实际工作区文本已保存，避免把 GitHub HEAD 误当成运行源码。
 - checkpoint、大型训练日志和部署包保留在实验主机，没有随报告上传；JSON 中保留来源路径、计时和 checkpoint SHA256。

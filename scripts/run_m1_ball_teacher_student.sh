@@ -8,9 +8,10 @@ fi
 
 cd "$(dirname -- "${BASH_SOURCE[0]}")/.."
 
-python_bin=${TRAIN_PYTHON:-"${HOME}/miniconda3/envs/supermimic/bin/python"}
+python_bin=${TRAIN_PYTHON:-"${HOME}/miniconda3/envs/go2_unilab/bin/python"}
 dataset=${DATASET_DIR:-"${HOME}/AMP-LOCO-M1/experiments/ball_collection_dataset_v1"}
-resume=${RESUME_FROM:-logs/m1_scattered_ball_teacher_1024_2h_resume_20261130/teacher_latest.pt}
+scene=${SCENE_XML:-logs/m1_unilab_physics_benchmark/scene/scene.xml}
+algorithm=${ALGORITHM:-ppo}
 teacher_minutes=${TEACHER_MINUTES:-180}
 student_minutes=${STUDENT_MINUTES:-300}
 envs=${TRAIN_ENVS:-1024}
@@ -24,7 +25,25 @@ export PYTHONPATH="$PWD/src${PYTHONPATH:+:$PYTHONPATH}"
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 export PYTHONUNBUFFERED=1
 
-total_minutes=$("$python_bin" - "$resume" "$teacher_minutes" <<'PY'
+if [[ ! -f "$scene" ]]; then
+    printf 'Missing UniLab scene %s. See docs/TRAINING.md for scene export.\n' "$scene" >&2
+    exit 2
+fi
+if [[ "$algorithm" != ppo && "$algorithm" != supermimic ]]; then
+    printf 'ALGORITHM must be ppo or supermimic.\n' >&2
+    exit 2
+fi
+initialization=()
+total_minutes=$teacher_minutes
+if [[ -n ${INITIALIZE_FROM:-} && -n ${RESUME_FROM:-} ]]; then
+    printf 'Use either INITIALIZE_FROM or RESUME_FROM.\n' >&2
+    exit 2
+fi
+if [[ -n ${INITIALIZE_FROM:-} ]]; then
+    initialization=(--initialize-from "$INITIALIZE_FROM")
+elif [[ -n ${RESUME_FROM:-} ]]; then
+    initialization=(--resume-from "$RESUME_FROM")
+    total_minutes=$("$python_bin" - "$RESUME_FROM" "$teacher_minutes" <<'PY'
 import math
 import sys
 import torch
@@ -36,15 +55,21 @@ checkpoint = torch.load(sys.argv[1], map_location="cpu", weights_only=True)
 print(checkpoint["elapsed_s"] / 60. + minutes)
 PY
 )
+fi
+read -r -a collector_cpus <<< "${COLLECTOR_CPUS:-}"
 
 mkdir -p -- "$(dirname -- "$output")"
 mkdir -- "$output"
-common=(--dataset "$dataset" --envs "$envs" --eval-every "$eval_every" --device "$device")
+common=(--dataset "$dataset" --envs "$envs" --eval-every "$eval_every" --device "$device"
+        --unilab-scene "$scene")
+if (( ${#collector_cpus[@]} )); then
+    common+=(--collector-cpus "${collector_cpus[@]}")
+fi
 {
-    printf '%s starting teacher for %s additional minutes\n' "$(date -Is)" "$teacher_minutes"
+    printf '%s starting UniLab %s teacher for %s minutes\n' "$(date -Is)" "$algorithm" "$teacher_minutes"
     "$python_bin" -m supermimic.sugarv2.ball_teacher "${common[@]}" \
-        --output-dir "$teacher_dir" --resume-from "$resume" --minutes "$total_minutes" \
-        --carry-progress reference_path --assist-hold > "$output/teacher.console.log" 2>&1
+        --output-dir "$teacher_dir" --algorithm "$algorithm" --minutes "$total_minutes" \
+        --carry-progress reference_path "${initialization[@]}" > "$output/teacher.console.log" 2>&1
 
     "$python_bin" - "$teacher_dir" <<'PY'
 import json

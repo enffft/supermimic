@@ -15,7 +15,7 @@
 
 The gross Mixed Action interface is now consistent and the diagnosed Piper position-reference overflow is fixed. The exact inverse-action MuJoCo replay tracks the 10-frame references, so current failures cannot be explained by the prior targets being universally outside actuator range. Checkpoints store Action contract v2 and reject old joint checkpoints that encode the previous Piper scales.
 
-![Paired-seed fixed-checkpoint evaluation](figures/M1_fixed_checkpoint_evaluation.png)
+![Paired-seed fixed-checkpoint evaluation](../figures/M1_fixed_checkpoint_evaluation.png)
 
 The Actor learns some reference tracking: L tracking loss fell from about 0.19 to 0.072 and M from roughly 0.18 to 0.12. That did not translate into task performance. In M, fixed-seed evaluation showed a large increase in EE distance and base displacement as the Actor learned the reference. In L, the wheels rotated but body velocity stayed near zero or moved backward. The current prior references had near-zero wheel rates in tested windows, and Prior goal sensitivity was extremely small.
 

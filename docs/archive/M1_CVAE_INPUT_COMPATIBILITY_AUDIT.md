@@ -29,7 +29,7 @@
 
 Prior 可按日志间隔记录最大/P99 输入 z-score、恒定特征 OOD 比例、q6/qd6 原始量、归一化量、投影计数与投影幅度。诊断张量在 GPU 上计算，但不在每个环境步自动同步 CPU；本次结果仅来自 CPU 离线检查。
 
-完整数据和每个扫描输出见 [审计 JSON](artifacts/m1_cvae_input_compat_audit.json)。复现：
+完整数据和每个扫描输出见 [审计 JSON](../artifacts/m1_cvae_input_compat_audit.json)。复现：
 
 ```bash
 CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 \

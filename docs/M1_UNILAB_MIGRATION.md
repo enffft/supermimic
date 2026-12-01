@@ -2,6 +2,8 @@
 
 报告版本 1.2，2026-12-01。M1 在 `ws_supermimic_sugarv2` 的 `feat/sugarv2-m1-student` 工作树评测。外部参考为本机 UniLab `794c0bbd`、Uni-SuperMimic `bc4d172`、Go2W unified `a9fe674` 及实际历史运行。 [M1 后端基准](../scripts/benchmark_m1_simulation.py)
 
+本文记录迁移阶段的混合训练短测和历史辅助 PPO 续训。当前教师的独立 PPO 与 SuperMimic 启动命令见 [训练与复现](TRAINING.md)。
+
 ## 1. 以前为什么能快
 
 **并行 CPU 物理和异步训练是两个层次。** 在本机 UniLab 1.5.9，CPU MuJoCo 后端由 `unisim-core` 的 `MuJoCoBackend` 使用 `mjbatch.Batch` 原生线程池并行推进多个环境。Python 每个控制步提交一个成批命令，状态留在 CPU，既能使用多核，又避免让物理与神经网络在同一块 GPU 上排队。该能力同步跑也能获得。APPO 和 SAC/FlashSAC 则进一步把 collector 和 learner 分进程。APPO 通过 `TensorRolloutRingBuffer` 和 `SharedWeightSync` 在 learner 更新第 N 批时采集第 N+1 批，使用 V-trace 处理策略滞后。SAC/FlashSAC 的有界 shared-memory ingress、pinned H2D 和设备双缓冲则重叠下一批的数据转移／采样与本批更新。框架的标准 PPO 与这里查到的 Uni-SuperMimic 路径使用同进程串行采集、更新。 [UniLab 运行时](../../ws_go2_unilab/UniLab/docs/sphinx/source/en/4-developer_guide/1-architecture/2-runtime_model.md) · [APPO 实现说明](../../ws_go2_unilab/UniLab/docs/sphinx/source/zh_CN/2-user_guide/2-algorithms/2-appo.md) · [SAC 实现说明](../../ws_go2_unilab/UniLab/docs/sphinx/source/en/2-user_guide/2-algorithms/3-sac.md)

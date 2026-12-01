@@ -106,7 +106,7 @@ bash scripts/run_go2_comparison_policy.sh ppo "$GO2_IFACE"
 
 ## 结果文件、图和复现
 
-![正式模型评测](figures/FINAL_POLICY_EVALUATION_20261104.png)
+![正式模型评测](../figures/FINAL_POLICY_EVALUATION_20261104.png)
 
 - 原始 Go2 指标：`logs/final_evaluation_20261104/{ppo_velocity,supermimic_velocity}_{evaluation,extra}.json`。
 - 完整 C++/sim2sim：同目录 `deploy_{ppo_velocity,supermimic_velocity}/validation.json`，含输入 fixture 与实际输出。

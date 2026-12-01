@@ -10,12 +10,12 @@
 
 ## 图与数据
 
-- [Go2 时间/步态对比图](figures/GO2_TRAINING_HISTORY_MATCHED_20261106.png)。
-- [M1 饱和与梯度分解图](figures/M1_SATURATION_GRADIENT_DIAGNOSTICS_20261106.png)。
-- [M1 v2 正式结果与物理诊断图](figures/M1_V2_RESULTS_AND_DIAGNOSTICS_20261106.png)。
-- [M1 v2 训练曲线](figures/M1_V2_SUPERMIMIC_TRAINING_20261106.png)。
-- [本次新增原始结果、时钟、诊断脚本、实际源码节选](results/training_audit_20261106/)。
-- [昨晚双方正式评测、完成记录与物理响应诊断](results/m1_v2_20261106/)。
+- [Go2 时间/步态对比图](../figures/GO2_TRAINING_HISTORY_MATCHED_20261106.png)。
+- [M1 饱和与梯度分解图](../figures/M1_SATURATION_GRADIENT_DIAGNOSTICS_20261106.png)。
+- [M1 v2 正式结果与物理诊断图](../figures/M1_V2_RESULTS_AND_DIAGNOSTICS_20261106.png)。
+- [M1 v2 训练曲线](../figures/M1_V2_SUPERMIMIC_TRAINING_20261106.png)。
+- [本次新增原始结果、时钟、诊断脚本、实际源码节选](../results/training_audit_20261106/)。
+- [昨晚双方正式评测、完成记录与物理响应诊断](../results/m1_v2_20261106/)。
 
 JSON 标注 checkpoint 路径/SHA256、评测分母和诊断边界；完整训练日志/权重及部署包保留在实验主机，不上传。审计脚本使用主机训练工作区，源码哈希和节选用于追溯；本次提交不是完整训练代码发行版。
 

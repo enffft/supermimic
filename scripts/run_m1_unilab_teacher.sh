@@ -36,7 +36,7 @@ PY
 mkdir -p -- "$(dirname -- "$output")"
 mkdir -- "$output"
 common=(--dataset "$dataset" --collector-cpus "${collector_cpus[@]}"
-        --carry-progress reference_path --device cuda:0)
+        --carry-progress reference_path --device cuda:0 --algorithm ppo)
 assisted=(--unilab-scene "$assisted_scene" --assist-hold)
 physical=(--unilab-scene "$scene")
 

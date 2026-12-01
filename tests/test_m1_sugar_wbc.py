@@ -28,6 +28,29 @@ def test_advantages_ignore_reset_state_for_terminated_step():
     torch.testing.assert_close(result, torch.tensor([[1.], [13.9]]))
 
 
+def test_teacher_critic_update_leaves_actor_for_imagination():
+    from types import SimpleNamespace
+
+    from supermimic.sugarv2.ball_teacher import update_from_rollout
+
+    task = SimpleNamespace(device="cpu", normalize=torch.nn.Identity())
+    actor = torch.nn.Linear(1, 1)
+    critic = torch.nn.Linear(3, 1)
+    torch.nn.init.zeros_(critic.weight)
+    torch.nn.init.zeros_(critic.bias)
+    actor_before = {key: value.clone() for key, value in actor.state_dict().items()}
+    field = torch.ones(2, 2, 1)
+    block = dict(state=field, goal=field, last=field, reward=torch.ones(2, 2),
+                 value=torch.zeros(2, 2), done=torch.zeros(2, 2, dtype=torch.bool))
+    update_from_rollout(task, actor, critic, torch.optim.AdamW(actor.parameters()),
+                        torch.optim.AdamW(critic.parameters()), block, torch.zeros(2),
+                        torch.ones(1), update_actor=False)
+
+    assert critic.bias.item() > 0.
+    for key, value in actor.state_dict().items():
+        torch.testing.assert_close(value, actor_before[key], rtol=0., atol=0.)
+
+
 def test_new_contract_contains_nominal_joint_positions():
     spec = spec_for_wbc()
     for name, default, (low, high) in zip(spec.joint_names, spec.default_joint_pos, spec.position_target_bounds):

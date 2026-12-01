@@ -52,7 +52,7 @@ M 终点距离约下降 **12.3%**，说明这轮更新改变了实际行为；�
 - 39 项 CPU 语义/回归检查通过：`logs/m1_reward/contract_tests.log`。
 - 本轮训练和评测进程均已退出，没有启动正式 2.5 小时训练。
 
-![训练诊断曲线](figures/M1_REWARD_ONLY_2048_PROBE_20261104.png)
+![训练诊断曲线](../figures/M1_REWARD_ONLY_2048_PROBE_20261104.png)
 
 默认正式从零训练 2.5 小时的入口：
 

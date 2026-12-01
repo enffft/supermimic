@@ -311,16 +311,16 @@ PYTHONPATH=src /home/yifeiy/miniconda3/envs/supermimic/bin/python scripts/play.p
 
 | 作用 | 文件 |
 |---|---|
-| 任务采样、世界点、debug绘制 | [commands.py](../src/supermimic/envs/mdp/commands.py)，`M1PriorJointCommand` |
-| 真环境、动作/事件/奖励绑定 | [multirobot_env_cfg.py](../src/supermimic/envs/multirobot_env_cfg.py) |
-| 唯一共享奖励公式 | [m1_reward.py](../src/supermimic/tasks/m1_reward.py) |
-| 混合动作映射和边界 | [action_contract.py](../src/supermimic/tasks/action_contract.py)、[spec.py](../src/supermimic/robots/spec.py) |
-| 无Prior训练配置 | [training/m1_reward.py](../src/supermimic/training/m1_reward.py) |
-| SuperMimic采样和更新日程 | [loop.py](../src/supermimic/training/loop.py) |
-| 想象/Actor/Critic目标 | [policy_trainer.py](../src/supermimic/imagination/policy_trainer.py)、[objective.py](../src/supermimic/imagination/objective.py) |
-| WM拟合 | [wm_trainer.py](../src/supermimic/world_model/wm_trainer.py) |
-| PPO适配与参数 | [m1_ppo.py](../src/supermimic/baselines/m1_ppo.py) |
-| 正式真实评测 | [evaluate_m1_reward.py](../scripts/evaluate_m1_reward.py) |
-| 播放 | [play.py](../scripts/play.py) |
+| 任务采样、世界点、debug绘制 | [commands.py](../../src/supermimic/envs/mdp/commands.py)，`M1PriorJointCommand` |
+| 真环境、动作/事件/奖励绑定 | [multirobot_env_cfg.py](../../src/supermimic/envs/multirobot_env_cfg.py) |
+| 唯一共享奖励公式 | [m1_reward.py](../../src/supermimic/tasks/m1_reward.py) |
+| 混合动作映射和边界 | [action_contract.py](../../src/supermimic/tasks/action_contract.py)、[spec.py](../../src/supermimic/robots/spec.py) |
+| 无Prior训练配置 | [training/m1_reward.py](../../src/supermimic/training/m1_reward.py) |
+| SuperMimic采样和更新日程 | [loop.py](../../src/supermimic/training/loop.py) |
+| 想象/Actor/Critic目标 | [policy_trainer.py](../../src/supermimic/imagination/policy_trainer.py)、[objective.py](../../src/supermimic/imagination/objective.py) |
+| WM拟合 | [wm_trainer.py](../../src/supermimic/world_model/wm_trainer.py) |
+| PPO适配与参数 | [m1_ppo.py](../../src/supermimic/baselines/m1_ppo.py) |
+| 正式真实评测 | [evaluate_m1_reward.py](../../scripts/evaluate_m1_reward.py) |
+| 播放 | [play.py](../../scripts/play.py) |
 
 部分训练实现仍是本机未提交文件；本文是当前工作区审计，不意味着单独clone已发布报告即可重跑完整实验。本文未发起新的训练或实机控制。

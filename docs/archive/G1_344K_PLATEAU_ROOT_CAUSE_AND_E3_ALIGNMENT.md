@@ -25,17 +25,17 @@ Resume 阶段的 TensorBoard 横轴和墙钟时间不是同一连续 event strea
 
 ### A.2 平台期证据
 
-CPU EventAccumulator 提取物：[`history_summary.json`](artifacts/g1_344k_audit/history_summary.json)、[`history_metrics.csv`](artifacts/g1_344k_audit/history_metrics.csv)。图表：
+CPU EventAccumulator 提取物：[`history_summary.json`](../artifacts/g1_344k_audit/history_summary.json)、[`history_metrics.csv`](../artifacts/g1_344k_audit/history_metrics.csv)。图表：
 
-- [`train_episode_norm_return.png`](artifacts/g1_344k_audit/train_episode_norm_return.png)
-- [`wm_nse_1step.png`](artifacts/g1_344k_audit/wm_nse_1step.png)
-- [`wm_nse_8step.png`](artifacts/g1_344k_audit/wm_nse_8step.png)
-- [`policy_imag_return_undisc.png`](artifacts/g1_344k_audit/policy_imag_return_undisc.png)
-- [`policy_imag_survival_H.png`](artifacts/g1_344k_audit/policy_imag_survival_H.png)
-- [`policy_policy_grad_norm.png`](artifacts/g1_344k_audit/policy_policy_grad_norm.png)
-- [`policy_critic_loss.png`](artifacts/g1_344k_audit/policy_critic_loss.png)
-- [`policy_actor_lr.png`](artifacts/g1_344k_audit/policy_actor_lr.png)
-- [`policy_action_abs_mean.png`](artifacts/g1_344k_audit/policy_action_abs_mean.png)
+- [`train_episode_norm_return.png`](../artifacts/g1_344k_audit/train_episode_norm_return.png)
+- [`wm_nse_1step.png`](../artifacts/g1_344k_audit/wm_nse_1step.png)
+- [`wm_nse_8step.png`](../artifacts/g1_344k_audit/wm_nse_8step.png)
+- [`policy_imag_return_undisc.png`](../artifacts/g1_344k_audit/policy_imag_return_undisc.png)
+- [`policy_imag_survival_H.png`](../artifacts/g1_344k_audit/policy_imag_survival_H.png)
+- [`policy_policy_grad_norm.png`](../artifacts/g1_344k_audit/policy_policy_grad_norm.png)
+- [`policy_critic_loss.png`](../artifacts/g1_344k_audit/policy_critic_loss.png)
+- [`policy_actor_lr.png`](../artifacts/g1_344k_audit/policy_actor_lr.png)
+- [`policy_action_abs_mean.png`](../artifacts/g1_344k_audit/policy_action_abs_mean.png)
 
 | 阶段 | 训练 normalized return | WM NSE 1-step | WM NSE 8-step | imagined return | survival | actor grad median |
 |---|---:|---:|---:|---:|---:|---:|
@@ -163,7 +163,7 @@ No check initialized CUDA or a MuJoCo training environment.
 
 ### E.2 Isolated stop patch
 
-Candidate patch: [`g1_21k_stop_at_iteration.patch`](artifacts/g1_344k_audit/g1_21k_stop_at_iteration.patch).
+Candidate patch: [`g1_21k_stop_at_iteration.patch`](../artifacts/g1_344k_audit/g1_21k_stop_at_iteration.patch).
 
 It adds `ScheduleCfg.stop_at_iteration: int | None` and checks it after normal periodic checkpoint logic. The loop's existing post-loop `ckpt_latest.pt` save therefore preserves the exact final global iteration. It leaves `total_iterations` and the cosine LR schedule unchanged, uses absolute global iteration on resume, and does not alter Go2/M1 defaults.
 

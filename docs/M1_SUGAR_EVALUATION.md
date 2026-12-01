@@ -1,6 +1,6 @@
 # M1 + Piper-X 抓球与全身控制评测
 
-评测日期 2026-12-01。报告版本 1.0。代码基线为 `feat/sugarv2-m1-student` 上的 `d6d57fe` 及本工作树已有的接触步态、PSPI 和直接动作教师／学生改动。抓球评测的四份权重及 SHA-256 记录在原始评测 JSON 中。Ball Collection V3 数据在本机的目录名为 `ball_collection_dataset_v1`。 [原始抓球评测](../results/m1_ball_evaluation/checkpoints.json) · [训练沿革](M1_SUGARV2_WBC.md)
+评测日期 2026-12-01。报告版本 1.0。代码基线为 `feat/sugarv2-m1-student` 上的 `d6d57fe` 及本工作树已有的接触步态、PSPI 和直接动作教师／学生改动。抓球评测的四份权重及 SHA-256 记录在原始评测 JSON 中。Ball Collection V3 数据在本机的目录名为 `ball_collection_dataset_v1`。 [原始抓球评测](../results/m1_ball_evaluation/checkpoints.json) · [训练沿革](archive/M1_SUGARV2_WBC.md)
 
 ## 1. 抓取、运输与落框
 
@@ -43,7 +43,7 @@
 
 论文第 3.2 节使用任务模板与场景实例化生成协调的人体和物体轨迹。第 3.3 节先通过同一个冻结 WBC 训练特权教师，然后蒸馏视觉学生并保留教师监督，使用相同的机器人和物体参考模仿奖励做在线强化学习。论文实验为每个任务使用 100 条合成参考及三种子报告。参考中的附着状态可以表达期望交互阶段，评测中的持球与落框需要由实际动力学和接触实现。 [SUGARv2 论文第 3–4 节](https://arxiv.org/html/2611.09266v1#S3)
 
-目前的 M1 散布球教师和学生输出 22 维轮腿／机械臂电机目标加夹爪开度，训练时绕过早期的冻结 WBC。学生用特权物体状态，只有动作蒸馏。优先补齐纯物理抓放教师、可复用 WBC 和共享模仿奖励，再把球和篮框真值换成视觉估计。Ball Collection V3 有 30 条参考，当前散布案例实际只用了五条四球场景，其中三条进入训练。参考合成应增加抓前姿态、篮框相对方位、运输距离、地面摩擦及释放几何的覆盖；同一场景的四段必须一起划分。 [M1 参考切分与电机契约](../src/supermimic/sugarv2/ball_teacher.py) · [冻结 WBC 与早期实验](M1_SUGARV2_WBC.md)
+目前的 M1 散布球教师和学生输出 22 维轮腿／机械臂电机目标加夹爪开度，训练时绕过早期的冻结 WBC。学生用特权物体状态，只有动作蒸馏。优先补齐纯物理抓放教师、可复用 WBC 和共享模仿奖励，再把球和篮框真值换成视觉估计。Ball Collection V3 有 30 条参考，当前散布案例实际只用了五条四球场景，其中三条进入训练。参考合成应增加抓前姿态、篮框相对方位、运输距离、地面摩擦及释放几何的覆盖；同一场景的四段必须一起划分。 [M1 参考切分与电机契约](../src/supermimic/sugarv2/ball_teacher.py) · [冻结 WBC 与早期实验](archive/M1_SUGARV2_WBC.md)
 
 ## 2. WBC 的横移、偏航和 TCP
 
@@ -66,7 +66,7 @@
 ## 3. 代码与产物整理
 
 - 活跃抓球入口为 `ball_teacher`、`ball_distill` 和 `ball_evaluation`，底层命令 WBC 为 `prior_wbc`。启动脚本以用途命名，版本和实验参数写在报告或 checkpoint 元数据里。旧版本的动作顺序、动作尺度、检查点 schema 和已归档运行目录保留原名以支持复现。
-- 本次抓球最佳和末次教师来自 `assisted_hold_v1_reference_path` 奖励协议。底层 WBC 来自 Ball Collection V3 审核的速度先验与九维底盘/TCP 命令。历史 Action22 V1、动作契约 V3 和 V3.3 高姿态先验的审计入口分别保存在 `audit_m1_action_contract.py`、`audit_m1_cpu_prior.py` 和 `validate_m1_prior_physics.py` 等按用途命名的脚本中。 [Action22 V1](M1_ACTION22_REFERENCE_V1_IMPLEMENTATION.md) · [动作契约 V3](M1_ACTION_CONTRACT_V3.md) · [V3.3 先验](M1_V33_PRIOR_INTEGRATION_AUDIT.md)
+- 本次抓球最佳和末次教师来自 `assisted_hold_v1_reference_path` 奖励协议。底层 WBC 来自 Ball Collection V3 审核的速度先验与九维底盘/TCP 命令。历史 Action22 V1、动作契约 V3 和 V3.3 高姿态先验的审计入口分别保存在 `audit_m1_action_contract.py`、`audit_m1_cpu_prior.py` 和 `validate_m1_prior_physics.py` 等按用途命名的脚本中。 [Action22 V1](archive/M1_ACTION22_REFERENCE_V1_IMPLEMENTATION.md) · [动作契约 V3](archive/M1_ACTION_CONTRACT_V3.md) · [V3.3 先验](archive/M1_V33_PRIOR_INTEGRATION_AUDIT.md)
 - 抓球教师的原生状态输入从 `physical_state()` 读取，去掉了每步 365 维的通用 WBC 观测历史。抓取／落框状态更新从历史奖励整形提取出来，直接动作教师共享物理事件、跳过用不到的旧奖励计算。JSON 和哈希逻辑集中到实验产物模块。
 - 33 个已被后续实验替代的短测／旧日志目录及 30 个附属文件移动到系统回收站。原日志占用减少 9.35 GiB，文件仍可从回收站恢复，磁盘可用空间由是否清空回收站决定。现有报告、训练入口及保留运行清单引用的历史数据和权重留在原地。三组历史评测归档到 `docs/results/legacy`，已有报告链接同步迁移。 [清理清单](../results/m1_ball_evaluation/cleanup.json) · [结果归档](results/legacy)
 

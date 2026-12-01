@@ -40,7 +40,7 @@ TensorBoard 对部分 schedule 计数做区间平均，因此最后标量会出�
 
 两次配置明确是 `task_type=L` 和 `task_type=M`，不是一个 1024 L + 1024 M 的联合实验。当前 `balanced` 在每次 reset 时以 Bernoulli 概率采样，`.5` 只保证采样概率，不保证实时有且只有 1024 个环境属于各任务。不同任务的 episode 长度还可能改变占用比例。Replay 随机抽取有效状态，也没有保证每个学习 batch 中一半 L、一半 M。
 
-相关代码：[任务采样](../src/supermimic/envs/mdp/commands.py)、[Replay](../src/supermimic/data/replay_buffer.py)、[门控](../src/supermimic/motion_prior/trainer.py)。已有实验报告：[L](M1_L_2048_30MIN_RESULTS.md)、[M](M1_M_2048_30MIN_RESULTS.md)。
+相关代码：[任务采样](../../src/supermimic/envs/mdp/commands.py)、[Replay](../../src/supermimic/data/replay_buffer.py)、[门控](../../src/supermimic/motion_prior/trainer.py)。已有实验报告：[L](M1_L_2048_30MIN_RESULTS.md)、[M](M1_M_2048_30MIN_RESULTS.md)。
 
 ## 3. 最关键的反例：极小标准差让命令被关节扰动淹没
 
@@ -71,7 +71,7 @@ CPU 反例设置：四帧相同历史，根高度 0.334 m、四元数单位姿�
 
 处理方向：明确六轴机械臂的实际活动维度；使用有物理意义的归一化尺度、数据扰动和部署分布覆盖；若暂时固定某轴，数据、状态输入、控制和奖励必须同步约定。**不能只改旧 checkpoint 的 std 就认为已修复**，这会改变网络所见分布，需要重新校准/训练并验证同状态不同命令的输出与扰动鲁棒性。在线把 q6 偷换成零也会隐藏真实物理状态，最多是明确受限的消融诊断。
 
-代码：[在线归一化](../src/supermimic/motion_prior/cvae.py)、[输入适配](../src/supermimic/motion_prior/features.py)、[探索](../src/supermimic/training/loop.py)。
+代码：[在线归一化](../../src/supermimic/motion_prior/cvae.py)、[输入适配](../../src/supermimic/motion_prior/features.py)、[探索](../../src/supermimic/training/loop.py)。
 
 ## 4. 运动学定义：主要接口一致，但数值和姿态分布有问题
 
@@ -113,7 +113,7 @@ Reach 目标通过初始 TCP 周围偏移采样，只裁剪世界高度，没有
 
 应先统一机器人工作姿态、可输出目标范围和数据分布。扩大 scale 会改变控制增益意义、探索和可行域，不能盲目放大；另一选择是基于 reference 的有界残差控制，但那需要明确 reference 可行性与防失控规则。本次没有更改控制接口。
 
-代码：[默认姿态和 scales](../src/supermimic/robots/spec.py)、[动作映射](../src/supermimic/tasks/action_contract.py)。
+代码：[默认姿态和 scales](../../src/supermimic/robots/spec.py)、[动作映射](../../src/supermimic/tasks/action_contract.py)。
 
 ## 6. 数据教会了什么，没教会什么
 
@@ -165,7 +165,7 @@ Actor 当前只优化 reference tracking 加稳定性和控制正则，既不直
 
 M 固定种子已有评估也符合这种脱节：iteration 500→1000 时 arm RMSE 约 1.207→0.314 rad，EE 距离却从 0.437→1.032 m。它不是“跟踪改善证明任务改善”的证据。
 
-代码：[tracking 定义](../src/supermimic/motion_prior/reference.py)、[actor loss](../src/supermimic/motion_prior/losses.py)。
+代码：[tracking 定义](../../src/supermimic/motion_prior/reference.py)、[actor loss](../../src/supermimic/motion_prior/losses.py)。
 
 ## 8. 梯度连通正确，但还没保障轨迹语义和梯度可信
 
@@ -265,8 +265,8 @@ L 最后 raw smoothness 249.1 乘 `1e-4` 约 0.0249，与 task 0.118 相比不�
 
 ## 12. 本次新增的复核材料
 
-- [CPU 审计脚本](../scripts/audit_m1_prior_static.py)：读取 checkpoint、缓存和原始数据，不调用 optimizer 或 `mj_step`。
-- [数值证据 JSON](artifacts/m1_static_audit_20261102.json)：原始/最终 prior 的正负 q6/qd6 扫描、全缓存命令范围和恒定维度、抽样 setpoint 越界、轮速监督、9 条原始 motion 的接口/FK 对齐、最后 WM 分量日志。
+- [CPU 审计脚本](../../scripts/audit_m1_prior_static.py)：读取 checkpoint、缓存和原始数据，不调用 optimizer 或 `mj_step`。
+- [数值证据 JSON](../artifacts/m1_static_audit_20261102.json)：原始/最终 prior 的正负 q6/qd6 扫描、全缓存命令范围和恒定维度、抽样 setpoint 越界、轮速监督、9 条原始 motion 的接口/FK 对齐、最后 WM 分量日志。
 
 复现命令（要求原始 artifacts 和现有 `/tmp` cache 仍在；脚本不会重建数据或启动训练）：
 

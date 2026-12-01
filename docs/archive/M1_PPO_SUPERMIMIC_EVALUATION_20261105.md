@@ -47,7 +47,7 @@ L 指标为全过程水平速度误差向量的 RMSE 和 yaw-rate RMSE。M 终�
 | forward | 192 / 0 | 422 / 0 |
 | manipulation | 0 / 192 | 0 / 510 |
 
-![M1-Piper balanced 六项指标对比](figures/M1_PPO_SUPERMIMIC_COMPARISON_20261105.png)
+![M1-Piper balanced 六项指标对比](../figures/M1_PPO_SUPERMIMIC_COMPARISON_20261105.png)
 
 图仅展示 balanced 结果，表覆盖三项评测。跌倒较多的策略会产生更多、也更短的 episode，完成数差异不代表独立随机试验数相同；不能用这些样本声称跨种子统计显著性。
 
@@ -62,15 +62,15 @@ L 指标为全过程水平速度误差向量的 RMSE 和 yaw-rate RMSE。M 终�
 
 ## 已上传证据
 
-全部位于 [原始结果目录](results/m1_ppo_comparison_20261105/)：
+全部位于 [原始结果目录](../results/m1_ppo_comparison_20261105/)：
 
 | case | PPO | SuperMimic |
 |---|---|---|
-| balanced | [JSON](results/m1_ppo_comparison_20261105/ppo_balanced.json) | [JSON](results/m1_ppo_comparison_20261105/supermimic_balanced.json) |
-| forward | [JSON](results/m1_ppo_comparison_20261105/ppo_forward.json) | [JSON](results/m1_ppo_comparison_20261105/supermimic_forward.json) |
-| manipulation | [JSON](results/m1_ppo_comparison_20261105/ppo_manipulation.json) | [JSON](results/m1_ppo_comparison_20261105/supermimic_manipulation.json) |
+| balanced | [JSON](../results/m1_ppo_comparison_20261105/ppo_balanced.json) | [JSON](../results/m1_ppo_comparison_20261105/supermimic_balanced.json) |
+| forward | [JSON](../results/m1_ppo_comparison_20261105/ppo_forward.json) | [JSON](../results/m1_ppo_comparison_20261105/supermimic_forward.json) |
+| manipulation | [JSON](../results/m1_ppo_comparison_20261105/ppo_manipulation.json) | [JSON](../results/m1_ppo_comparison_20261105/supermimic_manipulation.json) |
 
-[实验参数和 SHA256 记录](results/m1_ppo_comparison_20261105/provenance.json) 包含训练完成记录、接口验证、共享 Actor/动作定义、PPO 配置、环境参数及六份原始结果哈希。安装版本为 PyTorch 2.11.0+cu126、mjlab 1.6.0、rsl-rl-lib 5.5.1；复用参考仓库 [giangdao1402/go2_velocity](https://github.com/giangdao1402/go2_velocity)，SHA `23a364b1aafc454b5c281b9f115de434e6db2280`。
+[实验参数和 SHA256 记录](../results/m1_ppo_comparison_20261105/provenance.json) 包含训练完成记录、接口验证、共享 Actor/动作定义、PPO 配置、环境参数及六份原始结果哈希。安装版本为 PyTorch 2.11.0+cu126、mjlab 1.6.0、rsl-rl-lib 5.5.1；复用参考仓库 [giangdao1402/go2_velocity](https://github.com/giangdao1402/go2_velocity)，SHA `23a364b1aafc454b5c281b9f115de434e6db2280`。
 
 此前 Go2 和 SuperMimic M1 的详细评测、退化分析参见 [上一份报告](FINAL_POLICY_EVALUATION_20261104.md)。此文补充 M1 PPO 最终结果，不覆盖此前 Go2 实验结论。
 

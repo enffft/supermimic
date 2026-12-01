@@ -16,6 +16,7 @@ from torch import nn
 
 from supermimic.kinematics.rotations import heading_quat, quat_apply_inverse
 from supermimic.sugarv2.artifacts import publish
+from supermimic.sugarv2.ball_task import unilab_environment_factory
 from supermimic.sugarv2.ball_teacher import (
     ACTIONS, BALL, STATE_SIZE, TCP, Teacher, TeacherTask, evaluate, load_resume,
     motor_envelope, reference_split, references_in_split, teacher_action,
@@ -207,7 +208,8 @@ def main():
     parser.add_argument("--teacher-mix-minutes", type=float, default=15.)
     parser.add_argument("--device", default="cuda:0")
     parser.add_argument("--initialize-from", type=Path, help="Initialize from an earlier compatible student")
-    parser.add_argument("--unilab-scene", type=Path, help="Use a UniLab CPU collector with the teacher's assist mode")
+    parser.add_argument("--backend", choices=("unilab", "mjlab"), default="unilab")
+    parser.add_argument("--unilab-scene", type=Path, help="Exported MJCF matching the teacher's assist mode")
     parser.add_argument("--unassisted-scene", type=Path, help="Physical MJCF for the unassisted evaluation")
     parser.add_argument("--collector-cpus", type=int, nargs="+")
     args = parser.parse_args()
@@ -216,6 +218,10 @@ def main():
         parser.error("Training and evaluation intervals must be finite and positive.")
     if min(args.envs, args.steps) < 1:
         parser.error("Environment count and rollout length must be positive.")
+    if args.backend == "unilab" and args.unilab_scene is None:
+        parser.error("UniLab requires --unilab-scene. See docs/TRAINING.md for scene export.")
+    if args.backend == "mjlab" and (args.unilab_scene or args.unassisted_scene or args.collector_cpus is not None):
+        parser.error("Scene and CPU affinity overrides require --backend unilab")
 
     torch.set_num_threads(1)
     checkpoint = torch.load(args.teacher, map_location="cpu", weights_only=True)
@@ -223,21 +229,8 @@ def main():
     assist = source.get("assist_hold", False)
     if args.unilab_scene and assist and not args.unassisted_scene:
         parser.error("An assisted UniLab run requires --unassisted-scene for final physical evaluation")
-    if not args.unilab_scene and (args.unassisted_scene or args.collector_cpus is not None):
-        parser.error("A CPU scene or CPU affinity override requires --unilab-scene")
     collector_device = "cpu" if args.unilab_scene else args.device
-
-    def environment_factory(path):
-        if path is None:
-            return None
-        from supermimic.sugarv2.ball_unilab import UniLabBallEnv
-
-        def make(task):
-            return UniLabBallEnv(task, path.resolve(), args.collector_cpus), task.scales
-
-        return make
-
-    factory = environment_factory(args.unilab_scene)
+    factory = unilab_environment_factory(args.unilab_scene, args.collector_cpus)
     seed = source["seed"]
     torch.manual_seed(seed + 2000)
     _, scene, split, learn, holdout = reference_split(args.dataset, seed)
@@ -248,7 +241,8 @@ def main():
                     motor_center=center, motor_scales=scales, actions=source["actions"],
                     future_offset_frames=source["future_offset_frames"], envs=args.envs, steps=args.steps,
                     minutes=args.minutes, teacher_checkpoint=str(args.teacher.resolve()),
-                    teacher_iteration=checkpoint["iteration"], assist_hold=assist,
+                    teacher_iteration=checkpoint["iteration"], teacher_algorithm=source.get("algorithm"),
+                    assist_hold=assist,
                     carry_progress_mode=source.get("carry_progress_mode", "radial"),
                     rollout_scope=source["rollout_scope"], student_uses_future_reference=False)
     metadata.update(selection_split="validation", selection_references=[ref.episode for ref in validation],
@@ -297,7 +291,9 @@ def main():
             student = Student().to(collector_device).eval()
             for assisted in ((True, False) if assist else (False,)):
                 mode = "assisted" if assisted else "unassisted"
-                evaluation_factory = factory if assisted or not assist else environment_factory(args.unassisted_scene)
+                evaluation_factory = factory
+                if assist and not assisted:
+                    evaluation_factory = unilab_environment_factory(args.unassisted_scene, args.collector_cpus)
                 test = TeacherTask(holdout, scene, collector_device, seed + 1000, len(holdout), (center, scales),
                                    deterministic=True, carry_progress=task_options["carry_progress"],
                                    assist_hold=assisted, environment_factory=evaluation_factory)

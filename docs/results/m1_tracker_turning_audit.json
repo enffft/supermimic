@@ -1,0 +1,983 @@
+{
+  "checkpoint_training_commit": "cc4d928a9d17e4678454949c59686ac4410084ec",
+  "checkpoint_sha256": "5d520942de051ef7f70dc768ae829dfaeffa79d88eb1438e3e50460650423b74",
+  "iteration": 2556,
+  "geometry": {
+    "wheel_radius_m": 0.0975,
+    "plane_friction": [
+      1.0,
+      0.005,
+      0.0001
+    ],
+    "wheel_friction": [
+      1.0,
+      0.005,
+      0.0001
+    ],
+    "contact_dimension": 3,
+    "solver_step_s": 0.005,
+    "control_step_s": 0.02
+  },
+  "reference_turns": {
+    "episodes_with_turn_samples": 15,
+    "all_turn_commands": {
+      "frames": 3817,
+      "actual_four_loaded": 0.35184700026198584,
+      "actual_exactly_two_loaded": 0.17579250720461095,
+      "actual_three_or_four_loaded": 0.8045585538380927,
+      "actual_any_wheel_clear_over_15mm": 0.015457165313073094,
+      "actual_two_wheels_clear_over_15mm": 0.0,
+      "actual_confirmed_clearance_diagonal": 0.0,
+      "actual_max_wheel_clearance_m": 0.027339042268243713,
+      "mean_yaw_abs_rad_s": 0.27708674189232335,
+      "mean_requested_direction_yaw_rad_s": 0.27674378754517953,
+      "mean_wheel_rates_in_requested_direction_rad_s": [
+        0.8687005531742553,
+        -0.1481991135785615,
+        0.5778972824526589,
+        -0.2780404596727776
+      ],
+      "mean_abs_lateral_slip_of_loaded_wheel_m_s": 0.07472136432315428,
+      "mean_leg_rms_rad_s": 0.7746121296690831,
+      "normal_weighted_lateral_slip_m_s": 0.06188097492280157,
+      "reference_four_support": 0.25229237621168454,
+      "reference_exactly_two_support": 0.7477076237883155,
+      "reference_any_wheel_clear_over_15mm": 0.4773382237359183,
+      "reference_two_wheels_clear_over_15mm": 0.4773382237359183,
+      "reference_max_clearance_m": 0.05468867998624306,
+      "reference_support_mean_abs_lateral_slip_m_s": 0.008609777353474629,
+      "reference_mean_leg_rms_rad_s": 0.5207455167270357,
+      "mean_reward_groups_per_s": [
+        2.374128818511963,
+        1.5581531524658203,
+        0.09102008491754532,
+        0.012340683490037918
+      ]
+    },
+    "reference_swing": {
+      "frames": 2854,
+      "actual_four_loaded": 0.32761037140854943,
+      "actual_exactly_two_loaded": 0.19096005606166783,
+      "actual_three_or_four_loaded": 0.7894183601962158,
+      "actual_any_wheel_clear_over_15mm": 0.015767344078486335,
+      "actual_two_wheels_clear_over_15mm": 0.0,
+      "actual_confirmed_clearance_diagonal": 0.0,
+      "actual_max_wheel_clearance_m": 0.02640252034706786,
+      "mean_yaw_abs_rad_s": 0.287140646732386,
+      "mean_requested_direction_yaw_rad_s": 0.28670723924898156,
+      "mean_wheel_rates_in_requested_direction_rad_s": [
+        0.8964382741037569,
+        -0.144489163312851,
+        0.6020710619414641,
+        -0.2828288767029157
+      ],
+      "mean_abs_lateral_slip_of_loaded_wheel_m_s": 0.07801141819133063,
+      "mean_leg_rms_rad_s": 0.8082363890835098,
+      "normal_weighted_lateral_slip_m_s": 0.06458494591292599,
+      "reference_four_support": 0.0,
+      "reference_exactly_two_support": 1.0,
+      "reference_any_wheel_clear_over_15mm": 0.6384022424667134,
+      "reference_two_wheels_clear_over_15mm": 0.6384022424667134,
+      "reference_max_clearance_m": 0.05468867998624306,
+      "reference_support_mean_abs_lateral_slip_m_s": 0.00905801697167117,
+      "reference_mean_leg_rms_rad_s": 0.6458858653348851,
+      "mean_reward_groups_per_s": [
+        2.387617588043213,
+        1.5597748756408691,
+        0.0950184017419815,
+        0.012720844708383083
+      ]
+    },
+    "nominal_near_pivot": {
+      "frames": 3187,
+      "actual_four_loaded": 0.30404769375588325,
+      "actual_exactly_two_loaded": 0.18920614998431126,
+      "actual_three_or_four_loaded": 0.7885158456228428,
+      "actual_any_wheel_clear_over_15mm": 0.017885158456228428,
+      "actual_two_wheels_clear_over_15mm": 0.0,
+      "actual_confirmed_clearance_diagonal": 0.0,
+      "actual_max_wheel_clearance_m": 0.027339042268243713,
+      "mean_yaw_abs_rad_s": 0.29138467356416575,
+      "mean_requested_direction_yaw_rad_s": 0.29101240592620403,
+      "mean_wheel_rates_in_requested_direction_rad_s": [
+        0.8561493141366788,
+        -0.24321307059722816,
+        0.5345656225184247,
+        -0.394085969183799
+      ],
+      "mean_abs_lateral_slip_of_loaded_wheel_m_s": 0.07807336088398309,
+      "mean_leg_rms_rad_s": 0.8142104486811814,
+      "normal_weighted_lateral_slip_m_s": 0.06311791143583155,
+      "reference_four_support": 0.25760903671164104,
+      "reference_exactly_two_support": 0.742390963288359,
+      "reference_any_wheel_clear_over_15mm": 0.4747411358644493,
+      "reference_two_wheels_clear_over_15mm": 0.4747411358644493,
+      "reference_max_clearance_m": 0.05468867998624306,
+      "reference_support_mean_abs_lateral_slip_m_s": 0.008830218059968272,
+      "reference_mean_leg_rms_rad_s": 0.5204779744070634,
+      "mean_reward_groups_per_s": [
+        2.3536012172698975,
+        1.5574100017547607,
+        0.03398936241865158,
+        0.01295674592256546
+      ]
+    },
+    "per_episode": {
+      "ep_000": {
+        "frames": 316,
+        "actual_four_loaded": 0.12974683544303797,
+        "actual_exactly_two_loaded": 0.1518987341772152,
+        "actual_three_or_four_loaded": 0.8291139240506329,
+        "actual_any_wheel_clear_over_15mm": 0.0,
+        "actual_two_wheels_clear_over_15mm": 0.0,
+        "actual_confirmed_clearance_diagonal": 0.0,
+        "actual_max_wheel_clearance_m": 0.010427198799022763,
+        "mean_yaw_abs_rad_s": 0.30317671170245997,
+        "mean_requested_direction_yaw_rad_s": 0.30317671170245997,
+        "mean_wheel_rates_in_requested_direction_rad_s": [
+          0.8338153649982112,
+          0.20750880087604245,
+          0.5146538340309753,
+          -0.7186285820539121
+        ],
+        "mean_abs_lateral_slip_of_loaded_wheel_m_s": 0.09326596289828198,
+        "mean_leg_rms_rad_s": 0.9590728580951691,
+        "normal_weighted_lateral_slip_m_s": 0.06552456922436903,
+        "reference_four_support": 0.23734177215189872,
+        "reference_exactly_two_support": 0.7626582278481012,
+        "reference_any_wheel_clear_over_15mm": 0.4873417721518987,
+        "reference_two_wheels_clear_over_15mm": 0.4873417721518987,
+        "reference_max_clearance_m": 0.05468867998624306,
+        "reference_support_mean_abs_lateral_slip_m_s": 0.008634141928420434,
+        "reference_mean_leg_rms_rad_s": 0.5235445339793156,
+        "mean_reward_groups_per_s": [
+          2.4184045791625977,
+          1.5461242198944092,
+          0.01587565988302231,
+          0.01370449922978878
+        ]
+      },
+      "ep_010": {
+        "frames": 248,
+        "actual_four_loaded": 0.6209677419354839,
+        "actual_exactly_two_loaded": 0.06451612903225806,
+        "actual_three_or_four_loaded": 0.9314516129032258,
+        "actual_any_wheel_clear_over_15mm": 0.0,
+        "actual_two_wheels_clear_over_15mm": 0.0,
+        "actual_confirmed_clearance_diagonal": 0.0,
+        "actual_max_wheel_clearance_m": 0.010850517762975923,
+        "mean_yaw_abs_rad_s": 0.2484536370592973,
+        "mean_requested_direction_yaw_rad_s": 0.2484536370592973,
+        "mean_wheel_rates_in_requested_direction_rad_s": [
+          0.9784550683632973,
+          0.32607467784058125,
+          0.6600373654509895,
+          0.030046839639262836
+        ],
+        "mean_abs_lateral_slip_of_loaded_wheel_m_s": 0.04491156308148291,
+        "mean_leg_rms_rad_s": 0.4983998051799473,
+        "normal_weighted_lateral_slip_m_s": 0.03492114090040254,
+        "reference_four_support": 0.24596774193548387,
+        "reference_exactly_two_support": 0.7540322580645161,
+        "reference_any_wheel_clear_over_15mm": 0.4959677419354839,
+        "reference_two_wheels_clear_over_15mm": 0.4959677419354839,
+        "reference_max_clearance_m": 0.05468867998624306,
+        "reference_support_mean_abs_lateral_slip_m_s": 0.008431718846043322,
+        "reference_mean_leg_rms_rad_s": 0.5228385949592637,
+        "mean_reward_groups_per_s": [
+          2.397775411605835,
+          1.556410789489746,
+          -0.01644746959209442,
+          0.007455609273165464
+        ]
+      },
+      "ep_020": {
+        "frames": 445,
+        "actual_four_loaded": 0.45393258426966293,
+        "actual_exactly_two_loaded": 0.16404494382022472,
+        "actual_three_or_four_loaded": 0.8337078651685393,
+        "actual_any_wheel_clear_over_15mm": 0.0,
+        "actual_two_wheels_clear_over_15mm": 0.0,
+        "actual_confirmed_clearance_diagonal": 0.0,
+        "actual_max_wheel_clearance_m": 0.0053489261397566545,
+        "mean_yaw_abs_rad_s": 0.28254858436209435,
+        "mean_requested_direction_yaw_rad_s": 0.28254858436209435,
+        "mean_wheel_rates_in_requested_direction_rad_s": [
+          0.43319250605686493,
+          -0.5528157599662755,
+          0.4588490342187664,
+          -0.5495689935385762
+        ],
+        "mean_abs_lateral_slip_of_loaded_wheel_m_s": 0.09902315815837529,
+        "mean_leg_rms_rad_s": 0.626389257626587,
+        "normal_weighted_lateral_slip_m_s": 0.08266151561674208,
+        "reference_four_support": 0.20898876404494382,
+        "reference_exactly_two_support": 0.7910112359550562,
+        "reference_any_wheel_clear_over_15mm": 0.503370786516854,
+        "reference_two_wheels_clear_over_15mm": 0.503370786516854,
+        "reference_max_clearance_m": 0.05468867998624306,
+        "reference_support_mean_abs_lateral_slip_m_s": 0.008774413623061438,
+        "reference_mean_leg_rms_rad_s": 0.5507674649918721,
+        "mean_reward_groups_per_s": [
+          2.552779197692871,
+          1.571714162826538,
+          0.13280095160007477,
+          0.014095350168645382
+        ]
+      },
+      "ep_036": {
+        "frames": 237,
+        "actual_four_loaded": 0.22784810126582278,
+        "actual_exactly_two_loaded": 0.1940928270042194,
+        "actual_three_or_four_loaded": 0.8016877637130801,
+        "actual_any_wheel_clear_over_15mm": 0.0,
+        "actual_two_wheels_clear_over_15mm": 0.0,
+        "actual_confirmed_clearance_diagonal": 0.0,
+        "actual_max_wheel_clearance_m": 0.01317950701541673,
+        "mean_yaw_abs_rad_s": 0.3101665835025944,
+        "mean_requested_direction_yaw_rad_s": 0.3101665835025944,
+        "mean_wheel_rates_in_requested_direction_rad_s": [
+          1.0111199335395535,
+          0.26443616203366455,
+          0.5670048314822594,
+          -0.6723215137785182
+        ],
+        "mean_abs_lateral_slip_of_loaded_wheel_m_s": 0.08890546604710402,
+        "mean_leg_rms_rad_s": 0.8661504669059933,
+        "normal_weighted_lateral_slip_m_s": 0.06405907065204743,
+        "reference_four_support": 0.25738396624472576,
+        "reference_exactly_two_support": 0.7426160337552743,
+        "reference_any_wheel_clear_over_15mm": 0.47257383966244726,
+        "reference_two_wheels_clear_over_15mm": 0.47257383966244726,
+        "reference_max_clearance_m": 0.05468867998624306,
+        "reference_support_mean_abs_lateral_slip_m_s": 0.008602612694167651,
+        "reference_mean_leg_rms_rad_s": 0.5157903389250829,
+        "mean_reward_groups_per_s": [
+          2.237652063369751,
+          1.5620388984680176,
+          0.008903374895453453,
+          0.012632794678211212
+        ]
+      },
+      "ep_058": {
+        "frames": 303,
+        "actual_four_loaded": 0.44554455445544555,
+        "actual_exactly_two_loaded": 0.24092409240924093,
+        "actual_three_or_four_loaded": 0.7326732673267327,
+        "actual_any_wheel_clear_over_15mm": 0.0,
+        "actual_two_wheels_clear_over_15mm": 0.0,
+        "actual_confirmed_clearance_diagonal": 0.0,
+        "actual_max_wheel_clearance_m": 0.00530801618487485,
+        "mean_yaw_abs_rad_s": 0.29032908183316586,
+        "mean_requested_direction_yaw_rad_s": 0.29032908183316586,
+        "mean_wheel_rates_in_requested_direction_rad_s": [
+          0.8709403367976228,
+          -0.49987347635767876,
+          0.7481171175062952,
+          -0.17347064099840132
+        ],
+        "mean_abs_lateral_slip_of_loaded_wheel_m_s": 0.07237655606704733,
+        "mean_leg_rms_rad_s": 0.5824561361039039,
+        "normal_weighted_lateral_slip_m_s": 0.054162306768014236,
+        "reference_four_support": 0.2739273927392739,
+        "reference_exactly_two_support": 0.7260726072607261,
+        "reference_any_wheel_clear_over_15mm": 0.46204620462046203,
+        "reference_two_wheels_clear_over_15mm": 0.46204620462046203,
+        "reference_max_clearance_m": 0.05468867998624306,
+        "reference_support_mean_abs_lateral_slip_m_s": 0.008513699081786757,
+        "reference_mean_leg_rms_rad_s": 0.5051002272808619,
+        "mean_reward_groups_per_s": [
+          2.210536241531372,
+          1.562290906906128,
+          -0.026432357728481293,
+          0.013680141419172287
+        ]
+      },
+      "ep_059": {
+        "frames": 176,
+        "actual_four_loaded": 0.25,
+        "actual_exactly_two_loaded": 0.18181818181818182,
+        "actual_three_or_four_loaded": 0.8068181818181818,
+        "actual_any_wheel_clear_over_15mm": 0.0,
+        "actual_two_wheels_clear_over_15mm": 0.0,
+        "actual_confirmed_clearance_diagonal": 0.0,
+        "actual_max_wheel_clearance_m": 0.007053624405257239,
+        "mean_yaw_abs_rad_s": 0.26581862607847806,
+        "mean_requested_direction_yaw_rad_s": 0.2656555233549046,
+        "mean_wheel_rates_in_requested_direction_rad_s": [
+          1.0424117046323689,
+          -0.899499259399983,
+          0.5159708198784343,
+          -0.20177730351398085
+        ],
+        "mean_abs_lateral_slip_of_loaded_wheel_m_s": 0.0818338954253422,
+        "mean_leg_rms_rad_s": 0.6350316835398023,
+        "normal_weighted_lateral_slip_m_s": 0.056670618487077884,
+        "reference_four_support": 0.3125,
+        "reference_exactly_two_support": 0.6875,
+        "reference_any_wheel_clear_over_15mm": 0.4375,
+        "reference_two_wheels_clear_over_15mm": 0.4375,
+        "reference_max_clearance_m": 0.05468867998624306,
+        "reference_support_mean_abs_lateral_slip_m_s": 0.008579240953153114,
+        "reference_mean_leg_rms_rad_s": 0.4890081179153649,
+        "mean_reward_groups_per_s": [
+          2.345938205718994,
+          1.522349238395691,
+          -0.038028303533792496,
+          0.010735803283751011
+        ]
+      },
+      "ep_066": {
+        "frames": 509,
+        "actual_four_loaded": 0.2868369351669941,
+        "actual_exactly_two_loaded": 0.2554027504911591,
+        "actual_three_or_four_loaded": 0.7328094302554028,
+        "actual_any_wheel_clear_over_15mm": 0.0019646365422396855,
+        "actual_two_wheels_clear_over_15mm": 0.0,
+        "actual_confirmed_clearance_diagonal": 0.0,
+        "actual_max_wheel_clearance_m": 0.01754562309839873,
+        "mean_yaw_abs_rad_s": 0.3097044758330335,
+        "mean_requested_direction_yaw_rad_s": 0.3097044758330335,
+        "mean_wheel_rates_in_requested_direction_rad_s": [
+          0.752394143507536,
+          -0.17144665173744356,
+          0.38576888873566384,
+          -0.3477925623555861
+        ],
+        "mean_abs_lateral_slip_of_loaded_wheel_m_s": 0.06847335980611671,
+        "mean_leg_rms_rad_s": 1.129077863101875,
+        "normal_weighted_lateral_slip_m_s": 0.07412153004236686,
+        "reference_four_support": 0.2318271119842829,
+        "reference_exactly_two_support": 0.768172888015717,
+        "reference_any_wheel_clear_over_15mm": 0.48526522593320237,
+        "reference_two_wheels_clear_over_15mm": 0.48526522593320237,
+        "reference_max_clearance_m": 0.05468867998624306,
+        "reference_support_mean_abs_lateral_slip_m_s": 0.008987898701763176,
+        "reference_mean_leg_rms_rad_s": 0.5352689823834409,
+        "mean_reward_groups_per_s": [
+          2.394622802734375,
+          1.5783493518829346,
+          0.22245749831199646,
+          0.01448291726410389
+        ]
+      },
+      "ep_075": {
+        "frames": 357,
+        "actual_four_loaded": 0.3753501400560224,
+        "actual_exactly_two_loaded": 0.15126050420168066,
+        "actual_three_or_four_loaded": 0.773109243697479,
+        "actual_any_wheel_clear_over_15mm": 0.0,
+        "actual_two_wheels_clear_over_15mm": 0.0,
+        "actual_confirmed_clearance_diagonal": 0.0,
+        "actual_max_wheel_clearance_m": 0.008361367545958134,
+        "mean_yaw_abs_rad_s": 0.30261599150400204,
+        "mean_requested_direction_yaw_rad_s": 0.30261599150400204,
+        "mean_wheel_rates_in_requested_direction_rad_s": [
+          0.5945561250622178,
+          -0.5985827150888982,
+          0.7037640169917682,
+          -0.46470039815975206
+        ],
+        "mean_abs_lateral_slip_of_loaded_wheel_m_s": 0.08652152188896195,
+        "mean_leg_rms_rad_s": 0.6704758347666898,
+        "normal_weighted_lateral_slip_m_s": 0.06937373768655454,
+        "reference_four_support": 0.2605042016806723,
+        "reference_exactly_two_support": 0.7394957983193278,
+        "reference_any_wheel_clear_over_15mm": 0.47058823529411764,
+        "reference_two_wheels_clear_over_15mm": 0.47058823529411764,
+        "reference_max_clearance_m": 0.05468867998624306,
+        "reference_support_mean_abs_lateral_slip_m_s": 0.0085416568831747,
+        "reference_mean_leg_rms_rad_s": 0.5107134768118708,
+        "mean_reward_groups_per_s": [
+          2.421708345413208,
+          1.5703424215316772,
+          -0.0070115430280566216,
+          0.013947010971605778
+        ]
+      },
+      "ep_081": {
+        "frames": 49,
+        "actual_four_loaded": 0.7551020408163265,
+        "actual_exactly_two_loaded": 0.04081632653061224,
+        "actual_three_or_four_loaded": 0.9591836734693877,
+        "actual_any_wheel_clear_over_15mm": 0.04081632653061224,
+        "actual_two_wheels_clear_over_15mm": 0.0,
+        "actual_confirmed_clearance_diagonal": 0.0,
+        "actual_max_wheel_clearance_m": 0.023449941516601458,
+        "mean_yaw_abs_rad_s": 0.18308819465491236,
+        "mean_requested_direction_yaw_rad_s": 0.18308819465491236,
+        "mean_wheel_rates_in_requested_direction_rad_s": [
+          3.88911078900707,
+          3.543089370338284,
+          3.3441570875596027,
+          3.5250954482020163
+        ],
+        "mean_abs_lateral_slip_of_loaded_wheel_m_s": 0.041710440549944376,
+        "mean_leg_rms_rad_s": 0.47934783280503995,
+        "normal_weighted_lateral_slip_m_s": 0.058794162366405174,
+        "reference_four_support": 0.16326530612244897,
+        "reference_exactly_two_support": 0.8367346938775511,
+        "reference_any_wheel_clear_over_15mm": 0.5714285714285714,
+        "reference_two_wheels_clear_over_15mm": 0.5714285714285714,
+        "reference_max_clearance_m": 0.05468867998624306,
+        "reference_support_mean_abs_lateral_slip_m_s": 0.006417782323541303,
+        "reference_mean_leg_rms_rad_s": 0.583325450161882,
+        "mean_reward_groups_per_s": [
+          2.5223915576934814,
+          1.5714219808578491,
+          0.7342445254325867,
+          0.006826704367995262
+        ]
+      },
+      "ep_090": {
+        "frames": 375,
+        "actual_four_loaded": 0.328,
+        "actual_exactly_two_loaded": 0.088,
+        "actual_three_or_four_loaded": 0.904,
+        "actual_any_wheel_clear_over_15mm": 0.12,
+        "actual_two_wheels_clear_over_15mm": 0.0,
+        "actual_confirmed_clearance_diagonal": 0.0,
+        "actual_max_wheel_clearance_m": 0.027339042268243713,
+        "mean_yaw_abs_rad_s": 0.2307626967234537,
+        "mean_requested_direction_yaw_rad_s": 0.22771371282916517,
+        "mean_wheel_rates_in_requested_direction_rad_s": [
+          1.0654209642140196,
+          0.002969139476495305,
+          0.3242402245408545,
+          -0.33683166281929394
+        ],
+        "mean_abs_lateral_slip_of_loaded_wheel_m_s": 0.059666098564507754,
+        "mean_leg_rms_rad_s": 0.5862579468389352,
+        "normal_weighted_lateral_slip_m_s": 0.04376585955757413,
+        "reference_four_support": 0.30933333333333335,
+        "reference_exactly_two_support": 0.6906666666666667,
+        "reference_any_wheel_clear_over_15mm": 0.44533333333333336,
+        "reference_two_wheels_clear_over_15mm": 0.44533333333333336,
+        "reference_max_clearance_m": 0.05468867998624306,
+        "reference_support_mean_abs_lateral_slip_m_s": 0.008488681238338404,
+        "reference_mean_leg_rms_rad_s": 0.4858183271756411,
+        "mean_reward_groups_per_s": [
+          2.008711814880371,
+          1.5169048309326172,
+          -0.006779956631362438,
+          0.009227840229868889
+        ]
+      },
+      "ep_098": {
+        "frames": 148,
+        "actual_four_loaded": 0.3108108108108108,
+        "actual_exactly_two_loaded": 0.18243243243243243,
+        "actual_three_or_four_loaded": 0.7837837837837838,
+        "actual_any_wheel_clear_over_15mm": 0.0,
+        "actual_two_wheels_clear_over_15mm": 0.0,
+        "actual_confirmed_clearance_diagonal": 0.0,
+        "actual_max_wheel_clearance_m": 0.0050483561046183595,
+        "mean_yaw_abs_rad_s": 0.2604013820339271,
+        "mean_requested_direction_yaw_rad_s": 0.2603044771523265,
+        "mean_wheel_rates_in_requested_direction_rad_s": [
+          1.2323185752674535,
+          -0.7714886091039138,
+          0.7100391360817829,
+          -0.20643333131699143
+        ],
+        "mean_abs_lateral_slip_of_loaded_wheel_m_s": 0.08505460601919676,
+        "mean_leg_rms_rad_s": 0.6670273177929826,
+        "normal_weighted_lateral_slip_m_s": 0.06045671146515999,
+        "reference_four_support": 0.3108108108108108,
+        "reference_exactly_two_support": 0.6891891891891891,
+        "reference_any_wheel_clear_over_15mm": 0.44594594594594594,
+        "reference_two_wheels_clear_over_15mm": 0.44594594594594594,
+        "reference_max_clearance_m": 0.05468867998624306,
+        "reference_support_mean_abs_lateral_slip_m_s": 0.008602034454179052,
+        "reference_mean_leg_rms_rad_s": 0.49524545639963113,
+        "mean_reward_groups_per_s": [
+          2.507189989089966,
+          1.5288079977035522,
+          -0.030752452090382576,
+          0.011128152720630169
+        ]
+      },
+      "ep_099": {
+        "frames": 185,
+        "actual_four_loaded": 0.4702702702702703,
+        "actual_exactly_two_loaded": 0.21621621621621623,
+        "actual_three_or_four_loaded": 0.7675675675675676,
+        "actual_any_wheel_clear_over_15mm": 0.0,
+        "actual_two_wheels_clear_over_15mm": 0.0,
+        "actual_confirmed_clearance_diagonal": 0.0,
+        "actual_max_wheel_clearance_m": 0.0072017051229644885,
+        "mean_yaw_abs_rad_s": 0.16215004884713405,
+        "mean_requested_direction_yaw_rad_s": 0.1614871311127334,
+        "mean_wheel_rates_in_requested_direction_rad_s": [
+          -1.0639002355973464,
+          -1.79487742201702,
+          -1.0167724960143805,
+          -1.7129307405368701
+        ],
+        "mean_abs_lateral_slip_of_loaded_wheel_m_s": 0.07599587892328809,
+        "mean_leg_rms_rad_s": 0.7827197434128942,
+        "normal_weighted_lateral_slip_m_s": 0.06491381628184266,
+        "reference_four_support": 0.2594594594594595,
+        "reference_exactly_two_support": 0.7405405405405405,
+        "reference_any_wheel_clear_over_15mm": 0.4594594594594595,
+        "reference_two_wheels_clear_over_15mm": 0.4594594594594595,
+        "reference_max_clearance_m": 0.05468867998624306,
+        "reference_support_mean_abs_lateral_slip_m_s": 0.007491098514907294,
+        "reference_mean_leg_rms_rad_s": 0.5063998090134837,
+        "mean_reward_groups_per_s": [
+          2.3579654693603516,
+          1.552310585975647,
+          0.31748831272125244,
+          0.01111780758947134
+        ]
+      },
+      "ep_119": {
+        "frames": 107,
+        "actual_four_loaded": 0.5794392523364486,
+        "actual_exactly_two_loaded": 0.08411214953271028,
+        "actual_three_or_four_loaded": 0.9158878504672897,
+        "actual_any_wheel_clear_over_15mm": 0.0,
+        "actual_two_wheels_clear_over_15mm": 0.0,
+        "actual_confirmed_clearance_diagonal": 0.0,
+        "actual_max_wheel_clearance_m": 0.012388314296830308,
+        "mean_yaw_abs_rad_s": 0.23959452352512664,
+        "mean_requested_direction_yaw_rad_s": 0.23959452352512664,
+        "mean_wheel_rates_in_requested_direction_rad_s": [
+          2.441470102729084,
+          1.8111320784158795,
+          2.106687532407101,
+          1.7132137982505504
+        ],
+        "mean_abs_lateral_slip_of_loaded_wheel_m_s": 0.03949697048167375,
+        "mean_leg_rms_rad_s": 0.4477007210115406,
+        "normal_weighted_lateral_slip_m_s": 0.03503632509246985,
+        "reference_four_support": 0.17757009345794392,
+        "reference_exactly_two_support": 0.822429906542056,
+        "reference_any_wheel_clear_over_15mm": 0.5233644859813084,
+        "reference_two_wheels_clear_over_15mm": 0.5233644859813084,
+        "reference_max_clearance_m": 0.05468867998624306,
+        "reference_support_mean_abs_lateral_slip_m_s": 0.008002095646349669,
+        "reference_mean_leg_rms_rad_s": 0.551858434052363,
+        "mean_reward_groups_per_s": [
+          2.5348875522613525,
+          1.563962459564209,
+          0.40677547454833984,
+          0.006797012872993946
+        ]
+      },
+      "ep_124": {
+        "frames": 46,
+        "actual_four_loaded": 0.6304347826086957,
+        "actual_exactly_two_loaded": 0.043478260869565216,
+        "actual_three_or_four_loaded": 0.9565217391304348,
+        "actual_any_wheel_clear_over_15mm": 0.0,
+        "actual_two_wheels_clear_over_15mm": 0.0,
+        "actual_confirmed_clearance_diagonal": 0.0,
+        "actual_max_wheel_clearance_m": 0.012011229568324802,
+        "mean_yaw_abs_rad_s": 0.1529353886194851,
+        "mean_requested_direction_yaw_rad_s": 0.1529353886194851,
+        "mean_wheel_rates_in_requested_direction_rad_s": [
+          3.4432797328285547,
+          3.3096771680790447,
+          3.4375802330348804,
+          3.3396947902181875
+        ],
+        "mean_abs_lateral_slip_of_loaded_wheel_m_s": 0.028901675190713544,
+        "mean_leg_rms_rad_s": 0.45647311016269354,
+        "normal_weighted_lateral_slip_m_s": 0.029171944294515462,
+        "reference_four_support": 0.2826086956521739,
+        "reference_exactly_two_support": 0.717391304347826,
+        "reference_any_wheel_clear_over_15mm": 0.45652173913043476,
+        "reference_two_wheels_clear_over_15mm": 0.45652173913043476,
+        "reference_max_clearance_m": 0.05468867998624306,
+        "reference_support_mean_abs_lateral_slip_m_s": 0.005861690976687746,
+        "reference_mean_leg_rms_rad_s": 0.4678044880135147,
+        "mean_reward_groups_per_s": [
+          2.579141616821289,
+          1.5766024589538574,
+          0.6988999843597412,
+          0.006670291535556316
+        ]
+      },
+      "ep_129": {
+        "frames": 316,
+        "actual_four_loaded": 0.1550632911392405,
+        "actual_exactly_two_loaded": 0.2721518987341772,
+        "actual_three_or_four_loaded": 0.689873417721519,
+        "actual_any_wheel_clear_over_15mm": 0.03481012658227848,
+        "actual_two_wheels_clear_over_15mm": 0.0,
+        "actual_confirmed_clearance_diagonal": 0.0,
+        "actual_max_wheel_clearance_m": 0.02309123994216808,
+        "mean_yaw_abs_rad_s": 0.3285846049083939,
+        "mean_requested_direction_yaw_rad_s": 0.3285846049083939,
+        "mean_wheel_rates_in_requested_direction_rad_s": [
+          1.0740753401047256,
+          0.023486651051745314,
+          0.6008692903612163,
+          -0.13500465852085436
+        ],
+        "mean_abs_lateral_slip_of_loaded_wheel_m_s": 0.07230510052994368,
+        "mean_leg_rms_rad_s": 1.227637478728083,
+        "normal_weighted_lateral_slip_m_s": 0.06351650632694576,
+        "reference_four_support": 0.23417721518987342,
+        "reference_exactly_two_support": 0.7658227848101266,
+        "reference_any_wheel_clear_over_15mm": 0.4873417721518987,
+        "reference_two_wheels_clear_over_15mm": 0.4873417721518987,
+        "reference_max_clearance_m": 0.05468867998624306,
+        "reference_support_mean_abs_lateral_slip_m_s": 0.00984574588026403,
+        "reference_mean_leg_rms_rad_s": 0.5476182565924996,
+        "mean_reward_groups_per_s": [
+          2.521346092224121,
+          1.57864511013031,
+          0.08215241134166718,
+          0.015000092796981335
+        ]
+      }
+    }
+  },
+  "constant_yaw": {
+    "closed_loop": {
+      "policy": {
+        "frames": 1050,
+        "actual_four_loaded": 0.5742857142857143,
+        "actual_exactly_two_loaded": 0.09619047619047619,
+        "actual_three_or_four_loaded": 0.8942857142857142,
+        "actual_any_wheel_clear_over_15mm": 0.0009523809523809524,
+        "actual_two_wheels_clear_over_15mm": 0.0,
+        "actual_confirmed_clearance_diagonal": 0.0,
+        "actual_max_wheel_clearance_m": 0.017427737678969796,
+        "mean_yaw_abs_rad_s": 0.1638366880064963,
+        "mean_requested_direction_yaw_rad_s": 0.1638366880064963,
+        "mean_wheel_rates_in_requested_direction_rad_s": [
+          0.5624976137473312,
+          0.08875360715423344,
+          0.4319125318456264,
+          -0.1490757446602774
+        ],
+        "mean_abs_lateral_slip_of_loaded_wheel_m_s": 0.04603560179284845,
+        "mean_leg_rms_rad_s": 0.5600562805265543,
+        "normal_weighted_lateral_slip_m_s": 0.04947509742268343,
+        "signed_yaw_change_rad": [
+          {
+            "episode": "ep_000",
+            "direction": -1,
+            "radians": 0.35789036750793457,
+            "finished_4s": true
+          },
+          {
+            "episode": "ep_075",
+            "direction": -1,
+            "radians": 1.0198447704315186,
+            "finished_4s": true
+          },
+          {
+            "episode": "ep_124",
+            "direction": -1,
+            "radians": 0.1891489028930664,
+            "finished_4s": true
+          },
+          {
+            "episode": "ep_000",
+            "direction": 1,
+            "radians": 0.9189107418060303,
+            "finished_4s": true
+          },
+          {
+            "episode": "ep_075",
+            "direction": 1,
+            "radians": 1.1986286640167236,
+            "finished_4s": true
+          },
+          {
+            "episode": "ep_124",
+            "direction": 1,
+            "radians": 0.473400354385376,
+            "finished_4s": true
+          }
+        ]
+      },
+      "hold_leg_targets": {
+        "frames": 1050,
+        "actual_four_loaded": 1.0,
+        "actual_exactly_two_loaded": 0.0,
+        "actual_three_or_four_loaded": 1.0,
+        "actual_any_wheel_clear_over_15mm": 0.0,
+        "actual_two_wheels_clear_over_15mm": 0.0,
+        "actual_confirmed_clearance_diagonal": 0.0,
+        "actual_max_wheel_clearance_m": -0.0006940998471154786,
+        "mean_yaw_abs_rad_s": 0.0023559562264979053,
+        "mean_requested_direction_yaw_rad_s": 0.0010665608906232852,
+        "mean_wheel_rates_in_requested_direction_rad_s": [
+          -0.14410078453166145,
+          -0.1577611888661271,
+          -0.14438057758623646,
+          -0.1661246532201767
+        ],
+        "mean_abs_lateral_slip_of_loaded_wheel_m_s": 0.0035640624505704098,
+        "mean_leg_rms_rad_s": 0.018750638806571563,
+        "normal_weighted_lateral_slip_m_s": 0.003591920033387207,
+        "signed_yaw_change_rad": [
+          {
+            "episode": "ep_000",
+            "direction": -1,
+            "radians": 0.003985881805419922,
+            "finished_4s": true
+          },
+          {
+            "episode": "ep_075",
+            "direction": -1,
+            "radians": 0.0031740665435791016,
+            "finished_4s": true
+          },
+          {
+            "episode": "ep_124",
+            "direction": -1,
+            "radians": 0.010005474090576172,
+            "finished_4s": true
+          },
+          {
+            "episode": "ep_000",
+            "direction": 1,
+            "radians": 0.004591226577758789,
+            "finished_4s": true
+          },
+          {
+            "episode": "ep_075",
+            "direction": 1,
+            "radians": 0.0006880760192871094,
+            "finished_4s": true
+          },
+          {
+            "episode": "ep_124",
+            "direction": 1,
+            "radians": 0.0035986900329589844,
+            "finished_4s": true
+          }
+        ]
+      },
+      "zero_wheel_targets": {
+        "frames": 1050,
+        "actual_four_loaded": 0.5571428571428572,
+        "actual_exactly_two_loaded": 0.08571428571428572,
+        "actual_three_or_four_loaded": 0.9019047619047619,
+        "actual_any_wheel_clear_over_15mm": 0.0019047619047619048,
+        "actual_two_wheels_clear_over_15mm": 0.0,
+        "actual_confirmed_clearance_diagonal": 0.0,
+        "actual_max_wheel_clearance_m": 0.01767213655848167,
+        "mean_yaw_abs_rad_s": 0.16591440977966634,
+        "mean_requested_direction_yaw_rad_s": 0.16561182470523775,
+        "mean_wheel_rates_in_requested_direction_rad_s": [
+          0.28564260917959644,
+          -0.15945021848066798,
+          0.10520342760021127,
+          -0.25236536599798237
+        ],
+        "mean_abs_lateral_slip_of_loaded_wheel_m_s": 0.051031943891691973,
+        "mean_leg_rms_rad_s": 0.5834017215855419,
+        "normal_weighted_lateral_slip_m_s": 0.054821567254077476,
+        "signed_yaw_change_rad": [
+          {
+            "episode": "ep_000",
+            "direction": -1,
+            "radians": 0.33768773078918457,
+            "finished_4s": true
+          },
+          {
+            "episode": "ep_075",
+            "direction": -1,
+            "radians": 1.0350244045257568,
+            "finished_4s": true
+          },
+          {
+            "episode": "ep_124",
+            "direction": -1,
+            "radians": 0.24234867095947266,
+            "finished_4s": true
+          },
+          {
+            "episode": "ep_000",
+            "direction": 1,
+            "radians": 0.9353625774383545,
+            "finished_4s": true
+          },
+          {
+            "episode": "ep_075",
+            "direction": 1,
+            "radians": 1.176135778427124,
+            "finished_4s": true
+          },
+          {
+            "episode": "ep_124",
+            "direction": 1,
+            "radians": 0.46410346031188965,
+            "finished_4s": true
+          }
+        ]
+      }
+    },
+    "matched_control_replay": {
+      "original_controls": {
+        "frames": 1050,
+        "actual_four_loaded": 0.5742857142857143,
+        "actual_exactly_two_loaded": 0.09619047619047619,
+        "actual_three_or_four_loaded": 0.8942857142857142,
+        "actual_any_wheel_clear_over_15mm": 0.0009523809523809524,
+        "actual_two_wheels_clear_over_15mm": 0.0,
+        "actual_confirmed_clearance_diagonal": 0.0,
+        "actual_max_wheel_clearance_m": 0.017427749724802905,
+        "mean_yaw_abs_rad_s": 0.1638366876585395,
+        "mean_requested_direction_yaw_rad_s": 0.1638366876585395,
+        "mean_wheel_rates_in_requested_direction_rad_s": [
+          0.5624976135022604,
+          0.08875360696116263,
+          0.4319125325951028,
+          -0.14907574377318883
+        ],
+        "mean_abs_lateral_slip_of_loaded_wheel_m_s": 0.04603560175384462,
+        "mean_leg_rms_rad_s": 0.5600562802130153,
+        "normal_weighted_lateral_slip_m_s": 0.04947509694869681,
+        "peak_abs_wheel_motor_torque_nm": 1.9591986690812968,
+        "signed_yaw_change_rad": [
+          {
+            "episode": "ep_000",
+            "direction": -1,
+            "radians": 0.3578899057341829
+          },
+          {
+            "episode": "ep_075",
+            "direction": -1,
+            "radians": 1.0198446273579669
+          },
+          {
+            "episode": "ep_124",
+            "direction": -1,
+            "radians": 0.18914899479844127
+          },
+          {
+            "episode": "ep_000",
+            "direction": 1,
+            "radians": 0.9189109306630758
+          },
+          {
+            "episode": "ep_075",
+            "direction": 1,
+            "radians": 1.1986288638313907
+          },
+          {
+            "episode": "ep_124",
+            "direction": 1,
+            "radians": 0.4734005157981267
+          }
+        ]
+      },
+      "hold_leg_targets": {
+        "frames": 1050,
+        "actual_four_loaded": 1.0,
+        "actual_exactly_two_loaded": 0.0,
+        "actual_three_or_four_loaded": 1.0,
+        "actual_any_wheel_clear_over_15mm": 0.0,
+        "actual_two_wheels_clear_over_15mm": 0.0,
+        "actual_confirmed_clearance_diagonal": 0.0,
+        "actual_max_wheel_clearance_m": -0.00069225848511352,
+        "mean_yaw_abs_rad_s": 0.004085097917529348,
+        "mean_requested_direction_yaw_rad_s": 0.0018320791820366287,
+        "mean_wheel_rates_in_requested_direction_rad_s": [
+          0.25717129991903526,
+          0.23515033536201524,
+          0.2582028577151213,
+          0.21002805640377883
+        ],
+        "mean_abs_lateral_slip_of_loaded_wheel_m_s": 0.003550728940163828,
+        "mean_leg_rms_rad_s": 0.017469474125787466,
+        "normal_weighted_lateral_slip_m_s": 0.0035938276827502257,
+        "peak_abs_wheel_motor_torque_nm": 1.863085217227237,
+        "signed_yaw_change_rad": [
+          {
+            "episode": "ep_000",
+            "direction": -1,
+            "radians": 0.00907745209059474
+          },
+          {
+            "episode": "ep_075",
+            "direction": -1,
+            "radians": 0.0049775642865110825
+          },
+          {
+            "episode": "ep_124",
+            "direction": -1,
+            "radians": 0.01504206311803058
+          },
+          {
+            "episode": "ep_000",
+            "direction": 1,
+            "radians": 0.002064277320851904
+          },
+          {
+            "episode": "ep_075",
+            "direction": 1,
+            "radians": 0.0010735415362015388
+          },
+          {
+            "episode": "ep_124",
+            "direction": 1,
+            "radians": 0.009778622125614422
+          }
+        ]
+      },
+      "passive_wheels": {
+        "frames": 1050,
+        "actual_four_loaded": 0.580952380952381,
+        "actual_exactly_two_loaded": 0.0838095238095238,
+        "actual_three_or_four_loaded": 0.8990476190476191,
+        "actual_any_wheel_clear_over_15mm": 0.0,
+        "actual_two_wheels_clear_over_15mm": 0.0,
+        "actual_confirmed_clearance_diagonal": 0.0,
+        "actual_max_wheel_clearance_m": 0.014587853183911731,
+        "mean_yaw_abs_rad_s": 0.19504208541688237,
+        "mean_requested_direction_yaw_rad_s": 0.19502002646617148,
+        "mean_wheel_rates_in_requested_direction_rad_s": [
+          0.44051578674380454,
+          -0.0884721876875235,
+          0.1375568976812638,
+          -0.42923406153129606
+        ],
+        "mean_abs_lateral_slip_of_loaded_wheel_m_s": 0.04962610825823778,
+        "mean_leg_rms_rad_s": 0.5645488610500862,
+        "normal_weighted_lateral_slip_m_s": 0.054533851467676885,
+        "peak_abs_wheel_motor_torque_nm": 0.0,
+        "signed_yaw_change_rad": [
+          {
+            "episode": "ep_000",
+            "direction": -1,
+            "radians": 0.3421385009441238
+          },
+          {
+            "episode": "ep_075",
+            "direction": -1,
+            "radians": 1.3539611792816406
+          },
+          {
+            "episode": "ep_124",
+            "direction": -1,
+            "radians": 0.17078453678689653
+          },
+          {
+            "episode": "ep_000",
+            "direction": 1,
+            "radians": 0.9919326774348836
+          },
+          {
+            "episode": "ep_075",
+            "direction": 1,
+            "radians": 1.4902854563249415
+          },
+          {
+            "episode": "ep_124",
+            "direction": 1,
+            "radians": 0.4600130885462601
+          }
+        ]
+      }
+    }
+  }
+}

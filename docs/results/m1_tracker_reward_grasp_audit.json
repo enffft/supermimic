@@ -1,0 +1,747 @@
+{
+  "source_training_commit": "cc4d928a9d17e4678454949c59686ac4410084ec",
+  "last_checkpoint_iteration": 2556,
+  "resume_seconds": 5403.578004974639,
+  "resume_transitions": 99221504,
+  "resume_rollout_assist_steps": 0,
+  "resume_grasp_end_timeouts": 157679,
+  "final_reset_pool": {
+    "locomotion": 512,
+    "manipulation": 0
+  },
+  "training_reward_group_means_per_second": {
+    "all": {
+      "motion": 2.05532747908659,
+      "command": 1.3927835630772136,
+      "interaction": 0.22852809619911438,
+      "regularization": 0.010431771261969402
+    },
+    "last_15_min": {
+      "motion": 2.43771535857969,
+      "command": 1.4764662739718974,
+      "interaction": 0.280798755555983,
+      "regularization": 0.011537236700716772
+    }
+  },
+  "evaluation": {
+    "validation": {
+      "before": {
+        "iteration": 1000,
+        "episodes": 15,
+        "mean_standoff_gap_closed": 0.7751955420313325,
+        "median_minimum_tcp_ball_m": 0.9814150929450989,
+        "median_root_xy_error_m": 0.3587586581707001,
+        "median_yaw_error_rad": 0.43772998452186584,
+        "approached": 0,
+        "first_contact": 0,
+        "grasp": 0,
+        "lift": 0,
+        "hold_2s": 0,
+        "event_timeout": 15,
+        "fallen": 0
+      },
+      "after": {
+        "iteration": 2556,
+        "episodes": 15,
+        "mean_standoff_gap_closed": 0.9962654414779065,
+        "median_minimum_tcp_ball_m": 0.08436031639575958,
+        "median_root_xy_error_m": 0.08529489487409592,
+        "median_yaw_error_rad": 0.06259922683238983,
+        "approached": 14,
+        "first_contact": 6,
+        "grasp": 0,
+        "lift": 0,
+        "hold_2s": 0,
+        "event_timeout": 15,
+        "fallen": 0
+      }
+    },
+    "test": {
+      "before": {
+        "iteration": 1000,
+        "episodes": 15,
+        "mean_standoff_gap_closed": 0.7514894733320137,
+        "median_minimum_tcp_ball_m": 0.9409468173980713,
+        "median_root_xy_error_m": 0.37756603956222534,
+        "median_yaw_error_rad": 0.40731436014175415,
+        "approached": 0,
+        "first_contact": 0,
+        "grasp": 0,
+        "lift": 0,
+        "hold_2s": 0,
+        "event_timeout": 15,
+        "fallen": 0
+      },
+      "after": {
+        "iteration": 2556,
+        "episodes": 15,
+        "mean_standoff_gap_closed": 0.9564150027143694,
+        "median_minimum_tcp_ball_m": 0.09192496538162231,
+        "median_root_xy_error_m": 0.11540363729000092,
+        "median_yaw_error_rad": 0.08332975953817368,
+        "approached": 14,
+        "first_contact": 8,
+        "grasp": 0,
+        "lift": 0,
+        "hold_2s": 0,
+        "event_timeout": 15,
+        "fallen": 0
+      }
+    }
+  },
+  "assist_pair": {
+    "identical_to_unassisted_validation_cases": true,
+    "force_steps": 0
+  },
+  "finger_touch_steps_on_validation": {
+    "left_pad_steps": 0,
+    "right_pad_steps": 110,
+    "both_pad_steps": 0
+  },
+  "validation_grasp_diagnostics": {
+    "ep_000": {
+      "elapsed_s": 22.46,
+      "first_contact_s": 19.72,
+      "left_pad_steps": 0,
+      "right_pad_steps": 5,
+      "both_pad_steps": 0,
+      "both_centered_and_low_slip_steps": 0,
+      "max_consecutive_valid_grip_steps": 0,
+      "established_grip_gate_steps": 100,
+      "minimum_tcp_ball_m": 0.07629146426916122,
+      "tcp_ball_error_at_first_contact_m": 0.07641582190990448,
+      "maximum_planar_ball_displacement_m": 0.0554133839905262,
+      "mean_gate_commanded_jaw_m": 0.02572038397192955,
+      "mean_gate_motor_jaw_target_m": 0.04750587046146393,
+      "mean_gate_jaw_position_m": [
+        0.047432973980903625,
+        0.04757734388113022
+      ],
+      "mean_gate_ball_in_tool_m": [
+        0.12456570565700531,
+        -0.00039583854959346354,
+        0.02638876996934414
+      ],
+      "max_ball_raised_steps": 0,
+      "mean_gate_body_height_actual_and_command_m": [
+        0.26749634742736816,
+        0.274999737739563
+      ],
+      "mean_gate_tcp_actual_and_command_m": [
+        [
+          0.7958946228027344,
+          0.002430422930046916,
+          -0.05494553968310356
+        ],
+        [
+          0.7361095547676086,
+          2.0954757928848267e-08,
+          -0.11046702414751053
+        ]
+      ]
+    },
+    "ep_010": {
+      "elapsed_s": 16.96,
+      "first_contact_s": null,
+      "left_pad_steps": 0,
+      "right_pad_steps": 0,
+      "both_pad_steps": 0,
+      "both_centered_and_low_slip_steps": 0,
+      "max_consecutive_valid_grip_steps": 0,
+      "established_grip_gate_steps": 100,
+      "minimum_tcp_ball_m": 0.11710973083972931,
+      "tcp_ball_error_at_first_contact_m": null,
+      "maximum_planar_ball_displacement_m": 0.0,
+      "mean_gate_commanded_jaw_m": 0.02572038397192955,
+      "mean_gate_motor_jaw_target_m": 0.04742779582738876,
+      "mean_gate_jaw_position_m": [
+        0.04735857993364334,
+        0.04749555513262749
+      ],
+      "mean_gate_ball_in_tool_m": [
+        0.14931194484233856,
+        -0.004319825675338507,
+        -0.00333802099339664
+      ],
+      "max_ball_raised_steps": 0,
+      "mean_gate_body_height_actual_and_command_m": [
+        0.26584136486053467,
+        0.274999737739563
+      ],
+      "mean_gate_tcp_actual_and_command_m": [
+        [
+          0.7891300916671753,
+          0.0010940157808363438,
+          -0.061705831438302994
+        ],
+        [
+          0.7361095547676086,
+          4.237517714500427e-08,
+          -0.11046702414751053
+        ]
+      ]
+    },
+    "ep_020": {
+      "elapsed_s": 17.76,
+      "first_contact_s": null,
+      "left_pad_steps": 0,
+      "right_pad_steps": 0,
+      "both_pad_steps": 0,
+      "both_centered_and_low_slip_steps": 0,
+      "max_consecutive_valid_grip_steps": 0,
+      "established_grip_gate_steps": 100,
+      "minimum_tcp_ball_m": 0.0895351767539978,
+      "tcp_ball_error_at_first_contact_m": null,
+      "maximum_planar_ball_displacement_m": 0.07329291850328445,
+      "mean_gate_commanded_jaw_m": 0.02572038397192955,
+      "mean_gate_motor_jaw_target_m": 0.045754365622997284,
+      "mean_gate_jaw_position_m": [
+        0.0457303412258625,
+        0.0457816980779171
+      ],
+      "mean_gate_ball_in_tool_m": [
+        -0.2225942760705948,
+        -0.12678128480911255,
+        0.38613787293434143
+      ],
+      "max_ball_raised_steps": 0,
+      "mean_gate_body_height_actual_and_command_m": [
+        0.3634117543697357,
+        0.274999737739563
+      ],
+      "mean_gate_tcp_actual_and_command_m": [
+        [
+          0.4000227451324463,
+          0.011098939925432205,
+          0.16275301575660706
+        ],
+        [
+          0.7361095547676086,
+          5.4016709327697754e-08,
+          -0.11046702414751053
+        ]
+      ]
+    },
+    "ep_036": {
+      "elapsed_s": 19.92,
+      "first_contact_s": null,
+      "left_pad_steps": 0,
+      "right_pad_steps": 0,
+      "both_pad_steps": 0,
+      "both_centered_and_low_slip_steps": 0,
+      "max_consecutive_valid_grip_steps": 0,
+      "established_grip_gate_steps": 100,
+      "minimum_tcp_ball_m": 0.10099927335977554,
+      "tcp_ball_error_at_first_contact_m": null,
+      "maximum_planar_ball_displacement_m": 0.0,
+      "mean_gate_commanded_jaw_m": 0.02572038397192955,
+      "mean_gate_motor_jaw_target_m": 0.04742558300495148,
+      "mean_gate_jaw_position_m": [
+        0.0473560132086277,
+        0.047493718564510345
+      ],
+      "mean_gate_ball_in_tool_m": [
+        0.13470777869224548,
+        -0.005942161660641432,
+        -0.003181857755407691
+      ],
+      "max_ball_raised_steps": 0,
+      "mean_gate_body_height_actual_and_command_m": [
+        0.2658568322658539,
+        0.274999737739563
+      ],
+      "mean_gate_tcp_actual_and_command_m": [
+        [
+          0.7891923785209656,
+          0.0008938363171182573,
+          -0.0635051429271698
+        ],
+        [
+          0.7361095547676086,
+          1.0652001947164536e-08,
+          -0.11046702414751053
+        ]
+      ]
+    },
+    "ep_058": {
+      "elapsed_s": 22.1,
+      "first_contact_s": null,
+      "left_pad_steps": 0,
+      "right_pad_steps": 0,
+      "both_pad_steps": 0,
+      "both_centered_and_low_slip_steps": 0,
+      "max_consecutive_valid_grip_steps": 0,
+      "established_grip_gate_steps": 100,
+      "minimum_tcp_ball_m": 0.10447926074266434,
+      "tcp_ball_error_at_first_contact_m": null,
+      "maximum_planar_ball_displacement_m": 0.0,
+      "mean_gate_commanded_jaw_m": 0.02572038397192955,
+      "mean_gate_motor_jaw_target_m": 0.047462817281484604,
+      "mean_gate_jaw_position_m": [
+        0.04739197716116905,
+        0.047532230615615845
+      ],
+      "mean_gate_ball_in_tool_m": [
+        0.13691294193267822,
+        -0.0005822565872222185,
+        0.011574787087738514
+      ],
+      "max_ball_raised_steps": 0,
+      "mean_gate_body_height_actual_and_command_m": [
+        0.26619160175323486,
+        0.274999737739563
+      ],
+      "mean_gate_tcp_actual_and_command_m": [
+        [
+          0.7927122712135315,
+          0.0012777504744008183,
+          -0.05861013010144234
+        ],
+        [
+          0.7361095547676086,
+          -8.847564458847046e-09,
+          -0.11046702414751053
+        ]
+      ]
+    },
+    "ep_059": {
+      "elapsed_s": 18.740000000000002,
+      "first_contact_s": 16.12,
+      "left_pad_steps": 0,
+      "right_pad_steps": 2,
+      "both_pad_steps": 0,
+      "both_centered_and_low_slip_steps": 0,
+      "max_consecutive_valid_grip_steps": 0,
+      "established_grip_gate_steps": 100,
+      "minimum_tcp_ball_m": 0.08436031639575958,
+      "tcp_ball_error_at_first_contact_m": 0.08489963412284851,
+      "maximum_planar_ball_displacement_m": 0.22871987521648407,
+      "mean_gate_commanded_jaw_m": 0.02572038397192955,
+      "mean_gate_motor_jaw_target_m": 0.04749510437250137,
+      "mean_gate_jaw_position_m": [
+        0.04742696136236191,
+        0.04756202548742294
+      ],
+      "mean_gate_ball_in_tool_m": [
+        0.23640291392803192,
+        0.017154080793261528,
+        0.022808849811553955
+      ],
+      "max_ball_raised_steps": 0,
+      "mean_gate_body_height_actual_and_command_m": [
+        0.26646921038627625,
+        0.274999737739563
+      ],
+      "mean_gate_tcp_actual_and_command_m": [
+        [
+          0.7938055992126465,
+          0.0036984540056437254,
+          -0.043992333114147186
+        ],
+        [
+          0.7361095547676086,
+          3.166496753692627e-08,
+          -0.11046698689460754
+        ]
+      ]
+    },
+    "ep_066": {
+      "elapsed_s": 21.44,
+      "first_contact_s": null,
+      "left_pad_steps": 0,
+      "right_pad_steps": 0,
+      "both_pad_steps": 0,
+      "both_centered_and_low_slip_steps": 0,
+      "max_consecutive_valid_grip_steps": 0,
+      "established_grip_gate_steps": 100,
+      "minimum_tcp_ball_m": 0.09684502333402634,
+      "tcp_ball_error_at_first_contact_m": null,
+      "maximum_planar_ball_displacement_m": 0.0,
+      "mean_gate_commanded_jaw_m": 0.02572038397192955,
+      "mean_gate_motor_jaw_target_m": 0.04741780459880829,
+      "mean_gate_jaw_position_m": [
+        0.047348327934741974,
+        0.047485824674367905
+      ],
+      "mean_gate_ball_in_tool_m": [
+        0.13018852472305298,
+        -0.010076085105538368,
+        -0.009035644121468067
+      ],
+      "max_ball_raised_steps": 0,
+      "mean_gate_body_height_actual_and_command_m": [
+        0.26626455783843994,
+        0.274999737739563
+      ],
+      "mean_gate_tcp_actual_and_command_m": [
+        [
+          0.7880939245223999,
+          0.001212514122016728,
+          -0.06453637778759003
+        ],
+        [
+          0.7361095547676086,
+          2.8405338525772095e-08,
+          -0.11046702414751053
+        ]
+      ]
+    },
+    "ep_075": {
+      "elapsed_s": 19.14,
+      "first_contact_s": null,
+      "left_pad_steps": 0,
+      "right_pad_steps": 0,
+      "both_pad_steps": 0,
+      "both_centered_and_low_slip_steps": 0,
+      "max_consecutive_valid_grip_steps": 0,
+      "established_grip_gate_steps": 100,
+      "minimum_tcp_ball_m": 0.06367811560630798,
+      "tcp_ball_error_at_first_contact_m": null,
+      "maximum_planar_ball_displacement_m": 0.0,
+      "mean_gate_commanded_jaw_m": 0.02572038397192955,
+      "mean_gate_motor_jaw_target_m": 0.04721449688076973,
+      "mean_gate_jaw_position_m": [
+        0.04720652103424072,
+        0.04722176119685173
+      ],
+      "mean_gate_ball_in_tool_m": [
+        -0.02450987882912159,
+        -0.05198308080434799,
+        0.02712203934788704
+      ],
+      "max_ball_raised_steps": 0,
+      "mean_gate_body_height_actual_and_command_m": [
+        0.2923789322376251,
+        0.274999737739563
+      ],
+      "mean_gate_tcp_actual_and_command_m": [
+        [
+          0.7246464490890503,
+          -0.009714636020362377,
+          -0.09097722172737122
+        ],
+        [
+          0.7361095547676086,
+          1.3504177331924438e-08,
+          -0.11046702414751053
+        ]
+      ]
+    },
+    "ep_081": {
+      "elapsed_s": 11.52,
+      "first_contact_s": 9.1,
+      "left_pad_steps": 0,
+      "right_pad_steps": 16,
+      "both_pad_steps": 0,
+      "both_centered_and_low_slip_steps": 0,
+      "max_consecutive_valid_grip_steps": 0,
+      "established_grip_gate_steps": 100,
+      "minimum_tcp_ball_m": 0.028853347525000572,
+      "tcp_ball_error_at_first_contact_m": 0.029134858399629593,
+      "maximum_planar_ball_displacement_m": 0.0278378464281559,
+      "mean_gate_commanded_jaw_m": 0.02572038397192955,
+      "mean_gate_motor_jaw_target_m": 0.047438107430934906,
+      "mean_gate_jaw_position_m": [
+        0.04736731946468353,
+        0.04750898480415344
+      ],
+      "mean_gate_ball_in_tool_m": [
+        0.03844799846410751,
+        -0.031093323603272438,
+        -0.002178590279072523
+      ],
+      "max_ball_raised_steps": 0,
+      "mean_gate_body_height_actual_and_command_m": [
+        0.2670576572418213,
+        0.274999737739563
+      ],
+      "mean_gate_tcp_actual_and_command_m": [
+        [
+          0.7905257940292358,
+          0.0015225117094814777,
+          -0.06726575642824173
+        ],
+        [
+          0.7361095547676086,
+          7.82310962677002e-08,
+          -0.11046703159809113
+        ]
+      ]
+    },
+    "ep_090": {
+      "elapsed_s": 24.32,
+      "first_contact_s": null,
+      "left_pad_steps": 0,
+      "right_pad_steps": 0,
+      "both_pad_steps": 0,
+      "both_centered_and_low_slip_steps": 0,
+      "max_consecutive_valid_grip_steps": 0,
+      "established_grip_gate_steps": 100,
+      "minimum_tcp_ball_m": 0.11044623702764511,
+      "tcp_ball_error_at_first_contact_m": null,
+      "maximum_planar_ball_displacement_m": 0.3301253616809845,
+      "mean_gate_commanded_jaw_m": 0.02572038397192955,
+      "mean_gate_motor_jaw_target_m": 0.04562050476670265,
+      "mean_gate_jaw_position_m": [
+        0.04559793323278427,
+        0.0456448569893837
+      ],
+      "mean_gate_ball_in_tool_m": [
+        -0.021714072674512863,
+        -0.1636430323123932,
+        0.3757408857345581
+      ],
+      "max_ball_raised_steps": 0,
+      "mean_gate_body_height_actual_and_command_m": [
+        0.3778921961784363,
+        0.274999737739563
+      ],
+      "mean_gate_tcp_actual_and_command_m": [
+        [
+          0.40693607926368713,
+          0.011758471839129925,
+          0.15841978788375854
+        ],
+        [
+          0.7361095547676086,
+          -5.9138983488082886e-08,
+          -0.11046702414751053
+        ]
+      ]
+    },
+    "ep_098": {
+      "elapsed_s": 17.080000000000002,
+      "first_contact_s": 14.24,
+      "left_pad_steps": 0,
+      "right_pad_steps": 32,
+      "both_pad_steps": 0,
+      "both_centered_and_low_slip_steps": 0,
+      "max_consecutive_valid_grip_steps": 0,
+      "established_grip_gate_steps": 100,
+      "minimum_tcp_ball_m": 0.050011247396469116,
+      "tcp_ball_error_at_first_contact_m": 0.05282086506485939,
+      "maximum_planar_ball_displacement_m": 0.03230326250195503,
+      "mean_gate_commanded_jaw_m": 0.02572038397192955,
+      "mean_gate_motor_jaw_target_m": 0.047498274594545364,
+      "mean_gate_jaw_position_m": [
+        0.0474260039627552,
+        0.04755840823054314
+      ],
+      "mean_gate_ball_in_tool_m": [
+        0.05054603889584541,
+        -0.02719828113913536,
+        0.018846269696950912
+      ],
+      "max_ball_raised_steps": 0,
+      "mean_gate_body_height_actual_and_command_m": [
+        0.2674548625946045,
+        0.274999737739563
+      ],
+      "mean_gate_tcp_actual_and_command_m": [
+        [
+          0.797484815120697,
+          0.0031908294185996056,
+          -0.05439620837569237
+        ],
+        [
+          0.7361095547676086,
+          -3.341119736433029e-08,
+          -0.11046704649925232
+        ]
+      ]
+    },
+    "ep_099": {
+      "elapsed_s": 14.96,
+      "first_contact_s": null,
+      "left_pad_steps": 0,
+      "right_pad_steps": 0,
+      "both_pad_steps": 0,
+      "both_centered_and_low_slip_steps": 0,
+      "max_consecutive_valid_grip_steps": 0,
+      "established_grip_gate_steps": 100,
+      "minimum_tcp_ball_m": 0.07579061388969421,
+      "tcp_ball_error_at_first_contact_m": null,
+      "maximum_planar_ball_displacement_m": 0.0,
+      "mean_gate_commanded_jaw_m": 0.02572038397192955,
+      "mean_gate_motor_jaw_target_m": 0.047514572739601135,
+      "mean_gate_jaw_position_m": [
+        0.04745004326105118,
+        0.0475776344537735
+      ],
+      "mean_gate_ball_in_tool_m": [
+        -0.061086397618055344,
+        -0.032638587057590485,
+        0.03395926579833031
+      ],
+      "max_ball_raised_steps": 0,
+      "mean_gate_body_height_actual_and_command_m": [
+        0.27493536472320557,
+        0.274999737739563
+      ],
+      "mean_gate_tcp_actual_and_command_m": [
+        [
+          0.783341646194458,
+          -0.002056300640106201,
+          -0.08224327862262726
+        ],
+        [
+          0.7361095547676086,
+          -8.568167686462402e-08,
+          -0.11046702414751053
+        ]
+      ]
+    },
+    "ep_119": {
+      "elapsed_s": 13.48,
+      "first_contact_s": 10.68,
+      "left_pad_steps": 0,
+      "right_pad_steps": 30,
+      "both_pad_steps": 0,
+      "both_centered_and_low_slip_steps": 0,
+      "max_consecutive_valid_grip_steps": 0,
+      "established_grip_gate_steps": 100,
+      "minimum_tcp_ball_m": 0.05343296751379967,
+      "tcp_ball_error_at_first_contact_m": 0.05358288809657097,
+      "maximum_planar_ball_displacement_m": 0.035351671278476715,
+      "mean_gate_commanded_jaw_m": 0.02572038397192955,
+      "mean_gate_motor_jaw_target_m": 0.047416266053915024,
+      "mean_gate_jaw_position_m": [
+        0.04734773933887482,
+        0.04747249558568001
+      ],
+      "mean_gate_ball_in_tool_m": [
+        0.057025227695703506,
+        -0.03596171736717224,
+        -0.01464726123958826
+      ],
+      "max_ball_raised_steps": 0,
+      "mean_gate_body_height_actual_and_command_m": [
+        0.26650282740592957,
+        0.274999737739563
+      ],
+      "mean_gate_tcp_actual_and_command_m": [
+        [
+          0.7901344299316406,
+          0.0024147420190274715,
+          -0.06410536170005798
+        ],
+        [
+          0.7361095547676086,
+          -5.180481821298599e-09,
+          -0.11046702414751053
+        ]
+      ]
+    },
+    "ep_124": {
+      "elapsed_s": 9.38,
+      "first_contact_s": 6.62,
+      "left_pad_steps": 0,
+      "right_pad_steps": 25,
+      "both_pad_steps": 0,
+      "both_centered_and_low_slip_steps": 0,
+      "max_consecutive_valid_grip_steps": 0,
+      "established_grip_gate_steps": 100,
+      "minimum_tcp_ball_m": 0.04025134816765785,
+      "tcp_ball_error_at_first_contact_m": 0.04498349875211716,
+      "maximum_planar_ball_displacement_m": 0.03238977491855621,
+      "mean_gate_commanded_jaw_m": 0.02572038397192955,
+      "mean_gate_motor_jaw_target_m": 0.04747932404279709,
+      "mean_gate_jaw_position_m": [
+        0.04740757867693901,
+        0.04754681885242462
+      ],
+      "mean_gate_ball_in_tool_m": [
+        0.042803674936294556,
+        -0.028337199240922928,
+        0.012773687019944191
+      ],
+      "max_ball_raised_steps": 0,
+      "mean_gate_body_height_actual_and_command_m": [
+        0.26727065443992615,
+        0.274999737739563
+      ],
+      "mean_gate_tcp_actual_and_command_m": [
+        [
+          0.7952145338058472,
+          0.0025094449520111084,
+          -0.05905384197831154
+        ],
+        [
+          0.7361095547676086,
+          3.5390257835388184e-08,
+          -0.11046702414751053
+        ]
+      ]
+    },
+    "ep_129": {
+      "elapsed_s": 14.82,
+      "first_contact_s": null,
+      "left_pad_steps": 0,
+      "right_pad_steps": 0,
+      "both_pad_steps": 0,
+      "both_centered_and_low_slip_steps": 0,
+      "max_consecutive_valid_grip_steps": 0,
+      "established_grip_gate_steps": 100,
+      "minimum_tcp_ball_m": 0.5358059406280518,
+      "tcp_ball_error_at_first_contact_m": null,
+      "maximum_planar_ball_displacement_m": 0.0,
+      "mean_gate_commanded_jaw_m": 0.02572038397192955,
+      "mean_gate_motor_jaw_target_m": 0.04457620158791542,
+      "mean_gate_jaw_position_m": [
+        0.04456591606140137,
+        0.04467449709773064
+      ],
+      "mean_gate_ball_in_tool_m": [
+        0.8364375233650208,
+        -0.33378952741622925,
+        0.015217041596770287
+      ],
+      "max_ball_raised_steps": 0,
+      "mean_gate_body_height_actual_and_command_m": [
+        0.3387077748775482,
+        0.274999737739563
+      ],
+      "mean_gate_tcp_actual_and_command_m": [
+        [
+          0.482390433549881,
+          -0.013697538524866104,
+          0.1279255747795105
+        ],
+        [
+          0.7361095547676086,
+          -2.468004822731018e-08,
+          -0.11046702414751053
+        ]
+      ]
+    }
+  },
+  "jaw_target_substitution": {
+    "policy": {
+      "episodes": 15,
+      "first_contact": 6,
+      "both_fingers": 0,
+      "grasp": 0,
+      "lift": 0,
+      "hold_2s": 0,
+      "event_wait_failure": 15
+    },
+    "reference_jaw": {
+      "episodes": 15,
+      "first_contact": 6,
+      "both_fingers": 0,
+      "grasp": 0,
+      "lift": 0,
+      "hold_2s": 0,
+      "event_wait_failure": 15
+    },
+    "reference_jaw_with_margin": {
+      "episodes": 15,
+      "first_contact": 6,
+      "both_fingers": 0,
+      "grasp": 0,
+      "lift": 0,
+      "hold_2s": 0,
+      "event_wait_failure": 15
+    }
+  }
+}

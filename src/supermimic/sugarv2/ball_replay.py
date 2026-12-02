@@ -62,7 +62,8 @@ def render_hierarchical(xml, trace, output):
         samples = {key: archive[key][::2] for key in archive.files if archive[key].ndim}
         dt = float(archive["dt"])
         episode = str(archive["episode"])
-    width, height, hud = 480, 360, 170
+        source = str(archive["command_source"]) if "command_source" in archive.files else "planner"
+    width, height, hud = 480, 360, 190
     robot = model.jnt_qposadr[model.body_jntadr[model.body("robot/BASE_LINK").id]]
     camera = mujoco.MjvCamera()
     camera.azimuth, camera.elevation = 135., -30.
@@ -103,18 +104,22 @@ def render_hierarchical(xml, trace, output):
                               f"ref {progress * dt:5.2f} s / frame {progress:.1f}    rate {samples['rate'][i]:.2f}    "
                               f"{phase}    wait {wait}    fingers {left}/{right}    stable {int(samples['stable'][i])}",
                               fill=text)
+                    if "goal_mode" in samples:
+                        goal = "basket" if samples["goal_mode"][i] else "ball"
+                        force = samples["assist_force"][i]
+                        draw.text((10, height + 26), f"Goal {goal}    Hold force {force:.2f} N", fill=text)
                     for row, (name, section) in enumerate((
                         ("vx vy yaw rate (m/s, rad/s)", slice(0, 3)),
                         ("height roll pitch (m, rad)", slice(3, 6)),
                         ("TCP xyz (m)", slice(6, 9)), ("TCP orientation (6D)", slice(9, 15)),
                         ("jaw per finger (m)", slice(15, 16)),
                     )):
-                        y = height + 53 + 20 * row
+                        y = height + 69 + 20 * row
                         draw.text((10, y), name, fill=text)
                         for x, key in ((205, "command"), (540, "motion")):
                             draw.text((x, y), "  ".join(f"{v:+.3f}" for v in samples[key][i, section]), fill=text)
-                    draw.text((205, height + 32), "Planner command", fill=text)
-                    draw.text((540, height + 32), "Measured execution", fill=text)
+                    draw.text((205, height + 48), f"Issued command ({source})", fill=text)
+                    draw.text((540, height + 48), "Measured execution", fill=text)
                     stream.write(frame.tobytes())
             if encoder.wait():
                 raise RuntimeError(f"ffmpeg failed while encoding {output}")

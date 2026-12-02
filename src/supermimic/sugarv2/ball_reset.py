@@ -3,14 +3,16 @@
 import torch
 
 POOL_PHASES = ("approached", "grasped", "lifted", "transport", "at_opening")
+TRACKING_POOL_PHASES = ("locomotion", "manipulation")
 
 
 class BallStatePool:
-    def __init__(self, capacity=512):
+    def __init__(self, capacity=512, phases=POOL_PHASES):
         if capacity < 1:
             raise ValueError("PSPI capacity must be positive")
         self.capacity = capacity
-        self.sizes = torch.zeros(len(POOL_PHASES), dtype=torch.long)
+        self.phases = phases
+        self.sizes = torch.zeros(len(phases), dtype=torch.long)
         self.cursors = torch.zeros_like(self.sizes)
         self.storage = {}
 
@@ -24,10 +26,10 @@ class BallStatePool:
             return
         if not self.storage:
             self.storage = {
-                name: tensor.new_empty((len(POOL_PHASES), self.capacity, *tensor.shape[1:]))
+                name: tensor.new_empty((len(self.phases), self.capacity, *tensor.shape[1:]))
                 for name, tensor in fields.items()
             }
-        for stage in range(len(POOL_PHASES)):
+        for stage in range(len(self.phases)):
             rows = (eligible & (phase == stage)).nonzero(as_tuple=True)[0][-self.capacity :]
             slots = (self.cursors[stage] + torch.arange(len(rows))) % self.capacity
             for name, storage in self.storage.items():

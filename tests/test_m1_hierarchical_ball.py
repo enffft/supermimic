@@ -26,6 +26,7 @@ from supermimic.sugarv2.hierarchical import (
     TRACKER_SIZE,
     CommandSpace,
     HierarchicalActor,
+    StagedActor,
     command_errors,
     orthogonalize,
 )
@@ -186,13 +187,9 @@ def test_actor_rollout_identity_and_gradient_routes(latent_dim):
         torch.testing.assert_close(clean[:, 9:], used[:, 9:])
         assert used[:, :9].abs().max() <= 1.0 and clean[:, 15].abs().max() <= 1.0
         rotation = clean[:, 9:15].reshape(-1, 3, 2)
-        torch.testing.assert_close(
-            rotation.transpose(-2, -1) @ rotation, torch.eye(2).expand(10, -1, -1)
-        )
+        torch.testing.assert_close(rotation.transpose(-2, -1) @ rotation, torch.eye(2).expand(10, -1, -1))
         degenerate = orthogonalize(torch.zeros_like(clean[:, 9:15])).reshape(-1, 3, 2)
-        torch.testing.assert_close(
-            degenerate.transpose(-2, -1) @ degenerate, torch.eye(2).expand(10, -1, -1)
-        )
+        torch.testing.assert_close(degenerate.transpose(-2, -1) @ degenerate, torch.eye(2).expand(10, -1, -1))
         distribution = torch.distributions.Normal(mean, 0.3)
         raw = distribution.sample()
         logp = distribution.log_prob(raw).sum(-1)
@@ -254,14 +251,13 @@ def test_pspi_pool_is_partitioned_and_excludes_evaluation_or_assist():
 def physical_inputs():
     dataset, xml = os.environ.get("M1_BALL_TEST_DATASET"), os.environ.get("M1_BALL_TEST_SCENE")
     if not dataset or not xml:
-        pytest.skip(
-            "Set M1_BALL_TEST_DATASET and M1_BALL_TEST_SCENE for the UniLab integration test"
-        )
+        pytest.skip("Set M1_BALL_TEST_DATASET and M1_BALL_TEST_SCENE for the UniLab integration test")
     pytest.importorskip("unilab")
     return Path(dataset), Path(xml)
 
 
-def test_actual_contact_state_round_trip(physical_inputs):
+@pytest.mark.parametrize("staged", [False, True])
+def test_actual_contact_state_round_trip(physical_inputs, staged):
     from supermimic.sugarv2.ball_diagnosis import Probe
 
     dataset, xml = physical_inputs
@@ -272,7 +268,15 @@ def test_actual_contact_state_round_trip(physical_inputs):
     commands = CommandSpace.from_training(refs)
     cpu = min(os.sched_getaffinity(0))
     task = BallManipulation(
-        refs[:1], scene, xml, commands, envelope, count=1, seed=42, cpu_ids=[cpu]
+        refs[:1],
+        scene,
+        xml,
+        commands,
+        envelope,
+        count=1,
+        seed=42,
+        cpu_ids=[cpu],
+        stage="tracker" if staged else None,
     )
     env = task.env
     try:
@@ -288,9 +292,7 @@ def test_actual_contact_state_round_trip(physical_inputs):
         joint = probe.reference_control(reference, envelope)[close]
         joint[[3, 7, 11, 15]] = 0.0
         action = torch.tensor(
-            np.r_[
-                (joint[:22] - np.asarray(envelope[0])) / envelope[1], joint[-1] * (2.0 / 0.05) - 1.0
-            ],
+            np.r_[(joint[:22] - np.asarray(envelope[0])) / envelope[1], joint[-1] * (2.0 / 0.05) - 1.0],
             dtype=torch.float32,
         )[None]
         command = commands.project(
@@ -300,11 +302,9 @@ def test_actual_contact_state_round_trip(physical_inputs):
             task.step(action, command)
         assert task.pool.sizes[1] > 0
         task.pool.sizes[0] = 0
-        threshold = 1.0 - 0.4 * min(1.0, len(task.pool) / 32.0)
+        threshold = 1.0 - (0.2 if staged else 0.4) * min(1.0, len(task.pool) / 32.0)
         rng = torch.Generator()
-        seed = next(
-            i for i in range(1000) if torch.rand((), generator=rng.manual_seed(i)) >= threshold
-        )
+        seed = next(i for i in range(1000) if torch.rand((), generator=rng.manual_seed(i)) >= threshold)
         task.rng.manual_seed(seed)
         samples = []
 
@@ -317,8 +317,22 @@ def test_actual_contact_state_round_trip(physical_inputs):
             env.reset()
         assert task.init_source.item() == 2 and len(samples) == 1
         snapshot = samples[0]
+        rebased = {
+            "clock.deadline",
+            "clock.elapsed",
+            "start",
+            "counter.episode_hold",
+            "history.have_ball_history",
+        }
         for key, field in task.state_fields(env, capture=True).items():
-            torch.testing.assert_close(field, snapshot[key])
+            if not staged or key not in rebased:
+                torch.testing.assert_close(field, snapshot[key])
+        if staged:
+            assert task.counter["episode_hold"].item() == 0
+            assert task.clock.elapsed.item() == 0
+            assert (
+                task.clock.deadline.item() <= (snapshot["clock.deadline"] - snapshot["clock.elapsed"]).item()
+            )
         assert task.contact(env).item()
         for _ in range(10):
             task.step(action, command)
@@ -327,7 +341,8 @@ def test_actual_contact_state_round_trip(physical_inputs):
         env.close()
 
 
-def test_physical_release_and_settle(physical_inputs):
+@pytest.mark.parametrize("staged", [False, True])
+def test_physical_release_and_settle(physical_inputs, staged):
     import mujoco
 
     from supermimic.sugarv2.ball_diagnosis import Probe
@@ -351,6 +366,8 @@ def test_physical_release_and_settle(physical_inputs):
         cpu_ids=[cpu],
         training=False,
         pickup=False,
+        stage="tracker" if staged else None,
+        assist_hold=staged,
     )
     env = task.env
     try:
@@ -385,16 +402,19 @@ def test_physical_release_and_settle(physical_inputs):
             ],
             dtype=torch.float32,
         )[None]
-        command = commands.project(
-            commands.normalize(torch.from_numpy(ref.command[release]).float()[None])
-        )
+        command = commands.project(commands.normalize(torch.from_numpy(ref.command[release]).float()[None]))
         for _ in range(25):
             _, _, terminated, timeout, _ = task.step(action, command)
             assert not (terminated | timeout).item()
+            assert task.assist_force.item() == 0.0
             if task.clock.event.item() == 3:
                 break
         assert task.clock.event.item() == 3 and task.flag["ready"].item()
 
+        if staged:
+            assert task.goal_mode().item()
+            task.step(action, command)
+            assert 0.0 < task.assist_force.item() <= 0.45001
         open_jaw = action.clone()
         open_jaw[:, -1] = 1.0
         for _ in range(100):
@@ -404,8 +424,122 @@ def test_physical_release_and_settle(physical_inputs):
                 task.flag["release_intent"],
                 task.flag["released"],
             )
+            assert task.assist_force.item() == 0.0
             if terminated.item():
                 break
         assert task.flag["released"].item() and info["success"].item() and reward.item() > 19.0
+    finally:
+        env.close()
+
+
+@pytest.mark.parametrize("latent_dim", [0, 8])
+def test_staged_raw_action_contract_and_frozen_tracker_gradient(latent_dim):
+    torch.manual_seed(42)
+    space = CommandSpace(torch.full((16,), -1.0), torch.ones(16))
+    tracker = StagedActor(space, latent_dim, "tracker")
+    planner = StagedActor(space, latent_dim, "planner")
+    planner.tracker.load_state_dict(tracker.tracker.state_dict())
+    local, task = torch.randn(12, TRACKER_SIZE), torch.randn(12, PLANNER_SIZE + 1)
+    reference = space.project(torch.randn(12, 16))
+    for actor in (tracker, planner):
+        with torch.no_grad():
+            mean, _, used, latent = actor(task, local, reference=reference)
+            distribution = torch.distributions.Normal(mean, 0.1)
+            raw = distribution.sample()
+            logp = distribution.log_prob(raw).sum(-1)
+        batch = {
+            "planner": task,
+            "tracker": local,
+            "target": reference,
+            "raw": raw,
+            "logp": logp,
+            "drift": torch.zeros(12, 9),
+            "target_weight": torch.ones(12),
+        }
+        loss, _, _, actual, _, recalculated = minibatch_loss(actor, batch, torch.randn(12), 0.1, 0.0)
+        torch.testing.assert_close(recalculated, logp)
+        torch.testing.assert_close(actual, used)
+        assert torch.isfinite(loss)
+        loss.backward()
+        assert latent.shape == (12, latent_dim)
+        if actor is tracker:
+            torch.testing.assert_close(used, reference)
+            torch.testing.assert_close(actor(task + 500.0, local, reference=reference)[0], mean)
+            assert actor.planner is None
+            assert any(p.grad.abs().max() > 0 for p in actor.tracker.network.parameters())
+            if latent_dim:
+                assert any(p.grad.abs().max() > 0 for p in actor.tracker.encoder.parameters())
+        else:
+            torch.testing.assert_close(actor(task, local, reference=reference + 50.0)[0], mean)
+            assert all(p.grad is None for p in actor.tracker.parameters())
+            assert actor.planner.command_head.weight.grad.abs().max() > 0
+            loaded = StagedActor(space, latent_dim, "planner")
+            loaded.load_state_dict(actor.state_dict())
+            torch.testing.assert_close(loaded(task, local, reference=reference)[0], mean)
+
+
+def test_event_only_reference_and_pickup_tail():
+    ref = SimpleNamespace(
+        root=np.zeros((120, 13)),
+        events={
+            "prepare_start": 5,
+            "grasp_end": 10,
+            "safe_lift": 14,
+            "carry_ready": 30,
+            "place_start": 50,
+            "release_open": 80,
+        },
+    )
+    clock = ReferenceClock([ref], 1, mode="events", pickup=True, wait_seconds=0.08)
+    rows = torch.zeros(1, dtype=torch.long)
+    clock.reset(rows, rows, torch.tensor([8]))
+    ready = torch.zeros(1, 3, dtype=torch.bool)
+    assert clock.deadline.item() == 33 + 8 + 100
+    for _ in range(2):
+        clock.advance(rows, torch.tensor([1000.0]), ready)
+    assert clock.progress.item() == 10 and clock.rate.item() == 0.0
+    assert clock.target_frame(rows).item() == 10
+    for _ in range(4):
+        clock.advance(rows, torch.tensor([1000.0]), ready)
+    assert clock.event_timeout.item()
+    ready[:, :2] = True
+    for _ in range(45):
+        clock.advance(rows, torch.tensor([1000.0]), ready)
+    assert clock.event.item() == 2 and clock.progress.item() == 30 and clock.rate.item() == 0.0
+    assert not clock.event_timeout.item() and clock.elapsed.item() < clock.deadline.item()
+
+
+def test_staged_rsi_bands_and_locomotion_pool(physical_inputs):
+    dataset, xml = physical_inputs
+    refs, scene, _ = load_split(dataset, "train")
+    ref = refs[0]
+    task = BallManipulation(
+        [ref],
+        scene,
+        xml,
+        CommandSpace.from_training(refs),
+        motor_envelope(refs),
+        count=8,
+        seed=43,
+        cpu_ids=[min(os.sched_getaffinity(0))],
+        stage="tracker",
+    )
+    env = task.env
+    try:
+        samples = []
+        for _ in range(20):
+            env.reset()
+            samples.extend(task.start[task.init_source == 1].tolist())
+        assert min(samples) < ref.grasp_frame * 0.25 < ref.grasp_frame * 0.75 < max(samples)
+        assert not ref.attached[samples].any()
+        env.reset()
+        action = env.action_manager.action.clone()
+        action[:, (3, 7, 11, 15)] = 0.20
+        for _ in range(24):
+            task.step(action, task.observations()[3])
+        assert task.pool.phases == ("locomotion", "manipulation")
+        assert task.pool.sizes[0] > 0
+        stored = task.pool.storage["clock.progress"][0, : task.pool.sizes[0]]
+        assert (stored < ref.grasp_frame * 0.8).any()
     finally:
         env.close()

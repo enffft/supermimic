@@ -54,11 +54,7 @@ def read_reference(dataset, row, scene):
         raise ValueError("References must use the upright, axis-aligned basket at floor height")
     origin = basket[:3] - BASKET_POSITION
     operation = row["operations"][0]
-    events = {
-        key.removesuffix("_frame"): value
-        for key, value in operation.items()
-        if key.endswith("_frame")
-    }
+    events = {key.removesuffix("_frame"): value for key, value in operation.items() if key.endswith("_frame")}
     events["approach"] = 0
     with np.load(dataset / row["npz_path"], allow_pickle=False) as clip:
         base = [
@@ -75,9 +71,7 @@ def read_reference(dataset, row, scene):
         tcp_actual = clip["ee_pose_actual_world"].copy()
         tcp_actual[:, :3] -= origin
         zeros = torch.zeros_like(tcp[:, :3])
-        command = frame_commands(*base, tcp[:, :3], tcp[:, 3:], zeros)[
-            :, [*range(9), *range(12, 18)]
-        ]
+        command = frame_commands(*base, tcp[:, :3], tcp[:, 3:], zeros)[:, [*range(9), *range(12, 18)]]
         jaw = clip["gripper_q"].mean(axis=-1)
         command = np.column_stack((command.numpy(), jaw))
         attached = clip["object_attached_reference"][:, 0].astype(bool)
@@ -113,9 +107,7 @@ def read_reference(dataset, row, scene):
     ]
     if ordered != sorted(ordered) or ordered[-1] >= len(root):
         raise ValueError(f"Invalid event order in {row['episode_id']}: {events}")
-    if not all(
-        np.isfinite(x).all() for x in (root, joints, velocities, tcp, tcp_actual, ball, command)
-    ):
+    if not all(np.isfinite(x).all() for x in (root, joints, velocities, tcp, tcp_actual, ball, command)):
         raise ValueError(f"Non-finite reference: {row['episode_id']}")
     return SingleBallReference(
         row["episode_id"],
@@ -138,9 +130,7 @@ def read_reference(dataset, row, scene):
 def scene_stratum(scene):
     spawn = np.array(scene["robot_initial_pose"])
     delta = np.asarray(scene["balls"][0]["position"][:2]) - spawn[:2]
-    yaw = scene.get(
-        "initial_yaw", Rotation.from_quat(spawn[3:], scalar_first=True).as_euler("xyz")[2]
-    )
+    yaw = scene.get("initial_yaw", Rotation.from_quat(spawn[3:], scalar_first=True).as_euler("xyz")[2])
     relative = (np.arctan2(delta[1], delta[0]) - yaw + np.pi) % (2 * np.pi) - np.pi
     sector = int(np.floor((relative + np.pi / 8) / (np.pi / 4))) % 8
     return sector, int(np.linalg.norm(delta) >= 2.3)
@@ -169,9 +159,7 @@ def stratified_split(groups, seed):
         for i in rng.permutation(2):
             # The change in squared distance to the desired feature counts.
             scores = features @ ((2.0 * (expected - counts[i]) - 1.0) * weights)
-            choice = int(
-                np.where(assigned, -np.inf, scores + rng.uniform(0, 1e-6, len(sources))).argmax()
-            )
+            choice = int(np.where(assigned, -np.inf, scores + rng.uniform(0, 1e-6, len(sources))).argmax())
             split[sources[choice]] = ("validation", "test")[i]
             counts[i] += features[choice]
             assigned[choice] = True
@@ -208,9 +196,7 @@ def audit(dataset, seed):
         ref = read_reference(dataset, row, scene)
         summary = stats[split[source_id(row)]]
         sector, far = scene_stratum(scene)
-        summary.update(
-            {"clips": 1, f"sector_{sector}": 1, f"distance_{'far' if far else 'near'}": 1}
-        )
+        summary.update({"clips": 1, f"sector_{sector}": 1, f"distance_{'far' if far else 'near'}": 1})
         approach = slice(0, ref.grasp_frame)
         speed = np.linalg.norm(ref.root[:, 7:10], axis=-1)
         summary["lateral_approaches"] += int((np.abs(ref.command[approach, 1]) > 0.05).sum() >= 10)
@@ -246,9 +232,7 @@ def audit(dataset, seed):
 
 def load_split(dataset, split):
     manifest = json.loads((dataset / "hierarchical_splits.json").read_text())
-    rows = [
-        row for row in index_rows(dataset) if manifest["splits"].get(row["episode_id"]) == split
-    ]
+    rows = [row for row in index_rows(dataset) if manifest["splits"].get(row["episode_id"]) == split]
     if not rows:
         raise ValueError(f"No scenes in {split}")
     refs = []
@@ -265,9 +249,15 @@ def interpolate_quat(first, second, mix):
 
 class ReferenceClock:
     def __init__(
-        self, refs, count, *, adaptive=True, wait_seconds=2.0, timeout_scale=1.5, pickup=False
+        self, refs, count, *, adaptive=True, mode=None, wait_seconds=2.0, timeout_scale=1.5, pickup=False
     ):
-        self.adaptive = adaptive
+        self.mode = mode or ("continuous" if adaptive else "fixed")
+        if self.mode not in ("events", "continuous", "fixed"):
+            raise ValueError(f"Unknown reference clock: {self.mode}")
+        self.adaptive = self.mode != "fixed"
+        self.event_count = 2 if pickup else len(EVENTS)
+        self.timeout_scale = timeout_scale
+        self.tail_steps = 100 if pickup else 50
         self.wait_budget = round(wait_seconds / DT)
         self.length = torch.tensor(
             [ref.events["carry_ready"] + 1 if pickup else len(ref.root) for ref in refs]
@@ -296,13 +286,24 @@ class ReferenceClock:
         self.wait = torch.zeros_like(self.phase)
         self.event = torch.zeros_like(self.phase)
         self.event_timeout = torch.zeros(count, dtype=torch.bool)
+        self.deadline = torch.zeros_like(self.elapsed)
+
+    def remaining_budget(self, clip, frame, event, wait):
+        remaining = (self.length[clip] - 1 - frame).clamp_min(0.0)
+        events = (self.event_count - event).clamp_min(0) if self.adaptive else 0
+        return (
+            (remaining * self.timeout_scale).ceil().long()
+            + events * self.wait_budget
+            - wait
+            + self.tail_steps
+        )
 
     def phase_at(self, clip):
         return (self.progress[:, None] > self.phases[clip]).sum(-1)
 
     def boundary(self, clip):
         return torch.where(
-            self.event < len(EVENTS),
+            self.event < self.event_count,
             self.landmarks[clip, self.event.clamp_max(len(EVENTS) - 1)],
             self.length[clip] - 1,
         ).minimum(self.length[clip] - 1)
@@ -317,6 +318,7 @@ class ReferenceClock:
         self.rate[rows] = 1.0
         for field in (self.event, self.elapsed, self.wait, self.event_timeout):
             field[rows] = 0
+        self.deadline[rows] = self.remaining_budget(clip, frame, self.event[rows], self.wait[rows])
 
     def advance(self, clip, error, ready):
         self.elapsed += 1
@@ -327,18 +329,16 @@ class ReferenceClock:
             self.phase = self.phase_at(clip)
             return
         boundary = self.boundary(clip)
-        at_event = (self.event < len(EVENTS)) & (self.progress >= boundary)
+        at_event = (self.event < self.event_count) & (self.progress >= boundary)
         at_event &= self.landmarks[clip, self.event.clamp_max(len(EVENTS) - 1)] == boundary
-        satisfied = at_event & ready.gather(
-            1, self.event.clamp_max(len(EVENTS) - 1)[:, None]
-        ).squeeze(-1)
+        satisfied = at_event & ready.gather(1, self.event.clamp_max(len(EVENTS) - 1)[:, None]).squeeze(-1)
         self.event += satisfied.long()
         waiting = at_event & ~satisfied
         self.wait = torch.where(waiting, self.wait + 1, 0)
         self.event_timeout = self.wait >= self.wait_budget
-        rate = (-error).exp().clamp(0.25, 1.0)
+        rate = (-error).exp().clamp(0.25, 1.0) if self.mode == "continuous" else 1.0
         next_progress = (self.progress + rate).minimum(self.boundary(clip))
-        unmet = (self.event < len(EVENTS)) & ~ready.gather(
+        unmet = (self.event < self.event_count) & ~ready.gather(
             1, self.event.clamp_max(len(EVENTS) - 1)[:, None]
         )[:, 0]
         paused = ((next_progress >= self.boundary(clip)) & unmet) | (next_progress >= end)
@@ -352,19 +352,18 @@ def phase_error(phase, root, quat, tcp_local_ball, ball, basket, target, raised=
     yaw = wrap_to_pi(heading_yaw(quat) - heading_yaw(target["root"][:, 3:7])).abs() / 0.45
     approach = 0.65 * position + 0.35 * yaw
     aligned = (
-        tcp_local_ball
-        - quat_apply_inverse(target["tcp"][:, 3:], target["ball"] - target["tcp"][:, :3])
+        tcp_local_ball - quat_apply_inverse(target["tcp"][:, 3:], target["ball"] - target["tcp"][:, :3])
     ).norm(dim=-1) / 0.08
     lift = (ball[:, 2] - target["ball"][:, 2]).abs() / 0.08 + 0.5 * aligned
     transport = 0.55 * position + 0.45 * (ball - target["ball"]).norm(dim=-1) / 0.30
     place = ((ball - basket) - (target["ball"] - basket)).norm(dim=-1) / 0.15
     if raised:
-        return torch.stack((approach, aligned, lift, lift, lift, lift), dim=-1).gather(
-            1, phase[:, None]
-        )[:, 0]
-    return torch.stack(
-        (approach, aligned, lift, transport, place, torch.zeros_like(place)), dim=-1
-    ).gather(1, phase[:, None])[:, 0]
+        return torch.stack((approach, aligned, lift, lift, lift, lift), dim=-1).gather(1, phase[:, None])[
+            :, 0
+        ]
+    return torch.stack((approach, aligned, lift, transport, place, torch.zeros_like(place)), dim=-1).gather(
+        1, phase[:, None]
+    )[:, 0]
 
 
 def main():

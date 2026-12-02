@@ -19,13 +19,9 @@ def orthogonalize(rotation):
     axis_x = first.new_tensor((1.0, 0.0, 0.0))
     first = F.normalize(torch.where(first.norm(dim=-1, keepdim=True) > 1e-5, first, axis_x), dim=-1)
     second = second - (first * second).sum(-1, keepdim=True) * first
-    spare = (first.abs().argmin(dim=-1, keepdim=True) == torch.arange(3, device=first.device)).to(
-        first.dtype
-    )
+    spare = (first.abs().argmin(dim=-1, keepdim=True) == torch.arange(3, device=first.device)).to(first.dtype)
     spare = spare - (spare * first).sum(-1, keepdim=True) * first
-    second = F.normalize(
-        torch.where(second.norm(dim=-1, keepdim=True) > 1e-5, second, spare), dim=-1
-    )
+    second = F.normalize(torch.where(second.norm(dim=-1, keepdim=True) > 1e-5, second, spare), dim=-1)
     return torch.stack((first, second), dim=-1).flatten(-2)
 
 
@@ -75,20 +71,17 @@ class CommandSpace(nn.Module):
 
 def command_errors(prediction, target):
     return torch.stack(
-        [
-            (prediction[..., group] - target[..., group]).square().mean(-1)
-            for group in COMMAND_GROUPS
-        ],
+        [(prediction[..., group] - target[..., group]).square().mean(-1) for group in COMMAND_GROUPS],
         dim=-1,
     )
 
 
 class Planner(nn.Module):
-    def __init__(self, latent_dim):
+    def __init__(self, latent_dim, *, observations=PLANNER_SIZE):
         super().__init__()
         if latent_dim not in (0, 8):
             raise ValueError("latent_dim must be 0 or 8")
-        self.encoder = MLP(PLANNER_SIZE, (256, 128), 64)
+        self.encoder = MLP(observations, (256, 128), 64)
         self.command_head = nn.Linear(64, COMMAND_SIZE)
         nn.init.orthogonal_(self.command_head.weight, gain=0.03)
         with torch.no_grad():
@@ -98,18 +91,14 @@ class Planner(nn.Module):
 
     def forward(self, observations):
         features = F.silu(self.encoder(observations))
-        latent = (
-            self.latent_head(features).tanh() if self.latent_head is not None else features[..., :0]
-        )
+        latent = self.latent_head(features).tanh() if self.latent_head is not None else features[..., :0]
         return self.command_head(features), latent
 
 
 class Tracker(nn.Module):
     def __init__(self, latent_dim):
         super().__init__()
-        self.network = MLP(
-            TRACKER_SIZE + COMMAND_SIZE + latent_dim, (256, 192, 128), ACTIONS, last_gain=0.03
-        )
+        self.network = MLP(TRACKER_SIZE + COMMAND_SIZE + latent_dim, (256, 192, 128), ACTIONS, last_gain=0.03)
 
     def forward(self, observations, command, latent):
         return self.network(torch.cat((observations, command, latent), dim=-1))
@@ -124,13 +113,60 @@ class HierarchicalActor(nn.Module):
 
     def forward(self, planner_obs, tracker_obs, command_drift=None, *, zero_latent=False):
         raw, latent = self.planner(planner_obs)
-        clean = torch.cat(
-            (raw[..., :9].tanh(), orthogonalize(raw[..., 9:15]), raw[..., 15:].tanh()), dim=-1
-        )
+        clean = planner_command(raw)
         used = clean
         if command_drift is not None:
             # Only the first nine physical channels are perturbed.
             motion = (clean[..., :9] + command_drift / self.commands.scale[:9]).clamp(-1.0, 1.0)
             used = torch.cat((motion, clean[..., 9:]), dim=-1)
         mean = self.tracker(tracker_obs, used, torch.zeros_like(latent) if zero_latent else latent)
+        return mean, clean, used, latent
+
+
+def planner_command(raw):
+    return torch.cat((raw[..., :9].tanh(), orthogonalize(raw[..., 9:15]), raw[..., 15:].tanh()), dim=-1)
+
+
+class CommandTracker(nn.Module):
+    """A command-conditioned Tracker with a local, PPO-trained latent."""
+
+    def __init__(self, latent_dim=8):
+        super().__init__()
+        if latent_dim not in (0, 8):
+            raise ValueError("latent_dim must be 0 or 8")
+        inputs = TRACKER_SIZE + COMMAND_SIZE
+        self.encoder = MLP(inputs, (64,), latent_dim) if latent_dim else None
+        self.network = Tracker(latent_dim).network
+
+    def forward(self, observations, command, *, zero_latent=False):
+        local = torch.cat((observations, command), dim=-1)
+        latent = self.encoder(local).tanh() if self.encoder is not None else local[..., :0]
+        used = torch.zeros_like(latent) if zero_latent else latent
+        return self.network(torch.cat((local, used), dim=-1)), latent
+
+
+class StagedActor(nn.Module):
+    def __init__(self, commands, latent_dim=8, stage="tracker"):
+        super().__init__()
+        if stage not in ("tracker", "planner"):
+            raise ValueError(f"Unknown training stage: {stage}")
+        self.commands = commands
+        self.stage = stage
+        self.tracker = CommandTracker(latent_dim)
+        self.planner = None
+        if stage == "planner":
+            self.tracker.requires_grad_(False)
+            self.planner = Planner(0, observations=PLANNER_SIZE + 1)
+
+    def forward(self, task, local, drift=None, *, reference, zero_latent=False):
+        if self.planner is None:
+            clean = reference
+        else:
+            raw, _ = self.planner(task)
+            clean = planner_command(raw)
+        used = clean
+        if drift is not None:
+            motion = (clean[..., :9] + drift / self.commands.scale[:9]).clamp(-1.0, 1.0)
+            used = torch.cat((motion, clean[..., 9:]), dim=-1)
+        mean, latent = self.tracker(local, used, zero_latent=zero_latent)
         return mean, clean, used, latent

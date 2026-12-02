@@ -9,10 +9,11 @@ from supermimic.kinematics.rotations import (
     heading_quat,
     matrix_from_quat,
     projected_gravity,
+    quat_apply,
     quat_apply_inverse,
 )
 from supermimic.sugarv2.ball_reference import DT, ReferenceClock, interpolate_quat, phase_error
-from supermimic.sugarv2.ball_reset import BallStatePool
+from supermimic.sugarv2.ball_reset import TRACKING_POOL_PHASES, BallStatePool
 from supermimic.sugarv2.ball_task import GRASP_HOLD_FRAMES, JAW_TRAVEL, BallTask
 from supermimic.sugarv2.control import TCP_BODY
 from supermimic.sugarv2.hierarchical import PLANNER_SIZE, command_errors
@@ -21,6 +22,9 @@ from supermimic.sugarv2.wbc import frame_commands
 WHEELS = (3, 7, 11, 15)
 POSITION_JOINTS = tuple(i for i in range(24) if i not in WHEELS)
 CRITIC_SIZE = PLANNER_SIZE + 2 * 16 + 12
+STAGED_CRITIC_SIZE = CRITIC_SIZE + 1 + 16
+APPROACH_RADIUS = 0.67
+ASSIST_MAX_FORCE = 0.45
 INIT_SOURCES = ("full", "rsi", "pspi")
 PLANNER_DRIFT_LIMIT = (0.008, 0.008, 0.008, 0.015, 0.015, 0.015, 0.035, 0.035, 0.02)
 COMMAND_DRIFT_LIMIT = (0.04, 0.04, 0.075, 0.008, 0.025, 0.025, 0.008, 0.008, 0.008)
@@ -45,26 +49,55 @@ class BallManipulation(BallTask):
         adaptive=True,
         pspi=True,
         wait_seconds=2.0,
+        stage=None,
+        clock_mode="events",
+        assist_hold=False,
     ):
         self.center, self.scales = envelope
         self.commands = commands
         self.training = training
         self.pickup = pickup
+        self.stage = stage
+        self.assist_hold = assist_hold
+        self.assist_force = torch.zeros(count)
         self.clock = ReferenceClock(
-            refs, count, adaptive=adaptive, wait_seconds=wait_seconds, pickup=pickup
+            refs,
+            count,
+            adaptive=adaptive,
+            mode=clock_mode if stage else None,
+            wait_seconds=wait_seconds,
+            pickup=pickup,
         )
-        self.pool = BallStatePool() if training and pspi else None
+        self.pool = None
+        if training and pspi:
+            self.pool = BallStatePool(phases=TRACKING_POOL_PHASES) if stage else BallStatePool()
         self.init_source = torch.zeros(count, dtype=torch.long)
         self.init_counts = torch.zeros(3, dtype=torch.long)
         self.rows = torch.arange(count)
         self.grasp_start = torch.tensor([r.events["grasp_start"] for r in refs])
-        self.start_rsi = torch.tensor(
-            [max(r.events["prepare_start"], r.grasp_frame - 45) for r in refs]
-        )
+        self.start_rsi = torch.tensor([max(r.events["prepare_start"], r.grasp_frame - 45) for r in refs])
         self.end_rsi = (self.grasp_start - 4).maximum(self.start_rsi)
+        if stage:
+            frames = []
+            for ref in refs:
+                valid = np.flatnonzero(
+                    ~ref.attached[: ref.grasp_frame]
+                    & (ref.ball[: ref.grasp_frame, 2] <= scene["balls"][0]["radius"] + 0.008)
+                )
+                if len(valid) < 5:
+                    raise ValueError(f"Too few pregrasp ground frames in {ref.episode}")
+                near = np.searchsorted(valid, ref.grasp_frame - 45)
+                split = np.linspace(0, np.clip(near, 4, len(valid) - 1), 5).astype(int)
+                bounds = np.r_[split, len(valid)]
+                frames.append((valid, bounds))
+            self.rsi_bounds = torch.as_tensor(np.stack([bounds for _, bounds in frames]))
+            width = max(len(valid) for valid, _ in frames)
+            self.rsi_frames = torch.as_tensor(
+                np.stack([valid[np.arange(width).clip(max=len(valid) - 1)] for valid, _ in frames])
+            )
         self.counter = {
             name: torch.zeros(count, dtype=torch.long)
-            for name in ("grip", "hold", "loss", "settle")
+            for name in ("grip", "hold", "episode_hold", "loss", "settle")
         }
         self.flag = {
             name: torch.zeros(count, dtype=torch.bool)
@@ -79,6 +112,7 @@ class BallManipulation(BallTask):
                 "hold_1s",
                 "hold_2s",
                 "collision",
+                "assisted",
                 "restored_hold",
                 "restored_stable",
             )
@@ -88,6 +122,12 @@ class BallManipulation(BallTask):
             "slip": torch.zeros(count, 3),
             "have_ball_history": torch.zeros(count, dtype=torch.bool),
             "basket_distance": torch.zeros(count),
+            "approach_distance": torch.zeros(count),
+            "basket_goal": torch.zeros(count, dtype=torch.bool),
+            "assist_active": torch.zeros(count, dtype=torch.bool),
+            "assist_anchor": torch.zeros(count, 3),
+            "assist_jaw": torch.zeros(count),
+            "assist_blocked": torch.zeros(count, dtype=torch.bool),
             "command": torch.zeros(count, 16),
             "planner_drift": torch.zeros(count, 9),
             "command_drift": torch.zeros(count, 9),
@@ -119,15 +159,15 @@ class BallManipulation(BallTask):
         tool = self.env.scene["robot"].body_names.index(TCP_BODY)
         self.tool = tool
         model = self.env.sim.mj_model
+        self.assist_bodies = np.array([model.body("ball/ball").id, model.body(f"robot/{TCP_BODY}").id])
+        self.tool_com = torch.as_tensor(model.body_ipos[self.assist_bodies[1]].copy(), dtype=torch.float32)
         dims = {key: model.geom(key) for key in ("ball/sphere", "basket_0", "basket_1")}
         basket_dim = (*dims["basket_0"].size[:2], dims["basket_0"].size[2] * 2)
         ball_ok = np.isclose(dims["ball/sphere"].size[0], self.radius) and np.isclose(
             model.body("ball/ball").mass.item(), scene["ball_mass"]
         )
         basket_ok = (
-            np.allclose(
-                basket_dim, (*[float(h) + self.thickness for h in self.half], self.thickness)
-            )
+            np.allclose(basket_dim, (*[float(h) + self.thickness for h in self.half], self.thickness))
             and np.isclose(dims["basket_1"].size[2] * 2, self.top)
             and np.allclose(model.body("basket").pos, self.basket.numpy())
         )
@@ -146,11 +186,10 @@ class BallManipulation(BallTask):
         self.command_limit = torch.tensor(COMMAND_DRIFT_LIMIT)
         self.motion_weights = torch.tensor(MOTION_WEIGHTS)
         self.command_weights = torch.tensor(COMMAND_WEIGHTS)
-        self.saved_dynamics = {
-            name: torch.empty_like(value) for name, value in self.env.dynamics.items()
-        }
+        self.saved_dynamics = {name: torch.empty_like(value) for name, value in self.env.dynamics.items()}
 
     def reset_reference(self, env, rows):
+        self.assist_force[rows] = 0.0
         draw = torch.rand((len(rows), 3), generator=self.rng)
         clip = (
             torch.randint(len(self.refs), rows.shape, generator=self.rng)
@@ -158,14 +197,19 @@ class BallManipulation(BallTask):
             else rows % len(self.refs)
         )
         bank_size = len(self.pool) if self.pool is not None else 0
-        pool_probability = 0.4 * min(1.0, bank_size / 32.0)
+        pool_probability = (0.2 if self.stage else 0.4) * min(1.0, bank_size / 32.0)
+        rsi_fraction = 0.5 if self.stage else 2.0 / 3.0
         use_pool = draw[:, 0] >= 1.0 - pool_probability
-        rsi = (draw[:, 0] >= (1.0 - pool_probability) * (2.0 / 3.0)) & ~use_pool & self.training
+        rsi = (draw[:, 0] >= (1.0 - pool_probability) * rsi_fraction) & ~use_pool & self.training
         self.init_source[rows] = rsi.long() + 2 * use_pool.long()
         self.init_counts += torch.bincount(self.init_source[rows], minlength=3)
         frame = (
             self.start_rsi[clip] + draw[:, 1] * (1 + self.end_rsi[clip] - self.start_rsi[clip])
         ).long() * rsi
+        if self.stage:
+            band = (draw[:, 2] * 5).long()
+            lo, hi = self.rsi_bounds[clip, band], self.rsi_bounds[clip, band + 1]
+            frame = self.rsi_frames[clip, lo + (draw[:, 1] * (hi - lo)).long()] * rsi
         self.clip_id[rows], self.start[rows] = clip, frame
         self.clock.reset(rows, clip, frame)
         for tensor in (*self.counter.values(), *self.flag.values(), *self.history.values()):
@@ -196,6 +240,19 @@ class BallManipulation(BallTask):
             self.flag["restored_hold"][ids] = saved["counter.grip"] >= GRASP_HOLD_FRAMES
             for name, tensor in self.state_fields(env).items():
                 tensor[ids] = saved[name]
+            if self.stage:
+                clock = self.clock
+                self.start[ids] = clock.progress[ids].long()
+                remaining = (clock.deadline[ids] - clock.elapsed[ids]).clamp_min(1)
+                budget = clock.remaining_budget(
+                    self.clip_id[ids], clock.progress[ids], clock.event[ids], clock.wait[ids]
+                )
+                clock.deadline[ids] = remaining.minimum(budget)
+                clock.elapsed[ids] = 0
+                self.counter["episode_hold"][ids] = 0
+                for flag in ("hold_1s", "hold_2s"):
+                    self.flag[flag][ids] = False
+                self.history["have_ball_history"][ids] = False
 
     def state_fields(self, env, *, capture=False):
         state = {
@@ -209,14 +266,12 @@ class BallManipulation(BallTask):
         # Evaluation-only reset metrics are local to each restored trial.
         state.update((f"counter.{name}", tensor) for name, tensor in self.counter.items())
         state.update(
-            (f"flag.{name}", tensor)
-            for name, tensor in self.flag.items()
-            if not name.startswith("restored_")
+            (f"flag.{name}", tensor) for name, tensor in self.flag.items() if not name.startswith("restored_")
         )
         state.update((f"history.{name}", tensor) for name, tensor in self.history.items())
         state.update(
             (f"clock.{name}", getattr(self.clock, name))
-            for name in ("progress", "phase", "rate", "elapsed", "wait", "event", "event_timeout")
+            for name in ("progress", "phase", "rate", "elapsed", "wait", "event", "event_timeout", "deadline")
         )
         dynamics = env.dynamics if capture else self.saved_dynamics
         state.update((f"dynamics.{name}", field) for name, field in dynamics.items())
@@ -299,12 +354,19 @@ class BallManipulation(BallTask):
         ):
             state = self.history[name]
             if strength:
-                innovation = torch.randn(state.shape, generator=self.rng) * (
-                    limit * strength * 0.18
-                )
+                innovation = torch.randn(state.shape, generator=self.rng) * (limit * strength * 0.18)
                 state.mul_(0.93).add_(innovation).clamp_(-limit * strength, limit * strength)
             else:
                 state.zero_()
+
+    def reference_command(self, target, actual_quat):
+        command = target["command"].clone()
+        if self.stage:
+            command[:, :2] = quat_apply_inverse(heading_quat(actual_quat), target["root"][:, 7:10])[:, :2]
+        return self.commands.project(self.commands.normalize(command))
+
+    def goal_mode(self):
+        return self.flag["lift"] & (not self.pickup)
 
     def observations(self):
         env, state = self.env, self.measure(self.env)
@@ -339,14 +401,10 @@ class BallManipulation(BallTask):
         precise = state.local.norm(dim=-1, keepdim=True) < 0.18
         ball = state.ball + drift[:, :3] * torch.where(precise, 0.35, 1.0)
         basket = self.basket + drift[:, 3:6]
-        planner_proprio = torch.cat(
-            (proprio[:, :3], (linear + drift[:, 6:]) / 0.7, proprio[:, 6:]), dim=-1
-        )
+        planner_proprio = torch.cat((proprio[:, :3], (linear + drift[:, 6:]) / 0.7, proprio[:, 6:]), dim=-1)
         ball_local = quat_apply_inverse(state.tcp_quat, ball - state.tcp) / 0.4
         planner_local = torch.cat((local[:, :9], ball_local, local[:, 12:]), dim=-1)
-        relative = quat_apply_inverse(
-            quat, state.ball_data.root_link_lin_vel_w - robot.root_link_lin_vel_w
-        )
+        relative = quat_apply_inverse(quat, state.ball_data.root_link_lin_vel_w - robot.root_link_lin_vel_w)
         geometry = torch.cat(
             (
                 quat_apply_inverse(quat, ball - state.root) / 3.0,
@@ -365,8 +423,10 @@ class BallManipulation(BallTask):
         planner = torch.cat((planner_proprio, planner_local, geometry), dim=-1).clamp(-10.0, 10.0)
         target = self.target(self.clock.progress)
         preview = self.target(self.clock.target_frame(self.clip_id))
-        command = self.commands.project(self.commands.normalize(preview["command"]))
-        current_command = self.commands.project(self.commands.normalize(target["command"]))
+        command = self.reference_command(preview, quat)
+        current_command = self.reference_command(target, quat)
+        if self.stage:
+            planner = torch.cat((planner, self.goal_mode()[:, None]), dim=-1)
         clock = self.clock
         error = phase_error(
             clock.phase, state.root, quat, state.local, state.ball, self.basket, target, self.pickup
@@ -378,7 +438,10 @@ class BallManipulation(BallTask):
                 (target["root"][:, :3] - state.root) / 2.0,
                 (clock.progress / (clock.length[self.clip_id] - 1))[:, None],
                 clock.rate[:, None],
-                (clock.elapsed / clock.timeout[self.clip_id])[:, None],
+                (
+                    clock.elapsed
+                    / (clock.deadline if self.stage else clock.timeout[self.clip_id]).clamp_min(1)
+                )[:, None],
                 torch.nn.functional.one_hot(clock.phase, 6),
             ),
             dim=-1,
@@ -389,7 +452,7 @@ class BallManipulation(BallTask):
             tracker.clamp(-10.0, 10.0).nan_to_num(),
             critic.nan_to_num(),
             command,
-            (1.0 / (1.0 + error.square())),
+            (1.0 / (1.0 + error.square())).nan_to_num(),
         )
 
     def release_region(self, ball):
@@ -410,16 +473,59 @@ class BallManipulation(BallTask):
             & self.release_region(ball)
             & self.opening
         )
+        if self.assist_hold:
+            self.apply_hold_assist(opening)
         return self.env.step(action)
+
+    def apply_hold_assist(self, opening):
+        state = self.measure(self.env)
+        history = self.history
+        raised = state.ball[:, 2] >= self.radius + 0.028
+        slip = history["slip"]
+        active = history["assist_active"]
+        eligible = (
+            raised
+            & ~self.flag["released"]
+            & ~self.opening
+            & (state.local.norm(dim=-1) < 0.04)
+            & (state.robot.joint_pos[:, -2:].mean(dim=-1) < 0.035)
+            & (state.root[:, 2] >= 0.23)
+        )
+        # A hold must have persisted with real airborne bilateral contact first.
+        established = (self.counter["hold"] >= GRASP_HOLD_FRAMES) & state.contacts.all(-1)
+        blocked = history["assist_blocked"]
+        blocked.copy_(
+            (blocked & established) | (active & (self.opening | (opening > history["assist_jaw"] + 0.004)))
+        )
+        engage = eligible & established & ~active & ~blocked
+        history["assist_anchor"][engage] = state.local[engage]
+        history["assist_jaw"][engage] = opening[engage]
+        active.copy_(eligible & (active | engage) & ~blocked)
+        force_local = (14.0 * (history["assist_anchor"] - state.local) - 0.5 * slip).nan_to_num(
+            nan=0.0, posinf=0.0, neginf=0.0
+        )
+        force_local *= ASSIST_MAX_FORCE / force_local.norm(dim=-1, keepdim=True).clamp_min(ASSIST_MAX_FORCE)
+        force = quat_apply(state.tcp_quat, torch.where(active[:, None], force_local, 0.0))
+        self.assist_force.copy_(force.norm(dim=-1))
+        self.flag["assisted"] |= self.assist_force > 1e-5
+        if not active.any():
+            return
+        robot = state.robot
+        tool_origin = robot.body_link_pos_w[:, self.tool]
+        tool_com = tool_origin + quat_apply(state.tcp_quat, self.tool_com.expand_as(force))
+        reaction = torch.cross(state.ball - tool_com, -force, dim=-1)
+        self.env.backend.apply_body_force(
+            self.assist_bodies,
+            torch.stack((force, -force), dim=1).numpy(),
+            torch.stack((torch.zeros_like(force), reaction), dim=1).numpy(),
+        )
 
     def finish_step(self, env, fallen):
         state = self.measure(env)
         target = self.target(self.clock.progress)
         c, f, h = self.counter, self.flag, self.history
         near = state.local.norm(dim=-1)
-        slip = torch.where(
-            h["have_ball_history"][:, None], (state.local - h["local_ball"]) / DT, 0.0
-        )
+        slip = torch.where(h["have_ball_history"][:, None], (state.local - h["local_ball"]) / DT, 0.0)
         dual = state.contacts.all(-1)
         centered = near < 0.045
         grip = dual & centered & (slip.norm(dim=-1) < 0.35)
@@ -433,8 +539,10 @@ class BallManipulation(BallTask):
         new_grasp = stable & ~f["grasp"]
         f["grasp"] |= stable
         f["lift"] |= lifted
-        f["hold_1s"] |= c["hold"] >= 50
-        f["hold_2s"] |= c["hold"] >= 100
+        c["episode_hold"] = torch.where(grip & raised, c["episode_hold"] + 1, 0)
+        hold_steps = c["episode_hold"] if self.stage else c["hold"]
+        f["hold_1s"] |= hold_steps >= 50
+        f["hold_2s"] |= hold_steps >= 100
         f["ready"] |= stable & rim
         f["release_intent"] = self.opening & (f["release_intent"] | self.authorize_release)
         f["released"] |= f["release_intent"] & ~dual
@@ -463,23 +571,48 @@ class BallManipulation(BallTask):
         f["placed"] |= c["settle"] >= GRASP_HOLD_FRAMES
         f["restored_stable"] |= (env.episode_length_buf == 10) & stable & f["restored_hold"]
         success = f["hold_2s"] if self.pickup else f["placed"]
-        invalid = ~torch.isfinite(env.sim.data.qpos).all(-1) | ~torch.isfinite(
-            env.sim.data.qvel
-        ).all(-1)
+        invalid = ~torch.isfinite(env.sim.data.qpos).all(-1) | ~torch.isfinite(env.sim.data.qvel).all(-1)
         fail = fallen | dropped | invalid
         terminated = success | fail
+        basket_goal = self.goal_mode()
         distance = (b[:, :2]).norm(dim=-1)
+        approach = torch.zeros_like(distance)
+        if self.stage:
+            target_z = self.top + self.radius + 0.015
+            distance = torch.cat((b[:, :2], (b[:, 2:3] - target_z)), dim=-1).norm(dim=-1)
+            stand_distance = (state.ball[:, :2] - state.root[:, :2]).norm(dim=-1)
+            approach_distance = (stand_distance - APPROACH_RADIUS).abs()
+            far = ((near - 0.10) / 0.25).clamp(0.0, 1.0)
+            approach = torch.where(
+                ~f["grasp"] & ~dual & h["have_ball_history"],
+                (h["approach_distance"] - approach_distance).clamp(-0.03, 0.03) * far,
+                0.0,
+            )
+            h["approach_distance"].copy_(approach_distance)
         transport = torch.where(
-            stable & f["lift"] & h["have_ball_history"],
+            stable & basket_goal & h["basket_goal"] & h["have_ball_history"],
             (h["basket_distance"] - distance).clamp(-0.03, 0.03),
             0.0,
         )
         reward, groups, errors = self.reward_groups(
-            env, state, target, state.local, slip, dual, raised, transport, success, fail, collision
+            env,
+            state,
+            target,
+            state.local,
+            slip,
+            dual,
+            raised,
+            transport,
+            success,
+            fail,
+            collision,
+            approach=approach,
+            settling=settling,
         )
         h["local_ball"].copy_(state.local)
         h["slip"].copy_(slip)
         h["basket_distance"].copy_(distance)
+        h["basket_goal"].copy_(basket_goal)
         h["have_ball_history"].fill_(True)
         h["command"].copy_(self.issued_command)
 
@@ -497,35 +630,59 @@ class BallManipulation(BallTask):
         old_wait = self.clock.wait
         old_event = self.clock.event.clone()
         self.clock.advance(self.clip_id, error.nan_to_num(nan=100.0), ready)
-        timeout = (
-            (self.clock.elapsed >= self.clock.timeout[self.clip_id]) | self.clock.event_timeout
-        ) & ~terminated
-        if self.pool is not None:
-            active = ~(terminated | timeout | collision | f["released"])
+        if self.stage:
+            event_failed = self.clock.event_timeout & ~terminated
+            terminated |= event_failed
+            reward -= 2.0 * event_failed
+            timeout = (self.clock.elapsed >= self.clock.deadline) & ~terminated
+        else:
+            timeout = (
+                (self.clock.elapsed >= self.clock.timeout[self.clip_id]) | self.clock.event_timeout
+            ) & ~terminated
+        if self.stage and self.pool is not None:
             cadence = (self.rows + self.clock.elapsed) % 8 == 0
-            approached = (
-                (self.clock.phase == 1)
-                & (near < 0.16)
-                & ~f["grasp"]
-                & (state.ball[:, 2] < self.radius + 0.012)
+            moving = (
+                (state.motion[:, :2].norm(dim=-1) >= 0.06)
+                | (state.motion[:, 2].abs() >= 0.12)
+                | (approach > 0.001)
             )
-            clean_grip = stable & (slip.norm(dim=-1) < 0.15)
-            phase = torch.where(
-                rim & lifted,
-                4,
-                torch.where(
-                    lifted & (self.clock.phase >= 3),
-                    3,
-                    torch.where(lifted, 2, torch.where(clean_grip, 1, 0)),
-                ),
-            )
+            locomotion = ~f["grasp"] & moving
+            manipulation = stable
+            active = ~(terminated | timeout | collision | f["released"] | f["assisted"] | h["assist_active"])
             self.pool.add(
                 self.state_fields(env, capture=True),
-                phase,
-                active & cadence & (approached | (clean_grip & ((phase < 2) | raised))),
+                manipulation.long(),
+                active & cadence & (locomotion | manipulation),
                 training=self.training,
                 assisted=False,
             )
+        elif not self.stage:
+            if self.pool is not None:
+                active = ~(terminated | timeout | collision | f["released"])
+                cadence = (self.rows + self.clock.elapsed) % 8 == 0
+                approached = (
+                    (self.clock.phase == 1)
+                    & (near < 0.16)
+                    & ~f["grasp"]
+                    & (state.ball[:, 2] < self.radius + 0.012)
+                )
+                clean_grip = stable & (slip.norm(dim=-1) < 0.15)
+                phase = torch.where(
+                    rim & lifted,
+                    4,
+                    torch.where(
+                        lifted & (self.clock.phase >= 3),
+                        3,
+                        torch.where(lifted, 2, torch.where(clean_grip, 1, 0)),
+                    ),
+                )
+                self.pool.add(
+                    self.state_fields(env, capture=True),
+                    phase,
+                    active & cadence & (approached | (clean_grip & ((phase < 2) | raised))),
+                    training=self.training,
+                    assisted=False,
+                )
 
         info = {
             "success": success,
@@ -541,19 +698,34 @@ class BallManipulation(BallTask):
             "reward_groups": groups,
             "command_tracking": errors,
             "transport_progress": transport,
+            "approach_progress": approach,
+            "assist_force": self.assist_force,
+            "goal_mode": basket_goal,
         }
         return reward.nan_to_num(nan=-2.0, posinf=-2.0, neginf=-2.0), terminated, timeout, info
 
     def reward_groups(
-        self, env, state, ref, local, slip, dual, raised, transport, success, fail, collision
+        self,
+        env,
+        state,
+        ref,
+        local,
+        slip,
+        dual,
+        raised,
+        transport,
+        success,
+        fail,
+        collision,
+        *,
+        approach=None,
+        settling=None,
     ):
         def quality(error):
             return (-error).exp()
 
         root_error = ((state.root - ref["root"][:, :3]) / 0.25).square().mean(-1)
-        root_error += 3.0 * (1.0 - (state.quat * ref["root"][:, 3:7]).sum(-1).square()).clamp_min(
-            0.0
-        )
+        root_error += 3.0 * (1.0 - (state.quat * ref["root"][:, 3:7]).sum(-1).square()).clamp_min(0.0)
         joint_error = (
             (
                 (
@@ -566,14 +738,10 @@ class BallManipulation(BallTask):
             .mean(-1)
         )
         wheel_error = (
-            ((state.robot.joint_vel[:, WHEELS] - ref["velocities"][:, WHEELS]) / 5.0)
-            .square()
-            .mean(-1)
+            ((state.robot.joint_vel[:, WHEELS] - ref["velocities"][:, WHEELS]) / 5.0).square().mean(-1)
         )
         tcp_error = ((state.tcp - ref["tcp"][:, :3]) / 0.12).square().mean(-1)
-        tcp_error += 2.0 * (1.0 - (state.tcp_quat * ref["tcp"][:, 3:7]).sum(-1).square()).clamp_min(
-            0.0
-        )
+        tcp_error += 2.0 * (1.0 - (state.tcp_quat * ref["tcp"][:, 3:7]).sum(-1).square()).clamp_min(0.0)
         motion = (
             quality(torch.stack((root_error, joint_error + 0.4 * wheel_error, tcp_error), dim=-1))
             * self.motion_weights
@@ -583,9 +751,7 @@ class BallManipulation(BallTask):
         errors[:, -1] = torch.where(dual & (self.issued_command[:, -1] < 0.0), 0.0, errors[:, -1])
         tracking = (quality(2.0 * errors) * self.command_weights).sum(-1)
         align = quality((local / 0.075).square().sum(-1)) * (self.clock.phase <= 1)
-        hold_quality = dual * quality(
-            (local / 0.045).square().sum(-1) + (slip / 0.25).square().mean(-1)
-        )
+        hold_quality = dual * quality((local / 0.045).square().sum(-1) + (slip / 0.25).square().mean(-1))
         interaction = 0.6 * align + (1.0 + 2.0 * raised) * hold_quality
         if not self.pickup:
             interaction += (
@@ -602,16 +768,28 @@ class BallManipulation(BallTask):
             + 0.025 * actions.action.square().mean(-1)
             + 0.50 * collision
         )
-        # Motion and command shaping accrue per reference frame, limiting
-        # cumulative reward from idling while the reference is stopped.
-        motion *= self.clock.rate
-        tracking *= 0.1 + 0.9 * self.clock.rate
+        if self.stage:
+            # Give reference velocity one weight when it is also the Tracker's command.
+            if self.stage == "tracker":
+                tracking += (0.7 - self.command_weights[0]) * quality(2.0 * errors[:, 0])
+            else:
+                expected = self.reference_command(ref, state.quat)
+                motion += 0.7 * quality(2.0 * (actual[:, :3] - expected[:, :3]).square().mean(dim=-1))
+            reaching = ~self.flag["grasp"] & ~self.goal_mode()
+            hold = ~self.flag["released"]
+            hold_weight = torch.where(self.flag["ready"] & self.goal_mode(), 0.25, 1.0)
+            interaction = (
+                2.0 * approach / DT
+                + 0.6 * quality((local / 0.075).square().sum(-1)) * reaching
+                + (1.0 + 2.0 * raised) * hold_quality * hold * hold_weight
+            )
+            if not self.pickup:
+                interaction += 4.0 * transport / DT + 0.6 * settling
+        else:
+            motion *= self.clock.rate
+            tracking *= 0.1 + 0.9 * self.clock.rate
         groups = torch.stack((motion, tracking, interaction, regularization), dim=-1)
-        reward = (
-            DT * (motion + tracking + interaction - regularization - 1.0)
-            + 20.0 * success
-            - 2.0 * fail
-        )
+        reward = DT * (motion + tracking + interaction - regularization - 1.0) + 20.0 * success - 2.0 * fail
         metrics = torch.cat(
             (
                 (state.motion - self.commands.physical(self.issued_command)).abs()[:, :3],

@@ -6,6 +6,7 @@ import os
 import resource
 import subprocess
 from copy import deepcopy
+from dataclasses import asdict
 from importlib.metadata import version
 from math import isfinite
 from pathlib import Path
@@ -27,12 +28,20 @@ from supermimic.sugarv2.ball_manipulation import (
 from supermimic.sugarv2.ball_reference import DT, EVENTS, load_split
 from supermimic.sugarv2.ball_task import GRASP_HOLD_FRAMES, JAW_TRAVEL
 from supermimic.sugarv2.ball_teacher import motor_envelope
+from supermimic.sugarv2.ball_tracker_config import (
+    GAIT_SIZE,
+    JAW_ABSOLUTE,
+    JAW_RESIDUAL,
+    TRACKER_TUNING,
+    checkpoint_gait,
+)
 from supermimic.sugarv2.control import advantages
 from supermimic.sugarv2.hierarchical import (
     CommandSpace,
     HierarchicalActor,
     StagedActor,
     command_errors,
+    warm_start_tracker,
 )
 from supermimic.world_model.dynamics import MLP
 
@@ -74,6 +83,7 @@ class Metrics:
         self.phase_steps = torch.zeros(6, dtype=torch.long)
         self.assist = torch.zeros(2)
         self.approach = torch.zeros(1)
+        self.tracker_metrics = {}
 
     def record(self, task, terminated, timeout, info, latent, active=None):
         clock = task.clock
@@ -97,6 +107,10 @@ class Metrics:
         self.events += stage.T @ flags.float()
         self.groups += info["reward_groups"][active].sum(0)
         self.tracking += info["command_tracking"][active].sum(0)
+        for name, (values, eligible) in info.get("tracker_metrics", {}).items():
+            mask = eligible & active
+            total = torch.where(mask, values, 0.0).nan_to_num(nan=0.0, posinf=0.0, neginf=0.0).sum()
+            self.tracker_metrics[name] = self.tracker_metrics.get(name, 0) + torch.stack((total, mask.sum()))
         if latent.shape[1]:
             self.latent.append(
                 torch.stack(
@@ -188,25 +202,33 @@ class Metrics:
                     latent_mean=total / count,
                     latent_variance=max(0.0, square / count - (total / count) ** 2),
                 )
+        result.update(
+            (name, float(total / count) if count else None)
+            for name, (total, count) in self.tracker_metrics.items()
+        )
         return result
 
 
-def policy_output(actor, planner, tracker, target, drift=None, *, zero_latent=False):
+def policy_output(actor, planner, tracker, target, drift=None, *, gait=None, zero_latent=False):
     if isinstance(actor, StagedActor):
-        return actor(planner, tracker, drift, reference=target, zero_latent=zero_latent)
+        return actor(planner, tracker, drift, reference=target, gait=gait, zero_latent=zero_latent)
     return actor(planner, tracker, drift, zero_latent=zero_latent)
 
 
-def critic_input(actor, critic_obs, command):
-    return torch.cat((critic_obs, command), dim=-1) if isinstance(actor, StagedActor) else critic_obs
+def critic_input(actor, critic_obs, command, gait=None):
+    if not isinstance(actor, StagedActor):
+        return critic_obs
+    inputs = (critic_obs, command) if gait is None else (critic_obs, command, gait)
+    return torch.cat(inputs, dim=-1)
 
 
 @torch.no_grad()
 def value_at_current_state(task, actor, critic):
     planner, tracker, privileged, label, _ = task.observations()
     drift = task.history["command_drift"]
-    _, _, used, _ = policy_output(actor, planner, tracker, label, drift)
-    return critic(critic_input(actor, privileged, used)).squeeze(-1)
+    gait = task.gait_condition()
+    _, _, used, _ = policy_output(actor, planner, tracker, label, drift, gait=gait)
+    return critic(critic_input(actor, privileged, used, gait)).squeeze(-1)
 
 
 @torch.no_grad()
@@ -229,13 +251,18 @@ def collect(task, actor, critic, steps, std, planner_drift=0.0, command_drift=0.
         "timeout_value",
     )
     block = {name: [] for name in fields}
+    if task.contact_gait:
+        block["gait"] = []
     metrics = Metrics()
     for _ in range(steps):
         task.drift(planner_drift, command_drift)
         planner, tracker, critic_obs, target, weight = task.observations()
         drift = task.history["command_drift"].clone()
-        mean, _, used, latent = policy_output(actor, planner, tracker, target, drift)
-        critic_obs = critic_input(actor, critic_obs, used)
+        gait = task.gait_condition()
+        mean, _, used, latent = policy_output(actor, planner, tracker, target, drift, gait=gait)
+        critic_obs = critic_input(actor, critic_obs, used, gait)
+        if gait is not None:
+            block["gait"].append(gait)
         distribution = torch.distributions.Normal(mean, std)
         raw = distribution.sample()
         action = raw.tanh()
@@ -290,7 +317,7 @@ def returns(block, bootstrap, gamma=0.99, gae_lambda=0.95):
 
 def minibatch_loss(actor, batch, gain, std, command_weight):
     mean, clean, used, latent = policy_output(
-        actor, batch["planner"], batch["tracker"], batch["target"], batch["drift"]
+        actor, batch["planner"], batch["tracker"], batch["target"], batch["drift"], gait=batch.get("gait")
     )
     logp = torch.distributions.Normal(mean, std).log_prob(batch["raw"]).sum(-1)
     ratio = (logp - batch["logp"]).clamp(-12.0, 12.0).exp()
@@ -330,6 +357,8 @@ def update(
                     "target_weight",
                 )
             }
+            if "gait" in batch:
+                subset["gait"] = batch["gait"][ids]
             loss, ppo, groups, used, latent, new_logp = minibatch_loss(
                 actor, subset, gain[ids], std, command_weight
             )
@@ -346,8 +375,8 @@ def update(
                     if grads:
                         latent_grad = torch.stack(grads).norm()
                     if isinstance(actor, StagedActor):
-                        a, _ = actor.tracker(subset["tracker"], used)
-                        z, _ = actor.tracker(subset["tracker"], used, zero_latent=True)
+                        a, _ = actor.tracker(subset["tracker"], used, subset.get("gait"))
+                        z, _ = actor.tracker(subset["tracker"], used, subset.get("gait"), zero_latent=True)
                     else:
                         a = actor.tracker(subset["tracker"], used, latent)
                         z = actor.tracker(subset["tracker"], used, torch.zeros_like(latent))
@@ -403,7 +432,9 @@ def checkpoint(path, actor, critic, metadata, iteration, transitions, actor_opt,
 def checkpoint_space(saved):
     state = saved["actor"]
     center, scale = state["commands.center"], state["commands.scale"]
-    return CommandSpace(center - scale, center + scale)
+    space = CommandSpace(center - scale, center + scale)
+    space.load_state_dict({"center": center, "scale": scale})
+    return space
 
 
 def verify_inputs(meta, dataset, scene):
@@ -413,7 +444,7 @@ def verify_inputs(meta, dataset, scene):
         raise ValueError("Physical scene differs from checkpoint")
 
 
-def make_task(args, refs, scene, commands, envelope, *, validation=False):
+def make_task(args, refs, scene, commands, envelope, *, validation=False, contact_gait=False):
     return BallManipulation(
         refs,
         scene,
@@ -430,6 +461,7 @@ def make_task(args, refs, scene, commands, envelope, *, validation=False):
         pspi=not validation and args.pspi,
         wait_seconds=args.wait_seconds,
         assist_hold=not validation and args.assist_hold,
+        contact_gait=contact_gait,
     )
 
 
@@ -439,6 +471,8 @@ def standing_bias(actor, refs, envelope):
     motor = (joints[:22] - torch.tensor(envelope[0])) / torch.tensor(envelope[1])
     motor[[3, 7, 11, 15]] = 0.0
     jaw = (joints[-2:].mean() * 2.0 / JAW_TRAVEL - 1.0).clamp(-0.8, 0.8)
+    if actor.tracker.contact_gait:
+        jaw.zero_()
     standing = torch.cat((motor, jaw[None])).clamp(-0.95, 0.95)
     with torch.no_grad():
         actor.tracker.network.net[-1].bias.copy_(standing.atanh())
@@ -459,8 +493,10 @@ def validation_rank(result):
 def train(args):
     refs, scene, manifest = load_split(args.dataset, "train")
     val_refs, val_scene, _ = load_split(args.dataset, "validation")
-    source_path = args.resume or args.tracker_checkpoint
+    source_path = args.resume or args.warm_start or args.tracker_checkpoint
     saved = torch.load(source_path, weights_only=True, map_location="cpu") if source_path else None
+    contact_gait = args.stage == "tracker"
+    provenance = None
     if saved:
         source_meta = saved["metadata"]
         if source_meta["schema"] != STAGED_SCHEMA:
@@ -475,6 +511,22 @@ def train(args):
             raise ValueError("Checkpoint stage, task or latent dimension differs from this run")
         if args.resume and source_meta["config"]["reference_clock"] != args.reference_clock:
             raise ValueError("Resume requires the same reference clock")
+        source_gait = checkpoint_gait(source_meta)
+        if args.stage == "planner" and source_gait:
+            raise ValueError("Planner training requires a gait-condition provider for this Tracker")
+        if args.warm_start:
+            if source_gait:
+                raise ValueError("--warm-start migrates an absolute-jaw Tracker. Use --resume for contact gait.")
+            provenance = {
+                "path": str(args.warm_start.resolve()),
+                "sha256": file_sha256(args.warm_start),
+                "iteration": saved["iteration"],
+                "transitions": saved["transitions"],
+                "commit": source_meta["commit"],
+            }
+        else:
+            contact_gait = source_gait
+            provenance = source_meta.get("warm_start_source")
         commands = checkpoint_space(saved)
         envelope = source_meta["motor_center"], source_meta["motor_scale"]
     else:
@@ -482,8 +534,12 @@ def train(args):
         envelope = motor_envelope(refs)
 
     device = torch.device(args.device)
-    actor = StagedActor(deepcopy(commands), args.latent_dim, args.stage).to(device)
-    critic = MLP(STAGED_CRITIC_SIZE, (256, 192, 128), 1).to(device)
+    actor = StagedActor(deepcopy(commands), args.latent_dim, args.stage, contact_gait=contact_gait)
+    critic_size = STAGED_CRITIC_SIZE + (GAIT_SIZE if contact_gait else 0)
+    critic = MLP(critic_size, (256, 192, 128), 1).to(device)
+    if args.warm_start:
+        warm_start_tracker(actor.tracker, saved["tracker"])
+    actor.to(device)
     actor_opt = torch.optim.Adam((p for p in actor.parameters() if p.requires_grad), lr=3e-4)
     critic_opt = torch.optim.Adam(critic.parameters(), lr=3e-4)
     iteration, transitions = 0, 0
@@ -493,13 +549,14 @@ def train(args):
         actor_opt.load_state_dict(saved["actor_opt"])
         critic_opt.load_state_dict(saved["critic_opt"])
         iteration, transitions = saved["iteration"], saved["transitions"]
-    elif saved:
+    elif args.tracker_checkpoint:
         actor.tracker.load_state_dict(saved["tracker"])
-    else:
+    elif saved is None:
         standing_bias(actor, refs, envelope)
 
     collector, baseline = deepcopy(actor).cpu().eval(), deepcopy(critic).cpu().eval()
-    std = torch.tensor(EXPLORATION if args.std is None else [args.std] * 23)
+    exploration = saved["metadata"]["raw_action_std"] if args.warm_start else EXPLORATION
+    std = torch.tensor(exploration if args.std is None else [args.std] * 23)
     device_std = std.to(device)
     metadata = {
         "schema": STAGED_SCHEMA,
@@ -510,10 +567,14 @@ def train(args):
             for key, value in vars(args).items()
         },
         "engine": {name: version(name) for name in ("mujoco", "unilab", "unisim-core", "torch")},
-        "observation_sizes": {"tracker": 95, "planner": 117, "critic": STAGED_CRITIC_SIZE},
+        "observation_sizes": {"tracker": 95, "planner": 117, "critic": critic_size},
         "latent_source": "tracker_local",
         "command_size": 16,
         "action_size": 23,
+        "gait_condition_size": GAIT_SIZE if contact_gait else 0,
+        "jaw_action": JAW_RESIDUAL if contact_gait else JAW_ABSOLUTE,
+        "tracker_tuning": asdict(TRACKER_TUNING) if contact_gait else None,
+        "warm_start_source": provenance,
         "collector_device": "cpu",
         "control_hz": 50,
         "assist_hold": args.assist_hold,
@@ -531,10 +592,12 @@ def train(args):
             else None
         ),
     }
-    task = make_task(args, refs, scene, commands, envelope)
+    task = make_task(args, refs, scene, commands, envelope, contact_gait=contact_gait)
     val_task = None
     try:
-        val_task = make_task(args, val_refs, val_scene, commands, envelope, validation=True)
+        val_task = make_task(
+            args, val_refs, val_scene, commands, envelope, validation=True, contact_gait=contact_gait
+        )
         task.env.reset()
         args.output.mkdir(parents=True, exist_ok=False)
         latest, best = [args.output / f"{args.stage}_{kind}.pt" for kind in ("latest", "best")]
@@ -665,7 +728,7 @@ def train(args):
         task.env.close()
 
 
-def trace_frame(task, lane, command, action, info, *, label=None, reward=None):
+def trace_frame(task, lane, command, action, info, *, label=None, gait=None, reward=None):
     env = task.env
     target = task.target(task.clock.progress)
     robot, ball = env.scene["robot"], env.scene["ball"]
@@ -698,6 +761,9 @@ def trace_frame(task, lane, command, action, info, *, label=None, reward=None):
     }
     if label is not None:
         names["reference_command"] = task.commands.physical(label)[lane]
+    if gait is not None:
+        names["gait_condition"] = gait[lane]
+        names["jaw_motor_target"] = env.ctrl[lane, env.actuators[-2]]
     if reward is not None:
         names["reward"] = reward[lane]
     return {name: value.numpy().copy() for name, value in names.items()}
@@ -728,7 +794,10 @@ def evaluate_policy(task, actor, *, max_steps=None, record=False, zero_latent=Fa
     max_steps = int(horizon) if max_steps is None else max_steps
     for _ in range(max_steps):
         planner, tracker, _, label, _ = task.observations()
-        mean, _, used, latent = policy_output(actor, planner, tracker, label, zero_latent=zero_latent)
+        gait = task.gait_condition()
+        mean, _, used, latent = policy_output(
+            actor, planner, tracker, label, gait=gait, zero_latent=zero_latent
+        )
         target_root = task.target(task.clock.progress)["root"]
         action = mean.tanh()
         _, reward, terminated, timeout, info = task.step(action, used)
@@ -754,7 +823,7 @@ def evaluate_policy(task, actor, *, max_steps=None, record=False, zero_latent=Fa
         response_sum += actual[..., None] * mask
         command_steps += mask
         if record and active[0]:
-            records.append(trace_frame(task, 0, used, action, info, label=label, reward=reward))
+            records.append(trace_frame(task, 0, used, action, info, label=label, gait=gait, reward=reward))
         for lane in (active & (terminated | timeout)).nonzero(as_tuple=True)[0].tolist():
             steps = int(env.episode_length_buf[lane])
             initial_gap = max(float(distance[lane]) - APPROACH_RADIUS, 0.01)
@@ -806,6 +875,7 @@ def evaluate_policy(task, actor, *, max_steps=None, record=False, zero_latent=Fa
 def evaluate(args):
     saved = torch.load(args.checkpoint, weights_only=True, map_location="cpu")
     meta, stage = saved["metadata"], saved["metadata"].get("stage")
+    contact_gait = checkpoint_gait(meta)
     config = meta["config"]
     verify_inputs(meta, args.dataset, args.scene)
     refs, scene, _ = load_split(args.dataset, args.split)
@@ -815,7 +885,7 @@ def evaluate(args):
             raise ValueError("Episode does not belong to the requested split")
     commands = checkpoint_space(saved)
     if meta["schema"] == STAGED_SCHEMA:
-        actor = StagedActor(commands, config["latent_dim"], stage)
+        actor = StagedActor(commands, config["latent_dim"], stage, contact_gait=contact_gait)
     elif meta["schema"] == "m1_hierarchical":
         actor = HierarchicalActor(commands, config["latent_dim"])
     else:
@@ -838,6 +908,7 @@ def evaluate(args):
         stage=stage,
         wait_seconds=config["wait_seconds"],
         assist_hold=args.assist_hold,
+        contact_gait=contact_gait,
     )
     try:
         result, records = evaluate_policy(
@@ -858,6 +929,7 @@ def evaluate(args):
                     dt=DT,
                     episode=refs[0].episode,
                     command_source=result["command_source"],
+                    jaw_action=meta.get("jaw_action", JAW_ABSOLUTE),
                     **{key: np.stack([row[key] for row in records]) for key in records[0]},
                 )
         print(json.dumps(result["metrics"], allow_nan=False))
@@ -894,6 +966,9 @@ def main():
     continuation = learn.add_mutually_exclusive_group()
     continuation.add_argument(
         "--resume", type=Path, help="Continue same-stage optimization from a checkpoint"
+    )
+    continuation.add_argument(
+        "--warm-start", type=Path, help="Migrate a legacy staged Tracker to gait inputs and residual jaw"
     )
     continuation.add_argument(
         "--tracker-checkpoint", type=Path, help="Load the fixed Stage 1 tracker for Planner training"

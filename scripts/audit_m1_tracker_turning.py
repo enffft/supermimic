@@ -12,11 +12,11 @@ import torch
 from supermimic.kinematics.rotations import heading_yaw, wrap_to_pi
 from supermimic.robots.spec import M1_JOINTS
 from supermimic.sugarv2.ball_manipulation import WHEELS, BallManipulation
-from supermimic.sugarv2.ball_reference import DT, index_rows, load_split
+from supermimic.sugarv2.ball_reference import DT, WHEEL_NAMES, index_rows, load_split
+from supermimic.sugarv2.ball_tracker_config import checkpoint_gait
 from supermimic.sugarv2.ball_train import checkpoint_space, verify_inputs
 from supermimic.sugarv2.hierarchical import StagedActor
 
-WHEEL_NAMES = ("FAR", "FBL", "RAR", "RBL")
 LEG_ACTIONS = tuple(i for i in range(16) if i not in WHEELS)
 MODES = ("policy", "hold_leg_targets", "zero_wheel_targets")
 
@@ -365,6 +365,8 @@ def main():
     metadata = saved["metadata"]
     if metadata.get("stage") != "tracker":
         raise ValueError("This audit expects a Stage 1 Tracker checkpoint")
+    if checkpoint_gait(metadata):
+        raise ValueError("The historical constant-yaw audit requires an absolute-jaw Tracker without gait inputs")
     verify_inputs(metadata, args.dataset, args.scene)
     refs, scene, _ = load_split(args.dataset, "validation")
     reference = reference_rows(args.dataset, {ref.episode for ref in refs})

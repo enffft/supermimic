@@ -1,7 +1,10 @@
 """CPU MuJoCo environment for the physical M1 ball teacher."""
 
 from math import cos, pi
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
+from xml.etree import ElementTree
 
 import mujoco
 import numpy as np
@@ -10,8 +13,9 @@ from unilab.base.backend_factory import create_backend
 from unilab.base.scene import SceneCfg
 from unisim.backend.base import TensorIOSpec
 
-from supermimic.kinematics.rotations import quat_apply, quat_apply_inverse
+from supermimic.kinematics.rotations import matrix_from_quat, quat_apply, quat_apply_inverse
 from supermimic.robots.spec import M1_JOINTS
+from supermimic.sugarv2.ball_reference import WHEEL_NAMES
 from supermimic.sugarv2.ball_task import JAW_LINKS, JAW_NAMES, JAW_TRAVEL
 from supermimic.sugarv2.control import TCP_BODY
 
@@ -20,6 +24,27 @@ CONTACT_GROUPS = {
     "basket_support": ("basket_support_sphere_found",),
     "basket_collision": ("basket_collision_BASE_LINK_found",),
 }
+WHEEL_GEOMS = tuple(f"robot/{wheel}_FOOT_LINK_collision" for wheel in WHEEL_NAMES)
+WHEEL_FIELDS = ("contact", "framepos", "framequat", "framelinvel", "frameangvel")
+CONTACT_SLOTS = 4  # MuJoCo plane-cylinder collisions return at most three contacts.
+
+
+def wheel_sensor_fragment(path):
+    root = ElementTree.Element("mujoco")
+    sensors = ElementTree.SubElement(root, "sensor")
+    names = {field: tuple(f"m1_{wheel}_{field}" for wheel in WHEEL_NAMES) for field in WHEEL_FIELDS}
+    for field, channels in names.items():
+        for geom, name in zip(WHEEL_GEOMS, channels, strict=True):
+            if field == "contact":
+                # Slots carry contact-frame force and world-frame contact position.
+                ElementTree.SubElement(
+                    sensors, field, name=name, geom1=geom, geom2="terrain",
+                    data="force pos", reduce="mindist", num=str(CONTACT_SLOTS),
+                )
+            else:
+                ElementTree.SubElement(sensors, field, name=name, objtype="geom", objname=geom)
+    ElementTree.ElementTree(root).write(path)
+    return names
 
 
 class Entity:
@@ -108,15 +133,26 @@ class UniLabBallEnv:
         limited = torch.as_tensor(model.jnt_limited[joint_ids[:len(M1_JOINTS)]] != 0)
         self.lower = torch.where(limited, limits[:, 0], -torch.inf)
         self.upper = torch.where(limited, limits[:, 1], torch.inf)
-        self.backend = create_backend("mujoco", SceneCfg(model_file=str(scene_file)), self.num_envs,
-                                      model.opt.timestep, base_name="robot/BASE_LINK", cpu_ids=cpu_ids,
-                                      body_state_required=True,
-                                      tracked_body_names=("robot/BASE_LINK", f"robot/{TCP_BODY}"))
+        self.wheel_sensors = {}
+        with TemporaryDirectory(prefix="m1_wheel_sensors_") as directory:
+            fragments = []
+            if getattr(task, "contact_gait", False):
+                self.configure_wheels(model)
+                fragment = Path(directory) / "wheel_sensors.xml"
+                self.wheel_sensors = wheel_sensor_fragment(fragment)
+                fragments.append(str(fragment))
+            scene = SceneCfg(model_file=str(scene_file), fragment_files=fragments)
+            self.backend = create_backend(
+                "mujoco", scene, self.num_envs, model.opt.timestep, base_name="robot/BASE_LINK",
+                cpu_ids=cpu_ids, body_state_required=True,
+                tracked_body_names=("robot/BASE_LINK", f"robot/{TCP_BODY}"),
+            )
         try:
             self.backend.materialize()
+            sensors = (*CONTACT_GROUPS.values(), *self.wheel_sensors.values())
             self.io = self.backend.bind_host_bridge_io(TensorIOSpec(
                 state_fields=("qpos", "qvel"),
-                sensor_names=tuple(sensor for sensors in CONTACT_GROUPS.values() for sensor in sensors),
+                sensor_names=tuple(sensor for group in sensors for sensor in group),
                 body_names=(f"robot/{TCP_BODY}",), body_fields=("pos_w", "quat_w"), device="cpu",
             ))
             self.dynamics = {}
@@ -132,6 +168,50 @@ class UniLabBallEnv:
             self.backend.close()
             raise
 
+    def configure_wheels(self, model):
+        floor = model.geom("terrain")
+        body = floor.bodyid.item()
+        if (
+            floor.type.item() != mujoco.mjtGeom.mjGEOM_PLANE
+            or model.body_parentid[body] != 0
+            or model.body_jntnum[body]
+            or model.body_mocapid[body] != -1
+        ):
+            raise ValueError("M1 wheel measurements require the static terrain plane")
+        data = mujoco.MjData(model)
+        mujoco.mj_kinematics(model, data)
+        if not np.allclose(data.geom_xmat[floor.id].reshape(3, 3)[:, 2], (0.0, 0.0, 1.0)):
+            raise ValueError("M1 wheel measurements require a horizontal terrain plane")
+        self.floor_height = float(data.geom_xpos[floor.id, 2])
+        geom_ids = [model.geom(geom).id for geom in WHEEL_GEOMS]
+        if not (model.geom_type[geom_ids] == mujoco.mjtGeom.mjGEOM_CYLINDER).all():
+            raise ValueError("M1 wheel clearance requires cylindrical collision geoms")
+        sizes = torch.tensor(model.geom_size[geom_ids, :2], dtype=torch.float32)
+        self.wheel_radius, self.wheel_half_width = sizes.unbind(-1)
+
+    def wheel_state(self):
+        """Read actual loads, cylinder clearances, and load-weighted tread slip."""
+        contacts, center, quat, linear, angular = (
+            torch.stack([self.packet[name] for name in names], dim=1)
+            for names in self.wheel_sensors.values()
+        )
+        contacts = contacts.reshape(self.num_envs, len(WHEEL_GEOMS), CONTACT_SLOTS, 6)
+        # The contact basis starts with the unsigned compressive normal.
+        # All selected contacts are with the horizontal floor, so this is Fz.
+        load = contacts[..., 0].clamp_min(0.0)
+        axis = matrix_from_quat(quat)[..., :, 2]
+        vertical = axis[..., 2].abs()
+        depth = self.wheel_radius * (1.0 - vertical.square()).clamp_min(0.0).sqrt()
+        depth += self.wheel_half_width * vertical
+        clearance = center[..., 2] - self.floor_height - depth
+        lateral = torch.nn.functional.normalize(axis[..., :2], dim=-1)
+        offset = contacts[..., 3:6] - center.unsqueeze(2)
+        material = linear.unsqueeze(2) + torch.linalg.cross(angular.unsqueeze(2), offset)
+        slip = (material[..., :2] * lateral.unsqueeze(2)).sum(-1).abs()
+        normal_force = load.sum(-1)
+        loaded_slip = (load * slip).sum(dim=(1, 2)) / normal_force.sum(-1).clamp_min(1e-6)
+        return normal_force, clearance, loaded_slip
+
     def expand_model_fields(self, fields):
         if fields != ("eq_data",):
             raise ValueError("The M1 hold constraint only mutates equality anchors")
@@ -143,6 +223,7 @@ class UniLabBallEnv:
 
     def refresh(self):
         packet = self.io.read_state_sensors()
+        self.packet = packet
         self.sim.data.qpos = packet["qpos"]
         self.sim.data.qvel = packet["qvel"]
         for name in ("robot", "ball"):
@@ -167,14 +248,15 @@ class UniLabBallEnv:
             self.after_reset(self, ids)
         self.refresh()
 
-    def step(self, action):
+    def step(self, action, *, jaw_target=None):
         manager = self.action_manager
         manager.prev_action.copy_(manager.action)
         manager.action.copy_(action)
         joint = (self.center + self.scale * action[:, :-1].clamp(-1., 1.)).clamp(self.lower, self.upper)
-        jaw = (action[:, -1:].clamp(-1., 1.) + 1.) * (.5 * JAW_TRAVEL)
+        if jaw_target is None:
+            jaw_target = (action[:, -1].clamp(-1., 1.) + 1.) * (.5 * JAW_TRAVEL)
         self.ctrl[:, self.actuators[:-2]] = joint
-        self.ctrl[:, self.actuators[-2:]] = jaw.expand(-1, 2)
+        self.ctrl[:, self.actuators[-2:]] = jaw_target[:, None].expand(-1, 2)
         self.io.write_control(self.ctrl)
         self.io.step(nsteps=self.decimation)
         self.refresh()

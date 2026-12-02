@@ -1,5 +1,6 @@
 """Single-ball physical interaction and training-only reference guidance."""
 
+from math import tau
 from types import SimpleNamespace
 
 import numpy as np
@@ -12,9 +13,17 @@ from supermimic.kinematics.rotations import (
     quat_apply,
     quat_apply_inverse,
 )
-from supermimic.sugarv2.ball_reference import DT, ReferenceClock, interpolate_quat, phase_error
+from supermimic.sugarv2.ball_reference import (
+    DIAGONALS,
+    DT,
+    ReferenceClock,
+    gait_timing,
+    interpolate_quat,
+    phase_error,
+)
 from supermimic.sugarv2.ball_reset import TRACKING_POOL_PHASES, BallStatePool
 from supermimic.sugarv2.ball_task import GRASP_HOLD_FRAMES, JAW_TRAVEL, BallTask
+from supermimic.sugarv2.ball_tracker_config import TRACKER_TUNING
 from supermimic.sugarv2.control import TCP_BODY
 from supermimic.sugarv2.hierarchical import PLANNER_SIZE, command_errors
 from supermimic.sugarv2.wbc import frame_commands
@@ -52,7 +61,13 @@ class BallManipulation(BallTask):
         stage=None,
         clock_mode="events",
         assist_hold=False,
+        contact_gait=False,
     ):
+        if contact_gait and stage != "tracker":
+            raise ValueError("Reference gait and residual jaw require the Stage 1 Tracker")
+        if contact_gait and any(r.contact_mask is None for r in refs):
+            raise ValueError("Contact-gait training requires NPZ wheel contact, phase and clearance")
+        self.contact_gait = contact_gait
         self.center, self.scales = envelope
         self.commands = commands
         self.training = training
@@ -132,6 +147,12 @@ class BallManipulation(BallTask):
             "planner_drift": torch.zeros(count, 9),
             "command_drift": torch.zeros(count, 9),
         }
+        if contact_gait:
+            self.history.update(
+                grasp_ball=torch.zeros(count, 3),
+                grasp_mix=torch.zeros(count),
+                grasp_blend_remaining=torch.zeros(count, dtype=torch.long),
+            )
 
         def environment(task):
             from supermimic.sugarv2.ball_unilab import UniLabBallEnv
@@ -180,6 +201,8 @@ class BallManipulation(BallTask):
             np.stack([r.tcp_pose[lengths.clamp_max(len(r.root) - 1).numpy()] for r in refs]),
             dtype=torch.float32,
         )
+        if contact_gait:
+            self.load_gait(refs, lengths.numpy())
         self.q_center = torch.tensor((*self.center, JAW_TRAVEL / 2, JAW_TRAVEL / 2))
         self.q_scale = torch.tensor((*self.scales, JAW_TRAVEL / 2, JAW_TRAVEL / 2))
         self.v_scale = torch.tensor((5.0, 5.0, 5.0, 10.0) * 4 + (4.0,) * 6 + (0.3, 0.3))
@@ -188,6 +211,27 @@ class BallManipulation(BallTask):
         self.motion_weights = torch.tensor(MOTION_WEIGHTS)
         self.command_weights = torch.tensor(COMMAND_WEIGHTS)
         self.saved_dynamics = {name: torch.empty_like(value) for name, value in self.env.dynamics.items()}
+
+    def load_gait(self, refs, frames):
+        masks, heights, phases, active = [], [], [], []
+        for reference, length in zip(refs, self.clock.length.tolist(), strict=True):
+            frame = frames.clip(max=length - 1)
+            support = reference.contact_mask[:length]
+            phase, enabled = gait_timing(support)
+            masks.append(support[frame])
+            heights.append(reference.wheel_clearance[frame])
+            phases.append(phase[frame])
+            active.append(enabled[frame])
+        self.data.update(
+            contact_mask=torch.as_tensor(np.stack(masks)),
+            wheel_clearance=torch.as_tensor(np.stack(heights), dtype=torch.float32),
+            gait_phase=torch.as_tensor(np.stack(phases)),
+            gait_active=torch.as_tensor(np.stack(active)),
+        )
+        clip = torch.arange(len(refs))
+        grasp = self.clock.landmarks[:, 0]
+        tcp = self.data["tcp"][clip, grasp]
+        self.grasp_center = quat_apply_inverse(tcp[:, 3:7], self.data["ball"][clip, grasp] - tcp[:, :3])
 
     def reset_reference(self, env, rows):
         self.assist_force[rows] = 0.0
@@ -228,7 +272,13 @@ class BallManipulation(BallTask):
             ball.write_root_state_to_sim(ball_state, ids)
             action = (q[:, :22] - env.center) / env.scale
             action[:, WHEELS] = qd[:, WHEELS] / env.scale[list(WHEELS)]
-            jaw = q[:, -2:].mean(dim=-1, keepdim=True) * (2.0 / JAW_TRAVEL) - 1.0
+            jaw = q[:, -2:].mean(dim=-1, keepdim=True)
+            if self.contact_gait:
+                preview = self.clock.target_frame(self.clip_id)[ids]
+                jaw_ff = self.sample(self.data["command"][..., 15:16], clip, preview).clamp(0.0, JAW_TRAVEL)
+                jaw = (jaw - jaw_ff) / TRACKER_TUNING.jaw_residual_scale
+            else:
+                jaw = jaw * (2.0 / JAW_TRAVEL) - 1.0
             action = torch.cat((action, jaw), dim=-1).clamp(-1.0, 1.0)
             env.action_manager.action[ids] = action
             env.action_manager.prev_action[ids] = action
@@ -287,6 +337,27 @@ class BallManipulation(BallTask):
                 tensor[rows] = self.saved_dynamics[name][rows]
             env.ctrl[rows] = self.saved_dynamics["ctrl"][rows]
 
+    def sample(self, table, clip, progress):
+        lo = progress.long()
+        hi = (lo + 1).minimum(self.length[clip] - 1)
+        return table[clip, lo].lerp(table[clip, hi], (progress - lo)[:, None])
+
+    def gait_condition(self):
+        if not self.contact_gait:
+            return None
+        clip = self.clip_id
+        progress = self.clock.target_frame(clip)
+        lo = progress.long()
+        hi = (lo + 1).minimum(self.clock.length[clip] - 1)
+        active = self.data["gait_active"][clip, lo]
+        phases = self.data["gait_phase"]
+        phase = phases[clip, lo]
+        delta = (phases[clip, hi] - phase + 0.5).remainder(1.0) - 0.5
+        phase += delta * (progress - lo) * self.data["gait_active"][clip, hi]
+        angle = tau * torch.where(active, phase, 0.0)
+        support = self.data["contact_mask"][clip, lo]
+        return torch.cat((support.float(), angle.sin()[:, None], angle.cos()[:, None]), dim=-1)
+
     def target(self, progress):
         clip = self.clip_id
         lo = progress.long()
@@ -303,6 +374,8 @@ class BallManipulation(BallTask):
         out["root"][:, 7:] *= self.clock.rate[:, None]
         out["velocities"] *= self.clock.rate[:, None]
         out["command"][:, :3] *= self.clock.rate[:, None]
+        if self.contact_gait:
+            out["frame"] = progress
         # Ball positions are geometric targets. After nominal release, use the real
         # ball and basket support for rewards; no ball velocity is time-scaled.
         return out
@@ -366,6 +439,53 @@ class BallManipulation(BallTask):
             command[:, :2] = quat_apply_inverse(heading_quat(actual_quat), target["root"][:, 7:10])[:, :2]
         return self.commands.project(self.commands.normalize(command))
 
+    @staticmethod
+    def smoothstep(x):
+        x = x.clamp(0.0, 1.0)
+        return x.square() * (3.0 - 2.0 * x)
+
+    def tcp_mix(self, distance):
+        tuning = TRACKER_TUNING
+        outer, inner = tuning.tcp_correction_outer_distance, tuning.tcp_correction_inner_distance
+        return self.smoothstep((outer - distance) / (outer - inner))
+
+    def tcp_targets(self, ref, state, command):
+        """Use the same ball-relative rule at the command and imitation clocks."""
+        tuning = TRACKER_TUNING
+        ref_pos, ref_quat = ref["tcp"][:, :3], ref["tcp"][:, 3:7]
+        offset = quat_apply_inverse(ref_quat, ref["ball"] - ref_pos)
+        # Reconstruct the exact projected Body Frame orientation sent to the actor.
+        first, second = command[:, 9:15].reshape(-1, 3, 2).unbind(-1)
+        third = torch.linalg.cross(first, second)
+        body_offset = first * offset[:, :1] + second * offset[:, 1:2] + third * offset[:, 2:]
+
+        grasp = self.flag["grasp"]
+        history = self.history
+        goal_ball = torch.where(grasp[:, None], history["grasp_ball"], state.ball)
+        remaining = history["grasp_blend_remaining"] / tuning.tcp_blend_frames
+        mix = torch.where(
+            grasp,
+            history["grasp_mix"] * self.smoothstep(remaining),
+            self.tcp_mix(state.local.norm(dim=-1)),
+        )
+        since_prepare = ref["frame"] - self.clock.phases[self.clip_id, 0]
+        mix *= self.smoothstep(since_prepare / tuning.tcp_blend_frames)
+        goal_body = quat_apply_inverse(state.quat, goal_ball - state.root) - body_offset
+
+        center, scale = self.commands.center[6:9], self.commands.scale[6:9]
+        base_body = center + scale * command[:, 6:9]
+        delta = goal_body - base_body
+        norm = delta.norm(dim=-1, keepdim=True).clamp_min(tuning.tcp_correction_limit)
+        delta *= tuning.tcp_correction_limit / norm
+        normalized = (command[:, 6:9] + mix[:, None] * delta / scale).clamp(-1.0, 1.0)
+        corrected = torch.cat((command[:, :6], normalized, command[:, 9:]), dim=-1)
+        world_base = state.root + quat_apply(state.quat, base_body)
+        world_delta = quat_apply(state.quat, scale * (normalized - command[:, 6:9]))
+        # Preserve the world imitation target remotely, and agree with the
+        # projected Body Frame command at full blend.
+        motion_goal = ref_pos.lerp(world_base, mix[:, None]) + world_delta
+        return corrected, motion_goal
+
     def goal_mode(self):
         return self.flag["lift"] & (not self.pickup)
 
@@ -426,6 +546,9 @@ class BallManipulation(BallTask):
         preview = self.target(self.clock.target_frame(self.clip_id))
         command = self.reference_command(preview, quat)
         current_command = self.reference_command(target, quat)
+        if self.contact_gait:
+            command, _ = self.tcp_targets(preview, state, command)
+            current_command, _ = self.tcp_targets(target, state, current_command)
         if self.stage:
             planner = torch.cat((planner, self.goal_mode()[:, None]), dim=-1)
         clock = self.clock
@@ -464,7 +587,16 @@ class BallManipulation(BallTask):
 
     def step(self, action, used_command):
         self.issued_command = used_command
-        opening = (action[:, -1] + 1.0) * (0.5 * JAW_TRAVEL)
+        if self.contact_gait:
+            self.jaw_command = self.commands.center[-1] + self.commands.scale[-1] * used_command[:, -1]
+            self.jaw_residual = TRACKER_TUNING.jaw_residual_scale * action[:, -1]
+            opening = (self.jaw_command + self.jaw_residual).clamp(0.0, JAW_TRAVEL)
+            base = self.sample(self.data["command"][..., 6:9], self.clip_id, self.clock.target_frame(self.clip_id))
+            center, scale = self.commands.center[6:9], self.commands.scale[6:9]
+            base = (base - center).div(scale).clamp(-1.0, 1.0)
+            self.correction_norm = ((used_command[:, 6:9] - base) * scale).norm(dim=-1)
+        else:
+            opening = (action[:, -1] + 1.0) * (0.5 * JAW_TRAVEL)
         ball = self.env.scene["ball"].data.root_link_pos_w
         # Opening can move the sphere past the clearance test within one physics tick.
         self.opening = opening > 0.025
@@ -476,7 +608,7 @@ class BallManipulation(BallTask):
         )
         if self.assist_hold:
             self.apply_hold_assist(opening)
-        return self.env.step(action)
+        return self.env.step(action, jaw_target=opening) if self.contact_gait else self.env.step(action)
 
     def apply_hold_assist(self, opening):
         state = self.measure(self.env)
@@ -538,6 +670,10 @@ class BallManipulation(BallTask):
         rim = self.release_region(state.ball)
         f["first_contact"] |= state.contacts.any(-1)
         new_grasp = stable & ~f["grasp"]
+        if self.contact_gait:
+            h["grasp_ball"][new_grasp] = state.ball[new_grasp]
+            h["grasp_mix"][new_grasp] = self.tcp_mix(near[new_grasp])
+            h["grasp_blend_remaining"][new_grasp] = TRACKER_TUNING.tcp_blend_frames
         f["grasp"] |= stable
         f["lift"] |= lifted
         c["episode_hold"] = torch.where(grip & raised, c["episode_hold"] + 1, 0)
@@ -595,7 +731,7 @@ class BallManipulation(BallTask):
             (h["basket_distance"] - distance).clamp(-0.03, 0.03),
             0.0,
         )
-        reward, groups, errors = self.reward_groups(
+        reward, groups, errors, diagnostics = self.reward_groups(
             env,
             state,
             target,
@@ -610,6 +746,8 @@ class BallManipulation(BallTask):
             approach=approach,
             settling=settling,
         )
+        if self.contact_gait:
+            h["grasp_blend_remaining"].sub_((~new_grasp).long()).clamp_min_(0)
         h["local_ball"].copy_(state.local)
         h["slip"].copy_(slip)
         h["basket_distance"].copy_(distance)
@@ -631,6 +769,10 @@ class BallManipulation(BallTask):
         old_wait = self.clock.wait
         old_event = self.clock.event.clone()
         self.clock.advance(self.clip_id, error.nan_to_num(nan=100.0), ready)
+        if self.contact_gait:
+            gait_reward, slip_penalty, gait_metrics = self.gait_rewards(env)
+            reward += DT * (gait_reward - slip_penalty)
+            diagnostics.update(gait_metrics)
         if self.stage:
             event_failed = self.clock.event_timeout & ~terminated
             terminated |= event_failed
@@ -703,7 +845,41 @@ class BallManipulation(BallTask):
             "assist_force": self.assist_force,
             "goal_mode": basket_goal,
         }
+        if diagnostics:
+            info["tracker_metrics"] = diagnostics
         return reward.nan_to_num(nan=-2.0, posinf=-2.0, neginf=-2.0), terminated, timeout, info
+
+    def gait_rewards(self, env):
+        tuning = TRACKER_TUNING
+        clip, progress = self.clip_id, self.clock.progress
+        lo = progress.long()
+        active = self.data["gait_active"][clip, lo]
+        support = self.data["contact_mask"][clip, lo]
+        swing = ~support
+        height = self.sample(self.data["wheel_clearance"], clip, progress)
+        load, clearance, slip = env.wheel_state()
+        support_quality = (load / tuning.support_force_scale).clamp(0.0, 1.0)
+        unload_quality = (-(load / tuning.unload_force_scale).square()).exp()
+        contact = torch.where(support, support_quality, unload_quality).mean(-1)
+        clearance_quality = (-((clearance - height) / tuning.clearance_sigma).square()).exp()
+        swing_height = (swing * clearance_quality).sum(-1) / swing.sum(-1).clamp_min(1)
+        contact_term = tuning.contact_reward_weight * active * contact
+        height_term = tuning.clearance_reward_weight * active * swing_height
+        slip_penalty = tuning.lateral_slip_weight * (slip / tuning.lateral_slip_scale).clamp(0.0, 2.0)
+        matched = ((load > 1.0) == support).float().mean(-1)
+        swinging = swing[:, DIAGONALS].all(-1)
+        clear_pair = (clearance[:, DIAGONALS] > 0.015).all(-1)
+        # Each metric supplies a per-lane value and a denominator mask.
+        all_steps = torch.ones_like(active)
+        metrics = {
+            "gait/contact_reward": (contact_term, all_steps),
+            "gait/clearance_reward": (height_term, all_steps),
+            "gait/lateral_slip_penalty": (slip_penalty, all_steps),
+            "gait/loaded_lateral_slip": (slip, load.sum(-1) > 0.0),
+            "gait/contact_match_ratio": (matched, active),
+            "gait/diagonal_swing_clearance_ratio": ((swinging & clear_pair).any(-1), swinging.any(-1)),
+        }
+        return contact_term + height_term, slip_penalty, metrics
 
     def reward_groups(
         self,
@@ -741,7 +917,10 @@ class BallManipulation(BallTask):
         wheel_error = (
             ((state.robot.joint_vel[:, WHEELS] - ref["velocities"][:, WHEELS]) / 5.0).square().mean(-1)
         )
-        tcp_error = ((state.tcp - ref["tcp"][:, :3]) / 0.12).square().mean(-1)
+        motion_tcp = ref["tcp"][:, :3]
+        if self.contact_gait:
+            _, motion_tcp = self.tcp_targets(ref, state, self.reference_command(ref, state.quat))
+        tcp_error = ((state.tcp - motion_tcp) / 0.12).square().mean(-1)
         tcp_error += 2.0 * (1.0 - (state.tcp_quat * ref["tcp"][:, 3:7]).sum(-1).square()).clamp_min(0.0)
         motion = (
             quality(torch.stack((root_error, joint_error + 0.4 * wheel_error, tcp_error), dim=-1))
@@ -789,6 +968,28 @@ class BallManipulation(BallTask):
         else:
             motion *= self.clock.rate
             tracking *= 0.1 + 0.9 * self.clock.rate
+        diagnostics = {}
+        if self.contact_gait:
+            tuning = TRACKER_TUNING
+            fine_active = (
+                (ref["frame"] >= self.clock.phases[self.clip_id, 0])
+                & (ref["frame"] <= self.clock.landmarks[self.clip_id, 0])
+                & ~self.flag["grasp"]
+            )
+            align_error = (local - self.grasp_center[self.clip_id]).norm(dim=-1)
+            fine = tuning.fine_align_weight * quality((align_error / tuning.fine_align_sigma).square())
+            fine *= fine_active
+            interaction += fine
+            all_steps = torch.ones_like(fine_active)
+            diagnostics = {
+                "manipulation/tcp_correction_norm": (self.correction_norm, all_steps),
+                "manipulation/fine_align_reward": (fine, all_steps),
+                "manipulation/tcp_alignment_error": (align_error, fine_active),
+                "manipulation/jaw_command": (self.jaw_command, all_steps),
+                "manipulation/jaw_residual": (self.jaw_residual, all_steps),
+                "manipulation/jaw_motor_target": (env.ctrl[:, env.actuators[-2]], all_steps),
+                "manipulation/jaw_actual_position": (state.robot.joint_pos[:, -2:].mean(-1), all_steps),
+            }
         groups = torch.stack((motion, tracking, interaction, regularization), dim=-1)
         reward = DT * (motion + tracking + interaction - regularization - 1.0) + 20.0 * success - 2.0 * fail
         metrics = torch.cat(
@@ -800,4 +1001,4 @@ class BallManipulation(BallTask):
         )
         groups = torch.nan_to_num(groups, nan=0.0, posinf=0.0, neginf=0.0)
         metrics = torch.nan_to_num(metrics, nan=0.0, posinf=0.0, neginf=0.0)
-        return reward, groups, metrics
+        return reward, groups, metrics, diagnostics

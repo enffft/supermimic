@@ -5,6 +5,7 @@ from torch import nn
 from torch.nn import functional as F
 
 from supermimic.sugarv2.ball_task import JAW_TRAVEL
+from supermimic.sugarv2.ball_tracker_config import GAIT_SIZE
 from supermimic.world_model.dynamics import MLP
 
 ACTIONS = 23
@@ -130,35 +131,43 @@ def planner_command(raw):
 class CommandTracker(nn.Module):
     """A command-conditioned Tracker with a local, PPO-trained latent."""
 
-    def __init__(self, latent_dim=8):
+    def __init__(self, latent_dim=8, *, contact_gait=False):
         super().__init__()
         if latent_dim not in (0, 8):
             raise ValueError("latent_dim must be 0 or 8")
-        inputs = TRACKER_SIZE + COMMAND_SIZE
+        self.contact_gait = contact_gait
+        inputs = TRACKER_SIZE + COMMAND_SIZE + (GAIT_SIZE if contact_gait else 0)
         self.encoder = MLP(inputs, (64,), latent_dim) if latent_dim else None
-        self.network = Tracker(latent_dim).network
+        self.network = MLP(inputs + latent_dim, (256, 192, 128), ACTIONS, last_gain=0.03)
 
-    def forward(self, observations, command, *, zero_latent=False):
-        local = torch.cat((observations, command), dim=-1)
+    def forward(self, observations, command, gait=None, *, zero_latent=False):
+        if self.contact_gait:
+            if gait is None or gait.shape != (*command.shape[:-1], GAIT_SIZE):
+                raise ValueError("Tracker requires a 6D reference gait condition at the command time")
+            local = torch.cat((observations, command, gait), dim=-1)
+        else:
+            local = torch.cat((observations, command), dim=-1)
         latent = self.encoder(local).tanh() if self.encoder is not None else local[..., :0]
         used = torch.zeros_like(latent) if zero_latent else latent
         return self.network(torch.cat((local, used), dim=-1)), latent
 
 
 class StagedActor(nn.Module):
-    def __init__(self, commands, latent_dim=8, stage="tracker"):
+    def __init__(self, commands, latent_dim=8, stage="tracker", *, contact_gait=False):
         super().__init__()
         if stage not in ("tracker", "planner"):
             raise ValueError(f"Unknown training stage: {stage}")
+        if stage == "planner" and contact_gait:
+            raise ValueError("Planner training requires a gait-condition provider for this Tracker")
         self.commands = commands
         self.stage = stage
-        self.tracker = CommandTracker(latent_dim)
+        self.tracker = CommandTracker(latent_dim, contact_gait=contact_gait)
         self.planner = None
         if stage == "planner":
             self.tracker.requires_grad_(False)
             self.planner = Planner(0, observations=PLANNER_SIZE + 1)
 
-    def forward(self, task, local, drift=None, *, reference, zero_latent=False):
+    def forward(self, task, local, drift=None, *, reference, gait=None, zero_latent=False):
         if self.planner is None:
             clean = reference
         else:
@@ -168,5 +177,23 @@ class StagedActor(nn.Module):
         if drift is not None:
             motion = (clean[..., :9] + drift / self.commands.scale[:9]).clamp(-1.0, 1.0)
             used = torch.cat((motion, clean[..., 9:]), dim=-1)
-        mean, latent = self.tracker(local, used, zero_latent=zero_latent)
+        mean, latent = self.tracker(local, used, gait, zero_latent=zero_latent)
         return mean, clean, used, latent
+
+
+def warm_start_tracker(tracker, state):
+    """Migrate the legacy local-latent Tracker to gait inputs and residual jaw."""
+    if not tracker.contact_gait:
+        raise ValueError("Warm-start requires a contact-gait Tracker")
+    state = {name: value.clone() for name, value in state.items()}
+    inputs = TRACKER_SIZE + COMMAND_SIZE
+    layers = ["network.net.0.weight"]
+    if tracker.encoder is not None:
+        layers.append("encoder.net.0.weight")
+    for name in layers:
+        weight = state[name]
+        columns = weight.new_zeros(weight.shape[0], GAIT_SIZE)
+        state[name] = torch.cat((weight[:, :inputs], columns, weight[:, inputs:]), dim=1)
+    state["network.net.6.weight"][-1].zero_()
+    state["network.net.6.bias"][-1].zero_()
+    tracker.load_state_dict(state)

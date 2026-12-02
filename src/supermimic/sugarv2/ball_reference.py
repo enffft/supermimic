@@ -16,12 +16,18 @@ from supermimic.kinematics.rotations import (
     quat_normalize,
     wrap_to_pi,
 )
+from supermimic.robots.spec import M1_LEG_JOINTS
 from supermimic.sugarv2.ball_task import BASKET_POSITION, Reference, reference_joints
 from supermimic.sugarv2.wbc import frame_commands
 
 DT = 0.02
 EVENTS = ("grasp_end", "safe_lift", "release_open")
 PHASES = ("approach", "grasp", "lift", "transport", "place", "release")
+WHEEL_NAMES = tuple(name.removesuffix("_FOOT_JOINT") for name in M1_LEG_JOINTS[3::4])
+DIAGONALS = ((0, 3), (1, 2))
+# Nominal four-wheel transfer in the exported dataset (0.08 s settle plus
+# the shared zero-height endpoint of the swing).
+TRANSFER_FRAMES = 5
 
 
 @dataclass
@@ -29,6 +35,38 @@ class SingleBallReference(Reference):
     events: dict | None = None
     tcp_pose: np.ndarray | None = None
     tcp_actual: np.ndarray | None = None
+    contact_mask: np.ndarray | None = None
+    contact_phase: np.ndarray | None = None
+    wheel_clearance: np.ndarray | None = None
+
+
+def gait_timing(support):
+    """Recover local cycle phase from swing bouts and adjacent transfer frames."""
+    phase = np.zeros(len(support), dtype=np.float32)
+    active = np.zeros(len(support), dtype=bool)
+    swing = ~support
+    bouts = np.flatnonzero(np.diff(np.r_[False, swing.any(axis=1), False])).reshape(-1, 2)
+    for i, (start, stop) in enumerate(bouts):
+        pair = swing[start].nonzero()[0].tolist()
+        # In the source order FAR/RBL starts at phase 0, FBL/RAR at 1/2.
+        phase_start = 0.5 if tuple(pair) == DIAGONALS[1] else 0.0
+        next_start = bouts[i + 1, 0] if i + 1 < len(bouts) else len(support)
+        links_next = (
+            i + 1 < len(bouts)
+            and next_start - stop <= TRANSFER_FRAMES
+            and not np.array_equal(swing[start], swing[next_start])
+        )
+        end = next_start if links_next else stop
+        phase[start:end] = phase_start + 0.5 * np.arange(end - start) / (end - start)
+        active[start:end] = True
+        # Keep the original zero-clearance takeoff and touchdown samples.
+        if start and not active[start - 1]:
+            active[start - 1] = True
+            phase[start - 1] = phase_start
+        if end == stop and stop < len(support):
+            active[stop] = True
+            phase[stop] = phase_start + 0.5
+    return phase, active
 
 
 def index_rows(dataset):
@@ -83,6 +121,21 @@ def read_reference(dataset, row, scene):
         joints, velocities = reference_joints(clip, slice(None), len(root))
         if "gripper_qd" in clip:
             velocities[:, -2:] = clip["gripper_qd"]
+        gait_keys = ("contact_mask", "contact_phase", "wheel_clearance")
+        gait = tuple(clip[key] for key in gait_keys) if all(key in clip for key in gait_keys) else ()
+        if gait:
+            support, labels, clearance = gait
+            if (
+                any(array.shape != (len(root), len(WHEEL_NAMES)) for array in gait)
+                or support.dtype != np.bool_
+                or not np.isin(labels, ("ROLLING", "STANCE", "SWING")).all()
+                or not np.array_equal(support, labels != "SWING")
+                or not np.isfinite(clearance).all()
+                or (clearance < 0.0).any()
+            ):
+                raise ValueError(f"Invalid wheel gait reference in {row['episode_id']}")
+        elif any(key in clip for key in gait_keys):
+            raise ValueError(f"Incomplete wheel gait reference in {row['episode_id']}")
     if operation["ball_id"] != 0 or not attached.any():
         raise ValueError(f"Missing nominal attachment metadata for {row['episode_id']}")
     events["attach"] = int(np.flatnonzero(attached)[0])
@@ -124,6 +177,7 @@ def read_reference(dataset, row, scene):
         events,
         tcp,
         tcp_actual,
+        *gait,
     )
 
 

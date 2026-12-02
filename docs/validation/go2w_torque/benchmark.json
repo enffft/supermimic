@@ -1,0 +1,656 @@
+{
+  "mujoco": {
+    "backend": "mujoco",
+    "backend_version": "3.11.0",
+    "workers": 1,
+    "frames": 800,
+    "clips": 8,
+    "seed": 42,
+    "io_seconds": 0.0017532040365040302,
+    "acceleration_seconds": 0.003082119859755039,
+    "rnea_seconds": 0.026272858725860715,
+    "jacobian_seconds": 0.015633575385436416,
+    "fast_path_seconds": 0.08263578452169895,
+    "qp_seconds": 0.010434130672365427,
+    "annotation_seconds": 0.15070434915833175,
+    "kinematic_generation_seconds": 0.42838373058475554,
+    "independent_audit_seconds": 0.02156794141046703,
+    "total_seconds": 0.6045319449622184,
+    "annotation_frames_per_second": 5308.406854002008,
+    "end_to_end_frames_per_second": 1323.3378428827245,
+    "fast_path_ratio": 0.95375,
+    "qp_ratio": 0.04625,
+    "qp_failure_ratio": 0.0,
+    "qp_effort_relaxed_ratio": 0.0,
+    "median_annotation_ms": 0.1321585150435567,
+    "p95_annotation_ms": 0.2911374671384692,
+    "peak_rss_mb": 106.27734375,
+    "shard_bytes": 707866,
+    "shard_bytes_per_frame": 884.8325,
+    "motions": [
+      {
+        "motion_category": "standing",
+        "nominal_command": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gait": "diagonal",
+        "quality_status": "candidate",
+        "failure_reasons": [],
+        "dynamics": {
+          "valid_fraction": 1.0,
+          "residual_p95": 2.6536171037035603e-05,
+          "residual_max": 0.0002917758959749901,
+          "effort_violation_fraction": 0.0,
+          "effort_violation_max_nm": 0.0,
+          "transition_torque_jump_max_nm": 0.0,
+          "max_abs_acceleration": {
+            "base_lin_acc": 0.0,
+            "base_ang_acc": 0.0,
+            "leg_qdd": 0.0,
+            "wheel_qdd": 0.0
+          },
+          "slip_conflict_frames": 0,
+          "solver_counts": {
+            "least_squares": 100,
+            "qp": 0,
+            "effort_relaxed": 0,
+            "qp_failed": 0,
+            "flight": 0
+          },
+          "contact_velocity_consistency_rms_m_s": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      {
+        "motion_category": "rolling",
+        "nominal_command": [
+          0.704727224468261,
+          0.0,
+          0.0
+        ],
+        "gait": "diagonal",
+        "quality_status": "candidate",
+        "failure_reasons": [],
+        "dynamics": {
+          "valid_fraction": 1.0,
+          "residual_p95": 3.14718167566043e-05,
+          "residual_max": 0.0002940113202008987,
+          "effort_violation_fraction": 0.0,
+          "effort_violation_max_nm": 0.0,
+          "transition_torque_jump_max_nm": 0.0,
+          "max_abs_acceleration": {
+            "base_lin_acc": 3.552713678800501e-14,
+            "base_ang_acc": 0.0,
+            "leg_qdd": 2.0816681711721667e-13,
+            "wheel_qdd": 4.547473508864641e-13
+          },
+          "slip_conflict_frames": 0,
+          "solver_counts": {
+            "least_squares": 100,
+            "qp": 0,
+            "effort_relaxed": 0,
+            "qp_failed": 0,
+            "flight": 0
+          },
+          "contact_velocity_consistency_rms_m_s": [
+            3.82399967395281e-16,
+            1.7241390155286015e-17
+          ]
+        }
+      },
+      {
+        "motion_category": "lateral",
+        "nominal_command": [
+          0.0,
+          -0.25771287445184377,
+          0.0
+        ],
+        "gait": "diagonal",
+        "quality_status": "candidate",
+        "failure_reasons": [],
+        "dynamics": {
+          "valid_fraction": 1.0,
+          "residual_p95": 0.09620886106612069,
+          "residual_max": 0.11246624628834849,
+          "effort_violation_fraction": 0.0,
+          "effort_violation_max_nm": 0.0,
+          "transition_torque_jump_max_nm": 17.070283216315815,
+          "max_abs_acceleration": {
+            "base_lin_acc": 1.687538997430238e-14,
+            "base_ang_acc": 0.0,
+            "leg_qdd": 100.82192085124956,
+            "wheel_qdd": 1.6908609328292528
+          },
+          "slip_conflict_frames": 0,
+          "solver_counts": {
+            "least_squares": 95,
+            "qp": 5,
+            "effort_relaxed": 0,
+            "qp_failed": 0,
+            "flight": 0
+          },
+          "contact_velocity_consistency_rms_m_s": [
+            1.9573815863409956e-05,
+            4.346853711506214e-05
+          ]
+        }
+      },
+      {
+        "motion_category": "yaw",
+        "nominal_command": [
+          0.0,
+          0.0,
+          0.10458478701583482
+        ],
+        "gait": "diagonal",
+        "quality_status": "candidate",
+        "failure_reasons": [],
+        "dynamics": {
+          "valid_fraction": 1.0,
+          "residual_p95": 0.03552030740431554,
+          "residual_max": 0.03926129725321517,
+          "effort_violation_fraction": 0.0,
+          "effort_violation_max_nm": 0.0,
+          "transition_torque_jump_max_nm": 19.360582171780152,
+          "max_abs_acceleration": {
+            "base_lin_acc": 0.0,
+            "base_ang_acc": 8.881784197001252e-15,
+            "leg_qdd": 74.58592071321081,
+            "wheel_qdd": 1.8423154882700796
+          },
+          "slip_conflict_frames": 0,
+          "solver_counts": {
+            "least_squares": 98,
+            "qp": 2,
+            "effort_relaxed": 0,
+            "qp_failed": 0,
+            "flight": 0
+          },
+          "contact_velocity_consistency_rms_m_s": [
+            3.3488751601054327e-06,
+            3.1632389096076594e-06
+          ]
+        }
+      },
+      {
+        "motion_category": "coupled",
+        "nominal_command": [
+          0.42988646227193816,
+          0.09083219956103245,
+          0.38529326871778374
+        ],
+        "gait": "diagonal",
+        "quality_status": "candidate",
+        "failure_reasons": [],
+        "dynamics": {
+          "valid_fraction": 1.0,
+          "residual_p95": 0.06692041263321903,
+          "residual_max": 0.07288497292467741,
+          "effort_violation_fraction": 0.0,
+          "effort_violation_max_nm": 0.0,
+          "transition_torque_jump_max_nm": 17.077117316203893,
+          "max_abs_acceleration": {
+            "base_lin_acc": 0.1582937331774752,
+            "base_ang_acc": 3.375077994860476e-14,
+            "leg_qdd": 74.46724380774569,
+            "wheel_qdd": 1.7654842551933427
+          },
+          "slip_conflict_frames": 0,
+          "solver_counts": {
+            "least_squares": 95,
+            "qp": 5,
+            "effort_relaxed": 0,
+            "qp_failed": 0,
+            "flight": 0
+          },
+          "contact_velocity_consistency_rms_m_s": [
+            1.0710567768197018e-05,
+            1.9110731090663298e-05
+          ]
+        }
+      },
+      {
+        "motion_category": "acceleration",
+        "nominal_command": [
+          0.5515106538840815,
+          0.1917024979098299,
+          -0.27652349917480157
+        ],
+        "gait": "diagonal",
+        "quality_status": "candidate",
+        "failure_reasons": [],
+        "dynamics": {
+          "valid_fraction": 1.0,
+          "residual_p95": 0.06652360193815772,
+          "residual_max": 0.07618983559026114,
+          "effort_violation_fraction": 0.0,
+          "effort_violation_max_nm": 0.0,
+          "transition_torque_jump_max_nm": 18.43340664545839,
+          "max_abs_acceleration": {
+            "base_lin_acc": 1.7298334178165549,
+            "base_ang_acc": 0.8558660473406139,
+            "leg_qdd": 94.51585467941439,
+            "wheel_qdd": 22.631127517481502
+          },
+          "slip_conflict_frames": 0,
+          "solver_counts": {
+            "least_squares": 97,
+            "qp": 3,
+            "effort_relaxed": 0,
+            "qp_failed": 0,
+            "flight": 0
+          },
+          "contact_velocity_consistency_rms_m_s": [
+            1.755637794739095e-05,
+            3.6650290713992325e-05
+          ]
+        }
+      },
+      {
+        "motion_category": "deceleration",
+        "nominal_command": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gait": "diagonal",
+        "quality_status": "candidate",
+        "failure_reasons": [],
+        "dynamics": {
+          "valid_fraction": 1.0,
+          "residual_p95": 0.05370228390807302,
+          "residual_max": 0.06064844422254093,
+          "effort_violation_fraction": 0.0,
+          "effort_violation_max_nm": 0.0,
+          "transition_torque_jump_max_nm": 18.5822992072623,
+          "max_abs_acceleration": {
+            "base_lin_acc": 0.34878572567471333,
+            "base_ang_acc": 0.7943722657670689,
+            "leg_qdd": 83.28311818520096,
+            "wheel_qdd": 4.965793692255403
+          },
+          "slip_conflict_frames": 0,
+          "solver_counts": {
+            "least_squares": 96,
+            "qp": 4,
+            "effort_relaxed": 0,
+            "qp_failed": 0,
+            "flight": 0
+          },
+          "contact_velocity_consistency_rms_m_s": [
+            1.3998388439695598e-05,
+            2.1439713582524998e-05
+          ]
+        }
+      },
+      {
+        "motion_category": "transition",
+        "nominal_command": [
+          -0.22558954152725139,
+          -0.2574712185963349,
+          -0.7478099621870993
+        ],
+        "gait": "diagonal",
+        "quality_status": "candidate",
+        "failure_reasons": [],
+        "dynamics": {
+          "valid_fraction": 1.0,
+          "residual_p95": 0.08525893350951962,
+          "residual_max": 0.11496125571662529,
+          "effort_violation_fraction": 0.0,
+          "effort_violation_max_nm": 0.000194595763201022,
+          "transition_torque_jump_max_nm": 20.873744556538092,
+          "max_abs_acceleration": {
+            "base_lin_acc": 1.738652673667003,
+            "base_ang_acc": 3.818993725216106,
+            "leg_qdd": 146.8514491033715,
+            "wheel_qdd": 23.50660900048311
+          },
+          "slip_conflict_frames": 0,
+          "solver_counts": {
+            "least_squares": 82,
+            "qp": 18,
+            "effort_relaxed": 0,
+            "qp_failed": 0,
+            "flight": 0
+          },
+          "contact_velocity_consistency_rms_m_s": [
+            9.260113124924031e-05,
+            9.313921101760215e-05
+          ]
+        }
+      }
+    ]
+  },
+  "pinocchio": {
+    "backend": "pinocchio",
+    "backend_version": "4.1.0",
+    "workers": 1,
+    "frames": 800,
+    "clips": 8,
+    "seed": 42,
+    "io_seconds": 0.0018157879821956158,
+    "acceleration_seconds": 0.0025428137741982937,
+    "rnea_seconds": 0.03246353776194155,
+    "jacobian_seconds": 0.059219951974228024,
+    "fast_path_seconds": 0.06359549704939127,
+    "qp_seconds": 0.00844268361106515,
+    "annotation_seconds": 0.17615138716064394,
+    "kinematic_generation_seconds": 0.323792090639472,
+    "independent_audit_seconds": 0.016325389267876744,
+    "total_seconds": 0.5196402221918106,
+    "annotation_frames_per_second": 4541.548113217115,
+    "end_to_end_frames_per_second": 1539.5267068158216,
+    "fast_path_ratio": 0.95375,
+    "qp_ratio": 0.04625,
+    "qp_failure_ratio": 0.0,
+    "qp_effort_relaxed_ratio": 0.0,
+    "median_annotation_ms": 0.18635753076523542,
+    "p95_annotation_ms": 0.33578340662643275,
+    "peak_rss_mb": 155.6015625,
+    "shard_bytes": 707866,
+    "shard_bytes_per_frame": 884.8325,
+    "motions": [
+      {
+        "motion_category": "standing",
+        "nominal_command": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gait": "diagonal",
+        "quality_status": "candidate",
+        "failure_reasons": [],
+        "dynamics": {
+          "valid_fraction": 1.0,
+          "residual_p95": 2.653617103700095e-05,
+          "residual_max": 0.0002917758959750103,
+          "effort_violation_fraction": 0.0,
+          "effort_violation_max_nm": 0.0,
+          "transition_torque_jump_max_nm": 0.0,
+          "max_abs_acceleration": {
+            "base_lin_acc": 0.0,
+            "base_ang_acc": 0.0,
+            "leg_qdd": 0.0,
+            "wheel_qdd": 0.0
+          },
+          "slip_conflict_frames": 0,
+          "solver_counts": {
+            "least_squares": 100,
+            "qp": 0,
+            "effort_relaxed": 0,
+            "qp_failed": 0,
+            "flight": 0
+          },
+          "contact_velocity_consistency_rms_m_s": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      {
+        "motion_category": "rolling",
+        "nominal_command": [
+          0.704727224468261,
+          0.0,
+          0.0
+        ],
+        "gait": "diagonal",
+        "quality_status": "candidate",
+        "failure_reasons": [],
+        "dynamics": {
+          "valid_fraction": 1.0,
+          "residual_p95": 3.14718167564881e-05,
+          "residual_max": 0.0002940113202009042,
+          "effort_violation_fraction": 0.0,
+          "effort_violation_max_nm": 0.0,
+          "transition_torque_jump_max_nm": 0.0,
+          "max_abs_acceleration": {
+            "base_lin_acc": 3.552713678800501e-14,
+            "base_ang_acc": 0.0,
+            "leg_qdd": 2.0816681711721667e-13,
+            "wheel_qdd": 4.547473508864641e-13
+          },
+          "slip_conflict_frames": 0,
+          "solver_counts": {
+            "least_squares": 100,
+            "qp": 0,
+            "effort_relaxed": 0,
+            "qp_failed": 0,
+            "flight": 0
+          },
+          "contact_velocity_consistency_rms_m_s": [
+            7.127114316273622e-16,
+            7.707206379084549e-17
+          ]
+        }
+      },
+      {
+        "motion_category": "lateral",
+        "nominal_command": [
+          0.0,
+          -0.25771287445184377,
+          0.0
+        ],
+        "gait": "diagonal",
+        "quality_status": "candidate",
+        "failure_reasons": [],
+        "dynamics": {
+          "valid_fraction": 1.0,
+          "residual_p95": 0.09620886106612071,
+          "residual_max": 0.11246624628834843,
+          "effort_violation_fraction": 0.0,
+          "effort_violation_max_nm": 0.0,
+          "transition_torque_jump_max_nm": 17.07028328810182,
+          "max_abs_acceleration": {
+            "base_lin_acc": 1.687538997430238e-14,
+            "base_ang_acc": 0.0,
+            "leg_qdd": 100.82192085124956,
+            "wheel_qdd": 1.6908609328292528
+          },
+          "slip_conflict_frames": 0,
+          "solver_counts": {
+            "least_squares": 95,
+            "qp": 5,
+            "effort_relaxed": 0,
+            "qp_failed": 0,
+            "flight": 0
+          },
+          "contact_velocity_consistency_rms_m_s": [
+            1.957381586340874e-05,
+            4.3468537115064113e-05
+          ]
+        }
+      },
+      {
+        "motion_category": "yaw",
+        "nominal_command": [
+          0.0,
+          0.0,
+          0.10458478701583482
+        ],
+        "gait": "diagonal",
+        "quality_status": "candidate",
+        "failure_reasons": [],
+        "dynamics": {
+          "valid_fraction": 1.0,
+          "residual_p95": 0.035520307404315506,
+          "residual_max": 0.03926129725321515,
+          "effort_violation_fraction": 0.0,
+          "effort_violation_max_nm": 0.0,
+          "transition_torque_jump_max_nm": 19.360582159137646,
+          "max_abs_acceleration": {
+            "base_lin_acc": 0.0,
+            "base_ang_acc": 8.881784197001252e-15,
+            "leg_qdd": 74.58592071321081,
+            "wheel_qdd": 1.8423154882700796
+          },
+          "slip_conflict_frames": 0,
+          "solver_counts": {
+            "least_squares": 98,
+            "qp": 2,
+            "effort_relaxed": 0,
+            "qp_failed": 0,
+            "flight": 0
+          },
+          "contact_velocity_consistency_rms_m_s": [
+            3.348875160103134e-06,
+            3.1632389096076543e-06
+          ]
+        }
+      },
+      {
+        "motion_category": "coupled",
+        "nominal_command": [
+          0.42988646227193816,
+          0.09083219956103245,
+          0.38529326871778374
+        ],
+        "gait": "diagonal",
+        "quality_status": "candidate",
+        "failure_reasons": [],
+        "dynamics": {
+          "valid_fraction": 1.0,
+          "residual_p95": 0.06692041263316231,
+          "residual_max": 0.07288497292467738,
+          "effort_violation_fraction": 0.0,
+          "effort_violation_max_nm": 0.0,
+          "transition_torque_jump_max_nm": 17.07711618084778,
+          "max_abs_acceleration": {
+            "base_lin_acc": 0.1582937331774752,
+            "base_ang_acc": 3.375077994860476e-14,
+            "leg_qdd": 74.46724380774569,
+            "wheel_qdd": 1.7654842551933427
+          },
+          "slip_conflict_frames": 0,
+          "solver_counts": {
+            "least_squares": 95,
+            "qp": 5,
+            "effort_relaxed": 0,
+            "qp_failed": 0,
+            "flight": 0
+          },
+          "contact_velocity_consistency_rms_m_s": [
+            1.0710567768187267e-05,
+            1.9110731090660137e-05
+          ]
+        }
+      },
+      {
+        "motion_category": "acceleration",
+        "nominal_command": [
+          0.5515106538840815,
+          0.1917024979098299,
+          -0.27652349917480157
+        ],
+        "gait": "diagonal",
+        "quality_status": "candidate",
+        "failure_reasons": [],
+        "dynamics": {
+          "valid_fraction": 1.0,
+          "residual_p95": 0.06652360193815784,
+          "residual_max": 0.07618983559026107,
+          "effort_violation_fraction": 0.0,
+          "effort_violation_max_nm": 0.0,
+          "transition_torque_jump_max_nm": 18.433406813300017,
+          "max_abs_acceleration": {
+            "base_lin_acc": 1.7298334178165549,
+            "base_ang_acc": 0.8558660473406139,
+            "leg_qdd": 94.51585467941439,
+            "wheel_qdd": 22.631127517481502
+          },
+          "slip_conflict_frames": 0,
+          "solver_counts": {
+            "least_squares": 97,
+            "qp": 3,
+            "effort_relaxed": 0,
+            "qp_failed": 0,
+            "flight": 0
+          },
+          "contact_velocity_consistency_rms_m_s": [
+            1.7556377947339958e-05,
+            3.665029071399426e-05
+          ]
+        }
+      },
+      {
+        "motion_category": "deceleration",
+        "nominal_command": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gait": "diagonal",
+        "quality_status": "candidate",
+        "failure_reasons": [],
+        "dynamics": {
+          "valid_fraction": 1.0,
+          "residual_p95": 0.05370228390807296,
+          "residual_max": 0.06064844422254089,
+          "effort_violation_fraction": 0.0,
+          "effort_violation_max_nm": 0.0,
+          "transition_torque_jump_max_nm": 18.58229922386961,
+          "max_abs_acceleration": {
+            "base_lin_acc": 0.34878572567471333,
+            "base_ang_acc": 0.7943722657670689,
+            "leg_qdd": 83.28311818520096,
+            "wheel_qdd": 4.965793692255403
+          },
+          "slip_conflict_frames": 0,
+          "solver_counts": {
+            "least_squares": 96,
+            "qp": 4,
+            "effort_relaxed": 0,
+            "qp_failed": 0,
+            "flight": 0
+          },
+          "contact_velocity_consistency_rms_m_s": [
+            1.3998388439691459e-05,
+            2.143971358252546e-05
+          ]
+        }
+      },
+      {
+        "motion_category": "transition",
+        "nominal_command": [
+          -0.22558954152725139,
+          -0.2574712185963349,
+          -0.7478099621870993
+        ],
+        "gait": "diagonal",
+        "quality_status": "candidate",
+        "failure_reasons": [],
+        "dynamics": {
+          "valid_fraction": 1.0,
+          "residual_p95": 0.08525893350951934,
+          "residual_max": 0.1149612557149342,
+          "effort_violation_fraction": 0.0,
+          "effort_violation_max_nm": 0.00019490736173821688,
+          "transition_torque_jump_max_nm": 20.873731821841538,
+          "max_abs_acceleration": {
+            "base_lin_acc": 1.738652673667003,
+            "base_ang_acc": 3.818993725216106,
+            "leg_qdd": 146.8514491033715,
+            "wheel_qdd": 23.50660900048311
+          },
+          "slip_conflict_frames": 0,
+          "solver_counts": {
+            "least_squares": 82,
+            "qp": 18,
+            "effort_relaxed": 0,
+            "qp_failed": 0,
+            "flight": 0
+          },
+          "contact_velocity_consistency_rms_m_s": [
+            9.26011312492626e-05,
+            9.313921101760116e-05
+          ]
+        }
+      }
+    ]
+  }
+}

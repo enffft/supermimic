@@ -69,7 +69,7 @@ def pose_geometry(robot, pos, quat, leg_q, wheel_q):
     return robot.geometry()
 
 
-def synthesize(robot, nominal, config, parameters, trace=None, gait="crawl"):
+def synthesize(robot, nominal, config, parameters, trace=None, gait="crawl", *, fast_rolling=False):
     dt = config["dt"]
     time = np.arange(round(config["motion_duration"]/dt) + 1) * dt
     if trace is None:
@@ -97,7 +97,18 @@ def synthesize(robot, nominal, config, parameters, trace=None, gait="crawl"):
                 previous = q[frame]
         leg_q = q.reshape(-1, 12)
         target = local @ rot.transpose(0, 2, 1) + base[:, None, :]
-        center, points, axis, leg_axes, com = geometry(robot, base, quat, leg_q, still_wheel)
+        if fast_rolling and not np.any(trace[:, 1:]) and np.allclose(leg_q, leg_q[0], atol=1e-12, rtol=0):
+            # A fixed leg pose translates rigidly. The final FK below still
+            # evaluates the spun mesh and CoM on every frame.
+            c, p, a, l, initial_com = pose_geometry(robot, base[0], quat[0], leg_q[0], still_wheel[0])
+            displacement = base - base[:1]
+            center = c + displacement[:, None]
+            points = p + displacement[:, None]
+            axis = np.broadcast_to(a, center.shape)
+            leg_axes = np.broadcast_to(l, (len(time), *l.shape))
+            com = initial_com + displacement
+        else:
+            center, points, axis, leg_axes, com = geometry(robot, base, quat, leg_q, still_wheel)
         if attempt < passes:
             correction = base - base_nominal + support_correction(
                 points, com, phase, dt, parameters[4], planner["support_goal"])

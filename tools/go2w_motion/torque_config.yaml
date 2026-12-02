@@ -1,0 +1,13 @@
+# Objective and residual limits in units of robot weight and weight x length.
+friction: null  # read the lower of the MJCF floor and wheel sliding coefficients
+characteristic_length: 0.4
+force_regularization: 0.0001
+force_smoothing: 0.001
+solver_tolerance: 0.000001
+solver_max_iterations: 500
+friction_transition_speed: 0.02  # rad/s, smooth kinetic approximation near zero
+residual_limit: 0.15
+torque_limit_tolerance_nm: 0.01
+contact_height_tolerance_m: 0.003
+slip_speed_m_s: 0.05
+slip_force_tolerance_n: 2.0

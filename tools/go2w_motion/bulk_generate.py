@@ -1,0 +1,376 @@
+"""Generate stratified short Go2W motions and store offline torque labels in shards."""
+
+import argparse
+from hashlib import sha256
+from pathlib import Path
+from time import perf_counter
+
+import numpy as np
+import yaml
+
+from . import CONFIG, FIELDS, SWING
+from . import annotate as archive
+from .annotate import BACKENDS, allocate_pool, annotation_manifest, commit, write_json
+from .generate import synthesize
+from .torque_annotator import (
+    LABELS,
+    TORQUE_CONFIG,
+    Annotator,
+    diagnostics,
+    differentiate,
+    load_torque_config,
+)
+from .trajectories import smootherstep
+
+BULK_CONFIG = Path(__file__).with_name("bulk_config.yaml")
+CATEGORIES = (
+    "standing",
+    "rolling",
+    "lateral",
+    "yaw",
+    "coupled",
+    "acceleration",
+    "deceleration",
+    "transition",
+)
+AXES = dict(rolling=(0,), lateral=(1,), yaw=(2,))
+
+
+def read_config(path):
+    config = yaml.safe_load(Path(path).read_text())
+    weights = config["category_weights"]
+    if (
+        set(weights) != set(CATEGORIES)
+        or not np.isclose(sum(weights.values()), 1)
+        or min(weights.values()) < 0
+    ):
+        raise ValueError("Category weights must sum to one")
+    gaits = config["gait_weights"]
+    if (
+        set(gaits) != {"diagonal", "crawl"}
+        or not np.isclose(sum(gaits.values()), 1)
+        or min(gaits.values()) < 0
+    ):
+        raise ValueError("Expected diagonal and crawl weights summing to one")
+    bounds = np.asarray(config["velocity_bounds"])
+    allowed = np.asarray([[-0.35, 0.75], [-0.35, 0.35], [-0.80, 0.80]])
+    low, high = np.asarray(config["minimum_magnitude"]), np.asarray(config["near_zero_bounds"])
+    if (
+        bounds.shape != (3, 2)
+        or not np.isfinite(bounds).all()
+        or not np.all(bounds[:, 0] >= allowed[:, 0])
+        or not np.all(bounds[:, 1] <= allowed[:, 1])
+        or low.shape != (3,)
+        or high.shape != (3,)
+        or not np.all((low > 0) & (low < high))
+        or not np.all(high < np.minimum(-bounds[:, 0], bounds[:, 1]))
+    ):
+        raise ValueError("Invalid velocity coverage or near-zero bands")
+    duration = config["duration"]
+    if (
+        not 0.8 <= duration[0] <= duration[1] <= 2
+        or config["dt"] != 0.02
+        or not 0.30 <= config["context_seconds"] <= 2
+        or not 0 < config["transition_ramp_seconds"] < duration[0]
+        or not 0 <= config["near_zero_fraction"] <= 1
+        or config["shard_clips"] < 1
+        or config["window_stride"] < 1
+        or config["independent_audit_every"] < 0
+    ):
+        raise ValueError("Invalid 50 Hz clip or shard configuration")
+    return config
+
+
+def jobs(config, count, seed, fixed_frames=None):
+    """Use shuffled one-dimensional strata per family and deterministic category quotas."""
+    rng = np.random.default_rng(seed)
+    weights = np.array([config["category_weights"][name] for name in CATEGORIES])
+    expected = count * weights
+    quotas = expected.astype(int)
+    quotas[np.argsort(-(expected - quotas), kind="stable")[: count - quotas.sum()]] += 1
+    if count >= np.count_nonzero(weights):
+        for missing in np.flatnonzero((weights > 0) & (quotas == 0)):
+            donor = np.where(quotas > 1, quotas - expected, -np.inf).argmax()
+            quotas[donor] -= 1
+            quotas[missing] += 1
+    bounds = np.asarray(config["velocity_bounds"])
+    low, near = np.array(config["minimum_magnitude"]), np.array(config["near_zero_bounds"])
+    fraction = config["near_zero_fraction"]
+    index = 0
+    for category, size in zip(CATEGORIES, quotas):
+        if size == 0:
+            continue
+        strata = np.column_stack(
+            [(rng.permutation(size) + rng.random(size)) / size for _ in range(3)]
+        )
+        signs = np.where(strata < 0.5, -1, 1)
+        u = 2 * strata % 1
+        limit = np.where(signs < 0, -bounds[:, 0], bounds[:, 1])
+        spans = np.where(
+            u < fraction,
+            low + (near - low) * u / max(fraction, 1e-30),
+            near + (limit - near) * (u - fraction) / max(1 - fraction, 1e-30),
+        )
+        for command in signs * spans:
+            axes = AXES.get(category)
+            if category == "standing":
+                axes = ()
+            elif axes is None:
+                options = (
+                    ((0, 1), (0, 2), (1, 2), (0, 1, 2))
+                    if category == "coupled"
+                    else (
+                        (0,),
+                        (1,),
+                        (2,),
+                        (0, 1, 2),
+                    )
+                )
+                axes = options[(index if size > 1 else -1) % len(options)]
+            nominal = np.zeros(3)
+            nominal[list(axes)] = command[list(axes)]
+            initial = nominal.copy()
+            if category == "acceleration":
+                initial[:] = 0
+            elif category == "deceleration":
+                nominal[:] = 0
+            elif category == "transition":
+                initial[list(axes)] *= -0.65
+                initial = np.clip(initial, bounds[:, 0], bounds[:, 1])
+            gait = rng.choice(
+                tuple(config["gait_weights"]), p=tuple(config["gait_weights"].values())
+            )
+            if fixed_frames is None:
+                lo, hi = np.rint(np.asarray(config["duration"]) / config["dt"]).astype(int)
+                frames = int(rng.integers(lo, hi + 1)) + 1
+            else:
+                frames = fixed_frames[index]
+            parameter_seed = int(rng.integers(2**32))
+            yield index, category, gait, frames, initial, nominal, parameter_seed
+            index += 1
+
+
+def generate_job(annotator, config, kinematic, job):
+    index, category, gait, frames, initial, nominal, seed = job
+    started = perf_counter()
+    dt = config["dt"]
+    padding = round(config["context_seconds"] / dt)
+    full_frames = frames + 2 * padding
+    time = (np.arange(full_frames) - padding) * dt
+    ramp = config["transition_ramp_seconds"]
+    start = max(dt, ((frames - 1) * dt - ramp) / 2)
+    blend = smootherstep((time - start) / ramp)
+    trace = initial + blend[:, None] * (nominal - initial)
+    planner = kinematic["planner"]
+    params = planner["diagonal_swing_candidates" if gait == "diagonal" else "swing_candidates"]
+    selected = params[seed % len(params)]
+    cfg = kinematic | {"dt": dt, "motion_duration": (full_frames - 1) * dt}
+    full = synthesize(
+        annotator.robot, nominal, cfg, selected, trace=trace, gait=gait, fast_rolling=True
+    )
+    trim = slice(padding, padding + frames)
+    clip = {
+        key: value[trim].copy() if FIELDS[key][0][0] == "T" else value
+        for key, value in full.items()
+    }
+    clip["time"] -= clip["time"][0]
+    accel_start = perf_counter()
+    acc = {key: array[trim] for key, array in differentiate(full, full["time"]).items()}
+    accel_seconds = perf_counter() - accel_start
+    generation_seconds = accel_start - started
+    label, stage_times, frame_ms = annotator.annotate(clip, acc)
+    clip.update(label)
+    tolerance = kinematic["quality"]
+    q = clip["leg_q"]
+    reasons = []
+    if (
+        clip["ik_failed"].any()
+        or clip["ik_error"].max() > tolerance["ik_error"]
+        or (np.abs(np.diff(q, axis=0)) > tolerance["joint_step_reject"]).any()
+    ):
+        reasons.append("ik_or_joint_discontinuity")
+    if ((q < annotator.robot.hard[:, 0] - 1e-5) | (q > annotator.robot.hard[:, 1] + 1e-5)).any():
+        reasons.append("joint_limits")
+    if (
+        np.abs(clip["leg_qd"]).max() > tolerance["joint_velocity_reject"]
+        or np.abs(clip["wheel_qd"]).max() > annotator.robot.wheel_rate_limit
+    ):
+        reasons.append("joint_velocity")
+    if np.any(
+        clip["contact_mask"] & (np.abs(clip["contact_point"][..., 2]) > tolerance["contact_height"])
+    ):
+        reasons.append("contact_height")
+    if not all(np.isfinite(value).all() for value in clip.values()):
+        raise FloatingPointError("Nonfinite generated clip")
+    if reasons:
+        clip["torque_valid"][:] = False
+    motion = dict(
+        motion_id=f"motion_{index:07d}",
+        motion_category=category,
+        initial_command=initial.tolist(),
+        nominal_command=nominal.tolist(),
+        gait=gait,
+        planning_parameters=selected,
+        frame_count=frames,
+        duration=float(clip["time"][-1]),
+        trim_context_frames=padding,
+        swing_at_crop_start=(clip["motion_phase"][0] == SWING).tolist(),
+        swing_at_crop_end=(clip["motion_phase"][-1] == SWING).tolist(),
+        quality_status="rejected" if reasons else "candidate",
+        failure_reasons=reasons,
+    )
+    audit_start = perf_counter()
+    interval = config["independent_audit_every"]
+    if interval and index % interval == 0:
+        bad = 0
+        point_error = 0.0
+        r = annotator.robot
+        for frame in range(frames):
+            r.set_pose(
+                clip["base_pos"][frame],
+                clip["base_quat"][frame],
+                clip["leg_q"][frame],
+                clip["wheel_q"][frame],
+            )
+            bad += bool(r.collisions(tolerance["collision_penetration"]))
+            point_error = max(
+                point_error,
+                float(np.max(np.abs(r.contact_points() - clip["contact_point"][frame]))),
+            )
+        motion["independent_geometry_audit"] = {
+            "collision_frames": bad,
+            "max_contact_point_error_m": point_error,
+        }
+        if bad or point_error > tolerance["fk_error"]:
+            motion["quality_status"] = "rejected"
+            reasons.append("independent_geometry_audit")
+            clip["torque_valid"][:] = False
+    motion["dynamics"] = diagnostics(clip)
+    stage_times["acceleration_seconds"] += accel_seconds
+    stage_times["annotation_seconds"] += accel_seconds
+    stage_times.update(
+        kinematic_generation_seconds=generation_seconds,
+        independent_audit_seconds=perf_counter() - audit_start,
+    )
+    return clip, motion, stage_times, frame_ms
+
+
+def bulk_worker(args):
+    config, kinematic, job = args
+    return generate_job(archive._worker_annotator, config, kinematic, job)
+
+
+def write_shard(output, number, items, rows):
+    start = perf_counter()
+    lengths = np.asarray([len(clip["time"]) for clip in items], dtype=np.int64)
+    offsets = np.r_[0, lengths.cumsum()]
+    arrays = dict(offsets=offsets, lengths=lengths)
+    for key, (shape, *_) in (FIELDS | LABELS).items():
+        values = [clip[key] for clip in items]
+        array = np.concatenate(values) if shape[0] == "T" else np.stack(values)
+        arrays[key] = array.astype(np.float32) if array.dtype.kind == "f" else array
+    path = Path("shards") / f"shard_{number:05d}.npz"
+    with (output / path).open("xb") as stream:
+        np.savez(stream, **arrays)
+    for i, row in enumerate(rows):
+        row.update(file_path=path.as_posix(), shard_clip_index=i, frame_offset=int(offsets[i]))
+    return perf_counter() - start
+
+
+def generate_bulk(
+    output,
+    config_path,
+    torque_path,
+    name,
+    count,
+    seed=None,
+    workers=1,
+    *,
+    fixed_frames=None,
+    benchmark=False,
+):
+    from contextlib import nullcontext
+    from itertools import islice
+
+    config = read_config(config_path)
+    kinematic = yaml.safe_load(CONFIG.read_text())
+    torque_cfg = load_torque_config(torque_path)
+    if count < 1 or workers < 1:
+        raise ValueError("Clip and worker counts must be positive")
+    seed = config["seed"] if seed is None else seed
+    annotator = Annotator(name, torque_cfg)
+    output = Path(output)
+    output.mkdir(parents=True, exist_ok=False)
+    (output / "shards").mkdir()
+    (output / "generation_config.yaml").write_text(
+        yaml.safe_dump(config | {"seed": seed}, sort_keys=False)
+    )
+    (output / "kinematic_config.yaml").write_bytes(CONFIG.read_bytes())
+    (output / "torque_config.yaml").write_bytes(Path(torque_path).read_bytes())
+    manifest = annotation_manifest(annotator, torque_path)
+    manifest.update(
+        format="go2w_torque_shards",
+        storage="uncompressed_npz_frame_arrays",
+        generator_commit=commit(),
+        generated_config_sha256=sha256(
+            (output / "generation_config.yaml").read_bytes()
+        ).hexdigest(),
+        kinematic_config_sha256=archive.digest(CONFIG),
+        seed=seed,
+        dt=config["dt"],
+        motions=[],
+    )
+    manifest["window"]["stride"] = config["window_stride"]
+    schedule = jobs(config, count, seed, fixed_frames)
+    totals = dict(io_seconds=0.0)
+    latencies = []
+    started = perf_counter()
+    context = allocate_pool(workers, name, torque_cfg) if workers > 1 else nullcontext()
+    with context as pool:
+        for number in range((count + config["shard_clips"] - 1) // config["shard_clips"]):
+            chunk = list(islice(schedule, config["shard_clips"]))
+            results = (
+                pool.map(bulk_worker, ((config, kinematic, job) for job in chunk))
+                if pool is not None
+                else (generate_job(annotator, config, kinematic, job) for job in chunk)
+            )
+            clips, rows = [], []
+            for clip, row, times, frame_ms in results:
+                clips.append(clip)
+                rows.append(row)
+                for key, value in times.items():
+                    totals[key] = totals.get(key, 0.0) + value
+                if benchmark:
+                    latencies.append(frame_ms)
+            totals["io_seconds"] += write_shard(output, number, clips, rows)
+            manifest["motions"].extend(rows)
+    totals["total_seconds"] = perf_counter() - started
+    manifest["timings"] = totals
+    write_json(output / "manifest.json", manifest)
+    return manifest, (np.concatenate(latencies) if latencies else None)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--config", type=Path, default=BULK_CONFIG)
+    parser.add_argument("--torque-config", type=Path, default=TORQUE_CONFIG)
+    parser.add_argument("--backend", choices=BACKENDS, default="auto")
+    parser.add_argument("--clips", type=int, required=True)
+    parser.add_argument("--seed", type=int)
+    parser.add_argument("--workers", type=int, default=1)
+    args = parser.parse_args()
+    result, _ = generate_bulk(
+        args.output_dir,
+        args.config,
+        args.torque_config,
+        args.backend,
+        args.clips,
+        args.seed,
+        args.workers,
+    )
+    print(f"Generated {len(result['motions'])} clips into {args.output_dir}")
+
+
+if __name__ == "__main__":
+    main()

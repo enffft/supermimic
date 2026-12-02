@@ -62,72 +62,86 @@ train_python="$HOME/miniconda3/envs/go2_unilab/bin/python"
 
 `run.json` 记录算法、场景、设备和划分。教师的 `teacher_best.pt` 由验证集回放选出，`teacher_latest.pt` 用于继续训练。比较算法时使用同一纯物理场景和同一测试参考，记录真实 transitions、墙钟、抓取、运输、稳定落框与掉球事件；SuperMimic 的世界模型误差和想象梯度在 `progress.jsonl` 中。
 
-## 单球 Planner–Tracker PPO
+## 单球两阶段 PPO
 
-新入口使用 UniLab CPU MuJoCo 以 50 Hz 采样，联合更新 Planner 和 Tracker。默认任务 `pickup` 从独立单球场景开始，要求抬球后连续稳定持球 2 秒。`--task place` 启用完整运输、开爪和落框终点。数据、物理诊断和训练实现见 [开发报告](M1_HIERARCHICAL_MANIPULATION_REPORT.md)。
+Tracker 先用参考命令训练。Planner 阶段加载同一 Tracker 并固定其参数。两阶段沿用 UniLab CPU MuJoCo 以 50 Hz 采样和 CUDA 学习。默认 `pickup` 要求真实离地后连续持球 2 秒，`place` 覆盖运输、释放和稳定落框。[开发报告](M1_HIERARCHICAL_MANIPULATION_REPORT.md)
 
-### 数据生成和审计
+### 数据和场景
 
-以下命令从 supermimic 仓库根目录运行，使用本机已有 Conda 环境。生成目录和训练输出目录需要使用新路径。生成器的 `--resume` 复用同一数量和 seed。
+以下命令从 supermimic 仓库根目录运行。已有数据的路径为 `data/m1_single_ball`，其中 120 个场景用于训练、15 个用于验证、15 个用于最终测试。训练使用轴对齐篮框、纯物理单球 XML。重新导出场景可用本页前面的 benchmark 命令和原 Ball Collection 数据。
 
 ```bash
 export PYTHONPATH="$PWD/src"
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
-amp_python="$HOME/miniconda3/envs/amp_loco/bin/python"
 train_python="$HOME/miniconda3/envs/go2_unilab/bin/python"
-generator="$HOME/AMP-LOCO-M1"
+amp_python="$HOME/miniconda3/envs/amp_loco/bin/python"
 dataset="$PWD/data/m1_single_ball"
 scene="$PWD/logs/m1_unilab_physics_benchmark/scene/scene.xml"
-
-generation=(--generator "$generator" --output "$dataset" --episodes 150 --seed 141)
-CUDA_VISIBLE_DEVICES='' nice -n 12 "$amp_python" scripts/generate_m1_single_ball.py "${generation[@]}"
-CUDA_VISIBLE_DEVICES='' nice -n 12 "$amp_python" scripts/generate_m1_single_ball.py "${generation[@]}" --audit-only
-"$train_python" -m supermimic.sugarv2.ball_reference "$dataset" --seed 42
 ```
 
-场景 XML 使用本机已导出的纯物理文件。复制到另一台机器时同步机器人网格并检查 XML 中的资源路径。需要重新导出时，使用本文开头的 benchmark 导出命令和原 Ball Collection 数据。新入口会检查球质量、球半径、篮框尺寸和等式约束。
-
-### 无辅助物理诊断和短程验证
+仅在需要重新生成时使用新输出目录。生成器续跑使用原数量与 seed，并加 `--resume`。
 
 ```bash
+generated="$PWD/data/m1_single_ball_reproduction"
+generation=(--generator "$HOME/AMP-LOCO-M1" --output "$generated" --episodes 150 --seed 141)
+CUDA_VISIBLE_DEVICES='' nice -n 12 "$amp_python" scripts/generate_m1_single_ball.py "${generation[@]}"
+CUDA_VISIBLE_DEVICES='' nice -n 12 "$amp_python" scripts/generate_m1_single_ball.py "${generation[@]}" --audit-only
+"$train_python" -m supermimic.sugarv2.ball_reference "$generated" --seed 42
+```
+
+### 阶段一和续训
+
+```bash
+tracker_run=logs/m1_tracker_refactor/tracker_1h_reproduction
+"$train_python" -m supermimic.sugarv2.ball_train train --stage tracker --task pickup \
+  --dataset "$dataset" --scene "$scene" --output "$tracker_run" \
+  --envs 1024 --steps 64 --hours 1 --device cuda:0 --seed 42 --assist-hold
+
+"$train_python" -m supermimic.sugarv2.ball_train train --stage tracker --task pickup \
+  --dataset "$dataset" --scene "$scene" --output "${tracker_run}_continued" \
+  --resume "$tracker_run/tracker_latest.pt" --iterations 100 --assist-hold
+```
+
+使用 `--iterations` 或 `--hours` 指定本次训练预算。定时预算扣除独立验证的时间。`tracker_latest.pt` 按保存周期更新，`tracker_best.pt` 由无助力、完整起点的验证结果选择。`--resume` 在新目录继续权重与优化器，采样环境和 PSPI 重新初始化。用 `--validate-every`、`--save-every` 设置周期。
+
+`--assist-hold` 只在真实双指夹持且球已连续离地后启用限力稳定，开爪撤力。省略该参数时使用纯物理训练。独立评估默认关闭助力，可另加 `--assist-hold` 做同 checkpoint 的配对诊断。`--latent-dim 0`、`--no-pspi`、`--reference-clock continuous` 或 `--reference-clock fixed` 可用来做对照。`--std 0.30` 覆盖按关节组设置的默认探索幅度。两项漂移默认关闭。显式漂移参数只适用于 Planner 阶段。
+
+### 阶段二
+
+用已验证的同任务 Tracker 初始化 Planner，Tracker 与内部 latent 一起冻结。训练 `place` 需要同任务的放框 Tracker 权重。
+
+```bash
+planner_run=logs/m1_tracker_refactor/planner_smoke
+"$train_python" -m supermimic.sugarv2.ball_train train --stage planner --task pickup \
+  --tracker-checkpoint "$tracker_run/tracker_best.pt" \
+  --dataset "$dataset" --scene "$scene" --output "$planner_run" \
+  --envs 128 --steps 64 --iterations 10 --device cuda:0
+
+"$train_python" -m supermimic.sugarv2.ball_train evaluate \
+  --dataset "$dataset" --scene "$scene" --checkpoint "$planner_run/planner_best.pt" \
+  --split validation --output "$planner_run/independent_validation.json"
+```
+
+### Tracker 独立评估、诊断和回放
+
+```bash
+"$train_python" -m supermimic.sugarv2.ball_train evaluate \
+  --dataset "$dataset" --scene "$scene" --checkpoint "$tracker_run/tracker_best.pt" \
+  --split validation --output "$tracker_run/independent_validation.json" --record "$tracker_run/validation.npz"
+
+"$train_python" -m supermimic.sugarv2.ball_train evaluate \
+  --dataset "$dataset" --scene "$scene" --checkpoint "$tracker_run/tracker_best.pt" \
+  --split test --output "$tracker_run/independent_test.json"
+
+MUJOCO_GL=egl "$train_python" -m supermimic.sugarv2.ball_replay \
+  --scene "$scene" --trace "$tracker_run/validation.npz" --output "$tracker_run/validation.mp4"
+
 "$train_python" -m supermimic.sugarv2.ball_diagnosis \
-  --dataset "$dataset" --scene "$scene" --output logs/m1_hierarchical/diagnosis_new \
+  --dataset "$dataset" --scene "$scene" --output logs/m1_tracker_refactor/diagnosis_new \
   --history logs/m1_unilab_teacher_assisted_forty_minutes/training/teacher_best.pt
 
 M1_BALL_TEST_DATASET="$dataset" M1_BALL_TEST_SCENE="$scene" \
   "$train_python" -m pytest -q tests/test_m1_hierarchical_ball.py
-
-"$train_python" -m supermimic.sugarv2.ball_train train \
-  --dataset "$dataset" --scene "$scene" --task place \
-  --envs 32 --steps 128 --iterations 3 --device cpu \
-  --output logs/m1_hierarchical/place_smoke_new
-
-"$train_python" -m supermimic.sugarv2.ball_train train \
-  --dataset "$dataset" --scene "$scene" \
-  --envs 128 --steps 64 --iterations 10 --device cuda:0 \
-  --drift-warmup 0 --drift-ramp 3 \
-  --output logs/m1_hierarchical/gpu_smoke_new
 ```
 
-`--history` 为可选参数，使用历史教师在纯物理场景中获得的抓持状态续跑抬升。两项物理回归测试依赖真实场景 XML 和单球数据。CPU smoke 使用 `place` 任务检查全链路。GPU smoke 的 `--drift-warmup 0` 显式提前启用增强，以覆盖 PPO 扰动重放。
-
-### 训练、评估和回放
-
-```bash
-run=logs/m1_hierarchical/pickup_4h
-"$train_python" -m supermimic.sugarv2.ball_train train \
-  --dataset "$dataset" --scene "$scene" --task pickup \
-  --envs 1024 --steps 64 --hours 4 --device cuda:0 --seed 42 \
-  --output "$run"
-
-"$train_python" -m supermimic.sugarv2.ball_train evaluate \
-  --dataset "$dataset" --scene "$scene" --checkpoint "$run/latest.pt" \
-  --split validation --output "$run/validation.json" --record "$run/validation.npz"
-
-MUJOCO_GL=egl "$train_python" -m supermimic.sugarv2.ball_replay \
-  --scene "$scene" --trace "$run/validation.npz" --output "$run/validation.mp4"
-```
-
-`--iterations` 和 `--hours` 二选一。定时训练达到墙钟预算后完成当次 PPO 更新，写入 `latest.pt` 和 `completed.json`。训练过程中每 25 次迭代保存一次，可用 `--save-every` 修改。 `metrics.jsonl` 记录各类初始状态的任务结果、等待时间、PSPI 数量、损失和吞吐。默认在热身期后且从完整起点或 RSI 观察到 1 秒稳定持球后，再逐步启用增强。`--cpu-ids` 可以限制采样线程使用的处理器。
-
-消融使用 `--no-adaptive-reference`、`--no-pspi`、`--no-planner-drift --no-command-drift` 和 `--latent-dim 0`。评估可用 `--zero-latent` 测试现有 checkpoint 对潜变量的敏感性。`--split test` 用于训练和模型选择完成后的独立测试。`--episode` 可回放指定场景，默认记录该 split 的第一个场景。
+评估根据 checkpoint 选择参考条件或自主 Planner 链路。使用 `--episode` 选择回放场景，使用 `--zero-latent` 测试该 checkpoint 的 latent 敏感性。旧的联合策略 checkpoint 继续用 `evaluate` 读取，训练基线留在 `logs/m1_hierarchical/pickup_4h`。

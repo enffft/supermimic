@@ -543,3 +543,22 @@ def test_staged_rsi_bands_and_locomotion_pool(physical_inputs):
         assert (stored < ref.grasp_frame * 0.8).any()
     finally:
         env.close()
+
+
+def test_reference_velocity_uses_actual_heading_frame():
+    space = CommandSpace(torch.full((16,), -1.0), torch.ones(16))
+    task = SimpleNamespace(commands=space, stage="tracker")
+    physical = torch.tensor(
+        [[0.2, 0.0, 0.3, 0.4, 0.1, 0.0, 0.7, 0.0, -0.1, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.02]]
+    )
+    motion = torch.zeros(1, 13)
+    motion[:, 7] = 0.2
+    target = {"command": physical, "root": motion}
+    half_sqrt = 2**-0.5
+    yaw = torch.tensor([[half_sqrt, 0.0, 0.0, half_sqrt]])
+    identity = torch.tensor([[1.0, 0.0, 0.0, 0.0]])
+    aligned = BallManipulation.reference_command(task, target, identity)
+    turned = BallManipulation.reference_command(task, target, yaw)
+    torch.testing.assert_close(aligned, physical)
+    torch.testing.assert_close(turned[:, :2], torch.tensor([[0.0, -0.2]]))
+    torch.testing.assert_close(turned[:, 2:], physical[:, 2:])

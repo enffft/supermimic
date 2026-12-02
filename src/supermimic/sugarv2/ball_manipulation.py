@@ -23,7 +23,7 @@ WHEELS = (3, 7, 11, 15)
 POSITION_JOINTS = tuple(i for i in range(24) if i not in WHEELS)
 CRITIC_SIZE = PLANNER_SIZE + 2 * 16 + 12
 STAGED_CRITIC_SIZE = CRITIC_SIZE + 1 + 16
-APPROACH_RADIUS = 0.67
+APPROACH_RADIUS = 0.738  # Median root-to-ball distance at grasp start in the training split.
 ASSIST_MAX_FORCE = 0.45
 INIT_SOURCES = ("full", "rsi", "pspi")
 PLANNER_DRIFT_LIMIT = (0.008, 0.008, 0.008, 0.015, 0.015, 0.015, 0.035, 0.035, 0.02)
@@ -159,8 +159,9 @@ class BallManipulation(BallTask):
         tool = self.env.scene["robot"].body_names.index(TCP_BODY)
         self.tool = tool
         model = self.env.sim.mj_model
-        self.assist_bodies = np.array([model.body("ball/ball").id, model.body(f"robot/{TCP_BODY}").id])
-        self.tool_com = torch.as_tensor(model.body_ipos[self.assist_bodies[1]].copy(), dtype=torch.float32)
+        self.assist_bodies = self.env.backend.get_body_ids(("ball/ball", f"robot/{TCP_BODY}"))
+        tool_id = model.body(f"robot/{TCP_BODY}").id
+        self.tool_com = torch.as_tensor(model.body_ipos[tool_id].copy(), dtype=torch.float32)
         dims = {key: model.geom(key) for key in ("ball/sphere", "basket_0", "basket_1")}
         basket_dim = (*dims["basket_0"].size[:2], dims["basket_0"].size[2] * 2)
         ball_ok = np.isclose(dims["ball/sphere"].size[0], self.radius) and np.isclose(

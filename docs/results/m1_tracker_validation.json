@@ -1,0 +1,1304 @@
+{
+  "command_source": "reference",
+  "assist_hold": false,
+  "zero_latent": false,
+  "unfinished": [],
+  "metrics": {
+    "transitions": 13204,
+    "transitions_by_start": {
+      "full": 13204,
+      "rsi": 0,
+      "pspi": 0
+    },
+    "phase_steps": [
+      9184,
+      4020,
+      0,
+      0,
+      0,
+      0
+    ],
+    "assist_steps": 0,
+    "mean_active_assist_n": 0.0,
+    "approach_progress_m": 23.342529296875,
+    "task": {
+      "episodes": 15,
+      "first_contact_rate": 0.0,
+      "grasp_rate": 0.0,
+      "lift_rate": 0.0,
+      "hold_1s_rate": 0.0,
+      "hold_2s_rate": 0.0,
+      "transport_rate": 0.0,
+      "placed_rate": 0.0,
+      "dropped_rate": 0.0,
+      "fallen_rate": 0.0,
+      "collision_rate": 0.06666667014360428,
+      "success_rate": 0.0,
+      "timeout_rate": 0.0
+    },
+    "by_start": {
+      "full": {
+        "episodes": 15,
+        "first_contact_rate": 0.0,
+        "grasp_rate": 0.0,
+        "lift_rate": 0.0,
+        "hold_1s_rate": 0.0,
+        "hold_2s_rate": 0.0,
+        "transport_rate": 0.0,
+        "placed_rate": 0.0,
+        "dropped_rate": 0.0,
+        "fallen_rate": 0.0,
+        "collision_rate": 0.06666667014360428,
+        "success_rate": 0.0,
+        "timeout_rate": 0.0
+      },
+      "rsi": {
+        "episodes": 0,
+        "first_contact_rate": null,
+        "grasp_rate": null,
+        "lift_rate": null,
+        "hold_1s_rate": null,
+        "hold_2s_rate": null,
+        "transport_rate": null,
+        "placed_rate": null,
+        "dropped_rate": null,
+        "fallen_rate": null,
+        "collision_rate": null,
+        "success_rate": null,
+        "timeout_rate": null
+      },
+      "pspi": {
+        "episodes": 0,
+        "first_contact_rate": null,
+        "grasp_rate": null,
+        "lift_rate": null,
+        "hold_1s_rate": null,
+        "hold_2s_rate": null,
+        "transport_rate": null,
+        "placed_rate": null,
+        "dropped_rate": null,
+        "fallen_rate": null,
+        "collision_rate": null,
+        "success_rate": null,
+        "timeout_rate": null
+      }
+    },
+    "reference_rate": 0.8852620124816895,
+    "time_lag_s": 0.11473795771598816,
+    "pauses": 15,
+    "pause_seconds": 30.0,
+    "events": {
+      "grasp_end": {
+        "pauses": 15,
+        "wait_seconds": 30.0,
+        "timeouts": 15,
+        "timeout_rate": 1.0
+      },
+      "safe_lift": {
+        "pauses": 0,
+        "wait_seconds": 0.0,
+        "timeouts": 0,
+        "timeout_rate": null
+      },
+      "release_open": {
+        "pauses": 0,
+        "wait_seconds": 0.0,
+        "timeouts": 0,
+        "timeout_rate": null
+      }
+    },
+    "reward_groups": {
+      "motion": 1.096766710281372,
+      "command": 1.311965823173523,
+      "interaction": 0.17678362131118774,
+      "regularization": 0.029833827167749405
+    },
+    "command_tracking": {
+      "vx_m_s": 0.0692407563328743,
+      "vy_m_s": 0.04486629739403725,
+      "yaw_rad_s": 0.10003369301557541,
+      "tcp_pos_normalized": 0.3315185010433197,
+      "tcp_rot_6d": 0.0547175258398056
+    },
+    "success_time_s": null,
+    "pspi_hold_after_200ms": null,
+    "pspi_hold_restorations": 0,
+    "latent_mean": 0.04722160702219735,
+    "latent_variance": 0.17977858287884385
+  },
+  "episodes": {
+    "ep_124": {
+      "elapsed_s": 9.38,
+      "bearing_deg": 15.26872444152832,
+      "initial_ball_distance_m": 2.083664655685425,
+      "min_tcp_ball_m": 0.6966679096221924,
+      "min_root_ball_m": 0.7831565141677856,
+      "root_displacement_m": 1.3378548622131348,
+      "approach_fraction": 0.9664429663237422,
+      "approached": false,
+      "root_xy_error_m": 0.1436576396226883,
+      "root_yaw_error_rad": 0.15348373353481293,
+      "peak_abs_command": [
+        0.3935527205467224,
+        0.05697524920105934,
+        0.20305395126342773
+      ],
+      "peak_abs_motion": [
+        0.3722536563873291,
+        0.02942654676735401,
+        0.1802004724740982
+      ],
+      "command_response": {
+        "vx": {
+          "positive": {
+            "steps": 347,
+            "command_mean": 0.19606564939022064,
+            "actual_mean": 0.18834465742111206
+          },
+          "negative": {
+            "steps": 0,
+            "command_mean": null,
+            "actual_mean": null
+          }
+        },
+        "vy": {
+          "positive": {
+            "steps": 27,
+            "command_mean": 0.054497409611940384,
+            "actual_mean": 0.021253183484077454
+          },
+          "negative": {
+            "steps": 0,
+            "command_mean": null,
+            "actual_mean": null
+          }
+        },
+        "yaw_rate": {
+          "positive": {
+            "steps": 88,
+            "command_mean": 0.14443501830101013,
+            "actual_mean": 0.06897405534982681
+          },
+          "negative": {
+            "steps": 0,
+            "command_mean": null,
+            "actual_mean": null
+          }
+        }
+      },
+      "timeout": false,
+      "success": false,
+      "fallen": false,
+      "dropped": false,
+      "event_timeout": true,
+      "first_contact": false,
+      "grasp": false,
+      "lift": false,
+      "ready": false,
+      "release_intent": false,
+      "released": false,
+      "placed": false,
+      "hold_1s": false,
+      "hold_2s": false,
+      "collision": false,
+      "assisted": false,
+      "restored_hold": false,
+      "restored_stable": false
+    },
+    "ep_081": {
+      "elapsed_s": 11.52,
+      "bearing_deg": 17.434043884277344,
+      "initial_ball_distance_m": 2.719477891921997,
+      "min_tcp_ball_m": 0.7384836077690125,
+      "min_root_ball_m": 0.8225154876708984,
+      "root_displacement_m": 1.9917006492614746,
+      "approach_fraction": 0.9573472467114331,
+      "approached": false,
+      "root_xy_error_m": 0.24274185299873352,
+      "root_yaw_error_rad": 0.15690933167934418,
+      "peak_abs_command": [
+        0.34293386340141296,
+        0.10575434565544128,
+        0.19905710220336914
+      ],
+      "peak_abs_motion": [
+        0.42986640334129333,
+        0.042144775390625,
+        0.1036447212100029
+      ],
+      "command_response": {
+        "vx": {
+          "positive": {
+            "steps": 447,
+            "command_mean": 0.2226686179637909,
+            "actual_mean": 0.21471646428108215
+          },
+          "negative": {
+            "steps": 0,
+            "command_mean": null,
+            "actual_mean": null
+          }
+        },
+        "vy": {
+          "positive": {
+            "steps": 127,
+            "command_mean": 0.077960304915905,
+            "actual_mean": 0.015073711983859539
+          },
+          "negative": {
+            "steps": 0,
+            "command_mean": null,
+            "actual_mean": null
+          }
+        },
+        "yaw_rate": {
+          "positive": {
+            "steps": 104,
+            "command_mean": 0.13960732519626617,
+            "actual_mean": 0.0547138974070549
+          },
+          "negative": {
+            "steps": 0,
+            "command_mean": null,
+            "actual_mean": null
+          }
+        }
+      },
+      "timeout": false,
+      "success": false,
+      "fallen": false,
+      "dropped": false,
+      "event_timeout": true,
+      "first_contact": false,
+      "grasp": false,
+      "lift": false,
+      "ready": false,
+      "release_intent": false,
+      "released": false,
+      "placed": false,
+      "hold_1s": false,
+      "hold_2s": false,
+      "collision": false,
+      "assisted": false,
+      "restored_hold": false,
+      "restored_stable": false
+    },
+    "ep_119": {
+      "elapsed_s": 13.48,
+      "bearing_deg": 34.74626541137695,
+      "initial_ball_distance_m": 2.659820318222046,
+      "min_tcp_ball_m": 0.8845443725585938,
+      "min_root_ball_m": 0.9427688121795654,
+      "root_displacement_m": 1.9824376106262207,
+      "approach_fraction": 0.8934505946065732,
+      "approached": false,
+      "root_xy_error_m": 0.3428288996219635,
+      "root_yaw_error_rad": 0.2786841094493866,
+      "peak_abs_command": [
+        0.24738512933254242,
+        0.11848348379135132,
+        0.36647966504096985
+      ],
+      "peak_abs_motion": [
+        0.31542351841926575,
+        0.08065369725227356,
+        0.19490623474121094
+      ],
+      "command_response": {
+        "vx": {
+          "positive": {
+            "steps": 551,
+            "command_mean": 0.17036542296409607,
+            "actual_mean": 0.1775132566690445
+          },
+          "negative": {
+            "steps": 0,
+            "command_mean": null,
+            "actual_mean": null
+          }
+        },
+        "vy": {
+          "positive": {
+            "steps": 358,
+            "command_mean": 0.08056920021772385,
+            "actual_mean": 0.019848573952913284
+          },
+          "negative": {
+            "steps": 0,
+            "command_mean": null,
+            "actual_mean": null
+          }
+        },
+        "yaw_rate": {
+          "positive": {
+            "steps": 158,
+            "command_mean": 0.22039425373077393,
+            "actual_mean": 0.0893137976527214
+          },
+          "negative": {
+            "steps": 56,
+            "command_mean": -0.07599475234746933,
+            "actual_mean": -0.05633687600493431
+          }
+        }
+      },
+      "timeout": false,
+      "success": false,
+      "fallen": false,
+      "dropped": false,
+      "event_timeout": true,
+      "first_contact": false,
+      "grasp": false,
+      "lift": false,
+      "ready": false,
+      "release_intent": false,
+      "released": false,
+      "placed": false,
+      "hold_1s": false,
+      "hold_2s": false,
+      "collision": false,
+      "assisted": false,
+      "restored_hold": false,
+      "restored_stable": false
+    },
+    "ep_129": {
+      "elapsed_s": 14.82,
+      "bearing_deg": 132.0050048828125,
+      "initial_ball_distance_m": 1.8309366703033447,
+      "min_tcp_ball_m": 0.9474642872810364,
+      "min_root_ball_m": 0.9702627658843994,
+      "root_displacement_m": 0.7884646058082581,
+      "approach_fraction": 0.7874874435131407,
+      "approached": false,
+      "root_xy_error_m": 0.3664492666721344,
+      "root_yaw_error_rad": 0.7874587178230286,
+      "peak_abs_command": [
+        0.09506481140851974,
+        0.1560174524784088,
+        0.37546592950820923
+      ],
+      "peak_abs_motion": [
+        0.27631545066833496,
+        0.1373012810945511,
+        0.3670612871646881
+      ],
+      "command_response": {
+        "vx": {
+          "positive": {
+            "steps": 165,
+            "command_mean": 0.07835722714662552,
+            "actual_mean": 0.17761336266994476
+          },
+          "negative": {
+            "steps": 0,
+            "command_mean": null,
+            "actual_mean": null
+          }
+        },
+        "vy": {
+          "positive": {
+            "steps": 410,
+            "command_mean": 0.10250473022460938,
+            "actual_mean": 0.038977377116680145
+          },
+          "negative": {
+            "steps": 0,
+            "command_mean": null,
+            "actual_mean": null
+          }
+        },
+        "yaw_rate": {
+          "positive": {
+            "steps": 346,
+            "command_mean": 0.33094194531440735,
+            "actual_mean": 0.16920746862888336
+          },
+          "negative": {
+            "steps": 0,
+            "command_mean": null,
+            "actual_mean": null
+          }
+        }
+      },
+      "timeout": false,
+      "success": false,
+      "fallen": false,
+      "dropped": false,
+      "event_timeout": true,
+      "first_contact": false,
+      "grasp": false,
+      "lift": false,
+      "ready": false,
+      "release_intent": false,
+      "released": false,
+      "placed": false,
+      "hold_1s": false,
+      "hold_2s": false,
+      "collision": false,
+      "assisted": false,
+      "restored_hold": false,
+      "restored_stable": false
+    },
+    "ep_099": {
+      "elapsed_s": 14.96,
+      "bearing_deg": -52.972843170166016,
+      "initial_ball_distance_m": 2.549715995788574,
+      "min_tcp_ball_m": 1.917001724243164,
+      "min_root_ball_m": 1.8682440519332886,
+      "root_displacement_m": 1.5633388757705688,
+      "approach_fraction": 0.3761472247523352,
+      "approached": false,
+      "root_xy_error_m": 0.7468710541725159,
+      "root_yaw_error_rad": 0.6984862685203552,
+      "peak_abs_command": [
+        0.14179447293281555,
+        0.15503984689712524,
+        0.1974148154258728
+      ],
+      "peak_abs_motion": [
+        0.21368546783924103,
+        0.09622868150472641,
+        0.168814018368721
+      ],
+      "command_response": {
+        "vx": {
+          "positive": {
+            "steps": 501,
+            "command_mean": 0.09592746943235397,
+            "actual_mean": 0.12204474955797195
+          },
+          "negative": {
+            "steps": 0,
+            "command_mean": null,
+            "actual_mean": null
+          }
+        },
+        "vy": {
+          "positive": {
+            "steps": 0,
+            "command_mean": null,
+            "actual_mean": null
+          },
+          "negative": {
+            "steps": 569,
+            "command_mean": -0.12281447649002075,
+            "actual_mean": -0.011292203329503536
+          }
+        },
+        "yaw_rate": {
+          "positive": {
+            "steps": 0,
+            "command_mean": null,
+            "actual_mean": null
+          },
+          "negative": {
+            "steps": 281,
+            "command_mean": -0.1583428680896759,
+            "actual_mean": 0.013938638381659985
+          }
+        }
+      },
+      "timeout": false,
+      "success": false,
+      "fallen": false,
+      "dropped": false,
+      "event_timeout": true,
+      "first_contact": false,
+      "grasp": false,
+      "lift": false,
+      "ready": false,
+      "release_intent": false,
+      "released": false,
+      "placed": false,
+      "hold_1s": false,
+      "hold_2s": false,
+      "collision": false,
+      "assisted": false,
+      "restored_hold": false,
+      "restored_stable": false
+    },
+    "ep_010": {
+      "elapsed_s": 16.96,
+      "bearing_deg": 63.70286560058594,
+      "initial_ball_distance_m": 1.4258006811141968,
+      "min_tcp_ball_m": 0.9690279364585876,
+      "min_root_ball_m": 0.9976090788841248,
+      "root_displacement_m": 0.4793280065059662,
+      "approach_fraction": 0.6225518729298534,
+      "approached": false,
+      "root_xy_error_m": 0.320556104183197,
+      "root_yaw_error_rad": 0.39102035760879517,
+      "peak_abs_command": [
+        0.21402986347675323,
+        0.1560174524784088,
+        0.39999261498451233
+      ],
+      "peak_abs_motion": [
+        0.30991414189338684,
+        0.14244496822357178,
+        0.3932647705078125
+      ],
+      "command_response": {
+        "vx": {
+          "positive": {
+            "steps": 230,
+            "command_mean": 0.14779019355773926,
+            "actual_mean": 0.17559246718883514
+          },
+          "negative": {
+            "steps": 186,
+            "command_mean": -0.13709352910518646,
+            "actual_mean": -0.0487595871090889
+          }
+        },
+        "vy": {
+          "positive": {
+            "steps": 288,
+            "command_mean": 0.09301814436912537,
+            "actual_mean": 0.023608557879924774
+          },
+          "negative": {
+            "steps": 0,
+            "command_mean": null,
+            "actual_mean": null
+          }
+        },
+        "yaw_rate": {
+          "positive": {
+            "steps": 251,
+            "command_mean": 0.24129712581634521,
+            "actual_mean": 0.08140471577644348
+          },
+          "negative": {
+            "steps": 104,
+            "command_mean": -0.22810517251491547,
+            "actual_mean": -0.10179387778043747
+          }
+        }
+      },
+      "timeout": false,
+      "success": false,
+      "fallen": false,
+      "dropped": false,
+      "event_timeout": true,
+      "first_contact": false,
+      "grasp": false,
+      "lift": false,
+      "ready": false,
+      "release_intent": false,
+      "released": false,
+      "placed": false,
+      "hold_1s": false,
+      "hold_2s": false,
+      "collision": false,
+      "assisted": false,
+      "restored_hold": false,
+      "restored_stable": false
+    },
+    "ep_098": {
+      "elapsed_s": 17.080000000000002,
+      "bearing_deg": -58.41064453125,
+      "initial_ball_distance_m": 3.421037197113037,
+      "min_tcp_ball_m": 0.9937477111816406,
+      "min_root_ball_m": 0.9910454750061035,
+      "root_displacement_m": 2.836129903793335,
+      "approach_fraction": 0.9056869299917341,
+      "approached": false,
+      "root_xy_error_m": 0.3587586581707001,
+      "root_yaw_error_rad": 0.31722450256347656,
+      "peak_abs_command": [
+        0.5104635953903198,
+        0.15503984689712524,
+        0.3998550474643707
+      ],
+      "peak_abs_motion": [
+        0.5547565817832947,
+        0.14151421189308167,
+        0.4289786219596863
+      ],
+      "command_response": {
+        "vx": {
+          "positive": {
+            "steps": 478,
+            "command_mean": 0.2583383619785309,
+            "actual_mean": 0.28517481684684753
+          },
+          "negative": {
+            "steps": 0,
+            "command_mean": null,
+            "actual_mean": null
+          }
+        },
+        "vy": {
+          "positive": {
+            "steps": 0,
+            "command_mean": null,
+            "actual_mean": null
+          },
+          "negative": {
+            "steps": 318,
+            "command_mean": -0.113133504986763,
+            "actual_mean": -0.04365222156047821
+          }
+        },
+        "yaw_rate": {
+          "positive": {
+            "steps": 0,
+            "command_mean": null,
+            "actual_mean": null
+          },
+          "negative": {
+            "steps": 192,
+            "command_mean": -0.261144757270813,
+            "actual_mean": -0.11193730682134628
+          }
+        }
+      },
+      "timeout": false,
+      "success": false,
+      "fallen": false,
+      "dropped": false,
+      "event_timeout": true,
+      "first_contact": false,
+      "grasp": false,
+      "lift": false,
+      "ready": false,
+      "release_intent": false,
+      "released": false,
+      "placed": false,
+      "hold_1s": false,
+      "hold_2s": false,
+      "collision": false,
+      "assisted": false,
+      "restored_hold": false,
+      "restored_stable": false
+    },
+    "ep_020": {
+      "elapsed_s": 17.76,
+      "bearing_deg": -165.0113525390625,
+      "initial_ball_distance_m": 2.126055955886841,
+      "min_tcp_ball_m": 1.8750057220458984,
+      "min_root_ball_m": 1.7016026973724365,
+      "root_displacement_m": 0.37462711334228516,
+      "approach_fraction": 0.3057897318290872,
+      "approached": false,
+      "root_xy_error_m": 0.41563260555267334,
+      "root_yaw_error_rad": 1.1313663721084595,
+      "peak_abs_command": [
+        0.1016780287027359,
+        0.15503984689712524,
+        0.32688453793525696
+      ],
+      "peak_abs_motion": [
+        0.1194021999835968,
+        0.10031192004680634,
+        0.43066805601119995
+      ],
+      "command_response": {
+        "vx": {
+          "positive": {
+            "steps": 0,
+            "command_mean": null,
+            "actual_mean": null
+          },
+          "negative": {
+            "steps": 170,
+            "command_mean": -0.0729953721165657,
+            "actual_mean": -0.05882420763373375
+          }
+        },
+        "vy": {
+          "positive": {
+            "steps": 0,
+            "command_mean": null,
+            "actual_mean": null
+          },
+          "negative": {
+            "steps": 582,
+            "command_mean": -0.09658480435609818,
+            "actual_mean": -0.02442251518368721
+          }
+        },
+        "yaw_rate": {
+          "positive": {
+            "steps": 0,
+            "command_mean": null,
+            "actual_mean": null
+          },
+          "negative": {
+            "steps": 483,
+            "command_mean": -0.2964508533477783,
+            "actual_mean": -0.09459899365901947
+          }
+        }
+      },
+      "timeout": false,
+      "success": false,
+      "fallen": false,
+      "dropped": false,
+      "event_timeout": true,
+      "first_contact": false,
+      "grasp": false,
+      "lift": false,
+      "ready": false,
+      "release_intent": false,
+      "released": false,
+      "placed": false,
+      "hold_1s": false,
+      "hold_2s": false,
+      "collision": false,
+      "assisted": false,
+      "restored_hold": false,
+      "restored_stable": false
+    },
+    "ep_059": {
+      "elapsed_s": 18.740000000000002,
+      "bearing_deg": -68.78707122802734,
+      "initial_ball_distance_m": 3.8581037521362305,
+      "min_tcp_ball_m": 0.9939846396446228,
+      "min_root_ball_m": 1.0012413263320923,
+      "root_displacement_m": 3.1619274616241455,
+      "approach_fraction": 0.9156305856329746,
+      "approached": false,
+      "root_xy_error_m": 0.46235179901123047,
+      "root_yaw_error_rad": 0.36741235852241516,
+      "peak_abs_command": [
+        0.49588149785995483,
+        0.15503984689712524,
+        0.40051501989364624
+      ],
+      "peak_abs_motion": [
+        0.5399578213691711,
+        0.11799410730600357,
+        0.448146253824234
+      ],
+      "command_response": {
+        "vx": {
+          "positive": {
+            "steps": 519,
+            "command_mean": 0.2747776508331299,
+            "actual_mean": 0.3282238841056824
+          },
+          "negative": {
+            "steps": 0,
+            "command_mean": null,
+            "actual_mean": null
+          }
+        },
+        "vy": {
+          "positive": {
+            "steps": 0,
+            "command_mean": null,
+            "actual_mean": null
+          },
+          "negative": {
+            "steps": 389,
+            "command_mean": -0.11526300013065338,
+            "actual_mean": -0.033850811421871185
+          }
+        },
+        "yaw_rate": {
+          "positive": {
+            "steps": 0,
+            "command_mean": null,
+            "actual_mean": null
+          },
+          "negative": {
+            "steps": 226,
+            "command_mean": -0.2613285779953003,
+            "actual_mean": -0.12574967741966248
+          }
+        }
+      },
+      "timeout": false,
+      "success": false,
+      "fallen": false,
+      "dropped": false,
+      "event_timeout": true,
+      "first_contact": false,
+      "grasp": false,
+      "lift": false,
+      "ready": false,
+      "release_intent": false,
+      "released": false,
+      "placed": false,
+      "hold_1s": false,
+      "hold_2s": false,
+      "collision": false,
+      "assisted": false,
+      "restored_hold": false,
+      "restored_stable": false
+    },
+    "ep_075": {
+      "elapsed_s": 19.14,
+      "bearing_deg": -140.2798614501953,
+      "initial_ball_distance_m": 1.5716619491577148,
+      "min_tcp_ball_m": 1.0936095714569092,
+      "min_root_ball_m": 0.866186261177063,
+      "root_displacement_m": 1.1804134845733643,
+      "approach_fraction": 0.8462371212857019,
+      "approached": false,
+      "root_xy_error_m": 0.21418973803520203,
+      "root_yaw_error_rad": 1.5634918212890625,
+      "peak_abs_command": [
+        0.214003324508667,
+        0.15503984689712524,
+        0.399874746799469
+      ],
+      "peak_abs_motion": [
+        0.21936006844043732,
+        0.08098895847797394,
+        0.2373982071876526
+      ],
+      "command_response": {
+        "vx": {
+          "positive": {
+            "steps": 0,
+            "command_mean": null,
+            "actual_mean": null
+          },
+          "negative": {
+            "steps": 253,
+            "command_mean": -0.13770779967308044,
+            "actual_mean": -0.15578091144561768
+          }
+        },
+        "vy": {
+          "positive": {
+            "steps": 0,
+            "command_mean": null,
+            "actual_mean": null
+          },
+          "negative": {
+            "steps": 237,
+            "command_mean": -0.10338354855775833,
+            "actual_mean": -0.016300436109304428
+          }
+        },
+        "yaw_rate": {
+          "positive": {
+            "steps": 0,
+            "command_mean": null,
+            "actual_mean": null
+          },
+          "negative": {
+            "steps": 461,
+            "command_mean": -0.2611979842185974,
+            "actual_mean": -0.02119671367108822
+          }
+        }
+      },
+      "timeout": false,
+      "success": false,
+      "fallen": false,
+      "dropped": false,
+      "event_timeout": true,
+      "first_contact": false,
+      "grasp": false,
+      "lift": false,
+      "ready": false,
+      "release_intent": false,
+      "released": false,
+      "placed": false,
+      "hold_1s": false,
+      "hold_2s": false,
+      "collision": false,
+      "assisted": false,
+      "restored_hold": false,
+      "restored_stable": false
+    },
+    "ep_036": {
+      "elapsed_s": 19.92,
+      "bearing_deg": 92.82288360595703,
+      "initial_ball_distance_m": 3.426731586456299,
+      "min_tcp_ball_m": 0.7789230942726135,
+      "min_root_ball_m": 0.8694190979003906,
+      "root_displacement_m": 2.5832433700561523,
+      "approach_fraction": 0.9511222694885663,
+      "approached": false,
+      "root_xy_error_m": 0.3407336473464966,
+      "root_yaw_error_rad": 0.43772998452186584,
+      "peak_abs_command": [
+        0.5249332189559937,
+        0.1560174524784088,
+        0.3996753990650177
+      ],
+      "peak_abs_motion": [
+        0.4897102117538452,
+        0.15086162090301514,
+        0.5807592272758484
+      ],
+      "command_response": {
+        "vx": {
+          "positive": {
+            "steps": 475,
+            "command_mean": 0.25640493631362915,
+            "actual_mean": 0.2602367103099823
+          },
+          "negative": {
+            "steps": 0,
+            "command_mean": null,
+            "actual_mean": null
+          }
+        },
+        "vy": {
+          "positive": {
+            "steps": 347,
+            "command_mean": 0.10469970852136612,
+            "actual_mean": 0.041959840804338455
+          },
+          "negative": {
+            "steps": 0,
+            "command_mean": null,
+            "actual_mean": null
+          }
+        },
+        "yaw_rate": {
+          "positive": {
+            "steps": 305,
+            "command_mean": 0.26120173931121826,
+            "actual_mean": 0.1221662163734436
+          },
+          "negative": {
+            "steps": 0,
+            "command_mean": null,
+            "actual_mean": null
+          }
+        }
+      },
+      "timeout": false,
+      "success": false,
+      "fallen": false,
+      "dropped": false,
+      "event_timeout": true,
+      "first_contact": false,
+      "grasp": false,
+      "lift": false,
+      "ready": false,
+      "release_intent": false,
+      "released": false,
+      "placed": false,
+      "hold_1s": false,
+      "hold_2s": false,
+      "collision": false,
+      "assisted": false,
+      "restored_hold": false,
+      "restored_stable": false
+    },
+    "ep_066": {
+      "elapsed_s": 21.44,
+      "bearing_deg": 173.88714599609375,
+      "initial_ball_distance_m": 3.2420196533203125,
+      "min_tcp_ball_m": 0.9869176745414734,
+      "min_root_ball_m": 0.9897459745407104,
+      "root_displacement_m": 2.3056187629699707,
+      "approach_fraction": 0.8994632593211092,
+      "approached": false,
+      "root_xy_error_m": 0.5575491786003113,
+      "root_yaw_error_rad": 0.8608366250991821,
+      "peak_abs_command": [
+        0.3486105799674988,
+        0.1560174524784088,
+        0.36347463726997375
+      ],
+      "peak_abs_motion": [
+        0.30363115668296814,
+        0.14059685170650482,
+        0.34629637002944946
+      ],
+      "command_response": {
+        "vx": {
+          "positive": {
+            "steps": 0,
+            "command_mean": null,
+            "actual_mean": null
+          },
+          "negative": {
+            "steps": 334,
+            "command_mean": -0.18949034810066223,
+            "actual_mean": -0.21516914665699005
+          }
+        },
+        "vy": {
+          "positive": {
+            "steps": 531,
+            "command_mean": 0.09393653273582458,
+            "actual_mean": 0.03536629304289818
+          },
+          "negative": {
+            "steps": 0,
+            "command_mean": null,
+            "actual_mean": null
+          }
+        },
+        "yaw_rate": {
+          "positive": {
+            "steps": 522,
+            "command_mean": 0.3107098340988159,
+            "actual_mean": 0.14608080685138702
+          },
+          "negative": {
+            "steps": 64,
+            "command_mean": -0.17433884739875793,
+            "actual_mean": -0.09455366432666779
+          }
+        }
+      },
+      "timeout": false,
+      "success": false,
+      "fallen": false,
+      "dropped": false,
+      "event_timeout": true,
+      "first_contact": false,
+      "grasp": false,
+      "lift": false,
+      "ready": false,
+      "release_intent": false,
+      "released": false,
+      "placed": false,
+      "hold_1s": false,
+      "hold_2s": false,
+      "collision": false,
+      "assisted": false,
+      "restored_hold": false,
+      "restored_stable": false
+    },
+    "ep_058": {
+      "elapsed_s": 22.1,
+      "bearing_deg": -119.30580139160156,
+      "initial_ball_distance_m": 3.439318895339966,
+      "min_tcp_ball_m": 0.9814150929450989,
+      "min_root_ball_m": 1.0076321363449097,
+      "root_displacement_m": 2.7252464294433594,
+      "approach_fraction": 0.9001850034033186,
+      "approached": false,
+      "root_xy_error_m": 0.31676051020622253,
+      "root_yaw_error_rad": 0.5970582365989685,
+      "peak_abs_command": [
+        0.4892280399799347,
+        0.15503984689712524,
+        0.40001919865608215
+      ],
+      "peak_abs_motion": [
+        0.5411407351493835,
+        0.15176889300346375,
+        0.6130800247192383
+      ],
+      "command_response": {
+        "vx": {
+          "positive": {
+            "steps": 469,
+            "command_mean": 0.22998279333114624,
+            "actual_mean": 0.25948965549468994
+          },
+          "negative": {
+            "steps": 0,
+            "command_mean": null,
+            "actual_mean": null
+          }
+        },
+        "vy": {
+          "positive": {
+            "steps": 0,
+            "command_mean": null,
+            "actual_mean": null
+          },
+          "negative": {
+            "steps": 395,
+            "command_mean": -0.11338348686695099,
+            "actual_mean": -0.050218746066093445
+          }
+        },
+        "yaw_rate": {
+          "positive": {
+            "steps": 0,
+            "command_mean": null,
+            "actual_mean": null
+          },
+          "negative": {
+            "steps": 393,
+            "command_mean": -0.2607174813747406,
+            "actual_mean": -0.12653981149196625
+          }
+        }
+      },
+      "timeout": false,
+      "success": false,
+      "fallen": false,
+      "dropped": false,
+      "event_timeout": true,
+      "first_contact": false,
+      "grasp": false,
+      "lift": false,
+      "ready": false,
+      "release_intent": false,
+      "released": false,
+      "placed": false,
+      "hold_1s": false,
+      "hold_2s": false,
+      "collision": false,
+      "assisted": false,
+      "restored_hold": false,
+      "restored_stable": false
+    },
+    "ep_000": {
+      "elapsed_s": 22.46,
+      "bearing_deg": 124.42765045166016,
+      "initial_ball_distance_m": 3.406121253967285,
+      "min_tcp_ball_m": 0.9346066117286682,
+      "min_root_ball_m": 1.0169585943222046,
+      "root_displacement_m": 2.4852070808410645,
+      "approach_fraction": 0.8954475573749074,
+      "approached": false,
+      "root_xy_error_m": 0.47677165269851685,
+      "root_yaw_error_rad": 0.6057735681533813,
+      "peak_abs_command": [
+        0.380505234003067,
+        0.1560174524784088,
+        0.39997729659080505
+      ],
+      "peak_abs_motion": [
+        0.45320162177085876,
+        0.14092831313610077,
+        0.5326187014579773
+      ],
+      "command_response": {
+        "vx": {
+          "positive": {
+            "steps": 459,
+            "command_mean": 0.19325369596481323,
+            "actual_mean": 0.23203647136688232
+          },
+          "negative": {
+            "steps": 0,
+            "command_mean": null,
+            "actual_mean": null
+          }
+        },
+        "vy": {
+          "positive": {
+            "steps": 395,
+            "command_mean": 0.11533838510513306,
+            "actual_mean": 0.04187466576695442
+          },
+          "negative": {
+            "steps": 0,
+            "command_mean": null,
+            "actual_mean": null
+          }
+        },
+        "yaw_rate": {
+          "positive": {
+            "steps": 410,
+            "command_mean": 0.26064661145210266,
+            "actual_mean": 0.10559207946062088
+          },
+          "negative": {
+            "steps": 0,
+            "command_mean": null,
+            "actual_mean": null
+          }
+        }
+      },
+      "timeout": false,
+      "success": false,
+      "fallen": false,
+      "dropped": false,
+      "event_timeout": true,
+      "first_contact": false,
+      "grasp": false,
+      "lift": false,
+      "ready": false,
+      "release_intent": false,
+      "released": false,
+      "placed": false,
+      "hold_1s": false,
+      "hold_2s": false,
+      "collision": false,
+      "assisted": false,
+      "restored_hold": false,
+      "restored_stable": false
+    },
+    "ep_090": {
+      "elapsed_s": 24.32,
+      "bearing_deg": 89.6842269897461,
+      "initial_ball_distance_m": 3.00604248046875,
+      "min_tcp_ball_m": 1.7318094968795776,
+      "min_root_ball_m": 2.087613821029663,
+      "root_displacement_m": 0.8967007994651794,
+      "approach_fraction": 0.40494332330550953,
+      "approached": false,
+      "root_xy_error_m": 0.6556326746940613,
+      "root_yaw_error_rad": 0.38800597190856934,
+      "peak_abs_command": [
+        0.4466576874256134,
+        0.1560174524784088,
+        0.39953693747520447
+      ],
+      "peak_abs_motion": [
+        0.2543022036552429,
+        0.13065774738788605,
+        0.45632386207580566
+      ],
+      "command_response": {
+        "vx": {
+          "positive": {
+            "steps": 434,
+            "command_mean": 0.24280241131782532,
+            "actual_mean": 0.022395841777324677
+          },
+          "negative": {
+            "steps": 0,
+            "command_mean": null,
+            "actual_mean": null
+          }
+        },
+        "vy": {
+          "positive": {
+            "steps": 199,
+            "command_mean": 0.14453071355819702,
+            "actual_mean": 0.0322694405913353
+          },
+          "negative": {
+            "steps": 0,
+            "command_mean": null,
+            "actual_mean": null
+          }
+        },
+        "yaw_rate": {
+          "positive": {
+            "steps": 356,
+            "command_mean": 0.26085612177848816,
+            "actual_mean": 0.152651846408844
+          },
+          "negative": {
+            "steps": 127,
+            "command_mean": -0.2605453431606293,
+            "actual_mean": -0.09445495903491974
+          }
+        }
+      },
+      "timeout": false,
+      "success": false,
+      "fallen": false,
+      "dropped": false,
+      "event_timeout": true,
+      "first_contact": false,
+      "grasp": false,
+      "lift": false,
+      "ready": false,
+      "release_intent": false,
+      "released": false,
+      "placed": false,
+      "hold_1s": false,
+      "hold_2s": false,
+      "collision": true,
+      "assisted": false,
+      "restored_hold": false,
+      "restored_stable": false
+    }
+  },
+  "split": "validation",
+  "checkpoint": "logs/m1_tracker_refactor/tracker_1h/tracker_best.pt",
+  "iteration": 1000
+}

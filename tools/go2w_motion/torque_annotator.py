@@ -9,11 +9,12 @@ import yaml
 from . import FIELDS, SWING
 from .contact_force import FAILED, FAST, FLIGHT, QP, RELAXED, STATUS, ContactForce
 from .dynamics import backend
-from .trajectories import rotations
+from .trajectories import rotations, smootherstep
 
 TORQUE_CONFIG = Path(__file__).with_name("torque_config.yaml")
 
 LABELS = {
+    "contact_weight": (("T", 4), "1", "smootherstep load envelope of active wheels"),
     "base_lin_acc": (("T", 3), "m/s^2", "world"),
     "base_ang_acc": (("T", 3), "rad/s^2", "world"),
     "leg_qdd": (("T", 12), "rad/s^2", "logical leg order"),
@@ -49,6 +50,13 @@ ACCELERATIONS = {
 
 def load_torque_config(path):
     config = yaml.safe_load(Path(path).read_text())
+    for key in (
+        "contact_loading_seconds",
+        "contact_unloading_seconds",
+        "normal_cap_weight_fraction",
+    ):
+        if key in config and (not np.isfinite(config[key]) or config[key] < 0):
+            raise ValueError(f"{key} must be finite and nonnegative")
     for key in (
         "characteristic_length",
         "force_regularization",
@@ -107,7 +115,7 @@ class Annotator:
             self.weight, self.config["characteristic_length"], self.mu, self.config
         )
 
-    def annotate(self, clip, accelerations=None):
+    def annotate(self, clip, accelerations=None, *, contact_weight=None):
         started = perf_counter()
         time = np.asarray(clip["time"], dtype=np.float64)
         if (
@@ -151,6 +159,16 @@ class Annotator:
             raise ValueError("Inconsistent planned contact metadata")
         if not np.allclose(np.linalg.norm(data["base_quat"], axis=1), 1.0, atol=1e-5, rtol=0):
             raise ValueError("Expected normalized wxyz quaternions")
+        if contact_weight is None:
+            contact_weight = support_weights(data["contact_mask"], time, self.config)
+        if (
+            contact_weight.shape != data["contact_mask"].shape
+            or not np.isfinite(contact_weight).all()
+            or np.any((contact_weight < 0) | (contact_weight > 1))
+            or np.any(contact_weight[~data["contact_mask"]])
+        ):
+            raise ValueError("Invalid contact weights")
+        cap_fraction = self.config.get("normal_cap_weight_fraction", 0)
 
         accel = differentiate(data, time) if accelerations is None else accelerations
         if any(
@@ -201,7 +219,8 @@ class Annotator:
                 self.allocator.dual = None
             previous_mask = contacts
             b[6:] -= passive[i]
-            solved = self.allocator.solve(jac, b, self.effort, contacts)
+            cap = cap_fraction * contact_weight[i] if cap_fraction else None
+            solved = self.allocator.solve(jac, b, self.effort, contacts, normal_cap=cap)
             force[i] = solved.force
             demand[i] = b - jac.reshape(12, 22).T @ solved.force.ravel()
             material_velocity[i] = jac @ velocity[i]
@@ -251,6 +270,7 @@ class Annotator:
             valid &= ~np.asarray(clip["ik_failed"]).any(axis=1)
         labels = dict(
             **accel,
+            contact_weight=contact_weight,
             contact_force=force,
             torque_leg_ff=torque[:, :12],
             torque_wheel_ff=torque[:, 12:],
@@ -271,6 +291,25 @@ class Annotator:
             raise FloatingPointError("Nonfinite inverse dynamics result")
         timings["annotation_seconds"] = perf_counter() - started
         return labels, timings, frame_ms
+
+
+def support_weights(mask, time, config):
+    """Ramp inside contact runs. Clip edges without a transition remain loaded."""
+    weight = mask.astype(np.float64)
+    loading = config.get("contact_loading_seconds", 0)
+    unloading = config.get("contact_unloading_seconds", 0)
+    for wheel in range(mask.shape[1]):
+        changes = np.flatnonzero(mask[1:, wheel] != mask[:-1, wheel]) + 1
+        for start, end in zip(np.r_[0, changes], np.r_[changes, len(time)]):
+            if not mask[start, wheel]:
+                continue
+            if start and loading:
+                touchdown = 0.5 * (time[start - 1] + time[start])
+                weight[start:end, wheel] *= smootherstep((time[start:end] - touchdown) / loading)
+            if end < len(time) and unloading:
+                liftoff = 0.5 * (time[end - 1] + time[end])
+                weight[start:end, wheel] *= smootherstep((liftoff - time[start:end]) / unloading)
+    return np.clip(weight, 0, 1)
 
 
 def differentiate(clip, time):

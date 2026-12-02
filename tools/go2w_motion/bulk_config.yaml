@@ -3,24 +3,22 @@ dt: 0.02
 duration: [0.8, 2.0]
 context_seconds: 0.4
 transition_ramp_seconds: 0.60
-velocity_bounds:
-  - [-0.35, 0.75]
-  - [-0.35, 0.35]
-  - [-0.80, 0.80]
-# Nonzero commands devote extra strata to precise low-speed movement.
-near_zero_fraction: 0.30
-near_zero_bounds: [0.10, 0.10, 0.20]
-minimum_magnitude: [0.025, 0.025, 0.05]
+velocity_bounds: [[-0.50, 1.00], [-0.50, 0.50], [-1.20, 1.20]]
+velocity_resolution: [0.01, 0.01, 0.01]
+near_zero_fraction: 0.35
+near_zero_bounds: [0.15, 0.15, 0.30]
 category_weights:
-  standing: 0.05
-  rolling: 0.25
-  lateral: 0.15
+  standing: 0.01
+  rolling: 0.24
+  lateral: 0.20
   yaw: 0.15
-  coupled: 0.20
-  acceleration: 0.08
-  deceleration: 0.07
-  transition: 0.05
-gait_weights: {diagonal: 0.75, crawl: 0.25}
+  coupled: 0.25
+  acceleration: 0.06
+  deceleration: 0.05
+  transition: 0.04
+swing_duration_range: [0.18, 0.32]
+swing_height_range: [0.03, 0.05]
+four_wheel_support_interval: [0.04, 0.10]
 shard_clips: 128
 window_stride: 1
 independent_audit_every: 1000

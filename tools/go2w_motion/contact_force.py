@@ -92,17 +92,17 @@ class ContactForce:
         self.solver.warm_start(x=self.previous, y=dual)
         return self.solver.solve(raise_error=False)
 
-    def _project(self, solution, active):
+    def _project(self, solution, active, normal_cap):
         projected = solution.reshape(4, 3).copy()
         projected[~active] = 0
-        projected[:, 2] = np.maximum(projected[:, 2], 0)
+        projected[:, 2] = np.clip(projected[:, 2], 0, normal_cap)
         magnitude = np.abs(projected[:, :2]).sum(axis=1)
         projected[:, :2] *= np.minimum(1, self.mu * projected[:, 2] / np.maximum(magnitude, 1e-30))[
             :, None
         ]
         return projected.ravel()
 
-    def solve(self, jacobian, target, effort, active, *, force_qp=False):
+    def solve(self, jacobian, target, effort, active, *, force_qp=False, normal_cap=None):
         """Solve in units of robot weight. Demand and final forces use SI units."""
         start = perf_counter()
         enabled = np.repeat(active, 3)
@@ -110,6 +110,9 @@ class ContactForce:
         if not active.any():
             self.reset()
             return ForceResult(np.zeros((4, 3)), FLIGHT, fast_seconds=perf_counter() - start)
+        if normal_cap is None:
+            normal_cap = np.full(4, np.inf)
+        self.previous[:] = self._project(self.previous, active, normal_cap)
 
         mapping = jacobian.reshape(12, 22).T
         base = self.scale[:, None] * mapping[:6]
@@ -122,6 +125,7 @@ class ContactForce:
         effort_hi = (target[6:] - lo) / self.weight
         bound_lo = np.where(enabled, np.tile([-np.inf, -np.inf, 0.0], 4), 0.0)
         bound_hi = np.where(enabled, np.inf, 0.0)
+        bound_hi[2::3] = np.where(active, normal_cap, 0.0)
         constraints = np.vstack((self.identity, self.friction, mapping[6:]))
         lower = np.r_[bound_lo, np.full(16, -np.inf), effort_lo]
         upper = np.r_[bound_hi, np.zeros(16), effort_hi]
@@ -134,7 +138,7 @@ class ContactForce:
         applied = constraints @ candidate
         if not force_qp and np.all(applied >= lower - tol) and np.all(applied <= upper + tol):
             self.dual = None
-            self.previous = self._project(candidate, active)
+            self.previous = self._project(candidate, active, normal_cap)
             return ForceResult(
                 self.previous.reshape(4, 3) * self.weight, FAST, fast_seconds=perf_counter() - start
             )
@@ -152,11 +156,11 @@ class ContactForce:
             status = RELAXED
         iterations += result.info.iter
         if result.info.status_val in (1, 2) and np.isfinite(result.x).all():
-            self.previous = self._project(result.x, active)
+            self.previous = self._project(result.x, active, normal_cap)
             self.dual = result.y.copy() if status == QP else None
         else:
             status = FAILED
-            self.previous = self._project(candidate, active)
+            self.previous = self._project(candidate, active, normal_cap)
             self.dual = None
         return ForceResult(
             self.previous.reshape(4, 3) * self.weight,

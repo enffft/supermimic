@@ -1,5 +1,7 @@
 """Go2W task bridge to upstream RSL-RL PPO; no algorithm math lives here."""
 
+from dataclasses import replace
+
 import torch
 from rsl_rl.env import VecEnv
 from rsl_rl.models import MLPModel
@@ -8,6 +10,7 @@ from tensordict import TensorDict
 from unisupermimic.rl.algos.supermimic.geometry import unflatten_state
 from unisupermimic.rl.algos.supermimic.networks import Policy
 from unisupermimic.rl.contracts.supermimic import SUPERMIMIC_TRANSITION_KEY
+
 from .contract import LAYOUT, POLICY_SPEC
 
 
@@ -19,10 +22,11 @@ def advance_history(history, observation, episode_step):
 
 
 class PolicyHead(torch.nn.Module):
-    def __init__(self, hidden):
+    def __init__(self, hidden, action_dim=16):
         super().__init__()
-        self.policy = Policy(50, 3, hist=5, num_joints=16, hidden=hidden,
-                             goal_mode="direct", direct_spec=POLICY_SPEC)
+        self.policy = Policy(50, 3, hist=5, num_joints=action_dim, hidden=hidden,
+                             goal_mode="direct",
+                             direct_spec=replace(POLICY_SPEC, action_dim=action_dim))
 
     def forward(self, packed):
         return self.policy(packed[..., :250].reshape(-1, 5, 50), packed[..., 250:])
@@ -30,11 +34,12 @@ class PolicyHead(torch.nn.Module):
 
 class AlignedActor(MLPModel):
     """Native Gaussian model with the exact previous deterministic Actor mean."""
-    def __init__(self, *args, hidden_dims=(2048, 1024, 512, 256), **kwargs):
-        super().__init__(*args, hidden_dims=hidden_dims, **kwargs)
+    def __init__(self, obs, obs_groups, obs_set, output_dim, *,
+                 hidden_dims=(2048, 1024, 512, 256), **kwargs):
+        super().__init__(obs, obs_groups, obs_set, output_dim, hidden_dims=hidden_dims, **kwargs)
         if self.obs_dim != 253 or self.obs_normalization:
             raise ValueError("Aligned Go2W Actor requires unnormalized 5x50+3 inputs")
-        self.mlp = PolicyHead(hidden_dims)
+        self.mlp = PolicyHead(hidden_dims, output_dim)
 
 
 class Go2WPpoEnv(VecEnv):
@@ -42,7 +47,7 @@ class Go2WPpoEnv(VecEnv):
     def __init__(self, env, device="cuda:0"):
         self.env = env
         self.num_envs = env.num_envs
-        self.num_actions = 16
+        self.num_actions = env.supermimic_mdp.state_layout.action_dim
         self.max_episode_length = round(env.cfg.max_episode_seconds / env.cfg.ctrl_dt)
         self.device = torch.device(device)
         self.cfg = {"task_contract": env.supermimic_contract}
@@ -64,7 +69,7 @@ class Go2WPpoEnv(VecEnv):
         actor = torch.cat((self.history.flatten(1), info["g"]), -1)
         critic = torch.cat((mdp.critic_features(state, info["f"], info["xi"]), info["g"]), -1)
         return TensorDict({"policy": actor.to(self.device), "critic": critic.to(self.device)},
-                          batch_size=[self.num_envs])
+                          batch_size=[self.num_envs], device=self.device)
 
     def get_observations(self):
         # Calls from runner initialization must not advance temporal history.

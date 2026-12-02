@@ -216,7 +216,7 @@ class Go2WVelocityEnv(Go2VelocityEnv):
         )
 
 
-def make_go2w_env(cfg, num_envs=1, backend_type="mujoco"):
+def make_go2w_env(cfg, num_envs=1, backend_type="mujoco", *, env_type=Go2WVelocityEnv):
     c = cfg.commands["velocity"]
     if c.actor_level_lookahead not in (0, 1):
         raise ValueError("Go2W actor starts admit at most one level beyond measured mastery")
@@ -263,7 +263,7 @@ def make_go2w_env(cfg, num_envs=1, backend_type="mujoco"):
         **env_backend_kwargs(cfg),
     )
     try:
-        env = Go2WVelocityEnv(cfg, backend, num_envs)
+        env = env_type(cfg, backend, num_envs)
         command = env.command_manager.get_term("velocity")
         origins = backend.get_terrain_spawn_data().terrain_origins
         command.mdp.terrain = TerrainHeightField.from_mujoco(

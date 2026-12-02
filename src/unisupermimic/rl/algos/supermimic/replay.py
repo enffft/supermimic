@@ -576,6 +576,7 @@ class ReplayBuffer:
             "reference_phase",
             "collection_source",
             "actor_skill_success",
+            "tracking_error_ema",
         ):
             if key in self.fields:
                 start[key] = self.data[key][row, env]

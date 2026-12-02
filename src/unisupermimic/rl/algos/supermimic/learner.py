@@ -170,6 +170,7 @@ class SuperMimicLearner:
         self.mdp = mdp.to(self.device) if self._bridged else mdp
         if cfg.goal_mode == "direct" and not isinstance(self.mdp, DirectGoalMdpProtocol):
             raise TypeError("direct goals require DirectGoalMdpProtocol")
+        self.effective_action = getattr(self.mdp, "effective_action", None)
         self.state_layout = getattr(
             self.mdp, "state_layout", StateLayout.legacy(self.mdp.num_joints)
         )
@@ -302,6 +303,7 @@ class SuperMimicLearner:
                     "traversal": (10, torch.float32),
                     "target_id": ((), torch.long),
                     "success_peak": ((), torch.float32),
+                    **getattr(self.mdp, "replay_fields", {}),
                     **(
                         {
                             "traversal_success": ((), torch.bool),
@@ -572,6 +574,8 @@ class SuperMimicLearner:
         goal: torch.Tensor,
     ) -> tuple[State, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
         action = self.pi(obs_hist, goal)
+        if self.effective_action is not None:
+            action = self.effective_action(action)
         next_state = self._wm_step(state, action, normalized_context)
         next_frames = frames + 1
         obs = self.mdp.add_noise(self.mdp.obs(next_state, action, context, next_frames))

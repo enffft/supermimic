@@ -214,7 +214,7 @@ class UnifiedCurriculum:
         self.episode_ended.fill_(False)
         self.clear_episodes(torch.arange(len(changed), device=changed.device))
 
-    def observe(self, state, goal, fallen, heading=0.0, traversal=None):
+    def observe(self, state, goal, fallen, heading=0.0, traversal=None, exact_stop=False):
         from unisupermimic.rl.algos.supermimic.geometry import matvec
 
         v = matvec(state[1].transpose(-1, -2), state[2])
@@ -233,7 +233,8 @@ class UnifiedCurriculum:
         self.episode_fall |= fallen
         axis = command.abs().argmax(-1)
         signed = 1 + axis * 2 + (command.gather(1, axis[:, None])[:, 0] < 0).long()
-        signed[command.norm(dim=-1) < 0.05] = 0
+        stop = (command == 0).all(dim=-1) if exact_stop else command.norm(dim=-1) < 0.05
+        signed[stop] = 0
         self.skill.copy_(torch.where(self.fixed_domain == 0, signed, self.fixed_domain + 6))
         ids = torch.arange(len(goal), device=goal.device)
         self.skill_expected[ids, signed] += torch.stack((speed, command[:, 2].abs()), -1) * 0.02

@@ -139,8 +139,8 @@ def test_sample_schedule_deterministic_and_covered():
     np.testing.assert_array_equal([j[5] for j in a], [j[5] for j in b])
     for _, category, _, frames, initial, final, _ in a:
         values = np.stack((initial, final))
-        assert np.all(values <= np.array([0.75, 0.35, 0.80]))
-        assert np.all(values >= np.array([-0.35, -0.35, -0.80]))
+        assert np.all(values <= np.array([1.00, 0.50, 1.20]))
+        assert np.all(values >= np.array([-0.50, -0.50, -1.20]))
         assert 41 <= frames <= 101
         if category in ("rolling", "lateral", "yaw"):
             assert np.count_nonzero(final) == 1

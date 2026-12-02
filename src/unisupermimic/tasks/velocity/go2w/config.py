@@ -23,6 +23,7 @@ def load_config(profile="terrain"):
         "omni_v3",
         "train",
         "motion_prior",
+        "apt_motion_prior",
     ):
         raise ValueError("Unknown Go2W config owner")
     root = Path(__file__).resolve().parents[5]

@@ -212,7 +212,7 @@ class VelocityCommand(CommandTerm):
                 torch.zeros_like(p),
                 torch.zeros_like(p),
                 self.mdp.default_q.expand(self.num_envs, 12),
-                torch.zeros_like(self.a_prev),
+                self.g.new_zeros(self.num_envs, 16),
             )
         views = self._env.backend.get_state_views(("qpos", "qvel"), device=self._device)
         root, velocity = views["qpos"][:, self.root_q], views["qvel"][:, self.root_v]
@@ -248,6 +248,7 @@ class VelocityCommand(CommandTerm):
             collection is None
             and getattr(self.cfg, "unified_curriculum", False)
             and self.curriculum is not None
+            and not getattr(self.mdp, "apt_enabled", False)
         ):
             # Each signed flat skill uses its own command difficulty, including mixtures.
             axes = torch.arange(3, device=goal.device)[None]
@@ -323,7 +324,7 @@ class VelocityCommand(CommandTerm):
         position = torch.cat(
             (self.mdp.default_q.expand(self.num_envs, 12), self.g.new_zeros(self.num_envs, 4)), -1
         )
-        velocity = torch.zeros_like(self.a_prev)
+        velocity = self.g.new_zeros(self.num_envs, 16)
         if self.reference_collection is not None:
             self._resample_command(mask, reset=True)
             self.reference_collection.reset_pose(self, ids, root, position, velocity)
@@ -380,7 +381,8 @@ def reward(env):
             c.mdp.hard_termination(env.velocity_next_state),
             0.0,
             **(
-                {"traversal": env.velocity_terrain_tags["traversal"]}
+                {"traversal": env.velocity_terrain_tags["traversal"],
+                 "exact_stop": getattr(c.mdp, "apt_enabled", False)}
                 if c.cfg.unified_curriculum
                 else {}
             ),
@@ -402,6 +404,12 @@ def reward(env):
     torque = torch.cat([views.values[name] for name in c.tensor_sensor_names], -1)
     env.velocity_measured_torque = torque.detach().clone()
     normal = c.mdp.terrain_normal(env.velocity_next_state)
+    measurements = {}
+    if getattr(c.mdp, "apt_enabled", False):
+        old_error = c.tracking_error_ema.clone()
+        env.velocity_terrain_tags["tracking_error_ema"] = old_error
+        c.tracking_error_ema.copy_(c.mdp.update_error(old_error, env.velocity_next_state, pre["goal"]))
+        measurements["tracking_error_ema"] = old_error
     terms = c.mdp.terms(
         pre["state"],
         env.velocity_next_state,
@@ -411,6 +419,7 @@ def reward(env):
         measured_torque=None if c.cfg.unified_curriculum else torque,
         command_domain=env.velocity_terrain_tags["command_domain"],
         terrain_normal=normal,
+        **measurements,
         **(
             {
                 "traversal": env.velocity_terrain_tags["traversal"],
@@ -437,7 +446,8 @@ def fallen(env):
 
 
 def traversal_finished(env):
-    return env.command_manager.get_term("velocity").success_event
+    success = env.command_manager.get_term("velocity").success_event
+    return torch.zeros_like(success) if getattr(env, "apt_continue_after_crossing", False) else success
 
 
 def motion_prior_timeout(env):

@@ -1,0 +1,10 @@
+# @package _global_
+defaults:
+  - /task/go2w_velocity/motion_prior
+  - _self_
+env:
+  commands:
+    velocity:
+      terrain_mode_conditioning: false
+      reward:
+        tracking_error_cost: [0, 0, 0]

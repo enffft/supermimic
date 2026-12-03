@@ -1,0 +1,1910 @@
+{
+  "method": {
+    "training_commit": "4383512635d409b7baa9ad225c98faf63d9610f7",
+    "source_checkpoint": "logs/m1_tracker_refactor/tracker_contact_gait_continue_1h/tracker_best.pt",
+    "source_checkpoint_sha256": "2672a80c57c0e14f4d41df21ffa1e62284f7312351b5733c074acd751d092c6a",
+    "selected_checkpoint": "logs/m1_tracker_refactor/tracker_follow_hold_1p5h/tracker_best.pt",
+    "selected_checkpoint_sha256": "3b1febcc24d96d9e7c4b2cb9f7690ddecf3c9cfae56278f05801cdce5b89f884",
+    "scene_sha256": "a8f14cbaa7c34e3ff9c511f49da080d6398b7a10f58a7033437ea46bfff35057",
+    "dataset_split_sha256": "beb215bbaf7a06dae2fa2f2f682cb5c277328833ef92c024a1ec0f88ee6f4460",
+    "seed": 42,
+    "envs": 1024,
+    "rollout_steps": 64,
+    "control_dt_s": 0.02,
+    "evaluation_start": "full",
+    "evaluation_action": "deterministic",
+    "training_task": "pickup",
+    "training_assist_mode": "follow"
+  },
+  "training": {
+    "started": "2026-12-03T16:28:03+08:00",
+    "finished_training": "2026-12-03T17:59:55+08:00",
+    "finished_evaluation": "2026-12-03T18:00:39+08:00",
+    "elapsed_seconds": 5401.413245634176,
+    "validation_seconds": 103.43763107759878,
+    "source_iteration": 1500,
+    "source_steps": 98304000,
+    "last_iteration": 3021,
+    "additional_steps": 99680256,
+    "selected_iteration": 2000,
+    "additional_steps_at_selection": 32768000,
+    "follow_assist_steps": 12539390
+  },
+  "unassisted_validation_history": [
+    {
+      "iteration": 1625,
+      "rank": [
+        1,
+        4,
+        4,
+        13,
+        14,
+        0.9591026336064014
+      ],
+      "first_contact": 13,
+      "grasp": 6,
+      "lift": 4,
+      "hold_1s": 4,
+      "hold_2s": 1,
+      "dropped": 4,
+      "fallen": 0,
+      "assisted": 0
+    },
+    {
+      "iteration": 1750,
+      "rank": [
+        0,
+        10,
+        10,
+        13,
+        15,
+        0.9996277246225203
+      ],
+      "first_contact": 13,
+      "grasp": 11,
+      "lift": 10,
+      "hold_1s": 10,
+      "hold_2s": 0,
+      "dropped": 11,
+      "fallen": 0,
+      "assisted": 0
+    },
+    {
+      "iteration": 1875,
+      "rank": [
+        0,
+        10,
+        11,
+        14,
+        15,
+        0.9984855682237407
+      ],
+      "first_contact": 14,
+      "grasp": 11,
+      "lift": 11,
+      "hold_1s": 10,
+      "hold_2s": 0,
+      "dropped": 11,
+      "fallen": 0,
+      "assisted": 0
+    },
+    {
+      "iteration": 2000,
+      "rank": [
+        12,
+        13,
+        14,
+        15,
+        15,
+        1.0
+      ],
+      "first_contact": 15,
+      "grasp": 14,
+      "lift": 14,
+      "hold_1s": 13,
+      "hold_2s": 12,
+      "dropped": 2,
+      "fallen": 0,
+      "assisted": 0
+    },
+    {
+      "iteration": 2125,
+      "rank": [
+        0,
+        0,
+        7,
+        11,
+        14,
+        1.0
+      ],
+      "first_contact": 11,
+      "grasp": 7,
+      "lift": 7,
+      "hold_1s": 0,
+      "hold_2s": 0,
+      "dropped": 7,
+      "fallen": 0,
+      "assisted": 0
+    },
+    {
+      "iteration": 2250,
+      "rank": [
+        12,
+        12,
+        12,
+        15,
+        15,
+        1.0
+      ],
+      "first_contact": 15,
+      "grasp": 12,
+      "lift": 12,
+      "hold_1s": 12,
+      "hold_2s": 12,
+      "dropped": 0,
+      "fallen": 0,
+      "assisted": 0
+    },
+    {
+      "iteration": 2375,
+      "rank": [
+        9,
+        10,
+        11,
+        14,
+        15,
+        1.0
+      ],
+      "first_contact": 14,
+      "grasp": 11,
+      "lift": 11,
+      "hold_1s": 10,
+      "hold_2s": 9,
+      "dropped": 2,
+      "fallen": 0,
+      "assisted": 0
+    },
+    {
+      "iteration": 2500,
+      "rank": [
+        1,
+        9,
+        9,
+        14,
+        14,
+        1.0
+      ],
+      "first_contact": 14,
+      "grasp": 9,
+      "lift": 9,
+      "hold_1s": 9,
+      "hold_2s": 1,
+      "dropped": 8,
+      "fallen": 0,
+      "assisted": 0
+    },
+    {
+      "iteration": 2625,
+      "rank": [
+        2,
+        6,
+        8,
+        12,
+        14,
+        0.9955052134583746
+      ],
+      "first_contact": 12,
+      "grasp": 8,
+      "lift": 8,
+      "hold_1s": 6,
+      "hold_2s": 2,
+      "dropped": 6,
+      "fallen": 0,
+      "assisted": 0
+    },
+    {
+      "iteration": 2750,
+      "rank": [
+        4,
+        13,
+        13,
+        14,
+        14,
+        0.9661566705372672
+      ],
+      "first_contact": 14,
+      "grasp": 13,
+      "lift": 13,
+      "hold_1s": 13,
+      "hold_2s": 4,
+      "dropped": 9,
+      "fallen": 0,
+      "assisted": 0
+    },
+    {
+      "iteration": 2875,
+      "rank": [
+        0,
+        9,
+        13,
+        15,
+        15,
+        0.9973081988507297
+      ],
+      "first_contact": 15,
+      "grasp": 13,
+      "lift": 13,
+      "hold_1s": 9,
+      "hold_2s": 0,
+      "dropped": 13,
+      "fallen": 0,
+      "assisted": 0
+    },
+    {
+      "iteration": 3000,
+      "rank": [
+        2,
+        10,
+        10,
+        10,
+        10,
+        0.9438739682390357
+      ],
+      "first_contact": 10,
+      "grasp": 10,
+      "lift": 10,
+      "hold_1s": 10,
+      "hold_2s": 2,
+      "dropped": 8,
+      "fallen": 2,
+      "assisted": 0
+    },
+    {
+      "iteration": 3021,
+      "rank": [
+        0,
+        9,
+        10,
+        11,
+        11,
+        0.9788749851272083
+      ],
+      "first_contact": 11,
+      "grasp": 10,
+      "lift": 10,
+      "hold_1s": 9,
+      "hold_2s": 0,
+      "dropped": 10,
+      "fallen": 1,
+      "assisted": 0
+    }
+  ],
+  "pickup": {
+    "source_1500": {
+      "validation": {
+        "off": {
+          "log": "logs/m1_tracker_refactor/tracker_contact_gait_continue_1h/independent_validation.json",
+          "episode_count": 15,
+          "counts": {
+            "first_contact": 14,
+            "grasp": 8,
+            "lift": 7,
+            "hold_1s": 0,
+            "hold_2s": 0,
+            "dropped": 7,
+            "fallen": 1,
+            "assisted": 0
+          },
+          "episodes_by_outcome": {
+            "first_contact": [
+              "ep_000",
+              "ep_010",
+              "ep_020",
+              "ep_036",
+              "ep_059",
+              "ep_066",
+              "ep_075",
+              "ep_081",
+              "ep_090",
+              "ep_098",
+              "ep_099",
+              "ep_119",
+              "ep_124",
+              "ep_129"
+            ],
+            "grasp": [
+              "ep_010",
+              "ep_066",
+              "ep_081",
+              "ep_098",
+              "ep_099",
+              "ep_119",
+              "ep_124",
+              "ep_129"
+            ],
+            "lift": [
+              "ep_010",
+              "ep_066",
+              "ep_081",
+              "ep_098",
+              "ep_119",
+              "ep_124",
+              "ep_129"
+            ],
+            "hold_1s": [],
+            "hold_2s": [],
+            "dropped": [
+              "ep_010",
+              "ep_066",
+              "ep_081",
+              "ep_098",
+              "ep_119",
+              "ep_124",
+              "ep_129"
+            ],
+            "fallen": [
+              "ep_058"
+            ],
+            "assisted": []
+          },
+          "dropped_after_lift": 7,
+          "event_timeouts": {
+            "grasp_end": 6,
+            "safe_lift": 1,
+            "release_open": 0
+          },
+          "assist_steps": 0,
+          "locomotion": {
+            "diagonal_swing_clearance_ratio": 0.20921985805034637,
+            "contact_match_ratio": 0.8673965930938721,
+            "loaded_lateral_slip_m_s": 0.010433652438223362
+          },
+          "min_tcp_ball_distance_m_median": 0.010148514993488789
+        },
+        "follow": {
+          "log": "logs/m1_tracker_refactor/tracker_follow_hold_1p5h/source1500_follow_validation.json",
+          "episode_count": 15,
+          "counts": {
+            "first_contact": 14,
+            "grasp": 8,
+            "lift": 7,
+            "hold_1s": 7,
+            "hold_2s": 6,
+            "dropped": 1,
+            "fallen": 1,
+            "assisted": 7
+          },
+          "episodes_by_outcome": {
+            "first_contact": [
+              "ep_000",
+              "ep_010",
+              "ep_020",
+              "ep_036",
+              "ep_059",
+              "ep_066",
+              "ep_075",
+              "ep_081",
+              "ep_090",
+              "ep_098",
+              "ep_099",
+              "ep_119",
+              "ep_124",
+              "ep_129"
+            ],
+            "grasp": [
+              "ep_010",
+              "ep_066",
+              "ep_081",
+              "ep_098",
+              "ep_099",
+              "ep_119",
+              "ep_124",
+              "ep_129"
+            ],
+            "lift": [
+              "ep_010",
+              "ep_066",
+              "ep_081",
+              "ep_098",
+              "ep_119",
+              "ep_124",
+              "ep_129"
+            ],
+            "hold_1s": [
+              "ep_010",
+              "ep_066",
+              "ep_081",
+              "ep_098",
+              "ep_119",
+              "ep_124",
+              "ep_129"
+            ],
+            "hold_2s": [
+              "ep_010",
+              "ep_066",
+              "ep_081",
+              "ep_119",
+              "ep_124",
+              "ep_129"
+            ],
+            "dropped": [
+              "ep_098"
+            ],
+            "fallen": [
+              "ep_058"
+            ],
+            "assisted": [
+              "ep_010",
+              "ep_066",
+              "ep_081",
+              "ep_098",
+              "ep_119",
+              "ep_124",
+              "ep_129"
+            ]
+          },
+          "dropped_after_lift": 1,
+          "event_timeouts": {
+            "grasp_end": 6,
+            "safe_lift": 1,
+            "release_open": 0
+          },
+          "assist_steps": 547,
+          "locomotion": {
+            "diagonal_swing_clearance_ratio": 0.20921985805034637,
+            "contact_match_ratio": 0.8673965930938721,
+            "loaded_lateral_slip_m_s": 0.01021264586597681
+          },
+          "min_tcp_ball_distance_m_median": 0.01258962880820036,
+          "follow_assist": {
+            "steps": 547,
+            "assisted_episodes": 7,
+            "assisted_successes": 6
+          },
+          "mean_follow_position_error_m": 0.0003326084406580776
+        }
+      },
+      "test": {
+        "off": {
+          "log": "logs/m1_tracker_refactor/tracker_contact_gait_continue_1h/independent_test.json",
+          "episode_count": 15,
+          "counts": {
+            "first_contact": 13,
+            "grasp": 8,
+            "lift": 4,
+            "hold_1s": 2,
+            "hold_2s": 0,
+            "dropped": 5,
+            "fallen": 0,
+            "assisted": 0
+          },
+          "episodes_by_outcome": {
+            "first_contact": [
+              "ep_001",
+              "ep_016",
+              "ep_042",
+              "ep_061",
+              "ep_062",
+              "ep_077",
+              "ep_079",
+              "ep_082",
+              "ep_085",
+              "ep_117",
+              "ep_120",
+              "ep_134",
+              "ep_147"
+            ],
+            "grasp": [
+              "ep_016",
+              "ep_042",
+              "ep_061",
+              "ep_062",
+              "ep_079",
+              "ep_082",
+              "ep_085",
+              "ep_120"
+            ],
+            "lift": [
+              "ep_042",
+              "ep_062",
+              "ep_079",
+              "ep_085"
+            ],
+            "hold_1s": [
+              "ep_062",
+              "ep_085"
+            ],
+            "hold_2s": [],
+            "dropped": [
+              "ep_016",
+              "ep_042",
+              "ep_062",
+              "ep_079",
+              "ep_085"
+            ],
+            "fallen": [],
+            "assisted": []
+          },
+          "dropped_after_lift": 4,
+          "event_timeouts": {
+            "grasp_end": 7,
+            "safe_lift": 3,
+            "release_open": 0
+          },
+          "assist_steps": 0,
+          "locomotion": {
+            "diagonal_swing_clearance_ratio": 0.23608815670013428,
+            "contact_match_ratio": 0.8636049628257751,
+            "loaded_lateral_slip_m_s": 0.011839483864605427
+          },
+          "min_tcp_ball_distance_m_median": 0.0038844572845846415
+        },
+        "follow": {
+          "log": "logs/m1_tracker_refactor/tracker_follow_hold_1p5h/source1500_follow_test.json",
+          "episode_count": 15,
+          "counts": {
+            "first_contact": 13,
+            "grasp": 8,
+            "lift": 4,
+            "hold_1s": 4,
+            "hold_2s": 4,
+            "dropped": 1,
+            "fallen": 0,
+            "assisted": 4
+          },
+          "episodes_by_outcome": {
+            "first_contact": [
+              "ep_001",
+              "ep_016",
+              "ep_042",
+              "ep_061",
+              "ep_062",
+              "ep_077",
+              "ep_079",
+              "ep_082",
+              "ep_085",
+              "ep_117",
+              "ep_120",
+              "ep_134",
+              "ep_147"
+            ],
+            "grasp": [
+              "ep_016",
+              "ep_042",
+              "ep_061",
+              "ep_062",
+              "ep_079",
+              "ep_082",
+              "ep_085",
+              "ep_120"
+            ],
+            "lift": [
+              "ep_042",
+              "ep_062",
+              "ep_079",
+              "ep_085"
+            ],
+            "hold_1s": [
+              "ep_042",
+              "ep_062",
+              "ep_079",
+              "ep_085"
+            ],
+            "hold_2s": [
+              "ep_042",
+              "ep_062",
+              "ep_079",
+              "ep_085"
+            ],
+            "dropped": [
+              "ep_016"
+            ],
+            "fallen": [],
+            "assisted": [
+              "ep_042",
+              "ep_062",
+              "ep_079",
+              "ep_085"
+            ]
+          },
+          "dropped_after_lift": 0,
+          "event_timeouts": {
+            "grasp_end": 7,
+            "safe_lift": 3,
+            "release_open": 0
+          },
+          "assist_steps": 306,
+          "locomotion": {
+            "diagonal_swing_clearance_ratio": 0.23608815670013428,
+            "contact_match_ratio": 0.8636049628257751,
+            "loaded_lateral_slip_m_s": 0.01169789768755436
+          },
+          "min_tcp_ball_distance_m_median": 0.0038739105220884085,
+          "follow_assist": {
+            "steps": 306,
+            "assisted_episodes": 4,
+            "assisted_successes": 4
+          },
+          "mean_follow_position_error_m": 0.0002978807024192065
+        }
+      }
+    },
+    "best_2000": {
+      "validation": {
+        "off": {
+          "log": "logs/m1_tracker_refactor/tracker_follow_hold_1p5h/independent_validation.json",
+          "episode_count": 15,
+          "counts": {
+            "first_contact": 15,
+            "grasp": 14,
+            "lift": 14,
+            "hold_1s": 13,
+            "hold_2s": 12,
+            "dropped": 2,
+            "fallen": 0,
+            "assisted": 0
+          },
+          "episodes_by_outcome": {
+            "first_contact": [
+              "ep_000",
+              "ep_010",
+              "ep_020",
+              "ep_036",
+              "ep_058",
+              "ep_059",
+              "ep_066",
+              "ep_075",
+              "ep_081",
+              "ep_090",
+              "ep_098",
+              "ep_099",
+              "ep_119",
+              "ep_124",
+              "ep_129"
+            ],
+            "grasp": [
+              "ep_000",
+              "ep_010",
+              "ep_020",
+              "ep_058",
+              "ep_059",
+              "ep_066",
+              "ep_075",
+              "ep_081",
+              "ep_090",
+              "ep_098",
+              "ep_099",
+              "ep_119",
+              "ep_124",
+              "ep_129"
+            ],
+            "lift": [
+              "ep_000",
+              "ep_010",
+              "ep_020",
+              "ep_058",
+              "ep_059",
+              "ep_066",
+              "ep_075",
+              "ep_081",
+              "ep_090",
+              "ep_098",
+              "ep_099",
+              "ep_119",
+              "ep_124",
+              "ep_129"
+            ],
+            "hold_1s": [
+              "ep_010",
+              "ep_020",
+              "ep_058",
+              "ep_059",
+              "ep_066",
+              "ep_075",
+              "ep_081",
+              "ep_090",
+              "ep_098",
+              "ep_099",
+              "ep_119",
+              "ep_124",
+              "ep_129"
+            ],
+            "hold_2s": [
+              "ep_020",
+              "ep_058",
+              "ep_059",
+              "ep_066",
+              "ep_075",
+              "ep_081",
+              "ep_090",
+              "ep_098",
+              "ep_099",
+              "ep_119",
+              "ep_124",
+              "ep_129"
+            ],
+            "dropped": [
+              "ep_000",
+              "ep_010"
+            ],
+            "fallen": [],
+            "assisted": []
+          },
+          "dropped_after_lift": 2,
+          "event_timeouts": {
+            "grasp_end": 1,
+            "safe_lift": 0,
+            "release_open": 0
+          },
+          "assist_steps": 0,
+          "locomotion": {
+            "diagonal_swing_clearance_ratio": 0.28723403811454773,
+            "contact_match_ratio": 0.8879426717758179,
+            "loaded_lateral_slip_m_s": 0.008353534154593945
+          },
+          "min_tcp_ball_distance_m_median": 0.011389072984457016
+        },
+        "follow": {
+          "log": "logs/m1_tracker_refactor/tracker_follow_hold_1p5h/follow_validation.json",
+          "episode_count": 15,
+          "counts": {
+            "first_contact": 15,
+            "grasp": 14,
+            "lift": 14,
+            "hold_1s": 14,
+            "hold_2s": 14,
+            "dropped": 0,
+            "fallen": 0,
+            "assisted": 14
+          },
+          "episodes_by_outcome": {
+            "first_contact": [
+              "ep_000",
+              "ep_010",
+              "ep_020",
+              "ep_036",
+              "ep_058",
+              "ep_059",
+              "ep_066",
+              "ep_075",
+              "ep_081",
+              "ep_090",
+              "ep_098",
+              "ep_099",
+              "ep_119",
+              "ep_124",
+              "ep_129"
+            ],
+            "grasp": [
+              "ep_000",
+              "ep_010",
+              "ep_020",
+              "ep_058",
+              "ep_059",
+              "ep_066",
+              "ep_075",
+              "ep_081",
+              "ep_090",
+              "ep_098",
+              "ep_099",
+              "ep_119",
+              "ep_124",
+              "ep_129"
+            ],
+            "lift": [
+              "ep_000",
+              "ep_010",
+              "ep_020",
+              "ep_058",
+              "ep_059",
+              "ep_066",
+              "ep_075",
+              "ep_081",
+              "ep_090",
+              "ep_098",
+              "ep_099",
+              "ep_119",
+              "ep_124",
+              "ep_129"
+            ],
+            "hold_1s": [
+              "ep_000",
+              "ep_010",
+              "ep_020",
+              "ep_058",
+              "ep_059",
+              "ep_066",
+              "ep_075",
+              "ep_081",
+              "ep_090",
+              "ep_098",
+              "ep_099",
+              "ep_119",
+              "ep_124",
+              "ep_129"
+            ],
+            "hold_2s": [
+              "ep_000",
+              "ep_010",
+              "ep_020",
+              "ep_058",
+              "ep_059",
+              "ep_066",
+              "ep_075",
+              "ep_081",
+              "ep_090",
+              "ep_098",
+              "ep_099",
+              "ep_119",
+              "ep_124",
+              "ep_129"
+            ],
+            "dropped": [],
+            "fallen": [],
+            "assisted": [
+              "ep_000",
+              "ep_010",
+              "ep_020",
+              "ep_058",
+              "ep_059",
+              "ep_066",
+              "ep_075",
+              "ep_081",
+              "ep_090",
+              "ep_098",
+              "ep_099",
+              "ep_119",
+              "ep_124",
+              "ep_129"
+            ]
+          },
+          "dropped_after_lift": 0,
+          "event_timeouts": {
+            "grasp_end": 1,
+            "safe_lift": 0,
+            "release_open": 0
+          },
+          "assist_steps": 1232,
+          "locomotion": {
+            "diagonal_swing_clearance_ratio": 0.28723403811454773,
+            "contact_match_ratio": 0.8879426717758179,
+            "loaded_lateral_slip_m_s": 0.008352689445018768
+          },
+          "min_tcp_ball_distance_m_median": 0.013646640814840794,
+          "follow_assist": {
+            "steps": 1232,
+            "assisted_episodes": 14,
+            "assisted_successes": 14
+          },
+          "mean_follow_position_error_m": 0.00032720339368097484
+        }
+      },
+      "test": {
+        "off": {
+          "log": "logs/m1_tracker_refactor/tracker_follow_hold_1p5h/independent_test.json",
+          "episode_count": 15,
+          "counts": {
+            "first_contact": 13,
+            "grasp": 12,
+            "lift": 11,
+            "hold_1s": 9,
+            "hold_2s": 9,
+            "dropped": 3,
+            "fallen": 0,
+            "assisted": 0
+          },
+          "episodes_by_outcome": {
+            "first_contact": [
+              "ep_001",
+              "ep_002",
+              "ep_016",
+              "ep_042",
+              "ep_061",
+              "ep_062",
+              "ep_077",
+              "ep_079",
+              "ep_082",
+              "ep_085",
+              "ep_117",
+              "ep_120",
+              "ep_134"
+            ],
+            "grasp": [
+              "ep_001",
+              "ep_002",
+              "ep_016",
+              "ep_042",
+              "ep_061",
+              "ep_062",
+              "ep_079",
+              "ep_082",
+              "ep_085",
+              "ep_117",
+              "ep_120",
+              "ep_134"
+            ],
+            "lift": [
+              "ep_001",
+              "ep_002",
+              "ep_042",
+              "ep_061",
+              "ep_062",
+              "ep_079",
+              "ep_082",
+              "ep_085",
+              "ep_117",
+              "ep_120",
+              "ep_134"
+            ],
+            "hold_1s": [
+              "ep_001",
+              "ep_002",
+              "ep_042",
+              "ep_061",
+              "ep_062",
+              "ep_079",
+              "ep_082",
+              "ep_085",
+              "ep_120"
+            ],
+            "hold_2s": [
+              "ep_001",
+              "ep_002",
+              "ep_042",
+              "ep_061",
+              "ep_062",
+              "ep_079",
+              "ep_082",
+              "ep_085",
+              "ep_120"
+            ],
+            "dropped": [
+              "ep_016",
+              "ep_117",
+              "ep_134"
+            ],
+            "fallen": [],
+            "assisted": []
+          },
+          "dropped_after_lift": 2,
+          "event_timeouts": {
+            "grasp_end": 3,
+            "safe_lift": 0,
+            "release_open": 0
+          },
+          "assist_steps": 0,
+          "locomotion": {
+            "diagonal_swing_clearance_ratio": 0.26225894689559937,
+            "contact_match_ratio": 0.8912292718887329,
+            "loaded_lateral_slip_m_s": 0.009074180386960506
+          },
+          "min_tcp_ball_distance_m_median": 0.012340039946138859
+        },
+        "follow": {
+          "log": "logs/m1_tracker_refactor/tracker_follow_hold_1p5h/follow_test.json",
+          "episode_count": 15,
+          "counts": {
+            "first_contact": 13,
+            "grasp": 12,
+            "lift": 11,
+            "hold_1s": 11,
+            "hold_2s": 11,
+            "dropped": 1,
+            "fallen": 0,
+            "assisted": 11
+          },
+          "episodes_by_outcome": {
+            "first_contact": [
+              "ep_001",
+              "ep_002",
+              "ep_016",
+              "ep_042",
+              "ep_061",
+              "ep_062",
+              "ep_077",
+              "ep_079",
+              "ep_082",
+              "ep_085",
+              "ep_117",
+              "ep_120",
+              "ep_134"
+            ],
+            "grasp": [
+              "ep_001",
+              "ep_002",
+              "ep_016",
+              "ep_042",
+              "ep_061",
+              "ep_062",
+              "ep_079",
+              "ep_082",
+              "ep_085",
+              "ep_117",
+              "ep_120",
+              "ep_134"
+            ],
+            "lift": [
+              "ep_001",
+              "ep_002",
+              "ep_042",
+              "ep_061",
+              "ep_062",
+              "ep_079",
+              "ep_082",
+              "ep_085",
+              "ep_117",
+              "ep_120",
+              "ep_134"
+            ],
+            "hold_1s": [
+              "ep_001",
+              "ep_002",
+              "ep_042",
+              "ep_061",
+              "ep_062",
+              "ep_079",
+              "ep_082",
+              "ep_085",
+              "ep_117",
+              "ep_120",
+              "ep_134"
+            ],
+            "hold_2s": [
+              "ep_001",
+              "ep_002",
+              "ep_042",
+              "ep_061",
+              "ep_062",
+              "ep_079",
+              "ep_082",
+              "ep_085",
+              "ep_117",
+              "ep_120",
+              "ep_134"
+            ],
+            "dropped": [
+              "ep_016"
+            ],
+            "fallen": [],
+            "assisted": [
+              "ep_001",
+              "ep_002",
+              "ep_042",
+              "ep_061",
+              "ep_062",
+              "ep_079",
+              "ep_082",
+              "ep_085",
+              "ep_117",
+              "ep_120",
+              "ep_134"
+            ]
+          },
+          "dropped_after_lift": 0,
+          "event_timeouts": {
+            "grasp_end": 3,
+            "safe_lift": 0,
+            "release_open": 0
+          },
+          "assist_steps": 968,
+          "locomotion": {
+            "diagonal_swing_clearance_ratio": 0.26225894689559937,
+            "contact_match_ratio": 0.8912292718887329,
+            "loaded_lateral_slip_m_s": 0.009066512808203697
+          },
+          "min_tcp_ball_distance_m_median": 0.02016940340399742,
+          "follow_assist": {
+            "steps": 968,
+            "assisted_episodes": 11,
+            "assisted_successes": 11
+          },
+          "mean_follow_position_error_m": 0.0003135465958621353
+        }
+      }
+    }
+  },
+  "place": {
+    "validation": {
+      "off": {
+        "log": "logs/m1_tracker_refactor/tracker_follow_hold_1p5h/place_unassisted_validation.json",
+        "episode_count": 15,
+        "counts": {
+          "lift": 14,
+          "hold_2s": 12,
+          "reached_carry_ready": 0,
+          "reached_place_start": 0,
+          "reached_release_gate": 0,
+          "ready": 0,
+          "released": 0,
+          "placed": 0,
+          "dropped": 14,
+          "fallen": 0
+        },
+        "episodes_by_outcome": {
+          "lift": [
+            "ep_000",
+            "ep_010",
+            "ep_020",
+            "ep_058",
+            "ep_059",
+            "ep_066",
+            "ep_075",
+            "ep_081",
+            "ep_090",
+            "ep_098",
+            "ep_099",
+            "ep_119",
+            "ep_124",
+            "ep_129"
+          ],
+          "hold_2s": [
+            "ep_020",
+            "ep_058",
+            "ep_059",
+            "ep_066",
+            "ep_075",
+            "ep_081",
+            "ep_090",
+            "ep_098",
+            "ep_099",
+            "ep_119",
+            "ep_124",
+            "ep_129"
+          ],
+          "reached_carry_ready": [],
+          "reached_place_start": [],
+          "reached_release_gate": [],
+          "ready": [],
+          "released": [],
+          "placed": [],
+          "dropped": [
+            "ep_000",
+            "ep_010",
+            "ep_020",
+            "ep_058",
+            "ep_059",
+            "ep_066",
+            "ep_075",
+            "ep_081",
+            "ep_090",
+            "ep_098",
+            "ep_099",
+            "ep_119",
+            "ep_124",
+            "ep_129"
+          ],
+          "fallen": []
+        },
+        "dropped_after_lift": 14,
+        "event_timeouts": {
+          "grasp_end": 1,
+          "safe_lift": 0,
+          "release_open": 0
+        },
+        "assist_steps": 0,
+        "post_lift_min_ball_to_basket_xy_m": {
+          "ep_000": 2.423769474029541,
+          "ep_010": 2.467827320098877,
+          "ep_020": 2.6601428985595703,
+          "ep_058": 2.4911539554595947,
+          "ep_059": 2.86336612701416,
+          "ep_066": 4.030897617340088,
+          "ep_075": 2.4429454803466797,
+          "ep_081": 3.7011022567749023,
+          "ep_090": 1.523843765258789,
+          "ep_098": 2.976701498031616,
+          "ep_099": 1.557254433631897,
+          "ep_119": 2.751502275466919,
+          "ep_124": 1.069675326347351,
+          "ep_129": 2.60624361038208
+        },
+        "terminal_reference": {
+          "ep_000": {
+            "frame": 1035.0,
+            "completed_event_gates": 1
+          },
+          "ep_010": {
+            "frame": 853.0,
+            "completed_event_gates": 2
+          },
+          "ep_020": {
+            "frame": 915.0,
+            "completed_event_gates": 2
+          },
+          "ep_036": {
+            "frame": 896.0,
+            "completed_event_gates": 0
+          },
+          "ep_058": {
+            "frame": 1126.0,
+            "completed_event_gates": 2
+          },
+          "ep_059": {
+            "frame": 957.0,
+            "completed_event_gates": 2
+          },
+          "ep_066": {
+            "frame": 1092.0,
+            "completed_event_gates": 2
+          },
+          "ep_075": {
+            "frame": 975.0,
+            "completed_event_gates": 2
+          },
+          "ep_081": {
+            "frame": 608.0,
+            "completed_event_gates": 2
+          },
+          "ep_090": {
+            "frame": 1240.0,
+            "completed_event_gates": 2
+          },
+          "ep_098": {
+            "frame": 876.0,
+            "completed_event_gates": 2
+          },
+          "ep_099": {
+            "frame": 760.0,
+            "completed_event_gates": 2
+          },
+          "ep_119": {
+            "frame": 692.0,
+            "completed_event_gates": 2
+          },
+          "ep_124": {
+            "frame": 482.0,
+            "completed_event_gates": 2
+          },
+          "ep_129": {
+            "frame": 777.0,
+            "completed_event_gates": 2
+          }
+        }
+      },
+      "follow": {
+        "log": "logs/m1_tracker_refactor/tracker_follow_hold_1p5h/place_follow_validation.json",
+        "episode_count": 15,
+        "counts": {
+          "lift": 14,
+          "hold_2s": 14,
+          "reached_carry_ready": 14,
+          "reached_place_start": 8,
+          "reached_release_gate": 8,
+          "ready": 0,
+          "released": 0,
+          "placed": 0,
+          "dropped": 5,
+          "fallen": 1
+        },
+        "episodes_by_outcome": {
+          "lift": [
+            "ep_000",
+            "ep_010",
+            "ep_020",
+            "ep_058",
+            "ep_059",
+            "ep_066",
+            "ep_075",
+            "ep_081",
+            "ep_090",
+            "ep_098",
+            "ep_099",
+            "ep_119",
+            "ep_124",
+            "ep_129"
+          ],
+          "hold_2s": [
+            "ep_000",
+            "ep_010",
+            "ep_020",
+            "ep_058",
+            "ep_059",
+            "ep_066",
+            "ep_075",
+            "ep_081",
+            "ep_090",
+            "ep_098",
+            "ep_099",
+            "ep_119",
+            "ep_124",
+            "ep_129"
+          ],
+          "reached_carry_ready": [
+            "ep_000",
+            "ep_010",
+            "ep_020",
+            "ep_058",
+            "ep_059",
+            "ep_066",
+            "ep_075",
+            "ep_081",
+            "ep_090",
+            "ep_098",
+            "ep_099",
+            "ep_119",
+            "ep_124",
+            "ep_129"
+          ],
+          "reached_place_start": [
+            "ep_000",
+            "ep_058",
+            "ep_059",
+            "ep_066",
+            "ep_090",
+            "ep_098",
+            "ep_099",
+            "ep_129"
+          ],
+          "reached_release_gate": [
+            "ep_000",
+            "ep_058",
+            "ep_059",
+            "ep_066",
+            "ep_090",
+            "ep_098",
+            "ep_099",
+            "ep_129"
+          ],
+          "ready": [],
+          "released": [],
+          "placed": [],
+          "dropped": [
+            "ep_020",
+            "ep_075",
+            "ep_081",
+            "ep_119",
+            "ep_124"
+          ],
+          "fallen": [
+            "ep_010"
+          ]
+        },
+        "dropped_after_lift": 5,
+        "event_timeouts": {
+          "grasp_end": 1,
+          "safe_lift": 0,
+          "release_open": 8
+        },
+        "assist_steps": 13011,
+        "post_lift_min_ball_to_basket_xy_m": {
+          "ep_000": 0.7182292342185974,
+          "ep_010": 0.8784258961677551,
+          "ep_020": 1.135786533355713,
+          "ep_058": 1.0532559156417847,
+          "ep_059": 1.0819425582885742,
+          "ep_066": 0.9217559099197388,
+          "ep_075": 0.7610432505607605,
+          "ep_081": 0.588575541973114,
+          "ep_090": 0.5868690013885498,
+          "ep_098": 1.3074567317962646,
+          "ep_099": 0.8854462504386902,
+          "ep_119": 1.4385703802108765,
+          "ep_124": 0.9377456307411194,
+          "ep_129": 0.938097357749939
+        },
+        "terminal_reference": {
+          "ep_000": {
+            "frame": 2008.0,
+            "completed_event_gates": 2
+          },
+          "ep_010": {
+            "frame": 1335.0,
+            "completed_event_gates": 2
+          },
+          "ep_020": {
+            "frame": 1639.0,
+            "completed_event_gates": 2
+          },
+          "ep_036": {
+            "frame": 896.0,
+            "completed_event_gates": 0
+          },
+          "ep_058": {
+            "frame": 2026.0,
+            "completed_event_gates": 2
+          },
+          "ep_059": {
+            "frame": 1902.0,
+            "completed_event_gates": 2
+          },
+          "ep_066": {
+            "frame": 2215.0,
+            "completed_event_gates": 2
+          },
+          "ep_075": {
+            "frame": 1555.0,
+            "completed_event_gates": 2
+          },
+          "ep_081": {
+            "frame": 1309.0,
+            "completed_event_gates": 2
+          },
+          "ep_090": {
+            "frame": 2051.0,
+            "completed_event_gates": 2
+          },
+          "ep_098": {
+            "frame": 1858.0,
+            "completed_event_gates": 2
+          },
+          "ep_099": {
+            "frame": 1537.0,
+            "completed_event_gates": 2
+          },
+          "ep_119": {
+            "frame": 1462.0,
+            "completed_event_gates": 2
+          },
+          "ep_124": {
+            "frame": 1068.0,
+            "completed_event_gates": 2
+          },
+          "ep_129": {
+            "frame": 1616.0,
+            "completed_event_gates": 2
+          }
+        },
+        "follow_assist": {
+          "steps": 13011,
+          "assisted_episodes": 14,
+          "assisted_successes": 0
+        },
+        "mean_follow_position_error_m": 0.00024249426496680826
+      }
+    },
+    "test": {
+      "off": {
+        "log": "logs/m1_tracker_refactor/tracker_follow_hold_1p5h/place_unassisted_test.json",
+        "episode_count": 15,
+        "counts": {
+          "lift": 11,
+          "hold_2s": 9,
+          "reached_carry_ready": 0,
+          "reached_place_start": 0,
+          "reached_release_gate": 0,
+          "ready": 0,
+          "released": 0,
+          "placed": 0,
+          "dropped": 12,
+          "fallen": 0
+        },
+        "episodes_by_outcome": {
+          "lift": [
+            "ep_001",
+            "ep_002",
+            "ep_042",
+            "ep_061",
+            "ep_062",
+            "ep_079",
+            "ep_082",
+            "ep_085",
+            "ep_117",
+            "ep_120",
+            "ep_134"
+          ],
+          "hold_2s": [
+            "ep_001",
+            "ep_002",
+            "ep_042",
+            "ep_061",
+            "ep_062",
+            "ep_079",
+            "ep_082",
+            "ep_085",
+            "ep_120"
+          ],
+          "reached_carry_ready": [],
+          "reached_place_start": [],
+          "reached_release_gate": [],
+          "ready": [],
+          "released": [],
+          "placed": [],
+          "dropped": [
+            "ep_001",
+            "ep_002",
+            "ep_016",
+            "ep_042",
+            "ep_061",
+            "ep_062",
+            "ep_079",
+            "ep_082",
+            "ep_085",
+            "ep_117",
+            "ep_120",
+            "ep_134"
+          ],
+          "fallen": []
+        },
+        "dropped_after_lift": 11,
+        "event_timeouts": {
+          "grasp_end": 3,
+          "safe_lift": 0,
+          "release_open": 0
+        },
+        "assist_steps": 0,
+        "post_lift_min_ball_to_basket_xy_m": {
+          "ep_001": 2.103206157684326,
+          "ep_002": 2.3337743282318115,
+          "ep_042": 2.2215421199798584,
+          "ep_061": 3.2760093212127686,
+          "ep_062": 1.9546575546264648,
+          "ep_079": 2.9965102672576904,
+          "ep_082": 1.1394206285476685,
+          "ep_085": 1.2042038440704346,
+          "ep_117": 2.5190045833587646,
+          "ep_120": 2.494527578353882,
+          "ep_134": 1.596545696258545
+        },
+        "terminal_reference": {
+          "ep_001": {
+            "frame": 984.0,
+            "completed_event_gates": 2
+          },
+          "ep_002": {
+            "frame": 1117.0,
+            "completed_event_gates": 2
+          },
+          "ep_016": {
+            "frame": 895.0,
+            "completed_event_gates": 1
+          },
+          "ep_039": {
+            "frame": 964.0,
+            "completed_event_gates": 0
+          },
+          "ep_042": {
+            "frame": 787.0,
+            "completed_event_gates": 2
+          },
+          "ep_061": {
+            "frame": 645.0,
+            "completed_event_gates": 2
+          },
+          "ep_062": {
+            "frame": 735.0,
+            "completed_event_gates": 2
+          },
+          "ep_077": {
+            "frame": 844.0,
+            "completed_event_gates": 0
+          },
+          "ep_079": {
+            "frame": 1195.0,
+            "completed_event_gates": 2
+          },
+          "ep_082": {
+            "frame": 708.0,
+            "completed_event_gates": 2
+          },
+          "ep_085": {
+            "frame": 481.0,
+            "completed_event_gates": 2
+          },
+          "ep_117": {
+            "frame": 864.0,
+            "completed_event_gates": 2
+          },
+          "ep_120": {
+            "frame": 1281.0,
+            "completed_event_gates": 2
+          },
+          "ep_134": {
+            "frame": 776.0,
+            "completed_event_gates": 2
+          },
+          "ep_147": {
+            "frame": 1024.0,
+            "completed_event_gates": 0
+          }
+        }
+      },
+      "follow": {
+        "log": "logs/m1_tracker_refactor/tracker_follow_hold_1p5h/place_follow_test.json",
+        "episode_count": 15,
+        "counts": {
+          "lift": 11,
+          "hold_2s": 11,
+          "reached_carry_ready": 11,
+          "reached_place_start": 6,
+          "reached_release_gate": 5,
+          "ready": 0,
+          "released": 0,
+          "placed": 0,
+          "dropped": 6,
+          "fallen": 1
+        },
+        "episodes_by_outcome": {
+          "lift": [
+            "ep_001",
+            "ep_002",
+            "ep_042",
+            "ep_061",
+            "ep_062",
+            "ep_079",
+            "ep_082",
+            "ep_085",
+            "ep_117",
+            "ep_120",
+            "ep_134"
+          ],
+          "hold_2s": [
+            "ep_001",
+            "ep_002",
+            "ep_042",
+            "ep_061",
+            "ep_062",
+            "ep_079",
+            "ep_082",
+            "ep_085",
+            "ep_117",
+            "ep_120",
+            "ep_134"
+          ],
+          "reached_carry_ready": [
+            "ep_001",
+            "ep_002",
+            "ep_042",
+            "ep_061",
+            "ep_062",
+            "ep_079",
+            "ep_082",
+            "ep_085",
+            "ep_117",
+            "ep_120",
+            "ep_134"
+          ],
+          "reached_place_start": [
+            "ep_001",
+            "ep_042",
+            "ep_079",
+            "ep_082",
+            "ep_117",
+            "ep_120"
+          ],
+          "reached_release_gate": [
+            "ep_001",
+            "ep_042",
+            "ep_082",
+            "ep_117",
+            "ep_120"
+          ],
+          "ready": [],
+          "released": [],
+          "placed": [],
+          "dropped": [
+            "ep_002",
+            "ep_016",
+            "ep_061",
+            "ep_062",
+            "ep_085",
+            "ep_134"
+          ],
+          "fallen": [
+            "ep_079"
+          ]
+        },
+        "dropped_after_lift": 5,
+        "event_timeouts": {
+          "grasp_end": 3,
+          "safe_lift": 0,
+          "release_open": 5
+        },
+        "assist_steps": 9388,
+        "post_lift_min_ball_to_basket_xy_m": {
+          "ep_001": 1.206091046333313,
+          "ep_002": 0.9759355783462524,
+          "ep_042": 1.1645879745483398,
+          "ep_061": 0.8286147713661194,
+          "ep_062": 1.2961153984069824,
+          "ep_079": 1.0897043943405151,
+          "ep_082": 0.6023824214935303,
+          "ep_085": 1.1231324672698975,
+          "ep_117": 1.0475780963897705,
+          "ep_120": 1.0561350584030151,
+          "ep_134": 1.2811534404754639
+        },
+        "terminal_reference": {
+          "ep_001": {
+            "frame": 1833.0,
+            "completed_event_gates": 2
+          },
+          "ep_002": {
+            "frame": 1727.0,
+            "completed_event_gates": 2
+          },
+          "ep_016": {
+            "frame": 895.0,
+            "completed_event_gates": 1
+          },
+          "ep_039": {
+            "frame": 964.0,
+            "completed_event_gates": 0
+          },
+          "ep_042": {
+            "frame": 1676.0,
+            "completed_event_gates": 2
+          },
+          "ep_061": {
+            "frame": 1216.0,
+            "completed_event_gates": 2
+          },
+          "ep_062": {
+            "frame": 1275.0,
+            "completed_event_gates": 2
+          },
+          "ep_077": {
+            "frame": 844.0,
+            "completed_event_gates": 0
+          },
+          "ep_079": {
+            "frame": 2106.0,
+            "completed_event_gates": 2
+          },
+          "ep_082": {
+            "frame": 1409.0,
+            "completed_event_gates": 2
+          },
+          "ep_085": {
+            "frame": 1041.0,
+            "completed_event_gates": 2
+          },
+          "ep_117": {
+            "frame": 1840.0,
+            "completed_event_gates": 2
+          },
+          "ep_120": {
+            "frame": 2178.0,
+            "completed_event_gates": 2
+          },
+          "ep_134": {
+            "frame": 1500.0,
+            "completed_event_gates": 2
+          },
+          "ep_147": {
+            "frame": 1024.0,
+            "completed_event_gates": 0
+          }
+        },
+        "follow_assist": {
+          "steps": 9388,
+          "assisted_episodes": 11,
+          "assisted_successes": 0
+        },
+        "mean_follow_position_error_m": 0.0002359887002967298
+      }
+    }
+  },
+  "independent_test_contact_force_audit": {
+    "iteration": 2000,
+    "constraint_count": 0,
+    "split": "test",
+    "successes": {
+      "ep_001": {
+        "frames": 100,
+        "both_pads_positive_normal_frames": 100,
+        "min_normal_n": [
+          3.7197444438934326,
+          3.647063970565796
+        ],
+        "mean_normal_n": [
+          4.260909557342529,
+          4.221729278564453
+        ],
+        "max_distance_from_tcp_mm": 31.559139251708984,
+        "minimum_ball_center_z_mm": 61.99067085981369
+      },
+      "ep_002": {
+        "frames": 100,
+        "both_pads_positive_normal_frames": 100,
+        "min_normal_n": [
+          3.6033308506011963,
+          3.5254178047180176
+        ],
+        "mean_normal_n": [
+          4.132605075836182,
+          4.112548351287842
+        ],
+        "max_distance_from_tcp_mm": 19.99530601501465,
+        "minimum_ball_center_z_mm": 58.16832557320595
+      },
+      "ep_042": {
+        "frames": 100,
+        "both_pads_positive_normal_frames": 100,
+        "min_normal_n": [
+          3.460524797439575,
+          3.384624481201172
+        ],
+        "mean_normal_n": [
+          4.003795146942139,
+          3.977424383163452
+        ],
+        "max_distance_from_tcp_mm": 17.5615234375,
+        "minimum_ball_center_z_mm": 60.767147690057755
+      },
+      "ep_061": {
+        "frames": 100,
+        "both_pads_positive_normal_frames": 100,
+        "min_normal_n": [
+          3.3209547996520996,
+          3.0278170108795166
+        ],
+        "mean_normal_n": [
+          3.813126564025879,
+          3.78153657913208
+        ],
+        "max_distance_from_tcp_mm": 21.88435935974121,
+        "minimum_ball_center_z_mm": 66.11532717943192
+      },
+      "ep_062": {
+        "frames": 100,
+        "both_pads_positive_normal_frames": 100,
+        "min_normal_n": [
+          3.520132303237915,
+          3.458894729614258
+        ],
+        "mean_normal_n": [
+          3.826519727706909,
+          3.710440158843994
+        ],
+        "max_distance_from_tcp_mm": 31.550270080566406,
+        "minimum_ball_center_z_mm": 385.1529061794281
+      },
+      "ep_079": {
+        "frames": 100,
+        "both_pads_positive_normal_frames": 100,
+        "min_normal_n": [
+          3.456620454788208,
+          3.397970199584961
+        ],
+        "mean_normal_n": [
+          3.911797523498535,
+          3.8913984298706055
+        ],
+        "max_distance_from_tcp_mm": 16.448043823242188,
+        "minimum_ball_center_z_mm": 65.6624436378479
+      },
+      "ep_082": {
+        "frames": 100,
+        "both_pads_positive_normal_frames": 100,
+        "min_normal_n": [
+          3.6634552478790283,
+          3.5885846614837646
+        ],
+        "mean_normal_n": [
+          4.199544906616211,
+          4.171471118927002
+        ],
+        "max_distance_from_tcp_mm": 24.544740676879883,
+        "minimum_ball_center_z_mm": 56.1157763004303
+      },
+      "ep_085": {
+        "frames": 100,
+        "both_pads_positive_normal_frames": 100,
+        "min_normal_n": [
+          3.4394900798797607,
+          3.3991076946258545
+        ],
+        "mean_normal_n": [
+          3.7478342056274414,
+          3.6591286659240723
+        ],
+        "max_distance_from_tcp_mm": 22.590360641479492,
+        "minimum_ball_center_z_mm": 418.2701110839844
+      },
+      "ep_120": {
+        "frames": 100,
+        "both_pads_positive_normal_frames": 100,
+        "min_normal_n": [
+          3.2851784229278564,
+          2.475424289703369
+        ],
+        "mean_normal_n": [
+          3.795584201812744,
+          3.7273833751678467
+        ],
+        "max_distance_from_tcp_mm": 23.254758834838867,
+        "minimum_ball_center_z_mm": 58.279454708099365
+      }
+    }
+  }
+}

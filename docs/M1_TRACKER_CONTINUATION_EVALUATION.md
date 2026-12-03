@@ -1,5 +1,7 @@
 # M1 Tracker 两轮续训评估
 
+跟随助力下的后续训练、无助力接触力核查和完整放框诊断见 [M1 Tracker 跟随助力续训与放框评估](M1_TRACKER_FOLLOW_HOLD_EVALUATION.md)。
+
 2026-12-03 在 `feat/sugarv2-m1-student` 上连续进行了两轮 1 小时 Stage 1 Tracker 训练。沿用 1024 个环境、64 步 rollout、seed 42、50 Hz、原参考时钟以及真实抓持后的限力助力。每轮只用验证集选 checkpoint，随后用相同的 15 个完整起点做无助力测试。[前一阶段评估与助力定义](M1_TRACKER_CONTACT_GAIT_EVALUATION.md) · [两轮原始统计](results/m1_tracker_continuation_evaluation.json)
 
 | 轮次 | 续训来源 | 新增物理控制步 | 最终更新 | 本轮验证集最佳 |

@@ -93,3 +93,9 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_TH
 ```
 
 输出目录含 `metrics.jsonl`、`tracker_best.pt`、`tracker_latest.pt`、`validation_*.json` 与 `completed.json`。独立验证与测试可用同一 CLI 下的 `evaluate --checkpoint <目录>/tracker_best.pt --split validation|test`，传入相同的 `--dataset`、`--scene`，并分别设置 `--output <目录>/independent_validation.json` 或 `independent_test.json`。独立评估默认关闭助力，`--record` 可保存首个场景的回放 trace。
+
+### 抓起后跟随
+
+训练、评估和实时播放均可用 `--assist-hold-follow`。真实双指对中抓持、球底离地至少 28 mm 且持续 12 帧后，MuJoCo 位置约束把球心连到 TCP 坐标系中的当时位置。约束保留接合时的偏移和球的转动自由度，反力由求解器作用于夹爪。单指目标超过现有 25 mm 开爪阈值时释放，下一回合重新允许接合。
+
+约束有效期间，接触抖动或偏离中心的信号不截断回合。球实际离地时才累计跟随模式的持球时长。JSONL 的 `follow_assist` 记录介入步数、回合数和成功数，`assist/follow_position_error_m` 记录约束位置误差，含助力状态仍排除在 PSPI 池之外。checkpoint 选择用无助力验证。原 `--assist-hold` 仍对应 0.45 N 的限力模式。

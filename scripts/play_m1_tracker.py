@@ -11,7 +11,12 @@ from mujoco import viewer
 from supermimic.sugarv2.ball_manipulation import BallManipulation
 from supermimic.sugarv2.ball_reference import DT, load_split
 from supermimic.sugarv2.ball_tracker_config import checkpoint_gait
-from supermimic.sugarv2.ball_train import STAGED_SCHEMA, checkpoint_space, verify_inputs
+from supermimic.sugarv2.ball_train import (
+    STAGED_SCHEMA,
+    add_hold_assist_options,
+    checkpoint_space,
+    verify_inputs,
+)
 from supermimic.sugarv2.hierarchical import StagedActor
 
 
@@ -21,7 +26,7 @@ def main():
     parser.add_argument("checkpoint", type=Path)
     parser.add_argument("--episode", required=True)
     parser.add_argument("--split", choices=("validation", "test"), default="validation")
-    parser.add_argument("--assist-hold", action="store_true")
+    add_hold_assist_options(parser)
     args = parser.parse_args()
     torch.set_num_threads(1)
 
@@ -46,7 +51,8 @@ def main():
         count=len(refs), seed=config["seed"], cpu_ids=config["cpu_ids"], training=False,
         pickup=config["task"] == "pickup", stage="tracker",
         clock_mode=config["reference_clock"], wait_seconds=config["wait_seconds"],
-        assist_hold=args.assist_hold, contact_gait=gait,
+        assist_hold=args.hold_assist_mode == "force", follow_hold=args.hold_assist_mode == "follow",
+        contact_gait=gait,
     )
     env = task.env
     try:

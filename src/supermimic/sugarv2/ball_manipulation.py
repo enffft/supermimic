@@ -61,6 +61,7 @@ class BallManipulation(BallTask):
         stage=None,
         clock_mode="events",
         assist_hold=False,
+        follow_hold=False,
         contact_gait=False,
     ):
         if contact_gait and stage != "tracker":
@@ -73,7 +74,8 @@ class BallManipulation(BallTask):
         self.training = training
         self.pickup = pickup
         self.stage = stage
-        self.assist_hold = assist_hold
+        self.assist_hold = assist_hold or follow_hold
+        self.follow_hold = follow_hold
         self.assist_force = torch.zeros(count)
         self.clock = ReferenceClock(
             refs,
@@ -600,15 +602,43 @@ class BallManipulation(BallTask):
         ball = self.env.scene["ball"].data.root_link_pos_w
         # Opening can move the sphere past the clearance test within one physics tick.
         self.opening = opening > 0.025
+        established = self.counter["grip"] >= GRASP_HOLD_FRAMES
+        if self.follow_hold:
+            established |= self.history["assist_active"]
         self.authorize_release = (
             self.flag["lift"]
-            & (self.counter["grip"] >= GRASP_HOLD_FRAMES)
+            & established
             & self.release_region(ball)
             & self.opening
         )
-        if self.assist_hold:
+        if self.follow_hold:
+            self.apply_follow_hold()
+        elif self.assist_hold:
             self.apply_hold_assist(opening)
         return self.env.step(action, jaw_target=opening) if self.contact_gait else self.env.step(action)
+
+    def apply_follow_hold(self):
+        history = self.history
+        active, blocked = history["assist_active"], history["assist_blocked"]
+        # Latch only after the real airborne-grip counter has qualified.
+        # A deliberate opening releases the ball until the next episode.
+        released = active & self.opening
+        blocked.logical_or_(released)
+        state = self.measure(self.env)
+        local = state.local
+        engage = (
+            (self.counter["hold"] >= GRASP_HOLD_FRAMES)
+            & state.contacts.all(dim=-1)
+            & (state.ball[:, 2] >= self.radius + 0.028)
+            & (local.norm(dim=-1) < 0.045)
+            & ~self.opening & ~active & ~blocked & ~self.flag["released"]
+        )
+        history["assist_anchor"].copy_(
+            torch.where(engage[:, None], local, history["assist_anchor"])
+        )
+        active.copy_((active & ~released) | engage)
+        self.env.set_follow_hold(active, engage, local)
+        self.flag["assisted"] |= active
 
     def apply_hold_assist(self, opening):
         state = self.measure(self.env)
@@ -667,6 +697,8 @@ class BallManipulation(BallTask):
         raised = state.ball[:, 2] >= self.radius + 0.028
         c["hold"] = torch.where(grip & raised, c["hold"] + 1, 0)
         lifted = c["hold"] >= GRASP_HOLD_FRAMES
+        supported = h["assist_active"] & self.follow_hold
+        held = stable | supported
         rim = self.release_region(state.ball)
         f["first_contact"] |= state.contacts.any(-1)
         new_grasp = stable & ~f["grasp"]
@@ -676,14 +708,14 @@ class BallManipulation(BallTask):
             h["grasp_blend_remaining"][new_grasp] = TRACKER_TUNING.tcp_blend_frames
         f["grasp"] |= stable
         f["lift"] |= lifted
-        c["episode_hold"] = torch.where(grip & raised, c["episode_hold"] + 1, 0)
-        hold_steps = c["episode_hold"] if self.stage else c["hold"]
+        c["episode_hold"] = torch.where((grip | supported) & raised, c["episode_hold"] + 1, 0)
+        hold_steps = c["episode_hold"] if self.stage or self.follow_hold else c["hold"]
         f["hold_1s"] |= hold_steps >= 50
         f["hold_2s"] |= hold_steps >= 100
-        f["ready"] |= stable & rim
+        f["ready"] |= held & rim
         f["release_intent"] = self.opening & (f["release_intent"] | self.authorize_release)
         f["released"] |= f["release_intent"] & ~dual
-        lost = f["grasp"] & ~f["released"] & (~dual | ~centered)
+        lost = f["grasp"] & ~f["released"] & ~supported & (~dual | ~centered)
         b = state.ball - self.basket
         missed = (
             f["released"]
@@ -727,7 +759,7 @@ class BallManipulation(BallTask):
             )
             h["approach_distance"].copy_(approach_distance)
         transport = torch.where(
-            stable & basket_goal & h["basket_goal"] & h["have_ball_history"],
+            held & basket_goal & h["basket_goal"] & h["have_ball_history"],
             (h["basket_distance"] - distance).clamp(-0.03, 0.03),
             0.0,
         )
@@ -745,7 +777,11 @@ class BallManipulation(BallTask):
             collision,
             approach=approach,
             settling=settling,
+            supported=supported,
         )
+        if self.follow_hold:
+            follow_error = (state.local - h["assist_anchor"]).norm(dim=-1)
+            diagnostics["assist/follow_position_error_m"] = (follow_error, supported)
         if self.contact_gait:
             h["grasp_blend_remaining"].sub_((~new_grasp).long()).clamp_min_(0)
         h["local_ball"].copy_(state.local)
@@ -765,7 +801,9 @@ class BallManipulation(BallTask):
             target,
             self.pickup,
         )
-        ready = torch.stack((dual & centered & (c["grip"] >= 3), lifted, stable & rim), dim=-1)
+        ready = torch.stack(
+            (dual & centered & (c["grip"] >= 3), lifted | (supported & raised), held & rim), dim=-1
+        )
         old_wait = self.clock.wait
         old_event = self.clock.event.clone()
         self.clock.advance(self.clip_id, error.nan_to_num(nan=100.0), ready)
@@ -802,6 +840,8 @@ class BallManipulation(BallTask):
         elif not self.stage:
             if self.pool is not None:
                 active = ~(terminated | timeout | collision | f["released"])
+                if self.follow_hold:
+                    active &= ~f["assisted"]
                 cadence = (self.rows + self.clock.elapsed) % 8 == 0
                 approached = (
                     (self.clock.phase == 1)
@@ -897,6 +937,7 @@ class BallManipulation(BallTask):
         *,
         approach=None,
         settling=None,
+        supported,
     ):
         def quality(error):
             return (-error).exp()
@@ -931,7 +972,9 @@ class BallManipulation(BallTask):
         errors[:, -1] = torch.where(dual & (self.issued_command[:, -1] < 0.0), 0.0, errors[:, -1])
         tracking = (quality(2.0 * errors) * self.command_weights).sum(-1)
         align = quality((local / 0.075).square().sum(-1)) * (self.clock.phase <= 1)
-        hold_quality = dual * quality((local / 0.045).square().sum(-1) + (slip / 0.25).square().mean(-1))
+        hold_quality = (dual | supported) * quality(
+            (local / 0.045).square().sum(-1) + (slip / 0.25).square().mean(-1)
+        )
         interaction = 0.6 * align + (1.0 + 2.0 * raised) * hold_quality
         if not self.pickup:
             interaction += (

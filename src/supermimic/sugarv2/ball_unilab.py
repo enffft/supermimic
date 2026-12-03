@@ -17,7 +17,7 @@ from supermimic.kinematics.rotations import matrix_from_quat, quat_apply, quat_a
 from supermimic.robots.spec import M1_JOINTS
 from supermimic.sugarv2.ball_reference import WHEEL_NAMES
 from supermimic.sugarv2.ball_task import JAW_LINKS, JAW_NAMES, JAW_TRAVEL
-from supermimic.sugarv2.control import TCP_BODY
+from supermimic.sugarv2.control import TCP_BODY, TCP_OFFSET
 
 CONTACT_GROUPS = {
     "grasp_contacts": tuple(f"grasp_contacts_{link}_pad_found" for link in JAW_LINKS),
@@ -27,6 +27,7 @@ CONTACT_GROUPS = {
 WHEEL_GEOMS = tuple(f"robot/{wheel}_FOOT_LINK_collision" for wheel in WHEEL_NAMES)
 WHEEL_FIELDS = ("contact", "framepos", "framequat", "framelinvel", "frameangvel")
 CONTACT_SLOTS = 4  # MuJoCo plane-cylinder collisions return at most three contacts.
+FOLLOW_HOLD_CONSTRAINT = "m1_follow_hold"
 
 
 def wheel_sensor_fragment(path):
@@ -45,6 +46,16 @@ def wheel_sensor_fragment(path):
                 ElementTree.SubElement(sensors, field, name=name, objtype="geom", objname=geom)
     ElementTree.ElementTree(root).write(path)
     return names
+
+
+def follow_hold_fragment(path):
+    root = ElementTree.Element("mujoco")
+    equality = ElementTree.SubElement(root, "equality")
+    ElementTree.SubElement(
+        equality, "connect", name=FOLLOW_HOLD_CONSTRAINT, body1=f"robot/{TCP_BODY}",
+        body2="ball/ball", anchor="0 0 0", active="false", solref="0.015 1",
+    )
+    ElementTree.ElementTree(root).write(path)
 
 
 class Entity:
@@ -134,12 +145,20 @@ class UniLabBallEnv:
         self.lower = torch.where(limited, limits[:, 0], -torch.inf)
         self.upper = torch.where(limited, limits[:, 1], torch.inf)
         self.wheel_sensors = {}
-        with TemporaryDirectory(prefix="m1_wheel_sensors_") as directory:
+        self.follow_active = None
+        follow_hold = getattr(task, "follow_hold", False)
+        with TemporaryDirectory(prefix="m1_scene_fragments_") as directory:
             fragments = []
             if getattr(task, "contact_gait", False):
                 self.configure_wheels(model)
                 fragment = Path(directory) / "wheel_sensors.xml"
                 self.wheel_sensors = wheel_sensor_fragment(fragment)
+                fragments.append(str(fragment))
+            if follow_hold:
+                if not np.allclose(model.geom("ball/sphere").pos, 0.0):
+                    raise ValueError("Follow hold requires the sphere centered at the ball body origin")
+                fragment = Path(directory) / "follow_hold.xml"
+                follow_hold_fragment(fragment)
                 fragments.append(str(fragment))
             scene = SceneCfg(model_file=str(scene_file), fragment_files=fragments)
             self.backend = create_backend(
@@ -149,6 +168,15 @@ class UniLabBallEnv:
             )
         try:
             self.backend.materialize()
+            if follow_hold:
+                compiled = self.backend._model
+                eq = compiled.equality(FOLLOW_HOLD_CONSTRAINT).id
+                self.expand_model_fields(("eq_data",))
+                self.follow_active = self.sim.data.eq_active[:, eq]
+                self.follow_anchor = self.sim.model.eq_data[:, eq, :3]
+                self.sim.model.eq_data[:, eq, 3:6] = 0.0
+                self.follow_active.zero_()
+                self.tcp_offset = self.follow_anchor.new_tensor(TCP_OFFSET)
             sensors = (*CONTACT_GROUPS.values(), *self.wheel_sensors.values())
             self.io = self.backend.bind_host_bridge_io(TensorIOSpec(
                 state_fields=("qpos", "qvel"),
@@ -221,6 +249,13 @@ class UniLabBallEnv:
         self.sim.model.eq_data = torch.from_numpy(pool.expand("eq_data"))
         self.sim.data.eq_active = torch.from_numpy(pool.bind("eq_active")).view(torch.bool)
 
+    def set_follow_hold(self, active, engage, ball_in_tcp):
+        # Connect the sphere's body origin to its current tool-frame point.
+        # The native constraint applies reaction forces without overwriting ball state.
+        anchor = self.tcp_offset + ball_in_tcp.to(self.follow_anchor.dtype)
+        self.follow_anchor.copy_(torch.where(engage[:, None], anchor, self.follow_anchor))
+        self.follow_active.copy_(active)
+
     def refresh(self):
         packet = self.io.read_state_sensors()
         self.packet = packet
@@ -236,6 +271,8 @@ class UniLabBallEnv:
 
     def reset(self, env_ids=None):
         ids = self.rows if env_ids is None else env_ids
+        if self.follow_active is not None:
+            self.follow_active[ids] = False
         self.reset_qpos[ids] = self.qpos0
         self.reset_qvel[ids] = 0.
         self.episode_length_buf[ids] = 0

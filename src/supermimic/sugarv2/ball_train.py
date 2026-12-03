@@ -52,7 +52,7 @@ TRACKING_NAMES = ("vx_m_s", "vy_m_s", "yaw_rad_s", "tcp_pos_normalized", "tcp_ro
 
 
 class Metrics:
-    def __init__(self):
+    def __init__(self, *, follow_hold=False):
         self.transitions = 0
         self.rate = torch.zeros(1)
         self.pause = torch.zeros(2)
@@ -82,6 +82,7 @@ class Metrics:
         self.source_transitions = torch.zeros(3, dtype=torch.long)
         self.phase_steps = torch.zeros(6, dtype=torch.long)
         self.assist = torch.zeros(2)
+        self.follow = torch.zeros(3, dtype=torch.long) if follow_hold else None
         self.approach = torch.zeros(1)
         self.tracker_metrics = {}
 
@@ -97,6 +98,13 @@ class Metrics:
             forces = info["assist_force"][active]
             self.assist += torch.stack(((forces > 1e-5).sum(), forces.sum()))
             self.approach += info["approach_progress"][active].sum()
+        if self.follow is not None:
+            assisted = end & task.flag["assisted"]
+            self.follow += torch.stack((
+                (active & task.history["assist_active"]).sum(),
+                assisted.sum(),
+                (assisted & info["success"]).sum(),
+            ))
         self.rate += info["rate"][active].sum()
         self.lag += (clock.elapsed + task.start - clock.progress)[active].sum() * DT
         self.pause += torch.stack(((info["wait_start"] & active).sum(), (info["waiting"] & active).sum()))
@@ -195,6 +203,13 @@ class Metrics:
             ),
             "pspi_hold_restorations": int(self.restored[0]),
         }
+        if self.follow is not None:
+            steps, episodes, successes = self.follow.tolist()
+            result.update(
+                assist_steps=steps,
+                mean_active_assist_n=None,
+                follow_assist={"steps": steps, "assisted_episodes": episodes, "assisted_successes": successes},
+            )
         if self.latent:
             total, square, count = torch.stack(self.latent).sum(dim=0).tolist()
             if count:
@@ -253,7 +268,7 @@ def collect(task, actor, critic, steps, std, planner_drift=0.0, command_drift=0.
     block = {name: [] for name in fields}
     if task.contact_gait:
         block["gait"] = []
-    metrics = Metrics()
+    metrics = Metrics(follow_hold=task.follow_hold)
     for _ in range(steps):
         task.drift(planner_drift, command_drift)
         planner, tracker, critic_obs, target, weight = task.observations()
@@ -460,7 +475,8 @@ def make_task(args, refs, scene, commands, envelope, *, validation=False, contac
         clock_mode=args.reference_clock,
         pspi=not validation and args.pspi,
         wait_seconds=args.wait_seconds,
-        assist_hold=not validation and args.assist_hold,
+        assist_hold=not validation and args.hold_assist_mode == "force",
+        follow_hold=not validation and args.hold_assist_mode == "follow",
         contact_gait=contact_gait,
     )
 
@@ -563,8 +579,11 @@ def train(args):
         "stage": args.stage,
         "commit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
         "config": {
-            key: (str(value.resolve()) if isinstance(value, Path) else value)
-            for key, value in vars(args).items()
+            **{
+                key: (str(value.resolve()) if isinstance(value, Path) else value)
+                for key, value in vars(args).items()
+            },
+            "assist_hold": args.hold_assist_mode != "off",
         },
         "engine": {name: version(name) for name in ("mujoco", "unilab", "unisim-core", "torch")},
         "observation_sizes": {"tracker": 95, "planner": 117, "critic": critic_size},
@@ -577,7 +596,8 @@ def train(args):
         "warm_start_source": provenance,
         "collector_device": "cpu",
         "control_hz": 50,
-        "assist_hold": args.assist_hold,
+        "assist_hold": args.hold_assist_mode != "off",
+        "hold_assist_mode": args.hold_assist_mode,
         "raw_action_std": std.tolist(),
         "motor_center": envelope[0],
         "motor_scale": envelope[1],
@@ -764,6 +784,8 @@ def trace_frame(task, lane, command, action, info, *, label=None, gait=None, rew
     if gait is not None:
         names["gait_condition"] = gait[lane]
         names["jaw_motor_target"] = env.ctrl[lane, env.actuators[-2]]
+    if task.follow_hold:
+        names["follow_assist_active"] = task.history["assist_active"][lane]
     if reward is not None:
         names["reward"] = reward[lane]
     return {name: value.numpy().copy() for name, value in names.items()}
@@ -772,7 +794,7 @@ def trace_frame(task, lane, command, action, info, *, label=None, gait=None, rew
 @torch.no_grad()
 def evaluate_policy(task, actor, *, max_steps=None, record=False, zero_latent=False):
     refs, env = task.refs, task.env
-    metrics = Metrics()
+    metrics = Metrics(follow_hold=task.follow_hold)
     cases, records = {}, []
     env.reset()
     count = len(refs)
@@ -865,6 +887,7 @@ def evaluate_policy(task, actor, *, max_steps=None, record=False, zero_latent=Fa
     return {
         "command_source": command_source,
         "assist_hold": task.assist_hold,
+        "hold_assist_mode": "follow" if task.follow_hold else "force" if task.assist_hold else "off",
         "zero_latent": zero_latent,
         "unfinished": [r.episode for r, live in zip(refs, active) if live],
         "metrics": metrics.report(),
@@ -907,7 +930,8 @@ def evaluate(args):
         clock_mode=config.get("reference_clock", "events"),
         stage=stage,
         wait_seconds=config["wait_seconds"],
-        assist_hold=args.assist_hold,
+        assist_hold=args.hold_assist_mode == "force",
+        follow_hold=args.hold_assist_mode == "follow",
         contact_gait=contact_gait,
     )
     try:
@@ -937,6 +961,18 @@ def evaluate(args):
         task.env.close()
 
 
+def add_hold_assist_options(parser):
+    assist = parser.add_mutually_exclusive_group()
+    assist.add_argument(
+        "--assist-hold", dest="hold_assist_mode", action="store_const", const="force", default="off",
+        help="Apply bounded force stabilization after real airborne grasp",
+    )
+    assist.add_argument(
+        "--assist-hold-follow", dest="hold_assist_mode", action="store_const", const="follow",
+        help="After real airborne grasp, constrain the ball to follow the TCP until the jaws open",
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     subcommands = parser.add_subparsers(dest="mode", required=True)
@@ -952,6 +988,7 @@ def main():
         )
         mode.add_argument("--output", type=Path, required=True)
         mode.add_argument("--cpu-ids", type=int, nargs="+")
+        add_hold_assist_options(mode)
     learn.add_argument("--stage", choices=("tracker", "planner"), default="tracker")
     learn.add_argument("--task", choices=("pickup", "place"), default="pickup")
     learn.add_argument("--envs", type=int, default=1024)
@@ -980,9 +1017,6 @@ def main():
     learn.add_argument("--pspi", action=argparse.BooleanOptionalAction, default=True)
     learn.add_argument("--planner-drift", action="store_true")
     learn.add_argument("--command-drift", action="store_true")
-    learn.add_argument(
-        "--assist-hold", action="store_true", help="Bounded stabilization only after real airborne grip"
-    )
     learn.add_argument("--gamma", type=float, default=0.99)
     learn.add_argument("--gae-lambda", type=float, default=0.95)
     learn.add_argument("--command-loss-weight", type=float, default=0.5)
@@ -998,9 +1032,6 @@ def main():
         "--max-steps", type=int, help="Limit debug rollouts. Reports unfinished episodes separately"
     )
     assess.add_argument("--zero-latent", action="store_true")
-    assess.add_argument(
-        "--assist-hold", action="store_true", help="Paired diagnostic with post-grasp assist enabled"
-    )
     args = parser.parse_args()
     if args.mode == "train":
         budget = args.iterations if args.iterations is not None else args.hours

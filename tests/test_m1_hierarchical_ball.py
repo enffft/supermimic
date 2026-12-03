@@ -256,6 +256,69 @@ def physical_inputs():
     return Path(dataset), Path(xml)
 
 
+def test_follow_hold_qualification_release_and_reset(physical_inputs):
+    from supermimic.sugarv2.ball_task import GRASP_HOLD_FRAMES
+    from supermimic.sugarv2.control import TCP_OFFSET
+
+    dataset, xml = physical_inputs
+    refs, scene, _ = load_split(dataset, "train")
+    task = BallManipulation(
+        refs[:1], scene, xml, CommandSpace.from_training(refs), motor_envelope(refs),
+        count=2, seed=42, cpu_ids=[min(os.sched_getaffinity(0))], training=False,
+        stage="tracker", contact_gait=True, follow_hold=True,
+    )
+    env = task.env
+    try:
+        env.reset()
+        ball = env.scene["ball"]
+        qpos = env.sim.data.qpos.clone()
+        qpos[:, ball.qadr:ball.qadr + 3] = task.measure(env).tcp
+        env.backend.set_state_tensor(env.rows, qpos, env.sim.data.qvel.clone())
+        env.refresh()
+        measure = task.measure
+
+        def measured_contacts(env):
+            state = measure(env)
+            state.contacts[:] = contacts
+            return state
+
+        contacts = torch.tensor([[True, True], [False, False]])
+        with patch.object(task, "measure", side_effect=measured_contacts):
+            task.opening = torch.zeros(2, dtype=torch.bool)
+            task.counter["hold"][:] = torch.tensor([GRASP_HOLD_FRAMES - 1, GRASP_HOLD_FRAMES])
+            task.apply_follow_hold()
+            assert not env.follow_active.any()
+
+            task.counter["hold"][0] += 1
+            task.flag["grasp"][0] = True
+            local = measure(env).local[0].to(env.follow_anchor)
+            anchor = local + local.new_tensor(TCP_OFFSET)
+            task.apply_follow_hold()
+            assert env.follow_active.tolist() == [True, False]
+            torch.testing.assert_close(env.follow_anchor[0], anchor)
+
+            contacts.zero_()
+            command = task.observations()[3].clone()
+            command[:, -1] = (0.020 - task.commands.center[-1]) / task.commands.scale[-1]
+            action = env.action_manager.action.clone()
+            action[:, -1] = 0.0
+            for _ in range(6):
+                _, _, _, _, info = task.step(action, command)
+                assert env.follow_active[0] and not info["dropped"][0]
+            assert task.counter["hold"][0] == 0 and task.counter["episode_hold"][0] > 0
+
+            command[:, -1] = (0.040 - task.commands.center[-1]) / task.commands.scale[-1]
+            task.step(action, command)
+            assert not env.follow_active.any()
+            assert task.history["assist_blocked"][0]
+
+        env.reset(env.rows[:1])
+        assert not env.follow_active.any()
+        assert not task.flag["assisted"][0] and not task.history["assist_blocked"][0]
+    finally:
+        env.close()
+
+
 @pytest.mark.parametrize("staged", [False, True])
 def test_actual_contact_state_round_trip(physical_inputs, staged):
     from supermimic.sugarv2.ball_diagnosis import Probe

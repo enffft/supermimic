@@ -1,0 +1,1018 @@
+{
+  "method": {
+    "task": "pickup",
+    "start": "full",
+    "action": "deterministic",
+    "control_dt_s": 0.02,
+    "validation_and_test_scenes": {
+      "validation": 15,
+      "test": 15
+    },
+    "assist_force_cap_n": 0.45,
+    "implementation_commit": "b427372d2d43011c90a591a10658c133a5ed3ae1",
+    "baseline_report": "m1_tracker_contact_gait_evaluation.json"
+  },
+  "first_continuation": {
+    "training": {
+      "source_iteration": 1375,
+      "added_steps": 61800448,
+      "elapsed_seconds": 3601.602411505999,
+      "validation_seconds": 71.07810434396379,
+      "last_iteration": 2318,
+      "selected_iteration": 1500,
+      "checkpoint": "logs/m1_tracker_refactor/tracker_contact_gait_continue_1h/tracker_best.pt",
+      "checkpoint_sha256": "2672a80c57c0e14f4d41df21ffa1e62284f7312351b5733c074acd751d092c6a",
+      "validation_rank_before_after": [
+        [
+          0,
+          0,
+          3,
+          13,
+          13,
+          0.9758973455199258
+        ],
+        [
+          0,
+          0,
+          7,
+          14,
+          14,
+          0.9422618653777138
+        ]
+      ],
+      "assist_steps_during_training": 174753
+    },
+    "validation_history": [
+      {
+        "iteration": 1500,
+        "rank": [
+          0,
+          0,
+          7,
+          14,
+          14,
+          0.9422618653777138
+        ],
+        "grasp": 8,
+        "loaded_lateral_slip_m_s": 0.010433652438223362,
+        "diagonal_swing_clearance_ratio": 0.20921985805034637
+      },
+      {
+        "iteration": 1625,
+        "rank": [
+          0,
+          0,
+          0,
+          10,
+          11,
+          0.9672923297885365
+        ],
+        "grasp": 0,
+        "loaded_lateral_slip_m_s": 0.011698726564645767,
+        "diagonal_swing_clearance_ratio": 0.1766602247953415
+      },
+      {
+        "iteration": 1750,
+        "rank": [
+          0,
+          0,
+          2,
+          12,
+          12,
+          0.9886716612325693
+        ],
+        "grasp": 2,
+        "loaded_lateral_slip_m_s": 0.011171888560056686,
+        "diagonal_swing_clearance_ratio": 0.19987104833126068
+      },
+      {
+        "iteration": 1875,
+        "rank": [
+          0,
+          0,
+          0,
+          13,
+          14,
+          0.982143867030451
+        ],
+        "grasp": 0,
+        "loaded_lateral_slip_m_s": 0.010998483747243881,
+        "diagonal_swing_clearance_ratio": 0.2962604761123657
+      },
+      {
+        "iteration": 2000,
+        "rank": [
+          0,
+          0,
+          3,
+          13,
+          13,
+          0.955966944250476
+        ],
+        "grasp": 4,
+        "loaded_lateral_slip_m_s": 0.01068311557173729,
+        "diagonal_swing_clearance_ratio": 0.27981945872306824
+      },
+      {
+        "iteration": 2125,
+        "rank": [
+          0,
+          0,
+          0,
+          12,
+          12,
+          1.0
+        ],
+        "grasp": 0,
+        "loaded_lateral_slip_m_s": 0.010232251137495041,
+        "diagonal_swing_clearance_ratio": 0.27917471528053284
+      },
+      {
+        "iteration": 2250,
+        "rank": [
+          0,
+          0,
+          0,
+          10,
+          11,
+          0.9744326764393987
+        ],
+        "grasp": 0,
+        "loaded_lateral_slip_m_s": 0.010083110071718693,
+        "diagonal_swing_clearance_ratio": 0.25983235239982605
+      },
+      {
+        "iteration": 2318,
+        "rank": [
+          0,
+          0,
+          0,
+          11,
+          12,
+          0.9685470872336192
+        ],
+        "grasp": 0,
+        "loaded_lateral_slip_m_s": 0.008733822032809258,
+        "diagonal_swing_clearance_ratio": 0.3123791217803955
+      }
+    ],
+    "evaluation": {
+      "validation": {
+        "no_assist": {
+          "counts": {
+            "first_contact": 14,
+            "grasp": 8,
+            "lift": 7,
+            "hold_1s": 0,
+            "hold_2s": 0,
+            "dropped": 7,
+            "fallen": 1,
+            "event_timeout": 7,
+            "assisted": 0
+          },
+          "episodes_by_outcome": {
+            "first_contact": [
+              "ep_000",
+              "ep_010",
+              "ep_020",
+              "ep_036",
+              "ep_059",
+              "ep_066",
+              "ep_075",
+              "ep_081",
+              "ep_090",
+              "ep_098",
+              "ep_099",
+              "ep_119",
+              "ep_124",
+              "ep_129"
+            ],
+            "grasp": [
+              "ep_010",
+              "ep_066",
+              "ep_081",
+              "ep_098",
+              "ep_099",
+              "ep_119",
+              "ep_124",
+              "ep_129"
+            ],
+            "lift": [
+              "ep_010",
+              "ep_066",
+              "ep_081",
+              "ep_098",
+              "ep_119",
+              "ep_124",
+              "ep_129"
+            ],
+            "hold_1s": [],
+            "hold_2s": [],
+            "dropped": [
+              "ep_010",
+              "ep_066",
+              "ep_081",
+              "ep_098",
+              "ep_119",
+              "ep_124",
+              "ep_129"
+            ],
+            "fallen": [
+              "ep_058"
+            ],
+            "event_timeout": [
+              "ep_000",
+              "ep_020",
+              "ep_036",
+              "ep_059",
+              "ep_075",
+              "ep_090",
+              "ep_099"
+            ],
+            "assisted": []
+          },
+          "dropped_after_lift": 7,
+          "event_timeouts": {
+            "grasp_end": 6,
+            "safe_lift": 1,
+            "release_open": 0
+          },
+          "assist_steps": 0,
+          "mean_active_assist_n": 0.0,
+          "loaded_lateral_slip_m_s": 0.010433652438223362,
+          "diagonal_swing_clearance_ratio": 0.20921985805034637,
+          "contact_match_ratio": 0.8673965930938721,
+          "min_tcp_ball_distance_m_median": 0.010148514993488789,
+          "longest_airborne_hold_s_in_lifted_cases": {
+            "ep_010": 0.88,
+            "ep_066": 0.96,
+            "ep_081": 0.9,
+            "ep_098": 0.24,
+            "ep_119": 0.82,
+            "ep_124": 0.72,
+            "ep_129": 0.84
+          }
+        },
+        "assist": {
+          "counts": {
+            "first_contact": 14,
+            "grasp": 8,
+            "lift": 7,
+            "hold_1s": 1,
+            "hold_2s": 0,
+            "dropped": 7,
+            "fallen": 1,
+            "event_timeout": 7,
+            "assisted": 7
+          },
+          "episodes_by_outcome": {
+            "first_contact": [
+              "ep_000",
+              "ep_010",
+              "ep_020",
+              "ep_036",
+              "ep_059",
+              "ep_066",
+              "ep_075",
+              "ep_081",
+              "ep_090",
+              "ep_098",
+              "ep_099",
+              "ep_119",
+              "ep_124",
+              "ep_129"
+            ],
+            "grasp": [
+              "ep_010",
+              "ep_066",
+              "ep_081",
+              "ep_098",
+              "ep_099",
+              "ep_119",
+              "ep_124",
+              "ep_129"
+            ],
+            "lift": [
+              "ep_010",
+              "ep_066",
+              "ep_081",
+              "ep_098",
+              "ep_119",
+              "ep_124",
+              "ep_129"
+            ],
+            "hold_1s": [
+              "ep_066"
+            ],
+            "hold_2s": [],
+            "dropped": [
+              "ep_010",
+              "ep_066",
+              "ep_081",
+              "ep_098",
+              "ep_119",
+              "ep_124",
+              "ep_129"
+            ],
+            "fallen": [
+              "ep_058"
+            ],
+            "event_timeout": [
+              "ep_000",
+              "ep_020",
+              "ep_036",
+              "ep_059",
+              "ep_075",
+              "ep_090",
+              "ep_099"
+            ],
+            "assisted": [
+              "ep_010",
+              "ep_066",
+              "ep_081",
+              "ep_098",
+              "ep_119",
+              "ep_124",
+              "ep_129"
+            ]
+          },
+          "dropped_after_lift": 7,
+          "event_timeouts": {
+            "grasp_end": 6,
+            "safe_lift": 1,
+            "release_open": 0
+          },
+          "assist_steps": 203,
+          "mean_active_assist_n": 0.14435245096683502,
+          "loaded_lateral_slip_m_s": 0.010418429970741272,
+          "diagonal_swing_clearance_ratio": 0.20921985805034637,
+          "contact_match_ratio": 0.8673965930938721,
+          "min_tcp_ball_distance_m_median": 0.010153885930776596,
+          "longest_airborne_hold_s_in_lifted_cases": {
+            "ep_010": 0.94,
+            "ep_066": 1.04,
+            "ep_081": 0.98,
+            "ep_098": 0.26,
+            "ep_119": 0.9,
+            "ep_124": 0.78,
+            "ep_129": 0.92
+          }
+        }
+      },
+      "test": {
+        "no_assist": {
+          "counts": {
+            "first_contact": 13,
+            "grasp": 8,
+            "lift": 4,
+            "hold_1s": 2,
+            "hold_2s": 0,
+            "dropped": 5,
+            "fallen": 0,
+            "event_timeout": 10,
+            "assisted": 0
+          },
+          "episodes_by_outcome": {
+            "first_contact": [
+              "ep_001",
+              "ep_016",
+              "ep_042",
+              "ep_061",
+              "ep_062",
+              "ep_077",
+              "ep_079",
+              "ep_082",
+              "ep_085",
+              "ep_117",
+              "ep_120",
+              "ep_134",
+              "ep_147"
+            ],
+            "grasp": [
+              "ep_016",
+              "ep_042",
+              "ep_061",
+              "ep_062",
+              "ep_079",
+              "ep_082",
+              "ep_085",
+              "ep_120"
+            ],
+            "lift": [
+              "ep_042",
+              "ep_062",
+              "ep_079",
+              "ep_085"
+            ],
+            "hold_1s": [
+              "ep_062",
+              "ep_085"
+            ],
+            "hold_2s": [],
+            "dropped": [
+              "ep_016",
+              "ep_042",
+              "ep_062",
+              "ep_079",
+              "ep_085"
+            ],
+            "fallen": [],
+            "event_timeout": [
+              "ep_001",
+              "ep_002",
+              "ep_039",
+              "ep_061",
+              "ep_077",
+              "ep_082",
+              "ep_117",
+              "ep_120",
+              "ep_134",
+              "ep_147"
+            ],
+            "assisted": []
+          },
+          "dropped_after_lift": 4,
+          "event_timeouts": {
+            "grasp_end": 7,
+            "safe_lift": 3,
+            "release_open": 0
+          },
+          "assist_steps": 0,
+          "mean_active_assist_n": 0.0,
+          "loaded_lateral_slip_m_s": 0.011839483864605427,
+          "diagonal_swing_clearance_ratio": 0.23608815670013428,
+          "contact_match_ratio": 0.8636049628257751,
+          "min_tcp_ball_distance_m_median": 0.0038844572845846415,
+          "longest_airborne_hold_s_in_lifted_cases": {
+            "ep_042": 0.66,
+            "ep_062": 1.12,
+            "ep_079": 0.48,
+            "ep_085": 1.0
+          }
+        },
+        "assist": {
+          "counts": {
+            "first_contact": 13,
+            "grasp": 8,
+            "lift": 4,
+            "hold_1s": 2,
+            "hold_2s": 0,
+            "dropped": 5,
+            "fallen": 0,
+            "event_timeout": 10,
+            "assisted": 4
+          },
+          "episodes_by_outcome": {
+            "first_contact": [
+              "ep_001",
+              "ep_016",
+              "ep_042",
+              "ep_061",
+              "ep_062",
+              "ep_077",
+              "ep_079",
+              "ep_082",
+              "ep_085",
+              "ep_117",
+              "ep_120",
+              "ep_134",
+              "ep_147"
+            ],
+            "grasp": [
+              "ep_016",
+              "ep_042",
+              "ep_061",
+              "ep_062",
+              "ep_079",
+              "ep_082",
+              "ep_085",
+              "ep_120"
+            ],
+            "lift": [
+              "ep_042",
+              "ep_062",
+              "ep_079",
+              "ep_085"
+            ],
+            "hold_1s": [
+              "ep_062",
+              "ep_085"
+            ],
+            "hold_2s": [],
+            "dropped": [
+              "ep_016",
+              "ep_042",
+              "ep_062",
+              "ep_079",
+              "ep_085"
+            ],
+            "fallen": [],
+            "event_timeout": [
+              "ep_001",
+              "ep_002",
+              "ep_039",
+              "ep_061",
+              "ep_077",
+              "ep_082",
+              "ep_117",
+              "ep_120",
+              "ep_134",
+              "ep_147"
+            ],
+            "assisted": [
+              "ep_042",
+              "ep_062",
+              "ep_079",
+              "ep_085"
+            ]
+          },
+          "dropped_after_lift": 4,
+          "event_timeouts": {
+            "grasp_end": 7,
+            "safe_lift": 3,
+            "release_open": 0
+          },
+          "assist_steps": 130,
+          "mean_active_assist_n": 0.16382241249084473,
+          "loaded_lateral_slip_m_s": 0.01182255893945694,
+          "diagonal_swing_clearance_ratio": 0.23608815670013428,
+          "contact_match_ratio": 0.8636049628257751,
+          "min_tcp_ball_distance_m_median": 0.003886226564645767,
+          "longest_airborne_hold_s_in_lifted_cases": {
+            "ep_042": 0.74,
+            "ep_062": 1.24,
+            "ep_079": 0.58,
+            "ep_085": 1.1
+          }
+        }
+      }
+    }
+  },
+  "second_continuation": {
+    "training": {
+      "source_iteration": 1500,
+      "added_steps": 67960832,
+      "elapsed_seconds": 3600.3558433058206,
+      "validation_seconds": 74.17916236212477,
+      "last_iteration": 2537,
+      "selected_iteration": 1875,
+      "checkpoint": "logs/m1_tracker_refactor/tracker_contact_gait_continue_round2_1h/tracker_best.pt",
+      "checkpoint_sha256": "3b03677dfc3dcf56d596f610cac6e5ad61ed1a33003f5f7c2a83f6f0d2a33dec",
+      "validation_rank_before_after": [
+        [
+          0,
+          0,
+          7,
+          14,
+          14,
+          0.9422618653777138
+        ],
+        [
+          0,
+          1,
+          2,
+          10,
+          10,
+          0.9422383470364684
+        ]
+      ],
+      "assist_steps_during_training": 154874
+    },
+    "validation_history": [
+      {
+        "iteration": 1625,
+        "rank": [
+          0,
+          0,
+          0,
+          10,
+          10,
+          0.8982984790180313
+        ],
+        "grasp": 0,
+        "loaded_lateral_slip_m_s": 0.011445380747318268,
+        "diagonal_swing_clearance_ratio": 0.27931487560272217
+      },
+      {
+        "iteration": 1750,
+        "rank": [
+          0,
+          0,
+          1,
+          11,
+          12,
+          0.9318982154184553
+        ],
+        "grasp": 1,
+        "loaded_lateral_slip_m_s": 0.011203253641724586,
+        "diagonal_swing_clearance_ratio": 0.2914249002933502
+      },
+      {
+        "iteration": 1875,
+        "rank": [
+          0,
+          1,
+          2,
+          10,
+          10,
+          0.9422383470364684
+        ],
+        "grasp": 4,
+        "loaded_lateral_slip_m_s": 0.010027200914919376,
+        "diagonal_swing_clearance_ratio": 0.326241135597229
+      },
+      {
+        "iteration": 2000,
+        "rank": [
+          0,
+          0,
+          5,
+          11,
+          11,
+          0.9713563021940194
+        ],
+        "grasp": 9,
+        "loaded_lateral_slip_m_s": 0.011432209983468056,
+        "diagonal_swing_clearance_ratio": 0.3149580955505371
+      },
+      {
+        "iteration": 2125,
+        "rank": [
+          0,
+          0,
+          5,
+          10,
+          10,
+          0.9445165861209226
+        ],
+        "grasp": 6,
+        "loaded_lateral_slip_m_s": 0.010336561128497124,
+        "diagonal_swing_clearance_ratio": 0.29045775532722473
+      },
+      {
+        "iteration": 2250,
+        "rank": [
+          0,
+          0,
+          0,
+          11,
+          13,
+          0.969105598028196
+        ],
+        "grasp": 0,
+        "loaded_lateral_slip_m_s": 0.009258363395929337,
+        "diagonal_swing_clearance_ratio": 0.3617021143436432
+      },
+      {
+        "iteration": 2375,
+        "rank": [
+          0,
+          0,
+          0,
+          13,
+          13,
+          1.0
+        ],
+        "grasp": 0,
+        "loaded_lateral_slip_m_s": 0.009314117953181267,
+        "diagonal_swing_clearance_ratio": 0.3642811179161072
+      },
+      {
+        "iteration": 2500,
+        "rank": [
+          0,
+          0,
+          0,
+          7,
+          9,
+          0.9897586275389489
+        ],
+        "grasp": 0,
+        "loaded_lateral_slip_m_s": 0.01006652507930994,
+        "diagonal_swing_clearance_ratio": 0.3494519591331482
+      },
+      {
+        "iteration": 2537,
+        "rank": [
+          0,
+          0,
+          0,
+          9,
+          11,
+          1.0
+        ],
+        "grasp": 0,
+        "loaded_lateral_slip_m_s": 0.008867161348462105,
+        "diagonal_swing_clearance_ratio": 0.33204385638237
+      }
+    ],
+    "evaluation": {
+      "validation": {
+        "no_assist": {
+          "counts": {
+            "first_contact": 10,
+            "grasp": 4,
+            "lift": 2,
+            "hold_1s": 1,
+            "hold_2s": 0,
+            "dropped": 4,
+            "fallen": 1,
+            "event_timeout": 10,
+            "assisted": 0
+          },
+          "episodes_by_outcome": {
+            "first_contact": [
+              "ep_010",
+              "ep_066",
+              "ep_075",
+              "ep_081",
+              "ep_090",
+              "ep_098",
+              "ep_099",
+              "ep_119",
+              "ep_124",
+              "ep_129"
+            ],
+            "grasp": [
+              "ep_010",
+              "ep_081",
+              "ep_090",
+              "ep_129"
+            ],
+            "lift": [
+              "ep_010",
+              "ep_090"
+            ],
+            "hold_1s": [
+              "ep_090"
+            ],
+            "hold_2s": [],
+            "dropped": [
+              "ep_010",
+              "ep_081",
+              "ep_090",
+              "ep_129"
+            ],
+            "fallen": [
+              "ep_058"
+            ],
+            "event_timeout": [
+              "ep_000",
+              "ep_020",
+              "ep_036",
+              "ep_059",
+              "ep_066",
+              "ep_075",
+              "ep_098",
+              "ep_099",
+              "ep_119",
+              "ep_124"
+            ],
+            "assisted": []
+          },
+          "dropped_after_lift": 2,
+          "event_timeouts": {
+            "grasp_end": 9,
+            "safe_lift": 1,
+            "release_open": 0
+          },
+          "assist_steps": 0,
+          "mean_active_assist_n": 0.0,
+          "loaded_lateral_slip_m_s": 0.010027200914919376,
+          "diagonal_swing_clearance_ratio": 0.326241135597229,
+          "contact_match_ratio": 0.8933495283126831,
+          "min_tcp_ball_distance_m_median": 0.019167348742485046,
+          "longest_airborne_hold_s_in_lifted_cases": {
+            "ep_010": 0.24,
+            "ep_090": 1.06
+          }
+        },
+        "assist": {
+          "counts": {
+            "first_contact": 10,
+            "grasp": 4,
+            "lift": 2,
+            "hold_1s": 1,
+            "hold_2s": 0,
+            "dropped": 4,
+            "fallen": 1,
+            "event_timeout": 10,
+            "assisted": 2
+          },
+          "episodes_by_outcome": {
+            "first_contact": [
+              "ep_010",
+              "ep_066",
+              "ep_075",
+              "ep_081",
+              "ep_090",
+              "ep_098",
+              "ep_099",
+              "ep_119",
+              "ep_124",
+              "ep_129"
+            ],
+            "grasp": [
+              "ep_010",
+              "ep_081",
+              "ep_090",
+              "ep_129"
+            ],
+            "lift": [
+              "ep_010",
+              "ep_090"
+            ],
+            "hold_1s": [
+              "ep_090"
+            ],
+            "hold_2s": [],
+            "dropped": [
+              "ep_010",
+              "ep_081",
+              "ep_090",
+              "ep_129"
+            ],
+            "fallen": [
+              "ep_058"
+            ],
+            "event_timeout": [
+              "ep_000",
+              "ep_020",
+              "ep_036",
+              "ep_059",
+              "ep_066",
+              "ep_075",
+              "ep_098",
+              "ep_099",
+              "ep_119",
+              "ep_124"
+            ],
+            "assisted": [
+              "ep_010",
+              "ep_090"
+            ]
+          },
+          "dropped_after_lift": 2,
+          "event_timeouts": {
+            "grasp_end": 9,
+            "safe_lift": 1,
+            "release_open": 0
+          },
+          "assist_steps": 48,
+          "mean_active_assist_n": 0.1304311901330948,
+          "loaded_lateral_slip_m_s": 0.010028420016169548,
+          "diagonal_swing_clearance_ratio": 0.326241135597229,
+          "contact_match_ratio": 0.8933495283126831,
+          "min_tcp_ball_distance_m_median": 0.019167348742485046
+        }
+      },
+      "test": {
+        "no_assist": {
+          "counts": {
+            "first_contact": 9,
+            "grasp": 4,
+            "lift": 1,
+            "hold_1s": 0,
+            "hold_2s": 0,
+            "dropped": 4,
+            "fallen": 0,
+            "event_timeout": 11,
+            "assisted": 0
+          },
+          "episodes_by_outcome": {
+            "first_contact": [
+              "ep_001",
+              "ep_042",
+              "ep_061",
+              "ep_062",
+              "ep_079",
+              "ep_082",
+              "ep_085",
+              "ep_120",
+              "ep_147"
+            ],
+            "grasp": [
+              "ep_042",
+              "ep_062",
+              "ep_085",
+              "ep_120"
+            ],
+            "lift": [
+              "ep_062"
+            ],
+            "hold_1s": [],
+            "hold_2s": [],
+            "dropped": [
+              "ep_042",
+              "ep_062",
+              "ep_085",
+              "ep_120"
+            ],
+            "fallen": [],
+            "event_timeout": [
+              "ep_001",
+              "ep_002",
+              "ep_016",
+              "ep_039",
+              "ep_061",
+              "ep_077",
+              "ep_079",
+              "ep_082",
+              "ep_117",
+              "ep_134",
+              "ep_147"
+            ],
+            "assisted": []
+          },
+          "dropped_after_lift": 1,
+          "event_timeouts": {
+            "grasp_end": 11,
+            "safe_lift": 0,
+            "release_open": 0
+          },
+          "assist_steps": 0,
+          "mean_active_assist_n": 0.0,
+          "loaded_lateral_slip_m_s": 0.010796790011227131,
+          "diagonal_swing_clearance_ratio": 0.2936639189720154,
+          "contact_match_ratio": 0.8901933431625366,
+          "min_tcp_ball_distance_m_median": 0.007861168123781681,
+          "longest_airborne_hold_s_in_lifted_cases": {
+            "ep_062": 0.28
+          }
+        },
+        "assist": {
+          "counts": {
+            "first_contact": 9,
+            "grasp": 4,
+            "lift": 1,
+            "hold_1s": 0,
+            "hold_2s": 0,
+            "dropped": 4,
+            "fallen": 0,
+            "event_timeout": 11,
+            "assisted": 1
+          },
+          "episodes_by_outcome": {
+            "first_contact": [
+              "ep_001",
+              "ep_042",
+              "ep_061",
+              "ep_062",
+              "ep_079",
+              "ep_082",
+              "ep_085",
+              "ep_120",
+              "ep_147"
+            ],
+            "grasp": [
+              "ep_042",
+              "ep_062",
+              "ep_085",
+              "ep_120"
+            ],
+            "lift": [
+              "ep_062"
+            ],
+            "hold_1s": [],
+            "hold_2s": [],
+            "dropped": [
+              "ep_042",
+              "ep_062",
+              "ep_085",
+              "ep_120"
+            ],
+            "fallen": [],
+            "event_timeout": [
+              "ep_001",
+              "ep_002",
+              "ep_016",
+              "ep_039",
+              "ep_061",
+              "ep_077",
+              "ep_079",
+              "ep_082",
+              "ep_117",
+              "ep_134",
+              "ep_147"
+            ],
+            "assisted": [
+              "ep_062"
+            ]
+          },
+          "dropped_after_lift": 1,
+          "event_timeouts": {
+            "grasp_end": 11,
+            "safe_lift": 0,
+            "release_open": 0
+          },
+          "assist_steps": 5,
+          "mean_active_assist_n": 0.2951419949531555,
+          "loaded_lateral_slip_m_s": 0.0107945017516613,
+          "diagonal_swing_clearance_ratio": 0.2936639189720154,
+          "contact_match_ratio": 0.8901933431625366,
+          "min_tcp_ball_distance_m_median": 0.007861168123781681
+        }
+      }
+    }
+  }
+}

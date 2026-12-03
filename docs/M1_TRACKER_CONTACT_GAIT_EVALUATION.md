@@ -1,5 +1,7 @@
 # M1 Tracker 步态与抓取后训练评估
 
+第 1375 次 checkpoint 之后的两轮训练与对照评估见 [M1 Tracker 两轮续训评估](M1_TRACKER_CONTINUATION_EVALUATION.md)。
+
 2026-12-02 的 Stage 1 后训练从旧第 2556 次更新 warm-start，新增 101,253,120 个物理控制步和 1,545 次更新，累计 268,763,136 个物理控制步。训练实际耗时 5,400.72 秒，期间验证另用 104.13 秒。用于本报告的 checkpoint 是按无助力验证集选出的第 **1375** 次更新，对应本轮 90,112,000 步。训练开启 `--assist-hold`。独立评估从验证集和测试集各 15 个场景的完整起点开始，50 Hz、确定性动作。开启助力的评估复用同一 checkpoint 和场景。[实现与训练配置](M1_TRACKER_CONTACT_GAIT_WARM_START.md) · [评估数据](results/m1_tracker_contact_gait_evaluation.json)
 
 ## 抓取表现

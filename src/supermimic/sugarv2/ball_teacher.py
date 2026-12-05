@@ -635,13 +635,17 @@ def fit_model(task, model, optimizer, block, batch_size, horizon=5):
     valid = torch.ones_like(rows, dtype=torch.bool)
     error_total = state.new_zeros(())
     loss = state.new_zeros(())
-    weight = state.new_ones(STATE_SIZE)
+    weight = state.new_ones(state.shape[-1])
     weight[TCP], weight[BALL], weight[CONTACT] = 3., 4., 2.
+    state_scale = getattr(task, "model_state_scale", task.state_scale)
+    model_valid = block.get("model_valid")
     for step in range(horizon):
         index = rows + step
         target = block["next"][index, envs]
         state = model(task, state, block["action"][index, envs])
-        error = (state - target) / task.state_scale
+        if model_valid is not None:
+            valid = valid & model_valid[index, envs]
+        error = (state - target) / state_scale
         loss += (F.smooth_l1_loss(error, torch.zeros_like(error), beta=.10, reduction="none") *
                  weight).mean(dim=-1).masked_fill(~valid, 0.).sum() / valid.sum().clamp_min(1)
         error_total += error.detach().abs().mean(dim=-1).masked_fill(~valid, 0.).sum() / valid.sum().clamp_min(1)
@@ -675,13 +679,18 @@ def imagine(task, teacher, model, optimizer, block, critic, *, batch_size, horiz
             previous, state = state, model(task, state, action)
             next_frame = frame + 1
             valid = next_frame < task.length[clip]
-            frame = next_frame.minimum(task.length[clip] - 1)
+            bounded = next_frame.minimum(task.length[clip] - 1)
+            if "slot" in task.data:
+                valid &= task.data["slot"][clip, frame] == task.data["slot"][clip, bounded]
+            frame = bounded
             reward, missing, cleared = task.imagined_reward(state, previous, clip, frame,
                                                             action, last, grasped, cleared)
             recent_losses.append(missing)
             drop = torch.stack(tuple(recent_losses)).prod(dim=0)
             total += .99**step * survival * valid * ((1. - drop) * reward + DROP_REWARD * drop)
             survival = survival * (1. - drop)
+            if "slot" in task.data:
+                survival = survival * valid
             last = action
         goal = task.goals(state, clip, frame)
         bootstrap = critic(torch.cat((task.normalize(state), last, goal), dim=-1)).squeeze(-1)

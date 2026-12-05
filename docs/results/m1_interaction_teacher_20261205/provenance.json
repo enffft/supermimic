@@ -1,0 +1,47 @@
+{
+  "algorithm": "supermimic",
+  "mujoco_version": "3.11.0",
+  "collision_detection": "libccd",
+  "model_sha256": "a8f14cbaa7c34e3ff9c511f49da080d6398b7a10f58a7033437ea46bfff35057",
+  "source_teacher_sha256": "3d514cddfed87898f95c8c6dc263b13d09cb525ec024d8c5339425786f706561",
+  "source_iteration": 1049,
+  "resume_iteration": 2030,
+  "seed": 42,
+  "steps": 64,
+  "allocation": {
+    "door_open": 192,
+    "drawer_open": 160,
+    "floor_to_table": 128,
+    "table_transfer": 96,
+    "table_to_floor": 80,
+    "bottle_reorientation": 96,
+    "object_collection": 96,
+    "ball_collection": 64,
+    "object_push": 56,
+    "button_press": 56
+  },
+  "training_assist": "physical_grip_then_position_follow",
+  "collector": "mjbatch.Batch",
+  "device": "cuda:0",
+  "started_at": "2026-12-05T08:55:08.720610+08:00",
+  "finished_at": "2026-12-05T11:33:37.069931+08:00",
+  "elapsed_training_s": 9000.830602528062,
+  "run_directory": "logs/m1_interaction_supermimic/resume_libccd_20261205_085443",
+  "archive": "experiments/interaction_generation",
+  "resume_checkpoint": "logs/m1_interaction_supermimic/run_20261204_232750/teacher_latest.pt",
+  "additional_control_steps": 117637120,
+  "cumulative_control_steps": 250675200,
+  "control_period_s": 0.02,
+  "checkpoints": {
+    "best": {
+      "iteration": 2747,
+      "path": "logs/m1_interaction_supermimic/resume_libccd_20261205_085443/teacher_best.pt",
+      "sha256": "32813065485262899e7f30daa09488150f7f72f865e75612d5196d8fa771429d"
+    },
+    "latest": {
+      "iteration": 3825,
+      "path": "logs/m1_interaction_supermimic/resume_libccd_20261205_085443/teacher_latest.pt",
+      "sha256": "d5aeef9ac484a4eda3305f6c69a8bd2ce3e847e4f90df478f2c8ea1d4cd43f9a"
+    }
+  }
+}

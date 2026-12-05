@@ -145,3 +145,5 @@ M1_BALL_TEST_DATASET="$dataset" M1_BALL_TEST_SCENE="$scene" \
 ```
 
 评估根据 checkpoint 选择参考条件或自主 Planner 链路。使用 `--episode` 选择回放场景，使用 `--zero-latent` 测试该 checkpoint 的 latent 敏感性。旧的联合策略 checkpoint 继续用 `evaluate` 读取，训练基线留在 `logs/m1_hierarchical/pickup_4h`。
+
+多样移动操作共享教师、1024 环境分配与训练后配对评估见 [M1 多任务 SuperMimic](M1_MULTITASK_SUPERMIMIC.md)。

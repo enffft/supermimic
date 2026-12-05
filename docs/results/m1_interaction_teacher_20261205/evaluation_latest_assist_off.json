@@ -1,0 +1,761 @@
+{
+  "cases": [
+    {
+      "task": "door_open",
+      "reference": "experiments/interaction_generation/randomized_20261128/seed_43/door_open",
+      "split": "variant_43",
+      "reset_offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "steps": 721,
+      "assist_enabled": false,
+      "success": false,
+      "targets_passed": 0,
+      "targets": [
+        {
+          "body": "entity_door",
+          "passed": false,
+          "qualified_grasp": false,
+          "assisted": false,
+          "released": false,
+          "peak_height_gain_m": 0.0,
+          "goal_error_m": 0.15460126101970673,
+          "peak_joint_fraction": 0.17876246571540833,
+          "final_joint_fraction": 0.025056472048163414
+        }
+      ],
+      "fallen": false,
+      "tcp_rmse_m": 0.007564866102345449
+    },
+    {
+      "task": "door_open",
+      "reference": "experiments/interaction_generation/randomized_20261128/seed_44/door_open",
+      "split": "variant_44",
+      "reset_offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "steps": 722,
+      "assist_enabled": false,
+      "success": false,
+      "targets_passed": 0,
+      "targets": [
+        {
+          "body": "entity_door",
+          "passed": false,
+          "qualified_grasp": false,
+          "assisted": false,
+          "released": false,
+          "peak_height_gain_m": 0.0,
+          "goal_error_m": 0.17255467176437378,
+          "peak_joint_fraction": 0.002928907284513116,
+          "final_joint_fraction": 2.3131532800313437e-10
+        }
+      ],
+      "fallen": false,
+      "tcp_rmse_m": 0.008954082548253162
+    },
+    {
+      "task": "drawer_open",
+      "reference": "experiments/interaction_generation/randomized_20261128/seed_43/drawer_open",
+      "split": "variant_43",
+      "reset_offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "steps": 722,
+      "assist_enabled": false,
+      "success": false,
+      "targets_passed": 0,
+      "targets": [
+        {
+          "body": "entity_drawer",
+          "passed": false,
+          "qualified_grasp": true,
+          "assisted": false,
+          "released": true,
+          "peak_height_gain_m": 0.0,
+          "goal_error_m": 0.09893149137496948,
+          "peak_joint_fraction": 0.5101707577705383,
+          "final_joint_fraction": 0.4962701201438904
+        }
+      ],
+      "fallen": false,
+      "tcp_rmse_m": 0.005569184842158165
+    },
+    {
+      "task": "drawer_open",
+      "reference": "experiments/interaction_generation/randomized_20261128/seed_44/drawer_open",
+      "split": "variant_44",
+      "reset_offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "steps": 723,
+      "assist_enabled": false,
+      "success": false,
+      "targets_passed": 0,
+      "targets": [
+        {
+          "body": "entity_drawer",
+          "passed": false,
+          "qualified_grasp": true,
+          "assisted": false,
+          "released": true,
+          "peak_height_gain_m": 0.0,
+          "goal_error_m": 0.1397351622581482,
+          "peak_joint_fraction": 0.374885618686676,
+          "final_joint_fraction": 0.3745000660419464
+        }
+      ],
+      "fallen": false,
+      "tcp_rmse_m": 0.005960633981653968
+    },
+    {
+      "task": "floor_to_table",
+      "reference": "experiments/interaction_generation/natural_variations_20261130/seed_43/floor_to_table",
+      "split": "variant_43",
+      "reset_offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "steps": 752,
+      "assist_enabled": false,
+      "success": false,
+      "targets_passed": 0,
+      "targets": [
+        {
+          "body": "entity_block",
+          "passed": false,
+          "qualified_grasp": false,
+          "assisted": false,
+          "released": false,
+          "peak_height_gain_m": 0.0030410513281822205,
+          "goal_error_m": 1.3384418487548828,
+          "peak_joint_fraction": null,
+          "final_joint_fraction": null
+        }
+      ],
+      "fallen": false,
+      "tcp_rmse_m": 0.007392096186614706
+    },
+    {
+      "task": "floor_to_table",
+      "reference": "experiments/interaction_generation/natural_variations_20261130/seed_44/floor_to_table",
+      "split": "variant_44",
+      "reset_offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "steps": 728,
+      "assist_enabled": false,
+      "success": false,
+      "targets_passed": 0,
+      "targets": [
+        {
+          "body": "entity_block",
+          "passed": false,
+          "qualified_grasp": false,
+          "assisted": false,
+          "released": false,
+          "peak_height_gain_m": 0.008177302777767181,
+          "goal_error_m": 1.1811556816101074,
+          "peak_joint_fraction": null,
+          "final_joint_fraction": null
+        }
+      ],
+      "fallen": false,
+      "tcp_rmse_m": 0.00753126895687413
+    },
+    {
+      "task": "table_transfer",
+      "reference": "experiments/interaction_generation/natural_variations_20261130/seed_43/table_transfer",
+      "split": "variant_43",
+      "reset_offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "steps": 968,
+      "assist_enabled": false,
+      "success": false,
+      "targets_passed": 0,
+      "targets": [
+        {
+          "body": "entity_block",
+          "passed": false,
+          "qualified_grasp": false,
+          "assisted": false,
+          "released": false,
+          "peak_height_gain_m": 0.0069460272789001465,
+          "goal_error_m": 1.0671398639678955,
+          "peak_joint_fraction": null,
+          "final_joint_fraction": null
+        }
+      ],
+      "fallen": false,
+      "tcp_rmse_m": 0.007985765706386722
+    },
+    {
+      "task": "table_transfer",
+      "reference": "experiments/interaction_generation/natural_variations_20261130/seed_44/table_transfer",
+      "split": "variant_44",
+      "reset_offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "steps": 956,
+      "assist_enabled": false,
+      "success": false,
+      "targets_passed": 0,
+      "targets": [
+        {
+          "body": "entity_block",
+          "passed": false,
+          "qualified_grasp": false,
+          "assisted": false,
+          "released": false,
+          "peak_height_gain_m": 0.0023140907287597656,
+          "goal_error_m": 1.108054280281067,
+          "peak_joint_fraction": null,
+          "final_joint_fraction": null
+        }
+      ],
+      "fallen": false,
+      "tcp_rmse_m": 0.07851160048194732
+    },
+    {
+      "task": "table_to_floor",
+      "reference": "experiments/interaction_generation/natural_20261130/table_to_floor",
+      "split": "reset_offset_1",
+      "reset_offset": [
+        0.035,
+        -0.025,
+        0.06
+      ],
+      "steps": 946,
+      "assist_enabled": false,
+      "success": false,
+      "targets_passed": 0,
+      "targets": [
+        {
+          "body": "entity_block",
+          "passed": false,
+          "qualified_grasp": false,
+          "assisted": false,
+          "released": false,
+          "peak_height_gain_m": 0.0011754631996154785,
+          "goal_error_m": 0.9932326078414917,
+          "peak_joint_fraction": null,
+          "final_joint_fraction": null
+        }
+      ],
+      "fallen": false,
+      "tcp_rmse_m": 0.028118821018660235
+    },
+    {
+      "task": "table_to_floor",
+      "reference": "experiments/interaction_generation/natural_20261130/table_to_floor",
+      "split": "reset_offset_2",
+      "reset_offset": [
+        -0.025,
+        0.035,
+        -0.06
+      ],
+      "steps": 946,
+      "assist_enabled": false,
+      "success": false,
+      "targets_passed": 0,
+      "targets": [
+        {
+          "body": "entity_block",
+          "passed": false,
+          "qualified_grasp": false,
+          "assisted": false,
+          "released": false,
+          "peak_height_gain_m": 0.0029963254928588867,
+          "goal_error_m": 0.990864098072052,
+          "peak_joint_fraction": null,
+          "final_joint_fraction": null
+        }
+      ],
+      "fallen": false,
+      "tcp_rmse_m": 0.0906974832803486
+    },
+    {
+      "task": "bottle_reorientation",
+      "reference": "experiments/interaction_generation/natural_variations_20261130/seed_43/bottle_reorientation",
+      "split": "variant_43",
+      "reset_offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "steps": 1356,
+      "assist_enabled": false,
+      "success": false,
+      "targets_passed": 0,
+      "targets": [
+        {
+          "body": "entity_bottle",
+          "passed": false,
+          "qualified_grasp": false,
+          "assisted": false,
+          "released": false,
+          "peak_height_gain_m": 0.010269448161125183,
+          "goal_error_m": 5.464920997619629,
+          "peak_joint_fraction": null,
+          "final_joint_fraction": null
+        }
+      ],
+      "fallen": false,
+      "tcp_rmse_m": 0.015027782472773508
+    },
+    {
+      "task": "bottle_reorientation",
+      "reference": "experiments/interaction_generation/natural_variations_20261130/seed_44/bottle_reorientation",
+      "split": "variant_44",
+      "reset_offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "steps": 1029,
+      "assist_enabled": false,
+      "success": false,
+      "targets_passed": 0,
+      "targets": [
+        {
+          "body": "entity_bottle",
+          "passed": false,
+          "qualified_grasp": false,
+          "assisted": false,
+          "released": false,
+          "peak_height_gain_m": 0.002314463257789612,
+          "goal_error_m": 4.950821876525879,
+          "peak_joint_fraction": null,
+          "final_joint_fraction": null
+        }
+      ],
+      "fallen": false,
+      "tcp_rmse_m": 0.01428603110610956
+    },
+    {
+      "task": "object_collection",
+      "reference": "experiments/interaction_generation/dynamic_variations_20261129/seed_43/object_collection",
+      "split": "variant_43",
+      "reset_offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "steps": 3045,
+      "assist_enabled": false,
+      "success": false,
+      "targets_passed": 0,
+      "targets": [
+        {
+          "body": "entity_ball",
+          "passed": false,
+          "qualified_grasp": true,
+          "assisted": false,
+          "released": true,
+          "peak_height_gain_m": 0.4715201258659363,
+          "goal_error_m": 2.2588958740234375,
+          "peak_joint_fraction": null,
+          "final_joint_fraction": null
+        },
+        {
+          "body": "entity_small_box",
+          "passed": false,
+          "qualified_grasp": false,
+          "assisted": false,
+          "released": false,
+          "peak_height_gain_m": 0.00839732214808464,
+          "goal_error_m": 1.027453899383545,
+          "peak_joint_fraction": null,
+          "final_joint_fraction": null
+        },
+        {
+          "body": "entity_small_cylinder",
+          "passed": false,
+          "qualified_grasp": false,
+          "assisted": false,
+          "released": false,
+          "peak_height_gain_m": 0.006455134600400925,
+          "goal_error_m": 1.0101406574249268,
+          "peak_joint_fraction": null,
+          "final_joint_fraction": null
+        }
+      ],
+      "fallen": false,
+      "tcp_rmse_m": 0.011363068160755016
+    },
+    {
+      "task": "ball_collection",
+      "reference": "experiments/interaction_generation/natural_20261130/ball_collection",
+      "split": "reset_offset_1",
+      "reset_offset": [
+        0.035,
+        -0.025,
+        0.06
+      ],
+      "steps": 7983,
+      "assist_enabled": false,
+      "success": false,
+      "targets_passed": 0,
+      "targets": [
+        {
+          "body": "ball_0",
+          "passed": false,
+          "qualified_grasp": false,
+          "assisted": false,
+          "released": false,
+          "peak_height_gain_m": 0.0,
+          "goal_error_m": 2.7829620838165283,
+          "peak_joint_fraction": null,
+          "final_joint_fraction": null
+        },
+        {
+          "body": "ball_1",
+          "passed": false,
+          "qualified_grasp": false,
+          "assisted": false,
+          "released": false,
+          "peak_height_gain_m": 0.0,
+          "goal_error_m": 5.4538187980651855,
+          "peak_joint_fraction": null,
+          "final_joint_fraction": null
+        },
+        {
+          "body": "ball_2",
+          "passed": false,
+          "qualified_grasp": true,
+          "assisted": false,
+          "released": true,
+          "peak_height_gain_m": 0.2845706641674042,
+          "goal_error_m": 22.43131446838379,
+          "peak_joint_fraction": null,
+          "final_joint_fraction": null
+        },
+        {
+          "body": "ball_3",
+          "passed": false,
+          "qualified_grasp": true,
+          "assisted": false,
+          "released": true,
+          "peak_height_gain_m": 0.18109968304634094,
+          "goal_error_m": 14.899516105651855,
+          "peak_joint_fraction": null,
+          "final_joint_fraction": null
+        }
+      ],
+      "fallen": false,
+      "tcp_rmse_m": 0.019075654795175798
+    },
+    {
+      "task": "ball_collection",
+      "reference": "experiments/interaction_generation/natural_20261130/ball_collection",
+      "split": "reset_offset_2",
+      "reset_offset": [
+        -0.025,
+        0.035,
+        -0.06
+      ],
+      "steps": 7983,
+      "assist_enabled": false,
+      "success": false,
+      "targets_passed": 0,
+      "targets": [
+        {
+          "body": "ball_0",
+          "passed": false,
+          "qualified_grasp": false,
+          "assisted": false,
+          "released": false,
+          "peak_height_gain_m": 0.0,
+          "goal_error_m": 2.7829620838165283,
+          "peak_joint_fraction": null,
+          "final_joint_fraction": null
+        },
+        {
+          "body": "ball_1",
+          "passed": false,
+          "qualified_grasp": false,
+          "assisted": false,
+          "released": false,
+          "peak_height_gain_m": 0.0,
+          "goal_error_m": 4.215144634246826,
+          "peak_joint_fraction": null,
+          "final_joint_fraction": null
+        },
+        {
+          "body": "ball_2",
+          "passed": false,
+          "qualified_grasp": true,
+          "assisted": false,
+          "released": true,
+          "peak_height_gain_m": 0.6954557299613953,
+          "goal_error_m": 55.77840042114258,
+          "peak_joint_fraction": null,
+          "final_joint_fraction": null
+        },
+        {
+          "body": "ball_3",
+          "passed": false,
+          "qualified_grasp": true,
+          "assisted": false,
+          "released": true,
+          "peak_height_gain_m": 0.17801383137702942,
+          "goal_error_m": 14.654159545898438,
+          "peak_joint_fraction": null,
+          "final_joint_fraction": null
+        }
+      ],
+      "fallen": false,
+      "tcp_rmse_m": 0.019499244014789873
+    },
+    {
+      "task": "object_push",
+      "reference": "experiments/interaction_generation/natural_20261130/object_push",
+      "split": "reset_offset_1",
+      "reset_offset": [
+        0.035,
+        -0.025,
+        0.06
+      ],
+      "steps": 474,
+      "assist_enabled": false,
+      "success": false,
+      "targets_passed": 0,
+      "targets": [
+        {
+          "body": "entity_push_block",
+          "passed": false,
+          "qualified_grasp": false,
+          "assisted": false,
+          "released": false,
+          "peak_height_gain_m": 0.012860074639320374,
+          "goal_error_m": 0.09575066715478897,
+          "peak_joint_fraction": null,
+          "final_joint_fraction": null
+        }
+      ],
+      "fallen": false,
+      "tcp_rmse_m": 0.007361115826791849
+    },
+    {
+      "task": "object_push",
+      "reference": "experiments/interaction_generation/natural_20261130/object_push",
+      "split": "reset_offset_2",
+      "reset_offset": [
+        -0.025,
+        0.035,
+        -0.06
+      ],
+      "steps": 474,
+      "assist_enabled": false,
+      "success": false,
+      "targets_passed": 0,
+      "targets": [
+        {
+          "body": "entity_push_block",
+          "passed": false,
+          "qualified_grasp": false,
+          "assisted": false,
+          "released": false,
+          "peak_height_gain_m": 0.012858554720878601,
+          "goal_error_m": 0.095700204372406,
+          "peak_joint_fraction": null,
+          "final_joint_fraction": null
+        }
+      ],
+      "fallen": false,
+      "tcp_rmse_m": 0.007758862861933367
+    },
+    {
+      "task": "button_press",
+      "reference": "experiments/interaction_generation/randomized_20261128/seed_43/button_press",
+      "split": "variant_43",
+      "reset_offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "steps": 1525,
+      "assist_enabled": false,
+      "success": true,
+      "targets_passed": 2,
+      "targets": [
+        {
+          "body": "entity_button_0",
+          "passed": true,
+          "qualified_grasp": false,
+          "assisted": false,
+          "released": false,
+          "peak_height_gain_m": 0.0,
+          "goal_error_m": 0.015002131462097168,
+          "peak_joint_fraction": 1.0298506021499634,
+          "final_joint_fraction": 6.885657599653427e-10
+        },
+        {
+          "body": "entity_button_1",
+          "passed": true,
+          "qualified_grasp": false,
+          "assisted": false,
+          "released": false,
+          "peak_height_gain_m": 0.0,
+          "goal_error_m": 0.015002131462097168,
+          "peak_joint_fraction": 1.016466736793518,
+          "final_joint_fraction": 6.822033493669721e-10
+        }
+      ],
+      "fallen": false,
+      "tcp_rmse_m": 0.0063974705192369795
+    },
+    {
+      "task": "button_press",
+      "reference": "experiments/interaction_generation/randomized_20261128/seed_44/button_press",
+      "split": "variant_44",
+      "reset_offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "steps": 1528,
+      "assist_enabled": false,
+      "success": true,
+      "targets_passed": 2,
+      "targets": [
+        {
+          "body": "entity_button_0",
+          "passed": true,
+          "qualified_grasp": false,
+          "assisted": false,
+          "released": false,
+          "peak_height_gain_m": 0.0,
+          "goal_error_m": 0.01500391960144043,
+          "peak_joint_fraction": 1.0305908918380737,
+          "final_joint_fraction": 6.710692557199138e-10
+        },
+        {
+          "body": "entity_button_1",
+          "passed": true,
+          "qualified_grasp": false,
+          "assisted": false,
+          "released": false,
+          "peak_height_gain_m": 0.0,
+          "goal_error_m": 0.01500391960144043,
+          "peak_joint_fraction": 1.0279477834701538,
+          "final_joint_fraction": 6.984837153112267e-10
+        }
+      ],
+      "fallen": false,
+      "tcp_rmse_m": 0.007188847625924692
+    }
+  ],
+  "by_task": {
+    "door_open": {
+      "cases": 2,
+      "scenes_completed": 0,
+      "targets_passed": 0,
+      "total_targets": 2,
+      "qualified_grasps": 0,
+      "assisted_targets": 0,
+      "fallen": 0
+    },
+    "drawer_open": {
+      "cases": 2,
+      "scenes_completed": 0,
+      "targets_passed": 0,
+      "total_targets": 2,
+      "qualified_grasps": 2,
+      "assisted_targets": 0,
+      "fallen": 0
+    },
+    "floor_to_table": {
+      "cases": 2,
+      "scenes_completed": 0,
+      "targets_passed": 0,
+      "total_targets": 2,
+      "qualified_grasps": 0,
+      "assisted_targets": 0,
+      "fallen": 0
+    },
+    "table_transfer": {
+      "cases": 2,
+      "scenes_completed": 0,
+      "targets_passed": 0,
+      "total_targets": 2,
+      "qualified_grasps": 0,
+      "assisted_targets": 0,
+      "fallen": 0
+    },
+    "table_to_floor": {
+      "cases": 2,
+      "scenes_completed": 0,
+      "targets_passed": 0,
+      "total_targets": 2,
+      "qualified_grasps": 0,
+      "assisted_targets": 0,
+      "fallen": 0
+    },
+    "bottle_reorientation": {
+      "cases": 2,
+      "scenes_completed": 0,
+      "targets_passed": 0,
+      "total_targets": 2,
+      "qualified_grasps": 0,
+      "assisted_targets": 0,
+      "fallen": 0
+    },
+    "object_collection": {
+      "cases": 1,
+      "scenes_completed": 0,
+      "targets_passed": 0,
+      "total_targets": 3,
+      "qualified_grasps": 1,
+      "assisted_targets": 0,
+      "fallen": 0
+    },
+    "ball_collection": {
+      "cases": 2,
+      "scenes_completed": 0,
+      "targets_passed": 0,
+      "total_targets": 8,
+      "qualified_grasps": 4,
+      "assisted_targets": 0,
+      "fallen": 0
+    },
+    "object_push": {
+      "cases": 2,
+      "scenes_completed": 0,
+      "targets_passed": 0,
+      "total_targets": 2,
+      "qualified_grasps": 0,
+      "assisted_targets": 0,
+      "fallen": 0
+    },
+    "button_press": {
+      "cases": 2,
+      "scenes_completed": 2,
+      "targets_passed": 4,
+      "total_targets": 4,
+      "qualified_grasps": 0,
+      "assisted_targets": 0,
+      "fallen": 0
+    }
+  },
+  "scenes_completed": 2,
+  "targets_passed": 4,
+  "qualified_grasps": 7,
+  "iteration": 3825
+}

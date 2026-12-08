@@ -8,7 +8,7 @@ import torch
 
 from ..configuration_bank import TaskKey
 from .benchmark import benchmark
-from .env import DEFAULT_BANK, RslGo2Env, make_env
+from .env import DEFAULT_BANK, RslGo2Env, make_env, read_settings
 from .evaluate import VELOCITIES, evaluate, play
 from .train import smoke, train, write_json
 
@@ -19,13 +19,8 @@ def main():
 
     def common(name, default_backend="mjwarp"):
         item = sub.add_parser(name)
-        item.add_argument(
-            "--phase",
-            choices=("loco", "brace", "button", "auto")
-            if name == "train"
-            else ("loco", "brace", "button"),
-            default="loco",
-        )
+        if name != "train":
+            item.add_argument("--phase", choices=("loco", "brace", "button"), default="loco")
         item.add_argument("--backend", choices=("mujoco", "mjwarp"), default=default_backend)
         item.add_argument("--envs", type=int, default=32)
         item.add_argument("--bank", type=Path, default=DEFAULT_BANK)
@@ -37,12 +32,10 @@ def main():
         return item
 
     training = common("train")
-    training.add_argument("--iterations", type=int, required=True)
-    training.add_argument("--minutes", type=float, required=True)
+    training.set_defaults(envs=3072)
+    training.add_argument("--loco-pretrain-minutes", type=float)
+    training.add_argument("--total-training-minutes", type=float)
     training.add_argument("--log-dir", type=Path, required=True)
-    training.add_argument("--stage", choices="ABC", default="A")
-    training.add_argument("--pause-promotion", action="store_true")
-    training.add_argument("--skip-final-eval", action="store_true")
     training.add_argument("--settings", type=Path)
     resume = training.add_mutually_exclusive_group()
     resume.add_argument("--resume", type=Path)
@@ -76,8 +69,35 @@ def main():
     viewer.add_argument("--bank", type=Path, default=DEFAULT_BANK)
     viewer.add_argument("--frames", type=int, default=0)
 
+    commands = sub.add_parser("sample-commands")
+    commands.add_argument("--samples", type=int, default=120_000)
+    commands.add_argument("--seed", type=int, default=2026)
+    commands.add_argument("--device", choices=("cpu", "cuda"), default="cuda")
+    commands.add_argument("--settings", type=Path)
+    commands.add_argument("--output", type=Path, required=True)
+    preview = sub.add_parser("preview-mixed")
+    preview.add_argument("--seed", type=int, default=2026)
+    preview.add_argument("--bank", type=Path, default=DEFAULT_BANK)
+    preview.add_argument("--output", type=Path, required=True)
+
     args = parser.parse_args()
     torch.set_num_threads(2)
+    if args.operation == "sample-commands":
+        from .diagnostics import audit_commands
+
+        audit_commands(
+            read_settings(args.settings),
+            samples=args.samples,
+            seed=args.seed,
+            device=args.device,
+            output=args.output,
+        )
+        return
+    if args.operation == "preview-mixed":
+        from .diagnostics import preview_mixed
+
+        preview_mixed(args.output, seed=args.seed, bank_path=args.bank)
+        return
     if args.operation == "play":
         play(
             args.checkpoint,
@@ -105,26 +125,20 @@ def main():
                 num_envs=args.envs,
                 phase=phase,
                 seed=args.seed,
-                stage="ABC".index(getattr(args, "stage", "A")),
                 slope=args.slope,
                 fixed_key=fixed_key if phase != "loco" else None,
                 bank_path=args.bank,
-                pause=getattr(args, "pause_promotion", False),
                 settings_path=getattr(args, "settings", None),
             )
         )
 
     if args.operation == "train":
-        if args.phase == "auto" and fixed_key is not None:
-            parser.error("Use the full slope grid with --phase auto")
-        try:
-            train(
-                args,
-                build,
-                lambda ckpt, phase: evaluate(
-                    ckpt, phase, seconds=5.0 if phase == "loco" else 10.0, bank_path=args.bank
-                ),
+        if fixed_key is not None or args.slope != 30 or args.leg != "FL" or args.lateral != 0:
+            parser.error(
+                "Teacher training starts the FL full task at 30 degrees with the configured grid"
             )
+        try:
+            train(args, build, read_settings(args.settings)["teacher"])
         except Exception as exc:
             write_json(
                 args.log_dir / "failure.json",

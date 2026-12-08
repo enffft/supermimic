@@ -29,7 +29,7 @@ from unilab.managers import (
 from ..configuration_bank import TaskKey
 from ..observations import PRIVILEGED_SIZE, TASK_SIZE
 from ..scene import CONFIGS, ROOT, load_config
-from .curriculum import ManipulationCurriculum, VelocityCurriculum
+from .curriculum import VelocitySampler
 from .model import FEET, JOINTS, TrainingBank, WarpFixtureRows, build_model
 from .task import TaskState
 
@@ -64,10 +64,7 @@ class Goal(CommandTerm):
         tick = (dt > 0) & ~task.mode
         task.timer += tick
         if task.fixed_command is None:
-            # The resampling interval ends the historical command-evaluation
-            # segment, even when the physical episode continues.
             rows = (tick & (task.timer >= task.window_steps)).nonzero().flatten()
-            task.finish_velocity(rows)
             task._sample_velocity(rows)
 
     def refresh_reset(self, reset_mask):
@@ -137,9 +134,7 @@ class Go2LocoMani(ManagerBasedRlEnv):
         config,
         settings,
         fixed_key,
-        stage,
         slope_level,
-        pause,
         bank_path,
         fixed_command,
         reset_kind,
@@ -150,9 +145,8 @@ class Go2LocoMani(ManagerBasedRlEnv):
         self.bank_path = bank_path
         self.phase = phase
         super().__init__(cfg, backend, count)
-        velocity = VelocityCurriculum(settings["loco"], stage, pause, self.device)
+        velocity = VelocitySampler(settings["loco"], self.device)
         slopes = [fixed_key.slope] if fixed_key else config["curriculum"]["slopes"]
-        mani = ManipulationCurriculum(settings["mani"], slopes, phase, slope_level, pause)
         bank = rows = None
         if phase != "loco":
             bank = TrainingBank(
@@ -171,7 +165,8 @@ class Go2LocoMani(ManagerBasedRlEnv):
             settings,
             config,
             velocity,
-            mani,
+            slopes,
+            slope_level,
             bank,
             rows,
             fixed_command,
@@ -232,16 +227,18 @@ class Go2LocoMani(ManagerBasedRlEnv):
         self.task.reset_goal_memory(rows)
 
 
+def read_settings(path=None):
+    return yaml.safe_load(Path(path or CONFIGS / "unilab.yaml").read_text())
+
+
 def make_env(
     *,
     backend_type="mjwarp",
     num_envs=32,
     phase="loco",
     seed=2026,
-    stage=0,
     slope=30,
     fixed_key=None,
-    pause=False,
     fixed_command=None,
     reset_kind=None,
     full_start=False,
@@ -252,11 +249,11 @@ def make_env(
     settings_path=None,
 ):
     config = load_config()
-    settings = yaml.safe_load(Path(settings_path or CONFIGS / "unilab.yaml").read_text())
+    settings = read_settings(settings_path)
     slopes = config["curriculum"]["slopes"]
     if backend_type not in ("mujoco", "mjwarp") or phase not in ("loco", "brace", "button"):
         raise ValueError("Select mujoco/mjwarp and loco/brace/button")
-    if stage not in (0, 1, 2) or slope not in slopes:
+    if slope not in slopes:
         raise ValueError("Unknown curriculum level")
     if fixed_key is None and backend_type == "mujoco" and phase != "loco":
         fixed_key = TaskKey(slope, config["curriculum"]["nominal_surface_distance"], 0.0, "FL")
@@ -330,9 +327,7 @@ def make_env(
             config=config,
             settings=settings,
             fixed_key=fixed_key,
-            stage=stage,
             slope_level=0 if fixed_key else slopes.index(slope),
-            pause=pause,
             bank_path=bank_path,
             fixed_command=fixed_command,
             reset_kind=reset_kind,
@@ -352,9 +347,7 @@ def make_env(
 class Go2LocoManiCfg(EnvCfg):
     seed: int = 2026
     phase: str = "loco"
-    stage: int = 0
     slope: int = 30
-    pause_promotion: bool = False
 
 
 def make_registered_env(cfg, *, num_envs=1, backend_type="mujoco"):
@@ -363,9 +356,7 @@ def make_registered_env(cfg, *, num_envs=1, backend_type="mujoco"):
         num_envs=num_envs,
         phase=cfg.phase,
         seed=cfg.seed,
-        stage=cfg.stage,
         slope=cfg.slope,
-        pause=cfg.pause_promotion,
     )
 
 
@@ -400,16 +391,7 @@ class RslGo2Env(VecEnv):
         self.steps += 1
         extras = {"time_outs": (state.truncated & ~state.terminated).clone()}
         if self.steps % self.unilab.task.cfg["ppo"]["steps"] == 0:
-            self.unilab.task.collect_curricula()
-            task = self.unilab.task
-            extras["log"] = {
-                "curriculum/velocity_stage": task.velocity.stage,
-                "curriculum/slope_deg": task.mania.slopes[task.mania.level],
-            }
-            for domain, metrics in (("loco", task.velocity.metrics), ("mani", task.mania.metrics)):
-                extras["log"].update(
-                    {f"{domain}/{k}": v for k, v in metrics.items() if isinstance(v, (int, float))}
-                )
+            extras["log"] = self.unilab.task.collect_metrics().copy()
             if int(self.unilab.overflow):
                 raise RuntimeError(f"MJWarp buffer overflow mask {int(self.unilab.overflow):#x}")
         return (

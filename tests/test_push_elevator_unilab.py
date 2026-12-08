@@ -13,11 +13,26 @@ import mujoco as mj
 from supermimic.push_elevator.configuration_bank import ConfigurationBank, TaskKey
 from supermimic.push_elevator.rewards import gait_reward_terms
 from supermimic.push_elevator.scene import CONFIGS, SPEC, load_config
-from supermimic.push_elevator.unilab.curriculum import ManipulationCurriculum, VelocityCurriculum
+from supermimic.push_elevator.unilab.curriculum import (
+    BACKWARD,
+    COMMAND_TYPES,
+    FORWARD,
+    LATERAL,
+    MIXED,
+    STANDING,
+    TURNING,
+    VelocitySampler,
+)
 from supermimic.push_elevator.unilab.env import DEFAULT_BANK, TASK_NAME, RslGo2Env, make_env
 from supermimic.push_elevator.unilab.feet import go2_feet_world
 from supermimic.push_elevator.unilab.model import build_model
-from supermimic.push_elevator.unilab.train import CheckpointRunner, actor_contract, ppo_config
+from supermimic.push_elevator.unilab.train import (
+    CheckpointRunner,
+    TeacherProgress,
+    actor_contract,
+    ppo_config,
+    train,
+)
 from supermimic.tasks.velocity_reward import velocity_reward_terms
 
 CFG = yaml.safe_load((CONFIGS / "unilab.yaml").read_text())
@@ -25,55 +40,70 @@ SL = (30, 40, 50, 60, 70, 80, 90)
 CUDA = pytest.mark.skipif(not torch.cuda.is_available(), reason="requires free CUDA runtime")
 
 
-def test_velocity_promotion_and_old_skill_sampling():
-    cfg = CFG["loco"]
-    curriculum = VelocityCurriculum(cfg, 0, False, "cpu")
-    valid = [0, 0.02**2, 0, 0, 100, 0, 0, 0, 100, 0.3, 0.45, 0.0]
-    static = [0, 0, 0, 0.04, 0, 0, 100, 0, 100, 0.3, 0, 0]
-    failed = valid.copy()
-    failed[7] = 1
-    curriculum.consume([failed] * 128 + [static] * 128)
-    assert curriculum.stage == 0 and "fall_rate" in curriculum.metrics["unmet"]
-    good_a = [valid] * 240 + [static] * 16
-    curriculum.consume(good_a)
-    assert curriculum.stage == 0 and curriculum.streak == 1
-    restored = VelocityCurriculum(cfg, 0, False, "cpu")
-    restored.load_state_dict(curriculum.state_dict())
-    restored.consume(good_a)
-    assert restored.stage == 1
-    generator = torch.Generator().manual_seed(12)
-    commands, stages = restored.sample(10000, generator)
-    assert abs(float((stages == 0).float().mean()) - 0.35) < 0.02
-    assert torch.equal(commands[stages == 0, 1:], torch.zeros_like(commands[stages == 0, 1:]))
-    good_b = []
-    for vx, vy in ((0.6, 0.0), (-0.17, 0.0), (0.02, 0.14), (-0.02, -0.14)):
-        good_b += [[1, 0.03**2, 0.04**2, 0, 100, 100, 0, 0, 100, 0.3, vx, vy]] * 64
-    restored.consume(good_b * 2)
-    assert restored.stage == 2
-    commands, stages = restored.sample(10000, generator)
-    assert abs(float((stages == 1).float().mean()) - 0.25) < 0.02
-    assert abs(float((stages == 0).float().mean()) - 0.25) < 0.02
-    assert commands[:, 0].min() < -0.39 and commands[:, 0].max() > 0.99
-    assert commands[:, 1].min() < -0.29 and commands[:, 2].max() > 0.79
+@pytest.mark.parametrize("device", ["cpu", pytest.param("cuda", marks=CUDA)])
+def test_velocity_command_coverage(device):
+    rng = torch.Generator(device=device).manual_seed(12)
+    commands, category, low = VelocitySampler(CFG["loco"], device).sample(100_000, rng)
+    expected = torch.tensor(list(CFG["loco"]["command_probabilities"].values()), device=device)
+    torch.testing.assert_close(
+        category.bincount(minlength=len(COMMAND_TYPES)) / len(commands),
+        expected,
+        atol=0.006,
+        rtol=0,
+    )
+    assert (commands[category == FORWARD, 0] > 0).all()
+    assert (commands[category == BACKWARD, 0] < 0).all()
+    assert (commands[category == STANDING] == 0).all()
+    for kind, axis in ((FORWARD, 0), (BACKWARD, 0), (LATERAL, 1), (TURNING, 2)):
+        values = commands[category == kind]
+        assert (values[:, axis] != 0).all()
+        assert (values[:, [i for i in range(3) if i != axis]] == 0).all()
+        assert 0.28 < low[category == kind].float().mean() < 0.32
+        if axis > 0:
+            assert 0.48 < (values[:, axis] > 0).float().mean() < 0.52
+    assert (commands[category == MIXED].abs() > 0).all()
+    speed = commands[low, :2].norm(dim=-1)
+    assert ((speed >= 0.03 - 1e-6) | (category[low] == TURNING)).all()
+    assert (speed <= 0.15 + 1e-6).all()
+    assert commands[:, 0].min() < -0.49 and commands[:, 0].max() > 0.99
 
 
-def test_manipulation_curriculum_only_counts_full_starts():
-    curriculum = ManipulationCurriculum(CFG["mani"], SL, "brace", 0, False)
-    row = [0, 2, 0, 1, 0, 0, 3, 1, 0.04, 5, 0.08, 0.27]
-    curriculum.consume([row] * 512)
-    assert not curriculum.evaluations and curriculum.level == 0
-    assert curriculum.reset_success[0][2] == 512
-    full = [0, 0, *row[2:]]
-    failed = full.copy()
-    failed[3] = 0
-    curriculum.consume([failed] * 256)
-    assert curriculum.metrics["unmet"] == ["success"]
-    curriculum.consume([full] * 256)
-    restored = ManipulationCurriculum(CFG["mani"], SL, "brace", 0, False)
-    restored.load_state_dict(curriculum.state_dict())
-    assert restored.level == 0 and restored.streak == 1
-    restored.consume([full] * 256)
-    assert restored.level == 1
+def test_fixed_time_teacher_actually_switches_without_evaluation(tmp_path):
+    from argparse import Namespace
+
+    created = []
+
+    def build(phase):
+        env = RslGo2Env(case("mujoco", phase))
+        # Exercise the real upstream update with a tiny rollout.
+        env.unilab.task.cfg["ppo"]["steps"] = 2
+        created.append(phase)
+        return env
+
+    args = Namespace(
+        log_dir=tmp_path,
+        resume=None,
+        init_actor=None,
+        loco_pretrain_minutes=0.00001,
+        total_training_minutes=0.00002,
+    )
+    status = train(args, build, CFG["teacher"])
+    assert created == ["loco", "button"]
+    assert status["loco_updates"] == status["mani_updates"] == 1
+    stage1 = torch.load(tmp_path / "loco/latest.pt", weights_only=True)["infos"]
+    assert stage1["teacher_progress"]["loco_seconds"] > 0
+    stage2 = torch.load(tmp_path / "button/latest.pt", weights_only=True)["infos"]
+    assert stage2["teacher_progress"]["loco_seconds"] == stage1["teacher_progress"]["loco_seconds"]
+    assert (
+        stage2["teacher_progress"]["active_seconds"] > stage1["teacher_progress"]["active_seconds"]
+    )
+    assert stage2["curriculum"]["mode"].any()
+    assert TeacherProgress(**stage2["teacher_progress"]).next_phase() is None
+    args.resume = tmp_path / "loco/latest.pt"
+    args.log_dir = tmp_path / "resume"
+    created.clear()
+    resumed = train(args, build, CFG["teacher"])
+    assert created == ["button"] and resumed["loco_updates"] == 1
 
 
 def case(backend, phase="loco", key=None, **kwargs):
@@ -173,36 +203,83 @@ def test_cpu_fixture_geometry(slope, tmp_path):
 
 
 @CUDA
-def test_mjwarp_mixed_world_geometry_and_reward_mask():
-    env = make_env(num_envs=32, phase="brace", full_start=True, slope=90)
+def test_mjwarp_independent_promotion_and_reset_reward_isolation():
+    env = make_env(num_envs=32, phase="button", full_start=True)
     try:
         vector = RslGo2Env(env)
         obs = vector.get_observations()
         task = env.task
-        assert task.mode.any() and (~task.mode).any()
-        assert task.key_index[task.mode].unique().numel() > 3
-        assert (task.level[task.mode] == 6).any()
-        assert (task.level[task.mode] < 6).any()
-        assert torch.count_nonzero(obs["task"][task.mode, :3]) == 0
-        assert torch.count_nonzero(obs["task"][~task.mode, 4:]) == 0
-        ctl = task.bank.caps[task.key_index, 0]
+        mode = task.mode.clone()
+        assert mode.sum() == 22
+        assert (task.terrain_level == 0).all()
+        assert torch.count_nonzero(obs["task"][mode, :3]) == 0
+        assert torch.count_nonzero(obs["task"][~mode, 4:]) == 0
         fixtures = task.fixture_rows
         bind = fixtures.bindings["body_pos"][:, fixtures.buttons[0]]
-        torch.testing.assert_close(bind[task.mode], ctl[task.mode])
-        assert (bind[~task.mode, 2] < -47).all()
-        for _ in range(10):
+        assert (bind[~mode, 2] < -47).all()
+        a, b, c, d, e = task.rows[mode][:5]
+
+        def finish(row, *, pressed=True, reset_kind=0, recovered=False):
+            task.mani_metrics[row, 1] = 10
+            task.braced[row] = True
+            task.pressed[row] = pressed
+            task.recovered[row] = recovered
+            task.reset_kind[row] = reset_kind
+            task.finish_mani(row[None])
+
+        finish(a)
+        finish(a)  # Repeated reporting of a single episode.
+        assert task.success_count[a] == 1
+        env.reset(a[None])
+        finish(a, pressed=False)
+        assert task.success_count[a] == 1
+        env.reset(a[None])
+        finish(b)
+        finish(c, reset_kind=2, recovered=True)
+        task.terrain_level[d] = 6
+        finish(d)
+        finish(e)
+        task.episode_settled[e] = False
+        task.collision_latched[e] = True
+        finish(e)
+        assert task.success_count[b] == 1 and task.success_count[c] == 0
+        assert task.terrain_level[d] == 6 and task.success_count[d] == 0
+        assert task.success_count[e] == 1
+        before = bind.clone()
+        wall_before = fixtures.wall_xpos[:, fixtures.wall].clone()
+        finish(a)
+        assert task.terrain_level[a] == 1 and task.success_count[a] == 0
+        assert task.terrain_level[b] == 0 and not task.recovered[a]
+        torch.testing.assert_close(bind, before)  # No geometry write until reset.
+        torch.testing.assert_close(fixtures.wall_xpos[:, fixtures.wall], wall_before)
+        env.reset(a[None])
+        assert task.mode.equal(mode)
+        expected = task.bank.caps[task.key_index[a], 0]
+        torch.testing.assert_close(bind[a], expected)
+        other = task.rows != a
+        torch.testing.assert_close(bind[other], before[other])
+        torch.testing.assert_close(fixtures.wall_xpos[other, fixtures.wall], wall_before[other])
+        torch.testing.assert_close(
+            fixtures.wall_xpos[a, fixtures.wall], task.bank.wall[task.key_index[a]]
+        )
+        torch.testing.assert_close(
+            fixtures.wall_xmat[a, fixtures.wall, :, 2], task.bank.normals[task.key_index[a]]
+        )
+        assert task.collect_metrics()["mani/30deg/button_press_success_rate"] > 0
+        assert task.metrics["mani/full_task_success_rate"] == 0
+        for _ in range(5):
             vector.step(torch.zeros(env.num_envs, 12, device=env.device))
         assert all(
-            torch.count_nonzero(v[task.mode]) == 0
+            torch.count_nonzero(v[mode]) == 0
             for k, v in task.last_terms.items()
             if k.startswith("loco/")
         )
         assert all(
-            torch.count_nonzero(v[~task.mode]) == 0
+            torch.count_nonzero(v[~mode]) == 0
             for k, v in task.last_terms.items()
             if k.startswith("mani/")
         )
-        assert torch.count_nonzero(task.contact_force[~task.mode, 1:]) == 0
+        assert torch.count_nonzero(task.contact_force[~mode, 1:]) == 0
         assert int(env.overflow) == 0
     finally:
         env.close()
@@ -248,28 +325,41 @@ def test_real_button_response(backend, dt):
         env.close()
 
 
-def test_same_actor_checkpoint_inheritance(tmp_path):
+def test_checkpoint_restores_curriculum_timer_and_same_actor(tmp_path):
     loco = case("mujoco")
-    mani = case("mujoco", phase="brace", force_mani=True)
+    mani = case("mujoco", phase="button", force_mani=True)
+    second = case("mujoco", phase="button", force_mani=True)
     try:
-        lv, mv = RslGo2Env(loco), RslGo2Env(mani)
+        lv, mv, sv = RslGo2Env(loco), RslGo2Env(mani), RslGo2Env(second)
         runner = CheckpointRunner(lv, ppo_config(lv, steps=1))
         old = runner.alg.get_policy()(lv.get_observations())
         p = tmp_path / "loco.pt"
         runner.save(p)
-        same = CheckpointRunner(lv, ppo_config(lv, steps=1))
-        same.restore(p)
-        assert same.current_learning_iteration == 1
         handover = CheckpointRunner(mv, ppo_config(mv, steps=1))
         handover.restore(p, actor_only=True)
         torch.testing.assert_close(handover.alg.get_policy()(lv.get_observations()), old)
         assert handover.alg.get_policy()(mv.get_observations()).shape == (4, 12)
         with pytest.raises(ValueError, match="identical phase"):
             handover.restore(p)
+        mani.task.success_count[0] = 1
+        mani.task.promotion_count.fill_(2)
+        handover.teacher_progress = vars(TeacherProgress(30, 60, 31, 45, 10, 5))
+        p = tmp_path / "button.pt"
+        handover.save(p)
+        restored = CheckpointRunner(sv, ppo_config(sv, steps=1))
+        restored.restore(p)
+        assert restored.current_learning_iteration == 1
+        assert restored.teacher_progress == handover.teacher_progress
+        torch.testing.assert_close(second.task.success_count, mani.task.success_count)
+        torch.testing.assert_close(second.task.terrain_level, mani.task.terrain_level)
+        torch.testing.assert_close(second.task.mode, mani.task.mode)
+        torch.testing.assert_close(second.task.promotion_count, mani.task.promotion_count)
         assert len(actor_contract()["joints"]) == len(SPEC.joint_names)
+        assert len(COMMAND_TYPES) == 6
     finally:
         loco.close()
         mani.close()
+        second.close()
 
 
 @CUDA
@@ -373,3 +463,126 @@ def test_button_curriculum_keeps_nominal_start_and_full_wall_grid():
     assert final.numel() == 15
     assert torch.isclose(bank.caps[final, 0, 2].min(), torch.tensor(0.90))
     assert torch.isclose(bank.caps[final, 0, 2].max(), torch.tensor(1.10))
+
+
+@pytest.mark.parametrize("slope", [30, 60, 90])
+@pytest.mark.parametrize("kind", [0, 1])
+def test_standing_spawns_clear_wall_and_button(slope, kind):
+    env = make_env(
+        backend_type="mujoco",
+        num_envs=16,
+        phase="button",
+        fixed_key=TaskKey(slope, 1.0, 0.1, "FL"),
+        reset_kind=kind,
+        force_mani=True,
+    )
+    try:
+        env.reset()
+        model = env.render_model
+        data = mj.MjData(model)
+        q, _ = env.task.qstate()
+        assert (q[:, 1] - 0.1).abs().max() <= 0.150001
+        assert (q[:, 1] - 0.1).abs().max() > 0.05
+        fixture_names = ("support_surface", "cap_0", "cap_1")
+        fixtures = {model.geom(name).id for name in fixture_names}
+        for p in q.numpy():
+            data.qpos[:] = p
+            mj.mj_forward(model, data)
+            assert all(not (set(contact.geom) & fixtures) for contact in data.contact)
+    finally:
+        env.close()
+
+
+def test_command_resampling_period_and_control_action_semantics():
+    env = case("mujoco", "button")
+    try:
+        vector = RslGo2Env(env)
+        vector.get_observations()
+        t = env.task
+        initial = t.command.clone()
+        goal = env.command_manager.get_term("goal")
+        assert t.window_steps * env.step_dt == 5.0
+        for _ in range(t.window_steps - 1):
+            goal.compute(torch.full_like(t.timer, env.step_dt, dtype=torch.float32))
+        torch.testing.assert_close(initial, t.command)
+        goal.compute(torch.full_like(t.timer, env.step_dt, dtype=torch.float32))
+        assert t.command[~t.mode].ne(initial[~t.mode]).any()
+        assert not torch.count_nonzero(t.command[t.mode])
+        anchor = t.previous_target.clone()
+        action = torch.ones(4, 12) * 1.4
+        vector.step(action)
+        assert torch.count_nonzero(t.executed_action != 1) == 0
+        assert (t.previous_action == action).all()
+        assert (t.previous_target[t.mode] - anchor[t.mode]).abs().max() <= 0.1501
+    finally:
+        env.close()
+
+
+def test_loco_low_speed_reward_has_directed_gradient_and_zero_baseline():
+    env = case("mujoco", fixed_command=(0.0, 0.08, 0.12))
+    try:
+        env.reset()
+        t = env.task
+        state = t.pose_state().clone().requires_grad_(True)
+        terms = velocity_reward_terms(
+            state,
+            state,
+            t.command,
+            t.action,
+            t.previous_action,
+            t.velocity_params,
+            measured_torque=torch.zeros_like(t.action),
+        )
+        combined = terms["track_lin_vel_xy"] + terms["track_yaw_rate"]
+        torch.testing.assert_close(combined, torch.zeros_like(combined))
+        grad = torch.autograd.grad(combined.sum(), state)[0]
+        assert (grad[:, 20] > 0).all()  # world and body axes agree at unchanged initial yaw
+        assert (grad[:, 24] > 0).all()
+        target = state.detach().clone()
+        target[:, 20], target[:, 24] = 0.08, 0.12
+        terms = velocity_reward_terms(
+            state,
+            target,
+            t.command,
+            t.action,
+            t.previous_action,
+            t.velocity_params,
+            measured_torque=torch.zeros_like(t.action),
+        )
+        assert float(terms["track_lin_vel_xy"][0]) == pytest.approx(
+            3 * (1 - np.exp(-(0.08**2) / 0.09))
+        )
+        assert float(terms["track_yaw_rate"][0]) == pytest.approx(
+            1.2 * (1 - np.exp(-(0.12**2) / 0.09))
+        )
+    finally:
+        env.close()
+
+
+def test_reward_handover_and_press_event_once():
+    env = case("mujoco", "button", TaskKey(90, 1.0, 0.0, "FL"), force_mani=True, reset_kind=2)
+    try:
+        env.reset()
+        t = env.task
+        s = t.pose_state()
+        feet, speed = go2_feet_world(s)
+        gravity = s.new_tensor([0, 0, -1]).expand(len(s), 3)
+        t.contact_force[:, 0, 2:, 2] = 6
+        t.contact_force[:, 1, :2] = t.bank.normals[0] * 6
+        pre = t._manipulation(s, gravity, feet, speed)
+        t.braced.fill_(True)
+        t.braced_age.fill_(0.25)
+        post = t._manipulation(s, gravity, feet, speed)
+        for field in ("base_position", "support_foot_position", "support_contact"):
+            assert (post["mani/mani_" + field] < pre["mani/mani_" + field]).all()
+        assert (
+            post["mani/mani_button_tangent_alignment"] > pre["mani/mani_button_tangent_alignment"]
+        ).all()
+        t.supported_press.fill_(True)
+        pressed = t._manipulation(s, gravity, feet, speed)
+        assert (pressed["mani/mani_button_success"] == 8).all()
+        assert not (pressed["mani/mani_button_tangent_alignment"] != 0).any()
+        assert not (pressed["mani/mani_support_foot_position"] != 0).any()
+        assert not (t._manipulation(s, gravity, feet, speed)["mani/mani_button_success"] != 0).any()
+    finally:
+        env.close()

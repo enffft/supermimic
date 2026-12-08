@@ -128,6 +128,17 @@ def run_case(policy, vector, seconds, *, video=None, comparisons=1):
     metrics.update({name: float(value.mean()) for name, value in last.items()})
     metrics["xy_velocity_rmse"] = metrics.pop("velocity_xy_sq") ** 0.5
     metrics["yaw_rmse"] = metrics.pop("yaw_sq") ** 0.5
+    if "pressed" in highest:
+        clean = (highest["fall"] == 0) & (highest["wrong"] == 0) & (highest["collision"] == 0)
+        braced = clean & highest["braced"].bool()
+        pressed = braced & highest["pressed"].bool()
+        recovered = pressed & highest["recovered"].bool()
+        metrics.update(
+            brace_success=float(braced.float().mean()),
+            button_press_success=float(pressed.float().mean()),
+            recovery_success=float(recovered.float().mean()),
+            full_task_success=float(recovered.float().mean()),
+        )
     metrics["number_of_worlds"] = env.num_envs
     metrics["mean_scored_steps"] = float(counts.mean())
     return metrics
@@ -169,7 +180,6 @@ def evaluate(
             fixed_key=key,
             fixed_command=command,
             num_envs=num_envs,
-            pause=True,
             full_start=True,
             force_mani=key is not None,
             visual=bool(video_dir),
@@ -200,7 +210,7 @@ def evaluate(
                 )
             else:
                 criteria.update(collision=case["collision"] <= 0.10, wrong=case["wrong"] == 0)
-                goal = "braced" if phase == "brace" else "recovered"
+                goal = "braced" if phase == "brace" else "full_task_success"
                 criteria[goal] = case[goal] >= (0.80 if phase == "brace" else 0.70)
             deviations[name] = [term for term, ok in criteria.items() if not ok]
             cases_out[name] = case
@@ -271,7 +281,6 @@ def play(checkpoint, phase, key, command, bank_path, *, max_frames=0):
                     num_envs=1,
                     phase=phase,
                     fixed_key=key if phase != "loco" else None,
-                    pause=True,
                     full_start=True,
                     force_mani=phase != "loco",
                     fixed_command=tuple(requested["command"]),

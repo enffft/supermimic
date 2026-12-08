@@ -165,6 +165,7 @@ class TrainingBank:
             for slope in slopes
         ]
         keys = [key for row in keys_by_slope for key in row]
+        self.keys = tuple(keys)
         candidates = [bank.query(key) for key in keys]
         if any(candidate is None for candidate in candidates):
             missing = [
@@ -203,6 +204,9 @@ class TrainingBank:
         self.qpos = tensor([p.qpos[0] for p in candidates])
         self.support = tensor([p.contact_points[0, :2] for p in candidates])
         self.quat = tensor([g[1] for g in geometry])
+        self.wall_matrix = tensor(
+            Rotation.from_quat(np.stack([g[1] for g in geometry]), scalar_first=True).as_matrix()
+        )
         self.wall = tensor([g[2] for g in geometry])
         self.caps = tensor([g[3] for g in geometry])
         self.normals = tensor([fixtures(config, key)[1].normal_world for key in keys])
@@ -248,6 +252,10 @@ class WarpFixtureRows:
                 raise RuntimeError(f"Expected a writable {name} row for every world")
             self.bindings[name] = wp.to_torch(value)
         self.wall = model.geom("support_surface").id
+        # MJWarp 3.11 kinematics skips world-welded geoms after make_data.
+        # Update its world-space collision cache as well as the model rows.
+        self.wall_xpos = wp.to_torch(backend._device_data.geom_xpos)
+        self.wall_xmat = wp.to_torch(backend._device_data.geom_xmat)
         self.buttons = [model.body(f"button_{i}").id for i in range(model.nq - 19)]
 
     def write(self, rows, bank, indices, mani):
@@ -257,7 +265,10 @@ class WarpFixtureRows:
         # slide DOF and cannot travel into the locomotion area.
         park = wall.new_tensor((0.0, 0.0, -50.0))
         offset = (~mani)[:, None] * park
-        self.bindings["geom_pos"][rows, self.wall] = wall + offset
+        wall_position = wall + offset
+        self.bindings["geom_pos"][rows, self.wall] = wall_position
+        self.wall_xpos[rows, self.wall] = wall_position
+        self.wall_xmat[rows, self.wall] = bank.wall_matrix[indices]
         self.bindings["geom_quat"][rows, self.wall] = bank.quat[indices]
         for i, body in enumerate(self.buttons):
             self.bindings["body_pos"][rows, body] = poses[:, i] + offset

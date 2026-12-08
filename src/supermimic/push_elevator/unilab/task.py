@@ -15,6 +15,7 @@ from supermimic.tasks.velocity_reward import (
 
 from ..rewards import gait_reward_terms
 from ..scene import SPEC
+from .curriculum import COMMAND_TYPES, STANDING, advance_terrain
 from .feet import GO2_FOOT_RADIUS, go2_feet_world
 from .model import FREE_FLOOR_X
 
@@ -32,7 +33,8 @@ class TaskState:
         settings,
         config,
         velocity,
-        mania,
+        slopes,
+        slope_level,
         bank,
         fixture_rows,
         fixed_command,
@@ -42,16 +44,11 @@ class TaskState:
     ):
         self.env = env
         self.cfg, self.config = settings, config
-        self.velocity, self.mania, self.bank, self.fixture_rows = (
-            velocity,
-            mania,
-            bank,
-            fixture_rows,
-        )
+        self.velocity, self.bank, self.fixture_rows = velocity, bank, fixture_rows
+        self.slopes = tuple(slopes)
         self.fixed_command = fixed_command
         self.fixed_reset = reset_kind
         self.full_start = full_start
-        self.force_mani = force_mani
         self.phase = env.phase
         self.device = env.device
         self.n = env.num_envs
@@ -63,10 +60,28 @@ class TaskState:
             return torch.zeros((self.n, *dims), dtype=dtype, device=self.device)
 
         self.mode = zeros(dtype=torch.bool)
-        self.level = zeros(dtype=torch.long)
+        if bank is not None:
+            mani_cfg = settings["mani"]
+            if not (
+                0 <= mani_cfg["locomotion_fraction"] <= 1
+                and math.isclose(
+                    mani_cfg["locomotion_fraction"] + mani_cfg["manipulation_fraction"], 1
+                )
+                and mani_cfg["successes_per_level"] > 0
+            ):
+                raise ValueError("Invalid Loco/Mani split or terrain success threshold")
+            n_loco = 0 if force_mani else round(self.n * mani_cfg["locomotion_fraction"])
+            self.mode.fill_(True)
+            self.mode[
+                torch.randperm(self.n, generator=self.generator, device=self.device)[:n_loco]
+            ] = False
+        self.terrain_level = zeros(dtype=torch.long).masked_fill_(self.mode, slope_level)
+        self.success_count = zeros(dtype=torch.long)
+        self.promotion_count = self.terrain_level.new_zeros(())
+        self.episode_settled = zeros(dtype=torch.bool)
         self.key_index = zeros(dtype=torch.long)
         self.reset_kind = zeros(dtype=torch.long)
-        self.sample_stage = zeros(dtype=torch.long)
+        self.command_type = zeros(dtype=torch.long).fill_(STANDING)
         self.command = zeros(3)
         self.timer = zeros(dtype=torch.long)
         self.history = zeros(5, 42)
@@ -125,10 +140,10 @@ class TaskState:
         self.recover_hold = zeros(dtype=torch.long)
         self.recovered = zeros(dtype=torch.bool)
         self.episode_fall = zeros(dtype=torch.bool)
-        self.loco_metrics = zeros(9)
-        self.mani_metrics = zeros(7)
-        self.pending_loco = []
-        self.pending_mani = []
+        self.loco_totals = torch.zeros(len(COMMAND_TYPES), 4, device=self.device)
+        self.mani_totals = torch.zeros(len(self.slopes), 5, device=self.device)
+        self.mani_metrics = zeros(2)
+        self.metrics = {}
         self.last_terms = {}
         self.last_stats = {}
         self.fall = zeros(dtype=torch.bool)
@@ -257,82 +272,147 @@ class TaskState:
             self.previous_target.copy_(torch.where(self.mode[:, None], target, loco))
 
     def _sample_velocity(self, rows):
+        if rows.numel() == 0:
+            return
         if self.fixed_command is not None:
             self.command[rows] = self.default.new_tensor(self.fixed_command)
         else:
-            self.command[rows], _ = self.velocity.sample(rows.numel(), self.generator)
+            command, category, _ = self.velocity.sample(rows.numel(), self.generator)
+            self.command[rows] = command
+            self.command_type[rows] = category
         self.command[rows] *= (~self.mode[rows])[:, None]
-        self.sample_stage[rows] = self.velocity.stage
         self.timer[rows] = 0
 
-    def finish_velocity(self, rows):
-        if not rows.numel() or self.fixed_command is not None:
-            return
-        metrics = self.loco_metrics[rows]
-        valid = (~self.mode[rows]) & (metrics[:, 6] > 0)
-        command = self.command[rows]
-        self.pending_loco.append(
-            torch.stack(
-                (
-                    self.sample_stage[rows],
-                    metrics[:, 0] / metrics[:, 3].clamp_min(1),
-                    metrics[:, 1] / metrics[:, 4].clamp_min(1),
-                    metrics[:, 2] / metrics[:, 5].clamp_min(1),
-                    metrics[:, 3],
-                    metrics[:, 4],
-                    metrics[:, 5],
-                    metrics[:, 8] > 0,
-                    metrics[:, 6],
-                    metrics[:, 7] / metrics[:, 6].clamp_min(1),
-                    command[:, 0],
-                    command[:, 1],
-                    valid,
-                ),
-                -1,
-            )
-        )
-        self.loco_metrics[rows] = 0
-
     def finish_mani(self, rows):
-        if self.bank is None or not rows.numel():
+        if self.bank is None or rows.numel() == 0:
             return
-        metrics = self.mani_metrics[rows]
-        count = metrics[:, 6].clamp_min(1)
-        clean = ~self.episode_fall[rows] & ~self.wrong[rows] & ~self.collision_latched[rows]
-        self.pending_mani.append(
-            torch.stack(
-                (
-                    self.level[rows],
-                    self.reset_kind[rows],
-                    self.episode_fall[rows],
-                    self.braced[rows] & clean,
-                    self.recovered[rows] & clean,
-                    self.collision_latched[rows],
-                    self.time_to_brace[rows],
-                    metrics[:, 0],
-                    metrics[:, 1] / count,
-                    metrics[:, 2] / count,
-                    metrics[:, 3] / count,
-                    metrics[:, 4] / count,
-                    (metrics[:, 6] > 0) & self.mode[rows],
-                ),
-                -1,
-            )
+        level = self.terrain_level[rows]
+        valid = (
+            self.mode[rows]
+            & (self.reset_kind[rows] != 2)
+            & (self.mani_metrics[rows, 1] > 0)
+            & ~self.episode_settled[rows]
         )
+        self.episode_settled[rows] = True
+        clean = ~self.episode_fall[rows] & ~self.wrong[rows] & ~self.collision_latched[rows]
+        braced = valid & clean & self.braced[rows]
+        pressed = braced & self.pressed[rows]
+        recovered = pressed & self.recovered[rows]
+        self.mani_totals.index_add_(
+            0,
+            level,
+            torch.stack((valid, braced, pressed, recovered, recovered & pressed), dim=-1).float(),
+        )
+        if self.phase == "button" and self.bank.fixed_key is None:
+            new_level, new_count, promoted = advance_terrain(
+                level,
+                self.success_count[rows],
+                pressed,
+                max_level=len(self.slopes) - 1,
+                required=self.cfg["mani"]["successes_per_level"],
+            )
+            self.terrain_level[rows] = new_level
+            self.success_count[rows] = new_count
+            self.promotion_count.add_(promoted.sum())
 
-    def collect_curricula(self):
-        for pending, curriculum in (
-            (self.pending_loco, self.velocity),
-            (self.pending_mani, self.mania),
+    def collect_metrics(self):
+        level_counts = self.mani_totals.new_zeros(len(self.slopes))
+        level_counts.index_add_(0, self.terrain_level, self.mode.float())
+        flat = (
+            torch.cat(
+                (
+                    self.loco_totals.flatten(),
+                    self.mani_totals.flatten(),
+                    level_counts,
+                    self.promotion_count.reshape(1),
+                )
+            )
+            .cpu()
+            .tolist()
+        )
+        metrics = {}
+        offset = 0
+        saturation, samples = 0.0, 0.0
+        for kind in COMMAND_TYPES:
+            xy, yaw, clipped, count = flat[offset : offset + 4]
+            offset += 4
+            saturation += clipped
+            samples += count
+            if count:
+                if kind == "turning":
+                    metrics["loco/yaw_rmse"] = math.sqrt(yaw / count)
+                else:
+                    metrics[f"loco/{kind}_rmse"] = math.sqrt(xy / count)
+                    if kind == "mixed":
+                        metrics["loco/mixed_yaw_rmse"] = math.sqrt(yaw / count)
+        if samples:
+            metrics["loco/action_saturation"] = saturation / samples
+        self.loco_totals.zero_()
+        fields = (
+            "brace_success_rate",
+            "button_press_success_rate",
+            "recovery_success_rate",
+            "full_task_success_rate",
+        )
+        sum_counts = [0.0] * 5
+        for slope in self.slopes:
+            counts = flat[offset : offset + 5]
+            offset += 5
+            if counts[0]:
+                for name, val in zip(fields, counts[1:], strict=True):
+                    metrics[f"mani/{slope}deg/{name}"] = val / counts[0]
+            metrics[f"mani/{slope}deg/episodes"] = counts[0]
+            sum_counts = [left + right for left, right in zip(sum_counts, counts, strict=True)]
+        if sum_counts[0]:
+            for name, val in zip(fields, sum_counts[1:], strict=True):
+                metrics[f"mani/{name}"] = val / sum_counts[0]
+        counts = flat[offset:-1]
+        if self.bank is not None:
+            metrics.update(
+                {
+                    f"curriculum/envs_{k}deg": int(n)
+                    for k, n in zip(self.slopes, counts, strict=True)
+                }
+            )
+            metrics["curriculum/promotion_count"] = int(flat[-1])
+            if sum(counts):
+                metrics["curriculum/mean_slope"] = sum(
+                    k * n for k, n in zip(self.slopes, counts, strict=True)
+                ) / sum(counts)
+                metrics["curriculum/max_slope"] = max(
+                    k for k, n in zip(self.slopes, counts, strict=True) if n
+                )
+        self.metrics = metrics
+        return metrics
+
+    def curriculum_state(self):
+        keys = ("mode", "terrain_level", "success_count", "promotion_count", "mani_totals")
+        return {key: getattr(self, key).detach().cpu() for key in keys}
+
+    def restore_curriculum(self, state):
+        for key, expected in self.curriculum_state().items():
+            value = state[key]
+            if value.shape != expected.shape or value.dtype != expected.dtype:
+                raise ValueError(f"Checkpoint tensor contract mismatch for {key}")
+        if (
+            state["mode"].sum() != self.mode.sum().cpu()
+            or not (
+                (state["terrain_level"] >= 0) & (state["terrain_level"] < len(self.slopes))
+            ).all()
+            or not (
+                (state["success_count"] >= 0)
+                & (state["success_count"] < self.cfg["mani"]["successes_per_level"])
+            ).all()
+            or not (state["terrain_level"][~state["mode"]] == 0).all()
+            or not (state["success_count"][~state["mode"]] == 0).all()
         ):
-            if pending:
-                rows = torch.cat(pending).detach().cpu().tolist()
-                curriculum.consume(row[:-1] for row in rows if row[-1])
-                pending.clear()
+            raise ValueError("Invalid terrain progress or mode assignment in checkpoint")
+        for key, value in state.items():
+            getattr(self, key).copy_(value)
 
     def reset(self, rows):
-        self.finish_velocity(rows)
-        self.finish_mani(rows)
+        if self.env._autoreset_reset_active:
+            self.finish_mani(rows)
         root = torch.zeros(self.n, 13, device=self.device)
         root[:, 3] = 1
         root[:, 2] = SPEC.default_base_height
@@ -340,26 +420,16 @@ class TaskState:
         if self.bank is not None:
             mani_cfg = self.cfg["mani"]
             kind = self._rand(rows.numel(), 5)
-            frac = mani_cfg["loco_fraction_" + self.phase]
-            self.mode[rows] = True if self.force_mani else kind[:, 0] >= frac
-            level = self.mania.level
-            old_level = (kind[:, 1] * level).long()
-            sampled_level = torch.where(
-                kind[:, 2] < mani_cfg["retain_lower_slopes"], old_level, level
-            )
-            self.level[rows] = sampled_level
-            self.key_index[rows] = self.bank.sample_indices(sampled_level, kind[:, 3])
+            level = self.terrain_level[rows]
+            self.key_index[rows] = self.bank.sample_indices(level, kind[:, 0])
             idx, is_mani = self.key_index[rows], self.mode[rows]
             if self.fixture_rows is not None:
                 self.fixture_rows.write(rows, self.bank, idx, is_mani)
             else:
                 root[rows, 0] = torch.where(is_mani, 0.0, FREE_FLOOR_X)
 
-            progress = level / max(len(self.mania.slopes) - 1, 1)
-            initial = mani_cfg["reset_probabilities"]
-            final = mani_cfg["final_reset_probabilities"]
-            probs = [(1 - progress) * a + progress * b for a, b in zip(initial, final, strict=True)]
-            reset_kind = (kind[:, 4] >= probs[0]).long() + (kind[:, 4] >= sum(probs[:2])).long()
+            probs = mani_cfg["reset_probabilities"]
+            reset_kind = (kind[:, 1] >= probs[0]).long() + (kind[:, 1] >= sum(probs[:2])).long()
             if self.full_start:
                 reset_kind.zero_()
             if self.fixed_reset is not None:
@@ -368,28 +438,20 @@ class TaskState:
             if self.fixed_reset == 2:
                 # Explicit diagnostic requests may inspect analytically valid poses.
                 reset_kind.fill_(2)
-            self.reset_kind[rows] = reset_kind
+            self.reset_kind[rows] = reset_kind.masked_fill(~is_mani, 0)
             start = self.config["curriculum"]["start_distance"]
             yaw = self.config["curriculum"]["start_yaw_degrees"]
-            if self.phase == "button" and self.bank.fixed_key is None:
-                start = [
-                    initial + progress * (end - initial)
-                    for initial, end in zip(
-                        mani_cfg["button_initial_start_distance"], start, strict=True
-                    )
-                ]
-                yaw = [
-                    initial + progress * (end - initial)
-                    for initial, end in zip(
-                        mani_cfg["button_initial_start_yaw_degrees"], yaw, strict=True
-                    )
-                ]
-            distance = start[0] + self._rand(rows.numel()) * (start[1] - start[0])
-            angle = torch.deg2rad(yaw[0] + self._rand(rows.numel()) * (yaw[1] - yaw[0])) / 2
+            distance = start[0] + kind[:, 2] * (start[1] - start[0])
+            angle = torch.deg2rad(yaw[0] + kind[:, 3] * (yaw[1] - yaw[0])) / 2
+            progress = level.float() / max(len(self.slopes) - 1, 1)
+            initial = self.default.new_tensor(mani_cfg["initial_relative_lateral_range"])
+            final = self.default.new_tensor(mani_cfg["final_relative_lateral_range"])
+            lateral_bounds = torch.lerp(initial, final, progress[:, None])
+            offset = torch.lerp(lateral_bounds[:, 0], lateral_bounds[:, 1], kind[:, 4])
             stand = torch.stack(
                 (
                     -torch.where(reset_kind == 1, 0.55, distance),
-                    self.bank.lateral[idx],
+                    self.bank.lateral[idx] + offset,
                     torch.full_like(distance, self.standing_z),
                     angle.cos(),
                     torch.zeros_like(angle),
@@ -428,7 +490,7 @@ class TaskState:
             "recover_hold",
             "recovered",
             "episode_fall",
-            "loco_metrics",
+            "episode_settled",
             "mani_metrics",
             "prev_load",
             "collision_latched",
@@ -521,7 +583,7 @@ class TaskState:
         self.measure()
         state = self.pose_state()
         self.current_state.copy_(state)
-        pos, quat = state[:, :3], state[:, 3:7]
+        quat = state[:, 3:7]
         linear_world, ang = state[:, 19:22], state[:, 22:25]
         linear = quat_apply_inverse(quat, linear_world)
         gravity = quat_apply_inverse(quat, -self.up.expand(self.n, 3))
@@ -548,7 +610,7 @@ class TaskState:
         self.last_terms = {
             "loco/" + name: value * ~self.mode * self.dt for name, value in loco.items()
         }
-        self._accumulate_loco(linear, ang, pos, foot_velocity)
+        self._accumulate_loco(linear, ang, foot_velocity)
         self.episode_fall |= self.fall
         if self.bank is not None:
             self.last_terms.update(self._manipulation(state, gravity, feet, foot_velocity))
@@ -559,36 +621,27 @@ class TaskState:
         self.history.copy_(torch.cat((self.history[:, 1:], frame[:, None]), dim=1))
         return torch.stack(tuple(self.last_terms.values())).sum(0)
 
-    def _accumulate_loco(self, linear, ang, pos, velocity):
+    def _accumulate_loco(self, linear, ang, velocity):
         active = ~self.mode
-        moving = active & (self.command[:, :2].norm(dim=-1) > 0.05)
-        yaw = active & (self.command[:, 2].abs() > 0.05)
-        static = active & ~(moving | yaw)
-        self.loco_metrics += torch.stack(
-            (
-                (linear[:, :2] - self.command[:, :2]).square().sum(-1) * moving,
-                (ang[:, 2] - self.command[:, 2]).square() * yaw,
-                linear[:, :2].norm(dim=-1) * static,
-                moving,
-                yaw,
-                static,
-                active,
-                pos[:, 2] * active,
-                self.fall & active,
-            ),
-            -1,
+        xy_error = (linear[:, :2] - self.command[:, :2]).square().sum(-1)
+        yaw_error = (ang[:, 2] - self.command[:, 2]).square()
+        saturation = (self.executed_action.abs() >= 0.98).float().mean(-1)
+        self.loco_totals.index_add_(
+            0,
+            self.command_type,
+            torch.stack((xy_error, yaw_error, saturation, active), -1) * active[:, None],
         )
         ground = self.contact_force[:, 0, :, 2] > 0.1
         self.slip.copy_(
             (velocity[..., :2].norm(dim=-1) * ground).sum(-1) / ground.sum(-1).clamp_min(1)
         )
         self.last_stats = {
-            "velocity_xy_sq": (linear[:, :2] - self.command[:, :2]).square().sum(-1),
-            "yaw_sq": (ang[:, 2] - self.command[:, 2]).square(),
+            "velocity_xy_sq": xy_error,
+            "yaw_sq": yaw_error,
             "speed": linear[:, :2].norm(dim=-1),
             "fall": self.fall.clone(),
             "slip": self.slip.clone(),
-            "saturation": (self.executed_action.abs() >= 0.98).float().mean(-1),
+            "saturation": saturation,
             "torque_abs": self.torque.abs().mean(-1),
             "torque_peak": self.torque.abs().amax(-1),
         }
@@ -639,7 +692,7 @@ class TaskState:
         first_brace = (self.hold >= self.hold_steps) & ~self.braced
         self.braced |= first_brace
         self.time_to_brace.copy_(
-            torch.where(first_brace, (self.mani_metrics[:, 6] + 1) * self.dt, self.time_to_brace)
+            torch.where(first_brace, (self.mani_metrics[:, 1] + 1) * self.dt, self.time_to_brace)
         )
         self.braced_age += established * self.dt
         partner_load = wall_force[self.rows, 1 - leg]
@@ -672,7 +725,8 @@ class TaskState:
         # Gradually release the manipulation foot and base objective. Latch
         # established across intentional release and retain support-foot shaping.
         handover = (self.braced_age / 0.25).clamp(0, 1) if self.phase == "button" else 0.0
-        base_weight = (1 - 0.75 * handover) * ~self.pressed
+        shaping = (1 - (1 - cfg["post_brace_support_scale"]) * handover) * ~self.pressed
+        base_weight = (1 - 0.75 * handover) * shaping
         front = (-foot_error / 0.13**2).exp()
         both_shape = front.mean(-1)
         support_shape = front[self.rows, 1 - leg]
@@ -699,8 +753,8 @@ class TaskState:
             "mani_base_position": base_weight * (-base_error / 0.22**2).exp(),
             "mani_base_orientation": base_weight
             * (-base_error / 0.22**2 - (orientation / 0.6).square()).exp(),
-            "mani_support_foot_position": support_pos * ~self.pressed,
-            "mani_support_contact": support * support_pos * rear * ~self.pressed,
+            "mani_support_foot_position": support_pos * shaping,
+            "mani_support_contact": support * support_pos * rear * shaping,
             "mani_button_tangent_alignment": gate * align,
             "mani_button_normal_approach": gate * align * approach,
             "mani_button_displacement": gate
@@ -718,13 +772,7 @@ class TaskState:
             "wrong_button": wrong_event,
         }
         self.prev_load.copy_(loading)
-        self.mani_metrics += (
-            torch.stack(
-                (stable * self.dt, slip, min_force, speed, angular, self.substep_collision, active),
-                -1,
-            )
-            * active[:, None]
-        )
+        self.mani_metrics += torch.stack((stable * self.dt, active), -1)
         self.last_stats.update(
             braced=self.braced.clone(),
             pressed=self.pressed.clone(),

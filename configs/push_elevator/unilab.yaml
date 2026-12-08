@@ -8,44 +8,35 @@ ppo:
   steps: 32
   minibatch_size: 1024
   save_interval: 50
+teacher:
+  loco_pretrain_minutes: 30
+  total_training_minutes: 120
 loco:
-  ranges:
-    - [[0.25, 0.60], [0, 0], [0, 0]]
-    - [[-0.2, 0.7], [-0.15, 0.15], [-0.4, 0.4]]
-    - [[-0.4, 1.0], [-0.3, 0.3], [-0.8, 0.8]]
-  static_fraction: 0.05
-  retain_a_in_b: 0.35
-  retain_a_in_c: 0.25
-  retain_b_in_c: 0.25
   resample_seconds: 5.0
-  window: 256
-  passes: 2
-  min_moving: 128
-  min_yaw: 64
-  min_bin_episodes: 2
-  magnitude_coverage: 0.6666666666666666
-  fall_rate: 0.10
-  a_velocity: 0.18
-  a_static: 0.12
-  b_velocity: 0.20
-  b_yaw: 0.20
+  command_probabilities:
+    forward: 0.20
+    backward: 0.15
+    lateral: 0.20
+    turning: 0.20
+    mixed: 0.20
+    standing: 0.05
+  vx_range: [-0.50, 1.00]
+  vy_range: [-0.40, 0.40]
+  wz_range: [-1.00, 1.00]
+  low_speed_fraction: 0.30
+  low_linear_speed_range: [0.03, 0.15]
+  low_angular_speed_range: [0.05, 0.25]
 mani:
-  loco_fraction_brace: 0.30
-  loco_fraction_button: 0.25
+  locomotion_fraction: 0.30
+  manipulation_fraction: 0.70
+  successes_per_level: 2
   reset_probabilities: [0.40, 0.40, 0.20]
-  final_reset_probabilities: [0.82, 0.12, 0.06]
-  retain_lower_slopes: 0.20
-  window: 256
-  passes: 2
-  minimum_brace_success: 0.80
-  minimum_button_success: 0.70
+  initial_relative_lateral_range: [-0.15, 0.15]
+  final_relative_lateral_range: [-0.30, 0.30]
   button_nominal_through_slope: 40
   button_midrange_through_slope: 60
   button_midrange_tolerance: 0.05
-  button_initial_start_distance: [0.60, 0.85]
-  button_initial_start_yaw_degrees: [-4, 4]
-  maximum_fall: 0.10
-  maximum_collision: 0.10
+  post_brace_support_scale: 0.30
   minimum_normal_force: 2.5
   maximum_slip_speed: 0.08
   maximum_base_speed: 0.10

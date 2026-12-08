@@ -60,8 +60,9 @@ def scenes_match(scene, reference):
 
 
 class ConfigurationBank:
-    def __init__(self, scene_settings, results=None):
+    def __init__(self, scene_settings, results=None, *, brace_only=False):
         self.scene_settings = scene_settings
+        self.brace_only = brace_only
         self.results = {} if results is None else results
 
     def query(self, key, *, require_hold=False):
@@ -87,6 +88,7 @@ class ConfigurationBank:
         payload = {
             "schema": 1,
             "scene": self.scene_settings,
+            "brace_only": self.brace_only,
             "tasks": [
                 {"key": asdict(key), **asdict(result)}
                 for key, result in sorted(self.results.items())
@@ -116,7 +118,7 @@ class ConfigurationBank:
                 for p in row.pop("candidates")
             ]
             results[key] = SolveResult([SupportConfiguration(**c) for c in candidates], **row)
-        return cls(payload["scene"], results)
+        return cls(payload["scene"], results, brace_only=payload.get("brace_only", False))
 
     def summary(self):
         results = [r for key, r in self.results.items() if not key.auxiliary]
@@ -163,7 +165,7 @@ class ConfigurationBank:
         }
 
 
-def compile_bank(config, source, *, representative=False):
+def compile_bank(config, source, *, representative=False, brace_only=False):
     c = config["curriculum"]
     if representative:
         keys = [TaskKey(s, h, 0.0, "FL") for s, h in product((30, 60, 90), (0.90, 1.00, 1.10))]
@@ -182,9 +184,9 @@ def compile_bank(config, source, *, representative=False):
             for s, distances in c["auxiliary_distances"].items()
             for h, leg in product(distances, c["manipulation_legs"])
         ]
-    bank = ConfigurationBank(config["scene"].copy())
+    bank = ConfigurationBank(config["scene"].copy(), brace_only=brace_only)
     start = perf_counter()
     for key in keys:
         scene = scene_for(config, source, key)
-        bank.results[key] = solve(scene, key.leg)
+        bank.results[key] = solve(scene, key.leg, brace_only=brace_only)
     return bank, perf_counter() - start

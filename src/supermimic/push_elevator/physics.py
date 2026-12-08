@@ -102,7 +102,9 @@ def verify_configuration(scene, candidate, state, *, feedforward, attempt_press=
         normal = scene.normals[candidate.contact_types[idx]]
         drift = foot - candidate.foot_centers[idx]
         slip = np.linalg.norm(drift - (drift * normal).sum(axis=1)[:, None] * normal, axis=1)
-        support_force = contact.forces[candidate.support_leg, WALL] @ scene.surface.normal_world
+        support_legs = slice(0, 2) if candidate.brace_only else [candidate.support_leg]
+        front_normal_force = contact.forces[:2, WALL] @ scene.surface.normal_world
+        support_force = np.min(front_normal_force[support_legs])
         rear_contact = contact.active[2:, GROUND]
         expected = contact.active[np.arange(4), candidate.contact_types[idx]]
         fell = (
@@ -118,6 +120,7 @@ def verify_configuration(scene, candidate, state, *, feedforward, attempt_press=
                 "time": float(d.time),
                 "qpos": d.qpos.copy(),
                 "support_force": support_force,
+                "front_normal_force": front_normal_force,
                 "torque": d.qfrc_actuator[6:18].copy(),
                 "displacement": displacement,
                 "velocity": d.qvel[scene.button_vadr].copy(),
@@ -181,6 +184,7 @@ def verify_configuration(scene, candidate, state, *, feedforward, attempt_press=
         "support_contact_fraction": contact_fraction.tolist(),
         "rear_contact_fraction": trace["rear_contacts"].mean(axis=0).tolist(),
         "mean_support_normal_n": float(trace["support_force"].mean()),
+        "front_normal_mean_n": trace["front_normal_force"].mean(axis=0).tolist(),
         "peak_base_drift_m": float(trace["base_drift"].max()),
         "peak_attitude_drift_deg": float(trace["attitude_drift"].max()),
         "peak_support_slip_m": float(trace["slip"].max()),

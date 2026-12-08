@@ -124,7 +124,8 @@ class LocoManiEnv:
             if not scenes_match(active_params, expected):
                 self.failed_tasks[key] = self.failed_tasks.get(key, 0) + 1
                 raise ValueError("Randomized contact geometry needs a matching offline bank entry")
-            if reset_type not in self.cfg["manipulation_reset_types"]:
+            reset_types = "brace_reset_types" if goal.brace_only else "manipulation_reset_types"
+            if reset_type not in self.cfg[reset_types]:
                 raise ValueError(f"Unknown manipulation reset {reset_type}")
             if key not in self.manipulation_scenes:
                 self.manipulation_scenes[key] = scene_for(
@@ -146,6 +147,7 @@ class LocoManiEnv:
         self.mode = mode
         self.reset_goal_memory()
         self.completed, self.elapsed_steps = False, 0
+        self.brace_hold_seconds = 0.0
         self.previous_action = np.zeros(12)
         self.previous_normal_force = np.zeros(4)
         scene = self.scene
@@ -216,6 +218,7 @@ class LocoManiEnv:
             self._current_geometry() if observed_goal is None else observed_goal
         )
         self.completed = False
+        self.brace_hold_seconds = 0.0
         self.events.reset()
         self.scene.colors(self.events.triggered)
 
@@ -311,12 +314,28 @@ class LocoManiEnv:
                 d.qpos[3:7], np.array([1.0, 0.0, 0.0, 0.0])
             ) > np.deg2rad(70.0)
         else:
-            condition = self.completed or bool(event[0])
+            velocity = foot_velocity(scene)
+            if self.goal.brace_only:
+                wall_normals = self.contact.forces[:2, WALL] @ scene.surface.normal_world
+                braced = (
+                    min(wall_normals) >= 0.5 * self.goal.support_normal_threshold
+                    and self.contact.active[2:, GROUND].all()
+                    and np.linalg.norm(velocity, axis=1).max() < 0.08
+                    and not self.contact.unexpected_count
+                    and not self.contact.button_forces.any()
+                )
+                self.brace_hold_seconds = self.brace_hold_seconds + rate if braced else 0.0
+                condition = (
+                    self.completed
+                    or self.brace_hold_seconds >= self.cfg["brace_success_hold_seconds"]
+                )
+            else:
+                condition = self.completed or bool(event[0])
             terms, self.previous_normal_force = manipulation_terms(
                 scene,
                 self.goal,
                 self.leg,
-                foot_velocity(scene),
+                velocity,
                 self.contact,
                 displacement,
                 event,
@@ -355,6 +374,7 @@ class LocoManiEnv:
             "button_force": self.contact.button_forces.copy(),
             "button_event": event,
             "task_completed": self.completed,
+            "brace_hold_seconds": self.brace_hold_seconds,
         }
         cutoff = self.elapsed_steps * rate >= self.cfg["episode_seconds"]
         return (
@@ -400,7 +420,8 @@ class LocoManiVecEnv(VecEnv):
             env.reset()
         else:
             key = self.keys[self.random.integers(len(self.keys))]
-            typ = self.random.choice(self.cfg["manipulation_reset_types"])
+            reset_types = "brace_reset_types" if env.bank.brace_only else "manipulation_reset_types"
+            typ = self.random.choice(self.cfg[reset_types])
             curriculum = env.config["curriculum"]
             distance = (
                 self.random.uniform(*curriculum["start_distance"]) if typ == "standing" else None

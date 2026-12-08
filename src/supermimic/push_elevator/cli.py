@@ -15,7 +15,7 @@ from .scene import load_config, robot_path
 from .workspace import solve
 
 DEFAULT_OUTPUT = Path("results/push_elevator_configuration")
-BANK_NAME = "configuration_bank.json.gz"
+BANK_NAME = "brace_bank.json.gz"
 
 
 def write_json(path, data):
@@ -60,12 +60,13 @@ def validate(config, source, bank, output):
             candidate.physics_press_valid = False
             for ff in (False, True):
                 holds = []
-                for state in ("brace", "prepress"):
+                states = ("brace",) if bank.brace_only else ("brace", "prepress")
+                for state in states:
                     report, _ = verify_configuration(scene, candidate, state, feedforward=ff)
                     checks.append({"task": asdict(key), "candidate": i, **report})
                     holds.append(report["physics_hold_valid"])
                 candidate.physics_hold_valid |= all(holds)
-                if holds[-1]:
+                if holds[-1] and not bank.brace_only:
                     report, trace = verify_configuration(
                         scene, candidate, "prepress", feedforward=ff, attempt_press=True
                     )
@@ -76,17 +77,21 @@ def validate(config, source, bank, output):
                         trace_saved = True
                     checks.append({"task": asdict(key), "candidate": i, **report})
                     candidate.physics_press_valid |= report["physics_press_valid"]
-    write_json(output / "physical_validation.json", checks)
+    report_name = "brace_validation.json" if bank.brace_only else "physical_validation.json"
+    write_json(output / report_name, checks)
     return checks
 
 
-def compare_thresholds(config, source, output):
+def compare_thresholds(config, source, output, *, brace_only):
     key = TaskKey(90, config["curriculum"]["nominal_surface_distance"], 0.0, "FL")
     rows = []
     for force in (2.0, 5.0, 10.0):
-        result = solve(scene_for(config, source, key), key.leg, support_min=force)
+        result = solve(
+            scene_for(config, source, key), key.leg, support_min=force, brace_only=brace_only
+        )
         rows.append({"minimum_support_n": force, **asdict(result)})
-    write_json(output / "support_thresholds.json", rows)
+    report_name = "brace_thresholds.json" if brace_only else "support_thresholds.json"
+    write_json(output / report_name, rows)
 
 
 def parse_args():
@@ -97,6 +102,9 @@ def parse_args():
     build = sub.add_parser("generate", help="Generate the nominal support bank")
     build.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     build.add_argument("--representative", action="store_true")
+    build.add_argument(
+        "--interaction", action="store_true", help="Use the optional prepress and press screening"
+    )
     for name, desc in (
         ("analyze", "Summarize bank feasibility and solve performance"),
         ("validate", "Run short true-physics PD and PD + inverse dynamics trials"),
@@ -125,8 +133,12 @@ def main():
     config = load_config(args.config)
     source = robot_path(args.robot_xml)
     if args.command == "generate":
-        bank, elapsed = compile_bank(config, source, representative=args.representative)
+        bank, elapsed = compile_bank(
+            config, source, representative=args.representative, brace_only=not args.interaction
+        )
         name = "representative" if args.representative else "configuration_bank"
+        if bank.brace_only:
+            name = "brace_representative" if args.representative else "brace_bank"
         bank.save(args.output / f"{name}.json.gz")
         summary = {**bank.summary(), "generation_wall_time_s": elapsed}
         write_json(args.output / f"{name}_summary.json", summary)
@@ -150,12 +162,14 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     if args.command == "validate":
         checks = validate(config, source, bank, args.output)
-        compare_thresholds(config, source, args.output)
+        compare_thresholds(config, source, args.output, brace_only=bank.brace_only)
         bank.save(args.bank)
-        print(
-            f"{sum(r.get('physics_hold_valid', False) for r in checks)} successful holds; "
-            f"{sum(r.get('physics_press_valid', False) for r in checks)} clean physical presses"
-        )
+        holds = sum(r.get("physics_hold_valid", False) for r in checks)
+        if bank.brace_only:
+            print(f"{holds} successful double-front brace holds")
+        else:
+            presses = sum(r.get("physics_press_valid", False) for r in checks)
+            print(f"{holds} successful holds; {presses} clean physical presses")
     elif args.command == "compare":
         from .viewer import render_comparisons
 
@@ -165,9 +179,10 @@ def main():
         from .ppo import smoke
 
         keys = [TaskKey(s, 1.0, 0.0, "FL") for s in (30, 60, 90)]
-        keys.append(TaskKey(30, 1.10, 0.0, "FL"))
+        keys.append(TaskKey(30, 1.11, 0.0, "FL"))
         summary = smoke(LocoManiVecEnv(config, source, bank, keys, 16))
-        write_json(args.output / "ppo_smoke.json", summary)
+        name = "brace_ppo_smoke.json" if bank.brace_only else "ppo_smoke.json"
+        write_json(args.output / name, summary)
         print(json.dumps(summary, indent=2))
 
 

@@ -60,7 +60,7 @@ def diagnostics(render_scene, scene, candidate, state, *, loads=True):
 
     marker(scene.button_center[0], 0.009, (0.0, 0.88, 0.40, 0.9))
     marker(candidate.com_positions[state], 0.013, (1.0, 0.73, 0.2, 0.9))
-    marker(candidate.qpos[1, :3], 0.011, (0.75, 0.37, 1.0, 0.85))
+    marker(candidate.qpos[0 if candidate.brace_only else 1, :3], 0.011, (0.75, 0.37, 1.0, 0.85))
     for i, kind in enumerate(candidate.contact_types[state]):
         if not kind:
             continue
@@ -102,7 +102,8 @@ def configuration_viewer(config, source, bank, initial, *, max_frames=None):
     glfw.make_context_current(window)
     glfw.swap_interval(1)
     option, perturb = mj.MjvOption(), mj.MjvPerturb()
-    state, view, candidate_id, overlay = 1, 0, 0, False
+    brace_only = bank.brace_only if bank is not None else True
+    state, view, candidate_id, overlay = 0, 0, 0, False
     mouse = None
     key, scene, result, context, render_scene, camera = initial, None, None, None, None, None
     recent = {}
@@ -116,7 +117,7 @@ def configuration_viewer(config, source, bank, initial, *, max_frames=None):
         result = bank.results.get(key) if bank is not None else None
         if result is None:
             if key not in recent:
-                recent[key] = solve(scene_for(config, source, key), key.leg)
+                recent[key] = solve(scene_for(config, source, key), key.leg, brace_only=brace_only)
             result = recent[key]
         render_scene = mj.MjvScene(scene.model, maxgeom=2048)
         context = mj.MjrContext(scene.model, mj.mjtFontScale.mjFONTSCALE_150)
@@ -146,7 +147,7 @@ def configuration_viewer(config, source, bank, initial, *, max_frames=None):
             leg = "FR" if leg == "FL" else "FL"
         elif code == glfw.KEY_C and result.valid:
             candidate_id = (candidate_id + 1) % len(result.candidates)
-        elif code in (glfw.KEY_1, glfw.KEY_2, glfw.KEY_3):
+        elif not brace_only and code in (glfw.KEY_1, glfw.KEY_2, glfw.KEY_3):
             state = code - glfw.KEY_1
         elif code in (glfw.KEY_F1, glfw.KEY_F2, glfw.KEY_F3, glfw.KEY_F4):
             view = code - glfw.KEY_F1
@@ -249,7 +250,11 @@ def configuration_viewer(config, source, bank, initial, *, max_frames=None):
                 mj.mjtGridPos.mjGRID_BOTTOMLEFT,
                 rect,
                 "Left/Right slope  Up/Down distance  [/] lateral  L leg  C candidate",
-                "1 brace  2 prepress  3 press  O overlay  F1/F2/F3/F4 camera",
+                (
+                    "Double front brace  O overlay  F1/F2/F3/F4 camera"
+                    if brace_only
+                    else "1 brace  2 prepress  3 press  O overlay  F1/F2/F3/F4 camera"
+                ),
                 context,
             )
             frames += 1
@@ -278,6 +283,13 @@ def render_comparisons(config, source, bank, output):
         "mirrored_legs": [(TaskKey(90, nominal, 0.0, leg), 2) for leg in ("FL", "FR")],
         "nominal_states": [(TaskKey(90, nominal, 0.0, "FL"), i) for i in range(3)],
     }
+    if bank.brace_only:
+        groups = {
+            "brace_slopes": [
+                (TaskKey(slope, nominal, 0.0, "FL"), 0) for slope in config["curriculum"]["slopes"]
+            ],
+            "brace_wall_distances": [(TaskKey(90, dist, 0.0, "FL"), 0) for dist in distances],
+        }
     for group, entries in groups.items():
         fig, axes = plt.subplots(
             1, len(entries), figsize=(3.65 * len(entries), 3.25), squeeze=False
@@ -300,7 +312,7 @@ def render_comparisons(config, source, bank, output):
                 )
             else:
                 frame_pose(scene, candidate, state)
-                camera = camera_for(scene, candidate, 1 if group == "wall_distances" else 0)
+                camera = camera_for(scene, candidate, 1 if group.endswith("wall_distances") else 0)
                 with mj.Renderer(scene.model, height=450, width=680) as renderer:
                     renderer.update_scene(scene.data, camera=camera)
                     ax.imshow(renderer.render())

@@ -13,6 +13,8 @@ training:
     diagonal_gait: -0.15
     feet_slip: -0.20
   manipulation_joint_range_fraction: 1.0
+  brace_reset_types: [standing, wall_front, brace]
+  brace_success_hold_seconds: 1.0
   manipulation_reset_types: [standing, wall_front, brace, single, prepress]
   manipulation_reward:
     mani_base_position: 1.0

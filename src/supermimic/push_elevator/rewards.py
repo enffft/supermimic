@@ -48,23 +48,25 @@ def manipulation_terms(
     d = scene.data
     n = scene.surface.normal_world
     feet = d.geom_xpos[scene.foot]
-    support = 1 - leg
-    support_point = feet[support] - scene.radius[support] * n
+    pose = 0 if goal.brace_only else 1
+    support = slice(0, 2) if goal.brace_only else [1 - leg]
+    support_point = feet[support] - scene.radius[support, None] * n
     apex = feet[leg] - scene.radius[leg] * n
     delta = scene.surface.world_to_surface(
         apex - scene.button_center[0] + scene.surface.origin_world
     )
     tangent, normal = np.linalg.norm(delta[:2]), delta[2]
-    support_load = max(0.0, contact.forces[support, WALL] @ n)
+    support_load = max(0.0, np.min(contact.forces[support, WALL] @ n))
     support_centred = np.exp(
-        -(np.linalg.norm(support_point - goal.support_foot_position_world) ** 2) / 0.13**2
+        -(np.linalg.norm(support_point - goal.contact_points[pose, support]) ** 2) / 0.13**2
     )
-    base_pos = np.exp(-(np.linalg.norm(d.qpos[:3] - goal.qpos[1, :3]) ** 2) / 0.22**2)
-    base_rot = np.exp(-(attitude_error(d.qpos[3:7], goal.qpos[1, 3:7]) ** 2) / 0.6**2)
+    base_pos = np.exp(-(np.linalg.norm(d.qpos[:3] - goal.qpos[pose, :3]) ** 2) / 0.22**2)
+    base_rot = np.exp(-(attitude_error(d.qpos[3:7], goal.qpos[pose, 3:7]) ** 2) / 0.6**2)
     support_activity = min(support_load / goal.support_normal_threshold, 1.0)
     rear = contact.active[2:, GROUND].mean()
     gate = 0.10 + 0.90 * support_centred * support_activity * rear
-    approach = 1.0 - float(completed)
+    approach = 1.0 - float(completed and not goal.brace_only)
+    button_gate = 0.0 if goal.brace_only else approach * gate
     alignment = np.exp(-((tangent / 0.060) ** 2))
     clearance = np.exp(-((max(0.0, normal) / 0.065) ** 2))
     actual_press = np.clip(displacement[0] / scene.button_geometry.trigger, 0.0, 1.0)
@@ -84,11 +86,11 @@ def manipulation_terms(
         "mani_base_orientation": approach * base_pos * base_rot,
         "mani_support_foot_position": approach * support_centred,
         "mani_support_contact": approach * support_activity * support_centred * rear,
-        "mani_button_tangent_alignment": approach * gate * alignment,
-        "mani_button_normal_approach": approach * gate * alignment * clearance,
-        "mani_button_displacement": approach * gate * actual_press * contact.button_feet[0, leg],
-        "mani_button_success": float(event[0]),
-        "mani_recovery": float(completed) * standing,
+        "mani_button_tangent_alignment": button_gate * alignment,
+        "mani_button_normal_approach": button_gate * alignment * clearance,
+        "mani_button_displacement": button_gate * actual_press * contact.button_feet[0, leg],
+        "mani_button_success": float(event[0] and not goal.brace_only),
+        "mani_recovery": float(completed and not goal.brace_only) * standing,
         "action_rate": np.sum((action - previous_action) ** 2),
         "joint_velocity": np.sum(d.qvel[6:18] ** 2),
         "joint_torque": np.sum(d.qfrc_actuator[6:18] ** 2),
@@ -97,7 +99,7 @@ def manipulation_terms(
         ),
         "support_slip": np.sum(slip[active] ** 2),
         "unwanted_collision": min(contact.unexpected_count, 8),
-        "wrong_button": float(event[1:].any()),
+        "wrong_button": float(event.any() if goal.brace_only else event[1:].any()),
     }
     # Success and wrong-button events are impulses. All other weights are rates.
     return {key: float(val) * weights[key] for key, val in rates.items()}, normal_forces

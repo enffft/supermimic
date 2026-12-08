@@ -54,12 +54,16 @@ class SupportConfiguration:
         return self.qpos[:, 3:7]
 
     @property
+    def brace_only(self):
+        return len(self.qpos) == 1
+
+    @property
     def rear_foot_positions_world(self):
-        return self.contact_points[1, 2:]
+        return self.contact_points[0 if self.brace_only else 1, 2:]
 
     @property
     def support_foot_position_world(self):
-        return self.contact_points[1, self.support_leg]
+        return self.contact_points[0 if self.brace_only else 1, self.support_leg]
 
     @property
     def manipulation_foot_goal_world(self):
@@ -193,6 +197,7 @@ def solve_support_configuration(
     robot_model: Scene,
     *,
     support_min=None,
+    brace_only=False,
 ):
     """Solve for brace, unloaded prepress and loaded press in one matching scene."""
     start = perf_counter()
@@ -228,6 +233,10 @@ def solve_support_configuration(
         raise ValueError("Active support requires a positive normal force")
     kinds = np.array([[WALL, WALL, GROUND, GROUND]] * 3)
     kinds[1, leg], kinds[2, leg] = FREE, PRESS
+    if brace_only:
+        kinds = kinds[:1]
+    pose_count = len(kinds)
+    hold_state = 0 if brace_only else 1
     normals = scene.normals[kinds]
     checked, ik_pass, collision_pass, qp_calls = 0, 0, 0, 0
     candidates = []
@@ -253,9 +262,16 @@ def solve_support_configuration(
 
     target = np.asarray(button_position_world)
     nominal_button_force = button_geometry.trigger * button_geometry.spring
-    bound = _chain_bound(scene, ik, target, leg)
-    if bound:
-        return finish(bound)
+    if brace_only:
+        u, v, _ = surface.world_to_surface(target)
+        # Center the brace search on a reachable area below the panel; the
+        # physical target retains its original dimensions and position.
+        ground_reach = 0.82 + 0.11 * surface.slope_angle / 90.0
+        target = surface.surface_to_world(min(u, ground_reach), v, button_geometry.protrusion)
+    else:
+        bound = _chain_bound(scene, ik, target, leg)
+        if bound:
+            return finish(bound)
 
     def pose(qpos, centers, contact, depth):
         scene.set_state(qpos, press=depth)
@@ -274,6 +290,7 @@ def solve_support_configuration(
         base, matrices, quat, feet = _candidate_geometry(
             scene, ik, target, leg, count, bool(fallback)
         )
+        feet = feet[:, :pose_count]
         checked += count
         surface_coords = surface.world_to_surface(feet[:, 0, :2])
         region = surface.contains(surface_coords[..., 0], surface_coords[..., 1], 0.025).all(axis=1)
@@ -293,7 +310,7 @@ def solve_support_configuration(
         )
         hip = base + matrices @ ik.anchor[leg]
         reach = np.hypot(ik.thigh[leg] + ik.calf[leg], ik.hip_offset[leg]) - np.linalg.norm(
-            feet[:, 2, leg] - hip, axis=1
+            feet[:, -1, leg] - hip, axis=1
         )
         accepted = (
             reachable.all(axis=(1, 2))
@@ -310,11 +327,11 @@ def solve_support_configuration(
         )
         for index in np.flatnonzero(accepted)[np.argsort(-score[accepted])]:
             qpos = np.c_[
-                np.broadcast_to(np.r_[base[index], quat[index]], (3, 7)),
-                angles[index].reshape(3, 12),
+                np.broadcast_to(np.r_[base[index], quat[index]], (pose_count, 7)),
+                angles[index].reshape(pose_count, 12),
             ]
             centers = feet[index]
-            depths = [0.0, 0.0, button_geometry.trigger]
+            depths = [0.0, 0.0, button_geometry.trigger][:pose_count]
             if not all(
                 pose(q, f, k, d) for q, f, k, d in zip(qpos, centers, kinds, depths, strict=True)
             ):
@@ -331,41 +348,47 @@ def solve_support_configuration(
                     break
                 loads.append(load)
                 coms.append(scene.data.subtree_com[scene.root].copy())
-            if len(loads) < 3:
+            if len(loads) < pose_count:
                 continue
-            elevated = equilibrium(kinds[2], nominal_button_force * cfg["elevated_press_factor"])
-            if not elevated.valid:
-                diagnostics["elevated press equilibrium"] += 1
-                continue
-
             perturbations = []
+            if not brace_only:
+                elevated = equilibrium(
+                    kinds[2], nominal_button_force * cfg["elevated_press_factor"]
+                )
+                if not elevated.valid:
+                    diagnostics["elevated press equilibrium"] += 1
+                    continue
+                perturbations.append(elevated)
             for sign in (-1.0, 1.0):
-                perturbed = centers[1].copy()
-                perturbed[1 - leg] += sign * cfg["support_perturbation"] * surface.tangent_up_world
+                perturbed = centers[hold_state].copy()
+                support_legs = slice(0, 2) if brace_only else 1 - leg
+                perturbed[support_legs] += (
+                    sign * cfg["support_perturbation"] * surface.tangent_up_world
+                )
                 rot = Rotation.from_euler("x", sign * cfg["base_perturbation"], degrees=True)
                 rot = Rotation.from_quat(quat[index], scalar_first=True) * rot
-                qp, valid = ik.qpos(base[index], rot, perturbed, previous=angles[index, 1])
+                qp, valid = ik.qpos(base[index], rot, perturbed, previous=angles[index, hold_state])
                 perturbed_margin = np.minimum(
                     qp[7:] - scene.limit[:, 0], scene.limit[:, 1] - qp[7:]
                 ).min()
                 if (
                     not valid.all()
                     or perturbed_margin < cfg["joint_margin"]
-                    or not pose(qp, perturbed, kinds[1], 0.0)
+                    or not pose(qp, perturbed, kinds[hold_state], 0.0)
                 ):
                     break
-                test = equilibrium(kinds[1])
+                test = equilibrium(kinds[hold_state])
                 if not test.valid:
                     break
                 perturbations.append(test)
-            if len(perturbations) < 2:
+            if len(perturbations) < (2 if brace_only else 3):
                 diagnostics["perturbation"] += 1
                 continue
 
-            all_loads = [*loads, elevated, *perturbations]
+            all_loads = [*loads, *perturbations]
             ratios = np.array([np.max(np.abs(x.torque) / scene.torque_limits) for x in all_loads])
             usage = np.array([x.friction_utilization.max() for x in all_loads])
-            robustness = 1.0 - max(ratios[3:].max(), usage[3:].max())
+            robustness = 1.0 - max(ratios[pose_count:].max(), usage[pose_count:].max())
             costs = [
                 ratios.max(),
                 usage.max(),
@@ -387,7 +410,16 @@ def solve_support_configuration(
                     float(margin[index]),
                     float(ratios.max()),
                     float(1.0 - usage.max()),
-                    float(min(load.normal_force[1 - leg] for load in loads)),
+                    float(
+                        min(
+                            np.min(
+                                load.normal_force[:2]
+                                if brace_only
+                                else load.normal_force[[1 - leg]]
+                            )
+                            for load in loads
+                        )
+                    ),
                     np.array([x.residual for x in loads]),
                     float(np.dot(cfg["score_weights"], costs)),
                     float(reach[index]),
@@ -404,12 +436,12 @@ def solve_support_configuration(
     if candidates:
         return finish()
     if not ik_pass:
-        return finish("no candidate passed three-pose IK, joint margin and contact placement")
+        return finish("no candidate passed IK, joint margin and contact placement")
     rejected = ", ".join(f"{key}: {count}" for key, count in diagnostics.items() if count)
     return finish(f"no candidate passed physical screening ({rejected})")
 
 
-def solve(scene, leg="FL", *, support_min=None):
+def solve(scene, leg="FL", *, support_min=None, brace_only=False):
     return solve_support_configuration(
         scene.surface,
         scene.button_center[0],
@@ -417,4 +449,5 @@ def solve(scene, leg="FL", *, support_min=None):
         leg,
         scene,
         support_min=support_min,
+        brace_only=brace_only,
     )

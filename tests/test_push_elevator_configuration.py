@@ -143,3 +143,25 @@ def test_button_events_require_contact_and_latch_once(source):
     assert not events.update(above, contacts, threshold, 0).any()
     events.reset()
     assert events.update(above, contacts, threshold, 0).all()
+
+
+def test_double_front_brace_does_not_require_an_interaction_pose(source):
+    config = load_config()
+    key = TaskKey(30, 1.10, 0.0, "FL")
+    scene = scene_for(config, source, key)
+    result = solve(scene, key.leg, brace_only=True)
+    assert result.valid
+    pose = result.candidates[0]
+    assert pose.brace_only
+    assert pose.qpos.shape == (1, 19)
+    assert len(pose.estimated_contact_forces) == 1
+    front_normal = pose.estimated_contact_forces[0, :2] @ scene.surface.normal_world
+    assert np.min(front_normal) >= config["solver"]["support_normal_min"] - 1.0e-6
+    bank = ConfigurationBank(config["scene"], {key: result}, brace_only=True)
+    env = LocoManiEnv(config, source, bank)
+    env.reset(TaskMode.MANIPULATION, key=key, reset_type="brace")
+    _, _, _, _, info = env.step(np.zeros(12))
+    assert info["reward_terms"]["mani/mani_button_success"] == 0.0
+    assert "brace_hold_seconds" in info
+    with pytest.raises(ValueError, match="Unknown manipulation reset"):
+        env.reset(TaskMode.MANIPULATION, key=key, reset_type="prepress")

@@ -1,0 +1,38 @@
+{
+  "device": "cpu",
+  "num_envs": 16,
+  "observation_shapes": {
+    "proprio": [
+      16,
+      210
+    ],
+    "task": [
+      16,
+      12
+    ],
+    "privileged": [
+      16,
+      19
+    ]
+  },
+  "action_shape": [
+    16,
+    12
+  ],
+  "rejected_tasks": 1,
+  "updates": [
+    {
+      "transitions": 128,
+      "mode_transitions": {
+        "locomotion": 72,
+        "manipulation": 56
+      },
+      "losses": {
+        "value": 0.517490416765213,
+        "surrogate": 0.001582518219947815,
+        "entropy": 2.580556631088257
+      },
+      "actor_parameters_changed": true
+    }
+  ]
+}

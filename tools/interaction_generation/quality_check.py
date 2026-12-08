@@ -11,7 +11,7 @@ from tools.ball_collection.synthesis import continuous_quat
 from tools.ball_collection.trajectories import angular_velocity, derivative, smootherstep
 
 from . import BOTTLE_TASKS
-from .scene import half_extent, interpolate, inverse, joint_pose, moving_entities, rotation, transform
+from .scene import half_extent, interpolate, inverse, joint_pose, moving_entities, rotation, supported_bottom, transform
 
 
 def event_frames(events):
@@ -132,6 +132,8 @@ class InteractionReplay:
                         self.wrist_frames[frame] = label
         self.finger_geoms = set()
         self.robot = robot
+        self.clearance = {}
+        self.clearance_pairs = {}
         if robot is not None:
             model = robot.model
             self.finger_geoms.update(model.geom(f"{link}_collision_0").name for link in robot.spec.finger_links)
@@ -148,6 +150,35 @@ class InteractionReplay:
             self.wrist_geoms = [model.geom(f"{link}_collision_0").id for link in robot.spec.arm_links[-2:]]
             self.wrist_scene_geoms = [model.geom("floor").id, *(i for i, _, _ in scene_geoms)]
             self.wrist_base_geoms = np.flatnonzero((model.geom_bodyid == robot.base) & (model.geom_group == 3))
+            if scene["task_type"] in BOTTLE_TASKS:
+                collision = np.flatnonzero(model.geom_group == 3)
+                tool_bodies = [model.body(link).id for link in
+                               (*robot.spec.arm_links[1:], robot.spec.tool_link, *robot.spec.finger_links)]
+                wheels_and_knees = [*robot.wheel_bodies, *(model.jnt_bodyid[model.joint(name).id]
+                                    for name in robot.spec.leg_joints[2::3])]
+                wheel_knee = collision[np.isin(model.geom_bodyid[collision], wheels_and_knees)]
+                arm = collision[np.isin(model.geom_bodyid[collision], tool_bodies)]
+                for label, first, second in [
+                    ("wrist_to_chassis", self.wrist_geoms, self.wrist_base_geoms),
+                    *((f"{name}_{kind}", selection, [i for i, body, _ in scene_geoms if body == f"entity_{name}"])
+                      for name in ("source_table", "target_table") for kind, selection in
+                      (("wheel_knee", wheel_knee), ("arm", arm))),
+                ]:
+                    pairs = np.array([(a, b) for a in first for b in second], dtype=int)
+                    if len(pairs):
+                        a, b = pairs.T
+                        self.clearance_pairs[label] = (a, b, model.geom_rbound[a] + model.geom_rbound[b])
+                        self.clearance[label] = .25
+
+
+    def sample_clearance(self):
+        model, data = self.robot.model, self.robot.data
+        for label, (a, b, radii) in self.clearance_pairs.items():
+            distance = self.clearance[label]
+            near = np.flatnonzero(np.linalg.norm(data.geom_xpos[a] - data.geom_xpos[b], axis=1) - radii < distance)
+            for index in near:
+                distance = min(distance, mj.mj_geomDistance(model, data, a[index], b[index], distance, None))
+            self.clearance[label] = distance
 
     def sample_wrist(self, frame):
         label = self.wrist_frames.get(frame)
@@ -424,7 +455,7 @@ def bottle_metrics(clip, scene, events, arm, dt):
         grasp_center_world_speed_m_s=float(np.linalg.norm(clip["grasp_center_velocity_world"][g, :3])),
         touchdown_center_world_speed_m_s=float(np.linalg.norm(clip["grasp_center_velocity_world"][touch, :3])),
         release_center_world_speed_m_s=float(np.linalg.norm(clip["grasp_center_velocity_world"][release, :3])),
-        bottle_loaded_peak_tilt_deg=float(tilt[g:touch + 1].max()),
+        bottle_loaded_peak_tilt_deg=float(tilt[(carry if "reorient_start" in marks else g):touch + 1].max()),
         bottle_transport_peak_tilt_deg=float(tilt[carry:marks["place_approach_start"] + 1].max()),
         bottle_loaded_peak_speed_m_s=carry_speed, bottle_final_tilt_deg=float(tilt[-1]),
         arm_speed_p95_rad_s=dict(zip(robot.spec.arm_joints, np.percentile(abs(clip["arm_qd"]), 95, axis=0).tolist())),
@@ -457,6 +488,27 @@ def bottle_metrics(clip, scene, events, arm, dt):
                 bottom = body_pose[2] - half_extent(body["geometry"], body["size"], body_pose)
                 tabletop[name]["bottle_bottom_clearance_at_entry_m"] = float(bottom - furniture["support_surface"])
     metrics["tabletop"] = tabletop
+    bottom = supported_bottom(trajectory, obj["parts"])
+    metrics["initial_bottle_tilt_deg"] = float(tilt[0])
+    metrics["initial_support_error_m"] = float(abs(bottom[0] - obj["support_height"]))
+    if metrics["initial_support_error_m"] > .001:
+        issues.append("bottle:initial_support")
+    if "reorient_start" in marks:
+        first, last = marks["reorient_start"], marks["reorient_end"]
+        if not g < marks["lift_end"] <= first < last <= carry:
+            issues.append("bottle:reorientation_event_order")
+        mid = interpolate(trajectory[first:last], trajectory[first + 1:last + 1], .5)
+        floor_clearance = min(bottom[first:last + 1].min(), supported_bottom(mid, obj["parts"]).min())
+        axis = rotation(trajectory[[first, last]]).as_matrix()[:, :, 2]
+        angle = np.degrees(np.arccos(np.clip(axis[0] @ axis[1], -1, 1)))
+        metrics.update(reorientation_angle_deg=float(angle), reorientation_duration_s=(last - first) * dt,
+                       min_bottle_floor_clearance_during_reorientation_m=float(floor_clearance),
+                       reorientation_attachment_drift_m=float(np.linalg.norm(
+                           np.diff(transform(inverse(clip["ee_pose_actual_world"][first:last + 1]),
+                                             trajectory[first:last + 1])[:, :3], axis=0), axis=1).max()))
+        if (abs(tilt[0] - 90) > .5 or np.max(abs(tilt[g:first + 1] - tilt[0])) > 1.
+                or tilt[last] > 1. or floor_clearance < .04 or not 89. <= angle <= 91.):
+            issues.append("bottle:lift_or_reorientation")
     if metrics["pad_center_error_m"] > .001 or np.max(np.abs(gaps)) > .001:
         issues.append("bottle:pad_contact_alignment")
     if metrics["bottle_loaded_peak_tilt_deg"] > 5. or metrics["bottle_final_tilt_deg"] > .5:
@@ -494,6 +546,8 @@ def audit_saved(clip, scene, events, arm, dt):
     bottle = {}
     if scene["task_type"] in BOTTLE_TASKS:
         bottle, bottle_issues = bottle_metrics(clip, scene, events, arm, dt)
+        bottle["clearances_m"] = {**replay.clearance, "finger_to_ground": common["finger_ground_clearance_m"]}
+        bottle["min_clearance_m"] = min(bottle["clearances_m"].values())
         issues.extend(bottle_issues)
     passed = common["geometric_checks_passed"] and not issues
     return {**common, **metrics, **({"bottle_transfer": bottle} if bottle else {}),

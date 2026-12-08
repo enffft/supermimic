@@ -280,6 +280,7 @@ def contacts_and_fk(robot, arm, clip, scene, events, dt, interaction=None):
             failures = checker.contacts(active, jaw_contact, support_wheels, allowed=allowed)
             if interaction is not None:
                 failures += interaction.scene_contacts()
+                interaction.sample_clearance()
             for pair, depth in failures:
                 pairs[pair] += 1
                 first.setdefault(pair, {"frame": i, "fraction": phase})

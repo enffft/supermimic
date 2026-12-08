@@ -48,6 +48,15 @@ def half_extent(geometry, size, value, direction=(0., 0., 1.)):
     return size[0] * np.linalg.norm(axis[..., :2], axis=-1) + size[1] * abs(axis[..., 2])
 
 
+def supported_bottom(value, parts):
+    """Lowest world Z over all transformed collision parts."""
+    bottoms = []
+    for part in parts:
+        part_pose = transform(value, np.asarray(part["pose"]))
+        bottoms.append(part_pose[..., 2] - half_extent(part["geometry"], part["size"], part_pose))
+    return np.minimum.reduce(bottoms)
+
+
 def joint_pose(entity, position):
     """Body FK for a prismatic or revolute joint with a local unit axis."""
     joint = entity["joint"]
@@ -145,6 +154,44 @@ def add_bottle_visual(assets, body, name, bottle):
           (.85, .79, .63, 1.))
 
 
+def add_position_markers(world, assets, scene):
+    options = scene.get("visualization", {})
+    radius = options.get("marker_radius_m", .075)
+    sources = scene["movable_objects"]
+    goals = scene["task_goals"]
+    markers = []
+    if options.get("show_source_marker", True):
+        markers.extend(("source_" + obj["entity_id"], obj["pose"][:2], obj["support_height"],
+                        ".10 .43 1 .65", False) for obj in sources)
+    if options.get("show_target_marker", True):
+        markers.extend(("target_" + goal["entity_id"], goal["pose"][:2], goal["support_height"],
+                        ".15 .85 .31 .70", True) for goal in goals)
+    if options.get("show_robot_start_marker", False):
+        markers.append(("robot", scene["robot_initial_pose"][:2], scene["floor_height"], ".8 .65 .28 .62", False))
+    if not markers:
+        return
+    # Thin annulus on the support surface, with a gap around the bottle foot.
+    count = 64
+    angles = 2 * np.pi * np.arange(count) / count
+    vertices = [(r * np.cos(t), r * np.sin(t), z)
+                for z in (-.0005, .0005) for r in (radius - .011, radius) for t in angles]
+    faces = []
+    for i in range(count):
+        j = (i + 1) % count
+        for a, b in ((0, 1), (1, 3), (3, 2), (2, 0)):
+            faces.extend(((a * count + i, b * count + i, b * count + j),
+                          (a * count + i, b * count + j, a * count + j)))
+    ET.SubElement(assets, "mesh", name="support_annulus", vertex=numbers(np.ravel(vertices)),
+                  face=numbers(np.ravel(faces)))
+    for name, xy, z, color, center in markers:
+        attrs = dict(rgba=color, contype="0", conaffinity="0", group="4", mass="0")
+        ET.SubElement(world, "geom", name=f"marker_{name}", type="mesh", mesh="support_annulus",
+                      pos=numbers([*xy, z + .0019]), **attrs)
+        if center:
+            ET.SubElement(world, "geom", name=f"marker_{name}_center", type="cylinder",
+                          size=".009 .0005", pos=numbers([*xy, z + .0019]), **attrs)
+
+
 def add_entities(world, scene, assets):
     for entity in scene["static_entities"] + moving_entities(scene):
         name = f"entity_{entity['entity_id']}"
@@ -166,6 +213,8 @@ def add_entities(world, scene, assets):
             if "visual_mesh" in part:
                 add_visual_mesh(assets, body, geom_name, part)
     if scene.get("visualization", {}).get("style") == "presentation":
+        if scene.get("robot_id") == "go2w_piper":
+            add_position_markers(world, assets, scene)
         return
     for goal in scene["task_goals"]:
         if "pose" in goal:

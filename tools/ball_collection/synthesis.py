@@ -180,11 +180,11 @@ def synthesize(robot, leg, arm, clip, events, scene, dt, contact=None, *,
             # these frames and use the chassis state of this support pass.
             reference_axes = ee_rotation.copy()
             base_acc = derivative(clip["base_lin_vel"], dt)
-            for first, last, carry, goal in approaches:
+            for first, last, carry, goal, edge_lift in approaches:
                 frames = slice(first, last + 1)
                 local, axes = stationary_target_approach(
                     base[frames], rotation[frames], clip["base_lin_vel"][frames], base_acc[frames],
-                    clip["base_ang_vel"][frames], base_ang_acc[frames], carry, goal, dt)
+                    clip["base_ang_vel"][frames], base_ang_acc[frames], carry, goal, dt, edge_lift_m=edge_lift)
                 reference_local[frames], orientation_local[frames] = local, axes
                 corrected_ee[frames] = base[frames] + (rotation[frames] @ local[..., None])[..., 0]
                 reference_axes[frames] = rotation[frames] @ axes

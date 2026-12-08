@@ -72,3 +72,90 @@ env -u PYTHONPATH "$py" -m tools.interaction_generation.viewer --episode "$out/b
 ~~~
 
 M1 使用上一轮 seed 42 冻结四球场景及 unified_placement_heading.yaml，用原生成命令复现 8,355 帧、167.08 s、4 次名义抓取与投放及几何 PASS。比对已验收归档，底盘位姿和速度、轮腿关节、机械臂、夹爪、接触、TCP、球体轨迹及事件逐帧一致。
+
+## 首批 Motion Bank
+
+### 携带构型与画面
+
+使用同一机身高度和视角对照 b639deca7731ab99ef7c922d92fd8ba5626ccb81 保存的默认帧。新默认姿态与 Carry 共用同一组关节角，保留原夹爪方向。Link2 倾角降低 23.94°。机械臂顶部降低 29.5 mm，夹持中心下降 61 mm、前移 60 mm。几何测量使用 Link2 至 Link3 的 FK 方向、机械臂 CAD 顶点和非配合碰撞对。 [并排侧视图](../experiments/go2w_piper_motion_generation/review/motion_bank/carry_pose_comparison.png) · [六轴角度与净空](../experiments/go2w_piper_motion_generation/review/motion_bank/carry_pose_metrics.json)
+
+| 指标 | 旧 | 新 |
+|---|---:|---:|
+| J1–J6（rad） | 0, 1.477, −0.383, 0, −0.687, 0 | 0, 1.895, −0.549, 0, −0.938, 0 |
+| Link2 相对水平 | 87.59° | 63.64° |
+| 机械臂最高点 | 927.4 mm | 897.9 mm |
+| 机体系夹持中心 X/Y/Z | 440 / 0 / 246 mm | 500 / 0 / 185 mm |
+| 非配合机械臂自碰撞净空 | 1.00 mm | 1.00 mm |
+| 机械臂最小关节余量 | 0.383 rad | 0.283 rad |
+
+GLFW 的 llvmpipe 默认窗口实际为 0× MSAA。高质量模式使用 MuJoCo 启用 4× MSAA 的离屏缓冲，默认 1280×720，桌面回放再复制到窗口。高质量阴影图从 2048 增至 4096，并提高补光。Go2w 与普通 Piper 的原始 visual 三角几何按 CAD 色组转换为 PLY，渲染器重算法向。显示网格仅在 lightweight 路径进行聚类。暖灰地面上的蓝环和绿环分别来自源与目标支撑面坐标，绿环带中心点。渲染标记无质量、非碰撞，机器人起点标记默认关闭。旧归档的 URDF 哈希继续验证，旧姿态随各自 NPZ 原样播放。 [地面标记](../experiments/go2w_piper_motion_generation/review/motion_bank/floor_markers.png) · [桌面标记](../experiments/go2w_piper_motion_generation/review/motion_bank/table_markers.png)
+
+### 随机布局与横卧扶正
+
+固定种子分层抽样。机器人起点 XY 在各轴 ±0.4 m，起始航向可跨整圆。瓶子与目标的采样距离为 1.0–2.5 m，依据瓶身姿态、桌沿和支撑面重算接近轴。空载离开固定接近轴时先到入口前的对准点，再沿轴向进入接近段。桌面相对高度通过连续的底盘高度映射进入 IK。抽样桌面为 0.34–0.55 m。低到高与高到低的目标高度差至少 0.10 m，近似等高的差值至多 0.03 m。固定瓶体、机器人质量和安装位置沿用前一轮。 [采样配置](../experiments/go2w_piper_motion_generation/configs/bottle_randomization.yaml)
+
+高桌拾取先垂直抬升，再以保持瓶身高度的必要后退让出桌沿，随后进入 Carry。高桌放置在原终点约束接近中叠加一个两端位置、速度和加速度均连续的抬升量，先越沿再触底。路径过短无法连续接入、发生额外带载倒车、几何或支撑审核失败时重采样。
+
+横卧瓶用全部碰撞 primitive 的支撑函数定位瓶底。抓取位姿从瓶体局部坐标变换到世界系，闭合轴横跨圆柱。横卧夹持点比长轴高 7 mm，外滑开度在对称解上增加每侧 0.5 mm，以兼顾夹指净空和 CAD 接触。先抬升后执行连续 SO(3) 扶正，直立后进入同一 Carry。物体轨迹由闭爪实际 FK 的固定刚体变换贯穿附着段。放置规划使用同一对象局部抓取几何从直立目标反推 TCP，再审核实际附着下的落位误差。 [闭爪](../experiments/go2w_piper_motion_generation/review/motion_bank/lying_grasp.png) · [离地](../experiments/go2w_piper_motion_generation/review/motion_bank/lying_lift.png) · [扶正](../experiments/go2w_piper_motion_generation/review/motion_bank/lying_upright.png) · [桌面落位](../experiments/go2w_piper_motion_generation/review/motion_bank/lying_to_table.png)
+
+### 生产和审核入口
+
+每个分层有独立确定性种子序列和不超过配额 5 倍的尝试。CPU 单进程顺序调用 episode worker，调低优先级并限制数值计算线程。已有索引从持久化记录重建，已经通过的文件保持原样。失败的场景与日志进入 rejected。每条 NPZ 新增 source_orientation、height_transfer_type、robot_initial_pose、seed 和 quality_status，继续记录支撑高、物体位姿、控制及夹持 TCP、50 Hz 和 wxyz。M1 的 79D 通道契约保持原样。源桌及目标桌的轮膝和臂部净空在实际 FK 及几何半帧上测量。统计中的最小净空取被检查的轮膝或机械臂至桌体、腕部至机身及夹指至地面的最低值。
+
+~~~bash
+cd /home/yifeiy/ws_supermimic_sugarv2
+py=/home/yifeiy/.venvs/m1-motion-generation/bin/python
+bank=experiments/go2w_piper_motion_generation/motion_bank
+env -u PYTHONPATH CUDA_VISIBLE_DEVICES= "$py" -m tools.interaction_generation.batch_generate \
+  --robot go2w_piper --config experiments/go2w_piper_motion_generation/configs/bottle_randomization.yaml \
+  --seed 42 --output "$bank"
+env -u PYTHONPATH CUDA_VISIBLE_DEVICES= OPENBLAS_NUM_THREADS=1 "$py" -m tools.interaction_generation.motion_bank_report \
+  --motion-bank "$bank" --output experiments/go2w_piper_motion_generation/review/motion_bank
+~~~
+
+逐条重现时使用索引中的 seed、source_orientation 和 height_transfer_type，传入 generate 的 --preset randomized、--source-orientation 和 --height-stratum。每条目录保留生成时实际解析的场景和配置。数据为运动学示范，解析动力学、物理夹持、轨道实物尺寸及整机跟踪仍待验证。
+
+### 首批代表性回放
+
+以下路径对应首批实际已入库样本。开启 --render-quality high 使用离屏抗锯齿，--lightweight 可加快批量浏览。键盘 Page Up 和 Page Down 切换样本，空格暂停或在结尾重播，F1 跳转抓取，U 跳转开始扶正，R 跳转释放。切换时从新 episode 重新加载本体、桌面、标记与事件。 [样本索引](../experiments/go2w_piper_motion_generation/review/motion_bank/index.jsonl)
+
+~~~bash
+cd /home/yifeiy/ws_supermimic_sugarv2
+py=/home/yifeiy/.venvs/m1-motion-generation/bin/python
+bank=experiments/go2w_piper_motion_generation/motion_bank
+export CUDA_VISIBLE_DEVICES= LIBGL_ALWAYS_SOFTWARE=1 __GLX_VENDOR_LIBRARY_NAME=mesa GALLIUM_DRIVER=llvmpipe LP_NUM_THREADS=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+env -u PYTHONPATH "$py" -m tools.interaction_generation.viewer --episode "$bank/bottle_floor_to_floor/upright-floor-002" --speed 1.0 --once
+env -u PYTHONPATH "$py" -m tools.interaction_generation.viewer --episode "$bank/bottle_floor_to_table/upright-middle-001" --speed 1.0 --once
+env -u PYTHONPATH "$py" -m tools.interaction_generation.viewer --episode "$bank/bottle_table_to_floor/upright-middle-002" --speed 1.0 --once
+env -u PYTHONPATH "$py" -m tools.interaction_generation.viewer --episode "$bank/bottle_table_to_table/upright-approximately_equal-002" --speed 1.0 --once
+env -u PYTHONPATH "$py" -m tools.interaction_generation.viewer --episode "$bank/bottle_floor_to_table/lying-high-001" --speed 1.0 --once
+env -u PYTHONPATH "$py" -m tools.interaction_generation.viewer --episode "$bank/bottle_table_to_table/upright-low_to_high-001" --speed 1.0 --once
+env -u PYTHONPATH "$py" -m tools.interaction_generation.viewer --episode "$bank/bottle_table_to_table/upright-high_to_low-001" --speed 1.0 --once
+env -u PYTHONPATH "$py" -m tools.interaction_generation.viewer --motion-bank "$bank" --task bottle_floor_to_table --sample lying-high-001 --render-quality high --speed 1.0
+~~~
+
+复现横卧高桌样本时使用 seed 2161680784、--source-orientation lying、--height-stratum high 与 --preset randomized，91 个 NPZ 字段及场景和事件逐项一致。四条旧 Go2w 固定轨迹均保留，采用新姿态重生的四种固定场景也通过审核。M1 冻结四球再次复现 8,355 帧、167.08 s，11 项底盘、关节、接触、TCP 与球体字段及事件逐帧完全一致。
+
+### 批量结果
+
+seed 42 共尝试 151 条，验收 120 条，整体通过率 79.5%。验收后复核了归档哈希、场景去重、关节顺序、逐条 50 Hz 采样和全部分层配额。断点重启保留相同索引哈希。完整本地 Motion Bank 为 327 MiB，含拒收样本与日志。有效轨迹目录合计约 272 MiB。
+
+| 任务 | 有效 | 尝试 | 通过率 | 平均时长 s | 最小净空 mm | J2 峰值 rad/s | J2 峰值 rad/s² |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| F2F | 30（20 直立 / 10 横卧） | 44 | 68.2% | 45.33 | 1.80 | 0.723 | 1.198 |
+| F2T | 30（20 直立 / 10 横卧） | 33 | 90.9% | 44.70 | 1.80 | 0.631 | 1.198 |
+| T2F | 30（均直立） | 42 | 71.4% | 48.00 | 55.55 | 0.723 | 1.078 |
+| T2T | 30（均直立） | 32 | 93.8% | 50.74 | 2.94 | 0.357 | 0.946 |
+
+F2T 与 T2F 各有低、中、高桌面 10 条。T2T 低到高、高到低、近似等高各 10 条。验收数据的桌面高度实测覆盖 0.340–0.550 m。31 次拒收包括 17 次不能连续正向进入放置、8 次通道过短导致速度边界不可达，以及 6 次右前腿小腿与大腿碰撞。F2F 和 T2F 的地面放置通道需要更长的正向接近距离，接受率低于相应桌面放置组。所有分层保持最初生产采样区间。 [总计和分层拒收](../experiments/go2w_piper_motion_generation/review/motion_bank/summary.json) · [拒收图](../experiments/go2w_piper_motion_generation/review/motion_bank/rejection_reasons.png)
+
+20 条横卧样本在扶正前已离地，扶正全程整瓶最小离地净空为 199.6 mm。横卧闭爪附近的夹指最小离地净空为 1.80 mm。全部样本的最小关节余量为 0.0626 rad，瓶底最终垂直误差最大为 0.00242 mm。源桌离沿和目标桌入沿的瓶底最小垂直净空分别为 37.6 和 17.7 mm。较小夹指净空与暂定的组合本体尺寸对实机复核有直接影响。 [桌沿测量](../experiments/go2w_piper_motion_generation/review/motion_bank/tabletop_crossings.csv) · [扶正统计](../experiments/go2w_piper_motion_generation/review/motion_bank/bottle_reorientation.png)
+
+| 任务 | 典型时长样本 | 最小净空样本 | 最小关节余量样本 |
+|---|---|---|---|
+| F2F | upright-floor-006 | lying-floor-013 | lying-floor-008 |
+| F2T | upright-low-007 | lying-middle-004 | lying-middle-003 |
+| T2F | upright-middle-014 | upright-low-004 | upright-middle-007 |
+| T2T | upright-high_to_low-003 | upright-approximately_equal-010 | upright-approximately_equal-008 |
+
+[逐任务统计](../experiments/go2w_piper_motion_generation/review/motion_bank/task_quality.csv) · [桌高分布](../experiments/go2w_piper_motion_generation/review/motion_bank/table_heights.png) · [位置分布](../experiments/go2w_piper_motion_generation/review/motion_bank/layout_distribution.png) · [各关节峰值](../experiments/go2w_piper_motion_generation/review/motion_bank/arm_joint_peaks.png) · [关节余量与净空分布](../experiments/go2w_piper_motion_generation/review/motion_bank/joint_margin_and_clearance.png)

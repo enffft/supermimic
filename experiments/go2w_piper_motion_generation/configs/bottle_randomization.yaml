@@ -1,0 +1,27 @@
+randomization:
+  robot:
+    initial_xy_offset_m: [-0.4, 0.4]
+    initial_yaw_rad: [-3.141592653589793, 3.141592653589793]
+  source_orientation:
+    upright_probability: 0.67
+    lying_probability: 0.33
+  table:
+    height_bands_m:
+      low: [0.34, 0.39]
+      middle: [0.40, 0.48]
+      high: [0.50, 0.55]
+  layout:
+    source_distance_m: [1.62, 2.16]
+    source_lateral_m: [-0.23, 0.23]
+    source_to_target_distance_m: [1.0, 2.5]
+    transfer_bearing_rad: [1.05, 2.45]
+    source_inset_m: [0.074, 0.098]
+    target_inset_m: [0.085, 0.115]
+    target_yaw_jitter_rad: [-0.12, 0.12]
+  height_transfer:
+    low_to_high:
+      min_height_difference_m: 0.10
+    high_to_low:
+      min_height_difference_m: 0.10
+    approximately_equal:
+      max_height_difference_m: 0.03

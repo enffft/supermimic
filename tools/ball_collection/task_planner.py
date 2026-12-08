@@ -161,9 +161,9 @@ class Timeline:
                    "handoff_anchor": handoff_anchor}
         self.arm_windows.append((phase, start, end, first, last, wrist_position, options))
 
-    def schedule_approach(self, start, end, carry, goal):
+    def schedule_approach(self, start, end, carry, goal, *, edge_lift_m=0.):
         """Defer the direct approach until synthesis has the actual base pose."""
-        self.arm_approaches.append((start, end, carry[:2], goal[:2]))
+        self.arm_approaches.append((start, end, carry[:2], goal[:2], edge_lift_m))
 
     def speed_transition_time(self, speed_change, minimum):
         """Duration of a frame-aligned quintic with mean-speed distance."""
@@ -347,7 +347,7 @@ class Timeline:
             clip["arm_phase"][start + 1:end + 1] = phase
         if self.arm_approaches:
             clip["arm_approaches"] = tuple(self.arm_approaches)
-            for start, end, _, _ in self.arm_approaches:
+            for start, end, *_ in self.arm_approaches:
                 clip["arm_phase"][start + 1:end + 1] = "ARM_APPROACH"
                 clip["tcp_body_weight"][start:end] = 1.
                 clip["tcp_body_weight"][end] = 0.

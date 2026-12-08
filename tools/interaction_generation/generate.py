@@ -26,7 +26,8 @@ def timeout(_signal, _frame):
 
 
 def run_episode(task, seed, output, *, randomize=False, budget=90, frozen_ball=None, ball_config=None,
-                robot_id="m1", bottle_config=None, bottle_scene_path=None):
+                robot_id="m1", bottle_config=None, bottle_scene_path=None, randomization_config=None,
+                source_orientation=None, height_stratum=None):
     import numpy as np
     import yaml
 
@@ -44,15 +45,22 @@ def run_episode(task, seed, output, *, randomize=False, budget=90, frozen_ball=N
         raise FileExistsError(f"Output directory already exists: {output}")
     start = perf_counter()
     bottle = task in BOTTLE_TASKS
-    if bottle != (robot_id == "go2w_piper") or (bottle and randomize):
-        raise ValueError("Go2w Piper bottle transfer requires a fixed bottle scene")
+    if bottle != (robot_id == "go2w_piper"):
+        raise ValueError("Go2w Piper requires a bottle transfer task")
     if bottle:
         from .bottle_transfer import bottle_scene, plan_bottle
         from tools.ball_collection.robot_description import ROOT
 
         config = yaml.safe_load((bottle_config or BOTTLE_EXPERIMENT / "configs/bottle_transfer.yaml").read_text())
-        layout = yaml.safe_load((bottle_scene_path or BOTTLE_EXPERIMENT / "scenes" / f"{task}.yaml").read_text())
-        config.update(layout)
+        if randomize:
+            from .bottle_randomization import sample_layout
+
+            settings = (randomization_config or BOTTLE_EXPERIMENT / "configs/bottle_randomization.yaml")
+            config.update(yaml.safe_load(settings.read_text()))
+            config.update(sample_layout(task, seed, config, orientation=source_orientation, stratum=height_stratum))
+        else:
+            layout = yaml.safe_load((bottle_scene_path or BOTTLE_EXPERIMENT / "scenes" / f"{task}.yaml").read_text())
+            config.update(layout)
     else:
         config = yaml.safe_load((ball_config or CONTINUOUS_CONFIG).read_text())
     metadata = dict(task_type=task, seed=seed, generator_version=VERSION,
@@ -142,9 +150,13 @@ def run_episode(task, seed, output, *, randomize=False, budget=90, frozen_ball=N
         write_json(output / "quality.json", quality)
         write_json(output / "stop_events.json", quality["stops"])
         status = "PASS" if quality["geometric_checks_passed"] else "PARTIAL"
+        if bottle:
+            clip["quality_status"] = np.asarray(status)
+            np.savez_compressed(archive, **clip)
         run_time = perf_counter() - start
         manifest = {**artifact_metadata(config, scene, urdf=spec.urdf), **metadata,
-                    **({"robot_id": spec.name, "robot": robot.report()} if bottle else {}),
+                    **({"robot_id": spec.name, "robot": robot.report(), "source_orientation": scene["source_orientation"],
+                        "height_transfer_type": scene["height_transfer_type"], "quality_status": status} if bottle else {}),
                     "generator_source_hash": sha256(b"".join(
                         p.read_bytes() for directory in (CONTINUOUS_CONFIG.parent, Path(__file__).parent)
                         for p in sorted(directory.glob("*.py")))).hexdigest(),
@@ -189,12 +201,25 @@ def main():
     parser.add_argument("--robot", choices=("m1", "go2w_piper"), default="m1")
     parser.add_argument("--bottle-config", type=Path)
     parser.add_argument("--bottle-scene", type=Path)
+    # Apply before importing NumPy and SciPy in an episode worker.
+    for variable in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+        os.environ[variable] = "1"
+    os.environ["CUDA_VISIBLE_DEVICES"] = ""
+
+    from .bottle_randomization import ORIENTATIONS, TABLE_LEVELS, TABLE_TRANSFERS
+
+    parser.add_argument("--randomization-config", type=Path)
+    parser.add_argument("--source-orientation", choices=ORIENTATIONS)
+    parser.add_argument("--height-stratum", choices=("floor", *TABLE_LEVELS, *TABLE_TRANSFERS))
     args = parser.parse_args()
     bottle = args.task in BOTTLE_TASKS
     if bottle != (args.robot == "go2w_piper"):
         parser.error("The bottle transfer tasks require --robot go2w_piper, and this robot requires a bottle task")
-    if bottle and args.preset != "smoke":
-        parser.error("Bottle transfer currently supports fixed scenes")
+    if (args.randomization_config or args.source_orientation or args.height_stratum) and not (
+            bottle and args.preset == "randomized"):
+        parser.error("Bottle sampling options require a randomized bottle task")
+    if args.bottle_scene and args.preset == "randomized":
+        parser.error("--bottle-scene requires a fixed scene")
     if not bottle and (args.bottle_config or args.bottle_scene):
         parser.error("--bottle-config and --bottle-scene require a bottle task")
     if args.timeout <= 0 or args.seed < 0:
@@ -205,18 +230,15 @@ def main():
     if (args.frozen_ball_scene or args.ball_config) and "ball_collection" not in tasks:
         parser.error("--frozen-ball-scene and --ball-config require a ball collection run")
 
-    # Apply before importing NumPy and SciPy in an episode worker.
-    for variable in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
-        os.environ[variable] = "1"
-    os.environ["CUDA_VISIBLE_DEVICES"] = ""
-
     if args.task in (*TASKS, *BOTTLE_TASKS):
         if available_memory_kib() < 3 * 1024**2:
             parser.error("MemAvailable below 3 GiB")
         signal.signal(signal.SIGALRM, timeout)
         result = run_episode(args.task, args.seed, args.output, randomize=args.preset == "randomized",
                              budget=args.timeout, frozen_ball=args.frozen_ball_scene, ball_config=args.ball_config,
-                             robot_id=args.robot, bottle_config=args.bottle_config, bottle_scene_path=args.bottle_scene)
+                             robot_id=args.robot, bottle_config=args.bottle_config, bottle_scene_path=args.bottle_scene,
+                             randomization_config=args.randomization_config, source_orientation=args.source_orientation,
+                             height_stratum=args.height_stratum)
         print(json.dumps(result), flush=True)
         raise SystemExit(result["status"] != "PASS")
 

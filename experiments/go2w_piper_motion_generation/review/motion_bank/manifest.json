@@ -1,0 +1,101 @@
+{
+  "parameters": {
+    "robot_id": "go2w_piper",
+    "seed": 42,
+    "timeout_s": 45,
+    "workers": 1,
+    "sample_rate_hz": 50,
+    "randomization_sha256": "c0a1b2b5961183d87ab72a9a0f0fa0d49b6e7a8581ac0f451f2e828d54261e5e",
+    "motion_config_sha256": "3595c935af94174f83f8065b39107a7707fe144a1dd30792707f85fa327c9466",
+    "strata": [
+      [
+        "bottle_floor_to_floor",
+        "upright",
+        "floor",
+        20
+      ],
+      [
+        "bottle_floor_to_floor",
+        "lying",
+        "floor",
+        10
+      ],
+      [
+        "bottle_floor_to_table",
+        "upright",
+        "low",
+        7
+      ],
+      [
+        "bottle_floor_to_table",
+        "lying",
+        "low",
+        3
+      ],
+      [
+        "bottle_table_to_floor",
+        "upright",
+        "low",
+        10
+      ],
+      [
+        "bottle_floor_to_table",
+        "upright",
+        "middle",
+        6
+      ],
+      [
+        "bottle_floor_to_table",
+        "lying",
+        "middle",
+        4
+      ],
+      [
+        "bottle_table_to_floor",
+        "upright",
+        "middle",
+        10
+      ],
+      [
+        "bottle_floor_to_table",
+        "upright",
+        "high",
+        7
+      ],
+      [
+        "bottle_floor_to_table",
+        "lying",
+        "high",
+        3
+      ],
+      [
+        "bottle_table_to_floor",
+        "upright",
+        "high",
+        10
+      ],
+      [
+        "bottle_table_to_table",
+        "upright",
+        "low_to_high",
+        10
+      ],
+      [
+        "bottle_table_to_table",
+        "upright",
+        "high_to_low",
+        10
+      ],
+      [
+        "bottle_table_to_table",
+        "upright",
+        "approximately_equal",
+        10
+      ]
+    ],
+    "max_attempts_per_sample": 5,
+    "physics_validated": false
+  },
+  "starting_commit": "b639deca7731ab99ef7c922d92fd8ba5626ccb81",
+  "validation": "kinematic_only"
+}

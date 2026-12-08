@@ -126,7 +126,7 @@ def add_ball_scene(world, scene):
                       diaginertia=numbers([inertia] * 3))
 
 
-def build_model(scene, *, lightweight_visuals=False):
+def build_model(scene, *, lightweight_visuals=False, render_quality="standard"):
     """Preserve joint/link frames, visual origins, colors and separate collision geoms."""
     spec = robot_description(scene.get("robot_id", "m1"))
     urdf_xml, _ = visual_urdf_xml(spec.urdf)
@@ -137,12 +137,14 @@ def build_model(scene, *, lightweight_visuals=False):
     option = ET.SubElement(root, "option")
     ET.SubElement(option, "flag", filterparent="disable")
     visual = ET.SubElement(root, "visual")
-    ET.SubElement(visual, "global", offwidth="960", offheight="600")
+    high = render_quality == "high"
+    ET.SubElement(visual, "global", offwidth="1600" if high else "960", offheight="900" if high else "600")
     presentation = scene.get("visualization", {}).get("style") == "presentation"
-    ET.SubElement(visual, "quality", shadowsize="2048" if presentation else "1024")
+    ET.SubElement(visual, "quality", shadowsize="4096" if high else "2048" if presentation else "1024",
+                  offsamples="4" if high else "0")
     assets = ET.SubElement(root, "asset")
     if presentation:
-        ET.SubElement(visual, "headlight", ambient=".10 .10 .10", diffuse=".18 .18 .18",
+        ET.SubElement(visual, "headlight", ambient=".10 .10 .10", diffuse=".25 .25 .25" if high else ".18 .18 .18",
                       specular=".08 .08 .08")
         ET.SubElement(assets, "texture", type="skybox", builtin="gradient",
                       rgb1=".72 .74 .76", rgb2=".82 .81 .79", width="128", height="768")
@@ -266,13 +268,15 @@ def build_model(scene, *, lightweight_visuals=False):
 
 
 class Robot:
-    def __init__(self, scene, *, lightweight_visuals=False, model=None):
+    def __init__(self, scene, *, lightweight_visuals=False, render_quality="standard", model=None):
         spec = self.spec = robot_description(scene.get("robot_id", "m1"))
-        if scene.get("robot_configuration_version", spec.version) != spec.version:
+        if scene.get("robot_configuration_version", spec.version) != spec.version and (
+                spec.m1 or scene.get("robot_configuration_version") != "1" or "urdf_sha256" not in scene):
             raise ValueError(f"Episode requires a different {spec.name} configuration version")
         if "urdf_sha256" in scene and scene["urdf_sha256"] != sha256(spec.urdf.read_bytes()).hexdigest():
             raise ValueError(f"Episode requires a different {spec.name} URDF")
-        self.model = m = build_model(scene, lightweight_visuals=lightweight_visuals) if model is None else model
+        self.model = m = (build_model(scene, lightweight_visuals=lightweight_visuals, render_quality=render_quality)
+                          if model is None else model)
         self.data = mj.MjData(m)
         self.base = m.body(spec.base_link).id
         self.tool = m.body(spec.tool_link).id

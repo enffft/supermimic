@@ -1,4 +1,4 @@
-"""Place upright bottles between fixed supports using shared whole-body primitives."""
+"""Pick up, reorient and place bottles using shared whole-body primitives."""
 
 import numpy as np
 from scipy.spatial.transform import Rotation
@@ -9,7 +9,7 @@ from tools.ball_collection.task_planner import Timeline
 from tools.ball_collection.trajectories import smootherstep
 
 from .primitives import base_at, world
-from .scene import inverse, pose, transform
+from .scene import inverse, pose, rotation, supported_bottom, transform
 from .task_templates import entity, part, table
 
 
@@ -37,6 +37,13 @@ def bottle_scene(task, seed, config):
         if r0 * radius != profile[-1][1]:
             profile.append((bottom * height, r0 * radius))
         profile.append((top * height, r1 * radius))
+    orientation = source.get("orientation", "upright")
+    yaw = source.get("grasp_yaw_rad", source.get("table_yaw_rad", 0.))
+    if orientation == "lying" and support[0] == 0.:
+        source_pose = pose([*source["xy"], 0.], Rotation.from_euler("ZY", [yaw, np.pi / 2]))
+        source_pose[2] += support[0] - supported_bottom(source_pose, parts)
+    elif orientation != "upright":
+        raise ValueError("Only floor bottles can start lying")
     bottle = entity("bottle", source_pose, *parts, support_height=support[0],
                     mass=config["bottle"]["mass_kg"], site_part="body",
                     bottle_visual=dict(profile=profile, height=height, body_rgba=green, cap_rgba=teal))
@@ -47,12 +54,15 @@ def bottle_scene(task, seed, config):
             edge = np.asarray(item["xy"]) - item["bottle_inset_m"] * heading(yaw)
             furniture.append(table(name, *edge, item["height_m"], yaw=yaw))
     stand = config["stand_height_m"]
+    initial_yaw = config.get("start_yaw_rad", 0.)
+    initial = pose([*config["start_xy"], stand], Rotation.from_euler("z", initial_yaw))
     return dict(task_type=task, robot_id="go2w_piper", seed=seed, floor_height=0.,
-                robot_initial_pose=[*config["start_xy"], stand, 1, 0, 0, 0],
+                robot_initial_pose=initial.tolist(), initial_yaw=initial_yaw,
+                source_orientation=orientation, height_transfer_type=config.get("height_transfer_type", "fixed"),
                 static_entities=furniture, movable_objects=[bottle], articulated_objects=[],
-                visualization={"style": "presentation"},
+                visualization={"style": "presentation", **config.get("visualization", {})},
                 task_goals=[dict(entity_id="bottle", pose=target_pose.tolist(), support_height=support[1],
-                                 reorient=False)])
+                                 reorient=orientation == "lying")])
 
 
 def plan_bottle(scene, config, arm):
@@ -72,13 +82,16 @@ def plan_bottle(scene, config, arm):
     height = obj["bottle_visual"]["height"]
     grasp_z = motion["grasp_height_fraction"] * height - height / 2
     diameter = 2 * obj["parts"][0]["size"][0]
-    jaws = (diameter - arm.neutral_gap) / 2
+    jaws = (diameter - arm.neutral_gap) / 2 + (.0005 if goal["reorient"] else 0.)
     if not 0 < jaws < arm.robot.spec.finger_travel - .008:
         raise ValueError(f"Bottle diameter {diameter:.3f} m leaves insufficient jaw clearance")
 
-    yaw_pick = config["source"].get("table_yaw_rad", 0.)
-    pick_axes = Rotation.from_euler("z", yaw_pick) * axes_body
-    pick = pose(source[:3] + [0, 0, grasp_z], pick_axes)
+    source_config = config["source"]
+    yaw_pick = source_config.get("grasp_yaw_rad", source_config.get("table_yaw_rad", 0.))
+    yaw_rotation = Rotation.from_euler("z", yaw_pick)
+    pick_axes = rotation(source) * axes_body if goal["reorient"] else yaw_rotation * axes_body
+    grip_offset = [-motion["lying_grasp_offset_m"] if goal["reorient"] else 0., 0., grasp_z]
+    pick = pose(transform(source, pose(grip_offset))[:3], pick_axes)
     goal["grasp_site"] = transform(inverse(source), pick).tolist()
     control_pick = pose(pick[:3] + pick_axes.apply(arm.control_tcp - arm.tcp), pick_axes)
     goal["control_grasp_site"] = transform(inverse(source), control_pick).tolist()
@@ -91,11 +104,20 @@ def plan_bottle(scene, config, arm):
     pick_time = motion["pick_approach_s"]
     place_time = motion["place_approach_s"]
 
-    def interaction_base(tcp, yaw, support_height):
-        on_table = support_height > 0.
-        height = stand if on_table else motion["floor_base_height_m"]
-        pitch = 0. if on_table else motion["floor_pitch_rad"]
-        reach = motion["table_reach_m"] if on_table else motion["floor_reach_m"]
+    def interaction_base(tcp, yaw, support_height, *, lying=False):
+        if lying:
+            height = motion["lying_base_height_m"]
+            pitch = motion["lying_pitch_rad"]
+            reach = motion["lying_reach_m"]
+        elif support_height > 0.:
+            # Fold the chassis for lower tables to keep the relative wrist height in range.
+            height = np.clip(stand + .82 * (support_height - .45), .29, .43)
+            pitch = 0.
+            reach = motion["table_reach_m"]
+        else:
+            height = motion["floor_base_height_m"]
+            pitch = motion["floor_pitch_rad"]
+            reach = motion["floor_reach_m"]
         return base_at(plan, tcp, reach, yaw, height, pitch)
 
     def entry_pose(end, yaw, duration, terminal_speed):
@@ -103,10 +125,19 @@ def plan_bottle(scene, config, arm):
         point[:2] = end[:2] - .5 * (entry_speed + terminal_speed) * duration * heading(yaw)
         return point
 
-    pick_end = interaction_base(pick, yaw_pick, obj["support_height"])
+    pick_end = interaction_base(pick, yaw_pick, obj["support_height"], lying=goal["reorient"])
     entry = entry_pose(pick_end, yaw_pick, pick_time, speed)
+    run_in = entry.copy()
+    run_in[4] = yaw_pick
+    direction = heading(yaw_pick)
+    offset = entry[:2] - plan.base[:2]
+    if np.linalg.norm(offset - (offset @ direction) * direction) > 1e-6 or offset @ direction < .13:
+        staging = entry[:2] - .22 * direction
+        plan.move(staging, "NAVIGATE")
     plan.turn(yaw_pick, "NAVIGATE")
-    plan.add("NAVIGATE", 0., base=entry, speed=entry_speed, path=motion["travel_speed"])
+    pick_end[4] = plan.base[4]
+    run_in[4] = plan.base[4]
+    plan.add("NAVIGATE", 0., base=run_in, speed=entry_speed, path=motion["travel_speed"])
     start = plan.frame
     plan.event("pregrasp")
     plan.add("APPROACH", pick_time, base=pick_end, speed=speed, arm=world(pick))
@@ -120,13 +151,36 @@ def plan_bottle(scene, config, arm):
     plan.event("grasp_end")
     lifted = pick.copy()
     lifted[2] += motion["table_lift_height_m" if obj["support_height"] > 0 else "floor_lift_height_m"]
-    lift_time = motion["lift_s"]
+    if goal["reorient"]:
+        lifted[2] = motion["lying_rotation_height_m"]
+    lift_time = motion["lift_s"] if not goal["reorient"] else 2.0
     end = plan.base.copy()
     # Recover pitch as the bottle rises so the wrist retains joint-limit reserve.
     end[2] += .60 * (stand - end[2])
     end[3] *= .30
     plan.add("LIFT", lift_time, base=end, arm=world(lifted), stop_reason="safe_lift")
     plan.event("lift_end")
+    carry_bottom_z = stand + carry[0][2] - (height / 2 + grasp_z)
+    if obj["support_height"] > 0 and obj["support_height"] + .018 > carry_bottom_z:
+        retreat = config["source"]["bottle_inset_m"] + diameter / 2 + .04
+        backwards = retreat * heading(yaw_pick)
+        end = plan.base.copy()
+        end[:2] -= backwards
+        lifted = lifted.copy()
+        lifted[:2] -= backwards
+        plan.add("CLEAR_SOURCE", 1.65, base=end, arm=world(lifted), stop_reason="source_table_clearance")
+        plan.event("source_table_cleared")
+    if goal["reorient"]:
+        # Lift with a fixed grasp before rotating the entire attached bottle.
+        upright = pose(lifted[:3] + motion["lying_upright_forward_m"] * np.r_[heading(yaw_pick), 0.],
+                       yaw_rotation * axes_body)
+        upright[2] += motion["lying_upright_rise_m"]
+        plan.event("reorient_start")
+        plan.add("REORIENT_UPRIGHT", motion["lying_reorient_s"], arm=world(upright),
+                 stop_reason="safe_reorientation")
+        plan.event("reorient_end")
+        lifted = upright
+        pick_axes = yaw_rotation * axes_body
 
     end = plan.base.copy()
     end[2:4] = [stand, 0.]
@@ -142,8 +196,14 @@ def plan_bottle(scene, config, arm):
 
     delta = target[:2] - plan.base[:2]
     yaw_place = np.arctan2(delta[1], delta[0])
-    place_axes = Rotation.from_euler("z", yaw_place) * axes_body
-    put = pose(target[:3] + [0, 0, grasp_z], place_axes)
+    # The bottle is axially symmetric. Select its final yaw on the
+    # transport axis and use the original object-to-tool grasp transform.
+    grasp_site = np.asarray(goal["grasp_site"])
+    if not goal["reorient"]:
+        grasp_site = pose([0, 0, grasp_z], axes_body)
+    target = pose(target[:3], Rotation.from_euler("z", yaw_place))
+    goal["pose"] = target.tolist()
+    put = transform(target, grasp_site)
     place_end = interaction_base(put, yaw_place, goal["support_height"])
     speed = motion["interaction_speed_m_s"] if goal["support_height"] == 0 else 0.
     entry = entry_pose(place_end, yaw_place, place_time, speed)
@@ -153,7 +213,8 @@ def plan_bottle(scene, config, arm):
     plan.event("place_approach_start")
     start = plan.frame
     plan.add("PLACE", place_time, base=place_end, speed=speed, arm=world(put))
-    plan.schedule_approach(start, plan.frame, carry, world(put))
+    edge_lift = max(0., goal["support_height"] + .037 - carry_bottom_z) if goal["support_height"] else 0.
+    plan.schedule_approach(start, plan.frame, carry, world(put), edge_lift_m=edge_lift)
     plan.event("touchdown")
 
     release_time = .64
@@ -177,7 +238,7 @@ def plan_bottle(scene, config, arm):
 
     clip = plan.serialize()
     clip["active_object_index"] = clip.pop("active_ball_id")
-    clip["contact_locked"] = np.isin(clip["task_phase"], ["APPROACH", "GRASP", "LIFT", "PLACE", "RELEASE", "WITHDRAW"])
+    clip["contact_locked"] = np.isin(clip["task_phase"], ["APPROACH", "GRASP", "LIFT", "REORIENT_UPRIGHT", "PLACE", "RELEASE", "WITHDRAW"])
     for event in plan.events:
         event["object_id"] = obj["entity_id"] if event.pop("ball_id") == 0 else ""
     return clip, plan.events
@@ -199,4 +260,6 @@ def export_metadata(clip, scene, robot, arm, dt):
                 object_target_pose=np.asarray(scene["task_goals"][0]["pose"]),
                 source_support_height_m=np.asarray(scene["movable_objects"][0]["support_height"]),
                 target_support_height_m=np.asarray(scene["task_goals"][0]["support_height"]),
-                ee_pose_actual_body=ee_body)
+                robot_initial_pose=np.asarray(scene["robot_initial_pose"]),
+                seed=np.asarray(scene["seed"]), source_orientation=np.asarray(scene["source_orientation"]),
+                height_transfer_type=np.asarray(scene["height_transfer_type"]), ee_pose_actual_body=ee_body)

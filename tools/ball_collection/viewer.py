@@ -16,10 +16,10 @@ from .scene import Robot, read_json
 
 
 class Playback:
-    def __init__(self, directory, *, speed=1., loop=True, follow_heading=False, lightweight=False):
+    def __init__(self, directory, *, speed=1., loop=True, follow_heading=False, lightweight=False, render_quality="standard"):
         self.directory = directory
         self.scene = read_json(directory / "scene.json")
-        self.robot = Robot(self.scene, lightweight_visuals=lightweight)
+        self.robot = Robot(self.scene, lightweight_visuals=lightweight, render_quality=render_quality)
         self.generic = "movable_objects" in self.scene
         archive = directory / "episode.npz"
         if self.generic and not archive.exists():
@@ -57,6 +57,7 @@ class Playback:
         self.follow_offset = np.array([.25, 0, .18])
         self.presentation = self.scene.get("visualization", {}).get("style") == "presentation"
         if self.presentation:
+            self.option.geomgroup[4] = 1
             self.camera.distance = 2.65
             self.follow_offset = np.array([.43, 0, .25])
             self.follow_heading = True
@@ -177,8 +178,11 @@ class Playback:
         elif key in (glfw.KEY_EQUAL, glfw.KEY_MINUS, glfw.KEY_KP_ADD, glfw.KEY_KP_SUBTRACT):
             factor = 2 if key in (glfw.KEY_EQUAL, glfw.KEY_KP_ADD) else .5
             self.speed = float(np.clip(self.speed * factor, .25, 2.))
-        elif key in (glfw.KEY_N, glfw.KEY_P, glfw.KEY_R) and self.events:
-            events = [e["frame"] for e in self.events if key != glfw.KEY_R or e["name"] == "release"]
+        elif key in (glfw.KEY_N, glfw.KEY_P, glfw.KEY_R, glfw.KEY_U) and self.events:
+            event_name = {glfw.KEY_R: "release", glfw.KEY_U: "reorient_start"}.get(key)
+            events = [e["frame"] for e in self.events if event_name is None or e["name"] == event_name]
+            if not events:
+                return
             if key == glfw.KEY_P:
                 self.seek(max((frame for frame in events if frame < self.frame), default=0))
             else:
@@ -303,13 +307,18 @@ def run(playback, args):
     playback.paused = playback.paused or args.paused
     playback.overlays.update(args.overlay)
     glfw.window_hint(glfw.VISIBLE, glfw.FALSE if rendering else glfw.TRUE)
+    glfw.window_hint(glfw.SAMPLES, 4 if args.render_quality == "high" else 0)
     window = glfw.create_window(args.width, args.height, f"{playback.robot.spec.name} | {playback.directory.name}", None, None)
     if window is None:
         glfw.terminate()
         raise RuntimeError("GLFW window creation failed")
     glfw.make_context_current(window)
     renderer = GL.glGetString(GL.GL_RENDERER).decode()
-    print(f"OpenGL renderer: {renderer}", flush=True)
+    samples = int(GL.glGetIntegerv(GL.GL_SAMPLES))
+    if samples:
+        GL.glEnable(GL.GL_MULTISAMPLE)
+    print(f"OpenGL renderer: {renderer}, framebuffer {glfw.get_framebuffer_size(window)}, MSAA {samples}×",
+          flush=True)
     if not any(name in renderer.lower() for name in ("llvmpipe", "softpipe", "swrast", "software")):
         glfw.destroy_window(window)
         glfw.terminate()
@@ -317,11 +326,17 @@ def run(playback, args):
     model, data = playback.robot.model, playback.robot.data
     view = mj.MjvScene(model, maxgeom=1400)
     context = mj.MjrContext(model, mj.mjtFontScale.mjFONTSCALE_100)
+    use_offscreen = args.render_quality == "high"
+    if use_offscreen:
+        mj.mjr_setBuffer(mj.mjtFramebuffer.mjFB_OFFSCREEN, context)
+        print(f"MuJoCo offscreen MSAA {context.offSamples}×", flush=True)
 
     def draw(hud=True):
         playback.apply()
         mj.mj_camlight(model, data)
         width, height = glfw.get_framebuffer_size(window)
+        if use_offscreen and (width, height) != (context.offWidth, context.offHeight):
+            mj.mjr_resizeOffscreen(width, height, context)
         rect = mj.MjrRect(0, 0, width, height)
         mj.mjv_updateScene(model, data, playback.option, None, playback.camera, mj.mjtCatBit.mjCAT_ALL, view)
         if args.lightweight or args.no_shadows:
@@ -334,9 +349,15 @@ def run(playback, args):
             mj.mjr_overlay(mj.mjtFont.mjFONT_NORMAL, mj.mjtGridPos.mjGRID_TOPLEFT, rect, labels, values, context)
         return rect
 
+    bank_step = 0
+
     def key_callback(_window, key, _scancode, action, _mods):
+        nonlocal bank_step
         if action in (glfw.PRESS, glfw.REPEAT):
-            if key == glfw.KEY_ESCAPE:
+            if args.motion_bank and key in (glfw.KEY_PAGE_UP, glfw.KEY_PAGE_DOWN):
+                bank_step = 1 if key == glfw.KEY_PAGE_DOWN else -1
+                glfw.set_window_should_close(window, True)
+            elif key == glfw.KEY_ESCAPE:
                 glfw.set_window_should_close(window, True)
             else:
                 playback.key(key)
@@ -372,7 +393,7 @@ def run(playback, args):
             args.screenshots.mkdir(parents=True, exist_ok=True)
             picks = [("start", 0)]
             for event in playback.events:
-                if event["name"] in ("pregrasp", "grasp_end", "lift_end", "touchdown", "release", "contact", "actuation_end"):
+                if event["name"] in ("pregrasp", "grasp_end", "lift_end", "reorient_start", "reorient_end", "touchdown", "release", "contact", "actuation_end"):
                     label = event["object_id"] if playback.generic else event["ball_id"] + 1
                     picks.append((f"{event['name']}_{label}", event["frame"]))
             if not playback.clip:
@@ -451,6 +472,11 @@ def run(playback, args):
                     mj.mjr_overlay(mj.mjtFont.mjFONT_NORMAL, mj.mjtGridPos.mjGRID_BOTTOMLEFT, rect,
                                    "Space pause   Arrows step   +/- speed   Home reset   L loop\nN/P events   F1-F6 picks   R releases   F follow   M close-up   0-9 overlays   Esc",
                                    "", context)
+                if args.motion_bank:
+                    label = f"{playback.directory.parent.name} / {playback.directory.name}  |  PGUP / PGDN   F1 pick   U upright   R release"
+                    mj.mjr_overlay(mj.mjtFont.mjFONT_NORMAL, mj.mjtGridPos.mjGRID_BOTTOMLEFT, rect, label, "", context)
+                if use_offscreen:
+                    mj.mjr_blitBuffer(rect, rect, 1, 0, context)
                 glfw.swap_buffers(window)
                 was_paused = playback.paused
                 glfw.poll_events()
@@ -466,6 +492,7 @@ def run(playback, args):
         context.free()
         glfw.destroy_window(window)
         glfw.terminate()
+    return bank_step
 
 
 def dataset_episode(root, episode_id):
@@ -484,6 +511,9 @@ def main():
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--episode", type=Path)
     source.add_argument("--dataset", type=Path, help="Select a qualified episode from dataset_index.jsonl")
+    source.add_argument("--motion-bank", type=Path, help="Browse accepted episodes using Page Up / Page Down")
+    parser.add_argument("--task", help="Filter Motion Bank by task ID")
+    parser.add_argument("--sample", help="Start at a specific Motion Bank episode ID")
     parser.add_argument("--episode-id", help="Dataset episode ID, for example ep_000")
     parser.add_argument("--screenshots", type=Path)
     parser.add_argument("--side-screenshots", action="store_true", help="Capture trajectory frames from the robot's side")
@@ -494,8 +524,8 @@ def main():
     parser.add_argument("--video-end", type=float)
     parser.add_argument("--no-shadows", action="store_true")
     parser.add_argument("--overlay", action="append", type=int, default=[], choices=range(10))
-    parser.add_argument("--width", type=int, default=800)
-    parser.add_argument("--height", type=int, default=520)
+    parser.add_argument("--width", type=int)
+    parser.add_argument("--height", type=int)
     parser.add_argument("--seconds", type=float, help="Close a desktop window after this duration")
     parser.add_argument("--fps", type=float, default=15., help="Desktop redraw cap during playback")
     parser.add_argument("--speed", type=float, default=1., help="Initial desktop playback speed (0.25 to 2)")
@@ -504,7 +534,14 @@ def main():
     parser.add_argument("--lightweight", action="store_true", help="Simplify display meshes and disable shadows for CPU playback")
     parser.add_argument("--clean", action="store_true")
     parser.add_argument("--paused", action="store_true", help="Start desktop playback paused")
+    parser.add_argument("--render-quality", choices=("standard", "high"), default="standard")
     args = parser.parse_args()
+    if args.lightweight and args.render_quality == "high":
+        parser.error("--lightweight and --render-quality high select different render paths")
+    args.width = args.width or (1280 if args.render_quality == "high" else 800)
+    args.height = args.height or (720 if args.render_quality == "high" else 520)
+    if (args.task or args.sample) and not args.motion_bank:
+        parser.error("--task and --sample require --motion-bank")
     if args.dataset:
         if not args.episode_id:
             parser.error("--dataset requires --episode-id")
@@ -522,10 +559,33 @@ def main():
         parser.error("--video-fps must be positive and --video-start nonnegative")
     if args.video and args.video.exists():
         parser.error("--video target already exists")
-    if not (args.episode / "scene.json").is_file():
-        parser.error(f"No scene.json found in {args.episode.resolve()}")
-    run(Playback(args.episode, speed=args.speed, loop=not args.once, follow_heading=args.follow_heading,
-                 lightweight=args.lightweight), args)
+    entries = [args.episode]
+    index = 0
+    if args.motion_bank:
+        import json
+
+        index_file = args.motion_bank / "index.jsonl"
+        try:
+            rows = [json.loads(line) for line in index_file.read_text().splitlines() if line]
+            rows = [row for row in rows if not args.task or row["task"] == args.task]
+            if not rows:
+                parser.error("No accepted episodes match the selected task")
+            if args.sample:
+                index = next((i for i, row in enumerate(rows) if row["episode_id"] == args.sample), -1)
+                if index < 0:
+                    parser.error(f"No accepted episode {args.sample!r} matches the selected task")
+            entries = [args.motion_bank / row["directory"] for row in rows]
+        except (OSError, ValueError, KeyError) as exc:
+            parser.error(str(exc))
+    while True:
+        episode = entries[index]
+        if not (episode / "scene.json").is_file():
+            parser.error(f"No scene.json found in {episode.resolve()}")
+        step = run(Playback(episode, speed=args.speed, loop=not args.once, follow_heading=args.follow_heading,
+                            lightweight=args.lightweight, render_quality=args.render_quality), args)
+        if not step:
+            break
+        index = (index + step) % len(entries)
 
 
 if __name__ == "__main__":

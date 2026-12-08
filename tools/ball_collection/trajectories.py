@@ -51,7 +51,7 @@ def angular_velocity(rotation, dt):
 
 
 def stationary_target_approach(base, rotation, velocity, acceleration, omega, alpha,
-                               carry, goal, dt):
+                               carry, goal, dt, *, edge_lift_m=0.):
     """Sample a body-frame approach ending at a stationary world pose."""
     start_position, start_rotation = carry
     goal_world, goal_rotation = goal
@@ -79,6 +79,12 @@ def stationary_target_approach(base, rotation, velocity, acceleration, omega, al
         local[~reach, 0] = quintic_hermite(
             turning_x, position[0], 0., v[0], 0., a[0], braking_time,
             (time[~reach] - reach_time) / braking_time)
+
+    if edge_lift_m:
+        # A table lip is crossed while raised. The vertical offset and its
+        # first two derivatives vanish at both interaction boundaries.
+        elevation = edge_lift_m * smootherstep(u / .54) * smootherstep((1 - u) / .29)
+        local += rotation[:, 2, :] * elevation[:, None]
 
     # Progress is spread across the whole window. At u=1, its first
     # two derivatives vanish and the tool orientation is world-fixed.

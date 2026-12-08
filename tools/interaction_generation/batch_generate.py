@@ -154,6 +154,7 @@ def main():
 
     from numpy.random import SeedSequence
     from tools.ball_collection.generate import git_value
+    from tools.ball_collection.robot_description import robot_description
 
     root = args.output
     root.mkdir(parents=True, exist_ok=True)
@@ -177,7 +178,12 @@ def main():
         (root / "randomization.yaml").write_bytes(args.config.read_bytes())
         (root / "bottle_transfer.yaml").write_bytes(args.bottle_config.read_bytes())
     records = [read(path) for path in sorted(root.glob("**/attempt.json")) if ".pending" not in path.parts]
-    hashes = {row["layout_hash"] for row in records if row["quality_status"] == "PASS"}
+    accepted_rows = [row for row in records if row["quality_status"] == "PASS"]
+    version = robot_description(args.robot).version
+    if any(read(root / row["directory"] / "scene.json")["robot_configuration_version"] != version
+           for row in accepted_rows):
+        parser.error("Existing episodes use a different robot configuration. Choose a new output directory.")
+    hashes = {row["layout_hash"] for row in accepted_rows}
     summarize(root, records)
     for index, (task, orientation, tier, requested) in enumerate(strata()):
         done = [row for row in records if (row["task"], row["source_orientation"], row["height_transfer_type"])

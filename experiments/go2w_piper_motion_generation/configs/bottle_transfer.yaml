@@ -28,14 +28,16 @@ motion:
   lying_upright_rise_m: 0.18
   lying_reorient_s: 2.5
   table_reach_m: 0.64
-  interaction_speed_m_s: 0.04
-  approach_entry_speed_m_s: 0.18
-  pick_approach_s: 4.6
-  place_approach_s: 4.6
+  # Give the longer rear-facing arm sweep more time. Scaling both approach
+  # boundary speeds by the inverse factor preserves the runway length.
+  interaction_speed_m_s: 0.029677419354838707
+  approach_entry_speed_m_s: 0.1335483870967742
+  pick_approach_s: 6.2
+  place_approach_s: 6.2
   floor_lift_height_m: 0.15
   table_lift_height_m: 0.10
   lift_s: 1.34
-  recover_s: 3.2
+  recover_s: 4.8
   withdraw_m: 0.14
 contact:
   gait: diagonal

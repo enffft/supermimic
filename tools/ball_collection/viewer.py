@@ -72,7 +72,7 @@ class Playback:
 
     def advance(self, elapsed):
         if self.paused:
-            return
+            return False
         self.cursor += self.speed * elapsed
         if self.cursor >= self.time[-1]:
             if self.loop:
@@ -80,8 +80,9 @@ class Playback:
             else:
                 self.seek(len(self.time) - 1)
                 self.paused = True
-                return
+                return True
         self.frame = min(int(np.searchsorted(self.time, self.cursor)), len(self.time) - 1)
+        return False
 
     def apply(self):
         if not self.clip:
@@ -340,11 +341,11 @@ def run_native(playback, args):
                 key = keys.get()
                 if key == glfw.KEY_ESCAPE:
                     return 0
-                if args.motion_bank and key in (glfw.KEY_PAGE_UP, glfw.KEY_PAGE_DOWN):
+                if (args.motion_bank or args.playlist) and key in (glfw.KEY_PAGE_UP, glfw.KEY_PAGE_DOWN):
                     return -1 if key == glfw.KEY_PAGE_UP else 1
                 playback.key(key)
                 refreshed = True
-            playback.advance(tick - previous)
+            finished = playback.advance(tick - previous)
             previous = tick
             if playback.frame != frame or refreshed:
                 with handle.lock():
@@ -357,6 +358,10 @@ def run_native(playback, args):
                         handle.opt.geomgroup[:] = playback.option.geomgroup
                     mj.mj_camlight(robot.model, robot.data)
                 handle.sync()
+            if finished and args.playlist:
+                # Give the native window a refresh to display the last pose.
+                sleep(.06)
+                return 1
             sleep(max(0., 1. / args.fps - (perf_counter() - tick)))
     finally:
         handle.close()
@@ -580,7 +585,8 @@ def main():
     source.add_argument("--episode", type=Path)
     source.add_argument("--dataset", type=Path, help="Select a qualified episode from dataset_index.jsonl")
     source.add_argument("--motion-bank", type=Path, help="Browse accepted episodes using Page Up / Page Down")
-    parser.add_argument("--task", help="Filter Motion Bank by task ID")
+    source.add_argument("--playlist", type=Path, help="Play a JSONL list of episodes in order and exit after the last one")
+    parser.add_argument("--task", help="Filter Motion Bank or playlist by task ID")
     parser.add_argument("--sample", help="Start at a specific Motion Bank episode ID")
     parser.add_argument("--episode-id", help="Dataset episode ID, for example ep_000")
     parser.add_argument("--screenshots", type=Path)
@@ -610,8 +616,12 @@ def main():
         parser.error("--lightweight and --render-quality high select different render paths")
     args.width = args.width or (1280 if args.render_quality == "high" else 800)
     args.height = args.height or (720 if args.render_quality == "high" else 520)
-    if (args.task or args.sample) and not args.motion_bank:
-        parser.error("--task and --sample require --motion-bank")
+    if args.task and not (args.motion_bank or args.playlist):
+        parser.error("--task requires --motion-bank or --playlist")
+    if args.sample and not args.motion_bank:
+        parser.error("--sample requires --motion-bank")
+    if args.playlist and (rendering or args.home):
+        parser.error("--playlist is for native episode playback")
     if args.dataset:
         if not args.episode_id:
             parser.error("--dataset requires --episode-id")
@@ -631,10 +641,11 @@ def main():
         parser.error("--video target already exists")
     entries = [args.episode]
     index = 0
-    if args.motion_bank:
+    if args.motion_bank or args.playlist:
         import json
 
-        index_file = args.motion_bank / "index.jsonl"
+        index_file = args.playlist or args.motion_bank / "index.jsonl"
+        index_root = index_file.parent
         try:
             rows = [json.loads(line) for line in index_file.read_text().splitlines() if line]
             rows = [row for row in rows if not args.task or row["task"] == args.task]
@@ -644,20 +655,30 @@ def main():
                 index = next((i for i, row in enumerate(rows) if row["episode_id"] == args.sample), -1)
                 if index < 0:
                     parser.error(f"No accepted episode {args.sample!r} matches the selected task")
-            entries = [args.motion_bank / row["directory"] for row in rows]
+            entries = [index_root / row["directory"] for row in rows]
         except (OSError, ValueError, KeyError) as exc:
             parser.error(str(exc))
     while True:
         episode = entries[index]
         if not (episode / "scene.json").is_file():
             parser.error(f"No scene.json found in {episode.resolve()}")
-        playback = Playback(episode, speed=args.speed, loop=not args.once, follow_heading=args.follow_heading,
+        if args.playlist:
+            print(f"{index + 1}/{len(entries)}  {rows[index]['task']}  {rows[index]['episode_id']}", flush=True)
+        playback = Playback(episode, speed=args.speed, loop=not (args.once or args.playlist),
+                            follow_heading=args.follow_heading,
                             lightweight=args.lightweight, render_quality=args.render_quality if rendering else "standard",
                             home=args.home)
+        if args.playlist and len(playback.time) < 2:
+            parser.error(f"No playable reference in {episode.resolve()}")
         step = (run if rendering else run_native)(playback, args)
         if not step:
             break
-        index = (index + step) % len(entries)
+        if args.playlist:
+            index = max(0, index + step)
+            if index >= len(entries):
+                break
+        else:
+            index = (index + step) % len(entries)
 
 
 if __name__ == "__main__":

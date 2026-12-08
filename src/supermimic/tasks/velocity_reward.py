@@ -7,7 +7,12 @@ from dataclasses import dataclass, field
 import torch
 import torch.nn.functional as F
 
-from supermimic.kinematics.rotations import quat_apply_inverse
+try:
+    from supermimic.kinematics.rotations import quat_apply_inverse
+except ModuleNotFoundError as exc:
+    if exc.name != "mjlab":
+        raise
+    from unilab.utils.math import quat_apply_inverse
 from supermimic.tasks.action_contract import position_setpoint
 
 

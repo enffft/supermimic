@@ -1,0 +1,50 @@
+sim_dt: 0.005
+mani_sim_dt: 0.002
+control_dt: 0.020
+episode_seconds: 10.0
+contact_capacity: 64
+constraint_capacity: 128
+ppo:
+  steps: 32
+  minibatch_size: 1024
+  save_interval: 50
+loco:
+  ranges:
+    - [[0.25, 0.60], [0, 0], [0, 0]]
+    - [[-0.2, 0.7], [-0.15, 0.15], [-0.4, 0.4]]
+    - [[-0.4, 1.0], [-0.3, 0.3], [-0.8, 0.8]]
+  static_fraction: 0.05
+  retain_a_in_b: 0.35
+  retain_a_in_c: 0.25
+  retain_b_in_c: 0.25
+  resample_seconds: 5.0
+  window: 256
+  passes: 2
+  min_moving: 128
+  min_yaw: 64
+  min_bin_episodes: 2
+  magnitude_coverage: 0.6666666666666666
+  fall_rate: 0.10
+  a_velocity: 0.18
+  a_static: 0.12
+  b_velocity: 0.20
+  b_yaw: 0.20
+mani:
+  loco_fraction_brace: 0.30
+  loco_fraction_button: 0.25
+  reset_probabilities: [0.40, 0.40, 0.20]
+  final_reset_probabilities: [0.82, 0.12, 0.06]
+  retain_lower_slopes: 0.20
+  window: 256
+  passes: 2
+  minimum_brace_success: 0.80
+  minimum_button_success: 0.70
+  maximum_fall: 0.10
+  maximum_collision: 0.10
+  minimum_normal_force: 2.5
+  maximum_slip_speed: 0.08
+  maximum_base_speed: 0.10
+  maximum_angular_speed: 0.45
+  hold_seconds: 1.0
+  recovery_seconds: 0.5
+  target_slew_rad_per_control_step: 0.15

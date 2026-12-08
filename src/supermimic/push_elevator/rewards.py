@@ -16,18 +16,18 @@ def gait_reward_terms(positions, velocities, radius, goal, weights):
     """
     height = positions[..., 2] - radius
     speed_sq = velocities[..., :2].square().sum(-1)
-    speed = (goal[:2].square().sum() + (0.25 * goal[2]).square() + 1.0e-8).sqrt() - 1.0e-4
+    speed = (goal[..., :2].square().sum(-1) + (0.25 * goal[..., 2]).square() + 1.0e-8).sqrt() - 1.0e-4
     moving = ((speed - 0.03) / 0.12).clamp(0.0, 1.0)
     swing_speed = torch.tanh((torch.sqrt(speed_sq + 1.0e-6) - 0.001) / 0.5)
     clearance = torch.exp(-((height - 0.05) / 0.025).square())
     swing = torch.sigmoid((height - 0.025) / 0.008)
-    diagonal_error = 0.5 * ((swing[0] - swing[3]).square() + (swing[1] - swing[2]).square())
-    support_error = ((swing.sum() - 2.0) / 2.0).square()
+    diagonal_error = 0.5 * ((swing[..., 0] - swing[..., 3]).square() + (swing[..., 1] - swing[..., 2]).square())
+    support_error = ((swing.sum(-1) - 2.0) / 2.0).square()
     stance = torch.sigmoid((0.015 - height) / 0.005)
     return {
-        "feet_clearance": weights["feet_clearance"] * moving * (clearance * swing_speed).mean(),
+        "feet_clearance": weights["feet_clearance"] * moving * (clearance * swing_speed).mean(-1),
         "diagonal_gait": weights["diagonal_gait"] * moving * (diagonal_error + support_error),
-        "feet_slip": weights["feet_slip"] * (stance * speed_sq).mean(),
+        "feet_slip": weights["feet_slip"] * (stance * speed_sq).mean(-1),
     }
 
 

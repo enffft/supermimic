@@ -1,0 +1,414 @@
+"""UniLab Manager-Based Go2LocoMani and RSL-RL's tensor VecEnv interface."""
+
+from dataclasses import dataclass
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import torch
+import yaml
+from rsl_rl.env import VecEnv
+from tensordict import TensorDict
+from unilab.base import registry
+from unilab.base.base import EnvCfg
+from unilab.base.backend_factory import create_backend, env_backend_kwargs
+from unilab.base.entity import EntityCfg
+from unilab.base.scene import SceneCfg
+from unilab.envs import ManagerBasedRlEnv, ManagerBasedRlEnvCfg
+from unilab.envs.mdp import time_out
+from unilab.managers import (
+    ActionTerm,
+    ActionTermCfg,
+    CommandTerm,
+    CommandTermCfg,
+    ObservationGroupCfg,
+    ObservationTermCfg,
+    RewardTermCfg,
+    TerminationTermCfg,
+)
+
+from ..configuration_bank import TaskKey
+from ..observations import PRIVILEGED_SIZE, TASK_SIZE
+from ..scene import CONFIGS, ROOT, load_config
+from .curriculum import ManipulationCurriculum, VelocityCurriculum
+from .model import FEET, JOINTS, TrainingBank, WarpFixtureRows, build_model
+from .task import TaskState
+
+TASK_NAME = "Go2LocoMani"
+DEFAULT_BANK = ROOT / "results/push_elevator_configuration/brace_bank.json.gz"
+OBS_WIDTHS = {"proprio": 5 * 42, "task": TASK_SIZE, "privileged": PRIVILEGED_SIZE}
+
+
+@dataclass(kw_only=True)
+class GoalCfg(CommandTermCfg):
+    resampling_time_range: tuple[float, float] = (5.0, 5.0)
+
+    def build(self, env):
+        return Goal(self, env)
+
+
+class Goal(CommandTerm):
+    def __init__(self, cfg, env):
+        super().__init__(cfg, env)
+        self._bootstrap = torch.zeros(env.num_envs, 3, device=env.device)
+
+    @property
+    def command(self):
+        return self._bootstrap if self._env.task is None else self._env.task.command
+
+    def reset(self, env_ids, *, publish_metrics=True):
+        self._env.task.reset(env_ids)
+        return {}
+
+    def compute(self, dt):
+        task = self._env.task
+        tick = (dt > 0) & ~task.mode
+        task.timer += tick
+        if task.fixed_command is None:
+            # The resampling interval ends the historical command-evaluation
+            # segment, even when the physical episode continues.
+            rows = (tick & (task.timer >= task.window_steps)).nonzero().flatten()
+            task.finish_velocity(rows)
+            task._sample_velocity(rows)
+
+    def refresh_reset(self, reset_mask):
+        pass
+
+    def post_compute_reset(self):
+        pass
+
+
+@dataclass(kw_only=True)
+class JointTargetsCfg(ActionTermCfg):
+    entity_name: str = "robot"
+
+    def build(self, env):
+        return JointTargets(self, env)
+
+
+class JointTargets(ActionTerm):
+    def __init__(self, cfg, env):
+        super().__init__(cfg, env)
+        self._bootstrap = torch.zeros(env.num_envs, 12, device=env.device)
+
+    @property
+    def action_dim(self):
+        return 12
+
+    @property
+    def raw_action(self):
+        return self._bootstrap if self._env.task is None else self._env.task.action
+
+    def process_actions(self, actions):
+        self._env.task.prepare_action(actions)
+
+    def apply_actions(self):
+        task = self._env.task
+        self._env._control.copy_(task.previous_target.index_select(1, task.actuator_order))
+
+    def reset(self, env_ids=None):
+        # The command/reset owner initializes the slew anchor to the new pose.
+        pass
+
+
+def observation(env):
+    if env.task is None:
+        return torch.zeros(env.num_envs, sum(OBS_WIDTHS.values()), device=env.device)
+    return torch.cat(env.task.observation_parts(), -1)
+
+
+def fallen(env):
+    return env.task.fallen()
+
+
+def reward(env):
+    return env.task.compute_reward()
+
+
+class Go2LocoMani(ManagerBasedRlEnv):
+    def __init__(
+        self,
+        cfg,
+        backend,
+        count,
+        *,
+        phase,
+        model,
+        terrains,
+        config,
+        settings,
+        fixed_key,
+        stage,
+        slope_level,
+        pause,
+        bank_path,
+        fixed_command,
+        reset_kind,
+        full_start,
+        force_mani,
+    ):
+        self.task = None
+        self.bank_path = bank_path
+        self.phase = phase
+        super().__init__(cfg, backend, count)
+        velocity = VelocityCurriculum(settings["loco"], stage, pause, self.device)
+        slopes = [fixed_key.slope] if fixed_key else config["curriculum"]["slopes"]
+        mani = ManipulationCurriculum(settings["mani"], slopes, phase, slope_level, pause)
+        bank = rows = None
+        if phase != "loco":
+            bank = TrainingBank(bank_path, config, self.device, fixed_key)
+            if self.device.type == "cuda":
+                rows = WarpFixtureRows(backend, model)
+        self.task = TaskState(
+            self,
+            model,
+            terrains,
+            settings,
+            config,
+            velocity,
+            mani,
+            bank,
+            rows,
+            fixed_command,
+            reset_kind,
+            full_start,
+            force_mani,
+        )
+        self.render_model = model
+        self.overflow = torch.zeros((), dtype=torch.int32, device=self.device)
+        self.backend_overflow = None
+        if backend.backend_type == "mjwarp":
+            import warp as wp
+
+            self.backend_overflow = wp.to_torch(backend._device_data.overflow)
+
+    def close(self):
+        try:
+            super().close()
+        finally:
+            if getattr(self, "model_directory", None) is not None:
+                self.model_directory.cleanup()
+
+    def _initial_episode_steps(self):
+        if self.task.full_start:
+            return torch.zeros(self.num_envs, dtype=torch.long, device=self.device)
+        return super()._initial_episode_steps()
+
+    def advance_physics(self, ctrl):
+        if self.phase == "loco":
+            report = super().advance_physics(ctrl)
+            self._record_overflow()
+            return report
+        # Presses are millimetres long. Sample qualified threshold/contact
+        # pairs at physics rate so a short press cannot vanish between controls.
+        for _ in range(self.cfg.sim_substeps):
+            report = self.backend.step_tensor(ctrl, nsteps=1)
+            self.task.measure(interval_events=True)
+            self._record_overflow()
+        return report
+
+    def _record_overflow(self):
+        if self.backend_overflow is not None:
+            self.overflow.bitwise_or_(self.backend_overflow.amax())
+
+    def get_teacher_observation(self):
+        parts = self.get_observations()["obs"].split(tuple(OBS_WIDTHS.values()), -1)
+        return dict(zip(OBS_WIDTHS, parts, strict=True))
+
+    def get_student_observation(self):
+        return dict(
+            zip(("proprio", "task"), self.task.observation_parts(student=True), strict=True)
+        )
+
+    def on_task_trigger(self, rows, observed_goal):
+        self.task.on_task_trigger(rows, observed_goal)
+
+    def reset_goal_memory(self, rows):
+        self.task.reset_goal_memory(rows)
+
+
+def make_env(
+    *,
+    backend_type="mjwarp",
+    num_envs=32,
+    phase="loco",
+    seed=2026,
+    stage=0,
+    slope=30,
+    fixed_key=None,
+    pause=False,
+    fixed_command=None,
+    reset_kind=None,
+    full_start=False,
+    force_mani=False,
+    visual=False,
+    bank_path=DEFAULT_BANK,
+    sim_dt=None,
+    settings_path=None,
+):
+    config = load_config()
+    settings = yaml.safe_load(Path(settings_path or CONFIGS / "unilab.yaml").read_text())
+    slopes = config["curriculum"]["slopes"]
+    if backend_type not in ("mujoco", "mjwarp") or phase not in ("loco", "brace", "button"):
+        raise ValueError("Select mujoco/mjwarp and loco/brace/button")
+    if stage not in (0, 1, 2) or slope not in slopes:
+        raise ValueError("Unknown curriculum level")
+    if fixed_key is None and backend_type == "mujoco" and phase != "loco":
+        fixed_key = TaskKey(slope, config["curriculum"]["nominal_surface_distance"], 0.0, "FL")
+    key = None if phase == "loco" else fixed_key or TaskKey(slope, 1.0, 0.0, "FL")
+    dt = sim_dt or settings["sim_dt" if phase == "loco" else "mani_sim_dt"]
+    ratio = settings["control_dt"] / dt if dt > 0 else -1
+    if ratio < 1 or abs(ratio - round(ratio)) > 1e-8:
+        raise ValueError("Physics timestep must divide the control period exactly")
+    model_directory = TemporaryDirectory(prefix="go2-loco-mani-")
+    backend = None
+    try:
+        xml = Path(model_directory.name) / "go2.xml"
+        model, terrains = build_model(config, xml, key, dt=dt, visual=visual)
+        if tuple(model.joint(i).name for i in range(1, 13)) != JOINTS:
+            raise ValueError("Go2 model joint order changed")
+        if model.nu != 12 or any(model.actuator_gainprm[:, 0] != 40.0):
+            raise ValueError("Expected the historical 12 position actuators")
+        scene = SceneCfg(
+            model_file=str(xml),
+            default_keyframe_name="init_state",
+            entities={
+                "robot": EntityCfg(
+                    root_body_name="robot/base",
+                    joint_names=JOINTS,
+                    actuator_names=JOINTS,
+                    body_names=("robot/base",),
+                    geom_names=FEET,
+                )
+            },
+        )
+        cfg = ManagerBasedRlEnvCfg(
+            scene=scene,
+            seed=seed,
+            sim_dt=dt,
+            ctrl_dt=settings["control_dt"],
+            max_episode_seconds=settings["episode_seconds"],
+            scale_rewards_by_dt=False,
+            finite_validation_interval=settings["ppo"]["steps"],
+            mjwarp_nconmax=settings["contact_capacity"],
+            mjwarp_njmax=settings["constraint_capacity"],
+            observations={
+                "policy": ObservationGroupCfg(
+                    terms={"loco_mani": ObservationTermCfg(func=observation)},
+                    enable_corruption=False,
+                )
+            },
+            actions={"joint_position": JointTargetsCfg()},
+            rewards={"task": RewardTermCfg(func=reward, weight=1.0)},
+            commands={"goal": GoalCfg()},
+            terminations={
+                "fall": TerminationTermCfg(func=fallen),
+                "timeout": TerminationTermCfg(func=time_out, time_out=True),
+            },
+        )
+        backend = create_backend(
+            backend_type,
+            cfg.scene,
+            num_envs,
+            dt,
+            base_name="robot/base",
+            body_state_required=False,
+            **env_backend_kwargs(cfg),
+        )
+        env = Go2LocoMani(
+            cfg,
+            backend,
+            num_envs,
+            phase=phase,
+            model=model,
+            terrains=terrains,
+            config=config,
+            settings=settings,
+            fixed_key=fixed_key,
+            stage=stage,
+            slope_level=0 if fixed_key else slopes.index(slope),
+            pause=pause,
+            bank_path=bank_path,
+            fixed_command=fixed_command,
+            reset_kind=reset_kind,
+            full_start=full_start,
+            force_mani=force_mani,
+        )
+        env.model_directory = model_directory
+        return env
+    except BaseException:
+        if backend is not None:
+            backend.close()
+        model_directory.cleanup()
+        raise
+
+
+@dataclass
+class Go2LocoManiCfg(EnvCfg):
+    seed: int = 2026
+    phase: str = "loco"
+    stage: int = 0
+    slope: int = 30
+    pause_promotion: bool = False
+
+
+def make_registered_env(cfg, *, num_envs=1, backend_type="mujoco"):
+    return make_env(
+        backend_type=backend_type,
+        num_envs=num_envs,
+        phase=cfg.phase,
+        seed=cfg.seed,
+        stage=cfg.stage,
+        slope=cfg.slope,
+        pause=cfg.pause_promotion,
+    )
+
+
+registry.register_env_config(TASK_NAME, Go2LocoManiCfg)
+for _backend in ("mujoco", "mjwarp"):
+    registry.register_env(TASK_NAME, make_registered_env, sim_backend=_backend)
+
+
+class RslGo2Env(VecEnv):
+    def __init__(self, env):
+        self.unilab = env
+        self.num_envs, self.device = env.num_envs, env.device
+        self.num_actions = 12
+        self.max_episode_length = env.max_episode_length
+        self.cfg = {"task": TASK_NAME, "phase": env.phase, "backend": env.backend.backend_type}
+        self.episode_length_buf = env.episode_length_buf
+        self.steps = 0
+        self.last_timing = {}
+
+    def _observations(self, flat):
+        return TensorDict(
+            dict(zip(OBS_WIDTHS, flat.split(tuple(OBS_WIDTHS.values()), -1), strict=True)),
+            batch_size=[self.num_envs],
+        )
+
+    def get_observations(self):
+        return self._observations(self.unilab.get_observations()["obs"])
+
+    def step(self, actions):
+        state = self.unilab.step(actions.contiguous())
+        self.last_timing = state.info["timing"]
+        self.steps += 1
+        extras = {"time_outs": (state.truncated & ~state.terminated).clone()}
+        if self.steps % self.unilab.task.cfg["ppo"]["steps"] == 0:
+            self.unilab.task.collect_curricula()
+            task = self.unilab.task
+            extras["log"] = {
+                "curriculum/velocity_stage": task.velocity.stage,
+                "curriculum/slope_deg": task.mania.slopes[task.mania.level],
+            }
+            for domain, metrics in (("loco", task.velocity.metrics), ("mani", task.mania.metrics)):
+                extras["log"].update(
+                    {f"{domain}/{k}": v for k, v in metrics.items() if isinstance(v, (int, float))}
+                )
+            if int(self.unilab.overflow):
+                raise RuntimeError(f"MJWarp buffer overflow mask {int(self.unilab.overflow):#x}")
+        return (
+            self._observations(state.obs["obs"]),
+            state.reward,
+            state.terminated | state.truncated,
+            extras,
+        )

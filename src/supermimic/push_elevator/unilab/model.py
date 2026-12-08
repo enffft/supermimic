@@ -1,0 +1,236 @@
+"""Shared MJCF and task-indexed static geometry for the UniLab task."""
+
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+import mujoco as mj
+import numpy as np
+import torch
+from scipy.spatial.transform import Rotation
+
+from ..configuration_bank import ConfigurationBank, TaskKey
+from ..scene import LEGS, SPEC, scene_geometry, xyz
+
+ASSET = Path(__file__).parent / "assets/flat.xml"
+JOINTS = tuple("robot/" + name for name in SPEC.joint_names)
+FEET = tuple(f"robot/{leg}_foot_collision" for leg in LEGS)
+FREE_FLOOR_X = -50.0
+
+
+def fixtures(config, key):
+    settings = dict(
+        config["scene"],
+        slope=key.slope,
+        button_surface_distance=key.distance,
+        button_lateral=key.lateral,
+    )
+    surface, button = scene_geometry(settings)
+    angle = Rotation.from_matrix(surface.frame).as_quat(scalar_first=True)
+    wall = surface.surface_to_world(settings["surface_length"] / 2, 0, -0.035)
+    caps = np.stack(
+        [
+            surface.surface_to_world(key.distance - offset, key.lateral, button.protrusion)
+            for offset in ((0, button.spacing) if button.adjacent else (0,))
+        ]
+    )
+    return settings, surface, button, angle, wall, caps
+
+
+def build_model(config, path, key, *, dt, visual):
+    root = ET.parse(ASSET).getroot()
+    root.set("model", "Go2LocoMani")
+    asset = root.find("asset")
+    for mesh in asset.findall("mesh"):
+        if visual:
+            mesh.set("file", str(ASSET.parent / mesh.get("file")))
+        else:
+            asset.remove(mesh)
+    root.find("option").set("timestep", str(dt))
+    world = root.find("worldbody")
+    robot = world.find("./body[@name='robot/base']")
+    for body in robot.iter("body"):
+        for geom in body.findall("geom"):
+            if geom.get("type") == "mesh":
+                if not visual:
+                    body.remove(geom)
+            elif key is not None:
+                geom.set("conaffinity", "3")
+    sensor = root.find("sensor")
+    terrains = ["terrain"]
+    if key is not None:
+        settings, surface, button, angle, wall, caps = fixtures(config, key)
+        ET.SubElement(
+            ET.SubElement(root, "custom"), "numeric", name="contact_sensor_maxmatch", data="128"
+        )
+        ET.SubElement(
+            world,
+            "geom",
+            name="support_surface",
+            type="box",
+            pos=xyz(wall),
+            size=xyz((settings["surface_length"] / 2, settings["surface_half_width"], 0.035)),
+            quat=xyz(angle),
+            rgba=".43 .46 .49 1",
+            condim="3",
+            priority="2",
+            friction=f"{surface.friction} .005 .001",
+        )
+        terrains.append("support_surface")
+        for i, pos in enumerate(caps):
+            body = ET.SubElement(
+                world, "body", name=f"button_{i}", pos=xyz(pos), quat=xyz(angle), gravcomp="1"
+            )
+            ET.SubElement(
+                body,
+                "joint",
+                name=f"button_{i}",
+                type="slide",
+                axis="0 0 -1",
+                range=xyz((0, button.travel)),
+                limited="true",
+                stiffness=str(button.spring),
+                damping=str(button.damping),
+                solreflimit=".004 1",
+            )
+            ET.SubElement(
+                body, "inertial", pos="0 0 -.004", mass=".035", diaginertia="5e-6 5e-6 8e-6"
+            )
+            ET.SubElement(
+                body,
+                "geom",
+                name=f"cap_{i}",
+                type="cylinder",
+                pos="0 0 -.004",
+                size=xyz((button.radius, 0.004)),
+                rgba=".16 .29 .32 1",
+                condim="3",
+                priority="3",
+                friction=f"{button.friction} .005 .001",
+                contype="2",
+                conaffinity="0",
+            )
+            terrains.append(f"cap_{i}")
+        frame = root.find("./keyframe/key")
+        frame.set("qpos", frame.get("qpos") + " 0" * len(caps))
+        ET.SubElement(
+            sensor,
+            "contact",
+            name="self_contact",
+            subtree1="robot/base",
+            subtree2="robot/base",
+            data="found",
+            reduce="netforce",
+        )
+    for i, geom in enumerate(terrains):
+        if key is not None:
+            ET.SubElement(
+                sensor,
+                "contact",
+                name=f"all_{i}",
+                geom1=geom,
+                subtree2="robot/base",
+                data="found",
+                reduce="netforce",
+            )
+        for leg, foot in enumerate(FEET):
+            ET.SubElement(
+                sensor,
+                "contact",
+                name=f"pair_{i}_{leg}",
+                geom1=geom,
+                geom2=foot,
+                data="found force",
+                reduce="netforce",
+            )
+    path.write_text(ET.tostring(root, encoding="unicode"))
+    return mj.MjModel.from_xml_path(str(path)), terrains
+
+
+class TrainingBank:
+    def __init__(self, path, config, device, fixed_key=None, *, mirrored=False):
+        bank = ConfigurationBank.load(path)
+        if not bank.brace_only:
+            raise ValueError("Training requires the double-front brace configuration bank")
+        curriculum = config["curriculum"]
+        slopes = [fixed_key.slope] if fixed_key is not None else curriculum["slopes"]
+        keys_by_slope = [
+            [fixed_key]
+            if fixed_key
+            else [
+                TaskKey(slope, distance, lateral, leg)
+                for distance in curriculum["button_surface_distances"]
+                for lateral in curriculum["lateral_offsets"]
+                for leg in (LEGS[:2] if mirrored else ("FL",))
+            ]
+            for slope in slopes
+        ]
+        keys = [key for row in keys_by_slope for key in row]
+        candidates = [bank.query(key) for key in keys]
+        if any(candidate is None for candidate in candidates):
+            missing = [
+                key for key, candidate in zip(keys, candidates, strict=True) if candidate is None
+            ]
+            raise ValueError(f"Missing exact brace configuration for {missing}")
+        self.width = len(keys_by_slope[0])
+        geometry = [fixtures(config, key)[2:] for key in keys]
+
+        def tensor(array):
+            return torch.as_tensor(np.asarray(array), dtype=torch.float32, device=device)
+
+        self.qpos = tensor([p.qpos[0] for p in candidates])
+        self.support = tensor([p.contact_points[0, :2] for p in candidates])
+        self.quat = tensor([g[1] for g in geometry])
+        self.wall = tensor([g[2] for g in geometry])
+        self.caps = tensor([g[3] for g in geometry])
+        self.normals = tensor([fixtures(config, key)[1].normal_world for key in keys])
+        self.legs = torch.tensor([LEGS.index(key.leg) for key in keys], device=device)
+        self.lateral = tensor([key.lateral for key in keys])
+        # Only stage-two validated initial poses enter brace reset. Those tests
+        # used the native asset and PD+feedforward, so this is a warm-start
+        # eligibility flag, never a success signal in the new environment.
+        self.warm_start = torch.tensor([p.physics_hold_valid for p in candidates], device=device)
+
+
+class WarpFixtureRows:
+    """Pinned UniSim 2.7.1 seam for MJWarp's per-world pose arrays.
+
+    Buffers are expanded before any graph would be captured. The installed
+    eager runtime permits replacement immediately after backend construction.
+    Shape/identity and driver capability are checked before exposing writes.
+    """
+
+    def __init__(self, backend, model):
+        from importlib.metadata import version
+
+        import warp as wp
+
+        if (version("unisim-core"), version("mujoco-warp")) != ("2.7.1", "3.11.0"):
+            raise RuntimeError("Revalidate per-world fixture bindings on this UniSim/MJW version")
+        if backend.get_tensor_runtime_diagnostics()["cuda_graph"].enabled:
+            raise RuntimeError("Per-world fixture buffers must be installed before graph capture")
+        self.bindings = {}
+        for name in ("geom_pos", "geom_quat", "body_pos", "body_quat"):
+            value = getattr(backend._device_model, name)
+            n = backend.num_envs
+            if value.shape[0] == 1 and n > 1:
+                host = value.numpy()
+                value = wp.array(np.repeat(host, n, axis=0), dtype=value.dtype, device=value.device)
+                setattr(backend._device_model, name, value)
+            if value.shape[0] != n:
+                raise RuntimeError(f"Expected a writable {name} row for every world")
+            self.bindings[name] = wp.to_torch(value)
+        self.wall = model.geom("support_surface").id
+        self.buttons = [model.body(f"button_{i}").id for i in range(model.nq - 19)]
+
+    def write(self, rows, bank, indices, mani):
+        poses = bank.caps[indices]
+        wall = bank.wall[indices]
+        # Park fixtures below the plane in Loco worlds. Caps have only a short
+        # slide DOF and cannot travel into the locomotion area.
+        park = wall.new_tensor((0.0, 0.0, -50.0))
+        offset = (~mani)[:, None] * park
+        self.bindings["geom_pos"][rows, self.wall] = wall + offset
+        self.bindings["geom_quat"][rows, self.wall] = bank.quat[indices]
+        for i, body in enumerate(self.buttons):
+            self.bindings["body_pos"][rows, body] = poses[:, i] + offset
+            self.bindings["body_quat"][rows, body] = bank.quat[indices]

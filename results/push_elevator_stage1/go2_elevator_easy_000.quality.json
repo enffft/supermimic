@@ -1,0 +1,426 @@
+{
+  "kinematic_valid": true,
+  "dynamics_candidate": false,
+  "invalid_frames": 0,
+  "ik_error_m": 4.335559509131367e-16,
+  "minimum_joint_margin_rad": 0.4115487342557391,
+  "max_penetration_m": 1.2836953722228372e-16,
+  "unexpected_collisions": [],
+  "peak_joint_speed_rad_s": [
+    0.561790999181777,
+    3.312518084762784,
+    3.784570633265614,
+    0.34903704056925294,
+    3.1670644498984166,
+    3.331329894984335,
+    0.8481544040026476,
+    10.935962537781197,
+    7.225833852691442,
+    0.6324455034262901,
+    9.504116025439194,
+    6.121418350267769
+  ],
+  "support_speed_m_s": 1.6654248846680028e-16,
+  "landing_speed_m_s": 0.0,
+  "support_slip_m": 4.941739743737033e-16,
+  "button_tangent_error_m": 1.3877787807814457e-16,
+  "button_normal_error_m": 1.6263032587282567e-16,
+  "expected_button_trigger_count": 1,
+  "dynamics_feasible_fraction": 0.43200962695547535,
+  "max_force_residual_n": 40.73449183460227,
+  "max_moment_residual_nm": 8.666418723974749,
+  "peak_friction_utilization": 1.0000000000000047,
+  "peak_joint_torque_nm": [
+    9.043851559802901,
+    10.011716837453509,
+    15.494438343662805,
+    10.16621924542913,
+    11.203245855434632,
+    14.168090366060481,
+    9.045296406039856,
+    14.581376579418357,
+    16.863280186432917,
+    9.04529640603986,
+    19.454327173087417,
+    20.594125905908076
+  ],
+  "peak_torque_ratio": [
+    0.3815971122279705,
+    0.4224353095971945,
+    0.435849179849868,
+    0.4289543985413135,
+    0.4727107955879592,
+    0.39853981339129346,
+    0.3816580762042134,
+    0.6152479569374835,
+    0.4743538730360877,
+    0.3816580762042135,
+    0.820857686628161,
+    0.5793003067765985
+  ],
+  "com_range_m": [
+    [
+      -1.003992816579718,
+      -0.010166599965537383,
+      0.2404076550904018
+    ],
+    [
+      -0.36472636147054044,
+      0.00014894745647800318,
+      0.47562087076676257
+    ]
+  ],
+  "duration_s": 16.6,
+  "phases": {
+    "initial_standing": {
+      "start_s": 0.0,
+      "end_s": 0.4,
+      "frames": 21,
+      "invalid_kinematic_frames": 0,
+      "first_invalid_frame": null,
+      "ik_invalid_frames": 0,
+      "minimum_joint_margin_rad": 0.6310172322646336,
+      "peak_support_speed_m_s": 0.0,
+      "peak_joint_speed_rad_s": 0.0,
+      "max_fk_error_m": 8.355534721610419e-17,
+      "max_penetration_m": 0.0,
+      "dynamics_feasible_fraction": 1.0,
+      "first_infeasible_dynamics_frame": null
+    },
+    "approach": {
+      "start_s": 0.42,
+      "end_s": 5.18,
+      "frames": 239,
+      "invalid_kinematic_frames": 0,
+      "first_invalid_frame": null,
+      "ik_invalid_frames": 0,
+      "minimum_joint_margin_rad": 0.5262854601759409,
+      "peak_support_speed_m_s": 3.622208959480119e-17,
+      "peak_joint_speed_rad_s": 3.3095106643769028,
+      "max_fk_error_m": 2.8102520310824275e-16,
+      "max_penetration_m": 3.469446951953614e-17,
+      "dynamics_feasible_fraction": 0.0502092050209205,
+      "first_infeasible_dynamics_frame": 21
+    },
+    "prepare": {
+      "start_s": 5.2,
+      "end_s": 6.7,
+      "frames": 76,
+      "invalid_kinematic_frames": 0,
+      "first_invalid_frame": null,
+      "ik_invalid_frames": 0,
+      "minimum_joint_margin_rad": 0.4115487342557391,
+      "peak_support_speed_m_s": 1.6654248846680028e-16,
+      "peak_joint_speed_rad_s": 10.298461349540782,
+      "max_fk_error_m": 3.906172037226199e-16,
+      "max_penetration_m": 0.0,
+      "dynamics_feasible_fraction": 0.35526315789473684,
+      "first_infeasible_dynamics_frame": 260
+    },
+    "body_raise": {
+      "start_s": 6.72,
+      "end_s": 8.14,
+      "frames": 72,
+      "invalid_kinematic_frames": 0,
+      "first_invalid_frame": null,
+      "ik_invalid_frames": 0,
+      "minimum_joint_margin_rad": 0.5315622727927828,
+      "peak_support_speed_m_s": 7.850462293418876e-17,
+      "peak_joint_speed_rad_s": 1.1962583511793174,
+      "max_fk_error_m": 2.633125101432526e-16,
+      "max_penetration_m": 0.0,
+      "dynamics_feasible_fraction": 0.013888888888888888,
+      "first_infeasible_dynamics_frame": 336
+    },
+    "double_brace": {
+      "start_s": 8.16,
+      "end_s": 8.78,
+      "frames": 32,
+      "invalid_kinematic_frames": 0,
+      "first_invalid_frame": null,
+      "ik_invalid_frames": 0,
+      "minimum_joint_margin_rad": 0.5315622727927828,
+      "peak_support_speed_m_s": 0.0,
+      "peak_joint_speed_rad_s": 0.0,
+      "max_fk_error_m": 1.457167719820518e-16,
+      "max_penetration_m": 0.0,
+      "dynamics_feasible_fraction": 1.0,
+      "first_infeasible_dynamics_frame": null
+    },
+    "load_transfer": {
+      "start_s": 8.8,
+      "end_s": 9.5,
+      "frames": 36,
+      "invalid_kinematic_frames": 0,
+      "first_invalid_frame": null,
+      "ik_invalid_frames": 0,
+      "minimum_joint_margin_rad": 0.5315694835557053,
+      "peak_support_speed_m_s": 2.5099986448802605e-17,
+      "peak_joint_speed_rad_s": 0.26127097285627254,
+      "max_fk_error_m": 3.4784558176887644e-16,
+      "max_penetration_m": 0.0,
+      "dynamics_feasible_fraction": 1.0,
+      "first_infeasible_dynamics_frame": null
+    },
+    "reaching": {
+      "start_s": 9.52,
+      "end_s": 10.76,
+      "frames": 63,
+      "invalid_kinematic_frames": 0,
+      "first_invalid_frame": null,
+      "ik_invalid_frames": 0,
+      "minimum_joint_margin_rad": 0.5393452856553952,
+      "peak_support_speed_m_s": 0.0,
+      "peak_joint_speed_rad_s": 2.024799085751178,
+      "max_fk_error_m": 2.2247786310271853e-16,
+      "max_penetration_m": 0.0,
+      "dynamics_feasible_fraction": 1.0,
+      "first_infeasible_dynamics_frame": null
+    },
+    "pressing": {
+      "start_s": 10.78,
+      "end_s": 11.82,
+      "frames": 53,
+      "invalid_kinematic_frames": 0,
+      "first_invalid_frame": null,
+      "ik_invalid_frames": 0,
+      "minimum_joint_margin_rad": 0.5393452856553952,
+      "peak_support_speed_m_s": 0.0,
+      "peak_joint_speed_rad_s": 0.726968235421116,
+      "max_fk_error_m": 2.607399605677454e-16,
+      "max_penetration_m": 0.0,
+      "dynamics_feasible_fraction": 1.0,
+      "first_infeasible_dynamics_frame": null
+    },
+    "retraction": {
+      "start_s": 11.84,
+      "end_s": 13.120000000000001,
+      "frames": 65,
+      "invalid_kinematic_frames": 0,
+      "first_invalid_frame": null,
+      "ik_invalid_frames": 0,
+      "minimum_joint_margin_rad": 0.5315622727927823,
+      "peak_support_speed_m_s": 1.6296247535484087e-17,
+      "peak_joint_speed_rad_s": 2.709539867696069,
+      "max_fk_error_m": 4.335559509131367e-16,
+      "max_penetration_m": 1.2836953722228372e-16,
+      "dynamics_feasible_fraction": 1.0,
+      "first_infeasible_dynamics_frame": null
+    },
+    "detachment": {
+      "start_s": 13.14,
+      "end_s": 14.72,
+      "frames": 80,
+      "invalid_kinematic_frames": 0,
+      "first_invalid_frame": null,
+      "ik_invalid_frames": 0,
+      "minimum_joint_margin_rad": 0.5315771595121171,
+      "peak_support_speed_m_s": 6.834017936133213e-17,
+      "peak_joint_speed_rad_s": 1.0766325160613859,
+      "max_fk_error_m": 3.448741960890438e-16,
+      "max_penetration_m": 0.0,
+      "dynamics_feasible_fraction": 0.0125,
+      "first_infeasible_dynamics_frame": 657
+    },
+    "recovery": {
+      "start_s": 14.74,
+      "end_s": 16.6,
+      "frames": 94,
+      "invalid_kinematic_frames": 0,
+      "first_invalid_frame": null,
+      "ik_invalid_frames": 0,
+      "minimum_joint_margin_rad": 0.4137512214395591,
+      "peak_support_speed_m_s": 1.1132766142240573e-16,
+      "peak_joint_speed_rad_s": 10.935962537781197,
+      "max_fk_error_m": 4.1080361655775567e-16,
+      "max_penetration_m": 0.0,
+      "dynamics_feasible_fraction": 0.5106382978723404,
+      "first_infeasible_dynamics_frame": 737
+    }
+  },
+  "selection_attempts": [
+    {
+      "grid_index": 1813,
+      "invalid_frames": 0
+    }
+  ],
+  "physics": {
+    "double_brace": {
+      "mode": "double_brace",
+      "start_reference_frame": 424,
+      "stop_reference_frame": 424,
+      "feedforward": true,
+      "duration_s": 0.652,
+      "peak_button_displacement_m": [
+        0.0,
+        0.0
+      ],
+      "peak_button_contact_force_n": [
+        0.0,
+        0.0
+      ],
+      "target_trigger_count": 0,
+      "wrong_trigger_count": 0,
+      "button_trigger_times_s": {
+        "target": [],
+        "wrong": []
+      },
+      "press_valid": false,
+      "release_valid": false,
+      "alignment_at_first_target_trigger": null,
+      "support_observed_fraction": 0.8680981595092024,
+      "terminal_settled": true,
+      "support_valid": false,
+      "physics_segment_valid": false,
+      "physics_full_valid": false,
+      "first_tracking_loss": null,
+      "mean_wall_normal_force_n_per_foot": [
+        1.3191801772224505,
+        1.3190642587776598,
+        null,
+        null
+      ],
+      "peak_base_height_error_m": 0.0020759774943583387,
+      "peak_base_error_m": 0.0021846345893662754,
+      "peak_attitude_error_deg": 0.14234218241547145,
+      "peak_unexpected_penetration_m": 0.0,
+      "peak_motor_ratio": 0.37861332899709443
+    },
+    "single_support": {
+      "mode": "single_support",
+      "start_reference_frame": 538,
+      "stop_reference_frame": 538,
+      "feedforward": true,
+      "duration_s": 0.652,
+      "peak_button_displacement_m": [
+        0.0,
+        0.0
+      ],
+      "peak_button_contact_force_n": [
+        0.0,
+        0.0
+      ],
+      "target_trigger_count": 0,
+      "wrong_trigger_count": 0,
+      "button_trigger_times_s": {
+        "target": [],
+        "wrong": []
+      },
+      "press_valid": false,
+      "release_valid": false,
+      "alignment_at_first_target_trigger": null,
+      "support_observed_fraction": 0.9693251533742331,
+      "terminal_settled": true,
+      "support_valid": true,
+      "physics_segment_valid": true,
+      "physics_full_valid": false,
+      "first_tracking_loss": null,
+      "mean_wall_normal_force_n_per_foot": [
+        null,
+        2.322702881738112,
+        null,
+        null
+      ],
+      "peak_base_height_error_m": 0.0018971251458373972,
+      "peak_base_error_m": 0.002082542794127272,
+      "peak_attitude_error_deg": 0.1369378570582527,
+      "peak_unexpected_penetration_m": 0.0,
+      "peak_motor_ratio": 0.4068941061378806
+    },
+    "press_segment": {
+      "mode": "press_segment",
+      "start_reference_frame": 538,
+      "stop_reference_frame": 656,
+      "feedforward": true,
+      "duration_s": 2.3619999999999997,
+      "peak_button_displacement_m": [
+        0.0027880295974792393,
+        0.0
+      ],
+      "peak_button_contact_force_n": [
+        2.7880781741518526,
+        0.0
+      ],
+      "target_trigger_count": 1,
+      "wrong_trigger_count": 0,
+      "button_trigger_times_s": {
+        "target": [
+          0.7020000000000001
+        ],
+        "wrong": []
+      },
+      "press_valid": true,
+      "release_valid": true,
+      "alignment_at_first_target_trigger": {
+        "sphere_apex_tangent_error_m": 0.002607186017771283,
+        "sphere_apex_signed_normal_error_m": -0.00034813814649607873,
+        "contact_tangent_error_m": 0.002607186017771283
+      },
+      "support_observed_fraction": 0.9246401354784082,
+      "terminal_settled": false,
+      "support_valid": false,
+      "physics_segment_valid": true,
+      "physics_full_valid": false,
+      "first_tracking_loss": null,
+      "mean_wall_normal_force_n_per_foot": [
+        1.5438720248709639,
+        1.8276946867906783,
+        null,
+        null
+      ],
+      "peak_base_height_error_m": 0.001859214022684963,
+      "peak_base_error_m": 0.002053247451216608,
+      "peak_attitude_error_deg": 0.39484835447578553,
+      "peak_unexpected_penetration_m": 0.0,
+      "peak_motor_ratio": 0.47912879734483826
+    },
+    "full": {
+      "mode": "full",
+      "start_reference_frame": 0,
+      "stop_reference_frame": 830,
+      "feedforward": true,
+      "duration_s": 16.602,
+      "peak_button_displacement_m": [
+        0.0,
+        0.0
+      ],
+      "peak_button_contact_force_n": [
+        0.0,
+        0.0
+      ],
+      "target_trigger_count": 0,
+      "wrong_trigger_count": 0,
+      "button_trigger_times_s": {
+        "target": [],
+        "wrong": []
+      },
+      "press_valid": false,
+      "release_valid": false,
+      "alignment_at_first_target_trigger": null,
+      "support_observed_fraction": 0.4850018070112035,
+      "terminal_settled": true,
+      "support_valid": false,
+      "physics_segment_valid": false,
+      "physics_full_valid": false,
+      "first_tracking_loss": {
+        "time_s": 7.16,
+        "phase": "body_raise",
+        "base_error_m": 0.06350874002014228,
+        "attitude_error_deg": 22.33877170665722
+      },
+      "mean_wall_normal_force_n_per_foot": [
+        0.0,
+        0.0,
+        null,
+        null
+      ],
+      "peak_base_height_error_m": 0.2659850579501829,
+      "peak_base_error_m": 0.3056310476683707,
+      "peak_attitude_error_deg": 61.21497695672097,
+      "peak_unexpected_penetration_m": 0.011620734189927295,
+      "peak_motor_ratio": 1.0
+    }
+  },
+  "physics_segment_valid": true,
+  "physics_full_valid": false
+}

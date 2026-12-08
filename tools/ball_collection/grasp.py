@@ -47,6 +47,17 @@ def calibrate(robot, leg, arm, scene, config):
     # clearance of either jaw only for reporting the residual asymmetry.
     held_slide = brentq(lambda slide: min(arm.pad_surface_distances(slide)) - radius,
                         .001, FINGER_TRAVEL, xtol=1e-8)
+    contact_points, surface_distances = arm.jaw_contacts(held_slide)
+    neutral_gap = arm.neutral_gap
+    if config.get("grasp_center") == "pad_midpoint":
+        clearances = arm.grasp_jaw_floor_clearances(orientation, radius, held_slide)
+        if min(clearances) < 0:
+            raise ValueError(f"Centered grasp at {np.degrees(config['grasp_tilt']):.2f} deg intersects the floor: "
+                             f"left/right jaw clearance {clearances[0] * 1000:.2f}/{clearances[1] * 1000:.2f} mm")
+        if (max(abs(np.asarray(surface_distances) - radius)) > .001
+                or np.linalg.norm(contact_points.mean(axis=0) - arm.tcp) > .001):
+            raise ValueError("The grasp TCP does not align with symmetric sphere contact on both jaw surfaces")
+        neutral_gap = (contact_points[1, 0] - contact_points[0, 0]) - 2 * held_slide
     heights = [radius, radius + config["pregrasp_height"], radius + config["lift_height"]]
     samples = []
     from .quality_check import CollisionAudit
@@ -95,11 +106,16 @@ def calibrate(robot, leg, arm, scene, config):
             [samples[lo]["distance_m"], samples[hi]["distance_m"]],
         "preferred_body_height": config["pick_height"], "preferred_body_pitch": config["pick_pitch"],
         "valid_pregrasp_height": config["pregrasp_height"], "pick": pick,
-        "workspace_samples": samples, "tcp_in_gripper_m": arm.tcp.tolist(),
+        "workspace_samples": samples, "tcp_in_gripper_m": arm.control_tcp.tolist(),
+        "main_pad_midpoint_in_gripper_m": arm.pad_midpoint.tolist(),
+        "grasp_center_in_gripper_m": arm.tcp.tolist(),
+        "grasp_center_from_control_tcp_m": (arm.tcp - arm.control_tcp).tolist(),
         "finger_pads_at_zero_slide_m": arm.pads.tolist(), "hold_slide_m": held_slide,
-        "hold_pad_gap_m": float(arm.neutral_gap + 2 * held_slide),
-        "sphere_to_jaw_triangle_distance_m": arm.pad_surface_distances(held_slide),
-        "open_pad_gap_m": float(arm.neutral_gap + 2 * FINGER_TRAVEL),
+        "neutral_pad_gap_m": float(neutral_gap),
+        "hold_pad_gap_m": float(neutral_gap + 2 * held_slide),
+        "sphere_to_jaw_triangle_distance_m": surface_distances,
+        "hold_contact_points_in_gripper_m": contact_points.tolist(),
+        "open_pad_gap_m": float(neutral_gap + 2 * FINGER_TRAVEL),
         "carry": {"base_height_m": carry_height, "leg_q": stand_pose(carry_height + floor, floor).tolist(),
                   "arm_q": HOME_ARM.tolist(), "tcp_base_m": carry_position.tolist(),
                   "tcp_rotation_base": carry_orientation.tolist()},

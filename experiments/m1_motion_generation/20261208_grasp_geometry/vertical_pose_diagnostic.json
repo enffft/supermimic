@@ -1,0 +1,59 @@
+{
+  "status": "rejected_static_pose",
+  "ball_id": 2,
+  "diagnostic_base_offset_m": 0.62,
+  "ball_radius_m": 0.0275,
+  "control_tcp_in_tool_m": [
+    5.877128165339071e-08,
+    -0.01599999999989206,
+    0.10799817512842241
+  ],
+  "pad_midpoint_in_tool_m": [
+    0.0,
+    0.0,
+    0.08618626686103573
+  ],
+  "midpoint_in_each_jaw_link_m": [
+    [
+      0.0,
+      -0.04884374048560858,
+      -0.0019999740179628134
+    ],
+    [
+      0.0,
+      0.04884374048560858,
+      -0.0019999740179628134
+    ]
+  ],
+  "pad_midpoint_from_control_tcp_m": [
+    -5.877128165339071e-08,
+    0.01599999999989206,
+    -0.021811908267386687
+  ],
+  "actual_approach_angle_deg": 89.99999955471036,
+  "actual_ball_to_pad_midpoint_m": 2.938704718752293e-09,
+  "held_slide_per_jaw_m": 0.02549984656933141,
+  "jaw_gap_m": 0.05500000000068811,
+  "actual_floor_clearance_m": -0.043308017133853294,
+  "jaw_floor_clearances_m": {
+    "85": [
+      -0.026866459669841445,
+      -0.03455152023808536
+    ],
+    "90": [
+      -0.0263118573202898,
+      -0.04330801745375917
+    ]
+  },
+  "left_jaw_floor_clearance_bound_m_for_85_to_90_deg_any_roll": -0.02371982978219202,
+  "static_arm_to_base_clearance_m": {
+    "4": 0.13787498226865258,
+    "5": 0.1518291380642406,
+    "6": 0.16331211348890906
+  },
+  "collision_pairs": {
+    "ball_2/piper_x_gripper_base_collision_0": -0.009174505686710875,
+    "floor/piper_x_link7_collision_0": -0.026311858697683786,
+    "floor/piper_x_link8_collision_0": -0.043308017133853294
+  }
+}

@@ -379,6 +379,14 @@ def run(playback, args):
                 picks.append(("finish", len(playback.time) - 1))
             for name, frame in picks:
                 playback.seek(frame)
+                if args.side_screenshots:
+                    playback.follow = False
+                    base = playback.clip["base_pos"][frame]
+                    yaw = playback.clip["base_rpy"][frame, 2]
+                    playback.camera.lookat[:] = base[:3] * [1, 1, 0] + [.40 * np.cos(yaw), .40 * np.sin(yaw), .20]
+                    playback.camera.azimuth = np.degrees(yaw) + 100.
+                    playback.camera.elevation = -9.
+                    playback.camera.distance = 1.40
                 Image.fromarray(pixels(draw())).save(args.screenshots / f"{name}.png")
             if playback.clip and not playback.generic and playback.clip["ball_in_basket_reference"][-1].any():
                 playback.seek(len(playback.time) - 1)
@@ -465,6 +473,7 @@ def main():
     source.add_argument("--dataset", type=Path, help="Select a qualified episode from dataset_index.jsonl")
     parser.add_argument("--episode-id", help="Dataset episode ID, for example ep_000")
     parser.add_argument("--screenshots", type=Path)
+    parser.add_argument("--side-screenshots", action="store_true", help="Capture trajectory frames from the robot's side")
     parser.add_argument("--video", type=Path)
     parser.add_argument("--video-speed", type=float, default=2.)
     parser.add_argument("--video-fps", type=int, default=10)
@@ -490,6 +499,8 @@ def main():
             args.episode = dataset_episode(args.dataset, args.episode_id)
         except (ValueError, OSError) as exc:
             parser.error(str(exc))
+    if args.side_screenshots and not args.screenshots:
+        parser.error("--side-screenshots requires --screenshots")
     if not all(math.isfinite(value) and value > 0 for value in (args.video_speed, args.fps)):
         parser.error("--video-speed and --fps must be positive")
     if not .25 <= args.speed <= 2.:

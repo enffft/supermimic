@@ -12,7 +12,7 @@ from .scene import FINGER_TRAVEL
 from .trajectories import derivative, quintic_hermite, smootherstep, unwrap_near
 
 
-def arm_samples(u, pose, rotation, first, last, *, world_handoff=None):
+def arm_samples(u, pose, rotation, first, last, *, world_handoff=None, approach_standoff=0.):
     def world(reference):
         position, axes, local = reference
         if local:
@@ -27,7 +27,8 @@ def arm_samples(u, pose, rotation, first, last, *, world_handoff=None):
         # Start by reaching toward the terminal target in the body frame,
         # while the fixed world target may still be outside the arm workspace.
         to_local = rotation[-1].T
-        anchored_point = pose + rotation @ (to_local @ (last[0] - pose[-1]))
+        anchor = to_local @ (last[0] - pose[-1]) - [approach_standoff, 0., 0.]
+        anchored_point = pose + rotation @ anchor
         anchored_axes = rotation @ (to_local @ last[1])
         world_weight = smootherstep((u - world_handoff) / (1 - world_handoff))
         point_b = anchored_point + world_weight[:, None] * (point_b - anchored_point)
@@ -139,9 +140,10 @@ class Timeline:
         self.events.append({"name": name, "ball_id": self.ball,
                             "frame": frame, "time_s": frame * self.dt})
 
-    def schedule_arm(self, phase, start, end, first, last, *, wrist_position=None, world_handoff=None):
+    def schedule_arm(self, phase, start, end, first, last, *, wrist_position=None,
+                     world_handoff=None, approach_standoff=0.):
         """Assign an arm transition to existing chassis samples."""
-        self.arm_windows.append((phase, start, end, first, last, wrist_position, world_handoff))
+        self.arm_windows.append((phase, start, end, first, last, wrist_position, world_handoff, approach_standoff))
 
     def turn(self, yaw, phase):
         yaw = unwrap_near(yaw, self.base[4])
@@ -301,13 +303,13 @@ class Timeline:
         clip["time"] = self.dt * np.arange(self.frame + 1)
         if self.arm_windows:
             clip["arm_phase"] = clip["task_phase"].copy()
-        for phase, start, end, first, last, wrist_position, world_handoff in self.arm_windows:
+        for phase, start, end, first, last, wrist_position, world_handoff, approach_standoff in self.arm_windows:
             frames = slice(start, end + 1)
             u = np.linspace(0, 1, end - start + 1)
             pose = clip["base_pos"][frames]
             rotation = clip["base_rotation"][frames]
             ee, axes, weight, world_to_body = arm_samples(
-                u, pose, rotation, first, last, world_handoff=world_handoff)
+                u, pose, rotation, first, last, world_handoff=world_handoff, approach_standoff=approach_standoff)
             if wrist_position is not None:
                 ee = wrist_position(u, (end - start) * self.dt, pose, rotation)
             clip["ee_position"][frames] = ee
@@ -453,7 +455,9 @@ def continuous_pick(plan, template, bridge, yaw, target, approach_start):
                               new_pregrasp_end - round((pregrasp_end - prepare_end) * timing["pregrasp_scale"]))
         deploy = max(approach_start, new_prepare_end - round((prepare_end - prepare_start) * timing["prepare_scale"]))
         plan.schedule_arm("PREPARE", deploy, new_prepare_end, carry_arm, bridge)
-        plan.schedule_arm("PRE_GRASP", new_prepare_end, new_pregrasp_end, bridge, pre_arm, world_handoff=.70)
+        plan.schedule_arm("PRE_GRASP", new_prepare_end, new_pregrasp_end, bridge, pre_arm,
+                          world_handoff=timing.get("pregrasp_world_handoff", .70),
+                          approach_standoff=timing.get("pregrasp_standoff_m", 0.))
         plan.schedule_arm("VELOCITY_MATCH", new_pregrasp_end, descend_start, pre_arm, pre_arm)
         plan.schedule_arm("DESCEND", descend_start, plan.frame, pre_arm, grasp_arm)
         plan.event("arm_deploy_start", frame=deploy)
@@ -588,7 +592,7 @@ def place(plan, scene, template, bridge, remaining, xy, *, check_runway=False):
         plan.add("RELEASE", .18, jaws=template["hold_slide_m"] + .0015)
     plan.event("release")
     if plan.continuous:
-        clear = release + [0., .07, .08]
+        clear = release + [0., plan.config.get("release_retreat_m", .07), plan.config.get("release_lift_m", .08)]
         target = plan.base.copy()
         if place_speed:
             # Keep the TCP fixed across the sampled detachment instant.
@@ -693,6 +697,10 @@ def plan_reference(stage, scene, config, template, arm, navigation=None, *, avoi
         for name in scales:
             if name not in timing or not 1. <= timing[name] <= 2.:
                 raise ValueError(f"arm_timing.{name} must be between 1 and 2")
+        if not 0. <= timing.get("pregrasp_world_handoff", .70) < 1.:
+            raise ValueError("arm_timing.pregrasp_world_handoff must be in [0, 1)")
+        if not np.isfinite(timing.get("pregrasp_standoff_m", 0.)) or timing.get("pregrasp_standoff_m", 0.) < 0.:
+            raise ValueError("arm_timing.pregrasp_standoff_m must be finite and nonnegative")
     cp, cr = arm.evaluate(np.asarray(template["carry"]["arm_q"]))
     carry = (cp, cr, True)
     midpoint_p, midpoint_r = arm.evaluate(np.array([0., 1.66, -1.05, -.38, 0., 3.04]))

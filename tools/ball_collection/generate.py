@@ -166,7 +166,9 @@ def run(stage, config, output, frozen=None, calibration=None, *, export_mode="fu
     duration = 0.
     if stage != "scene":
         leg = LegIK(URDFModel())
-        arm = ArmIK(robot)
+        motion = config["motion"]
+        arm = ArmIK(robot, grasp_center=motion.get("grasp_center", "legacy_tcp"),
+                    grasp_center_offset_tool_m=motion.get("grasp_center_offset_tool_m"))
         tick = perf_counter()
         key = calibration_key(config)
         if calibration is None:
@@ -176,6 +178,7 @@ def run(stage, config, output, frozen=None, calibration=None, *, export_mode="fu
             if cached["calibration_key"] != key:
                 raise ValueError("Grasp template was generated with a different model, configuration or implementation")
             template = cached["template"]
+        arm.neutral_gap = template.get("neutral_pad_gap_m", arm.neutral_gap)
         write_json(output / "grasp_template.json", {"calibration_key": key, "template": template})
         timing["grasp_template_load_or_search_s"] = perf_counter() - tick
 

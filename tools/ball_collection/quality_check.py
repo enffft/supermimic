@@ -80,7 +80,7 @@ def drop_audit(clip, scene, groups):
     releases = sorted((marks["release"], ball) for ball, marks in groups.items() if "release" in marks)
     for frame, ball in releases:
         position = clip["ball_reference_positions"][frame, ball]
-        velocity = clip["ee_velocity_world"][frame, :3]
+        velocity = clip.get("grasp_center_velocity_world", clip["ee_velocity_world"])[frame, :3]
         radius = scene["balls"][ball]["radius"]
         floor = basket[2] + scene["basket_thickness"] + radius
         rim = basket[2] + scene["basket_height"] + radius
@@ -122,16 +122,19 @@ def contacts_and_fk(robot, arm, clip, scene, events, dt, interaction=None):
     groups = event_groups(events) if interaction is None else {}
     frame_count = len(clip["time"])
     finger_floor = np.empty(frame_count)
-    link5_clearance = np.zeros(frame_count)
+    arm_clearance = np.full((frame_count, 3), np.inf)
     link5_pitch = np.zeros(frame_count)
+    centered_grasps = {}
     pick_frames = np.zeros(frame_count, dtype=bool)
     for marks in groups.values():
         if "grasp_start" in marks:
-            first = marks.get("prepare", marks["pregrasp"])
+            first = marks.get("arm_deploy_start", marks.get("prepare", marks["pregrasp"]))
             last = marks.get("carry_ready", marks["lift_end"])
             pick_frames[first:last + 1] = True
     base_geoms = np.flatnonzero((model.geom_bodyid == robot.base) & (model.geom_group == 3))
-    link5_geom = model.geom("piper_x_link5_collision_0").id
+    wrist_links = [model.body(f"piper_x_link{link}").id for link in (4, 5, 6)]
+    wrist_geoms = [np.flatnonzero((model.geom_bodyid == link) & (model.geom_group == 3))
+                   for link in wrist_links]
     link5 = model.body("piper_x_link5").id
     wrist = model.body("piper_x_link6").id
     pairs = Counter()
@@ -162,6 +165,9 @@ def contacts_and_fk(robot, arm, clip, scene, events, dt, interaction=None):
         vertices = model.mesh_vert[start:start + count]
         tires[geom] = vertices[ConvexHull(vertices).vertices].astype(np.float64)
     mid_count = 0
+    closure_ends = {marks["grasp_end"]: ball for ball, marks in groups.items() if "grasp_end" in marks}
+    center_pose = clip.get("grasp_center_pose_actual_world", clip["ee_pose_actual_world"])
+    tcp_offset = arm.tcp - arm.control_tcp
     urdf = URDFModel()
     mid_frames = set() if interaction is None else set(interaction.mid_frames)
     for group in groups.values():
@@ -184,8 +190,9 @@ def contacts_and_fk(robot, arm, clip, scene, events, dt, interaction=None):
                        clip["ball_reference_positions"][i] if interaction is None else None,
                        objects=None if interaction is None else interaction.poses(i))
         d = robot.data
-        tcp, _ = arm.pose(d)
-        tcp_fk_error = max(tcp_fk_error, np.linalg.norm(tcp - clip["ee_pose_actual_world"][i, :3]))
+        tcp, tool_axes = arm.pose(d)
+        tcp_fk_error = max(tcp_fk_error, np.linalg.norm(tcp - center_pose[i, :3]),
+                           np.linalg.norm(tcp - tool_axes @ tcp_offset - clip["ee_pose_actual_world"][i, :3]))
         leg_fk_error = max(leg_fk_error, np.max(np.linalg.norm(
             d.xpos[robot.wheel_bodies] - clip["wheel_center_target"][i], axis=1)))
         wheel_height_error = max(wheel_height_error, np.max(np.abs(
@@ -224,10 +231,28 @@ def contacts_and_fk(robot, arm, clip, scene, events, dt, interaction=None):
             tcp_fk_error = max(tcp_fk_error, np.linalg.norm(urdf_tcp - tcp))
         finger_floor[i] = finger_clearance(robot, floor)
         if pick_frames[i]:
-            link5_clearance[i] = min(mj.mj_geomDistance(model, d, link5_geom, int(geom), 1., None)
-                                     for geom in base_geoms)
+            for index, link_geoms in enumerate(wrist_geoms):
+                arm_clearance[i, index] = min(mj.mj_geomDistance(model, d, int(link_geom), int(base_geom), 1., None)
+                                              for link_geom in link_geoms for base_geom in base_geoms)
             direction = d.xpos[wrist] - d.xpos[link5]
             link5_pitch[i] = np.degrees(np.arctan2(-direction[2], np.linalg.norm(direction[:2])))
+        if i in closure_ends:
+            ball = scene["balls"][closure_ends[i]]
+            point = np.asarray(ball["position"])
+            error = tool_axes.T @ (point - arm.measured_pad_center(d))
+            local_ball = tool_axes.T @ (point - d.xpos[robot.tool])
+            contact_points, distances = arm.jaw_contacts(clip["gripper_q"][i], local_ball)
+            approach = tool_axes[:, 2]
+            centered_grasps[ball["id"]] = {
+                "grasp_approach_angle_deg": float(np.degrees(np.arctan2(-approach[2], np.linalg.norm(approach[:2])))),
+                "ball_to_pad_center_error_m": float(np.linalg.norm(error)),
+                "ball_to_pad_center_tool_x_m": float(error[0]),
+                "ball_to_pad_center_tool_y_m": float(error[1]),
+                "ball_to_pad_center_tool_z_m": float(error[2]),
+                "ball_to_contact_pair_center_m": float(np.linalg.norm(local_ball - contact_points.mean(axis=0))),
+                "left_ball_to_jaw_surface_gap_m": distances[0] - ball["radius"],
+                "right_ball_to_jaw_surface_gap_m": distances[1] - ball["radius"],
+            }
         fk_seconds += perf_counter() - start
         start = perf_counter()
         attached = np.flatnonzero(clip["object_attached_reference"][i])
@@ -319,12 +344,13 @@ def contacts_and_fk(robot, arm, clip, scene, events, dt, interaction=None):
             "max_collision_tire_floor_error_m": wheel_geom_floor_error,
             "sampled_visual_tire_floor_min_m": min(tread_clearances),
             "sampled_visual_tire_floor_max_m": max(tread_clearances),
-            "collision_audit_s": collision_seconds, "independent_fk_s": fk_seconds}, finger_floor, link5_clearance, link5_pitch
+            "collision_audit_s": collision_seconds, "independent_fk_s": fk_seconds}, finger_floor, arm_clearance, link5_pitch, centered_grasps
 
 
 def audit(robot, arm, clip, scene, events, dt, *, expected_picks=None, expected_places=None,
           dynamic=False, interaction=None):
-    geom, finger_floor, link5_clearance, link5_pitch = contacts_and_fk(robot, arm, clip, scene, events, dt, interaction)
+    geom, finger_floor, arm_clearance, link5_pitch, centered_grasps = contacts_and_fk(
+        robot, arm, clip, scene, events, dt, interaction)
     xml = ET.parse(DEFAULT_URDF_PATH)
     joints = (*LEG_NAMES, *WHEEL_NAMES, *ARM_NAMES)
     velocities = np.column_stack([clip[f"{part}_qd"] for part in ("leg", "wheel", "arm")])
@@ -332,7 +358,9 @@ def audit(robot, arm, clip, scene, events, dt, *, expected_picks=None, expected_
     q = np.column_stack([clip[f"{part}_q"] for part in ("leg", "arm")])
     lo, hi = URDFModel().joint_limits((*LEG_NAMES, *ARM_NAMES))
     margin = np.minimum(q - lo, hi - q)
-    tcp_error = np.linalg.norm(clip["ee_pose_actual_world"][:, :3] - clip["ee_pose_reference_world"][:, :3], axis=1)
+    actual_pose = clip.get("grasp_center_pose_actual_world", clip["ee_pose_actual_world"])
+    reference_pose = clip.get("grasp_center_pose_reference_world", clip["ee_pose_reference_world"])
+    tcp_error = np.linalg.norm(actual_pose[:, :3] - reference_pose[:, :3], axis=1)
     qa, qr = clip["ee_pose_actual_world"][:, 3:], clip["ee_pose_reference_world"][:, 3:]
     relative = Rotation.from_quat(qa[:, [1, 2, 3, 0]]) * Rotation.from_quat(qr[:, [1, 2, 3, 0]]).inv()
     orientation_error = relative.magnitude()
@@ -402,8 +430,8 @@ def audit(robot, arm, clip, scene, events, dt, *, expected_picks=None, expected_
             continue
         first, last, lift = (group[k] for k in ("descend_start", "grasp_end", "lift_end"))
         grip = slice(first, last + 1)
-        tcp_pos = clip["ee_pose_actual_world"][:, :3]
-        tcp_vel = clip["ee_velocity_world"][:, :3]
+        tcp_pos = actual_pose[:, :3]
+        tcp_vel = clip.get("grasp_center_velocity_world", clip["ee_velocity_world"])[:, :3]
         base_speed = np.linalg.norm(clip["base_lin_vel"][grip, :2], axis=1)
         reference_ball_vel = clip["ball_reference_velocities"][first:last, ball]
         close_slice = slice(group["grasp_start"], last)
@@ -415,10 +443,17 @@ def audit(robot, arm, clip, scene, events, dt, *, expected_picks=None, expected_
         carry = group.get("carry_ready", lift)
         manipulation = slice(prepare, carry + 1)
         close = slice(group["grasp_start"], last + 1)
+        deploy = group.get("arm_deploy_start", prepare)
+        pregrasp_frames = np.flatnonzero(clip.get("arm_phase", clip["task_phase"])[deploy:window_start + 1] == "PRE_GRASP")
+        pregrasp_start = max(deploy, deploy + pregrasp_frames[0] - 1) if len(pregrasp_frames) else window_start
+        phases = {"pregrasp": slice(pregrasp_start, first + 1), "descend": slice(first, group["grasp_start"] + 1),
+                  "closure": close, "safe_lift": slice(last, safe + 1)}
         row = {
+            **centered_grasps[ball],
             "link5_downward_angle_deg": float(link5_pitch[group["grasp_start"]]),
-            "min_link5_to_body_during_closure_m": float(link5_clearance[close].min()),
-            "min_link5_to_body_during_pick_m": float(link5_clearance[manipulation].min()),
+            "min_link5_to_body_during_pick_m": float(arm_clearance[manipulation, 1].min()),
+            **{f"min_link{link}_to_body_during_{phase}_m": float(arm_clearance[window, i].min())
+               for phase, window in phases.items() for i, link in enumerate((4, 5, 6))},
             "min_pick_base_speed_m_s": float(np.linalg.norm(clip["base_lin_vel"][manipulation, :2], axis=1).min()),
             "min_pick_wheel_rate_rad_s": float(abs(clip["wheel_qd"][manipulation]).min()),
             "min_grasp_forward_speed_m_s": float(np.min(clip["base_lin_vel"][grip, :2] @ direction)),
@@ -502,6 +537,12 @@ def audit(robot, arm, clip, scene, events, dt, *, expected_picks=None, expected_
         elif collected[-1, ball]:
             timeline_errors.append(f"ball_{ball}_collected_without_release")
     timeline_errors += drop_audit(clip, scene, event_groups(events))
+    if np.any(arm.tcp - arm.control_tcp):
+        for ball, geometry in centered_grasps.items():
+            if geometry["ball_to_contact_pair_center_m"] > .001:
+                timeline_errors.append(f"ball_{ball}_jaw_contact_center_alignment")
+            if any(abs(geometry[f"{side}_ball_to_jaw_surface_gap_m"]) > .001 for side in ("left", "right")):
+                timeline_errors.append(f"ball_{ball}_pad_surface_gap")
     stats["task_event_errors"] = timeline_errors
     releases = sum("release" in group for group in event_groups(events).values())
     stats["dynamic_grasp_reference_count"] = sum(
@@ -536,8 +577,11 @@ def audit_episode(directory):
               "dynamic_grasp": (1, 0), "grasp": (1, 0), "locomotion": (0, 0)}
     picks, places = counts.get(stage, (None, None))
     robot = Robot(scene)
+    motion = config["motion"]
+    arm = ArmIK(robot, grasp_center=motion.get("grasp_center", "legacy_tcp"),
+                grasp_center_offset_tool_m=motion.get("grasp_center_offset_tool_m"))
     with np.load(directory / "episode.npz", allow_pickle=False) as clip:
-        quality, rows = audit(robot, ArmIK(robot), dict(clip), scene, events, config["motion"]["dt"],
+        quality, rows = audit(robot, arm, dict(clip), scene, events, motion["dt"],
                               expected_picks=picks, expected_places=places,
                               dynamic=stage in ("episode", "single_ball", "dynamic_grasp"))
     return {"quality": quality, "grasp_metrics": rows}

@@ -101,8 +101,27 @@ class LegIK:
         return base[..., None, :] + offset, q.reshape(*q.shape[:-2], 12), valid
 
 
+def inner_pad_midpoint(mesh, sign):
+    """Midpoint of the main flat, inward-facing CAD pad in the jaw link frame."""
+    mesh = mesh.copy()
+    mesh.merge_vertices()
+    pads = [faces for faces in mesh.facets
+            if mesh.face_normals[faces[0], 2] > .999
+            and np.allclose(mesh.triangles[faces, :, 2], -.002, atol=1e-5)
+            and np.min(sign * mesh.triangles[faces, :, 1]) > .030]
+    if not pads:
+        raise ValueError("The Piper-X jaw mesh has no matching inner pad face")
+    faces = max(pads, key=lambda indices: mesh.area_faces[indices].sum())
+    points = mesh.triangles[faces].reshape(-1, 3)
+    midpoint = (points.min(axis=0) + points.max(axis=0)) / 2
+    _, distance, _ = trimesh.proximity.closest_point_naive(mesh.submesh([faces], append=True), midpoint[None])
+    if distance[0] > 1e-5:
+        raise ValueError("The measured Piper-X pad midpoint is outside the pad surface")
+    return midpoint
+
+
 class ArmIK:
-    def __init__(self, robot):
+    def __init__(self, robot, *, grasp_center="legacy_tcp", grasp_center_offset_tool_m=None):
         self.robot = robot
         m = robot.model
         self.data = mj.MjData(m)
@@ -111,36 +130,69 @@ class ArmIK:
         self.data.qpos[3] = 1
         self.jacp = np.zeros((3, m.nv))
         self.jacr = np.zeros_like(self.jacp)
-        # Measure the inner jaw pads in J7/J8 mesh coordinates. The selected
-        # contact section sits 45 mm in from the distal edge and 16 mm below
-        # the jaw centerline with the chosen world orientation.
+        # Keep the original command TCP and measure the pad center separately.
+        # The URDF fixes both jaw origins at the same tool-frame point. The
+        # replay model slides them symmetrically along the tool x axis.
         xml = ET.parse(DEFAULT_URDF_PATH).getroot()
-        pads = []
+        legacy_pads, measured_pads = [], []
         self.pad_geometry = []
+        self.inner_pad_points = []
         for i, link in enumerate(FINGER_LINKS):
             v = xml.find(f"./link[@name='{link}']/visual")
             mesh = load_mesh(mesh_path(v.find("geometry/mesh")))
             sign = -1 if i == 0 else 1
             distal = mesh.vertices[:, 1] * sign
             tip = distal.max()
-            # The raised pad is ~2 mm back from the J7/J8 joint center plane.
-            pad = np.array([-.016, sign * (tip - .0445), -.002])
+            legacy_pad = np.array([-.016, sign * (tip - .0445), -.002])
             joint = xml.find(f"./joint[@name='piper_x_joint{i + 7}']")
             pos, rot = origin(joint)
-            pads.append(pos + rot.apply(pad))
+            legacy_pads.append(pos + rot.apply(legacy_pad))
+            midpoint = inner_pad_midpoint(mesh, sign)
+            measured_pads.append(pos + rot.apply(midpoint))
+            self.inner_pad_points.append(midpoint)
             self.pad_geometry.append((mesh, pos, rot, sign))
-        self.pads = np.array(pads)
+        legacy_pads = np.asarray(legacy_pads)
+        measured_pads = np.asarray(measured_pads)
+        self.control_tcp = legacy_pads.mean(axis=0)
+        self.pad_midpoint = measured_pads.mean(axis=0)
+        self.jaw_bodies = [m.body(link).id for link in FINGER_LINKS]
+        if grasp_center not in ("legacy_tcp", "pad_midpoint"):
+            raise ValueError(f"Unknown Piper-X grasp_center {grasp_center!r}")
+        self.pads = measured_pads if grasp_center == "pad_midpoint" else legacy_pads
         self.tcp = self.pads.mean(axis=0)
         self.neutral_gap = self.pads[1, 0] - self.pads[0, 0]
+        if grasp_center_offset_tool_m is not None:
+            offset = np.asarray(grasp_center_offset_tool_m, dtype=float)
+            if grasp_center != "pad_midpoint" or offset.shape != (3,) or not np.isfinite(offset).all():
+                raise ValueError("grasp_center_offset_tool_m requires pad_midpoint and three finite coordinates")
+            self.tcp += offset
+
+    def measured_pad_center(self, data):
+        """Read the center between the two actual pad surfaces after jaw FK."""
+        rotations = data.xmat[self.jaw_bodies].reshape(2, 3, 3)
+        return (data.xpos[self.jaw_bodies] + np.einsum("nij,nj->ni", rotations, self.inner_pad_points)).mean(axis=0)
+
+    def grasp_jaw_floor_clearances(self, orientation, radius, slide):
+        """Lowest jaw vertices when the selected TCP is on a floor-supported sphere."""
+        return [float(radius + ((origin_pos + rotation.apply(mesh.vertices) + [sign * slide, 0, 0]
+                                 - self.tcp) @ orientation[2]).min())
+                for mesh, origin_pos, rotation, sign in self.pad_geometry]
+
+    def jaw_contacts(self, slide, center=None):
+        """Closest points on the original jaw triangles, in the rigid tool frame."""
+        center = self.tcp if center is None else center
+        points, distances = [], []
+        for jaw_slide, (mesh, origin_pos, origin_rot, sign) in zip(np.broadcast_to(slide, (2,)), self.pad_geometry):
+            position = origin_pos + [sign * jaw_slide, 0, 0]
+            # Preserve the legacy subtraction order at the calibrated grip.
+            local = origin_rot.inv().apply(center - origin_pos - [sign * jaw_slide, 0, 0])
+            point, distance, _ = trimesh.proximity.closest_point_naive(mesh, local[None])
+            points.append(position + origin_rot.apply(point[0]))
+            distances.append(float(distance[0]))
+        return np.asarray(points), distances
 
     def pad_surface_distances(self, slide):
-        """Distances from a centered sphere to the original jaw triangles."""
-        distances = []
-        for mesh, origin_pos, origin_rot, sign in self.pad_geometry:
-            center = origin_rot.inv().apply(self.tcp - origin_pos - [sign * slide, 0, 0])
-            _, distance, _ = trimesh.proximity.closest_point_naive(mesh, center[None])
-            distances.append(float(distance[0]))
-        return distances
+        return self.jaw_contacts(slide)[1]
 
     def pose(self, data):
         rotation = data.xmat[self.robot.tool].reshape(3, 3).copy()

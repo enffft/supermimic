@@ -1,0 +1,89 @@
+scene:
+  seed: 42
+  ball_count: 4
+  ball_diameter: 0.055
+  ball_mass: 0.05
+  field_min:
+  - 0.6
+  - -1.65
+  field_max:
+  - 3.4
+  - 1.65
+  basket_xy:
+  - 0.15
+  - -1.35
+  basket_inner_size:
+  - 0.45
+  - 0.35
+  basket_height: 0.18
+  basket_thickness: 0.015
+  floor_height: 0.0
+  stand_height: 0.43
+motion:
+  dt: 0.02
+  travel_speed: 0.55
+  turn_rate: 0.4
+  grasp_speed: 0.1
+  pick_height: 0.275
+  pick_pitch: 0.19
+  grasp_tilt: 1.5707963267948966
+  grasp_center: pad_midpoint
+  release_tilt: 0.52
+  jaw_roll: -0.05
+  release_jaw_roll: -0.1
+  grasp_offset: 0.72
+  workspace_samples:
+  - 0.66
+  - 0.68
+  - 0.7
+  - 0.74
+  - 0.76
+  - 0.78
+  pregrasp_height: 0.08
+  lift_height: 0.145
+  place_offset: 0.76
+  release_height: 0.34
+  timeline: continuous
+  travel_acceleration: 0.48
+  travel_jerk: 2.5
+  safe_lift_height: 0.035
+  rolling_entry_distance: 0.11
+  prepare_entry_speed: 0.16
+  carry_exit_speed: 0.13
+  arm_timing:
+    prepare_scale: 1.5
+    pregrasp_scale: 1.5
+    descend_scale: 1.5
+    lift_scale: 1.7
+    place_scale: 1.5
+    release_clearance_scale: 2.0
+contact:
+  gait: diagonal
+  swing_s: 0.46
+  clearance_m: 0.055
+  preview_s: 0.35
+  settle_s: 0.08
+  trigger_m: 0.052
+  lead_m: 0.063
+  recenter: 2.0
+  front_posture_lead_m: 0.044
+  support_goal_m: 0.007
+  correction_limit_m: 0.115
+  support_blend_s: 0.32
+navigation:
+  mode: combined_motion
+  fallback_mode: continuous_path
+  allow_lateral_motion: true
+  allow_moving_turn: true
+  max_reverse_speed: 0.45
+  max_lateral_speed: 0.135
+  pick_runway_m: 0.23
+  place_speed: 0.06
+dynamics:
+  mode: analytical
+  friction: 0.6
+  moment_length_m: 0.45
+  force_tolerance_n: 0.1
+  moment_tolerance_nm: 0.1
+  estimate_joint_torque: true
+  max_repair_passes: 2

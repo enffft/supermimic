@@ -126,6 +126,7 @@ def torques(robot, clip, qpos, force, payload_force, payload_moment, dt):
     jacp = np.zeros((3, model.nv))
     jacr = np.zeros_like(jacp)
     generalized = np.empty_like(velocity)
+    center_pose = clip.get("grasp_center_pose_actual_world", clip["ee_pose_actual_world"])
     for i in range(len(qpos)):
         data.qpos[:] = qpos[i]
         data.qvel[:] = velocity[i]
@@ -138,7 +139,7 @@ def torques(robot, clip, qpos, force, payload_force, payload_moment, dt):
             mj.mj_jac(model, data, jacp, None, clip["contact_point"][i, wheel], robot.wheel_bodies[wheel])
             generalized[i] -= jacp.T @ force[i, wheel]
         if clip["object_attached_reference"][i].any():
-            mj.mj_jac(model, data, jacp, jacr, clip["ee_pose_actual_world"][i, :3], robot.tool)
+            mj.mj_jac(model, data, jacp, jacr, center_pose[i, :3], robot.tool)
             generalized[i] += jacp.T @ payload_force[i] + jacr.T @ payload_moment[i]
     return generalized[:, 6:], generalized[:, :6]
 
@@ -180,7 +181,7 @@ def screen(robot, clip, scene, dt, config):
     system_mass = mass.sum() + scene["ball_mass"] * attached.sum(axis=1)
     payload_force = np.zeros_like(mount)
     payload_moment = np.zeros_like(mount)
-    tcp_velocity = clip["ee_velocity_world"]
+    tcp_velocity = clip.get("grasp_center_velocity_world", clip["ee_velocity_world"])
     tcp_acceleration = derivative(tcp_velocity, dt)
     for lo, hi in zip(np.r_[0, change], np.r_[change, len(center)]):
         subset = slice(lo, hi)

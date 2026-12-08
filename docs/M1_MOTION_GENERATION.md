@@ -95,3 +95,51 @@ env -u PYTHONPATH CUDA_VISIBLE_DEVICES= LIBGL_ALWAYS_SOFTWARE=1 \
 ```
 
 本机已用 llvmpipe 打开桌面查看器，并用同一入口渲染起点、四次抓取和投放、末帧及篮内画面。回放只读取归档和场景，无需 checkpoint。
+
+## 单点优化 02 · 垂直抓取与接触中心
+
+本轮沿用上一轮 `optimized.yaml`、seed 42 的冻结四球场景及抓取顺序 2、3、0、1。J7/J8 原始网格的主平面在各指坐标中距根部约 30.66–67.03 mm，沿长度的中点为 48.84 mm。投影到 `piper_x_gripper_base` 后，主夹持面中点在工具 +Z 方向距原点 86.19 mm，旧控制 TCP 则为 `[0, −16.00, 108.00]` mm。使用主夹持面中点做 90° 抓取时，真实 FK 可将它对准球心，左夹指穿地 26.31 mm。对 85°–90° 范围的网格投影上界显示，任意腕部滚转下左指仍至少穿地 23.72 mm。调整底盘姿态或距离无法改变这项刚体几何约束。 [主夹持面中点诊断](../experiments/m1_motion_generation/20261208_grasp_geometry/vertical_pose_diagnostic.json)
+
+本轮配置将抓取 TCP 沿工具 +Z 从主夹持面中点移出 47.814 mm，至 `[0, 0, 134.0003]` mm。球心对准近根部两侧可达接触面的中点，两个网格最近接触点均位于球面上。按实际接触面重算得闭合间隙 55.00 mm，每侧滑移约 27.50 mm。旧控制 TCP 到新抓取 TCP 的固定平移为约 `[0, 16.00, 26.00]` mm。旧控制字段 `ee_pose_*`、`ee_velocity_world` 和 79 维 Link7 导出仍使用既有定义。本轮配置另外导出 `grasp_center_pose_*`、`grasp_center_velocity_world` 和固定变换。连续 IK、球体名义附着和投放审核使用校准后的接触中心。场景中的球位置来自原冻结文件。 [本轮配置](../experiments/m1_motion_generation/20261208_grasp_geometry/top_down.yaml)
+
+垂直位姿要求把滚动抓取距离从 0.72 m 缩至 0.62 m。底盘沿同一种移动抓取与支撑规划，以 0.10 m/s 经过闭爪窗口。机械臂在底盘进入 `PREPARE` 前 1.74 s 展开，相对上一轮多使用 0.30 s 的接近时间。预抓取时长由 1.86 s 增至 2.16 s，前段机身系目标留 40 mm 前向余量，末段使用原五次插值锁定世界系目标。投放后只调整撤离关键点，向机身回撤量从 70 mm 减到 20 mm、上抬量从 80 mm 增到 100 mm，消除了撤离时的 Link3/Link4 机身碰撞。
+
+| 指标 | 上一轮优化 | 本轮垂直抓取 |
+|---|---:|---:|
+| 闭爪时工具 +Z 对地角度（实际 FK） | 41.25° | 90.00° |
+| 球心至两侧实际接触点中点的最大偏差 | 2.31 mm | < 0.001 mm |
+| 球心至主夹持面中点的最大偏差 | 27.05 mm | 47.81 mm |
+| Link4 / Link5 / Link6 至机身最小净空 | 38.45 / 116.18 / 155.30 mm | 93.04 / 82.64 / 102.16 mm |
+| 全程夹指最低离地净空 | 8.88 mm | 4.51 mm |
+| J2 峰值角速度（rad/s） | 1.468 | 1.688 |
+| J2 角速度绝对值 P95（rad/s） | 1.087 | 1.084 |
+| J2 峰值角加速度（rad/s²） | 11.146 | 11.479 |
+| 闭爪期间相对球体峰值 TCP 速度 | 1.75 mm/s | 1.75 mm/s |
+| 名义抓取和投放 | 4 / 4 | 4 / 4 |
+| 原有几何审核 | 7,984 帧及 1,160 半帧通过，0 碰撞对 | 8,168 帧及 1,216 半帧通过，0 碰撞对 |
+
+净空使用 Link4～Link6 的碰撞几何对 `BASE_LINK` 碰撞几何测量。表中跨四次抓取，对预抓取、下探、闭爪和安全抬升窗口取各连杆最小值。本轮 Link4 最小净空增加 54.59 mm，Link5 和 Link6 的最小净空下降。底盘最大速度从 0.4393 变为 0.4410 m/s，连续路径长度从 23.01 增至 23.84 m，整条参考从 159.66 增至 163.34 s。静止累计时间从 1.48 变为 1.50 s。J2 峰值角速度较上一轮回升 15.0%，P95 略降，峰值角加速度回升 3.0%。两组均未通过原解析动力学筛查，结果限于运动学参考及名义任务。 [逐阶段指标](../experiments/m1_motion_generation/20261208_grasp_geometry/comparison.json) · [闭爪侧视近景](../experiments/m1_motion_generation/20261208_grasp_geometry/top_down_grasp_side.png)
+
+生成使用上一轮冻结场景和本轮显式配置。以下命令将结果写入新目录。
+
+```bash
+cd /home/yifeiy/ws_supermimic_sugarv2
+output=$(mktemp -d experiments/m1_motion_generation/outputs/top_down.XXXXXX)
+env -u PYTHONPATH nice -n 10 ionice -c3 /home/yifeiy/.venvs/m1-motion-generation/bin/python \
+  -m tools.interaction_generation.generate --task ball_collection --seed 42 --timeout 120 \
+  --frozen-ball-scene experiments/m1_motion_generation/20261208_arm_timing/scene.json \
+  --ball-config experiments/m1_motion_generation/20261208_grasp_geometry/top_down.yaml \
+  --output "$output/episode"
+```
+
+本轮完整轨迹保存在 `experiments/m1_motion_generation/outputs/20261208_grasp_geometry/top_down/episode.npz`。已用桌面查看器打开，以 1.0 倍速回放并可通过 F1–F4 跳转四次抓取。可在已有 `--screenshots` 上加 `--side-screenshots` 导出侧视画面。
+
+```bash
+cd /home/yifeiy/ws_supermimic_sugarv2 && \
+env -u PYTHONPATH CUDA_VISIBLE_DEVICES= LIBGL_ALWAYS_SOFTWARE=1 \
+  __GLX_VENDOR_LIBRARY_NAME=mesa GALLIUM_DRIVER=llvmpipe LP_NUM_THREADS=1 \
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
+  /home/yifeiy/.venvs/m1-motion-generation/bin/python -m tools.interaction_generation.viewer \
+  --episode experiments/m1_motion_generation/outputs/20261208_grasp_geometry/top_down \
+  --speed 1.0 --lightweight --no-shadows --once
+```

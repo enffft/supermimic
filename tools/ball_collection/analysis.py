@@ -69,6 +69,7 @@ def analyze(clip, events):
         stops.append({"start_s": float(time[start]), "duration_s": duration,
                       "end_s": float(time[start]) + duration,
                       "phase": str(phase[center]), "reason": reason, "direction_reversal": bool(reversal)})
+    center_velocity = clip.get("grasp_center_velocity_world", clip["ee_velocity_world"])
     for ball, marks in group.items():
         if "grasp_end" not in marks:
             continue
@@ -86,7 +87,7 @@ def analyze(clip, events):
             "mean_grasp_speed_m_s": float(speed[gripping].mean()),
             "speed_before_grasp_m_s": float(speed[max(0, frame - round(.5 / dt))]),
             "speed_half_second_after_m_s": float(speed[min(len(time) - 1, frame + round(.5 / dt))]),
-            "horizontal_tcp_peak_m_s": float(np.max(np.linalg.norm(clip["ee_velocity_world"][gripping, :2], axis=1))),
+            "horizontal_tcp_peak_m_s": float(np.max(np.linalg.norm(center_velocity[gripping, :2], axis=1))),
             "moving_arm_and_base_fraction": float(np.mean(moving_arm & moving[recovery])),
             "accelerating_with_arm_fraction": float(np.mean(moving_arm & (derivative(speed, dt)[recovery] > .02))),
         })

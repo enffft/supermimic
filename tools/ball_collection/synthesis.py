@@ -24,8 +24,8 @@ def object_trace(clip, events, scene, dt):
     position = np.broadcast_to(initial, (len(clip["time"]), *initial.shape)).copy()
     attached = np.zeros(position.shape[:2], dtype=bool)
     in_basket = np.zeros_like(attached)
-    tcp = clip["ee_pose_actual_world"][:, :3]
-    tcp_velocity = clip["ee_velocity_world"][:, :3]
+    tcp = clip.get("grasp_center_pose_actual_world", clip["ee_pose_actual_world"])[:, :3]
+    tcp_velocity = clip.get("grasp_center_velocity_world", clip["ee_velocity_world"])[:, :3]
     basket = np.asarray(scene["basket_pose"][:3])
     half = np.asarray(scene["basket_inner_size"]) / 2
     landings = []
@@ -185,9 +185,22 @@ def synthesize(robot, leg, arm, clip, events, scene, dt, contact=None, *,
             com[frame] = robot.data.subtree_com[robot.base]
             tcp[frame], tcp_rotation[frame] = arm.pose(robot.data)
         clip["wheel_center_fk"] = wheel_fk
-        clip["ee_pose_reference_world"] = np.c_[corrected_ee, continuous_quat(ee_rotation)]
-        clip["ee_pose_actual_world"] = np.c_[tcp, continuous_quat(tcp_rotation)]
-        clip["ee_velocity_world"] = np.c_[derivative(tcp, dt), angular_velocity(tcp_rotation, dt)]
+        reference_quat = continuous_quat(ee_rotation)
+        actual_quat = continuous_quat(tcp_rotation)
+        angular = angular_velocity(tcp_rotation, dt)
+        offset = arm.tcp - arm.control_tcp
+        if np.any(offset):
+            # Preserve the controller-facing TCP and export the ball center
+            # as a second point on the same rigid tool.
+            clip["grasp_center_from_control_tcp_m"] = offset
+            clip["grasp_center_pose_reference_world"] = np.c_[corrected_ee, reference_quat]
+            clip["grasp_center_pose_actual_world"] = np.c_[tcp, actual_quat]
+            clip["grasp_center_velocity_world"] = np.c_[derivative(tcp, dt), angular]
+            corrected_ee = corrected_ee - ee_rotation @ offset
+            tcp = tcp - tcp_rotation @ offset
+        clip["ee_pose_reference_world"] = np.c_[corrected_ee, reference_quat]
+        clip["ee_pose_actual_world"] = np.c_[tcp, actual_quat]
+        clip["ee_velocity_world"] = np.c_[derivative(tcp, dt), angular]
         clip.update(objects(clip, events, scene, dt))
         mass = robot.model.body_subtreemass[robot.base]
         if "balls" in scene:

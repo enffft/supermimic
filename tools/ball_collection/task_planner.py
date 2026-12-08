@@ -47,6 +47,14 @@ def reference_frame_mode(weight):
     return np.where(weight <= 1e-10, "WORLD", np.where(weight >= 1 - 1e-10, "BODY", "BLEND"))
 
 
+def deployment_pose(base_at_goal, goal_position, goal_rotation, lift_height, forward_margin):
+    """Use the final reach and wrist orientation with a raised body-frame target."""
+    base_rotation = Rotation.from_euler("ZYX", [base_at_goal[4], base_at_goal[3], 0.]).as_matrix()
+    position = base_rotation.T @ (goal_position - base_at_goal[:3])
+    position += [forward_margin, 0., lift_height / base_rotation[2, 2]]
+    return position, base_rotation.T @ goal_rotation, True
+
+
 class Timeline:
     def __init__(self, scene, config, carry, navigation=None):
         self.dt = config["dt"]
@@ -439,9 +447,13 @@ def continuous_pick(plan, template, bridge, yaw, target, approach_start):
     pre = point + [0., 0., config["pregrasp_height"]]
     safe = point + [0., 0., config["safe_lift_height"]]
     pre_arm, grasp_arm = (pre, axes, False), (point, axes, False)
+    deploy_arm = bridge
+    if timing and timing.get("goal_conditioned_deployment"):
+        deploy_arm = deployment_pose(at(0.), point, axes, config["pregrasp_height"],
+                                     timing.get("deployment_forward_margin_m", 0.))
     prepare_start, carry_arm = plan.frame, plan.arm
     half = (plan.base + at(start)) / 2
-    plan.add("PREPARE", 1.35, base=half, speed=.21, arm=bridge)
+    plan.add("PREPARE", 1.35, base=half, speed=.21, arm=deploy_arm)
     prepare_end = plan.frame
     plan.add("PRE_GRASP", 1.25, base=at(start), speed=speed, arm=pre_arm)
     pregrasp_end = plan.frame
@@ -454,8 +466,8 @@ def continuous_pick(plan, template, bridge, yaw, target, approach_start):
         new_prepare_end = max(approach_start + 1,
                               new_pregrasp_end - round((pregrasp_end - prepare_end) * timing["pregrasp_scale"]))
         deploy = max(approach_start, new_prepare_end - round((prepare_end - prepare_start) * timing["prepare_scale"]))
-        plan.schedule_arm("PREPARE", deploy, new_prepare_end, carry_arm, bridge)
-        plan.schedule_arm("PRE_GRASP", new_prepare_end, new_pregrasp_end, bridge, pre_arm,
+        plan.schedule_arm("PREPARE", deploy, new_prepare_end, carry_arm, deploy_arm)
+        plan.schedule_arm("PRE_GRASP", new_prepare_end, new_pregrasp_end, deploy_arm, pre_arm,
                           world_handoff=timing.get("pregrasp_world_handoff", .70),
                           approach_standoff=timing.get("pregrasp_standoff_m", 0.))
         plan.schedule_arm("VELOCITY_MATCH", new_pregrasp_end, descend_start, pre_arm, pre_arm)
@@ -524,11 +536,12 @@ def predicted_drop(position, velocity, floor_center):
     return duration, landing
 
 
-def basket_slots(scene):
-    """Scale the original four slots and extend with two center-column slots."""
+def basket_slots(scene, rear_shift=0.):
+    """Scale the slots and optionally bring the rear row toward the approach side."""
     offsets = np.array([[.115, .07], [-.115, .07], [.115, -.07], [-.115, -.07], [0., .07], [0., -.07]])
     inner = np.asarray(scene["basket_inner_size"])
     xy = offsets * inner / np.array([.45, .35])
+    xy[xy[:, 1] < 0., 1] += rear_shift
     radius = max(ball["radius"] for ball in scene["balls"])
     usable = []
     for point in xy:
@@ -561,22 +574,30 @@ def place(plan, scene, template, bridge, remaining, xy, *, check_runway=False):
     place_speed = plan.navigation.get("place_speed", 0.) if plan.navigate_continuously else 0.
     if not 0. <= place_speed <= .10:
         raise ValueError("Place speed must be between 0 and 0.10 m/s")
+    timing = plan.config.get("arm_timing")
+    goal_deployment = timing and timing.get("goal_conditioned_deployment")
     if plan.continuous:
         place_start, carry_arm = plan.frame, plan.arm
-        timing = plan.config.get("arm_timing")
+        deploy_arm = bridge
+        if goal_deployment:
+            base_at_release = plan.base.copy()
+            base_at_release[:2] = end_base
+            deploy_arm = deployment_pose(base_at_release, release, rotation,
+                                         plan.config.get("release_lift_m", .08),
+                                         timing.get("deployment_forward_margin_m", 0.))
         plan.event("place_start")
         target = plan.base.copy()
         target[:2] = (end_base + approach) / 2
-        plan.add("PLACE", 1.30, base=target, speed=.23, arm=bridge)
-        bridge_frame = plan.frame
+        plan.add("PLACE", 1.30, base=target, speed=.23, arm=deploy_arm)
+        deploy_frame = plan.frame
         target[:2] = end_base + [0., .18 * place_speed]
         plan.add("PLACE", 1.36, base=target, speed=place_speed, arm=(release, rotation, False))
         if timing:
-            new_bridge_frame = max(approach_start + 1,
-                                   plan.frame - round((plan.frame - bridge_frame) * timing["place_scale"]))
-            start = max(approach_start, new_bridge_frame - round((bridge_frame - place_start) * timing["place_scale"]))
-            plan.schedule_arm("PLACE", start, new_bridge_frame, carry_arm, bridge)
-            plan.schedule_arm("PLACE", new_bridge_frame, plan.frame, bridge, plan.arm, world_handoff=.70)
+            deploy_end = max(approach_start + 1,
+                             plan.frame - round((plan.frame - deploy_frame) * timing["place_scale"]))
+            start = max(approach_start, deploy_end - round((deploy_frame - place_start) * timing["place_scale"]))
+            plan.schedule_arm("PLACE", start, deploy_end, carry_arm, deploy_arm)
+            plan.schedule_arm("PLACE", deploy_end, plan.frame, deploy_arm, plan.arm, world_handoff=.70)
             plan.event("place_arm_deploy_start", frame=start)
     else:
         plan.move(end_base, "TRANSPORT", heading=yaw)
@@ -614,12 +635,15 @@ def place(plan, scene, template, bridge, remaining, xy, *, check_runway=False):
             if timing:
                 end = min(plan.frame, retreat_start + round((retreat_end - retreat_start) * timing["release_clearance_scale"]))
                 plan.schedule_arm("RELEASE", retreat_start, end, release_arm, plan.arm)
+        retract_start, clear_arm = plan.frame, plan.arm
         target[:2] = end_base + [0., .15]
         plan.add("TRANSITION", 1.08, base=target, speed=-.20, arm=bridge)
         target[:2] = end_base + [0., .32]
         exit_speed = -.10 if plan.navigate_continuously else 0.
         plan.add("TRANSITION", 1.14 if exit_speed else 1.22, base=target, speed=exit_speed,
                  arm=plan.carry, stop_reason="direction_reversal")
+        if goal_deployment:
+            plan.schedule_arm("TRANSITION", retract_start, plan.frame, clear_arm, plan.carry)
     else:
         plan.add("RELEASE", .50, jaws=FINGER_TRAVEL)
         plan.event("settled")
@@ -701,6 +725,8 @@ def plan_reference(stage, scene, config, template, arm, navigation=None, *, avoi
             raise ValueError("arm_timing.pregrasp_world_handoff must be in [0, 1)")
         if not np.isfinite(timing.get("pregrasp_standoff_m", 0.)) or timing.get("pregrasp_standoff_m", 0.) < 0.:
             raise ValueError("arm_timing.pregrasp_standoff_m must be finite and nonnegative")
+        if not 0. <= timing.get("deployment_forward_margin_m", 0.) <= .04:
+            raise ValueError("arm_timing.deployment_forward_margin_m must be between 0 and 0.04")
     cp, cr = arm.evaluate(np.asarray(template["carry"]["arm_q"]))
     carry = (cp, cr, True)
     midpoint_p, midpoint_r = arm.evaluate(np.array([0., 1.66, -1.05, -.38, 0., 3.04]))
@@ -730,7 +756,8 @@ def plan_reference(stage, scene, config, template, arm, navigation=None, *, avoi
             plan.add("PREPARE", 2.40, base=target)
     else:
         remaining = set(range(len(plan.ball_positions)))
-        slots = dict(enumerate(basket_slots(scene))) if stage != "dynamic_grasp" else {}
+        slots = (dict(enumerate(basket_slots(scene, config.get("rear_release_slot_shift_m", 0.))))
+                 if stage != "dynamic_grasp" else {})
         for index in range(1 if stage in ("dynamic_grasp", "single_ball") else len(remaining)):
             if not frozen_order and plan.navigate_continuously:
                 plan, slot = random_pick_and_place(plan, scene, remaining, slots, template, bridge, stage, avoid or {})

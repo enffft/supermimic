@@ -383,7 +383,8 @@ def run(playback, args):
                     playback.follow = False
                     base = playback.clip["base_pos"][frame]
                     yaw = playback.clip["base_rpy"][frame, 2]
-                    playback.camera.lookat[:] = base[:3] * [1, 1, 0] + [.40 * np.cos(yaw), .40 * np.sin(yaw), .20]
+                    height = .26 if not playback.generic and name.startswith("release_") else .20
+                    playback.camera.lookat[:] = base[:3] * [1, 1, 0] + [.40 * np.cos(yaw), .40 * np.sin(yaw), height]
                     playback.camera.azimuth = np.degrees(yaw) + 100.
                     playback.camera.elevation = -9.
                     playback.camera.distance = 1.40

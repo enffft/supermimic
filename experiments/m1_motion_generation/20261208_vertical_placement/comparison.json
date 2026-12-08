@@ -1,0 +1,467 @@
+{
+  "sampling_hz": 50,
+  "ball_order": [
+    2,
+    3,
+    0,
+    1
+  ],
+  "runs": {
+    "baseline": {
+      "duration_s": 163.34,
+      "frames": 8168,
+      "half_frames": 1216,
+      "base_max_m_s": 0.44098358090971496,
+      "base_distance_m": 23.835176088449632,
+      "static_time_s": 1.5,
+      "joint_travel_mean_per_pick_rad": [
+        0.006821627676912634,
+        2.462047458840869,
+        2.7079037294095363,
+        2.636001816025698,
+        0.0216584393707714,
+        0.05159821124472441
+      ],
+      "j2_peak_speed_rad_s": 1.6876412338751368,
+      "j2_peak_speed_phase": "PRE_GRASP",
+      "j2_p95_speed_rad_s": 1.083864031388515,
+      "j2_peak_acceleration_rad_s2": 11.478789104863719,
+      "j2_peak_acceleration_phase": "PRE_GRASP",
+      "finger_floor_m": 0.004505980084970523,
+      "link4_to_6_pick_clearance_m": [
+        0.09304207291757227,
+        0.08263654782224639,
+        0.10215808453893938
+      ],
+      "nominal_picks": 4,
+      "nominal_places": 4,
+      "geometry_audit": true,
+      "collision_pairs": {},
+      "analytical_dynamics_pass": false,
+      "picks": [
+        {
+          "ball_id": 2,
+          "deploy_start_s": 4.78,
+          "advance_before_base_prepare_s": 1.74,
+          "pregrasp_s": 8.98,
+          "deployment_target_body_m": [
+            0.7085174328338985,
+            4.311771728882086e-06,
+            0.35001006233886217
+          ],
+          "body_x_peak_at_pregrasp_m": 0.7410937053392219,
+          "body_x_forward_overshoot_m": 0.02877936888685162,
+          "body_x_retract_travel_m": 0.0552553968504359,
+          "prepare_to_grasp_end_joint_travel_rad": [
+            0.006821627676908724,
+            2.462047461142176,
+            2.7079037284028526,
+            2.636001819916714,
+            0.021658439370771027,
+            0.051598211244719305
+          ]
+        },
+        {
+          "ball_id": 3,
+          "deploy_start_s": 43.02,
+          "advance_before_base_prepare_s": 1.74,
+          "pregrasp_s": 47.22,
+          "deployment_target_body_m": [
+            0.7085174328338986,
+            4.31177172860453e-06,
+            0.3500100623388623
+          ],
+          "body_x_peak_at_pregrasp_m": 0.7410937053392229,
+          "body_x_forward_overshoot_m": 0.02877936888685184,
+          "body_x_retract_travel_m": 0.055255396850436345,
+          "prepare_to_grasp_end_joint_travel_rad": [
+            0.006821627676916976,
+            2.4620474580737692,
+            2.7079037297451007,
+            2.636001814728695,
+            0.021658439370773466,
+            0.05159821124472641
+          ]
+        },
+        {
+          "ball_id": 0,
+          "deploy_start_s": 85.4,
+          "advance_before_base_prepare_s": 1.74,
+          "pregrasp_s": 89.60000000000001,
+          "deployment_target_body_m": [
+            0.7085174328338991,
+            4.311771728516547e-06,
+            0.3500100623388624
+          ],
+          "body_x_peak_at_pregrasp_m": 0.7410937053392226,
+          "body_x_forward_overshoot_m": 0.02877936888685151,
+          "body_x_retract_travel_m": 0.055255396850436456,
+          "prepare_to_grasp_end_joint_travel_rad": [
+            0.006821627676911445,
+            2.4620474580737715,
+            2.7079037297451096,
+            2.636001814728695,
+            0.02165843937077095,
+            0.05159821124472774
+          ]
+        },
+        {
+          "ball_id": 1,
+          "deploy_start_s": 129.46,
+          "advance_before_base_prepare_s": 1.74,
+          "pregrasp_s": 133.66,
+          "deployment_target_body_m": [
+            0.7085174328338991,
+            4.311771728632285e-06,
+            0.3500100623388623
+          ],
+          "body_x_peak_at_pregrasp_m": 0.7410937053392221,
+          "body_x_forward_overshoot_m": 0.028779368886851286,
+          "body_x_retract_travel_m": 0.05525539685043657,
+          "prepare_to_grasp_end_joint_travel_rad": [
+            0.0068216276769133884,
+            2.4620474580737586,
+            2.707903729745082,
+            2.6360018147286883,
+            0.021658439370770163,
+            0.05159821124472419
+          ]
+        }
+      ],
+      "releases": [
+        {
+          "ball_id": 2,
+          "fk_pitch_deg": {
+            "grasp_end": 89.99999987693538,
+            "place_ready": 29.793805341934497,
+            "release": 29.793805344379603
+          },
+          "place_deploy_body_x_peak_m": 0.78213622677744,
+          "base_release_speed_m_s": 0.05999999999999894,
+          "ball_release_speed_m_s": 1.1361717327755838e-10,
+          "release_xy_m": [
+            0.26500000000000007,
+            -1.2799999998869946
+          ],
+          "landing_xyz_m": [
+            0.26499999999999835,
+            -1.2799999999135891,
+            0.04249999999999993
+          ],
+          "landing_sphere_to_rim_planar_margin_m": 0.07749999991358905,
+          "tcp_first_640ms_displacement_m": [
+            2.1593837828959295e-14,
+            0.020000025609879568,
+            0.1000000433591558
+          ]
+        },
+        {
+          "ball_id": 3,
+          "fk_pitch_deg": {
+            "grasp_end": 89.99999987693538,
+            "place_ready": 29.79380534193447,
+            "release": 29.793805344379557
+          },
+          "place_deploy_body_x_peak_m": 0.78213622677744,
+          "base_release_speed_m_s": 0.05999999999999894,
+          "ball_release_speed_m_s": 1.1362772520378271e-10,
+          "release_xy_m": [
+            0.035000000000000205,
+            -1.2799999998869946
+          ],
+          "landing_xyz_m": [
+            0.03500000000000153,
+            -1.2799999999135918,
+            0.04249999999999987
+          ],
+          "landing_sphere_to_rim_planar_margin_m": 0.07749999991359172,
+          "tcp_first_640ms_displacement_m": [
+            2.155220446553585e-14,
+            0.02000002560987979,
+            0.10000004335915558
+          ]
+        },
+        {
+          "ball_id": 0,
+          "fk_pitch_deg": {
+            "grasp_end": 89.99999987693538,
+            "place_ready": 29.793805341934462,
+            "release": 29.793805344379575
+          },
+          "place_deploy_body_x_peak_m": 0.7821362267774404,
+          "base_release_speed_m_s": 0.05999999999999894,
+          "ball_release_speed_m_s": 1.1362417513213524e-10,
+          "release_xy_m": [
+            0.26500000000000007,
+            -1.4199999998869948
+          ],
+          "landing_xyz_m": [
+            0.26500000000000107,
+            -1.4199999999135906,
+            0.04249999999999998
+          ],
+          "landing_sphere_to_rim_planar_margin_m": 0.07750000008640948,
+          "tcp_first_640ms_displacement_m": [
+            2.1649348980190553e-14,
+            0.020000025609879568,
+            0.10000004335915536
+          ]
+        },
+        {
+          "ball_id": 1,
+          "fk_pitch_deg": {
+            "grasp_end": 89.99999987693536,
+            "place_ready": 29.793805341934487,
+            "release": 29.79380534437958
+          },
+          "place_deploy_body_x_peak_m": 0.7821362267774402,
+          "base_release_speed_m_s": 0.05999999999999894,
+          "ball_release_speed_m_s": 1.136272937391911e-10,
+          "release_xy_m": [
+            0.03499999999999994,
+            -1.419999999886995
+          ],
+          "landing_xyz_m": [
+            0.035000000000001134,
+            -1.4199999999135922,
+            0.04250000000000004
+          ],
+          "landing_sphere_to_rim_planar_margin_m": 0.07750000008640792,
+          "tcp_first_640ms_displacement_m": [
+            2.1649348980190553e-14,
+            0.02000002560987979,
+            0.10000004335915563
+          ]
+        }
+      ]
+    },
+    "vertical_placement": {
+      "duration_s": 164.96,
+      "frames": 8249,
+      "half_frames": 1172,
+      "base_max_m_s": 0.4370833384758663,
+      "base_distance_m": 24.068386851527546,
+      "static_time_s": 1.5,
+      "joint_travel_mean_per_pick_rad": [
+        0.005960575721618231,
+        2.438848012132005,
+        2.583451477844626,
+        1.5767616327352096,
+        0.013365028041892237,
+        0.05159847477183699
+      ],
+      "j2_peak_speed_rad_s": 1.5686362654379726,
+      "j2_peak_speed_phase": "PLACE",
+      "j2_p95_speed_rad_s": 1.3091518084281917,
+      "j2_peak_acceleration_rad_s2": 10.2130919221341,
+      "j2_peak_acceleration_phase": "LIFT",
+      "finger_floor_m": 0.004505980084970579,
+      "link4_to_6_pick_clearance_m": [
+        0.09304207291757427,
+        0.08263654782224461,
+        0.10215808453893949
+      ],
+      "nominal_picks": 4,
+      "nominal_places": 4,
+      "geometry_audit": true,
+      "collision_pairs": {},
+      "analytical_dynamics_pass": false,
+      "picks": [
+        {
+          "ball_id": 2,
+          "deploy_start_s": 4.78,
+          "advance_before_base_prepare_s": 1.74,
+          "pregrasp_s": 8.98,
+          "deployment_target_body_m": [
+            0.6555852020017952,
+            -7.197020757132577e-13,
+            -0.044487489527475166
+          ],
+          "body_x_peak_at_pregrasp_m": 0.7281003946224966,
+          "body_x_forward_overshoot_m": 0.01578605803075328,
+          "body_x_retract_travel_m": 0.026642139416045096,
+          "prepare_to_grasp_end_joint_travel_rad": [
+            0.005960575766367985,
+            2.438848013061044,
+            2.5834514778732762,
+            1.5767616335817771,
+            0.013365028097258579,
+            0.05159847480308466
+          ]
+        },
+        {
+          "ball_id": 3,
+          "deploy_start_s": 43.84,
+          "advance_before_base_prepare_s": 1.74,
+          "pregrasp_s": 48.04,
+          "deployment_target_body_m": [
+            0.6555852020017949,
+            -7.193690088058702e-13,
+            -0.04448748952747489
+          ],
+          "body_x_peak_at_pregrasp_m": 0.7281003946224968,
+          "body_x_forward_overshoot_m": 0.015786058030753614,
+          "body_x_retract_travel_m": 0.026642139416046207,
+          "prepare_to_grasp_end_joint_travel_rad": [
+            0.005960575706701931,
+            2.4388480118223277,
+            2.5834514778350783,
+            1.5767616324530191,
+            0.01336502802343653,
+            0.051598474761421986
+          ]
+        },
+        {
+          "ball_id": 0,
+          "deploy_start_s": 86.72,
+          "advance_before_base_prepare_s": 1.74,
+          "pregrasp_s": 90.92,
+          "deployment_target_body_m": [
+            0.6555852020017944,
+            -7.19535542259564e-13,
+            -0.044487489527474666
+          ],
+          "body_x_peak_at_pregrasp_m": 0.7281003946224966,
+          "body_x_forward_overshoot_m": 0.015786058030753503,
+          "body_x_retract_travel_m": 0.02664213941604432,
+          "prepare_to_grasp_end_joint_travel_rad": [
+            0.005960575706701332,
+            2.438848011822321,
+            2.5834514778350686,
+            1.5767616324530191,
+            0.013365028023436351,
+            0.0515984747614211
+          ]
+        },
+        {
+          "ball_id": 1,
+          "deploy_start_s": 131.04,
+          "advance_before_base_prepare_s": 1.74,
+          "pregrasp_s": 135.24,
+          "deployment_target_body_m": [
+            0.655585202001794,
+            -7.191469642009451e-13,
+            -0.04448748952747488
+          ],
+          "body_x_peak_at_pregrasp_m": 0.7281003946224969,
+          "body_x_forward_overshoot_m": 0.015786058030753836,
+          "body_x_retract_travel_m": 0.026642139416045207,
+          "prepare_to_grasp_end_joint_travel_rad": [
+            0.005960575706701679,
+            2.4388480118223264,
+            2.5834514778350806,
+            1.5767616324530234,
+            0.013365028023437493,
+            0.05159847476142021
+          ]
+        }
+      ],
+      "releases": [
+        {
+          "ball_id": 2,
+          "fk_pitch_deg": {
+            "grasp_end": 89.99999987693538,
+            "place_ready": 89.99999915719215,
+            "release": 89.99999956900983
+          },
+          "place_deploy_body_x_peak_m": 0.6930084873549621,
+          "base_release_speed_m_s": 0.05999999999999894,
+          "ball_release_speed_m_s": 6.8258088304830495e-09,
+          "release_xy_m": [
+            0.2649999999999999,
+            -1.2799999981886938
+          ],
+          "landing_xyz_m": [
+            0.26500000000000057,
+            -1.279999999855998,
+            0.04249999999999998
+          ],
+          "landing_sphere_to_rim_planar_margin_m": 0.07749999985599801,
+          "tcp_first_640ms_displacement_m": [
+            -3.7969627442180354e-14,
+            1.1311748449038816e-07,
+            0.080000008312122
+          ]
+        },
+        {
+          "ball_id": 3,
+          "fk_pitch_deg": {
+            "grasp_end": 89.99999987693536,
+            "place_ready": 89.99999915719215,
+            "release": 89.99999956900986
+          },
+          "place_deploy_body_x_peak_m": 0.693008487354962,
+          "base_release_speed_m_s": 0.05999999999999894,
+          "ball_release_speed_m_s": 6.825798173065961e-09,
+          "release_xy_m": [
+            0.03499999999999961,
+            -1.2799999981886936
+          ],
+          "landing_xyz_m": [
+            0.03500000000000119,
+            -1.2799999998559952,
+            0.04249999999999993
+          ],
+          "landing_sphere_to_rim_planar_margin_m": 0.07749999985599512,
+          "tcp_first_640ms_displacement_m": [
+            -3.7664316110408436e-14,
+            1.1311748449038816e-07,
+            0.08000000831212184
+          ]
+        },
+        {
+          "ball_id": 0,
+          "fk_pitch_deg": {
+            "grasp_end": 89.99999987693539,
+            "place_ready": 89.99999915719214,
+            "release": 89.99999956900986
+          },
+          "place_deploy_body_x_peak_m": 0.6930084873549621,
+          "base_release_speed_m_s": 0.05999999999999894,
+          "ball_release_speed_m_s": 6.825797464877582e-09,
+          "release_xy_m": [
+            0.26499999999999985,
+            -1.3749999981886936
+          ],
+          "landing_xyz_m": [
+            0.26499999999999985,
+            -1.3749999998559952,
+            0.04249999999999998
+          ],
+          "landing_sphere_to_rim_planar_margin_m": 0.08250000000000016,
+          "tcp_first_640ms_displacement_m": [
+            -3.785860513971784e-14,
+            1.1311748404629896e-07,
+            0.08000000831212206
+          ]
+        },
+        {
+          "ball_id": 1,
+          "fk_pitch_deg": {
+            "grasp_end": 89.99999987693536,
+            "place_ready": 89.99999915719216,
+            "release": 89.99999956900983
+          },
+          "place_deploy_body_x_peak_m": 0.6930084873549619,
+          "base_release_speed_m_s": 0.05999999999999894,
+          "ball_release_speed_m_s": 6.8257937295949695e-09,
+          "release_xy_m": [
+            0.03499999999999966,
+            -1.3749999981886938
+          ],
+          "landing_xyz_m": [
+            0.03499999999999885,
+            -1.3749999998559939,
+            0.04249999999999993
+          ],
+          "landing_sphere_to_rim_planar_margin_m": 0.08249999999999887,
+          "tcp_first_640ms_displacement_m": [
+            -3.75324771262342e-14,
+            1.1311748449038816e-07,
+            0.08000000831212228
+          ]
+        }
+      ]
+    }
+  }
+}

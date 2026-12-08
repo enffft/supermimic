@@ -143,3 +143,55 @@ env -u PYTHONPATH CUDA_VISIBLE_DEVICES= LIBGL_ALWAYS_SOFTWARE=1 \
   --episode experiments/m1_motion_generation/outputs/20261208_grasp_geometry/top_down \
   --speed 1.0 --lightweight --no-shadows --once
 ```
+
+## 单点优化 03 · 垂直投放与目标导向预展开
+
+本轮以上一轮 `top_down` 的 seed 42 四球轨迹为对照。冻结场景逐字节一致，球 ID 顺序为 2、3、0、1。沿用 90° 抓取、夹持中心与旧控制 TCP 的固定变换、50 Hz 采样及原有滚动步态和审核。目标导向预展开由本轮配置启用。 [本轮配置](../experiments/m1_motion_generation/20261208_vertical_placement/vertical_placement.yaml)
+
+抓取按闭爪中点的预计底盘位姿，将球心及目标腕姿转换到机身系。投放按释放帧的底盘位姿做同样的转换。两个预展开点分别抬高抓取的预抓取高度和投放的撤离高度，前向余量设置为 0。`PREPARE` 内从携带位平滑抵达机身系目标，`PRE_GRASP` 后段沿用原五次插值切换到世界系球上方。平滑切换前，机身系锚点相对终点回收的前向距离由 40 增至 70 mm，世界系过渡从该段的 68% 开始。在闭爪窗口，末端目标仍固定对球。抓取后回到携带位的安全过渡点仍用于 `RECOVER`。
+
+投放设为 90°，腕部滚转沿用抓取的 −0.05 rad。原 0.76 m 投放距离在该姿态下无法求解 IK，本轮用 0.67 m。原后排两个落点在较短投放距离下导致前轮碰框，因此沿框内纵向朝接近侧移动 45 mm，前排落点原样保留。四个落点均通过原弹道、框口及球间距审核。底盘以 0.06 m/s 完成投放。脱离后先维持球体释放帧的末端位置，再以垂直姿态上抬 80 mm，随后在原底盘退行动作中直接平滑收回携带位。 [释放与落点数据](../experiments/m1_motion_generation/20261208_vertical_placement/comparison.json)
+
+| 指标 | 上一轮 | 本轮 |
+|---|---:|---:|
+| 投放时工具 +Z 对地角度（实际 FK） | 29.79° | 90.00° |
+| 抓取预展开时夹持 TCP 最大前伸（机身系） | 741.1 mm | 728.1 mm |
+| 抓取预展开超出终点的最大前伸量 | 28.8 mm | 15.8 mm |
+| 抓取预展开期间累计向后行程 | 55.3 mm | 26.6 mm |
+| 投放预展开至释放的夹持 TCP 最大前伸 | 782.1 mm | 693.0 mm |
+| 每次预展开开始到闭爪结束的 J2 / J3 / J4 累计运动量 | 2.462 / 2.708 / 2.636 rad | 2.439 / 2.583 / 1.577 rad |
+| J2 峰值角速度 | 1.688 rad/s | 1.569 rad/s |
+| J2 绝对角速度 P95 | 1.084 rad/s | 1.309 rad/s |
+| J2 峰值角加速度 | 11.479 rad/s² | 10.213 rad/s² |
+| Link4 / Link5 / Link6 至机身最小净空 | 93.04 / 82.64 / 102.16 mm | 93.04 / 82.64 / 102.16 mm |
+| 底盘最大线速度 | 0.441 m/s | 0.437 m/s |
+| 轨迹时长 / 底盘静止累计 | 163.34 / 1.50 s | 164.96 / 1.50 s |
+| 名义抓取 / 投放 | 4 / 4 | 4 / 4 |
+| 全帧几何审核 | PASS，8,168 帧及 1,216 半帧，0 碰撞对 | PASS，8,249 帧及 1,172 半帧，0 碰撞对 |
+
+预展开范围从 `arm_deploy_start` 到 `pregrasp`，开始帧平均领先底盘 `PREPARE` 1.74 s。最大额外前伸取机身系 TCP 前向峰值减去两端较大值，回缩行程累加该轴的负增量。关节累计运动对各关节逐帧累加绝对角增量，并在四次抓取间取平均。Link4～Link6 净空跨预抓取、下探、闭爪和安全抬升取最小值。投放垂直化使 J2 峰值从 `PRE_GRASP` 转到 `PLACE`，全程速度 P95 上升。解析动力学筛查仍未通过，当前验证限于运动学参考。 [预抓取侧视](../experiments/m1_motion_generation/20261208_vertical_placement/pregrasp_side.png) · [垂直投放侧视](../experiments/m1_motion_generation/20261208_vertical_placement/release_side.png)
+
+生成写入新目录，沿用已安装的独立运动生成环境。
+
+```bash
+cd /home/yifeiy/ws_supermimic_sugarv2
+mkdir -p experiments/m1_motion_generation/outputs
+output=$(mktemp -d experiments/m1_motion_generation/outputs/vertical_placement.XXXXXX)
+env -u PYTHONPATH nice -n 10 ionice -c3 /home/yifeiy/.venvs/m1-motion-generation/bin/python \
+  -m tools.interaction_generation.generate --task ball_collection --seed 42 --timeout 120 \
+  --frozen-ball-scene experiments/m1_motion_generation/20261208_arm_timing/scene.json \
+  --ball-config experiments/m1_motion_generation/20261208_vertical_placement/vertical_placement.yaml \
+  --output "$output/episode"
+```
+
+实际保存的归档为 `experiments/m1_motion_generation/outputs/20261208_vertical_placement/vertical_placement/episode.npz`。查看器以 1.0 倍速播放，F1–F4 跳转抓取，R 跳转投放。
+
+```bash
+cd /home/yifeiy/ws_supermimic_sugarv2 && \
+env -u PYTHONPATH CUDA_VISIBLE_DEVICES= LIBGL_ALWAYS_SOFTWARE=1 \
+  __GLX_VENDOR_LIBRARY_NAME=mesa GALLIUM_DRIVER=llvmpipe LP_NUM_THREADS=1 \
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
+  /home/yifeiy/.venvs/m1-motion-generation/bin/python -m tools.interaction_generation.viewer \
+  --episode experiments/m1_motion_generation/outputs/20261208_vertical_placement/vertical_placement \
+  --speed 1.0 --lightweight --no-shadows --once
+```

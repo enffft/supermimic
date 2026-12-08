@@ -1,0 +1,42 @@
+{
+  "phase": "button",
+  "backend": "mjwarp",
+  "envs": 32,
+  "observation": {
+    "proprio": [
+      32,
+      210
+    ],
+    "task": [
+      32,
+      12
+    ],
+    "privileged": [
+      32,
+      19
+    ]
+  },
+  "action_shape": [
+    32,
+    12
+  ],
+  "updates": [
+    {
+      "transitions": 256,
+      "mode_transitions": {
+        "locomotion": 80,
+        "manipulation": 176
+      },
+      "losses": {
+        "value": 0.1369478404521942,
+        "surrogate": 1.4901161193847656e-08,
+        "entropy": 2.5795884132385254
+      },
+      "actor_parameters_changed": true
+    }
+  ],
+  "button_max_displacement": 0.0,
+  "button_triggers": 0,
+  "checkpoint_reload": true,
+  "overflow": 0
+}

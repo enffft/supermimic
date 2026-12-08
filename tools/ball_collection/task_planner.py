@@ -59,7 +59,7 @@ def deployment_pose(base_at_goal, goal_position, goal_rotation, lift_height, for
 
 
 class Timeline:
-    def __init__(self, scene, config, carry, navigation=None):
+    def __init__(self, scene, config, carry, navigation=None, *, finger_travel=FINGER_TRAVEL):
         self.dt = config["dt"]
         self.config = config
         self.basket = np.asarray(scene.get("basket_pose", ())[:2])
@@ -70,7 +70,7 @@ class Timeline:
         self.velocity = np.zeros(5)
         self.carry = carry
         self.arm = carry
-        self.jaws = FINGER_TRAVEL
+        self.jaws = finger_travel
         self.events = []
         self.segments = []
         self.arm_windows = []

@@ -4,7 +4,7 @@ import numpy as np
 from scipy.optimize import brentq
 from scipy.spatial.transform import Rotation
 
-from .scene import FINGER_LINKS, FINGER_TRAVEL, HOME_ARM, wxyz
+from .scene import FINGER_TRAVEL, HOME_ARM, wxyz
 from .kinematics import stand_pose
 
 
@@ -23,13 +23,17 @@ def grasp_base_position(ball_xy, offset, yaw):
 def finger_clearance(robot, floor):
     model, data = robot.model, robot.data
     low = []
-    for link in FINGER_LINKS:
-        geom = model.geom(f"{link}_visual_0").id
-        mesh = model.geom_dataid[geom]
-        start, count = model.mesh_vertadr[mesh], model.mesh_vertnum[mesh]
-        vertices = model.mesh_vert[start:start + count]
-        z = vertices @ data.geom_xmat[geom].reshape(3, 3)[2] + data.geom_xpos[geom, 2]
-        low.append(float(z.min() - floor))
+    for link in robot.spec.finger_links:
+        if robot.spec.m1:
+            geoms = [model.geom(f"{link}_visual_0").id]
+        else:
+            geoms = np.flatnonzero(model.geom_bodyid == model.body(link).id)
+        for geom in geoms:
+            mesh = model.geom_dataid[geom]
+            start, count = model.mesh_vertadr[mesh], model.mesh_vertnum[mesh]
+            vertices = model.mesh_vert[start:start + count]
+            z = vertices @ data.geom_xmat[geom].reshape(3, 3)[2] + data.geom_xpos[geom, 2]
+            low.append(float(z.min() - floor))
     return min(low)
 
 

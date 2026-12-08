@@ -2,6 +2,7 @@
 
 import json
 from functools import lru_cache
+from hashlib import sha256
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
@@ -12,6 +13,8 @@ from scipy.spatial.transform import Rotation
 
 from tools.motion_generation.m1_kinematics import DEFAULT_URDF_PATH
 from tools.motion_generation.robot_visuals import visual_urdf_xml
+
+from .robot_description import ROOT, robot_description
 
 LEGS = ("FAR", "FBL", "RAR", "RBL")
 LEG_NAMES = tuple(f"{leg}_{joint}_JOINT" for leg in LEGS for joint in ("ABAD", "HIP", "KNEE"))
@@ -81,8 +84,8 @@ def load_mesh(path):
     return trimesh.load(str(path), force="mesh", process=False)
 
 
-def mesh_path(node):
-    return (DEFAULT_URDF_PATH.parent / node.get("filename")).resolve()
+def mesh_path(node, urdf=DEFAULT_URDF_PATH):
+    return (urdf.parent / node.get("filename")).resolve()
 
 
 def cluster_visual_mesh(vertices, faces, scale):
@@ -125,25 +128,36 @@ def add_ball_scene(world, scene):
 
 def build_model(scene, *, lightweight_visuals=False):
     """Preserve joint/link frames, visual origins, colors and separate collision geoms."""
-    urdf_xml, _ = visual_urdf_xml(DEFAULT_URDF_PATH)
+    spec = robot_description(scene.get("robot_id", "m1"))
+    urdf_xml, _ = visual_urdf_xml(spec.urdf)
     urdf = ET.fromstring(urdf_xml)
-    root = ET.Element("mujoco", model="M1 + Piper-X")
+    root = ET.Element("mujoco", model=spec.name)
     ET.SubElement(root, "compiler", angle="radian", inertiafromgeom="false",
                   balanceinertia="true", boundinertia="0.00000001")
     option = ET.SubElement(root, "option")
     ET.SubElement(option, "flag", filterparent="disable")
     visual = ET.SubElement(root, "visual")
     ET.SubElement(visual, "global", offwidth="960", offheight="600")
-    ET.SubElement(visual, "quality", shadowsize="1024")
+    presentation = scene.get("visualization", {}).get("style") == "presentation"
+    ET.SubElement(visual, "quality", shadowsize="2048" if presentation else "1024")
     assets = ET.SubElement(root, "asset")
-    ET.SubElement(assets, "texture", name="floor_tex", type="2d", builtin="checker",
-                  rgb1=".19 .23 .26", rgb2=".23 .27 .30", width="128", height="128")
-    ET.SubElement(assets, "material", name="floor_mat", texture="floor_tex", texrepeat="1 1", texuniform="true")
+    if presentation:
+        ET.SubElement(visual, "headlight", ambient=".10 .10 .10", diffuse=".18 .18 .18",
+                      specular=".08 .08 .08")
+        ET.SubElement(assets, "texture", type="skybox", builtin="gradient",
+                      rgb1=".72 .74 .76", rgb2=".82 .81 .79", width="128", height="768")
+        ET.SubElement(assets, "material", name="floor_mat", rgba=".64 .62 .59 1",
+                      specular=".08", shininess=".12")
+    else:
+        ET.SubElement(assets, "texture", name="floor_tex", type="2d", builtin="checker",
+                      rgb1=".19 .23 .26", rgb2=".23 .27 .30", width="128", height="128")
+        ET.SubElement(assets, "material", name="floor_mat", texture="floor_tex", texrepeat="1 1", texuniform="true")
     world = ET.SubElement(root, "worldbody")
     ET.SubElement(world, "light", pos="0 -2 4", dir="0 .4 -1", directional="true",
-                  ambient=".36 .36 .36", diffuse=".85 .85 .85")
+                  ambient=".12 .12 .12" if presentation else ".36 .36 .36",
+                  diffuse=".44 .44 .44" if presentation else ".85 .85 .85")
     ET.SubElement(world, "light", pos="3 2 4", dir="-.5 -.4 -1", directional="true",
-                  diffuse=".4 .4 .4", castshadow="false")
+                  diffuse=".23 .23 .23" if presentation else ".4 .4 .4", castshadow="false")
     floor = scene["floor_height"]
     ET.SubElement(world, "geom", name="floor", type="plane", size="0 0 .5",
                   pos=numbers([0, 0, floor]), material="floor_mat", contype="2", conaffinity="1")
@@ -164,7 +178,7 @@ def build_model(scene, *, lightweight_visuals=False):
     def geometry(node, kind):
         shape = next(iter(node.find("geometry")))
         if shape.tag == "mesh":
-            path = mesh_path(shape)
+            path = mesh_path(shape, spec.urdf)
             scale = shape.get("scale", "1 1 1")
             reduce_mesh = lightweight_visuals and kind == "visual"
             key = (path, scale, reduce_mesh)
@@ -205,7 +219,7 @@ def build_model(scene, *, lightweight_visuals=False):
             position, rotation = origin(joint)
             body = ET.SubElement(parent, "body", name=name, pos=numbers(position), quat=numbers(wxyz(rotation)))
             joint_name = joint.get("name")
-            if joint_name in FINGER_NAMES:
+            if spec.m1 and joint_name in FINGER_NAMES:
                 # The training model locks the fingers. Piper-X uses symmetric
                 # slides along the gripper's lateral axis with 50 mm per jaw.
                 outward = np.array([-1., 0., 0.]) if joint_name == FINGER_NAMES[0] else np.array([1., 0., 0.])
@@ -213,9 +227,10 @@ def build_model(scene, *, lightweight_visuals=False):
                               axis=numbers(rotation.inv().apply(outward)), range=f"0 {FINGER_TRAVEL}")
             elif joint.get("type") != "fixed":
                 limit = joint.find("limit")
-                bounds = ({"limited": "false"} if joint_name in WHEEL_NAMES else
+                bounds = ({"limited": "false"} if joint_name in spec.wheel_joints else
                           {"range": limit.get("lower") + " " + limit.get("upper")})
-                ET.SubElement(body, "joint", name=joint_name, axis=joint.find("axis").get("xyz"), **bounds)
+                ET.SubElement(body, "joint", name=joint_name, axis=joint.find("axis").get("xyz"),
+                              type="slide" if joint.get("type") == "prismatic" else "hinge", **bounds)
         else:
             body = ET.SubElement(parent, "body", name=name)
             ET.SubElement(body, "freejoint", name="root")
@@ -246,31 +261,36 @@ def build_model(scene, *, lightweight_visuals=False):
         for child in children[name]:
             add_link(body, child)
 
-    add_link(world, "BASE_LINK")
+    add_link(world, spec.base_link)
     return mj.MjModel.from_xml_string(ET.tostring(root, encoding="unicode"), files)
 
 
 class Robot:
     def __init__(self, scene, *, lightweight_visuals=False, model=None):
+        spec = self.spec = robot_description(scene.get("robot_id", "m1"))
+        if scene.get("robot_configuration_version", spec.version) != spec.version:
+            raise ValueError(f"Episode requires a different {spec.name} configuration version")
+        if "urdf_sha256" in scene and scene["urdf_sha256"] != sha256(spec.urdf.read_bytes()).hexdigest():
+            raise ValueError(f"Episode requires a different {spec.name} URDF")
         self.model = m = build_model(scene, lightweight_visuals=lightweight_visuals) if model is None else model
         self.data = mj.MjData(m)
-        self.base = m.body("BASE_LINK").id
-        self.tool = m.body(TOOL).id
-        self.fingers = [m.body(name).id for name in FINGER_LINKS]
+        self.base = m.body(spec.base_link).id
+        self.tool = m.body(spec.tool_link).id
+        self.fingers = [m.body(name).id for name in spec.finger_links]
         self.balls = [m.body(f"ball_{ball['id']}").mocapid[0] for ball in scene.get("balls", ())]
         self.objects = [m.body(f"entity_{obj['entity_id']}").mocapid[0]
                         for obj in scene.get("movable_objects", []) + scene.get("articulated_objects", [])]
         self.leg, self.wheel, self.arm, self.gripper = [
             np.array([m.joint(name).qposadr[0] for name in names])
-            for names in (LEG_NAMES, WHEEL_NAMES, ARM_NAMES, FINGER_NAMES)
+            for names in (spec.leg_joints, spec.wheel_joints, spec.arm_joints, spec.finger_joints)
         ]
-        self.wheel_bodies = np.array([m.body(f"{leg}_FOOT_LINK").id for leg in LEGS])
-        self.wheel_joints = np.array([m.joint(name).id for name in WHEEL_NAMES])
+        self.wheel_bodies = np.array([m.body(link).id for link in spec.wheel_links])
+        self.wheel_joints = np.array([m.joint(name).id for name in spec.wheel_joints])
         from .kinematics import stand_pose
 
         base = scene["robot_initial_pose"]
-        self.set_pose(base, stand_pose(base[2], scene["floor_height"]), np.zeros(4),
-                      HOME_ARM, [FINGER_TRAVEL] * 2, [ball["position"] for ball in scene.get("balls", ())] if self.balls else None)
+        self.set_pose(base, stand_pose(base[2], scene["floor_height"], spec), np.zeros(4),
+                      spec.home_arm, [spec.finger_travel] * 2, [ball["position"] for ball in scene.get("balls", ())] if self.balls else None)
 
     def set_pose(self, base, leg, wheel, arm, fingers, balls=None, *, objects=None):
         d = self.data
@@ -288,14 +308,14 @@ class Robot:
         mj.mj_comPos(self.model, d)
 
     def report(self):
-        m = self.model
+        m, spec = self.model, self.spec
         return {
-            "urdf": str(DEFAULT_URDF_PATH.relative_to(DEFAULT_URDF_PATH.parents[3])),
+            "urdf": str(spec.urdf.relative_to(ROOT)),
             "joint_qpos_addresses": {name: int(m.joint(name).qposadr[0])
-                                     for name in (*LEG_NAMES, *WHEEL_NAMES, *ARM_NAMES, *FINGER_NAMES)},
+                                     for name in (*spec.leg_joints, *spec.wheel_joints, *spec.arm_joints, *spec.finger_joints)},
             "visual_mesh_links": [m.body(int(m.geom_bodyid[i])).name for i in range(m.ngeom)
                                   if m.geom_group[i] == 1 and m.geom_type[i] == mj.mjtGeom.mjGEOM_MESH],
             "collision_geometries": int(np.count_nonzero(m.geom_group == 3)),
-            "finger_slide_travel_m": FINGER_TRAVEL,
-            "corrected_m1_visual_origins": visual_urdf_xml(DEFAULT_URDF_PATH)[1],
+            "finger_slide_travel_m": spec.finger_travel,
+            "corrected_m1_visual_origins": visual_urdf_xml(spec.urdf)[1],
         }

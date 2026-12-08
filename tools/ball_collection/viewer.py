@@ -20,17 +20,19 @@ class Playback:
         self.directory = directory
         self.scene = read_json(directory / "scene.json")
         self.robot = Robot(self.scene, lightweight_visuals=lightweight)
-        archive = directory / "episode.npz"
         self.generic = "movable_objects" in self.scene
-        if self.generic:
+        archive = directory / "episode.npz"
+        if self.generic and not archive.exists():
             archive = directory / "reference.npz"
         self.clip = {}
         if archive.exists():
-            with np.load(archive) as data:
+            with np.load(archive, allow_pickle=False) as data:
                 self.clip = dict(data)
+        if "robot_id" in self.clip and str(self.clip["robot_id"].item()) != self.robot.spec.name:
+            raise ValueError("Episode archive and scene specify different robots")
         self.time = self.clip.get("time", np.zeros(1))
         events = directory / "task_events.json"
-        if self.generic:
+        if self.generic and not events.exists():
             events = directory / "events.json"
         self.events = read_json(events) if events.exists() else []
         stops = directory / "stop_events.json"
@@ -53,6 +55,11 @@ class Playback:
         self.follow_heading = follow_heading
         self.camera_heading = None
         self.follow_offset = np.array([.25, 0, .18])
+        self.presentation = self.scene.get("visualization", {}).get("style") == "presentation"
+        if self.presentation:
+            self.camera.distance = 2.65
+            self.follow_offset = np.array([.43, 0, .25])
+            self.follow_heading = True
 
     def seek(self, frame):
         self.frame = int(np.clip(frame, 0, len(self.time) - 1))
@@ -296,7 +303,7 @@ def run(playback, args):
     playback.paused = playback.paused or args.paused
     playback.overlays.update(args.overlay)
     glfw.window_hint(glfw.VISIBLE, glfw.FALSE if rendering else glfw.TRUE)
-    window = glfw.create_window(args.width, args.height, f"M1 Ball Collection | {playback.directory.name}", None, None)
+    window = glfw.create_window(args.width, args.height, f"{playback.robot.spec.name} | {playback.directory.name}", None, None)
     if window is None:
         glfw.terminate()
         raise RuntimeError("GLFW window creation failed")
@@ -313,6 +320,7 @@ def run(playback, args):
 
     def draw(hud=True):
         playback.apply()
+        mj.mj_camlight(model, data)
         width, height = glfw.get_framebuffer_size(window)
         rect = mj.MjrRect(0, 0, width, height)
         mj.mjv_updateScene(model, data, playback.option, None, playback.camera, mj.mjtCatBit.mjCAT_ALL, view)
@@ -321,7 +329,7 @@ def run(playback, args):
             view.flags[mj.mjtRndFlag.mjRND_REFLECTION] = 0
         playback.draw(view)
         mj.mjr_render(rect, view, context)
-        if hud and not args.clean:
+        if hud and not (args.clean or playback.presentation):
             labels, values = playback.status()
             mj.mjr_overlay(mj.mjtFont.mjFONT_NORMAL, mj.mjtGridPos.mjGRID_TOPLEFT, rect, labels, values, context)
         return rect
@@ -364,7 +372,7 @@ def run(playback, args):
             args.screenshots.mkdir(parents=True, exist_ok=True)
             picks = [("start", 0)]
             for event in playback.events:
-                if event["name"] in ("pregrasp", "grasp_end", "lift_end", "release", "contact", "actuation_end"):
+                if event["name"] in ("pregrasp", "grasp_end", "lift_end", "touchdown", "release", "contact", "actuation_end"):
                     label = event["object_id"] if playback.generic else event["ball_id"] + 1
                     picks.append((f"{event['name']}_{label}", event["frame"]))
             if not playback.clip:
@@ -388,6 +396,10 @@ def run(playback, args):
                     playback.camera.azimuth = np.degrees(yaw) + 100.
                     playback.camera.elevation = -9.
                     playback.camera.distance = 1.40
+                    if playback.presentation:
+                        playback.camera.lookat[2] = .47
+                        playback.camera.elevation = -14.
+                        playback.camera.distance = 2.05
                 Image.fromarray(pixels(draw())).save(args.screenshots / f"{name}.png")
             if playback.clip and not playback.generic and playback.clip["ball_in_basket_reference"][-1].any():
                 playback.seek(len(playback.time) - 1)
@@ -435,7 +447,7 @@ def run(playback, args):
                 playback.advance(now - previous)
                 previous = now
                 rect = draw()
-                if not args.clean:
+                if not (args.clean or playback.presentation):
                     mj.mjr_overlay(mj.mjtFont.mjFONT_NORMAL, mj.mjtGridPos.mjGRID_BOTTOMLEFT, rect,
                                    "Space pause   Arrows step   +/- speed   Home reset   L loop\nN/P events   F1-F6 picks   R releases   F follow   M close-up   0-9 overlays   Esc",
                                    "", context)

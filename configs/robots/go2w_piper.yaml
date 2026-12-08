@@ -1,0 +1,121 @@
+version: '1'
+urdf: resources/robots/go2w_piper/go2w_piper.urdf
+arm_mount:
+  chassis_front_x_m: 0.331958
+  front_to_mount_m: 0.245
+  rail_top_z_m: 0.089
+  mounting_plate_height_m: 0.012
+  xyz:
+  - 0.086958
+  - 0
+  - 0.101
+  rpy:
+  - 0
+  - 0
+  - 0
+  status: provisional_rail_height_plate_and_centerline
+stand_height_m: 0.387112
+kinematics:
+  base_link: base
+  leg_joints:
+  - FL_hip_joint
+  - FL_thigh_joint
+  - FL_calf_joint
+  - FR_hip_joint
+  - FR_thigh_joint
+  - FR_calf_joint
+  - RL_hip_joint
+  - RL_thigh_joint
+  - RL_calf_joint
+  - RR_hip_joint
+  - RR_thigh_joint
+  - RR_calf_joint
+  wheel_joints:
+  - FL_foot_joint
+  - FR_foot_joint
+  - RL_foot_joint
+  - RR_foot_joint
+  wheel_links:
+  - FL_foot
+  - FR_foot
+  - RL_foot
+  - RR_foot
+  arm_joints:
+  - joint1
+  - joint2
+  - joint3
+  - joint4
+  - joint5
+  - joint6
+  arm_links:
+  - base_link
+  - link1
+  - link2
+  - link3
+  - link4
+  - link5
+  - link6
+  finger_joints:
+  - gripper_joint1
+  - gripper_joint2
+  finger_links:
+  - gripper_link1
+  - gripper_link2
+  tool_link: gripper_base
+  home_leg:
+  - 0.101206
+  - 0.813263
+  - -1.524606
+  - -0.101206
+  - 0.813263
+  - -1.524606
+  - 0.09881
+  - 0.984866
+  - -1.476018
+  - -0.09881
+  - 0.984866
+  - -1.476018
+  home_arm:
+  - -2.15517446270419e-08
+  - 1.4771403859684158
+  - -0.38271380902471924
+  - 9.791943399802114e-08
+  - -0.6871601062692503
+  - -9.196011777390403e-08
+  finger_travel: 0.05
+  pad_points:
+  - - 0
+    - -0.0349
+    - 0.002
+  - - 0
+    - -0.0349
+    - 0.002
+  control_tcp:
+  - 0
+  - 0
+  - 0.138
+  assembly_pairs:
+  - - base
+    - Head_upper
+  - - Head_upper
+    - Head_lower
+  - - base
+    - base_link
+  - - link6
+    - flange_link
+  - - flange_link
+    - gripper_base
+  - - link6
+    - gripper_base
+  - - FL_foot
+    - FL_foot_motor
+  - - FR_foot
+    - FR_foot_motor
+  - - RL_foot
+    - RL_foot_motor
+  - - RR_foot
+    - RR_foot_motor
+  - - gripper_base
+    - gripper_link1
+  - - gripper_base
+    - gripper_link2

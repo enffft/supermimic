@@ -1,0 +1,1357 @@
+<?xml version='1.0' encoding='utf-8'?>
+<robot name="go2w_piper">
+  <link name="base">
+    <inertial>
+      <origin xyz="0.021112 0 -0.005366" rpy="0 0 0" />
+      <mass value="6.921" />
+      <inertia ixx="0.02448" ixy="0.00012166" ixz="0.0014849" iyy="0.098077" iyz="-3.12E-05" izz="0.107" />
+    </inertial>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <box size="0.3762 0.0935 0.114" />
+      </geometry>
+    </collision>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/unitree/base_visual_0.ply" />
+      </geometry>
+      <material name="unitree_0">
+        <color rgba="0.00784313725490196 0.00784313725490196 0.00784313725490196 1.0" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/unitree/base_visual_1.ply" />
+      </geometry>
+      <material name="unitree_1">
+        <color rgba="0.011764705882352941 0.011764705882352941 0.011764705882352941 1.0" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/unitree/base_visual_2.ply" />
+      </geometry>
+      <material name="unitree_2">
+        <color rgba="0.023529411764705882 0.023529411764705882 0.023529411764705882 1.0" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/unitree/base_visual_3.ply" />
+      </geometry>
+      <material name="unitree_3">
+        <color rgba="0.6705882352941176 0.6941176470588235 0.7725490196078432 1.0" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/unitree/base_visual_4.ply" />
+      </geometry>
+      <material name="unitree_4">
+        <color rgba="1.0 1.0 1.0 1.0" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0.086958 0 0.095" />
+      <geometry>
+        <box size=".108 .104 .012" />
+      </geometry>
+      <material name="plate">
+        <color rgba=".20 .21 .23 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0.086958 0 0.095" />
+      <geometry>
+        <box size=".108 .104 .012" />
+      </geometry>
+    </collision>
+    <visual>
+      <origin xyz="0.086958 -0.04 0.071" />
+      <geometry><box size="0.108 0.018 0.036" /></geometry>
+      <material name="rail"><color rgba=".23 .24 .25 1" /></material>
+    </visual>
+    <visual>
+      <origin xyz="0.086958 0.04 0.071" />
+      <geometry><box size="0.108 0.018 0.036" /></geometry>
+      <material name="rail"><color rgba=".23 .24 .25 1" /></material>
+    </visual>
+    <collision>
+      <origin xyz="0.086958 -0.04 0.071" />
+      <geometry><box size="0.108 0.018 0.036" /></geometry>
+    </collision>
+    <collision>
+      <origin xyz="0.086958 0.04 0.071" />
+      <geometry><box size="0.108 0.018 0.036" /></geometry>
+    </collision>
+  </link>
+  <link name="Head_upper">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <mass value="0.001" />
+      <inertia ixx="9.6e-06" ixy="0" ixz="0" iyy="9.6e-06" iyz="0" izz="9.6e-06" />
+    </inertial>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <cylinder radius="0.06" length="0.09" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="Head_upper_joint" type="fixed" dont_collapse="true">
+    <origin xyz="0.285 0 0.01" rpy="0 0 0" />
+    <parent link="base" />
+    <child link="Head_upper" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <link name="Head_lower">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <mass value="0.001" />
+      <inertia ixx="9.6e-06" ixy="0" ixz="0" iyy="9.6e-06" iyz="0" izz="9.6e-06" />
+    </inertial>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <sphere radius="0.06" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="Head_lower_joint" type="fixed" dont_collapse="true">
+    <origin xyz="0.008 0 -0.07" rpy="0 0 0" />
+    <parent link="Head_upper" />
+    <child link="Head_lower" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <link name="FL_hip">
+    <inertial>
+      <origin xyz="-0.0054 0.00194 -0.000105" rpy="0 0 0" />
+      <mass value="0.678" />
+      <inertia ixx="0.00048" ixy="-3.01E-06" ixz="1.11E-06" iyy="0.000884" iyz="-1.42E-06" izz="0.000596" />
+    </inertial>
+    <collision>
+      <origin rpy="1.5707963267948966 0 0" xyz="0 0.08 0" />
+      <geometry>
+        <cylinder length="0.04" radius="0.046" />
+      </geometry>
+    </collision>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/unitree/hip_visual_0.ply" />
+      </geometry>
+      <material name="unitree_0">
+        <color rgba="0.6705882352941176 0.6941176470588235 0.7725490196078432 1.0" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/unitree/hip_visual_1.ply" />
+      </geometry>
+      <material name="unitree_1">
+        <color rgba="0.9019607843137255 0.9490196078431372 0.9490196078431372 1.0" />
+      </material>
+    </visual>
+  </link>
+  <joint name="FL_hip_joint" type="revolute">
+    <origin xyz="0.1934 0.0465 0" rpy="0 0 0" />
+    <parent link="base" />
+    <child link="FL_hip" />
+    <axis xyz="1 0 0" />
+    <limit lower="-1.0472" upper="1.0472" effort="23.7" velocity="30.1" />
+  </joint>
+  <link name="FL_thigh">
+    <inertial>
+      <origin xyz="-0.00374 -0.0223 -0.0327" rpy="0 0 0" />
+      <mass value="1.152" />
+      <inertia ixx="0.00584" ixy="8.72E-05" ixz="-0.000289" iyy="0.0058" iyz="0.000808" izz="0.00103" />
+    </inertial>
+    <collision>
+      <origin rpy="0 1.5707963267948966 0" xyz="0 0 -0.1065" />
+      <geometry>
+        <box size="0.11 0.0245 0.034" />
+      </geometry>
+    </collision>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/unitree/thigh_visual_0.ply" />
+      </geometry>
+      <material name="unitree_0">
+        <color rgba="0.6705882352941176 0.6941176470588235 0.7725490196078432 1.0" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/unitree/thigh_visual_1.ply" />
+      </geometry>
+      <material name="unitree_1">
+        <color rgba="0.9019607843137255 0.9490196078431372 0.9490196078431372 1.0" />
+      </material>
+    </visual>
+  </link>
+  <joint name="FL_thigh_joint" type="revolute">
+    <origin xyz="0 0.0955 0" rpy="0 0 0" />
+    <parent link="FL_hip" />
+    <child link="FL_thigh" />
+    <axis xyz="0 1 0" />
+    <limit lower="-1.5707963267948966" upper="3.4907" effort="23.7" velocity="30.1" />
+  </joint>
+  <link name="FL_calf">
+    <inertial>
+      <origin xyz="0.00548 -0.000975 -0.115" rpy="0 0 0" />
+      <mass value="0.154" />
+      <inertia ixx="0.00108" ixy="3.4E-07" ixz="1.72E-05" iyy="0.0011" iyz="8.28E-06" izz="3.29E-05" />
+    </inertial>
+    <collision>
+      <origin rpy="0 -0.21 0" xyz="0.008 0 -0.06" />
+      <geometry>
+        <cylinder length="0.12" radius="0.012" />
+      </geometry>
+    </collision>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/unitree/calf_visual_0.ply" />
+      </geometry>
+      <material name="unitree_0">
+        <color rgba="0.6509803921568628 0.6823529411764706 0.7215686274509804 1.0" />
+      </material>
+    </visual>
+  </link>
+  <joint name="FL_calf_joint" type="revolute">
+    <origin xyz="0 0 -0.213" rpy="0 0 0" />
+    <parent link="FL_thigh" />
+    <child link="FL_calf" />
+    <axis xyz="0 1 0" />
+    <limit lower="-2.7227" upper="-0.83776" effort="35.55" velocity="20.07" />
+  </joint>
+  <link name="FL_calflower">
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <cylinder length="0.065" radius="0.011" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="FL_calflower_joint" type="fixed">
+    <origin xyz="0.020 0 -0.148" rpy="0 0.05 0" />
+    <parent link="FL_calf" />
+    <child link="FL_calflower" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <link name="FL_calflower1">
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <cylinder length="0.03" radius="0.0155" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="FL_calflower1_joint" type="fixed">
+    <origin xyz="-0.01 0 -0.04" rpy="0 0.48 0" />
+    <parent link="FL_calflower" />
+    <child link="FL_calflower1" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <link name="FL_foot_motor">
+    <inertial>
+      <origin xyz="0 0.0 0" rpy="0 0 0" />
+      <mass value="0.646" />
+      <inertia ixx="0.001" ixy="0" ixz="0" iyy="0.0016" iyz="0" izz="0.001" />
+    </inertial>
+    <collision>
+      <origin rpy="1.5707963267948966 0 0" xyz="0 0 0" />
+      <geometry>
+        <cylinder length="0.05" radius="0.05" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="FL_foot_motor_joint" type="fixed">
+    <origin xyz="-0.00 0.01 -0.2264" rpy="0 0.0 0" />
+    <parent link="FL_calf" />
+    <child link="FL_foot_motor" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <link name="FL_foot">
+    <inertial>
+      <origin xyz="0 0.06 0" rpy="0 0 0" />
+      <mass value="0.520" />
+      <inertia ixx="0.0007" ixy="0" ixz="0" iyy="0.0012" iyz="0" izz="0.0007" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/unitree/left_wheel.ply" />
+      </geometry>
+      <material name="">
+        <color rgba=".12 .13 .14 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin rpy="-1.5707963267948966 0 0" xyz="0 0.0480920635 0" />
+      <geometry>
+        <cylinder radius="0.086" length="0.05181490629911423" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="FL_foot_joint" type="continuous">
+    <origin xyz="0 0 -0.2264" rpy="0 0 0" />
+    <parent link="FL_calf" />
+    <child link="FL_foot" />
+    <axis xyz="0 1 0" />
+    <limit effort="23.7" velocity="30.1" />
+  </joint>
+  <link name="FR_hip">
+    <inertial>
+      <origin xyz="-0.0054 -0.00194 -0.000105" rpy="0 0 0" />
+      <mass value="0.678" />
+      <inertia ixx="0.00048" ixy="3.01E-06" ixz="1.11E-06" iyy="0.000884" iyz="1.42E-06" izz="0.000596" />
+    </inertial>
+    <collision>
+      <origin rpy="1.5707963267948966 0 0" xyz="0 -0.08 0" />
+      <geometry>
+        <cylinder length="0.04" radius="0.046" />
+      </geometry>
+    </collision>
+    <visual>
+      <origin xyz="0 0 0" rpy="3.1415 0 0" />
+      <geometry>
+        <mesh filename="meshes/unitree/hip_visual_0.ply" />
+      </geometry>
+      <material name="unitree_0">
+        <color rgba="0.6705882352941176 0.6941176470588235 0.7725490196078432 1.0" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="3.1415 0 0" />
+      <geometry>
+        <mesh filename="meshes/unitree/hip_visual_1.ply" />
+      </geometry>
+      <material name="unitree_1">
+        <color rgba="0.9019607843137255 0.9490196078431372 0.9490196078431372 1.0" />
+      </material>
+    </visual>
+  </link>
+  <joint name="FR_hip_joint" type="revolute">
+    <origin xyz="0.1934 -0.0465 0" rpy="0 0 0" />
+    <parent link="base" />
+    <child link="FR_hip" />
+    <axis xyz="1 0 0" />
+    <limit lower="-1.0472" upper="1.0472" effort="23.7" velocity="30.1" />
+  </joint>
+  <link name="FR_thigh">
+    <inertial>
+      <origin xyz="-0.00374 0.0223 -0.0327" rpy="0 0 0" />
+      <mass value="1.152" />
+      <inertia ixx="0.00584" ixy="-8.72E-05" ixz="-0.000289" iyy="0.0058" iyz="-0.000808" izz="0.00103" />
+    </inertial>
+    <collision>
+      <origin rpy="0 1.5707963267948966 0" xyz="0 0 -0.1065" />
+      <geometry>
+        <box size="0.11 0.0245 0.034" />
+      </geometry>
+    </collision>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/unitree/thigh_mirror_visual_0.ply" />
+      </geometry>
+      <material name="unitree_0">
+        <color rgba="0.6705882352941176 0.6941176470588235 0.7725490196078432 1.0" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/unitree/thigh_mirror_visual_1.ply" />
+      </geometry>
+      <material name="unitree_1">
+        <color rgba="0.9019607843137255 0.9490196078431372 0.9490196078431372 1.0" />
+      </material>
+    </visual>
+  </link>
+  <joint name="FR_thigh_joint" type="revolute">
+    <origin xyz="0 -0.0955 0" rpy="0 0 0" />
+    <parent link="FR_hip" />
+    <child link="FR_thigh" />
+    <axis xyz="0 1 0" />
+    <limit lower="-1.5707963267948966" upper="3.4907" effort="23.7" velocity="30.1" />
+  </joint>
+  <link name="FR_calf">
+    <inertial>
+      <origin xyz="0.00548 0.000975 -0.115" rpy="0 0 0" />
+      <mass value="0.154" />
+      <inertia ixx="0.00108" ixy="-3.4E-07" ixz="1.72E-05" iyy="0.0011" iyz="-8.28E-06" izz="3.29E-05" />
+    </inertial>
+    <collision>
+      <origin rpy="0 -0.2 0" xyz="0.01 0 -0.06" />
+      <geometry>
+        <cylinder length="0.12" radius="0.013" />
+      </geometry>
+    </collision>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/unitree/calf_mirror_visual_0.ply" />
+      </geometry>
+      <material name="unitree_0">
+        <color rgba="0.6509803921568628 0.6823529411764706 0.7215686274509804 1.0" />
+      </material>
+    </visual>
+  </link>
+  <joint name="FR_calf_joint" type="revolute">
+    <origin xyz="0 0 -0.213" rpy="0 0 0" />
+    <parent link="FR_thigh" />
+    <child link="FR_calf" />
+    <axis xyz="0 1 0" />
+    <limit lower="-2.7227" upper="-0.83776" effort="35.55" velocity="20.07" />
+  </joint>
+  <link name="FR_calflower">
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <cylinder length="0.065" radius="0.011" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="FR_calflower_joint" type="fixed">
+    <origin xyz="0.020 0 -0.148" rpy="0 0.05 0" />
+    <parent link="FR_calf" />
+    <child link="FR_calflower" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <link name="FR_calflower1">
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <cylinder length="0.03" radius="0.0155" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="FR_calflower1_joint" type="fixed">
+    <origin xyz="-0.01 0 -0.04" rpy="0 0.48 0" />
+    <parent link="FR_calflower" />
+    <child link="FR_calflower1" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <link name="FR_foot_motor">
+    <inertial>
+      <origin xyz="0 0.0 0" rpy="0 0 0" />
+      <mass value="0.646" />
+      <inertia ixx="0.001" ixy="0" ixz="0" iyy="0.0016" iyz="0" izz="0.001" />
+    </inertial>
+    <collision>
+      <origin rpy="1.5707963267948966 0 0" xyz="0 0 0" />
+      <geometry>
+        <cylinder length="0.05" radius="0.05" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="FR_foot_motor_joint" type="fixed">
+    <origin xyz="0.0 -0.01 -0.2264" rpy="0 0.0 0" />
+    <parent link="FR_calf" />
+    <child link="FR_foot_motor" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <link name="FR_foot">
+    <inertial>
+      <origin xyz="0 -0.06 0" rpy="0 0 0" />
+      <mass value="0.520" />
+      <inertia ixx="0.0007" ixy="0" ixz="0" iyy="0.0012" iyz="0" izz="0.0007" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/unitree/right_wheel.ply" />
+      </geometry>
+      <material name="">
+        <color rgba=".12 .13 .14 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin rpy="-1.5707963267948966 0 0" xyz="0 -0.0480920635 0" />
+      <geometry>
+        <cylinder radius="0.086" length="0.05181490629911423" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="FR_foot_joint" type="continuous">
+    <origin xyz="0 0 -0.2264" rpy="0 0 0" />
+    <parent link="FR_calf" />
+    <child link="FR_foot" />
+    <axis xyz="0 1 0" />
+    <limit effort="23.7" velocity="30.1" />
+  </joint>
+  <link name="RL_hip">
+    <inertial>
+      <origin xyz="0.0054 0.00194 -0.000105" rpy="0 0 0" />
+      <mass value="0.678" />
+      <inertia ixx="0.00048" ixy="3.01E-06" ixz="-1.11E-06" iyy="0.000884" iyz="-1.42E-06" izz="0.000596" />
+    </inertial>
+    <collision>
+      <origin rpy="1.5707963267948966 0 0" xyz="0 0.08 0" />
+      <geometry>
+        <cylinder length="0.04" radius="0.046" />
+      </geometry>
+    </collision>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 3.1415 0" />
+      <geometry>
+        <mesh filename="meshes/unitree/hip_visual_0.ply" />
+      </geometry>
+      <material name="unitree_0">
+        <color rgba="0.6705882352941176 0.6941176470588235 0.7725490196078432 1.0" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 3.1415 0" />
+      <geometry>
+        <mesh filename="meshes/unitree/hip_visual_1.ply" />
+      </geometry>
+      <material name="unitree_1">
+        <color rgba="0.9019607843137255 0.9490196078431372 0.9490196078431372 1.0" />
+      </material>
+    </visual>
+  </link>
+  <joint name="RL_hip_joint" type="revolute">
+    <origin xyz="-0.1934 0.0465 0" rpy="0 0 0" />
+    <parent link="base" />
+    <child link="RL_hip" />
+    <axis xyz="1 0 0" />
+    <limit lower="-1.0472" upper="1.0472" effort="23.7" velocity="30.1" />
+  </joint>
+  <link name="RL_thigh">
+    <inertial>
+      <origin xyz="-0.00374 -0.0223 -0.0327" rpy="0 0 0" />
+      <mass value="1.152" />
+      <inertia ixx="0.00584" ixy="8.72E-05" ixz="-0.000289" iyy="0.0058" iyz="0.000808" izz="0.00103" />
+    </inertial>
+    <collision>
+      <origin rpy="0 1.5707963267948966 0" xyz="0 0 -0.1065" />
+      <geometry>
+        <box size="0.11 0.0245 0.034" />
+      </geometry>
+    </collision>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/unitree/thigh_visual_0.ply" />
+      </geometry>
+      <material name="unitree_0">
+        <color rgba="0.6705882352941176 0.6941176470588235 0.7725490196078432 1.0" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/unitree/thigh_visual_1.ply" />
+      </geometry>
+      <material name="unitree_1">
+        <color rgba="0.9019607843137255 0.9490196078431372 0.9490196078431372 1.0" />
+      </material>
+    </visual>
+  </link>
+  <joint name="RL_thigh_joint" type="revolute">
+    <origin xyz="0 0.0955 0" rpy="0 0 0" />
+    <parent link="RL_hip" />
+    <child link="RL_thigh" />
+    <axis xyz="0 1 0" />
+    <limit lower="-0.5236" upper="4.5379" effort="23.7" velocity="30.1" />
+  </joint>
+  <link name="RL_calf">
+    <inertial>
+      <origin xyz="0.00548 -0.000975 -0.115" rpy="0 0 0" />
+      <mass value="0.154" />
+      <inertia ixx="0.00108" ixy="3.4E-07" ixz="1.72E-05" iyy="0.0011" iyz="8.28E-06" izz="3.29E-05" />
+    </inertial>
+    <collision>
+      <origin rpy="0 -0.2 0" xyz="0.01 0 -0.06" />
+      <geometry>
+        <cylinder length="0.12" radius="0.013" />
+      </geometry>
+    </collision>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/unitree/calf_visual_0.ply" />
+      </geometry>
+      <material name="unitree_0">
+        <color rgba="0.6509803921568628 0.6823529411764706 0.7215686274509804 1.0" />
+      </material>
+    </visual>
+  </link>
+  <joint name="RL_calf_joint" type="revolute">
+    <origin xyz="0 0 -0.213" rpy="0 0 0" />
+    <parent link="RL_thigh" />
+    <child link="RL_calf" />
+    <axis xyz="0 1 0" />
+    <limit lower="-2.7227" upper="-0.83776" effort="35.55" velocity="20.07" />
+  </joint>
+  <link name="RL_calflower">
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <cylinder length="0.065" radius="0.011" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="RL_calflower_joint" type="fixed">
+    <origin xyz="0.020 0 -0.148" rpy="0 0.05 0" />
+    <parent link="RL_calf" />
+    <child link="RL_calflower" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <link name="RL_calflower1">
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <cylinder length="0.03" radius="0.0155" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="RL_calflower1_joint" type="fixed">
+    <origin xyz="-0.01 0 -0.04" rpy="0 0.48 0" />
+    <parent link="RL_calflower" />
+    <child link="RL_calflower1" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <link name="RL_foot_motor">
+    <inertial>
+      <origin xyz="0 0.0 0" rpy="0 0 0" />
+      <mass value="0.646" />
+      <inertia ixx="0.001" ixy="0" ixz="0" iyy="0.0016" iyz="0" izz="0.001" />
+    </inertial>
+    <collision>
+      <origin rpy="1.5707963267948966 0 0" xyz="0 0 0" />
+      <geometry>
+        <cylinder length="0.05" radius="0.05" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="RL_foot_motor_joint" type="fixed">
+    <origin xyz="0.00 0.01 -0.2264" rpy="0 0.0 0" />
+    <parent link="RL_calf" />
+    <child link="RL_foot_motor" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <link name="RL_foot">
+    <inertial>
+      <origin xyz="0 0.06 0" rpy="0 0 0" />
+      <mass value="0.520" />
+      <inertia ixx="0.0007" ixy="0" ixz="0" iyy="0.0012" iyz="0" izz="0.0007" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/unitree/left_wheel.ply" />
+      </geometry>
+      <material name="">
+        <color rgba=".12 .13 .14 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin rpy="-1.5707963267948966 0 0" xyz="0 0.0480920635 0" />
+      <geometry>
+        <cylinder radius="0.086" length="0.05181490629911423" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="RL_foot_joint" type="continuous">
+    <origin xyz="0.0 0 -0.2264" rpy="0 0 0" />
+    <parent link="RL_calf" />
+    <child link="RL_foot" />
+    <axis xyz="0 1 0" />
+    <limit effort="23.7" velocity="30.1" />
+  </joint>
+  <link name="RR_hip">
+    <inertial>
+      <origin xyz="0.0054 -0.00194 -0.000105" rpy="0 0 0" />
+      <mass value="0.678" />
+      <inertia ixx="0.00048" ixy="-3.01E-06" ixz="-1.11E-06" iyy="0.000884" iyz="1.42E-06" izz="0.000596" />
+    </inertial>
+    <collision>
+      <origin rpy="1.5707963267948966 0 0" xyz="0 -0.08 0" />
+      <geometry>
+        <cylinder length="0.04" radius="0.046" />
+      </geometry>
+    </collision>
+    <visual>
+      <origin xyz="0 0 0" rpy="3.1415 3.1415 0" />
+      <geometry>
+        <mesh filename="meshes/unitree/hip_visual_0.ply" />
+      </geometry>
+      <material name="unitree_0">
+        <color rgba="0.6705882352941176 0.6941176470588235 0.7725490196078432 1.0" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="3.1415 3.1415 0" />
+      <geometry>
+        <mesh filename="meshes/unitree/hip_visual_1.ply" />
+      </geometry>
+      <material name="unitree_1">
+        <color rgba="0.9019607843137255 0.9490196078431372 0.9490196078431372 1.0" />
+      </material>
+    </visual>
+  </link>
+  <joint name="RR_hip_joint" type="revolute">
+    <origin xyz="-0.1934 -0.0465 0" rpy="0 0 0" />
+    <parent link="base" />
+    <child link="RR_hip" />
+    <axis xyz="1 0 0" />
+    <limit lower="-1.0472" upper="1.0472" effort="23.7" velocity="30.1" />
+  </joint>
+  <link name="RR_thigh">
+    <inertial>
+      <origin xyz="-0.00374 0.0223 -0.0327" rpy="0 0 0" />
+      <mass value="1.152" />
+      <inertia ixx="0.00584" ixy="-8.72E-05" ixz="-0.000289" iyy="0.0058" iyz="-0.000808" izz="0.00103" />
+    </inertial>
+    <collision>
+      <origin rpy="0 1.5707963267948966 0" xyz="0 0 -0.1065" />
+      <geometry>
+        <box size="0.11 0.0245 0.034" />
+      </geometry>
+    </collision>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/unitree/thigh_mirror_visual_0.ply" />
+      </geometry>
+      <material name="unitree_0">
+        <color rgba="0.6705882352941176 0.6941176470588235 0.7725490196078432 1.0" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/unitree/thigh_mirror_visual_1.ply" />
+      </geometry>
+      <material name="unitree_1">
+        <color rgba="0.9019607843137255 0.9490196078431372 0.9490196078431372 1.0" />
+      </material>
+    </visual>
+  </link>
+  <joint name="RR_thigh_joint" type="revolute">
+    <origin xyz="0 -0.0955 0" rpy="0 0 0" />
+    <parent link="RR_hip" />
+    <child link="RR_thigh" />
+    <axis xyz="0 1 0" />
+    <limit lower="-0.5236" upper="4.5379" effort="23.7" velocity="30.1" />
+  </joint>
+  <link name="RR_calf">
+    <inertial>
+      <origin xyz="0.00548 0.000975 -0.115" rpy="0 0 0" />
+      <mass value="0.154" />
+      <inertia ixx="0.00108" ixy="-3.4E-07" ixz="1.72E-05" iyy="0.0011" iyz="-8.28E-06" izz="3.29E-05" />
+    </inertial>
+    <collision>
+      <origin rpy="0 -0.2 0" xyz="0.01 0 -0.06" />
+      <geometry>
+        <cylinder length="0.12" radius="0.013" />
+      </geometry>
+    </collision>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/unitree/calf_mirror_visual_0.ply" />
+      </geometry>
+      <material name="unitree_0">
+        <color rgba="0.6509803921568628 0.6823529411764706 0.7215686274509804 1.0" />
+      </material>
+    </visual>
+  </link>
+  <joint name="RR_calf_joint" type="revolute">
+    <origin xyz="0 0 -0.213" rpy="0 0 0" />
+    <parent link="RR_thigh" />
+    <child link="RR_calf" />
+    <axis xyz="0 1 0" />
+    <limit lower="-2.7227" upper="-0.83776" effort="35.55" velocity="20.07" />
+  </joint>
+  <link name="RR_calflower">
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <cylinder length="0.065" radius="0.011" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="RR_calflower_joint" type="fixed">
+    <origin xyz="0.020 0 -0.148" rpy="0 0.05 0" />
+    <parent link="RR_calf" />
+    <child link="RR_calflower" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <link name="RR_calflower1">
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <cylinder length="0.03" radius="0.0155" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="RR_calflower1_joint" type="fixed">
+    <origin xyz="-0.01 0 -0.04" rpy="0 0.48 0" />
+    <parent link="RR_calflower" />
+    <child link="RR_calflower1" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <link name="RR_foot_motor">
+    <inertial>
+      <origin xyz="0 0.0 0" rpy="0 0 0" />
+      <mass value="0.646" />
+      <inertia ixx="0.001" ixy="0" ixz="0" iyy="0.0016" iyz="0" izz="0.001" />
+    </inertial>
+    <collision>
+      <origin rpy="1.5707963267948966 0 0" xyz="0 0 0" />
+      <geometry>
+        <cylinder length="0.05" radius="0.05" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="RR_foot_motor_joint" type="fixed">
+    <origin xyz="0.00 -0.01 -0.2264" rpy="0 0.0 0" />
+    <parent link="RR_calf" />
+    <child link="RR_foot_motor" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <link name="RR_foot">
+    <inertial>
+      <origin xyz="0 -0.06 0" rpy="0 0 0" />
+      <mass value="0.520" />
+      <inertia ixx="0.0007" ixy="0" ixz="0" iyy="0.0012" iyz="0" izz="0.0007" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/unitree/right_wheel.ply" />
+      </geometry>
+      <material name="">
+        <color rgba=".12 .13 .14 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin rpy="-1.5707963267948966 0 0" xyz="0 -0.0480920635 0" />
+      <geometry>
+        <cylinder radius="0.086" length="0.05181490629911423" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="RR_foot_joint" type="continuous">
+    <origin xyz="-0.0 0 -0.2264" rpy="0 0 0" />
+    <parent link="RR_calf" />
+    <child link="RR_foot" />
+    <axis xyz="0 1 0" />
+    <limit effort="23.7" velocity="30.1" />
+  </joint>
+  <link name="imu">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <mass value="0" />
+      <inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0" />
+    </inertial>
+  </link>
+  <joint name="imu_joint" type="fixed">
+    <origin xyz="-0.02557 0 0.04232" rpy="0 0 0" />
+    <parent link="base" />
+    <child link="imu" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <link name="radar">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <mass value="0" />
+      <inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0" />
+    </inertial>
+  </link>
+  <joint name="radar_joint" type="fixed">
+    <origin xyz="0.28945 0 -0.046825" rpy="0 2.8782 0" />
+    <parent link="base" />
+    <child link="radar" />
+    <axis xyz="0 0 0" />
+  </joint>
+  <link name="base_link">
+    <inertial>
+      <origin xyz="-0.00473641164191482 2.56829134630247E-05 0.041451518036016" rpy="0 0 0" />
+      <mass value="1.02" />
+      <inertia ixx="0.00267433" ixy="-0.00000073" ixz="-0.00017389" iyy="0.00282612" iyz="0.0000004" izz="0.00089624" />
+    </inertial>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/agilex/base_link_collision.ply" />
+      </geometry>
+    </collision>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/agilex/base_link_visual_0.ply" />
+      </geometry>
+      <material name="agilex_0">
+        <color rgba="0.0 0.0 0.0 1.0" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/agilex/base_link_visual_1.ply" />
+      </geometry>
+      <material name="agilex_1">
+        <color rgba="0.11372549019607843 0.11372549019607843 0.11372549019607843 1.0" />
+      </material>
+    </visual>
+  </link>
+  <link name="link1">
+    <inertial>
+      <origin xyz="0.00032 -0.00041 -0.00348" rpy="0 0 0" />
+      <mass value="0.71" />
+      <inertia ixx="0.00050027" ixy="0.00000078" ixz="0.00000626" iyy="0.00040879" iyz="0.00000462" izz="0.00045802" />
+    </inertial>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/agilex/link1_collision.ply" />
+      </geometry>
+    </collision>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/agilex/link1_visual_0.ply" />
+      </geometry>
+      <material name="agilex_0">
+        <color rgba="0.11372549019607843 0.11372549019607843 0.11372549019607843 1.0" />
+      </material>
+    </visual>
+  </link>
+  <joint name="joint1" type="revolute">
+    <origin xyz="0 0 0.123" rpy="0 0 0" />
+    <parent link="base_link" />
+    <child link="link1" />
+    <axis xyz="0 0 1" />
+    <limit lower="-2.6179938" upper="2.6179938" effort="100" velocity="5" />
+  </joint>
+  <link name="link2">
+    <inertial>
+      <origin xyz="0.21852 -0.00861 0.00126" rpy="0 0 0" />
+      <mass value="1.16" />
+      <inertia ixx="0.00111915" ixy="0.00182916" ixz="0.00019233" iyy="0.06763251" iyz="0.00000767" izz="0.067559" />
+    </inertial>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/agilex/link2_collision.ply" />
+      </geometry>
+    </collision>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/agilex/link2_visual_0.ply" />
+      </geometry>
+      <material name="agilex_0">
+        <color rgba="0.058823529411764705 0.058823529411764705 0.058823529411764705 1.0" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/agilex/link2_visual_1.ply" />
+      </geometry>
+      <material name="agilex_1">
+        <color rgba="0.11372549019607843 0.11372549019607843 0.11372549019607843 1.0" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/agilex/link2_visual_2.ply" />
+      </geometry>
+      <material name="agilex_2">
+        <color rgba="0.403921568627451 0.403921568627451 0.403921568627451 1.0" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/agilex/link2_visual_3.ply" />
+      </geometry>
+      <material name="agilex_3">
+        <color rgba="0.7450980392156863 0.7450980392156863 0.7450980392156863 1.0" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/agilex/link2_visual_4.ply" />
+      </geometry>
+      <material name="agilex_4">
+        <color rgba="0.8549019607843137 0.12156862745098039 0.12156862745098039 1.0" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/agilex/link2_visual_5.ply" />
+      </geometry>
+      <material name="agilex_5">
+        <color rgba="0.9019607843137255 0.9019607843137255 0.9019607843137255 1.0" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/agilex/link2_visual_6.ply" />
+      </geometry>
+      <material name="agilex_6">
+        <color rgba="0.9803921568627451 0.9803921568627451 0.9803921568627451 1.0" />
+      </material>
+    </visual>
+  </link>
+  <joint name="joint2" type="revolute">
+    <origin xyz="0 0 0" rpy="1.5707963 -0.1357866 -3.1415926" />
+    <parent link="link1" />
+    <child link="link2" />
+    <axis xyz="0 0 1" />
+    <limit lower="0" upper="3.1415926" effort="100" velocity="5" />
+  </joint>
+  <link name="link3">
+    <inertial>
+      <origin xyz="-0.01999 -0.14808 -0.00053" rpy="0 0 0" />
+      <mass value="0.5" />
+      <inertia ixx="0.01347608" ixy="0.00161034" ixz="0.00000066" iyy="0.00046377" iyz="0.00000162" izz="0.01363321" />
+    </inertial>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/agilex/link3_collision.ply" />
+      </geometry>
+    </collision>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/agilex/link3_visual_0.ply" />
+      </geometry>
+      <material name="agilex_0">
+        <color rgba="0.058823529411764705 0.058823529411764705 0.058823529411764705 1.0" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/agilex/link3_visual_1.ply" />
+      </geometry>
+      <material name="agilex_1">
+        <color rgba="0.12156862745098039 0.12156862745098039 0.12156862745098039 1.0" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/agilex/link3_visual_2.ply" />
+      </geometry>
+      <material name="agilex_2">
+        <color rgba="0.4 0.4 0.4 1.0" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/agilex/link3_visual_3.ply" />
+      </geometry>
+      <material name="agilex_3">
+        <color rgba="0.7803921568627451 0.16862745098039217 0.16862745098039217 1.0" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/agilex/link3_visual_4.ply" />
+      </geometry>
+      <material name="agilex_4">
+        <color rgba="0.9019607843137255 0.9019607843137255 0.9019607843137255 1.0" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/agilex/link3_visual_5.ply" />
+      </geometry>
+      <material name="agilex_5">
+        <color rgba="0.9803921568627451 0.9803921568627451 0.9803921568627451 1.0" />
+      </material>
+    </visual>
+  </link>
+  <joint name="joint3" type="revolute">
+    <origin xyz="0.28503 0 0" rpy="0 0 -1.7938494" />
+    <parent link="link2" />
+    <child link="link3" />
+    <axis xyz="0 0 1" />
+    <limit lower="-2.9670597" upper="0" effort="100" velocity="5" />
+  </joint>
+  <link name="link4">
+    <inertial>
+      <origin xyz="0.00013 -0.00076 -0.00394" rpy="0 0 0" />
+      <mass value="0.38" />
+      <inertia ixx="0.00017844" ixy="0.00000062" ixz="0.00000067" iyy="0.00018914" iyz="0.00000408" izz="0.00014613" />
+    </inertial>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/agilex/link4_collision.ply" />
+      </geometry>
+    </collision>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/agilex/link4_visual_0.ply" />
+      </geometry>
+      <material name="agilex_0">
+        <color rgba="0.11372549019607843 0.11372549019607843 0.11372549019607843 1.0" />
+      </material>
+    </visual>
+  </link>
+  <joint name="joint4" type="revolute">
+    <origin xyz="-0.02198 -0.25075 0" rpy="1.5707963 0 0" />
+    <parent link="link3" />
+    <child link="link4" />
+    <axis xyz="0 0 1" />
+    <limit lower="-1.7453292" upper="1.7453292" effort="100" velocity="5" />
+  </joint>
+  <link name="link5">
+    <inertial>
+      <origin xyz="0.00018 -0.06104 -0.00227" rpy="0 0 0" />
+      <mass value="0.383" />
+      <inertia ixx="0.00172318" ixy="0.00000259" ixz="0.00000010" iyy="0.00017936" iyz="0.00000990" izz="0.00171172" />
+    </inertial>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/agilex/link5_collision.ply" />
+      </geometry>
+    </collision>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/agilex/link5_visual_0.ply" />
+      </geometry>
+      <material name="agilex_0">
+        <color rgba="0.0 0.0 0.0 1.0" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/agilex/link5_visual_1.ply" />
+      </geometry>
+      <material name="agilex_1">
+        <color rgba="0.11764705882352941 0.11764705882352941 0.11764705882352941 1.0" />
+      </material>
+    </visual>
+  </link>
+  <joint name="joint5" type="revolute">
+    <origin xyz="0 0 0" rpy="-1.5707963 0 0" />
+    <parent link="link4" />
+    <child link="link5" />
+    <axis xyz="0 0 1" />
+    <limit lower="-1.2217304" upper="1.2217304" effort="100" velocity="5" />
+  </joint>
+  <link name="link6">
+    <inertial>
+      <origin xyz="0.00134940815 0 -0.00344975303" rpy="0 0 0" />
+      <mass value="0.01655408133" />
+      <inertia ixx="1.52476803967e-6" ixy="0" ixz="1.0017156778e-7" iyy="1.51721319881e-6" iyz="0" izz="2.84541364481e-6" />
+    </inertial>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/agilex/link6_collision.ply" />
+      </geometry>
+    </collision>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/agilex/link6_visual_0.ply" />
+      </geometry>
+      <material name="agilex_0">
+        <color rgba="0.11764705882352941 0.11764705882352941 0.11764705882352941 1.0" />
+      </material>
+    </visual>
+  </link>
+  <joint name="joint6" type="revolute">
+    <origin xyz="8.8259E-05 -0.091 0" rpy="1.5707963 0 0" />
+    <parent link="link5" />
+    <child link="link6" />
+    <axis xyz="0 0 1" />
+    <limit lower="-2.9670597" upper="2.9670597" effort="100" velocity="5" />
+  </joint>
+  <link name="flange_link">
+    <inertial>
+      <origin xyz="1.151691e-03 0.782428e-03 4.798051e-03" rpy="0 0 0" />
+      <mass value="0.04" />
+      <inertia ixx="9.935389e-06" ixy="0.0" ixz="0.0" iyy="10.508003e-06" iyz="0.0" izz="19.652873e-06" />
+    </inertial>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/agilex/flange_collision.ply" />
+      </geometry>
+    </collision>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/agilex/flange_visual_0.ply" />
+      </geometry>
+      <material name="agilex_0">
+        <color rgba="0.11372549019607843 0.11372549019607843 0.11372549019607843 1.0" />
+      </material>
+    </visual>
+  </link>
+  <joint name="flange_joint" type="fixed">
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <parent link="link6" />
+    <child link="flange_link" />
+  </joint>
+  <link name="gripper_base">
+    <inertial>
+      <origin xyz="-0.000183807162235591 8.05033155577911E-05 0.0321436689908876" rpy="0 0 0" />
+      <mass value="0.45" />
+      <inertia ixx="0.000466573035886" ixy="0" ixz="0" iyy="0.000208671755285" iyz="0" izz="0.000443517627645" />
+    </inertial>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/agilex/gripper_base_collision.ply" />
+      </geometry>
+    </collision>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/agilex/gripper_base_visual_0.ply" />
+      </geometry>
+      <material name="agilex_0">
+        <color rgba="0.11372549019607843 0.11372549019607843 0.11372549019607843 1.0" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/agilex/gripper_base_visual_1.ply" />
+      </geometry>
+      <material name="agilex_1">
+        <color rgba="0.7843137254901961 0.7843137254901961 0.7843137254901961 1.0" />
+      </material>
+    </visual>
+  </link>
+  <joint name="gripper_base_joint" type="fixed">
+    <origin xyz="0 0 0.0045" rpy="0 0 0" />
+    <parent link="flange_link" />
+    <child link="gripper_base" />
+  </joint>
+  <link name="gripper_link1">
+    <inertial>
+      <origin xyz="0.00065123185041968 -0.0491929869131989 0.00972258769184025" rpy="0 0 0" />
+      <mass value="0.025" />
+      <inertia ixx="1.0831334372e-05" ixy="3.32108655243e-07" ixz="-5.17776964242e-08" iyy="5.43941050918e-06" iyz="1.75746071559e-06" izz="1.41828415054e-05" />
+    </inertial>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/agilex/gripper_link1_collision.ply" />
+      </geometry>
+    </collision>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/agilex/gripper_link1_visual_0.ply" />
+      </geometry>
+      <material name="agilex_0">
+        <color rgba="0.0 0.0 0.0 1.0" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/agilex/gripper_link1_visual_1.ply" />
+      </geometry>
+      <material name="agilex_1">
+        <color rgba="0.11764705882352941 0.11764705882352941 0.11764705882352941 1.0" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/agilex/gripper_link1_visual_2.ply" />
+      </geometry>
+      <material name="agilex_2">
+        <color rgba="0.9803921568627451 0.9803921568627451 0.9803921568627451 1.0" />
+      </material>
+    </visual>
+  </link>
+  <joint name="gripper_joint1" type="prismatic">
+    <origin xyz="0 0 0.138" rpy="1.5707963 0 0" />
+    <parent link="gripper_base" />
+    <child link="gripper_link1" />
+    <axis xyz="0 0 1" />
+    <limit lower="0" upper="0.05" effort="10" velocity="3" />
+  </joint>
+  <link name="gripper_link2">
+    <inertial>
+      <origin xyz="0.00065123185041968 -0.0491929869131989 0.00972258769184025" rpy="0 0 0" />
+      <mass value="0.025" />
+      <inertia ixx="1.0831334372e-05" ixy="3.32108655243e-07" ixz="-5.17776964242e-08" iyy="5.43941050918e-06" iyz="1.75746071559e-06" izz="1.41828415054e-05" />
+    </inertial>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/agilex/gripper_link2_collision.ply" />
+      </geometry>
+    </collision>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/agilex/gripper_link2_visual_0.ply" />
+      </geometry>
+      <material name="agilex_0">
+        <color rgba="0.0 0.0 0.0 1.0" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/agilex/gripper_link2_visual_1.ply" />
+      </geometry>
+      <material name="agilex_1">
+        <color rgba="0.11764705882352941 0.11764705882352941 0.11764705882352941 1.0" />
+      </material>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="meshes/agilex/gripper_link2_visual_2.ply" />
+      </geometry>
+      <material name="agilex_2">
+        <color rgba="0.9803921568627451 0.9803921568627451 0.9803921568627451 1.0" />
+      </material>
+    </visual>
+  </link>
+  <joint name="gripper_joint2" type="prismatic">
+    <origin xyz="0 0 0.138" rpy="1.5707963 0 -3.1415926" />
+    <parent link="gripper_base" />
+    <child link="gripper_link2" />
+    <axis xyz="0 0 1" />
+    <limit lower="0" upper=".05" effort="10" velocity="3" />
+  </joint>
+  <joint name="piper_mount" type="fixed">
+    <origin xyz="0.086958 0 0.101" rpy="0 0 0" />
+    <parent link="base" />
+    <child link="base_link" />
+  </joint>
+</robot>

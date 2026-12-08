@@ -113,6 +113,38 @@ def mesh_rings(outline, half_z, profile):
     return vertices, np.asarray(faces)
 
 
+def add_bottle_visual(assets, body, name, bottle):
+    angle = 2 * np.pi * np.arange(48) / 48
+    height = bottle["height"]
+
+    def shell(label, profile, color):
+        vertices = [[radius * np.cos(theta), radius * np.sin(theta), z - height / 2]
+                    for z, radius in profile for theta in angle]
+        count = len(angle)
+        faces = []
+        for ring in range(len(profile) - 1):
+            for i in range(count):
+                a = ring * count + i
+                b = ring * count + (i + 1) % count
+                faces.extend([(a, b, a + count), (b, b + count, a + count)])
+        faces.extend((0, i + 1, i) for i in range(1, count - 1))
+        last = (len(profile) - 1) * count
+        faces.extend((last, last + i, last + i + 1) for i in range(1, count - 1))
+        mesh = f"{name}_{label}"
+        ET.SubElement(assets, "mesh", name=mesh, vertex=numbers(np.ravel(vertices)),
+                      face=numbers(np.ravel(faces)))
+        ET.SubElement(body, "geom", name=mesh, type="mesh", mesh=mesh,
+                      rgba=numbers(color), group="1", contype="0", conaffinity="0")
+
+    profile = bottle["profile"]
+    shell("bottle", profile[:-2], bottle["body_rgba"])
+    top, radius = profile[-1]
+    shell("cap", [(.93 * height, radius), (top, radius)], bottle["cap_rgba"])
+    radius = profile[0][1]
+    shell("label", [(.22 * height, radius + .0003), (.47 * height, radius + .0003)],
+          (.85, .79, .63, 1.))
+
+
 def add_entities(world, scene, assets):
     for entity in scene["static_entities"] + moving_entities(scene):
         name = f"entity_{entity['entity_id']}"
@@ -121,15 +153,20 @@ def add_entities(world, scene, assets):
         body = ET.SubElement(world, "body", name=name, pos=numbers(value[:3]), quat=numbers(value[3:]))
         if dynamic:
             body.set("mocap", "true")
+        bottle = entity.get("bottle_visual")
+        if bottle:
+            add_bottle_visual(assets, body, name, bottle)
         for part in entity["parts"]:
             local = part["pose"]
             geom_name = f"{name}:{part['id']}"
             ET.SubElement(body, "geom", name=geom_name, type=part["geometry"],
                           pos=numbers(local[:3]), quat=numbers(local[3:]), size=numbers(part["size"]),
                           rgba=numbers(part["rgba"]), contype="4" if dynamic else "2",
-                          conaffinity="7" if dynamic else "5", group="3" if "visual_mesh" in part else "0")
+                          conaffinity="7" if dynamic else "5", group="3" if bottle or "visual_mesh" in part else "0")
             if "visual_mesh" in part:
                 add_visual_mesh(assets, body, geom_name, part)
+    if scene.get("visualization", {}).get("style") == "presentation":
+        return
     for goal in scene["task_goals"]:
         if "pose" in goal:
             ET.SubElement(world, "geom", name=f"goal_{goal['entity_id']}", type="sphere",

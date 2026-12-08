@@ -1,0 +1,120 @@
+{
+  "stand_height_m": 0.387112,
+  "collision_pairs": [],
+  "explicit_mating_pairs": [
+    [
+      "base",
+      "Head_upper"
+    ],
+    [
+      "Head_upper",
+      "Head_lower"
+    ],
+    [
+      "base",
+      "base_link"
+    ],
+    [
+      "link6",
+      "flange_link"
+    ],
+    [
+      "flange_link",
+      "gripper_base"
+    ],
+    [
+      "link6",
+      "gripper_base"
+    ],
+    [
+      "FL_foot",
+      "FL_foot_motor"
+    ],
+    [
+      "FR_foot",
+      "FR_foot_motor"
+    ],
+    [
+      "RL_foot",
+      "RL_foot_motor"
+    ],
+    [
+      "RR_foot",
+      "RR_foot_motor"
+    ],
+    [
+      "gripper_base",
+      "gripper_link1"
+    ],
+    [
+      "gripper_base",
+      "gripper_link2"
+    ]
+  ],
+  "independent_leg_round_trip_max_rad": 4.440892098500626e-16,
+  "arm_fk_ik_round_trip_max_rad": 2.0922988910498133e-06,
+  "all_legs_reachable": true,
+  "tire_cylinder_floor_error_m": [
+    6.938893903907228e-17,
+    6.938893903907228e-17,
+    -8.326672684688674e-17,
+    -8.326672684688674e-17
+  ],
+  "wheel_joint_axis_in_world": [
+    [
+      1.3877787807814457e-17,
+      0.994793323417962,
+      0.10191292206116982
+    ],
+    [
+      -1.3877787807814457e-17,
+      0.994793323417962,
+      -0.10191292206116982
+    ],
+    [
+      -3.469446951953614e-18,
+      0.9950382535487035,
+      0.09949308505994874
+    ],
+    [
+      3.469446951953614e-18,
+      0.9950382535487035,
+      -0.09949308505994874
+    ]
+  ],
+  "wheel_forward_dot": [
+    0.994793323417962,
+    0.994793323417962,
+    0.9950382535487035,
+    0.9950382535487035
+  ],
+  "calibrated_closed_pad_spacing_m": 0.00400000187028377,
+  "calibrated_open_pad_spacing_m": 0.10400000187028377,
+  "mount": {
+    "chassis_front_x_m": 0.331958,
+    "front_to_mount_m": 0.245,
+    "rail_top_z_m": 0.089,
+    "mounting_plate_height_m": 0.012,
+    "xyz": [
+      0.086958,
+      0,
+      0.101
+    ],
+    "rpy": [
+      0,
+      0,
+      0
+    ],
+    "status": "provisional_rail_height_plate_and_centerline"
+  },
+  "control_tcp_tool_m": [
+    0.0,
+    0.0,
+    0.138
+  ],
+  "grasp_tcp_tool_m": [
+    -5.3589818227087345e-11,
+    -1.734723475976807e-18,
+    0.10310000005358982
+  ]
+}

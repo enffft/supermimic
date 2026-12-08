@@ -1,4 +1,4 @@
-"""Generate bounded CPU-only M1 whole-body interaction episodes."""
+"""Generate bounded CPU-only whole-body interaction episodes."""
 
 import argparse
 from datetime import datetime, timezone
@@ -11,9 +11,10 @@ import subprocess
 import sys
 from time import perf_counter
 
-from . import CONTACT_TASKS, PICK_TASKS, TASKS
+from . import BOTTLE_TASKS, CONTACT_TASKS, PICK_TASKS, TASKS
 
 VERSION = "0.3.0"
+BOTTLE_EXPERIMENT = Path(__file__).resolve().parents[2] / "experiments/go2w_piper_motion_generation"
 
 
 class EpisodeTimeout(RuntimeError):
@@ -24,7 +25,8 @@ def timeout(_signal, _frame):
     raise EpisodeTimeout("Episode exceeded its wall-clock budget")
 
 
-def run_episode(task, seed, output, *, randomize=False, budget=90, frozen_ball=None, ball_config=None):
+def run_episode(task, seed, output, *, randomize=False, budget=90, frozen_ball=None, ball_config=None,
+                robot_id="m1", bottle_config=None, bottle_scene_path=None):
     import numpy as np
     import yaml
 
@@ -41,7 +43,18 @@ def run_episode(task, seed, output, *, randomize=False, budget=90, frozen_ball=N
     if output.exists():
         raise FileExistsError(f"Output directory already exists: {output}")
     start = perf_counter()
-    config = yaml.safe_load((ball_config or CONTINUOUS_CONFIG).read_text())
+    bottle = task in BOTTLE_TASKS
+    if bottle != (robot_id == "go2w_piper") or (bottle and randomize):
+        raise ValueError("Go2w Piper bottle transfer requires a fixed bottle scene")
+    if bottle:
+        from .bottle_transfer import bottle_scene, plan_bottle
+        from tools.ball_collection.robot_description import ROOT
+
+        config = yaml.safe_load((bottle_config or BOTTLE_EXPERIMENT / "configs/bottle_transfer.yaml").read_text())
+        layout = yaml.safe_load((bottle_scene_path or BOTTLE_EXPERIMENT / "scenes" / f"{task}.yaml").read_text())
+        config.update(layout)
+    else:
+        config = yaml.safe_load((ball_config or CONTINUOUS_CONFIG).read_text())
     metadata = dict(task_type=task, seed=seed, generator_version=VERSION,
                     git_commit=git_value("rev-parse", "HEAD"), git_branch=git_value("branch", "--show-current"),
                     worktree_dirty=bool(git_value("status", "--porcelain")),
@@ -71,19 +84,28 @@ def run_episode(task, seed, output, *, randomize=False, budget=90, frozen_ball=N
                         picks=result["completed_reference_picks"], places=result["completed_reference_places"])
         output.mkdir(parents=True)
         config["dynamics"] = {"mode": "off"}
-        config["motion"]["travel_speed"] = .38
+        if not bottle:
+            config["motion"]["travel_speed"] = .38
         if task == "object_collection":
             # Recover wheel stance between scattered pickups and the narrow basket runway.
             config["contact"].update(trigger_m=.039, preview_s=.42, lead_m=.085, swing_s=.40, settle_s=.06)
-        scene = instantiate(task, seed, randomize)
+        scene = bottle_scene(task, seed, config) if bottle else instantiate(task, seed, randomize)
+        if bottle:
+            from tools.ball_collection.robot_description import robot_description
+
+            spec = robot_description(robot_id)
+            config["robot_configuration"] = yaml.safe_load((ROOT / "configs/robots/go2w_piper.yaml").read_text())
+            scene.update(robot_configuration_version=spec.version, urdf_sha256=sha256(spec.urdf.read_bytes()).hexdigest())
         write_json(output / "scene.json", scene)
         (output / "config_snapshot.yaml").write_text(yaml.safe_dump(config, sort_keys=False))
         robot = Robot(scene)
-        arm, leg = ArmIK(robot), LegIK(URDFModel())
+        spec = robot.spec
+        arm = ArmIK(robot)
+        leg = LegIK(URDFModel(spec.urdf, wheel_links=spec.wheel_links), spec)
         phase = "planning"
-        clip, events = plan_task(scene, config, arm)
+        clip, events = (plan_bottle if bottle else plan_task)(scene, config, arm)
         write_json(output / "scene.json", scene)
-        write_json(output / "events.json", events)
+        write_json(output / ("task_events.json" if bottle else "events.json"), events)
         phase = "synthesis"
         obstacle_parts = scene["movable_objects"]
         obstacles = ()
@@ -105,9 +127,14 @@ def run_episode(task, seed, output, *, randomize=False, budget=90, frozen_ball=N
         clip, timing = synthesize(robot, leg, arm, clip, events, scene, dt, config["contact"],
                                   objects=object_trace, obstacles=obstacles)
         phase = "export"
-        archive = output / "reference.npz"
+        archive = output / ("episode.npz" if bottle else "reference.npz")
+        if bottle:
+            from .bottle_transfer import export_metadata
+
+            clip.update(export_metadata(clip, scene, robot, arm, dt))
         np.savez_compressed(archive, **clip)
-        export_motion(clip, dt, output / "motion.txt")
+        if not bottle:
+            export_motion(clip, dt, output / "motion.txt")
         phase = "audit"
         audit_robot = Robot(scene, model=robot.model)
         with np.load(archive, allow_pickle=False) as saved:
@@ -116,7 +143,8 @@ def run_episode(task, seed, output, *, randomize=False, budget=90, frozen_ball=N
         write_json(output / "stop_events.json", quality["stops"])
         status = "PASS" if quality["geometric_checks_passed"] else "PARTIAL"
         run_time = perf_counter() - start
-        manifest = {**artifact_metadata(config, scene), **metadata,
+        manifest = {**artifact_metadata(config, scene, urdf=spec.urdf), **metadata,
+                    **({"robot_id": spec.name, "robot": robot.report()} if bottle else {}),
                     "generator_source_hash": sha256(b"".join(
                         p.read_bytes() for directory in (CONTINUOUS_CONFIG.parent, Path(__file__).parent)
                         for p in sorted(directory.glob("*.py")))).hexdigest(),
@@ -150,7 +178,7 @@ def run_episode(task, seed, output, *, randomize=False, budget=90, frozen_ball=N
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--task", choices=(*TASKS, "all", "p0", "p1"), required=True)
+    parser.add_argument("--task", choices=(*TASKS, *BOTTLE_TASKS, "all", "p0", "p1"), required=True)
     parser.add_argument("--preset", choices=("smoke", "randomized"), default="smoke")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--output", type=Path, required=True)
@@ -158,7 +186,17 @@ def main():
     parser.add_argument("--timeout", type=int, default=90)
     parser.add_argument("--frozen-ball-scene", type=Path)
     parser.add_argument("--ball-config", type=Path, help="Use a saved configuration for ball collection")
+    parser.add_argument("--robot", choices=("m1", "go2w_piper"), default="m1")
+    parser.add_argument("--bottle-config", type=Path)
+    parser.add_argument("--bottle-scene", type=Path)
     args = parser.parse_args()
+    bottle = args.task in BOTTLE_TASKS
+    if bottle != (args.robot == "go2w_piper"):
+        parser.error("The bottle transfer tasks require --robot go2w_piper, and this robot requires a bottle task")
+    if bottle and args.preset != "smoke":
+        parser.error("Bottle transfer currently supports fixed scenes")
+    if not bottle and (args.bottle_config or args.bottle_scene):
+        parser.error("--bottle-config and --bottle-scene require a bottle task")
     if args.timeout <= 0 or args.seed < 0:
         parser.error("timeout must be positive and seed must be nonnegative")
     if args.output.exists():
@@ -172,12 +210,13 @@ def main():
         os.environ[variable] = "1"
     os.environ["CUDA_VISIBLE_DEVICES"] = ""
 
-    if args.task in TASKS:
+    if args.task in (*TASKS, *BOTTLE_TASKS):
         if available_memory_kib() < 3 * 1024**2:
             parser.error("MemAvailable below 3 GiB")
         signal.signal(signal.SIGALRM, timeout)
         result = run_episode(args.task, args.seed, args.output, randomize=args.preset == "randomized",
-                             budget=args.timeout, frozen_ball=args.frozen_ball_scene, ball_config=args.ball_config)
+                             budget=args.timeout, frozen_ball=args.frozen_ball_scene, ball_config=args.ball_config,
+                             robot_id=args.robot, bottle_config=args.bottle_config, bottle_scene_path=args.bottle_scene)
         print(json.dumps(result), flush=True)
         raise SystemExit(result["status"] != "PASS")
 

@@ -7,10 +7,10 @@ import numpy as np
 
 from tools.ball_collection.analysis import intervals
 from tools.ball_collection.quality_check import audit
-from tools.ball_collection.scene import FINGER_LINKS
 from tools.ball_collection.synthesis import continuous_quat
 from tools.ball_collection.trajectories import angular_velocity, derivative, smootherstep
 
+from . import BOTTLE_TASKS
 from .scene import half_extent, interpolate, inverse, joint_pose, moving_entities, rotation, transform
 
 
@@ -134,18 +134,18 @@ class InteractionReplay:
         self.robot = robot
         if robot is not None:
             model = robot.model
-            self.finger_geoms.update(model.geom(f"{link}_collision_0").name for link in FINGER_LINKS)
+            self.finger_geoms.update(model.geom(f"{link}_collision_0").name for link in robot.spec.finger_links)
             moving = {f"entity_{obj['entity_id']}" for obj in self.entities}
             scene_geoms = [(i, model.body(int(model.geom_bodyid[i])).name, model.geom(i).name)
-                           for i in range(model.ngeom) if model.geom(i).name.startswith("entity_")]
+                           for i in range(model.ngeom) if model.geom(i).name.startswith("entity_") and model.geom_contype[i]]
             self.scene_pairs = [
                 (a, b, "/".join(sorted((name_a, name_b))))
                 for index, (a, body_a, name_a) in enumerate(scene_geoms)
                 for b, body_b, name_b in scene_geoms[index + 1:]
                 if body_a != body_b and (body_a in moving or body_b in moving)
             ]
-            self.wrist_bodies = [model.body(f"piper_x_link{i}").id for i in (5, 6)]
-            self.wrist_geoms = [model.geom(f"piper_x_link{i}_collision_0").id for i in (5, 6)]
+            self.wrist_bodies = [model.body(link).id for link in robot.spec.arm_links[-2:]]
+            self.wrist_geoms = [model.geom(f"{link}_collision_0").id for link in robot.spec.arm_links[-2:]]
             self.wrist_scene_geoms = [model.geom("floor").id, *(i for i, _, _ in scene_geoms)]
             self.wrist_base_geoms = np.flatnonzero((model.geom_bodyid == robot.base) & (model.geom_group == 3))
 
@@ -219,7 +219,9 @@ class InteractionReplay:
             local = tool_axes.T @ (contact.pos - data.xpos[self.robot.tool])
             reference = obj["contact_point_in_tool"]
             tolerance = .018 if obj.get("mode") in ("press", "push") else .038
-            return np.linalg.norm((local - reference)[1:]) < tolerance
+            # The ordinary Piper opens along tool Y; Piper-X opens along X.
+            pad_axes = [1, 2] if self.robot.spec.m1 else [0, 2]
+            return np.linalg.norm((local - reference)[pad_axes]) < tolerance
         return False
 
 
@@ -297,7 +299,10 @@ def task_audit(clip, scene, events, dt):
                 issues.append(f"{name}:joint_constraint")
         else:
             primitive = obj["parts"][0]
-            bottom = trajectory[:, 2] - half_extent(primitive["geometry"], primitive["size"], trajectory)
+            bottom = np.full(len(trajectory), np.inf)
+            for part in obj["parts"]:
+                part_pose = transform(trajectory, np.asarray(part["pose"]))
+                bottom = np.minimum(bottom, part_pose[:, 2] - half_extent(part["geometry"], part["size"], part_pose))
             target = np.asarray(goal["pose"])
             error = np.linalg.norm(trajectory[-1, :3] - target[:3])
             tilt = (rotation(trajectory[-1]) * rotation(target).inv()).magnitude()
@@ -329,7 +334,7 @@ def task_audit(clip, scene, events, dt):
         else:
             grasp, touchdown, release = (marks[key] for key in ("grasp_end", "touchdown", "release"))
             before = slice(marks["grasp_start"] + 1, grasp)
-            expected = transform(np.asarray(obj["pose"]), np.asarray(goal["grasp_site"]))
+            expected = transform(np.asarray(obj["pose"]), np.asarray(goal.get("control_grasp_site", goal["grasp_site"])))
             relation = transform(inverse(tcp[grasp:touchdown + 1]), trajectory[grasp:touchdown + 1])
             drift = np.linalg.norm(relation[:, :3] - relation[0, :3], axis=1).max()
             drift_angle = (rotation(relation) * rotation(relation[0]).inv()).magnitude().max()
@@ -354,6 +359,109 @@ def task_audit(clip, scene, events, dt):
     if np.any(clip["object_attached_reference"].sum(axis=1) > 1):
         issues.append("overlapping_attachments")
     return stats, issues
+
+
+def bottle_metrics(clip, scene, events, arm, dt):
+    obj = scene["movable_objects"][0]
+    marks = event_frames(events)[obj["entity_id"]]
+    g, carry, forward, touch, release = (marks[key] for key in
+                                        ("grasp_end", "carry_ready", "transport_start", "touchdown", "release"))
+    trajectory = clip["object_reference_poses"][:, 0]
+    tilt = np.degrees(np.arccos(np.clip(rotation(trajectory).as_matrix()[:, 2, 2], -1, 1)))
+    speed = np.linalg.norm(clip["object_reference_linear_velocities"][:, 0], axis=1)
+    axes = rotation(clip["grasp_center_pose_actual_world"])
+    tcp = clip["grasp_center_pose_actual_world"][:, :3]
+    build = clip["base_rpy"][:, 2]
+    forward_world = np.c_[np.cos(build), np.sin(build)]
+    side_world = np.c_[-np.sin(build), np.cos(build)]
+    loaded = slice(carry, touch + 1)
+    travel = slice(forward, touch + 1)
+
+    robot = arm.robot
+    robot.set_pose(np.r_[clip["base_pos"][g], clip["base_quat"][g]], clip["leg_q"][g],
+                   clip["wheel_q"][g], clip["arm_q"][g], clip["gripper_q"][g], objects=trajectory[g:g + 1])
+    expected = transform(trajectory[g], np.asarray(scene["task_goals"][0]["grasp_site"]))[:3]
+    pad_center = arm.measured_pad_center(robot.data)
+    tool_local = axes[g].inv().apply(expected - robot.data.xpos[robot.tool])
+    _, distances = arm.jaw_contacts(clip["gripper_q"][g], tool_local)
+    radius = obj["parts"][0]["size"][0]
+    gaps = np.asarray(distances) - radius
+    carry_speed = float(speed[g:touch + 1].max())
+
+    def planar_metrics(position):
+        velocity = derivative(position[:, :2], dt)
+        vx, vy = (np.sum(velocity * axis, axis=1) for axis in (forward_world, side_world))
+        return dict(
+            post_grasp_forward_m=float((position[carry, :2] - position[g, :2]) @ forward_world[g]),
+            loaded_xy_m=float(np.linalg.norm(np.diff(position[loaded, :2], axis=0), axis=1).sum()),
+            reverse_m=float(np.maximum(-vx[loaded][:-1] - 1e-8, 0).sum() * dt),
+            lateral_m=float(np.maximum(np.abs(vy[loaded][:-1]) - 1e-8, 0).sum() * dt),
+            transport_stops=sum(1 for a, b in intervals(np.linalg.norm(velocity[travel], axis=1) < .01)
+                                if (b - a) * dt > .10 and a > 0 and b < len(vx[travel])),
+        )
+
+    angles = np.abs(clip["base_ang_vel"][loaded, 2])
+    base_axes = rotation(np.c_[clip["base_pos"], clip["base_quat"]])
+    x = base_axes.inv().apply(tcp - clip["base_pos"])[:, 0]
+    vx = derivative(x, dt)
+    ax = derivative(vx, dt)
+    joint_speed = np.linalg.norm(clip["arm_qd"], axis=1)
+
+    def coordination(start, end):
+        section = slice(start, end + 1)
+        tail = slice(max(start, end - round(1. / dt)), end + 1)
+        internal_stops = sum((b - a) * dt for a, b in intervals(joint_speed[section] < .05)
+                             if a > 0 and b < end - start + 1 and (b - a) * dt > .10)
+        return dict(internal_stop_s=float(internal_stops), max_forward_tcp_m=float(x[section].max()),
+                    extra_forward_tcp_m=float(x[section].max() - max(x[start], x[end])),
+                    peak_forward_speed_m_s=float(np.maximum(vx[section], 0).max()),
+                    last_second_forward_speed_m_s=float(np.maximum(vx[tail], 0).max()),
+                    peak_forward_acceleration_m_s2=float(abs(ax[section]).max()),
+                    last_second_forward_acceleration_m_s2=float(abs(ax[tail]).max()))
+
+    metrics = dict(
+        pad_center_error_m=float(np.linalg.norm(expected - pad_center)), pad_surface_gaps_m=gaps.tolist(),
+        grasp_center_world_speed_m_s=float(np.linalg.norm(clip["grasp_center_velocity_world"][g, :3])),
+        touchdown_center_world_speed_m_s=float(np.linalg.norm(clip["grasp_center_velocity_world"][touch, :3])),
+        release_center_world_speed_m_s=float(np.linalg.norm(clip["grasp_center_velocity_world"][release, :3])),
+        bottle_loaded_peak_tilt_deg=float(tilt[g:touch + 1].max()),
+        bottle_transport_peak_tilt_deg=float(tilt[carry:marks["place_approach_start"] + 1].max()),
+        bottle_loaded_peak_speed_m_s=carry_speed, bottle_final_tilt_deg=float(tilt[-1]),
+        arm_speed_p95_rad_s=dict(zip(robot.spec.arm_joints, np.percentile(abs(clip["arm_qd"]), 95, axis=0).tolist())),
+        loaded_turns=sum(1 for a, b in intervals(angles > .02) if (b - a) * dt > .10),
+        loaded_yaw_change_deg=float(np.degrees(np.sum(abs(np.diff(build[loaded]))))),
+        actual_base=planar_metrics(clip["base_pos"]), nominal_base=planar_metrics(clip["base_nominal_pos"]),
+        approach=coordination(marks["pregrasp"], marks["grasp_start"]),
+        placement=coordination(marks["place_approach_start"], touch),
+    )
+    issues = []
+    tabletop = {}
+    for furniture in scene["static_entities"]:
+        name = furniture["entity_id"]
+        top = furniture["parts"][0]
+        tabletop_pose = transform(np.asarray(furniture["pose"]), np.asarray(top["pose"]))
+        local = transform(inverse(tabletop_pose), trajectory)[:, :3]
+        half = np.asarray(top["size"][:2])
+        frame = 0 if name == "source_table" else release
+        edge_margin = float(np.min(half - abs(local[frame, :2])) - radius)
+        tabletop[name] = dict(footprint_edge_margin_m=edge_margin)
+        if edge_margin <= 0:
+            issues.append(f"bottle:{name}_footprint")
+        if name == "target_table":
+            offset = np.maximum(abs(local[forward:touch, :2]) - half, 0)
+            crossings = np.flatnonzero(np.linalg.norm(offset, axis=1) <= radius)
+            if len(crossings):
+                first = forward + crossings[0]
+                body = obj["parts"][0]
+                body_pose = transform(trajectory[first], np.asarray(body["pose"]))
+                bottom = body_pose[2] - half_extent(body["geometry"], body["size"], body_pose)
+                tabletop[name]["bottle_bottom_clearance_at_entry_m"] = float(bottom - furniture["support_surface"])
+    metrics["tabletop"] = tabletop
+    if metrics["pad_center_error_m"] > .001 or np.max(np.abs(gaps)) > .001:
+        issues.append("bottle:pad_contact_alignment")
+    if metrics["bottle_loaded_peak_tilt_deg"] > 5. or metrics["bottle_final_tilt_deg"] > .5:
+        issues.append("bottle:upright_carry_or_placement")
+    return metrics, issues
 
 
 def audit_saved(clip, scene, events, arm, dt):
@@ -383,8 +491,13 @@ def audit_saved(clip, scene, events, arm, dt):
     common, _ = audit(robot, arm, audit_clip, scene, events, dt, interaction=replay)
     task, issues = task_audit(clip, scene, events, dt)
     metrics = interaction_metrics(clip, events, dt)
+    bottle = {}
+    if scene["task_type"] in BOTTLE_TASKS:
+        bottle, bottle_issues = bottle_metrics(clip, scene, events, arm, dt)
+        issues.extend(bottle_issues)
     passed = common["geometric_checks_passed"] and not issues
-    return {**common, **metrics, "objects": task, "task_errors": issues,
+    return {**common, **metrics, **({"bottle_transfer": bottle} if bottle else {}),
+            "objects": task, "task_errors": issues,
             "link5_to_link6": replay.wrist_metrics(),
             "collision_scope": ("Robot self and environment contacts and moving scene pairs at every frame "
                                 "and interaction midframes, with analytic ground support for movable objects"),

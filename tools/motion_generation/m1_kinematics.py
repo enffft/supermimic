@@ -136,10 +136,10 @@ class JointSpec:
 class URDFModel:
     """Small dependency-free URDF tree evaluator for the checked-in robot."""
 
-    def __init__(self, urdf_path: str | Path = DEFAULT_URDF_PATH):
+    def __init__(self, urdf_path: str | Path = DEFAULT_URDF_PATH, *, wheel_links=None):
         self.urdf_path = Path(urdf_path).expanduser().resolve()
         if not self.urdf_path.is_file():
-            raise FileNotFoundError(f"M1 URDF does not exist: {self.urdf_path}")
+            raise FileNotFoundError(f"URDF does not exist: {self.urdf_path}")
 
         root = ET.parse(self.urdf_path).getroot()
         self.links = {link.attrib["name"] for link in root.findall("link")}
@@ -192,22 +192,23 @@ class URDFModel:
                 cache_paths(joint.child)
 
         cache_paths(self.root_link)
-        self.wheel_radius = self._find_wheel_radius(root)
+        self.wheel_radius = self._find_wheel_radius(root, wheel_links)
 
     @staticmethod
-    def _find_wheel_radius(root: ET.Element) -> float:
+    def _find_wheel_radius(root: ET.Element, wheel_links=None) -> float:
         radii = []
         for link in root.findall("link"):
-            if not link.attrib.get("name", "").endswith("_FOOT_LINK"):
+            name = link.get("name", "")
+            if not (name.endswith("_FOOT_LINK") if wheel_links is None else name in wheel_links):
                 continue
             for collision in link.findall("collision"):
                 cylinder = collision.find("geometry/cylinder")
                 if cylinder is not None and "radius" in cylinder.attrib:
                     radii.append(float(cylinder.attrib["radius"]))
         if not radii:
-            raise ValueError("Could not find a wheel cylinder radius in the M1 URDF")
+            raise ValueError("Could not find a wheel cylinder radius in the URDF")
         if max(radii) - min(radii) > 1.0e-8:
-            raise ValueError(f"Wheel radii disagree in the M1 URDF: {radii}")
+            raise ValueError(f"Wheel radii disagree in the URDF: {radii}")
         return radii[0]
 
     def joint_limits(self, joint_names: list[str] | tuple[str, ...]) -> tuple[np.ndarray, np.ndarray]:

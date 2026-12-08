@@ -7,7 +7,7 @@ from scipy.spatial.transform import Rotation
 
 from .contact_planner import body_command, plan_contacts, plan_wheel_rates, support_correction, support_margin
 from .quality_check import event_groups
-from .scene import FINGER_TRAVEL, HOME_ARM, wxyz
+from .scene import wxyz
 from .task_planner import predicted_drop
 from .trajectories import angular_velocity, derivative, stationary_target_approach
 
@@ -129,7 +129,7 @@ def synthesize(robot, leg, arm, clip, events, scene, dt, contact=None, *,
         # Seed scheduling with a fresh FK of the actual first reference pose.
         _, initial_leg = leg.targets(base[:1], rotation[:1], yaw[:1], floor)
         robot.set_pose(np.r_[base[0], continuous_quat(rotation[:1])[0]], initial_leg[0],
-                       np.zeros(4), HOME_ARM, clip["gripper_q"][0])
+                       np.zeros(4), robot.spec.home_arm, clip["gripper_q"][0])
         com_offset = rotation[0].T @ (robot.data.subtree_com[robot.base] - base[0])
         wheel_xy, clearance = plan_contacts(leg, base, rotation, yaw, floor, dt, contact, locked=locked,
                                             obstacles=obstacles,
@@ -141,7 +141,7 @@ def synthesize(robot, leg, arm, clip, events, scene, dt, contact=None, *,
     base_ang_acc = derivative(clip["base_ang_vel"], dt)
     clip["gripper_qd"] = derivative(clip["gripper_q"], dt)
     clip["gripper_opening"] = arm.neutral_gap + clip["gripper_q"].sum(axis=1)
-    clip["gripper_command"] = clip["gripper_q"].mean(axis=1) / FINGER_TRAVEL
+    clip["gripper_command"] = clip["gripper_q"].mean(axis=1) / robot.spec.finger_travel
     timings.update(leg_ik_s=0., wheel_rate_s=0., piper_ik_s=0., fk_and_objects_s=0.)
     nominal_centers, nominal_legs, nominal_valid = leg.targets_from_wheel_xy(base, rotation, wheel_xy, clearance, floor)
     nominal_abad = nominal_legs.reshape(-1, 4, 3)[..., 0]
@@ -162,7 +162,7 @@ def synthesize(robot, leg, arm, clip, events, scene, dt, contact=None, *,
                 adjusted_xy = wheel_xy - tread_shift[..., None] * lateral[:, None]
         if not valid.all():
             frame, index = np.argwhere(~valid)[0]
-            raise ValueError(f"Wheel target outside M1 workspace at frame {frame}, wheel {index}, correction pass {attempt}")
+            raise ValueError(f"Wheel target outside {robot.spec.name} workspace at frame {frame}, wheel {index}, correction pass {attempt}")
         clip.update({"wheel_center_target": wheel_target, "leg_q": leg_q, "leg_qd": derivative(leg_q, dt)})
         timings["leg_ik_s"] += perf_counter() - start
 
@@ -189,7 +189,7 @@ def synthesize(robot, leg, arm, clip, events, scene, dt, contact=None, *,
                 corrected_ee[frames] = base[frames] + (rotation[frames] @ local[..., None])[..., 0]
                 reference_axes[frames] = rotation[frames] @ axes
         arm_q = np.empty((len(base), 6))
-        previous = HOME_ARM
+        previous = robot.spec.home_arm
         for frame in range(len(base)):
             try:
                 previous = arm_q[frame] = arm.solve(reference_local[frame], orientation_local[frame], previous)

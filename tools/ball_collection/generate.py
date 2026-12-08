@@ -58,7 +58,7 @@ def save_quality(path, quality, rows):
         writer.writerows(rows)
 
 
-def artifact_metadata(config, scene):
+def artifact_metadata(config, scene, *, urdf=DEFAULT_URDF_PATH):
     unchanged_scene = {name: value for name, value in scene.items() if name != "task_order"}
     return {
         "generator_version": ("continuous-se2" if config.get("navigation", {}).get("mode", "v2") != "v2"
@@ -68,7 +68,7 @@ def artifact_metadata(config, scene):
         "scene_hash": sha256(json.dumps(unchanged_scene, sort_keys=True).encode()).hexdigest(),
         "config_hash": sha256(json.dumps(config, sort_keys=True).encode()).hexdigest(),
         "dt": config["motion"]["dt"],
-        "robot_model_hash": sha256(DEFAULT_URDF_PATH.read_bytes()).hexdigest(),
+        "robot_model_hash": sha256(urdf.read_bytes()).hexdigest(),
         "generator_source_hash": sha256(b"".join(
             source.read_bytes() for source in sorted(CONFIG.parent.glob("*.py")))).hexdigest(),
     }

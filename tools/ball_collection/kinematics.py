@@ -1,4 +1,4 @@
-"""M1 analytical leg IK and warm-started Jacobian IK for the Piper-X TCP."""
+"""Analytical wheel-leg IK and warm-started Jacobian IK for Piper tools."""
 
 from xml.etree import ElementTree as ET
 
@@ -9,35 +9,34 @@ from scipy.spatial.transform import Rotation
 
 from tools.motion_generation.m1_kinematics import URDFModel
 
-from .scene import (
-    ARM_NAMES, DEFAULT_URDF_PATH, FINGER_LINKS, HOME_LEG, LEG_NAMES,
-    LEGS, UP, WHEEL_NAMES, load_mesh, mesh_path, origin,
-)
+from .robot_description import robot_description
+from .scene import UP, load_mesh, mesh_path, origin
 
 
 class LegIK:
-    """Go2w-style X/Y/Y chain with the M1 hip-x offset and signed knee branches."""
+    """Wheel-leg X/Y/Y chain with an optional hip-x offset and signed knee branch."""
 
-    def __init__(self, urdf):
-        joints = [[urdf.joints[name] for name in LEG_NAMES[i:i + 3]]
-                  + [urdf.joints[wheel]] for i, wheel in zip(range(0, 12, 3), WHEEL_NAMES)]
+    def __init__(self, urdf, spec=None):
+        spec = self.spec = spec or robot_description()
+        joints = [[urdf.joints[name] for name in spec.leg_joints[i:i + 3]]
+                  + [urdf.joints[wheel]] for i, wheel in zip(range(0, 12, 3), spec.wheel_joints)]
         offsets = np.array([[j.origin_xyz for j in chain] for chain in joints])
         axes = np.array([[j.axis for j in chain] for chain in joints])
         rotations = np.array([[j.origin_rotation for j in chain] for chain in joints])
         if not (np.allclose(axes, np.array([[1, 0, 0], [0, 1, 0], [0, 1, 0], [0, 1, 0]]))
                 and np.allclose(rotations, np.eye(3))
                 and np.allclose(offsets[:, 1, 2], 0) and np.allclose(offsets[:, 2:, 0], 0)):
-            raise ValueError("M1 URDF no longer matches the analytical leg chain")
+            raise ValueError(f"{spec.name} URDF does not match the analytical leg chain")
         self.abad_origin = offsets[:, 0]
         self.hip_x = offsets[:, 1, 0]
         self.lateral = offsets[:, 1:, 1].sum(axis=1)
         self.upper, self.lower = -offsets[:, 2:, 2].T
-        self.knee_sign = np.sign(HOME_LEG.reshape(4, 3)[:, 2])
-        self.limits = np.stack(urdf.joint_limits(LEG_NAMES), axis=-1).reshape(4, 3, 2)
-        home = dict(zip(LEG_NAMES, HOME_LEG))
-        self.stand_xy = np.array([urdf.link_position(f"{leg}_FOOT_LINK", home)[:2] for leg in LEGS])
-        xml = ET.parse(DEFAULT_URDF_PATH).getroot()
-        cylinders = [xml.find(f"./link[@name='{name}_FOOT_LINK']/collision") for name in LEGS]
+        self.knee_sign = np.sign(np.asarray(spec.home_leg).reshape(4, 3)[:, 2])
+        self.limits = np.stack(urdf.joint_limits(spec.leg_joints), axis=-1).reshape(4, 3, 2)
+        home = dict(zip(spec.leg_joints, spec.home_leg))
+        self.stand_xy = np.array([urdf.link_position(link, home)[:2] for link in spec.wheel_links])
+        xml = ET.parse(spec.urdf).getroot()
+        cylinders = [xml.find(f"./link[@name='{name}']/collision") for name in spec.wheel_links]
         self.radius = np.array([float(c.find("geometry/cylinder").get("radius")) for c in cylinders])
         self.halfwidth = np.array([float(c.find("geometry/cylinder").get("length")) / 2 for c in cylinders])
         self.axial_offset = np.array([origin(c)[0][1] for c in cylinders])
@@ -85,7 +84,7 @@ class LegIK:
         centers, q, valid = self.targets_from_wheel_xy(base, rotation, wheel_xy, np.zeros(wheel_xy.shape[:-1]), floor)
         if not valid.all():
             frame, leg = np.argwhere(~valid)[0]
-            raise ValueError(f"Wheel center outside M1 workspace at frame {frame}, leg {LEGS[leg]}")
+            raise ValueError(f"Wheel center outside {self.spec.name} workspace at frame {frame}, wheel {self.spec.wheel_links[leg]}")
         return centers, q
 
     def targets_from_wheel_xy(self, base, rotation, wheel_xy, clearance, floor, iterations=8):
@@ -123,21 +122,25 @@ def inner_pad_midpoint(mesh, sign):
 class ArmIK:
     def __init__(self, robot, *, grasp_center="legacy_tcp", grasp_center_offset_tool_m=None):
         self.robot = robot
+        spec = robot.spec
         m = robot.model
         self.data = mj.MjData(m)
-        self.dofs = np.array([m.joint(name).dofadr[0] for name in ARM_NAMES])
-        self.lower, self.upper = m.jnt_range[[m.joint(name).id for name in ARM_NAMES]].T
+        self.dofs = np.array([m.joint(name).dofadr[0] for name in spec.arm_joints])
+        self.lower, self.upper = m.jnt_range[[m.joint(name).id for name in spec.arm_joints]].T
         self.data.qpos[3] = 1
         self.jacp = np.zeros((3, m.nv))
         self.jacr = np.zeros_like(self.jacp)
         # Keep the original command TCP and measure the pad center separately.
         # The URDF fixes both jaw origins at the same tool-frame point. The
         # replay model slides them symmetrically along the tool x axis.
-        xml = ET.parse(DEFAULT_URDF_PATH).getroot()
+        xml = ET.parse(spec.urdf).getroot()
+        if not spec.m1:
+            self.configure_pads(xml, spec)
+            return
         legacy_pads, measured_pads = [], []
         self.pad_geometry = []
         self.inner_pad_points = []
-        for i, link in enumerate(FINGER_LINKS):
+        for i, link in enumerate(spec.finger_links):
             v = xml.find(f"./link[@name='{link}']/visual")
             mesh = load_mesh(mesh_path(v.find("geometry/mesh")))
             sign = -1 if i == 0 else 1
@@ -155,7 +158,7 @@ class ArmIK:
         measured_pads = np.asarray(measured_pads)
         self.control_tcp = legacy_pads.mean(axis=0)
         self.pad_midpoint = measured_pads.mean(axis=0)
-        self.jaw_bodies = [m.body(link).id for link in FINGER_LINKS]
+        self.jaw_bodies = [m.body(link).id for link in spec.finger_links]
         if grasp_center not in ("legacy_tcp", "pad_midpoint"):
             raise ValueError(f"Unknown Piper-X grasp_center {grasp_center!r}")
         self.pads = measured_pads if grasp_center == "pad_midpoint" else legacy_pads
@@ -167,25 +170,47 @@ class ArmIK:
                 raise ValueError("grasp_center_offset_tool_m requires pad_midpoint and three finite coordinates")
             self.tcp += offset
 
+    def configure_pads(self, xml, spec):
+        self.inner_pad_points = np.asarray(spec.pad_points)
+        self.jaw_bodies = self.robot.fingers
+        self.pad_geometry = []
+        self.pads = []
+        for name, link, point in zip(spec.finger_joints, spec.finger_links, self.inner_pad_points):
+            joint = xml.find(f"./joint[@name='{name}']")
+            position, rotation = origin(joint)
+            axis = rotation.apply(np.fromstring(joint.find("axis").get("xyz"), sep=" "))
+            collision = xml.find(f"./link[@name='{link}']/collision/geometry/mesh")
+            mesh = load_mesh(mesh_path(collision, spec.urdf))
+            self.pad_geometry.append((mesh, position, rotation, axis))
+            self.pads.append(position + rotation.apply(point))
+        self.pads = np.asarray(self.pads)
+        self.tcp = self.pad_midpoint = self.pads.mean(axis=0)
+        self.control_tcp = np.asarray(spec.control_tcp)
+        self.neutral_gap = np.linalg.norm(self.pads[1] - self.pads[0])
+
     def measured_pad_center(self, data):
         """Read the center between the two actual pad surfaces after jaw FK."""
         rotations = data.xmat[self.jaw_bodies].reshape(2, 3, 3)
         return (data.xpos[self.jaw_bodies] + np.einsum("nij,nj->ni", rotations, self.inner_pad_points)).mean(axis=0)
 
+    def jaw_displacement(self, axis, slide):
+        return [axis * slide, 0, 0] if self.robot.spec.m1 else axis * slide
+
     def grasp_jaw_floor_clearances(self, orientation, radius, slide):
         """Lowest jaw vertices when the selected TCP is on a floor-supported sphere."""
-        return [float(radius + ((origin_pos + rotation.apply(mesh.vertices) + [sign * slide, 0, 0]
+        return [float(radius + ((origin_pos + rotation.apply(mesh.vertices) + self.jaw_displacement(axis, slide)
                                  - self.tcp) @ orientation[2]).min())
-                for mesh, origin_pos, rotation, sign in self.pad_geometry]
+                for mesh, origin_pos, rotation, axis in self.pad_geometry]
 
     def jaw_contacts(self, slide, center=None):
         """Closest points on the original jaw triangles, in the rigid tool frame."""
         center = self.tcp if center is None else center
         points, distances = [], []
-        for jaw_slide, (mesh, origin_pos, origin_rot, sign) in zip(np.broadcast_to(slide, (2,)), self.pad_geometry):
-            position = origin_pos + [sign * jaw_slide, 0, 0]
+        for jaw_slide, (mesh, origin_pos, origin_rot, axis) in zip(np.broadcast_to(slide, (2,)), self.pad_geometry):
+            displacement = self.jaw_displacement(axis, jaw_slide)
+            position = origin_pos + displacement
             # Preserve the legacy subtraction order at the calibrated grip.
-            local = origin_rot.inv().apply(center - origin_pos - [sign * jaw_slide, 0, 0])
+            local = origin_rot.inv().apply(center - origin_pos - displacement)
             point, distance, _ = trimesh.proximity.closest_point_naive(mesh, local[None])
             points.append(position + origin_rot.apply(point[0]))
             distances.append(float(distance[0]))
@@ -224,9 +249,10 @@ class ArmIK:
                          f"{np.linalg.norm(delta_rot):.4f} rad at {position.round(4)}")
 
 
-def stand_pose(height, floor):
-    urdf = URDFModel()
-    legs = LegIK(urdf)
+def stand_pose(height, floor, spec=None):
+    spec = spec or robot_description()
+    urdf = URDFModel(spec.urdf, wheel_links=spec.wheel_links)
+    legs = LegIK(urdf, spec)
     position = np.array([[0., 0., height]])
     _, q = legs.targets(position, np.eye(3)[None], np.zeros(1), floor)
     return q[0]

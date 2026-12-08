@@ -16,9 +16,7 @@ from tools.motion_generation.m1_kinematics import URDFModel
 
 from .contact_planner import DIAGONALS
 from .grasp import finger_clearance
-from .scene import (
-    ARM_NAMES, DEFAULT_URDF_PATH, FINGER_LINKS, FINGER_TRAVEL, LEG_NAMES, LEGS, TOOL, UP, WHEEL_NAMES,
-)
+from .scene import UP
 from .trajectories import angular_velocity, derivative, integrate
 
 
@@ -28,13 +26,16 @@ class CollisionAudit:
         model = robot.model
         self.links = [model.body(int(i)).name for i in model.geom_bodyid]
         self.names = [model.geom(i).name for i in range(model.ngeom)]
-        self.wheels = {f"{leg}_FOOT_LINK" for leg in LEGS}
-        self.assembly_pairs = {frozenset(pair) for pair in
-                               CALIBRATED_ALLOWED_OVERLAP_LINK_PAIRS | CALIBRATED_PARENT_OVERLAP_LINK_PAIRS}
-        # Mating adjacent Piper meshes have overlapping convex hulls.
-        housings = ["piper_x_base_link"] + [f"piper_x_link{i}" for i in range(1, 7)]
+        spec = robot.spec
+        self.wheels = set(spec.wheel_links)
+        self.fingers = set(spec.finger_links)
+        pairs = (CALIBRATED_ALLOWED_OVERLAP_LINK_PAIRS | CALIBRATED_PARENT_OVERLAP_LINK_PAIRS
+                 if spec.m1 else spec.assembly_pairs)
+        self.assembly_pairs = {frozenset(pair) for pair in pairs}
+        # Mating adjacent arm housings have overlapping convex hulls.
+        housings = spec.arm_links
         self.assembly_pairs.update(frozenset(pair) for pair in zip(housings, housings[1:]))
-        self.assembly_pairs.discard(frozenset(FINGER_LINKS))
+        self.assembly_pairs.discard(frozenset(self.fingers))
 
     def contacts(self, active_ball, jaw_contact, support_wheels=None, *, allowed=None):
         mj.mj_collision(self.robot.model, self.robot.data)
@@ -52,7 +53,7 @@ class CollisionAudit:
             if ((name_a == "floor" and link_b in support_wheels)
                     or (name_b == "floor" and link_a in support_wheels)):
                 continue
-            if jaw_contact and f"ball_{active_ball}" in pair and pair.intersection(FINGER_LINKS):
+            if jaw_contact and f"ball_{active_ball}" in pair and pair.intersection(self.fingers):
                 # Never allow deep interpenetration even on the designated pads.
                 if c.dist >= -.0015:
                     continue
@@ -117,6 +118,7 @@ def drop_audit(clip, scene, groups):
 def contacts_and_fk(robot, arm, clip, scene, events, dt, interaction=None):
     """Independent full-frame reloading plus half-frame checks in interaction windows."""
     checker = CollisionAudit(robot)
+    spec = robot.spec
     floor = scene["floor_height"]
     model = robot.model
     groups = event_groups(events) if interaction is None else {}
@@ -132,11 +134,11 @@ def contacts_and_fk(robot, arm, clip, scene, events, dt, interaction=None):
             last = marks.get("carry_ready", marks["lift_end"])
             pick_frames[first:last + 1] = True
     base_geoms = np.flatnonzero((model.geom_bodyid == robot.base) & (model.geom_group == 3))
-    wrist_links = [model.body(f"piper_x_link{link}").id for link in (4, 5, 6)]
+    wrist_links = [model.body(link).id for link in spec.arm_links[-3:]]
     wrist_geoms = [np.flatnonzero((model.geom_bodyid == link) & (model.geom_group == 3))
                    for link in wrist_links]
-    link5 = model.body("piper_x_link5").id
-    wrist = model.body("piper_x_link6").id
+    link5 = model.body(spec.arm_links[-2]).id
+    wrist = model.body(spec.arm_links[-1]).id
     pairs = Counter()
     first = {}
     min_overlap = 0.
@@ -156,10 +158,10 @@ def contacts_and_fk(robot, arm, clip, scene, events, dt, interaction=None):
     axes = np.empty_like(centers)
     carrier = np.empty((frame_count, 4, 3, 3))
     carrier_bodies = model.body_parentid[robot.wheel_bodies]
-    cylinders = [model.geom(f"{leg}_FOOT_LINK_collision_0").id for leg in LEGS]
+    cylinders = [model.geom(f"{link}_collision_0").id for link in spec.wheel_links]
     tires = {}
-    for leg in LEGS:
-        geom = model.geom(f"{leg}_FOOT_LINK_visual_0").id
+    for link in spec.wheel_links:
+        geom = model.geom(f"{link}_visual_0").id
         mesh = model.geom_dataid[geom]
         start, count = model.mesh_vertadr[mesh], model.mesh_vertnum[mesh]
         vertices = model.mesh_vert[start:start + count]
@@ -168,7 +170,7 @@ def contacts_and_fk(robot, arm, clip, scene, events, dt, interaction=None):
     closure_ends = {marks["grasp_end"]: ball for ball, marks in groups.items() if "grasp_end" in marks}
     center_pose = clip.get("grasp_center_pose_actual_world", clip["ee_pose_actual_world"])
     tcp_offset = arm.tcp - arm.control_tcp
-    urdf = URDFModel()
+    urdf = URDFModel(spec.urdf, wheel_links=spec.wheel_links)
     mid_frames = set() if interaction is None else set(interaction.mid_frames)
     arm_approach_frames = np.flatnonzero(clip.get("arm_phase", clip["task_phase"]) == "ARM_APPROACH")
     mid_frames.update(arm_approach_frames - 1)
@@ -223,12 +225,12 @@ def contacts_and_fk(robot, arm, clip, scene, events, dt, interaction=None):
                 tread_clearances.append(float(z.min() - floor))
             position = clip["base_pos"][i]
             rotation = d.xmat[robot.base].reshape(3, 3)
-            joints = dict(zip((*LEG_NAMES, *ARM_NAMES), np.r_[clip["leg_q"][i], clip["arm_q"][i]]))
-            urdf_centers = [position + rotation @ urdf.link_position(f"{leg}_FOOT_LINK", joints)
-                            for leg in LEGS]
+            joints = dict(zip((*spec.leg_joints, *spec.arm_joints), np.r_[clip["leg_q"][i], clip["arm_q"][i]]))
+            urdf_centers = [position + rotation @ urdf.link_position(link, joints)
+                            for link in spec.wheel_links]
             leg_fk_error = max(leg_fk_error, np.max(np.linalg.norm(
                 np.asarray(urdf_centers) - clip["wheel_center_fk"][i], axis=1)))
-            tool_rotation, tool_position = urdf.link_transform(TOOL, joints)
+            tool_rotation, tool_position = urdf.link_transform(spec.tool_link, joints)
             urdf_tcp = position + rotation @ (tool_position + tool_rotation @ arm.tcp)
             tcp_fk_error = max(tcp_fk_error, np.linalg.norm(urdf_tcp - tcp))
         finger_floor[i] = finger_clearance(robot, floor)
@@ -264,7 +266,7 @@ def contacts_and_fk(robot, arm, clip, scene, events, dt, interaction=None):
                        <= marks.get("release", frame_count) + round(.2 / dt))
         for phase in (0, .5) if i in mid_frames else (0,):
             contact = mask[i] & mask[min(i + int(bool(phase)), frame_count - 1)]
-            support_wheels = {f"{leg}_FOOT_LINK" for leg, down in zip(LEGS, contact) if down}
+            support_wheels = {link for link, down in zip(spec.wheel_links, contact) if down}
             if phase:
                 mid_count += 1
                 def mid(key):
@@ -353,12 +355,13 @@ def audit(robot, arm, clip, scene, events, dt, *, expected_picks=None, expected_
           dynamic=False, interaction=None):
     geom, finger_floor, arm_clearance, link5_pitch, centered_grasps = contacts_and_fk(
         robot, arm, clip, scene, events, dt, interaction)
-    xml = ET.parse(DEFAULT_URDF_PATH)
-    joints = (*LEG_NAMES, *WHEEL_NAMES, *ARM_NAMES)
+    spec = robot.spec
+    xml = ET.parse(spec.urdf)
+    joints = (*spec.leg_joints, *spec.wheel_joints, *spec.arm_joints)
     velocities = np.column_stack([clip[f"{part}_qd"] for part in ("leg", "wheel", "arm")])
     limits = np.array([float(xml.find(f"./joint[@name='{name}']/limit").get("velocity")) for name in joints])
     q = np.column_stack([clip[f"{part}_q"] for part in ("leg", "arm")])
-    lo, hi = URDFModel().joint_limits((*LEG_NAMES, *ARM_NAMES))
+    lo, hi = URDFModel(spec.urdf, wheel_links=spec.wheel_links).joint_limits((*spec.leg_joints, *spec.arm_joints))
     margin = np.minimum(q - lo, hi - q)
     actual_pose = clip.get("grasp_center_pose_actual_world", clip["ee_pose_actual_world"])
     reference_pose = clip.get("grasp_center_pose_reference_world", clip["ee_pose_reference_world"])
@@ -419,7 +422,7 @@ def audit(robot, arm, clip, scene, events, dt, *, expected_picks=None, expected_
               and (not stepping or (stats["independent_lateral_slip_rms_m_s"] < .02
                                  and stats["independent_lateral_slip_peak_m_s"] < .10))
               and stats["wheel_angle_integration_error_rad"] < 1e-8
-              and np.min(clip["gripper_q"]) >= 0 and np.max(clip["gripper_q"]) <= FINGER_TRAVEL
+              and np.min(clip["gripper_q"]) >= 0 and np.max(clip["gripper_q"]) <= spec.finger_travel
               and stats["quaternion_min_consecutive_dot"] > 0
               )
     if interaction is not None:

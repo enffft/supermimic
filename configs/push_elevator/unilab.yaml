@@ -39,6 +39,11 @@ mani:
   passes: 2
   minimum_brace_success: 0.80
   minimum_button_success: 0.70
+  button_nominal_through_slope: 40
+  button_midrange_through_slope: 60
+  button_midrange_tolerance: 0.05
+  button_initial_start_distance: [0.60, 0.85]
+  button_initial_start_yaw_degrees: [-4, 4]
   maximum_fall: 0.10
   maximum_collision: 0.10
   minimum_normal_force: 2.5

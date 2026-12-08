@@ -155,7 +155,13 @@ class Go2LocoMani(ManagerBasedRlEnv):
         mani = ManipulationCurriculum(settings["mani"], slopes, phase, slope_level, pause)
         bank = rows = None
         if phase != "loco":
-            bank = TrainingBank(bank_path, config, self.device, fixed_key)
+            bank = TrainingBank(
+                bank_path,
+                config,
+                self.device,
+                fixed_key,
+                button_curriculum=settings["mani"] if phase == "button" else None,
+            )
             if self.device.type == "cuda":
                 rows = WarpFixtureRows(backend, model)
         self.task = TaskState(

@@ -147,7 +147,7 @@ def build_model(config, path, key, *, dt, visual):
 
 
 class TrainingBank:
-    def __init__(self, path, config, device, fixed_key=None, *, mirrored=False):
+    def __init__(self, path, config, device, fixed_key=None, *, button_curriculum=None):
         bank = ConfigurationBank.load(path)
         if not bank.brace_only:
             raise ValueError("Training requires the double-front brace configuration bank")
@@ -160,7 +160,7 @@ class TrainingBank:
                 TaskKey(slope, distance, lateral, leg)
                 for distance in curriculum["button_surface_distances"]
                 for lateral in curriculum["lateral_offsets"]
-                for leg in (LEGS[:2] if mirrored else ("FL",))
+                for leg in ("FL",)
             ]
             for slope in slopes
         ]
@@ -172,6 +172,29 @@ class TrainingBank:
             ]
             raise ValueError(f"Missing exact brace configuration for {missing}")
         self.width = len(keys_by_slope[0])
+        self.fixed_key = fixed_key
+        self.button_index = self.button_count = None
+        if button_curriculum is not None and fixed_key is None:
+            cfg, nominal = button_curriculum, curriculum["nominal_surface_distance"]
+            pools = []
+            for level, group in enumerate(keys_by_slope):
+                pool = []
+                for index, key in enumerate(group):
+                    delta = abs(key.distance - nominal)
+                    if key.slope <= cfg["button_nominal_through_slope"]:
+                        eligible = delta < 1e-8 and abs(key.lateral) < 1e-8
+                    elif key.slope <= cfg["button_midrange_through_slope"]:
+                        eligible = delta <= cfg["button_midrange_tolerance"] + 1e-8
+                    else:
+                        eligible = True
+                    if eligible:
+                        pool.append(level * self.width + index)
+                if not pool:
+                    raise ValueError(f"No button curriculum targets at slope {slopes[level]}")
+                pools.append(pool)
+            self.button_count = torch.tensor([len(row) for row in pools], device=device)
+            padded = [row + [row[0]] * (self.width - len(row)) for row in pools]
+            self.button_index = torch.tensor(padded, device=device)
         geometry = [fixtures(config, key)[2:] for key in keys]
 
         def tensor(array):
@@ -189,6 +212,11 @@ class TrainingBank:
         # used the native asset and PD+feedforward, so this is a warm-start
         # eligibility flag, never a success signal in the new environment.
         self.warm_start = torch.tensor([p.physics_hold_valid for p in candidates], device=device)
+
+    def sample_indices(self, levels, unit):
+        if self.button_index is None:
+            return levels * self.width + (unit * self.width).long()
+        return self.button_index[levels, (unit * self.button_count[levels]).long()]
 
 
 class WarpFixtureRows:

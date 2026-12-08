@@ -125,7 +125,13 @@ class CheckpointRunner(OnPolicyRunner):
                     raise ValueError("Phase inheritance must move forward")
                 task.velocity.load_state_dict(meta["velocity"])
             return meta
-        if saved != self.contract:
+        current = self.contract
+        if saved["phase"] == current["phase"] == "loco":
+            # Mani-only curriculum settings do not enter Phase I rollouts.
+            saved, current = deepcopy(saved), deepcopy(current)
+            saved["config"].pop("mani", None)
+            current["config"].pop("mani", None)
+        if saved != current:
             raise ValueError(
                 "Resume requires identical phase, environment size and training contract"
             )

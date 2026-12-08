@@ -348,9 +348,7 @@ class TaskState:
                 kind[:, 2] < mani_cfg["retain_lower_slopes"], old_level, level
             )
             self.level[rows] = sampled_level
-            self.key_index[rows] = (
-                sampled_level * self.bank.width + (kind[:, 3] * self.bank.width).long()
-            )
+            self.key_index[rows] = self.bank.sample_indices(sampled_level, kind[:, 3])
             idx, is_mani = self.key_index[rows], self.mode[rows]
             if self.fixture_rows is not None:
                 self.fixture_rows.write(rows, self.bank, idx, is_mani)
@@ -373,6 +371,19 @@ class TaskState:
             self.reset_kind[rows] = reset_kind
             start = self.config["curriculum"]["start_distance"]
             yaw = self.config["curriculum"]["start_yaw_degrees"]
+            if self.phase == "button" and self.bank.fixed_key is None:
+                start = [
+                    initial + progress * (end - initial)
+                    for initial, end in zip(
+                        mani_cfg["button_initial_start_distance"], start, strict=True
+                    )
+                ]
+                yaw = [
+                    initial + progress * (end - initial)
+                    for initial, end in zip(
+                        mani_cfg["button_initial_start_yaw_degrees"], yaw, strict=True
+                    )
+                ]
             distance = start[0] + self._rand(rows.numel()) * (start[1] - start[0])
             angle = torch.deg2rad(yaw[0] + self._rand(rows.numel()) * (yaw[1] - yaw[0])) / 2
             stand = torch.stack(
@@ -628,9 +639,7 @@ class TaskState:
         first_brace = (self.hold >= self.hold_steps) & ~self.braced
         self.braced |= first_brace
         self.time_to_brace.copy_(
-            torch.where(
-                first_brace, (self.env.episode_length_buf + 1) * self.dt, self.time_to_brace
-            )
+            torch.where(first_brace, (self.mani_metrics[:, 6] + 1) * self.dt, self.time_to_brace)
         )
         self.braced_age += established * self.dt
         partner_load = wall_force[self.rows, 1 - leg]

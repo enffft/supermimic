@@ -1,0 +1,34 @@
+{
+  "state": "stopped",
+  "git_sha": "26793183ff3217475aeb4ac75a0006a122578b60",
+  "last": {
+    "phase": "loco",
+    "completed_iteration": 30,
+    "elapsed_seconds": 156.9133969079994,
+    "stage": "A",
+    "loco_metrics": {
+      "stage_evaluated": "A",
+      "xy_rmse": 0.4432904150808119,
+      "yaw_rmse": null,
+      "static_speed": 0.05001467665036519,
+      "fall_rate": 0.0,
+      "direction_coverage": 0.25,
+      "magnitude_coverage": 0.6666666666666666,
+      "moving": 241,
+      "yaw": 0,
+      "static": 15,
+      "mean_interval_steps": 250.0,
+      "mean_base_height": 0.28371594252530485,
+      "passing_windows": 0,
+      "evaluation": 46,
+      "unmet": [
+        "xy_rmse"
+      ]
+    },
+    "mani_metrics": {},
+    "slope": 30,
+    "checkpoint": "logs/push_elevator_unilab/phase1_loco_20261208/loco/latest.pt",
+    "remaining_iterations": 470,
+    "git_sha": "26793183ff3217475aeb4ac75a0006a122578b60"
+  }
+}

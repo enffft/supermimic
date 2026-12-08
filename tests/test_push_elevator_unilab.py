@@ -356,3 +356,20 @@ def test_historical_reward_core_matches_frozen_source():
     )
     archived.body.pop(-2)
     assert ast.dump(current) == ast.dump(archived)
+
+
+def test_button_curriculum_keeps_nominal_start_and_full_wall_grid():
+    from supermimic.push_elevator.unilab.model import TrainingBank
+
+    bank = TrainingBank(DEFAULT_BANK, load_config(), "cpu", button_curriculum=CFG["mani"])
+    unit = (torch.arange(150, dtype=torch.float32) + 0.5) / 150
+
+    def samples(level):
+        return bank.sample_indices(torch.full((unit.numel(),), level, dtype=torch.long), unit)
+
+    assert samples(0).unique().numel() == 1
+    assert samples(2).unique().numel() == 9
+    final = samples(6).unique()
+    assert final.numel() == 15
+    assert torch.isclose(bank.caps[final, 0, 2].min(), torch.tensor(0.90))
+    assert torch.isclose(bank.caps[final, 0, 2].max(), torch.tensor(1.10))

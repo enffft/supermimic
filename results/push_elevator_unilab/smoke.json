@@ -1,0 +1,126 @@
+{
+  "loco": {
+    "phase": "loco",
+    "backend": "mjwarp",
+    "envs": 32,
+    "observation": {
+      "proprio": [
+        32,
+        210
+      ],
+      "task": [
+        32,
+        12
+      ],
+      "privileged": [
+        32,
+        19
+      ]
+    },
+    "action_shape": [
+      32,
+      12
+    ],
+    "updates": [
+      {
+        "transitions": 256,
+        "mode_transitions": {
+          "locomotion": 256,
+          "manipulation": 0
+        },
+        "losses": {
+          "value": 0.07771770656108856,
+          "surrogate": 1.30385160446167e-08,
+          "entropy": 2.5795884132385254
+        },
+        "actor_parameters_changed": true
+      }
+    ],
+    "checkpoint_reload": true,
+    "overflow": 0
+  },
+  "brace": {
+    "phase": "brace",
+    "backend": "mjwarp",
+    "envs": 32,
+    "observation": {
+      "proprio": [
+        32,
+        210
+      ],
+      "task": [
+        32,
+        12
+      ],
+      "privileged": [
+        32,
+        19
+      ]
+    },
+    "action_shape": [
+      32,
+      12
+    ],
+    "updates": [
+      {
+        "transitions": 256,
+        "mode_transitions": {
+          "locomotion": 104,
+          "manipulation": 152
+        },
+        "losses": {
+          "value": 0.2842481732368469,
+          "surrogate": 9.313225746154785e-09,
+          "entropy": 2.5795884132385254
+        },
+        "actor_parameters_changed": true
+      }
+    ],
+    "button_max_displacement": 0.0,
+    "button_triggers": 0,
+    "checkpoint_reload": true,
+    "overflow": 0
+  },
+  "button": {
+    "phase": "button",
+    "backend": "mjwarp",
+    "envs": 32,
+    "observation": {
+      "proprio": [
+        32,
+        210
+      ],
+      "task": [
+        32,
+        12
+      ],
+      "privileged": [
+        32,
+        19
+      ]
+    },
+    "action_shape": [
+      32,
+      12
+    ],
+    "updates": [
+      {
+        "transitions": 256,
+        "mode_transitions": {
+          "locomotion": 72,
+          "manipulation": 184
+        },
+        "losses": {
+          "value": 0.27527517080307007,
+          "surrogate": 3.725290298461914e-09,
+          "entropy": 2.5795884132385254
+        },
+        "actor_parameters_changed": true
+      }
+    ],
+    "button_max_displacement": 0.0,
+    "button_triggers": 0,
+    "checkpoint_reload": true,
+    "overflow": 0
+  }
+}

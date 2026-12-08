@@ -7,7 +7,6 @@ import fcntl
 import json
 import os
 from pathlib import Path
-import subprocess
 import sys
 
 from . import BOTTLE_TASKS
@@ -154,6 +153,7 @@ def main():
     os.nice(10)
 
     from numpy.random import SeedSequence
+    from tools.ball_collection.generate import git_value
 
     root = args.output
     root.mkdir(parents=True, exist_ok=True)
@@ -172,7 +172,7 @@ def main():
             parser.error("Existing bank configuration differs. Choose a new output directory.")
     else:
         write_batch_json(manifest_file, dict(parameters=parameters,
-                         starting_commit=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
+                         starting_commit=git_value("rev-parse", "HEAD"),
                          validation="kinematic_only"))
         (root / "randomization.yaml").write_bytes(args.config.read_bytes())
         (root / "bottle_transfer.yaml").write_bytes(args.bottle_config.read_bytes())

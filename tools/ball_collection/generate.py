@@ -31,7 +31,13 @@ STAGES = ("scene", "grasp", "locomotion", "dynamic_grasp", "single_ball", "episo
 
 
 def git_value(*args):
-    return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
+    release_revision = ROOT / "SOURCE_REVISION"
+    if release_revision.is_file():
+        return release_revision.read_text().strip() if args == ("rev-parse", "HEAD") else ""
+    try:
+        return subprocess.check_output(["git", *args], cwd=ROOT, text=True, stderr=subprocess.DEVNULL).strip()
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        return ""
 
 
 def export_motion(clip, dt, path):

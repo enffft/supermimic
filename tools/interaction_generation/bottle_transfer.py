@@ -73,12 +73,17 @@ def plan_bottle(scene, config, arm):
     stand = scene["robot_initial_pose"][2]
     tilt = motion["bottle_tilt_rad"]
     axes_body = Rotation.from_euler("y", np.pi / 2 + tilt)
-    carry = (*arm.evaluate(arm.robot.spec.home_arm), True)
+    spec = arm.robot.spec
+    home = (*arm.evaluate(spec.home_arm), True)
+    carry = (*arm.evaluate(spec.carry_arm or spec.home_arm), True)
     if (axes_body.inv() * Rotation.from_matrix(carry[1])).magnitude() > 1e-4:
         raise ValueError("Carry joint configuration must keep the bottle upright")
     plan = Timeline(scene, motion, carry, config["navigation"], finger_travel=arm.robot.spec.finger_travel)
     plan.ball = 0
+    plan.arm = home
     plan.add("NAVIGATE", .10, stop_reason="task_start")
+    if spec.carry_arm:
+        plan.add("READY", 2.4, arm=carry, stop_reason="prepare_carry")
     height = obj["bottle_visual"]["height"]
     grasp_z = motion["grasp_height_fraction"] * height - height / 2
     diameter = 2 * obj["parts"][0]["size"][0]

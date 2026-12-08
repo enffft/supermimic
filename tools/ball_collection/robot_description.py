@@ -30,6 +30,7 @@ class RobotDescription:
     finger_travel: float
     m1: bool = False
     version: str = "1"
+    carry_arm: tuple = ()
     pad_points: tuple = ()
     control_tcp: tuple = ()
     assembly_pairs: tuple = ()

@@ -1,4 +1,4 @@
-version: '2'
+version: '3'
 urdf: resources/robots/go2w_piper/go2w_piper.urdf
 arm_mount:
   chassis_front_x_m: 0.331958
@@ -75,7 +75,8 @@ kinematics:
   - -0.09881
   - 0.984866
   - -1.476018
-  home_arm:
+  home_arm: [0.0, 0.02, -0.10, 0.0, 0.68, 0.0]
+  carry_arm:
   - -3.634091298605209e-08
   - 1.8950102369708677
   - -0.5494787831408654

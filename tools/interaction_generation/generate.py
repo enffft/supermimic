@@ -243,7 +243,9 @@ def main():
         raise SystemExit(result["status"] != "PASS")
 
     args.output.mkdir(parents=True)
-    commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    from tools.ball_collection.generate import git_value
+
+    commit = git_value("rev-parse", "HEAD")
     write_batch_json(args.output / "manifest.json", dict(tasks=list(tasks), seed=args.seed, git_commit=commit,
                      workers=args.workers, preset=args.preset, timeout_s=args.timeout, physics_validated=False))
     results = []

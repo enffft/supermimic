@@ -159,3 +159,14 @@ F2T 与 T2F 各有低、中、高桌面 10 条。T2T 低到高、高到低、近
 | T2T | upright-high_to_low-003 | upright-approximately_equal-010 | upright-approximately_equal-008 |
 
 [逐任务统计](../experiments/go2w_piper_motion_generation/review/motion_bank/task_quality.csv) · [桌高分布](../experiments/go2w_piper_motion_generation/review/motion_bank/table_heights.png) · [位置分布](../experiments/go2w_piper_motion_generation/review/motion_bank/layout_distribution.png) · [各关节峰值](../experiments/go2w_piper_motion_generation/review/motion_bank/arm_joint_peaks.png) · [关节余量与净空分布](../experiments/go2w_piper_motion_generation/review/motion_bank/joint_margin_and_clearance.png)
+
+## 默认姿态方向及原生回放修正
+
+Go2w 默认机身 Pitch 为 0°。保持正常站立和原关节限位时，Link2 沿机身正后方的最低仰角为 7.78°。新默认 J2 设为 0.02 rad，保留位置余量，实测 Link2 朝后仰角为 8.93°。新生成的固定地面示范从这组默认关节角出发，在开始接近前平滑过渡到原 Carry。历史轨迹继续按各自 NPZ 播放。 [新默认侧视](../experiments/go2w_piper_motion_generation/review/rear_horizontal_home.png)
+
+桌面入口改用 MuJoCo 原生 Viewer，--screenshots 和 --video 继续用于文件导出。可用 --home 在已有场景中单独查看当前默认姿态。 [压缩包简明 README](COMOTIVE_PACKAGE_README.md)
+
+~~~bash
+cd /home/yifeiy/ws_supermimic_sugarv2
+/home/yifeiy/.venvs/m1-motion-generation/bin/python -m tools.interaction_generation.viewer --episode experiments/go2w_piper_motion_generation/outputs/horizontal_rear/bottle_floor_to_floor --home
+~~~

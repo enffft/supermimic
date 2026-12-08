@@ -4,19 +4,18 @@ import argparse
 import math
 import subprocess
 from pathlib import Path
+from queue import SimpleQueue
 from time import perf_counter, sleep
 
 import glfw
 import mujoco as mj
 import numpy as np
-from OpenGL import GL
-from PIL import Image
 
 from .scene import Robot, read_json
 
 
 class Playback:
-    def __init__(self, directory, *, speed=1., loop=True, follow_heading=False, lightweight=False, render_quality="standard"):
+    def __init__(self, directory, *, speed=1., loop=True, follow_heading=False, lightweight=False, render_quality="standard", home=False):
         self.directory = directory
         self.scene = read_json(directory / "scene.json")
         self.robot = Robot(self.scene, lightweight_visuals=lightweight, render_quality=render_quality)
@@ -25,7 +24,7 @@ class Playback:
         if self.generic and not archive.exists():
             archive = directory / "reference.npz"
         self.clip = {}
-        if archive.exists():
+        if archive.exists() and not home:
             with np.load(archive, allow_pickle=False) as data:
                 self.clip = dict(data)
         if "robot_id" in self.clip and str(self.clip["robot_id"].item()) != self.robot.spec.name:
@@ -34,7 +33,7 @@ class Playback:
         events = directory / "task_events.json"
         if self.generic and not events.exists():
             events = directory / "events.json"
-        self.events = read_json(events) if events.exists() else []
+        self.events = read_json(events) if self.clip and events.exists() else []
         stops = directory / "stop_events.json"
         self.stops = read_json(stops) if stops.exists() else []
         self.grasps = np.array([event["frame"] for event in self.events if event["name"] == "grasp_end"])
@@ -47,7 +46,11 @@ class Playback:
         self.camera.azimuth = 135
         self.camera.elevation = -34
         self.camera.distance = 2.35 if self.clip else 5.
-        self.camera.lookat[:] = [.2, 0, .25] if self.clip else [1.45, -.24, .12]
+        self.camera.lookat[:] = np.asarray(self.scene["robot_initial_pose"])[:3] + [.3, 0, -.10]
+        if home:
+            self.camera.distance = 1.8
+            self.camera.azimuth = 90. + np.degrees(self.scene.get("initial_yaw", 0.))
+            self.camera.elevation = -6.
         self.option = mj.MjvOption()
         self.option.geomgroup[3] = 0
         self.overlays = set()
@@ -58,9 +61,9 @@ class Playback:
         self.presentation = self.scene.get("visualization", {}).get("style") == "presentation"
         if self.presentation:
             self.option.geomgroup[4] = 1
-            self.camera.distance = 2.65
+            if not home:
+                self.camera.distance = 2.65
             self.follow_offset = np.array([.43, 0, .25])
-            self.follow_heading = True
 
     def seek(self, frame):
         self.frame = int(np.clip(frame, 0, len(self.time) - 1))
@@ -300,7 +303,59 @@ class Playback:
             line(mount, mount + .012 * d["arm_reaction_torque_world"][i], (.84, .3, .93, 1.), .008)
 
 
+def run_native(playback, args):
+    """Stream saved kinematic states into MuJoCo's interactive desktop viewer."""
+    from mujoco import viewer
+
+    keys = SimpleQueue()
+    robot = playback.robot
+    playback.paused |= args.paused
+    playback.apply()
+    mj.mj_forward(robot.model, robot.data)
+    with viewer.launch_passive(robot.model, robot.data, key_callback=keys.put,
+                               show_left_ui=False, show_right_ui=False) as handle:
+        with handle.lock():
+            for setting in ("azimuth", "elevation", "distance"):
+                setattr(handle.cam, setting, getattr(playback.camera, setting))
+            handle.cam.lookat[:] = playback.camera.lookat
+            handle.opt.geomgroup[:] = playback.option.geomgroup
+        handle.sync()
+        start = previous = perf_counter()
+        while handle.is_running():
+            tick = perf_counter()
+            if args.seconds is not None and tick - start >= args.seconds:
+                break
+            frame = playback.frame
+            refreshed = False
+            while not keys.empty():
+                key = keys.get()
+                if key == glfw.KEY_ESCAPE:
+                    return 0
+                if args.motion_bank and key in (glfw.KEY_PAGE_UP, glfw.KEY_PAGE_DOWN):
+                    return -1 if key == glfw.KEY_PAGE_UP else 1
+                playback.key(key)
+                refreshed = True
+            playback.advance(tick - previous)
+            previous = tick
+            if playback.frame != frame or refreshed:
+                with handle.lock():
+                    azimuth = playback.camera.azimuth
+                    playback.apply()
+                    if playback.follow:
+                        handle.cam.lookat[:] = playback.camera.lookat
+                        handle.cam.azimuth += (playback.camera.azimuth - azimuth + 180) % 360 - 180
+                    if refreshed:
+                        handle.opt.geomgroup[:] = playback.option.geomgroup
+                    mj.mj_camlight(robot.model, robot.data)
+                handle.sync()
+            sleep(max(0., 1. / args.fps - (perf_counter() - tick)))
+    return 0
+
+
 def run(playback, args):
+    from OpenGL import GL
+    from PIL import Image
+
     if not glfw.init():
         raise RuntimeError("GLFW could not connect to DISPLAY")
     rendering = args.screenshots or args.video
@@ -527,16 +582,18 @@ def main():
     parser.add_argument("--width", type=int)
     parser.add_argument("--height", type=int)
     parser.add_argument("--seconds", type=float, help="Close a desktop window after this duration")
-    parser.add_argument("--fps", type=float, default=15., help="Desktop redraw cap during playback")
+    parser.add_argument("--fps", type=float, default=50., help="Maximum reference updates per second")
     parser.add_argument("--speed", type=float, default=1., help="Initial desktop playback speed (0.25 to 2)")
     parser.add_argument("--once", action="store_true", help="Pause at the end of the episode")
     parser.add_argument("--follow-heading", action="store_true", help="Rotate the follow camera with the robot")
     parser.add_argument("--lightweight", action="store_true", help="Simplify display meshes and disable shadows for CPU playback")
     parser.add_argument("--clean", action="store_true")
     parser.add_argument("--paused", action="store_true", help="Start desktop playback paused")
+    parser.add_argument("--home", action="store_true", help="Inspect the current robot home pose in the episode scene")
     parser.add_argument("--render-quality", choices=("standard", "high"), default="standard")
     args = parser.parse_args()
-    if args.lightweight and args.render_quality == "high":
+    rendering = bool(args.screenshots or args.video)
+    if rendering and args.lightweight and args.render_quality == "high":
         parser.error("--lightweight and --render-quality high select different render paths")
     args.width = args.width or (1280 if args.render_quality == "high" else 800)
     args.height = args.height or (720 if args.render_quality == "high" else 520)
@@ -581,8 +638,10 @@ def main():
         episode = entries[index]
         if not (episode / "scene.json").is_file():
             parser.error(f"No scene.json found in {episode.resolve()}")
-        step = run(Playback(episode, speed=args.speed, loop=not args.once, follow_heading=args.follow_heading,
-                            lightweight=args.lightweight, render_quality=args.render_quality), args)
+        playback = Playback(episode, speed=args.speed, loop=not args.once, follow_heading=args.follow_heading,
+                            lightweight=args.lightweight, render_quality=args.render_quality if rendering else "standard",
+                            home=args.home)
+        step = (run if rendering else run_native)(playback, args)
         if not step:
             break
         index = (index + step) % len(entries)

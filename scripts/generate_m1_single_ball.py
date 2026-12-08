@@ -1,4 +1,4 @@
-"""Run the AMP ball generator with a wider field and sampled initial headings."""
+"""Generate single-ball references with a wider field and sampled initial headings."""
 
 import argparse
 import sys
@@ -10,7 +10,8 @@ import yaml
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--generator", type=Path, required=True)
+    parser.add_argument("--generator", type=Path, default=Path(__file__).resolve().parents[1],
+                        help="Generator checkout (defaults to this SuperMimic checkout)")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--episodes", type=int, default=50)
     parser.add_argument("--seed", type=int, default=42)
@@ -37,7 +38,8 @@ def main():
 
     # Both the batch geometry fingerprint and the planner use the same scene.
     batch_generate.freeze = generate.freeze = varied_scene
-    config = yaml.safe_load(batch_generate.V3_CONFIG.read_text())
+    config_source = getattr(batch_generate, "CONTINUOUS_CONFIG", None) or batch_generate.V3_CONFIG
+    config = yaml.safe_load(config_source.read_text())
     config["scene"].update(
         field_min=[-3.4, -2.8],
         field_max=[3.4, 2.8],

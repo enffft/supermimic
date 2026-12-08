@@ -1,0 +1,393 @@
+"""Synthesize object state and independently audit the saved interaction reference."""
+
+from functools import partial
+
+import mujoco as mj
+import numpy as np
+
+from tools.ball_collection.analysis import intervals
+from tools.ball_collection.quality_check import audit
+from tools.ball_collection.scene import FINGER_LINKS
+from tools.ball_collection.synthesis import continuous_quat
+from tools.ball_collection.trajectories import angular_velocity, derivative, smootherstep
+
+from .scene import half_extent, interpolate, inverse, joint_pose, moving_entities, rotation, transform
+
+
+def event_frames(events):
+    groups = {}
+    for event in events:
+        groups.setdefault(event["object_id"], {})[event["name"]] = event["frame"]
+    return groups
+
+
+def object_trace(clip, events, scene, dt):
+    entities = moving_entities(scene)
+    initial = np.asarray([obj["pose"] for obj in entities])
+    frames, count = len(clip["time"]), len(entities)
+    poses = np.broadcast_to(initial, (frames, count, 7)).copy()
+    joint = np.zeros((frames, count))
+    joint_mask = np.array(["joint" in obj for obj in entities])
+    attached = np.zeros((frames, count), dtype=bool)
+    payload = np.zeros_like(attached)
+    contact = np.full((frames, count), "no_contact", dtype="<U24")
+    mode = np.full((frames, count), "supported", dtype="<U16")
+    tcp = clip["ee_pose_actual_world"]
+    groups = event_frames(events)
+
+    def progress(a, b):
+        return smootherstep(np.linspace(0, 1, b - a + 1))
+
+    for i, (obj, goal) in enumerate(zip(entities, scene["task_goals"])):
+        marks = groups[obj["entity_id"]]
+        release = marks["release"]
+        if "mode" not in obj:
+            grasp, touchdown = marks["grasp_end"], marks["touchdown"]
+            local = transform(inverse(tcp[grasp]), initial[i])
+            poses[grasp:touchdown + 1, i] = transform(tcp[grasp:touchdown + 1], local)
+            poses[touchdown:, i] = poses[touchdown, i]
+            attached[grasp:release, i] = True
+            payload[grasp:touchdown, i] = True
+            contact[marks["grasp_start"]:release, i] = "grasp_reference"
+            mode[grasp:touchdown, i] = "grasped"
+            continue
+
+        begin, end = marks["actuation_start"], marks["actuation_end"]
+        weight = progress(begin, end)
+        start_contact = marks["contact"]
+        if "joint" in obj:
+            joint[:, i] = obj["joint"]["initial"]
+            joint[begin:end + 1, i] += weight * obj["joint"]["target"]
+            joint[end + 1:, i] = joint[end, i]
+            if obj["mode"] == "press":
+                joint[end:release + 1, i] = obj["joint"]["target"] * (1 - progress(end, release))
+                joint[release + 1:, i] = obj["joint"]["initial"]
+            poses[:, i] = joint_pose(obj, joint[:, i])
+            mode[:, i] = "articulated"
+        if obj["mode"] == "push":
+            poses[begin:end + 1, i] = interpolate(initial[i], np.asarray(goal["pose"]), weight)
+            poses[end + 1:, i] = goal["pose"]
+            mode[begin:release, i] = "pushed"
+            contact[start_contact:release, i] = "push_contact"
+            contact[release, i] = "push_released"
+        elif obj["mode"] == "press":
+            contact[start_contact:release, i] = "button_contact"
+            contact[end, i] = "button_pressed"
+            contact[release, i] = "button_released"
+        else:
+            attached[marks["grasp_end"]:release, i] = True
+            contact[start_contact:release, i] = "handle_grasp"
+            contact[release, i] = "handle_released"
+    matrices = rotation(poses.reshape(-1, 7)).as_matrix().reshape(frames, count, 3, 3)
+    for i in range(count):
+        poses[:, i, 3:] = continuous_quat(matrices[:, i])
+    active = clip["active_object_index"]
+    ids = np.asarray([obj["entity_id"] for obj in entities])
+    sites = np.asarray([obj.get("site_part", "grasp_site") for obj in entities])
+    site_poses = np.stack([
+        transform(poses[:, i], np.asarray(obj.get("interaction_site", goal.get("grasp_site"))))
+        for i, (obj, goal) in enumerate(zip(entities, scene["task_goals"]))
+    ], axis=1)
+    reference_frame = clip["tcp_reference_frame_mode"]
+    reference_frame[np.isin(clip["task_phase"], ["PRESS", "UNPRESS", "PUSH", "PULL"])] = "OBJECT"
+    return {
+        "object_ids": ids, "active_object_id": np.where(active >= 0, ids[active], ""),
+        "active_interaction_site_id": np.where(active >= 0, sites[active], ""),
+        "task_type": np.asarray(scene["task_type"]), "object_reference_poses": poses,
+        "object_reference_linear_velocities": derivative(poses[..., :3], dt),
+        "object_reference_angular_velocities": np.stack([angular_velocity(matrices[:, i], dt) for i in range(count)], axis=1),
+        "object_joint_reference_positions": joint, "object_joint_reference_velocities": derivative(joint, dt),
+        "object_joint_mask": joint_mask, "object_masses": np.asarray([obj.get("mass", 0.) for obj in entities]),
+        "contact_reference": contact, "interaction_mode": mode, "object_attached_reference": attached,
+        "object_interaction_site_poses": site_poses,
+        "payload_attached_reference": payload, "physics_validated": np.asarray(False),
+    }
+
+
+class InteractionReplay:
+    """Restore rigid object poses and narrow contact permissions during independent FK."""
+
+    def __init__(self, clip, scene, events, robot=None):
+        self.entities = moving_entities(scene)
+        self.track = clip["object_reference_poses"]
+        self.joints = clip["object_joint_reference_positions"]
+        self.masses = clip["payload_attached_reference"] * clip["object_masses"]
+        self.groups = event_frames(events)
+        self.mid_frames = set()
+        self.windows = []
+        self.wrist_frames = {}
+        self.wrist_samples = {}
+        for obj in self.entities:
+            marks = self.groups[obj["entity_id"]]
+            first = marks.get("pregrasp", marks.get("precontact"))
+            self.mid_frames.update(range(first, marks["retract_end"]))
+            first = marks.get("grasp_start", marks.get("contact"))
+            self.windows.append((first, marks["release"]))
+            if "touchdown" in marks:
+                for phase, start, end in (("grasp", "grasp_start", "grasp_end"),
+                                          ("place", "touchdown", "release")):
+                    label = f"{obj['entity_id']}:{phase}"
+                    self.wrist_samples[label] = []
+                    for frame in range(marks[start], marks[end] + 1):
+                        self.wrist_frames[frame] = label
+        self.finger_geoms = set()
+        self.robot = robot
+        if robot is not None:
+            model = robot.model
+            self.finger_geoms.update(model.geom(f"{link}_collision_0").name for link in FINGER_LINKS)
+            moving = {f"entity_{obj['entity_id']}" for obj in self.entities}
+            scene_geoms = [(i, model.body(int(model.geom_bodyid[i])).name, model.geom(i).name)
+                           for i in range(model.ngeom) if model.geom(i).name.startswith("entity_")]
+            self.scene_pairs = [
+                (a, b, "/".join(sorted((name_a, name_b))))
+                for index, (a, body_a, name_a) in enumerate(scene_geoms)
+                for b, body_b, name_b in scene_geoms[index + 1:]
+                if body_a != body_b and (body_a in moving or body_b in moving)
+            ]
+            self.wrist_bodies = [model.body(f"piper_x_link{i}").id for i in (5, 6)]
+            self.wrist_geoms = [model.geom(f"piper_x_link{i}_collision_0").id for i in (5, 6)]
+            self.wrist_scene_geoms = [model.geom("floor").id, *(i for i, _, _ in scene_geoms)]
+            self.wrist_base_geoms = np.flatnonzero((model.geom_bodyid == robot.base) & (model.geom_group == 3))
+
+    def sample_wrist(self, frame):
+        label = self.wrist_frames.get(frame)
+        if label is None:
+            return
+        model, data = self.robot.model, self.robot.data
+        segment = np.diff(data.xpos[self.wrist_bodies], axis=0)[0]
+        pitch = np.degrees(np.arctan2(-segment[2], np.linalg.norm(segment[:2])))
+        def nearest(geoms):
+            return min(mj.mj_geomDistance(model, data, a, int(b), .25, None)
+                       for a in self.wrist_geoms for b in geoms)
+
+        self.wrist_samples[label].append((pitch, nearest(self.wrist_base_geoms), nearest(self.wrist_scene_geoms)))
+
+    def wrist_metrics(self):
+        result = {}
+        for label, samples in self.wrist_samples.items():
+            angle, base, scene = np.asarray(samples).T
+            result[label] = {"downward_pitch_median_deg": float(np.median(angle)),
+                             "min_distance_to_base_m": float(base.min()),
+                             "min_distance_to_scene_m": float(scene.min())}
+        return result
+
+    def poses(self, frame, fraction=0.):
+        values = self.track[frame]
+        if fraction:
+            values = np.stack([interpolate(start, end, fraction)
+                               for start, end in zip(values, self.track[frame + 1])])
+        if any("joint" in obj for obj in self.entities):
+            values = values.copy()
+            for i, obj in enumerate(self.entities):
+                if "joint" in obj:
+                    next_frame = frame + int(bool(fraction))
+                    q = (1 - fraction) * self.joints[frame, i] + fraction * self.joints[next_frame, i]
+                    values[i] = joint_pose(obj, q)
+        return values
+
+    def allowed(self, frame, fraction):
+        return partial(self._allowed, frame + fraction)
+
+    def scene_contacts(self):
+        """MuJoCo's collision dispatcher omits static–mocap geometry pairs."""
+        model, data = self.robot.model, self.robot.data
+        failures = []
+        for a, b, name in self.scene_pairs:
+            if np.linalg.norm(data.geom_xpos[a] - data.geom_xpos[b]) > model.geom_rbound[a] + model.geom_rbound[b]:
+                continue
+            distance = mj.mj_geomDistance(model, data, a, b, .001, None)
+            if distance < -.0007:
+                failures.append((name, float(distance)))
+        return failures
+
+    def _allowed(self, frame, link_a, name_a, link_b, name_b, contact):
+        if contact.dist < -.0015:
+            return False
+        if name_b in self.finger_geoms:
+            name_a, name_b = name_b, name_a
+        if name_a not in self.finger_geoms:
+            return False
+        for obj, (first, last) in zip(self.entities, self.windows):
+            if not first <= frame <= last:
+                continue
+            if name_b != f"entity_{obj['entity_id']}:{obj.get('site_part', 'object')}":
+                continue
+            # Contact points must be in the calibrated pad section for a
+            # grasp, or at the forward fingertip surface for pushing/pressing.
+            data = self.robot.data
+            tool_axes = data.xmat[self.robot.tool].reshape(3, 3)
+            local = tool_axes.T @ (contact.pos - data.xpos[self.robot.tool])
+            reference = obj["contact_point_in_tool"]
+            tolerance = .018 if obj.get("mode") in ("press", "push") else .038
+            return np.linalg.norm((local - reference)[1:]) < tolerance
+        return False
+
+
+def interaction_metrics(clip, events, dt):
+    velocity = clip["base_lin_vel"]
+    speed = np.linalg.norm(velocity[:, :2], axis=1)
+    moving = speed >= .03
+    rotating = abs(clip["base_ang_vel"][:, 2]) >= .04
+    arm = np.linalg.norm(clip["arm_qd"], axis=1) >= .10
+    stationary = (speed < .01) & (abs(clip["base_ang_vel"][:, 2]) < .02)
+    stops = []
+    for start, end in intervals(stationary):
+        duration = (end - start - int(end == len(speed))) * dt
+        if duration >= .2 - 1e-9:
+            middle = (start + end - 1) // 2
+            reason = clip["base_stop_reason"][middle] or "navigation_or_idle"
+            if start == 0 or end == len(speed):
+                reason = "task_start" if start == 0 else "task_finish"
+            stops.append(dict(start_s=start * dt, end_s=start * dt + duration, duration_s=duration,
+                              phase=str(clip["task_phase"][middle]), reason=str(reason)))
+    return dict(episode_duration_s=float(clip["time"][-1]),
+                base_path_length_m=float(np.linalg.norm(np.diff(clip["base_pos"][:, :2], axis=0), axis=1).sum()),
+                base_translation_time_s=float(moving[:-1].sum() * dt),
+                base_rotation_time_s=float(rotating[:-1].sum() * dt),
+                base_in_place_rotation_time_s=float((rotating & ~moving)[:-1].sum() * dt),
+                base_stationary_time_s=float(stationary[:-1].sum() * dt),
+                arm_motion_time_s=float(arm[:-1].sum() * dt),
+                base_arm_overlap_time_s=float(((moving | rotating) & arm)[:-1].sum() * dt),
+                base_arm_overlap_ratio=float(((moving | rotating) & arm)[:-1].sum() / max(1, arm[:-1].sum())),
+                base_acceleration_peak_m_s2=float(np.linalg.norm(clip["base_lin_acc"], axis=1).max()),
+                base_jerk_peak_m_s3=float(np.linalg.norm(derivative(clip["base_lin_acc"], dt), axis=1).max()),
+                body_height_range_m=[float(clip["base_pos"][:, 2].min()), float(clip["base_pos"][:, 2].max())],
+                body_pitch_range_rad=[float(clip["base_rpy"][:, 1].min()), float(clip["base_rpy"][:, 1].max())],
+                body_roll_range_rad=[float(clip["base_rpy"][:, 0].min()), float(clip["base_rpy"][:, 0].max())],
+                interaction_base_speeds=[dict(event=e["name"], object_id=e["object_id"], speed_m_s=float(speed[e["frame"]]))
+                                         for e in events if e["name"] in ("grasp_start", "contact", "release")],
+                unclassified_stop_count=sum(s["reason"] == "navigation_or_idle" for s in stops),
+                stops=stops)
+
+
+def task_audit(clip, scene, events, dt):
+    issues, stats = [], {}
+    groups = event_frames(events)
+    if any(not 0 <= e["frame"] < len(clip["time"]) or
+           abs(clip["time"][e["frame"]] - e["time_s"]) > 1e-8 for e in events):
+        issues.append("event_time_alignment")
+    if any(a["frame"] > b["frame"] for a, b in zip(events, events[1:])):
+        issues.append("event_order")
+    if sum(map(len, groups.values())) != len(events):
+        issues.append("duplicate_task_event")
+    tcp = clip["ee_pose_actual_world"]
+    for i, (obj, goal) in enumerate(zip(moving_entities(scene), scene["task_goals"])):
+        name = obj["entity_id"]
+        marks, trajectory = groups[name], clip["object_reference_poses"][:, i]
+        angular = clip["object_reference_angular_velocities"][:, i]
+        v = clip["object_reference_linear_velocities"][:, i]
+        if np.any(np.sum(trajectory[1:, 3:] * trajectory[:-1, 3:], axis=1) <= 0):
+            issues.append(f"{name}:quaternion_sign")
+        if not np.allclose(np.linalg.norm(trajectory[:, 3:], axis=1), 1., atol=1e-6):
+            issues.append(f"{name}:quaternion_norm")
+        if np.max(np.linalg.norm(np.diff(trajectory[:, :3], axis=0), axis=-1)) > .025:
+            issues.append(f"{name}:object_step")
+        if "joint" in obj:
+            q = clip["object_joint_reference_positions"][:, i]
+            lo, hi = obj["joint"]["limits"]
+            peak = q[marks["actuation_end"]]
+            final = obj["joint"]["initial"] if goal["return_to_rest"] else goal["joint_position"]
+            fk = joint_pose(obj, q)
+            error = max(abs(final - q[-1]), abs(goal["joint_position"] - peak))
+            stats[name] = dict(joint_goal_error=float(error), joint_target=goal["joint_position"],
+                               joint_actual_peak=float(peak), joint_final=float(q[-1]))
+            same_orientation = np.allclose(abs(np.sum(fk[:, 3:] * trajectory[:, 3:], axis=1)), 1., atol=1e-8)
+            if (q.min() < lo - 1e-8 or q.max() > hi + 1e-8 or error > 1e-8 or not same_orientation
+                    or not np.allclose(fk[:, :3], trajectory[:, :3], atol=1e-8)):
+                issues.append(f"{name}:joint_constraint")
+        else:
+            primitive = obj["parts"][0]
+            bottom = trajectory[:, 2] - half_extent(primitive["geometry"], primitive["size"], trajectory)
+            target = np.asarray(goal["pose"])
+            error = np.linalg.norm(trajectory[-1, :3] - target[:3])
+            tilt = (rotation(trajectory[-1]) * rotation(target).inv()).magnitude()
+            if primitive["geometry"] == "sphere":
+                tilt = 0.
+            if primitive["geometry"] == "cylinder":
+                a, b = rotation(trajectory[-1]).apply([0, 0, 1]), rotation(target).apply([0, 0, 1])
+                tilt = np.arccos(np.clip(a @ b, -1, 1))
+            support = abs(bottom[-1] - goal["support_height"])
+            stats[name] = dict(goal_position_error_m=float(error), goal_orientation_error_rad=float(tilt),
+                               support_height_error_m=float(support))
+            if error > .001 or tilt > .012 or support > .001 or bottom.min() < -.001:
+                issues.append(f"{name}:placement_or_support")
+        if "mode" in obj:
+            first = marks.get("grasp_end", marks["contact"])
+            last = marks["release"]
+            site = transform(trajectory[first:last + 1], np.asarray(obj["interaction_site"]))
+            wanted = transform(site, np.asarray(goal["site_tcp"]))
+            delta = tcp[first:last + 1, :3] - wanted[:, :3]
+            angle = (rotation(tcp[first:last + 1]) * rotation(wanted).inv()).magnitude()
+            error = np.linalg.norm(delta, axis=1).max()
+            stats[name].update(contact_constraint_max_m=float(error), contact_constraint_max_rad=float(angle.max()),
+                               contact_constraint_relative_speed_m_s=float(np.linalg.norm(derivative(delta, dt), axis=1).max()))
+            if error > 2e-5 or angle.max() > 1e-4:
+                issues.append(f"{name}:contact_constraint")
+            if obj["mode"] == "push" and (abs(bottom).max() > .001 or
+                                          np.any(np.diff(trajectory[:, 0]) < -1e-8)):
+                issues.append(f"{name}:push_support_or_direction")
+        else:
+            grasp, touchdown, release = (marks[key] for key in ("grasp_end", "touchdown", "release"))
+            before = slice(marks["grasp_start"] + 1, grasp)
+            expected = transform(np.asarray(obj["pose"]), np.asarray(goal["grasp_site"]))
+            relation = transform(inverse(tcp[grasp:touchdown + 1]), trajectory[grasp:touchdown + 1])
+            drift = np.linalg.norm(relation[:, :3] - relation[0, :3], axis=1).max()
+            drift_angle = (rotation(relation) * rotation(relation[0]).inv()).magnitude().max()
+            grasp_error = np.linalg.norm(expected[:3] - tcp[grasp, :3])
+            grasp_speed = np.linalg.norm(clip["ee_velocity_world"][before, :3], axis=1).max()
+            lift = bottom[marks["lift_end"]] - obj["support_height"]
+            exit_dist = np.linalg.norm(tcp[marks["retract_end"], :3] - tcp[release, :3])
+            release_speed = np.linalg.norm(v[touchdown])
+            release_angular = np.linalg.norm(angular[touchdown])
+            jaw_error = np.max(abs(clip["gripper_q"][grasp] - goal["hold_slide_m"]))
+            stats[name].update(attachment_transform_drift_m=float(drift),
+                               attachment_transform_drift_rad=float(drift_angle), grasp_error_m=float(grasp_error),
+                               grasp_relative_speed_m_s=float(grasp_speed), lift_clearance_m=float(lift),
+                               release_speed_m_s=float(release_speed), jaw_slide_error_m=float(jaw_error),
+                               release_angular_speed_rad_s=float(release_angular), exit_clearance_m=float(exit_dist))
+            if goal["reorient"]:
+                initial_axis, final_axis = rotation(trajectory[[0, -1]]).apply([0, 0, 1])
+                stats[name]["axis_reorientation_rad"] = float(np.arccos(np.clip(initial_axis @ final_axis, -1, 1)))
+            if (drift > 1e-8 or drift_angle > 1e-8 or grasp_error > .001 or grasp_speed > .005 or lift < .04 or exit_dist < .055
+                    or release_speed > .012 or release_angular > .035 or jaw_error > 1e-6):
+                issues.append(f"{name}:grasp_lift_or_release")
+    if np.any(clip["object_attached_reference"].sum(axis=1) > 1):
+        issues.append("overlapping_attachments")
+    return stats, issues
+
+
+def audit_saved(clip, scene, events, arm, dt):
+    count = len(moving_entities(scene))
+    frames = len(clip["time"])
+    shapes = {"object_reference_poses": (frames, count, 7), "object_joint_mask": (count,),
+              "object_ids": (count,), "object_masses": (count,), "task_phase": (frames,),
+              "object_reference_linear_velocities": (frames, count, 3),
+              "object_reference_angular_velocities": (frames, count, 3),
+              "object_interaction_site_poses": (frames, count, 7),
+              "object_joint_reference_positions": (frames, count),
+              "object_joint_reference_velocities": (frames, count),
+              "contact_reference": (frames, count), "interaction_mode": (frames, count),
+              "object_attached_reference": (frames, count), "payload_attached_reference": (frames, count),
+              "active_object_id": (frames,), "active_interaction_site_id": (frames,)}
+    for name, shape in shapes.items():
+        if name not in clip or clip[name].shape != shape:
+            raise ValueError(f"Missing or invalid saved channel {name}, expected shape {shape}")
+    if frames < 3 or any(not np.isfinite(data).all() for data in clip.values() if data.dtype.kind in "fciu"):
+        raise ValueError("Saved reference needs at least three frames and finite numeric channels")
+    if clip["object_ids"].tolist() != [obj["entity_id"] for obj in moving_entities(scene)]:
+        raise ValueError("Object IDs differ between the scene and saved reference")
+    robot = arm.robot
+    replay = InteractionReplay(clip, scene, events, robot)
+    # Common ball audit uses an inactive fallback for non-ball scene entities.
+    audit_clip = {**clip, "active_ball_id": clip["active_object_index"]}
+    common, _ = audit(robot, arm, audit_clip, scene, events, dt, interaction=replay)
+    task, issues = task_audit(clip, scene, events, dt)
+    metrics = interaction_metrics(clip, events, dt)
+    passed = common["geometric_checks_passed"] and not issues
+    return {**common, **metrics, "objects": task, "task_errors": issues,
+            "link5_to_link6": replay.wrist_metrics(),
+            "collision_scope": ("Robot self and environment contacts and moving scene pairs at every frame "
+                                "and interaction midframes, with analytic ground support for movable objects"),
+            "common_geometry_passed": common["geometric_checks_passed"],
+            "geometric_checks_passed": passed, "kinematic_validation_status": "passed" if passed else "failed",
+            "task_success_reference": passed, "dynamics_validation_status": "not_run", "physics_validated": False}

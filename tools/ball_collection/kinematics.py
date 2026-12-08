@@ -1,0 +1,180 @@
+"""M1 analytical leg IK and warm-started Jacobian IK for the Piper-X TCP."""
+
+from xml.etree import ElementTree as ET
+
+import mujoco as mj
+import numpy as np
+import trimesh
+from scipy.spatial.transform import Rotation
+
+from tools.motion_generation.m1_kinematics import URDFModel
+
+from .scene import (
+    ARM_NAMES, DEFAULT_URDF_PATH, FINGER_LINKS, HOME_LEG, LEG_NAMES,
+    LEGS, UP, WHEEL_NAMES, load_mesh, mesh_path, origin,
+)
+
+
+class LegIK:
+    """Go2w-style X/Y/Y chain with the M1 hip-x offset and signed knee branches."""
+
+    def __init__(self, urdf):
+        joints = [[urdf.joints[name] for name in LEG_NAMES[i:i + 3]]
+                  + [urdf.joints[wheel]] for i, wheel in zip(range(0, 12, 3), WHEEL_NAMES)]
+        offsets = np.array([[j.origin_xyz for j in chain] for chain in joints])
+        axes = np.array([[j.axis for j in chain] for chain in joints])
+        rotations = np.array([[j.origin_rotation for j in chain] for chain in joints])
+        if not (np.allclose(axes, np.array([[1, 0, 0], [0, 1, 0], [0, 1, 0], [0, 1, 0]]))
+                and np.allclose(rotations, np.eye(3))
+                and np.allclose(offsets[:, 1, 2], 0) and np.allclose(offsets[:, 2:, 0], 0)):
+            raise ValueError("M1 URDF no longer matches the analytical leg chain")
+        self.abad_origin = offsets[:, 0]
+        self.hip_x = offsets[:, 1, 0]
+        self.lateral = offsets[:, 1:, 1].sum(axis=1)
+        self.upper, self.lower = -offsets[:, 2:, 2].T
+        self.knee_sign = np.sign(HOME_LEG.reshape(4, 3)[:, 2])
+        self.limits = np.stack(urdf.joint_limits(LEG_NAMES), axis=-1).reshape(4, 3, 2)
+        home = dict(zip(LEG_NAMES, HOME_LEG))
+        self.stand_xy = np.array([urdf.link_position(f"{leg}_FOOT_LINK", home)[:2] for leg in LEGS])
+        xml = ET.parse(DEFAULT_URDF_PATH).getroot()
+        cylinders = [xml.find(f"./link[@name='{name}_FOOT_LINK']/collision") for name in LEGS]
+        self.radius = np.array([float(c.find("geometry/cylinder").get("radius")) for c in cylinders])
+        self.halfwidth = np.array([float(c.find("geometry/cylinder").get("length")) / 2 for c in cylinders])
+        self.axial_offset = np.array([origin(c)[0][1] for c in cylinders])
+
+    def inverse(self, local):
+        x, y, z = np.moveaxis(local - self.abad_origin, -1, 0)
+        x = x - self.hip_x
+        sagittal_sq = y * y + z * z - self.lateral**2
+        sagittal_z = -np.sqrt(np.maximum(sagittal_sq, 0.))
+        abad = np.arctan2(z, y) - np.arctan2(sagittal_z, self.lateral)
+        abad = (abad + np.pi) % (2 * np.pi) - np.pi
+        cosine = (x * x + sagittal_sq - self.upper**2 - self.lower**2) / (2 * self.upper * self.lower)
+        knee = self.knee_sign * np.arccos(np.clip(cosine, -1, 1))
+        hip = np.arctan2(-x, -sagittal_z) - np.arctan2(self.lower * np.sin(knee),
+                                                     self.upper + self.lower * np.cos(knee))
+        q = np.stack([abad, hip, knee], axis=-1)
+        valid = ((sagittal_sq > 0) & (np.abs(cosine) <= 1)
+                 & np.all((q >= self.limits[..., 0]) & (q <= self.limits[..., 1]), axis=-1))
+        return q, valid
+
+    def arm_to_contact(self, axis):
+        """Exact support of the URDF offset cylinder, including tilt and tread width."""
+        vertical = axis[..., 2]
+        radial = -UP + vertical[..., None] * axis
+        radial /= np.linalg.norm(radial, axis=-1, keepdims=True)
+        # The lowest rim switches sides at zero tilt. Use a 0.2 degree blend
+        # for rolling velocity there, while keeping the exact height below.
+        axial = self.axial_offset - self.halfwidth * np.clip(vertical / .0035, -1, 1)
+        return radial * self.radius[..., None] + axis * axial[..., None]
+
+    def depth(self, axis):
+        vertical = axis[..., 2]
+        return (self.radius * np.sqrt(np.maximum(0, 1 - vertical**2))
+                - self.axial_offset * vertical + self.halfwidth * np.abs(vertical))
+
+    @staticmethod
+    def axis(rotation, q):
+        abad = q[..., 0]
+        local = np.stack([np.zeros_like(abad), np.cos(abad), np.sin(abad)], axis=-1)
+        return np.einsum("...ij,...kj->...ki", rotation, local)
+
+    def targets(self, base, rotation, yaw, floor):
+        heading = Rotation.from_euler("z", yaw).as_matrix()[..., :2, :2]
+        wheel_xy = base[:, None, :2] + np.einsum("tij,kj->tki", heading, self.stand_xy)
+        centers, q, valid = self.targets_from_wheel_xy(base, rotation, wheel_xy, np.zeros(wheel_xy.shape[:-1]), floor)
+        if not valid.all():
+            frame, leg = np.argwhere(~valid)[0]
+            raise ValueError(f"Wheel center outside M1 workspace at frame {frame}, leg {LEGS[leg]}")
+        return centers, q
+
+    def targets_from_wheel_xy(self, base, rotation, wheel_xy, clearance, floor, iterations=8):
+        """Fit the tilted cylindrical tread to the specified clearance, in metres."""
+        offset = np.empty((*wheel_xy.shape[:-1], 3))
+        offset[..., :2] = wheel_xy - base[..., None, :2]
+        ground_offset = floor + clearance - base[..., None, 2]
+        offset[..., 2] = ground_offset + self.radius
+        for _ in range(iterations):
+            q, _ = self.inverse(np.einsum("...ji,...kj->...ki", rotation, offset))
+            offset[..., 2] = ground_offset + self.depth(self.axis(rotation, q))
+        q, valid = self.inverse(np.einsum("...ji,...kj->...ki", rotation, offset))
+        return base[..., None, :] + offset, q.reshape(*q.shape[:-2], 12), valid
+
+
+class ArmIK:
+    def __init__(self, robot):
+        self.robot = robot
+        m = robot.model
+        self.data = mj.MjData(m)
+        self.dofs = np.array([m.joint(name).dofadr[0] for name in ARM_NAMES])
+        self.lower, self.upper = m.jnt_range[[m.joint(name).id for name in ARM_NAMES]].T
+        self.data.qpos[3] = 1
+        self.jacp = np.zeros((3, m.nv))
+        self.jacr = np.zeros_like(self.jacp)
+        # Measure the inner jaw pads in J7/J8 mesh coordinates. The selected
+        # contact section sits 45 mm in from the distal edge and 16 mm below
+        # the jaw centerline with the chosen world orientation.
+        xml = ET.parse(DEFAULT_URDF_PATH).getroot()
+        pads = []
+        self.pad_geometry = []
+        for i, link in enumerate(FINGER_LINKS):
+            v = xml.find(f"./link[@name='{link}']/visual")
+            mesh = load_mesh(mesh_path(v.find("geometry/mesh")))
+            sign = -1 if i == 0 else 1
+            distal = mesh.vertices[:, 1] * sign
+            tip = distal.max()
+            # The raised pad is ~2 mm back from the J7/J8 joint center plane.
+            pad = np.array([-.016, sign * (tip - .0445), -.002])
+            joint = xml.find(f"./joint[@name='piper_x_joint{i + 7}']")
+            pos, rot = origin(joint)
+            pads.append(pos + rot.apply(pad))
+            self.pad_geometry.append((mesh, pos, rot, sign))
+        self.pads = np.array(pads)
+        self.tcp = self.pads.mean(axis=0)
+        self.neutral_gap = self.pads[1, 0] - self.pads[0, 0]
+
+    def pad_surface_distances(self, slide):
+        """Distances from a centered sphere to the original jaw triangles."""
+        distances = []
+        for mesh, origin_pos, origin_rot, sign in self.pad_geometry:
+            center = origin_rot.inv().apply(self.tcp - origin_pos - [sign * slide, 0, 0])
+            _, distance, _ = trimesh.proximity.closest_point_naive(mesh, center[None])
+            distances.append(float(distance[0]))
+        return distances
+
+    def pose(self, data):
+        rotation = data.xmat[self.robot.tool].reshape(3, 3).copy()
+        return data.xpos[self.robot.tool] + rotation @ self.tcp, rotation
+
+    def evaluate(self, q):
+        d = self.data
+        d.qpos[self.robot.arm] = q
+        mj.mj_kinematics(self.robot.model, d)
+        mj.mj_comPos(self.robot.model, d)
+        return self.pose(d)
+
+    def solve(self, position, rotation, seed, max_iterations=36, tolerance=2e-6):
+        m, d = self.robot.model, self.data
+        q = np.clip(seed, self.lower + 1e-6, self.upper - 1e-6)
+        for _ in range(max_iterations):
+            point, axes = self.evaluate(q)
+            delta_pos = position - point
+            delta_rot = Rotation.from_matrix(rotation @ axes.T).as_rotvec()
+            if np.linalg.norm(delta_pos) < tolerance and np.linalg.norm(delta_rot) < 5 * tolerance:
+                return q
+            mj.mj_jac(m, d, self.jacp, self.jacr, point, self.robot.tool)
+            jac = np.vstack([self.jacp[:, self.dofs], .22 * self.jacr[:, self.dofs]])
+            error = np.r_[delta_pos, .22 * delta_rot]
+            step = jac.T @ np.linalg.solve(jac @ jac.T + 1e-6 * np.eye(6), error)
+            q = np.clip(q + step / max(1., np.max(np.abs(step)) / .22),
+                        self.lower + 1e-6, self.upper - 1e-6)
+        raise ValueError(f"Piper TCP IK residual {np.linalg.norm(delta_pos):.4f} m / "
+                         f"{np.linalg.norm(delta_rot):.4f} rad at {position.round(4)}")
+
+
+def stand_pose(height, floor):
+    urdf = URDFModel()
+    legs = LegIK(urdf)
+    position = np.array([[0., 0., height]])
+    _, q = legs.targets(position, np.eye(3)[None], np.zeros(1), floor)
+    return q[0]

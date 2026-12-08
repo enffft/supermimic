@@ -9,7 +9,7 @@ from .contact_planner import body_command, plan_contacts, plan_wheel_rates, supp
 from .quality_check import event_groups
 from .scene import FINGER_TRAVEL, HOME_ARM, wxyz
 from .task_planner import predicted_drop
-from .trajectories import angular_velocity, derivative
+from .trajectories import angular_velocity, derivative, stationary_target_approach
 
 
 def continuous_quat(rotation):
@@ -92,6 +92,7 @@ def synthesize(robot, leg, arm, clip, events, scene, dt, contact=None, *,
     floor = scene["floor_height"]
     ee_position = clip.pop("ee_position")
     ee_rotation = clip.pop("ee_rotation")
+    approaches = clip.pop("arm_approaches", ())
     weight = clip.get("tcp_body_weight", np.ones(len(base)))
     locked = clip.get("contact_locked", np.zeros(len(base), dtype=bool)).copy()
     for group in event_groups(events).values() if "balls" in scene else ():
@@ -127,6 +128,7 @@ def synthesize(robot, leg, arm, clip, events, scene, dt, contact=None, *,
     correction = np.zeros_like(base)
     clip["base_quat"] = continuous_quat(rotation)
     clip["base_ang_vel"] = angular_velocity(rotation, dt)
+    base_ang_acc = derivative(clip["base_ang_vel"], dt)
     clip["gripper_qd"] = derivative(clip["gripper_q"], dt)
     clip["gripper_opening"] = arm.neutral_gap + clip["gripper_q"].sum(axis=1)
     clip["gripper_command"] = clip["gripper_q"].mean(axis=1) / FINGER_TRAVEL
@@ -162,6 +164,20 @@ def synthesize(robot, leg, arm, clip, events, scene, dt, contact=None, *,
         corrected_ee = ee_position + correction * weight[:, None]
         reference_local = np.einsum("tji,tj->ti", rotation, corrected_ee - base)
         orientation_local = rotation.swapaxes(-1, -2) @ ee_rotation
+        reference_axes = ee_rotation
+        if approaches:
+            # Direct approach targets replace the legacy correction on
+            # these frames and use the chassis state of this support pass.
+            reference_axes = ee_rotation.copy()
+            base_acc = derivative(clip["base_lin_vel"], dt)
+            for first, last, carry, goal in approaches:
+                frames = slice(first, last + 1)
+                local, axes = stationary_target_approach(
+                    base[frames], rotation[frames], clip["base_lin_vel"][frames], base_acc[frames],
+                    clip["base_ang_vel"][frames], base_ang_acc[frames], carry, goal, dt)
+                reference_local[frames], orientation_local[frames] = local, axes
+                corrected_ee[frames] = base[frames] + (rotation[frames] @ local[..., None])[..., 0]
+                reference_axes[frames] = rotation[frames] @ axes
         arm_q = np.empty((len(base), 6))
         previous = HOME_ARM
         for frame in range(len(base)):
@@ -185,7 +201,7 @@ def synthesize(robot, leg, arm, clip, events, scene, dt, contact=None, *,
             com[frame] = robot.data.subtree_com[robot.base]
             tcp[frame], tcp_rotation[frame] = arm.pose(robot.data)
         clip["wheel_center_fk"] = wheel_fk
-        reference_quat = continuous_quat(ee_rotation)
+        reference_quat = continuous_quat(reference_axes)
         actual_quat = continuous_quat(tcp_rotation)
         angular = angular_velocity(tcp_rotation, dt)
         offset = arm.tcp - arm.control_tcp
@@ -196,7 +212,7 @@ def synthesize(robot, leg, arm, clip, events, scene, dt, contact=None, *,
             clip["grasp_center_pose_reference_world"] = np.c_[corrected_ee, reference_quat]
             clip["grasp_center_pose_actual_world"] = np.c_[tcp, actual_quat]
             clip["grasp_center_velocity_world"] = np.c_[derivative(tcp, dt), angular]
-            corrected_ee = corrected_ee - ee_rotation @ offset
+            corrected_ee = corrected_ee - reference_axes @ offset
             tcp = tcp - tcp_rotation @ offset
         clip["ee_pose_reference_world"] = np.c_[corrected_ee, reference_quat]
         clip["ee_pose_actual_world"] = np.c_[tcp, actual_quat]
@@ -225,7 +241,7 @@ def synthesize(robot, leg, arm, clip, events, scene, dt, contact=None, *,
     clip["base_velocity_reference"] = clip["base_lin_vel"]
     clip["base_acceleration_reference"] = derivative(clip["base_lin_vel"], dt)
     clip["base_lin_acc"] = clip["base_acceleration_reference"]
-    clip["base_ang_acc"] = derivative(clip["base_ang_vel"], dt)
+    clip["base_ang_acc"] = base_ang_acc
     clip["base_nominal_pos"] = nominal_base
     clip["path_progress"] = np.r_[0., np.cumsum(np.linalg.norm(np.diff(base[:, :2], axis=0), axis=1))]
     clip["support_correction"] = correction

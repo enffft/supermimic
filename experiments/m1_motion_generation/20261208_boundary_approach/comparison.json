@@ -1,0 +1,902 @@
+{
+  "scene_seed": 42,
+  "task_order": [
+    2,
+    3,
+    0,
+    1
+  ],
+  "dt_s": 0.02,
+  "last_window_s": 1.0,
+  "low_speed_criterion": "Internal intervals with six-joint speed norm <0.05 rad/s for >0.10 s",
+  "end_velocity_jump": "Norm of the difference of the two second-order one-sided estimates at the terminal frame",
+  "baseline_directory": "experiments/m1_motion_generation/outputs/20261208_continuous_approach/continuous_approach",
+  "updated_directory": "experiments/m1_motion_generation/outputs/20261208_boundary_approach/boundary_approach",
+  "identical_arrays": [
+    "time",
+    "base_pos",
+    "base_quat",
+    "base_rpy",
+    "base_lin_vel",
+    "base_ang_vel",
+    "base_lin_acc",
+    "base_ang_acc",
+    "base_nominal_pos",
+    "base_command_body",
+    "support_correction",
+    "leg_q",
+    "leg_qd",
+    "wheel_q",
+    "wheel_qd",
+    "wheel_center_target",
+    "wheel_center_fk",
+    "contact_mask",
+    "contact_point",
+    "contact_locked",
+    "contact_mode",
+    "gripper_q",
+    "gripper_qd",
+    "gripper_command",
+    "task_phase",
+    "object_attached_reference",
+    "ball_in_basket_reference",
+    "ball_initial_positions",
+    "grasp_center_from_control_tcp_m"
+  ],
+  "identical_json_files": [
+    "scene.json",
+    "task_events.json"
+  ],
+  "baseline": {
+    "j2_peak_speed_rad_s": 1.506224962618835,
+    "j2_peak_abs_acceleration_rad_s2": 11.596034496105245,
+    "j2_acceleration_peak_time_s": 90.78,
+    "j2_acceleration_peak_arm_phase": "PRE_GRASP",
+    "j2_speed_abs_p95_rad_s": 0.9254934772240753,
+    "base_peak_speed_m_s": 0.4370833384758663,
+    "duration_s": 164.96,
+    "geometric_checks_passed": true,
+    "geometry_audited_frames": 8249,
+    "geometry_audited_half_frames": 1172,
+    "collision_pairs": {},
+    "nominal_grasps": 4,
+    "nominal_places": 4,
+    "minimum_finger_ground_clearance_m": 0.004505980084970371,
+    "per_ball": {
+      "2": {
+        "pickup": {
+          "start_s": 4.78,
+          "arrival_s": 9.52,
+          "internal_low_speed_intervals_s": [],
+          "internal_low_speed_duration_s": 0,
+          "peak_body_x_mm": 720.9918669358556,
+          "body_x_peak_minus_endpoint_mm": 47.73058964651733,
+          "body_x_cumulative_retraction_mm": 47.73058964651733,
+          "body_x_peak_forward_speed_m_s": 0.32227209162575543,
+          "body_x_peak_abs_acceleration_m_s2": 2.5671423763582584,
+          "last_1s_body_x_peak_forward_speed_m_s": 0.32227209162575543,
+          "last_1s_body_x_min_velocity_m_s": -0.12011409868686318,
+          "last_1s_body_x_peak_abs_acceleration_m_s2": 2.5671423763582584,
+          "last_1s_j2_j3_j4_peak_speeds_rad_s": [
+            1.18988697753033,
+            2.529587151509205,
+            1.4045105405241065
+          ],
+          "j2_j3_j4_peak_speeds_rad_s": [
+            1.18988697753033,
+            2.529587151509205,
+            1.4045105405241065
+          ],
+          "j2_j3_j4_peak_abs_accelerations_rad_s2": [
+            11.596034496104968,
+            24.418233114472663,
+            13.18823807096317
+          ],
+          "j2_j3_j4_travel_rad": [
+            2.163688953935555,
+            2.048584103922166,
+            1.3094231834420786
+          ],
+          "j2_j3_j4_excess_travel_over_endpoint_delta_rad": [
+            0.2493985692154832,
+            0.6526276502218891,
+            1.0540534654728109
+          ],
+          "endpoint_position_error_mm": 1.2430240574351902e-06,
+          "endpoint_speed_mm_s": 1.7525498976711926,
+          "endpoint_velocity_jump_mm_s": 6.041566652949682,
+          "holding_peak_world_speed_mm_s": 4.451798720751131,
+          "holding_peak_world_angular_speed_deg_s": 5.963170483011802e-07,
+          "hold_inclination_from_horizontal_deg": [
+            89.9999997372148,
+            89.99999987693536
+          ],
+          "body_x_peak_until_pregrasp_mm": 720.9918669358556,
+          "body_x_retraction_until_pregrasp_mm": 8.677529928966976,
+          "body_x_max_required_through_closure_mm": 701.3903632468528,
+          "excess_body_x_over_required_window_mm": 19.60150368900282
+        },
+        "placement": {
+          "start_s": 26.92,
+          "arrival_s": 30.92,
+          "internal_low_speed_intervals_s": [],
+          "internal_low_speed_duration_s": 0,
+          "peak_body_x_mm": 692.2211597098335,
+          "body_x_peak_minus_endpoint_mm": 11.421163736295092,
+          "body_x_cumulative_retraction_mm": 11.421163736295147,
+          "body_x_peak_forward_speed_m_s": 0.10874430701725002,
+          "body_x_peak_abs_acceleration_m_s2": 0.6024168153533072,
+          "last_1s_body_x_peak_forward_speed_m_s": 0.10874430701725002,
+          "last_1s_body_x_min_velocity_m_s": -0.05998989738284777,
+          "last_1s_body_x_peak_abs_acceleration_m_s2": 0.6024168153533072,
+          "last_1s_j2_j3_j4_peak_speeds_rad_s": [
+            1.00234657721876,
+            1.2826413268160697,
+            0.49334788788599204
+          ],
+          "j2_j3_j4_peak_speeds_rad_s": [
+            1.00234657721876,
+            1.2826413268160697,
+            0.5582572492524779
+          ],
+          "j2_j3_j4_peak_abs_accelerations_rad_s2": [
+            4.937948683128856,
+            7.701344654556241,
+            3.2363441403163162
+          ],
+          "j2_j3_j4_travel_rad": [
+            2.097781145371608,
+            2.0404128558476096,
+            1.0499986635431107
+          ],
+          "j2_j3_j4_excess_travel_over_endpoint_delta_rad": [
+            0.07043464240530017,
+            0.22754575960107903,
+            0.30077799300708996
+          ],
+          "endpoint_position_error_mm": 4.060203277620516e-06,
+          "endpoint_speed_mm_s": 0.4270994399716009,
+          "endpoint_velocity_jump_mm_s": 1.5765186972144194,
+          "holding_peak_world_speed_mm_s": 0.4270994399716009,
+          "holding_peak_world_angular_speed_deg_s": 0.0017178090344286282,
+          "hold_inclination_from_horizontal_deg": [
+            89.9999991637051,
+            89.99999956900987
+          ]
+        }
+      },
+      "3": {
+        "pickup": {
+          "start_s": 43.84,
+          "arrival_s": 48.58,
+          "internal_low_speed_intervals_s": [],
+          "internal_low_speed_duration_s": 0,
+          "peak_body_x_mm": 720.9918669358557,
+          "body_x_peak_minus_endpoint_mm": 47.73058964651722,
+          "body_x_cumulative_retraction_mm": 47.73058964651722,
+          "body_x_peak_forward_speed_m_s": 0.3222720916257277,
+          "body_x_peak_abs_acceleration_m_s2": 2.567142376358189,
+          "last_1s_body_x_peak_forward_speed_m_s": 0.3222720916257277,
+          "last_1s_body_x_min_velocity_m_s": -0.1201140986868604,
+          "last_1s_body_x_peak_abs_acceleration_m_s2": 2.567142376358189,
+          "last_1s_j2_j3_j4_peak_speeds_rad_s": [
+            1.18988697753033,
+            2.529587151509166,
+            1.4045105405240677
+          ],
+          "j2_j3_j4_peak_speeds_rad_s": [
+            1.18988697753033,
+            2.529587151509166,
+            1.4045105405240677
+          ],
+          "j2_j3_j4_peak_abs_accelerations_rad_s2": [
+            11.596034496101915,
+            24.41823311446739,
+            13.188238070960603
+          ],
+          "j2_j3_j4_travel_rad": [
+            2.1636889526968326,
+            2.0485841038839605,
+            1.309423182313321
+          ],
+          "j2_j3_j4_excess_travel_over_endpoint_delta_rad": [
+            0.24939856921548276,
+            0.6526276502218868,
+            1.0540534632152974
+          ],
+          "endpoint_position_error_mm": 1.243024144158106e-06,
+          "endpoint_speed_mm_s": 1.7525498976656415,
+          "endpoint_velocity_jump_mm_s": 6.041566652974662,
+          "holding_peak_world_speed_mm_s": 4.451798720762232,
+          "holding_peak_world_angular_speed_deg_s": 5.963178658707145e-07,
+          "hold_inclination_from_horizontal_deg": [
+            89.99999973721484,
+            89.99999987693538
+          ],
+          "body_x_peak_until_pregrasp_mm": 720.9918669358557,
+          "body_x_retraction_until_pregrasp_mm": 8.677529928966754,
+          "body_x_max_required_through_closure_mm": 701.390363246853,
+          "excess_body_x_over_required_window_mm": 19.60150368900271
+        },
+        "placement": {
+          "start_s": 67.16,
+          "arrival_s": 71.16,
+          "internal_low_speed_intervals_s": [],
+          "internal_low_speed_duration_s": 0,
+          "peak_body_x_mm": 692.2211597098329,
+          "body_x_peak_minus_endpoint_mm": 11.42116373629487,
+          "body_x_cumulative_retraction_mm": 11.421163736295037,
+          "body_x_peak_forward_speed_m_s": 0.10874430701723337,
+          "body_x_peak_abs_acceleration_m_s2": 0.6024168153537235,
+          "last_1s_body_x_peak_forward_speed_m_s": 0.10874430701723337,
+          "last_1s_body_x_min_velocity_m_s": -0.059989897382831114,
+          "last_1s_body_x_peak_abs_acceleration_m_s2": 0.6024168153537235,
+          "last_1s_j2_j3_j4_peak_speeds_rad_s": [
+            1.0023465772187046,
+            1.2826413268161252,
+            0.49334788788597816
+          ],
+          "j2_j3_j4_peak_speeds_rad_s": [
+            1.0023465772187046,
+            1.2826413268161252,
+            0.5582572492525056
+          ],
+          "j2_j3_j4_peak_abs_accelerations_rad_s2": [
+            4.937948683128856,
+            7.701344654548747,
+            3.2363441403160387
+          ],
+          "j2_j3_j4_travel_rad": [
+            2.097781145371606,
+            2.040412855847615,
+            1.0499986635431109
+          ],
+          "j2_j3_j4_excess_travel_over_endpoint_delta_rad": [
+            0.07043464240529929,
+            0.22754575960108658,
+            0.30077799300709107
+          ],
+          "endpoint_position_error_mm": 4.060203462111581e-06,
+          "endpoint_speed_mm_s": 0.42709943997428296,
+          "endpoint_velocity_jump_mm_s": 1.576518697149339,
+          "holding_peak_world_speed_mm_s": 0.427099439974283,
+          "holding_peak_world_angular_speed_deg_s": 0.0017178090329320937,
+          "hold_inclination_from_horizontal_deg": [
+            89.99999916370514,
+            89.99999956900986
+          ]
+        }
+      },
+      "0": {
+        "pickup": {
+          "start_s": 86.72,
+          "arrival_s": 91.46000000000001,
+          "internal_low_speed_intervals_s": [],
+          "internal_low_speed_duration_s": 0,
+          "peak_body_x_mm": 720.991866935855,
+          "body_x_peak_minus_endpoint_mm": 47.73058964651722,
+          "body_x_cumulative_retraction_mm": 47.730589646517494,
+          "body_x_peak_forward_speed_m_s": 0.32227209162570825,
+          "body_x_peak_abs_acceleration_m_s2": 2.5671423763575647,
+          "last_1s_body_x_peak_forward_speed_m_s": 0.32227209162570825,
+          "last_1s_body_x_min_velocity_m_s": -0.12011409868685485,
+          "last_1s_body_x_peak_abs_acceleration_m_s2": 2.5671423763575647,
+          "last_1s_j2_j3_j4_peak_speeds_rad_s": [
+            1.1898869775302856,
+            2.529587151509305,
+            1.4045105405241343
+          ],
+          "j2_j3_j4_peak_speeds_rad_s": [
+            1.1898869775302856,
+            2.529587151509305,
+            1.4045105405241343
+          ],
+          "j2_j3_j4_peak_abs_accelerations_rad_s2": [
+            11.596034496105245,
+            24.41823311447294,
+            13.188238070963726
+          ],
+          "j2_j3_j4_travel_rad": [
+            2.1636889526968357,
+            2.0485841038839627,
+            1.3094231823133207
+          ],
+          "j2_j3_j4_excess_travel_over_endpoint_delta_rad": [
+            0.24939856921548564,
+            0.6526276502218917,
+            1.0540534632152996
+          ],
+          "endpoint_position_error_mm": 1.2430244300858765e-06,
+          "endpoint_speed_mm_s": 1.7525498976725804,
+          "endpoint_velocity_jump_mm_s": 6.041566653027398,
+          "holding_peak_world_speed_mm_s": 4.451798720762926,
+          "holding_peak_world_angular_speed_deg_s": 5.96317113369438e-07,
+          "hold_inclination_from_horizontal_deg": [
+            89.99999973721485,
+            89.99999987693533
+          ],
+          "body_x_peak_until_pregrasp_mm": 720.991866935855,
+          "body_x_retraction_until_pregrasp_mm": 8.677529928966587,
+          "body_x_max_required_through_closure_mm": 701.390363246853,
+          "excess_body_x_over_required_window_mm": 19.601503689002044
+        },
+        "placement": {
+          "start_s": 109.02,
+          "arrival_s": 113.02,
+          "internal_low_speed_intervals_s": [],
+          "internal_low_speed_duration_s": 0,
+          "peak_body_x_mm": 692.2211597098341,
+          "body_x_peak_minus_endpoint_mm": 11.42116373629598,
+          "body_x_cumulative_retraction_mm": 11.421163736296203,
+          "body_x_peak_forward_speed_m_s": 0.10874430701722226,
+          "body_x_peak_abs_acceleration_m_s2": 0.6024168153544174,
+          "last_1s_body_x_peak_forward_speed_m_s": 0.10874430701722226,
+          "last_1s_body_x_min_velocity_m_s": -0.05998989738284777,
+          "last_1s_body_x_peak_abs_acceleration_m_s2": 0.6024168153544174,
+          "last_1s_j2_j3_j4_peak_speeds_rad_s": [
+            1.0023465772186935,
+            1.2826413268160919,
+            0.4933478878859282
+          ],
+          "j2_j3_j4_peak_speeds_rad_s": [
+            1.0023465772186935,
+            1.2826413268160919,
+            0.5582572492525001
+          ],
+          "j2_j3_j4_peak_abs_accelerations_rad_s2": [
+            4.937948683130244,
+            7.701344654560682,
+            3.2363441403118753
+          ],
+          "j2_j3_j4_travel_rad": [
+            2.09778114537161,
+            2.0404128558476153,
+            1.0499986635431071
+          ],
+          "j2_j3_j4_excess_travel_over_endpoint_delta_rad": [
+            0.07043464240530106,
+            0.22754575960108436,
+            0.3007779930070864
+          ],
+          "endpoint_position_error_mm": 4.060203440686625e-06,
+          "endpoint_speed_mm_s": 0.42709943997981886,
+          "endpoint_velocity_jump_mm_s": 1.5765186971751282,
+          "holding_peak_world_speed_mm_s": 0.42709943997981886,
+          "holding_peak_world_angular_speed_deg_s": 0.0017178090347749135,
+          "hold_inclination_from_horizontal_deg": [
+            89.99999916370516,
+            89.99999956900987
+          ]
+        }
+      },
+      "1": {
+        "pickup": {
+          "start_s": 131.04,
+          "arrival_s": 135.78,
+          "internal_low_speed_intervals_s": [],
+          "internal_low_speed_duration_s": 0,
+          "peak_body_x_mm": 720.991866935856,
+          "body_x_peak_minus_endpoint_mm": 47.73058964651755,
+          "body_x_cumulative_retraction_mm": 47.73058964651755,
+          "body_x_peak_forward_speed_m_s": 0.3222720916257277,
+          "body_x_peak_abs_acceleration_m_s2": 2.5671423763572174,
+          "last_1s_body_x_peak_forward_speed_m_s": 0.3222720916257277,
+          "last_1s_body_x_min_velocity_m_s": -0.12011409868686318,
+          "last_1s_body_x_peak_abs_acceleration_m_s2": 2.5671423763572174,
+          "last_1s_j2_j3_j4_peak_speeds_rad_s": [
+            1.1898869775302856,
+            2.529587151509105,
+            1.4045105405240565
+          ],
+          "j2_j3_j4_peak_speeds_rad_s": [
+            1.1898869775302856,
+            2.529587151509105,
+            1.4045105405240565
+          ],
+          "j2_j3_j4_peak_abs_accelerations_rad_s2": [
+            11.596034496100527,
+            24.418233114463227,
+            13.188238070957759
+          ],
+          "j2_j3_j4_travel_rad": [
+            2.1636889526968335,
+            2.048584103883951,
+            1.3094231823133264
+          ],
+          "j2_j3_j4_excess_travel_over_endpoint_delta_rad": [
+            0.2493985692154821,
+            0.6526276502218762,
+            1.0540534632153031
+          ],
+          "endpoint_position_error_mm": 1.2430241416161498e-06,
+          "endpoint_speed_mm_s": 1.7525498976767437,
+          "endpoint_velocity_jump_mm_s": 6.041566652998254,
+          "holding_peak_world_speed_mm_s": 4.4517987207580685,
+          "holding_peak_world_angular_speed_deg_s": 5.963168727333003e-07,
+          "hold_inclination_from_horizontal_deg": [
+            89.99999973721482,
+            89.99999987693539
+          ],
+          "body_x_peak_until_pregrasp_mm": 720.991866935856,
+          "body_x_retraction_until_pregrasp_mm": 8.677529928968086,
+          "body_x_max_required_through_closure_mm": 701.3903632468521,
+          "excess_body_x_over_required_window_mm": 19.60150368900393
+        },
+        "placement": {
+          "start_s": 156.52,
+          "arrival_s": 160.52,
+          "internal_low_speed_intervals_s": [],
+          "internal_low_speed_duration_s": 0,
+          "peak_body_x_mm": 692.2211597098338,
+          "body_x_peak_minus_endpoint_mm": 11.421163736295536,
+          "body_x_cumulative_retraction_mm": 11.421163736295536,
+          "body_x_peak_forward_speed_m_s": 0.10874430701722226,
+          "body_x_peak_abs_acceleration_m_s2": 0.6024168153541398,
+          "last_1s_body_x_peak_forward_speed_m_s": 0.10874430701722226,
+          "last_1s_body_x_min_velocity_m_s": -0.059989897382831114,
+          "last_1s_body_x_peak_abs_acceleration_m_s2": 0.6024168153541398,
+          "last_1s_j2_j3_j4_peak_speeds_rad_s": [
+            1.0023465772187046,
+            1.282641326816103,
+            0.49334788788594763
+          ],
+          "j2_j3_j4_peak_speeds_rad_s": [
+            1.0023465772187046,
+            1.282641326816103,
+            0.5582572492524973
+          ],
+          "j2_j3_j4_peak_abs_accelerations_rad_s2": [
+            4.937948683129966,
+            7.701344654557629,
+            3.2363441403122915
+          ],
+          "j2_j3_j4_travel_rad": [
+            2.097781145371612,
+            2.04041285584762,
+            1.0499986635431073
+          ],
+          "j2_j3_j4_excess_travel_over_endpoint_delta_rad": [
+            0.07043464240530284,
+            0.2275457596010897,
+            0.3007779930070872
+          ],
+          "endpoint_position_error_mm": 4.060203249053885e-06,
+          "endpoint_speed_mm_s": 0.4270994399811313,
+          "endpoint_velocity_jump_mm_s": 1.5765186971852199,
+          "holding_peak_world_speed_mm_s": 0.42709943998113137,
+          "holding_peak_world_angular_speed_deg_s": 0.001717809033745311,
+          "hold_inclination_from_horizontal_deg": [
+            89.9999991637051,
+            89.99999956900987
+          ]
+        }
+      }
+    }
+  },
+  "updated": {
+    "j2_peak_speed_rad_s": 1.5062249626188184,
+    "j2_peak_abs_acceleration_rad_s2": 10.213091922132989,
+    "j2_acceleration_peak_time_s": 49.120000000000005,
+    "j2_acceleration_peak_arm_phase": "LIFT",
+    "j2_speed_abs_p95_rad_s": 0.8871378210898073,
+    "base_peak_speed_m_s": 0.4370833384758663,
+    "duration_s": 164.96,
+    "geometric_checks_passed": true,
+    "geometry_audited_frames": 8249,
+    "geometry_audited_half_frames": 2797,
+    "collision_pairs": {},
+    "nominal_grasps": 4,
+    "nominal_places": 4,
+    "minimum_finger_ground_clearance_m": 0.0045059800849702875,
+    "per_ball": {
+      "2": {
+        "pickup": {
+          "start_s": 4.78,
+          "arrival_s": 9.52,
+          "internal_low_speed_intervals_s": [],
+          "internal_low_speed_duration_s": 0,
+          "peak_body_x_mm": 697.8105052708521,
+          "body_x_peak_minus_endpoint_mm": 24.54922800519066,
+          "body_x_cumulative_retraction_mm": 24.54922800519066,
+          "body_x_peak_forward_speed_m_s": 0.10832067673552936,
+          "body_x_peak_abs_acceleration_m_s2": 0.29382653477058596,
+          "last_1s_body_x_peak_forward_speed_m_s": 0.018758099200208433,
+          "last_1s_body_x_min_velocity_m_s": -0.09812343171650972,
+          "last_1s_body_x_peak_abs_acceleration_m_s2": 0.29382653477058596,
+          "last_1s_j2_j3_j4_peak_speeds_rad_s": [
+            0.2575792238711294,
+            0.6659777388209775,
+            0.4235949711416137
+          ],
+          "j2_j3_j4_peak_speeds_rad_s": [
+            0.7504629478472746,
+            0.7944181534583428,
+            0.4711453816595851
+          ],
+          "j2_j3_j4_peak_abs_accelerations_rad_s2": [
+            1.1695166482914021,
+            2.5136322116517396,
+            1.4522763892097639
+          ],
+          "j2_j3_j4_travel_rad": [
+            2.022011271861203,
+            1.720972400678984,
+            0.8053832545825008
+          ],
+          "j2_j3_j4_excess_travel_over_endpoint_delta_rad": [
+            0.10772088728397322,
+            0.3250159473021732,
+            0.5500135368832799
+          ],
+          "endpoint_position_error_mm": 1.2675965626739494e-06,
+          "endpoint_speed_mm_s": 0.0772199588239063,
+          "endpoint_velocity_jump_mm_s": 0.29631415186863347,
+          "holding_peak_world_speed_mm_s": 4.4517987207407215,
+          "holding_peak_world_angular_speed_deg_s": 0.0008295195540929482,
+          "hold_inclination_from_horizontal_deg": [
+            89.99999973209127,
+            89.99999987693535
+          ],
+          "body_x_peak_until_pregrasp_mm": 697.8084184672898,
+          "body_x_retraction_until_pregrasp_mm": -0.0,
+          "body_x_max_required_through_closure_mm": 697.7309703144842,
+          "excess_body_x_over_required_window_mm": 0.0795349563678105
+        },
+        "placement": {
+          "start_s": 26.92,
+          "arrival_s": 30.92,
+          "internal_low_speed_intervals_s": [],
+          "internal_low_speed_duration_s": 0,
+          "peak_body_x_mm": 696.0548938096987,
+          "body_x_peak_minus_endpoint_mm": 15.254897872143736,
+          "body_x_cumulative_retraction_mm": 15.254897872144014,
+          "body_x_peak_forward_speed_m_s": 0.1302697211939069,
+          "body_x_peak_abs_acceleration_m_s2": 0.1825433857711306,
+          "last_1s_body_x_peak_forward_speed_m_s": 0.03126249404455106,
+          "last_1s_body_x_min_velocity_m_s": -0.06003686162614763,
+          "last_1s_body_x_peak_abs_acceleration_m_s2": 0.1825433857711306,
+          "last_1s_j2_j3_j4_peak_speeds_rad_s": [
+            0.5877979519123389,
+            0.8983912077409562,
+            0.5646512081214111
+          ],
+          "j2_j3_j4_peak_speeds_rad_s": [
+            0.8875129993234365,
+            1.0404383038599474,
+            0.663748499673128
+          ],
+          "j2_j3_j4_peak_abs_accelerations_rad_s2": [
+            1.882047877620474,
+            3.6655850205369322,
+            2.0067554256238127
+          ],
+          "j2_j3_j4_travel_rad": [
+            2.1832109493290255,
+            2.1584513041767264,
+            1.2293723666623098
+          ],
+          "j2_j3_j4_excess_travel_over_endpoint_delta_rad": [
+            0.15586444670151334,
+            0.34558420863350237,
+            0.48015169658866275
+          ],
+          "endpoint_position_error_mm": 4.096573921358981e-06,
+          "endpoint_speed_mm_s": 0.024225721909311868,
+          "endpoint_velocity_jump_mm_s": 0.47937351222205393,
+          "holding_peak_world_speed_mm_s": 0.024225721909311868,
+          "holding_peak_world_angular_speed_deg_s": 0.0017182553299669016,
+          "hold_inclination_from_horizontal_deg": [
+            89.999999158098,
+            89.99999956900987
+          ]
+        }
+      },
+      "3": {
+        "pickup": {
+          "start_s": 43.84,
+          "arrival_s": 48.58,
+          "internal_low_speed_intervals_s": [],
+          "internal_low_speed_duration_s": 0,
+          "peak_body_x_mm": 697.8105052708535,
+          "body_x_peak_minus_endpoint_mm": 24.549228005191882,
+          "body_x_cumulative_retraction_mm": 24.549228005191935,
+          "body_x_peak_forward_speed_m_s": 0.10832067673552936,
+          "body_x_peak_abs_acceleration_m_s2": 0.2938265347703778,
+          "last_1s_body_x_peak_forward_speed_m_s": 0.01875809920022231,
+          "last_1s_body_x_min_velocity_m_s": -0.09812343171652083,
+          "last_1s_body_x_peak_abs_acceleration_m_s2": 0.2938265347703778,
+          "last_1s_j2_j3_j4_peak_speeds_rad_s": [
+            0.25757922387124044,
+            0.6659777388209998,
+            0.4235949711416165
+          ],
+          "j2_j3_j4_peak_speeds_rad_s": [
+            0.7504629478472358,
+            0.7944181534583206,
+            0.4711453816596045
+          ],
+          "j2_j3_j4_peak_abs_accelerations_rad_s2": [
+            1.1695166482911246,
+            2.513632211650907,
+            1.4522763892095558
+          ],
+          "j2_j3_j4_travel_rad": [
+            2.0220112706224858,
+            1.7209724006407903,
+            0.8053832534537491
+          ],
+          "j2_j3_j4_excess_travel_over_endpoint_delta_rad": [
+            0.10772088728397833,
+            0.325015947302183,
+            0.550013534625772
+          ],
+          "endpoint_position_error_mm": 1.2675967604885017e-06,
+          "endpoint_speed_mm_s": 0.0772199588129523,
+          "endpoint_velocity_jump_mm_s": 0.2963141518743414,
+          "holding_peak_world_speed_mm_s": 4.451798720744885,
+          "holding_peak_world_angular_speed_deg_s": 0.0008295195536123943,
+          "hold_inclination_from_horizontal_deg": [
+            89.99999973209128,
+            89.99999987693538
+          ],
+          "body_x_peak_until_pregrasp_mm": 697.8084184672911,
+          "body_x_retraction_until_pregrasp_mm": 5.551115123125783e-14,
+          "body_x_max_required_through_closure_mm": 697.7309703144855,
+          "excess_body_x_over_required_window_mm": 0.07953495636792152
+        },
+        "placement": {
+          "start_s": 67.16,
+          "arrival_s": 71.16,
+          "internal_low_speed_intervals_s": [],
+          "internal_low_speed_duration_s": 0,
+          "peak_body_x_mm": 696.0548938096988,
+          "body_x_peak_minus_endpoint_mm": 15.254897872143736,
+          "body_x_cumulative_retraction_mm": 15.254897872143736,
+          "body_x_peak_forward_speed_m_s": 0.1302697211939069,
+          "body_x_peak_abs_acceleration_m_s2": 0.18254338577085305,
+          "last_1s_body_x_peak_forward_speed_m_s": 0.03126249404454551,
+          "last_1s_body_x_min_velocity_m_s": -0.060036861626164284,
+          "last_1s_body_x_peak_abs_acceleration_m_s2": 0.18254338577085305,
+          "last_1s_j2_j3_j4_peak_speeds_rad_s": [
+            0.5877979519122833,
+            0.8983912077408895,
+            0.5646512081214028
+          ],
+          "j2_j3_j4_peak_speeds_rad_s": [
+            0.8875129993234199,
+            1.0404383038599974,
+            0.6637484996731335
+          ],
+          "j2_j3_j4_peak_abs_accelerations_rad_s2": [
+            1.8820478776213068,
+            3.6655850205385976,
+            2.006755425624368
+          ],
+          "j2_j3_j4_travel_rad": [
+            2.183210949329025,
+            2.158451304176724,
+            1.2293723666623115
+          ],
+          "j2_j3_j4_excess_travel_over_endpoint_delta_rad": [
+            0.15586444670151156,
+            0.34558420863349815,
+            0.4801516965886644
+          ],
+          "endpoint_position_error_mm": 4.096573694013699e-06,
+          "endpoint_speed_mm_s": 0.024225721894912525,
+          "endpoint_velocity_jump_mm_s": 0.47937351220257124,
+          "holding_peak_world_speed_mm_s": 0.024225721894912525,
+          "holding_peak_world_angular_speed_deg_s": 0.0017182553306622668,
+          "hold_inclination_from_horizontal_deg": [
+            89.99999915809796,
+            89.99999956900987
+          ]
+        }
+      },
+      "0": {
+        "pickup": {
+          "start_s": 86.72,
+          "arrival_s": 91.46000000000001,
+          "internal_low_speed_intervals_s": [],
+          "internal_low_speed_duration_s": 0,
+          "peak_body_x_mm": 697.8105052708527,
+          "body_x_peak_minus_endpoint_mm": 24.549228005191438,
+          "body_x_cumulative_retraction_mm": 24.549228005191715,
+          "body_x_peak_forward_speed_m_s": 0.10832067673552381,
+          "body_x_peak_abs_acceleration_m_s2": 0.29382653477065535,
+          "last_1s_body_x_peak_forward_speed_m_s": 0.018758099200213985,
+          "last_1s_body_x_min_velocity_m_s": -0.09812343171650972,
+          "last_1s_body_x_peak_abs_acceleration_m_s2": 0.29382653477065535,
+          "last_1s_j2_j3_j4_peak_speeds_rad_s": [
+            0.2575792238711738,
+            0.6659777388209831,
+            0.4235949711416054
+          ],
+          "j2_j3_j4_peak_speeds_rad_s": [
+            0.7504629478472746,
+            0.7944181534583206,
+            0.4711453816596295
+          ],
+          "j2_j3_j4_peak_abs_accelerations_rad_s2": [
+            1.1695166482922348,
+            2.5136322116506293,
+            1.4522763892099722
+          ],
+          "j2_j3_j4_travel_rad": [
+            2.0220112706224835,
+            1.720972400640784,
+            0.8053832534537483
+          ],
+          "j2_j3_j4_excess_travel_over_endpoint_delta_rad": [
+            0.10772088728397566,
+            0.32501594730217787,
+            0.5500135346257724
+          ],
+          "endpoint_position_error_mm": 1.2675966302572488e-06,
+          "endpoint_speed_mm_s": 0.0772199588201814,
+          "endpoint_velocity_jump_mm_s": 0.2963141519050598,
+          "holding_peak_world_speed_mm_s": 4.451798720762232,
+          "holding_peak_world_angular_speed_deg_s": 0.0008295195533835546,
+          "hold_inclination_from_horizontal_deg": [
+            89.9999997320913,
+            89.99999987693536
+          ],
+          "body_x_peak_until_pregrasp_mm": 697.8084184672905,
+          "body_x_retraction_until_pregrasp_mm": 2.7755575615628914e-13,
+          "body_x_max_required_through_closure_mm": 697.7309703144848,
+          "excess_body_x_over_required_window_mm": 0.0795349563678105
+        },
+        "placement": {
+          "start_s": 109.02,
+          "arrival_s": 113.02,
+          "internal_low_speed_intervals_s": [],
+          "internal_low_speed_duration_s": 0,
+          "peak_body_x_mm": 696.0548938096991,
+          "body_x_peak_minus_endpoint_mm": 15.254897872143957,
+          "body_x_cumulative_retraction_mm": 15.25489787214429,
+          "body_x_peak_forward_speed_m_s": 0.1302697211938958,
+          "body_x_peak_abs_acceleration_m_s2": 0.1825433857711306,
+          "last_1s_body_x_peak_forward_speed_m_s": 0.03126249404454551,
+          "last_1s_body_x_min_velocity_m_s": -0.06003686162615318,
+          "last_1s_body_x_peak_abs_acceleration_m_s2": 0.1825433857711306,
+          "last_1s_j2_j3_j4_peak_speeds_rad_s": [
+            0.5877979519123167,
+            0.8983912077409006,
+            0.5646512081214056
+          ],
+          "j2_j3_j4_peak_speeds_rad_s": [
+            0.8875129993234088,
+            1.0404383038599752,
+            0.6637484996731308
+          ],
+          "j2_j3_j4_peak_abs_accelerations_rad_s2": [
+            1.8820478776218619,
+            3.66558502053832,
+            2.006755425623535
+          ],
+          "j2_j3_j4_travel_rad": [
+            2.183210949329027,
+            2.1584513041767264,
+            1.2293723666623113
+          ],
+          "j2_j3_j4_excess_travel_over_endpoint_delta_rad": [
+            0.15586444670151334,
+            0.3455842086335015,
+            0.48015169658866497
+          ],
+          "endpoint_position_error_mm": 4.096573715465296e-06,
+          "endpoint_speed_mm_s": 0.0242257219031062,
+          "endpoint_velocity_jump_mm_s": 0.4793735122244527,
+          "holding_peak_world_speed_mm_s": 0.0242257219031062,
+          "holding_peak_world_angular_speed_deg_s": 0.0017182553303870384,
+          "hold_inclination_from_horizontal_deg": [
+            89.99999915809796,
+            89.99999956900987
+          ]
+        }
+      },
+      "1": {
+        "pickup": {
+          "start_s": 131.04,
+          "arrival_s": 135.78,
+          "internal_low_speed_intervals_s": [],
+          "internal_low_speed_duration_s": 0,
+          "peak_body_x_mm": 697.8105052708539,
+          "body_x_peak_minus_endpoint_mm": 24.549228005192546,
+          "body_x_cumulative_retraction_mm": 24.549228005192546,
+          "body_x_peak_forward_speed_m_s": 0.10832067673550161,
+          "body_x_peak_abs_acceleration_m_s2": 0.29382653476996146,
+          "last_1s_body_x_peak_forward_speed_m_s": 0.018758099200213985,
+          "last_1s_body_x_min_velocity_m_s": -0.09812343171651527,
+          "last_1s_body_x_peak_abs_acceleration_m_s2": 0.29382653476996146,
+          "last_1s_j2_j3_j4_peak_speeds_rad_s": [
+            0.25757922387121823,
+            0.6659777388210497,
+            0.4235949711416359
+          ],
+          "j2_j3_j4_peak_speeds_rad_s": [
+            0.7504629478472635,
+            0.7944181534583317,
+            0.47114538165957953
+          ],
+          "j2_j3_j4_peak_abs_accelerations_rad_s2": [
+            1.1695166482922348,
+            2.513632211648409,
+            1.4522763892083068
+          ],
+          "j2_j3_j4_travel_rad": [
+            2.0220112706224858,
+            1.7209724006407894,
+            0.8053832534537525
+          ],
+          "j2_j3_j4_excess_travel_over_endpoint_delta_rad": [
+            0.10772088728397744,
+            0.32501594730218164,
+            0.550013534625776
+          ],
+          "endpoint_position_error_mm": 1.2675968412478724e-06,
+          "endpoint_speed_mm_s": 0.07721995882084151,
+          "endpoint_velocity_jump_mm_s": 0.2963141519185603,
+          "holding_peak_world_speed_mm_s": 4.451798720757375,
+          "holding_peak_world_angular_speed_deg_s": 0.0008295195544081271,
+          "hold_inclination_from_horizontal_deg": [
+            89.9999997320913,
+            89.99999987693533
+          ],
+          "body_x_peak_until_pregrasp_mm": 697.8084184672916,
+          "body_x_retraction_until_pregrasp_mm": -0.0,
+          "body_x_max_required_through_closure_mm": 697.7309703144857,
+          "excess_body_x_over_required_window_mm": 0.07953495636825458
+        },
+        "placement": {
+          "start_s": 156.52,
+          "arrival_s": 160.52,
+          "internal_low_speed_intervals_s": [],
+          "internal_low_speed_duration_s": 0,
+          "peak_body_x_mm": 696.0548938096989,
+          "body_x_peak_minus_endpoint_mm": 15.254897872143736,
+          "body_x_cumulative_retraction_mm": 15.254897872143957,
+          "body_x_peak_forward_speed_m_s": 0.13026972119390134,
+          "body_x_peak_abs_acceleration_m_s2": 0.18254338577085305,
+          "last_1s_body_x_peak_forward_speed_m_s": 0.03126249404455106,
+          "last_1s_body_x_min_velocity_m_s": -0.060036861626164284,
+          "last_1s_body_x_peak_abs_acceleration_m_s2": 0.18254338577085305,
+          "last_1s_j2_j3_j4_peak_speeds_rad_s": [
+            0.5877979519123389,
+            0.8983912077409562,
+            0.5646512081214083
+          ],
+          "j2_j3_j4_peak_speeds_rad_s": [
+            0.8875129993234421,
+            1.040438303859953,
+            0.6637484996731335
+          ],
+          "j2_j3_j4_peak_abs_accelerations_rad_s2": [
+            1.8820478776207517,
+            3.6655850205366547,
+            2.00675542562298
+          ],
+          "j2_j3_j4_travel_rad": [
+            2.183210949329027,
+            2.1584513041767255,
+            1.2293723666623106
+          ],
+          "j2_j3_j4_excess_travel_over_endpoint_delta_rad": [
+            0.15586444670151067,
+            0.3455842086334977,
+            0.4801516965886632
+          ],
+          "endpoint_position_error_mm": 4.096573701164231e-06,
+          "endpoint_speed_mm_s": 0.02422572189189988,
+          "endpoint_velocity_jump_mm_s": 0.4793735122727865,
+          "holding_peak_world_speed_mm_s": 0.02422572189189988,
+          "holding_peak_world_angular_speed_deg_s": 0.0017182553303009224,
+          "hold_inclination_from_horizontal_deg": [
+            89.99999915809799,
+            89.99999956900987
+          ]
+        }
+      }
+    }
+  }
+}

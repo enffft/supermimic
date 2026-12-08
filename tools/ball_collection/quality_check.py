@@ -170,6 +170,8 @@ def contacts_and_fk(robot, arm, clip, scene, events, dt, interaction=None):
     tcp_offset = arm.tcp - arm.control_tcp
     urdf = URDFModel()
     mid_frames = set() if interaction is None else set(interaction.mid_frames)
+    arm_approach_frames = np.flatnonzero(clip.get("arm_phase", clip["task_phase"]) == "ARM_APPROACH")
+    mid_frames.update(arm_approach_frames - 1)
     for group in groups.values():
         if "grasp_end" in group:
             mid_frames.update(range(group["pregrasp"], group["lift_end"]))
@@ -443,9 +445,17 @@ def audit(robot, arm, clip, scene, events, dt, *, expected_picks=None, expected_
         carry = group.get("carry_ready", lift)
         manipulation = slice(prepare, carry + 1)
         close = slice(group["grasp_start"], last + 1)
+        # A continuous approach may advance during DESCEND. Its
+        # stationary-target constraint begins at the jaw-closing event.
+        arm_phases = clip.get("arm_phase", clip["task_phase"])
+        continuous_approach = arm_phases[first] == "ARM_APPROACH"
+        stationary = close if continuous_approach else grip
         deploy = group.get("arm_deploy_start", prepare)
-        pregrasp_frames = np.flatnonzero(clip.get("arm_phase", clip["task_phase"])[deploy:window_start + 1] == "PRE_GRASP")
-        pregrasp_start = max(deploy, deploy + pregrasp_frames[0] - 1) if len(pregrasp_frames) else window_start
+        pregrasp_start = deploy if continuous_approach else window_start
+        if not continuous_approach:
+            pregrasp_frames = np.flatnonzero(arm_phases[deploy:window_start + 1] == "PRE_GRASP")
+            if len(pregrasp_frames):
+                pregrasp_start = max(deploy, deploy + pregrasp_frames[0] - 1)
         phases = {"pregrasp": slice(pregrasp_start, first + 1), "descend": slice(first, group["grasp_start"] + 1),
                   "closure": close, "safe_lift": slice(last, safe + 1)}
         row = {
@@ -470,7 +480,7 @@ def audit(robot, arm, clip, scene, events, dt, *, expected_picks=None, expected_
             "pregrasp_tcp_error_m": float(tcp_error[group["pregrasp"]]),
             "grasp_tcp_error_m": float(tcp_error[last]),
             "grasp_orientation_error_rad": float(orientation_error[last]),
-            "peak_horizontal_tcp_speed_m_s": float(np.max(np.linalg.norm(tcp_vel[grip, :2], axis=1))),
+            "peak_horizontal_tcp_speed_m_s": float(np.max(np.linalg.norm(tcp_vel[stationary, :2], axis=1))),
             "peak_relative_tcp_speed_close_m_s": float(np.max(np.linalg.norm(
                 tcp_vel[close_slice] - reference_ball_vel[group["grasp_start"] - first:], axis=1))),
             "max_lateral_slip_m_s": float(np.max(abs(clip["lateral_slip_residual"][grip]))),

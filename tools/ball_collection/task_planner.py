@@ -74,10 +74,12 @@ class Timeline:
         self.events = []
         self.segments = []
         self.arm_windows = []
+        self.arm_approaches = []
         self.frame = 0
         self.ball = -1
         self.order = []
         self.continuous = config.get("timeline") == "continuous"
+        self.boundary_approach = self.continuous and config.get("arm_approach") == "boundary_constrained"
         self.navigation = navigation or {}
         self.navigate_continuously = self.continuous and self.navigation.get("mode", "v2") != "v2"
         self.stop_reason_dtype = "<U20" if "balls" in scene else "<U32"
@@ -157,6 +159,10 @@ class Timeline:
         options = {"world_handoff": world_handoff, "approach_standoff": approach_standoff,
                    "handoff_anchor": handoff_anchor}
         self.arm_windows.append((phase, start, end, first, last, wrist_position, options))
+
+    def schedule_approach(self, start, end, carry, goal):
+        """Defer the direct approach until synthesis has the actual base pose."""
+        self.arm_approaches.append((start, end, carry[:2], goal[:2]))
 
     def turn(self, yaw, phase):
         yaw = unwrap_near(yaw, self.base[4])
@@ -314,7 +320,7 @@ class Timeline:
         clip = {name: np.concatenate([segment[name] for segment in self.segments])
                 for name in self.segments[0]}
         clip["time"] = self.dt * np.arange(self.frame + 1)
-        if self.arm_windows:
+        if self.arm_windows or self.arm_approaches:
             clip["arm_phase"] = clip["task_phase"].copy()
         for phase, start, end, first, last, wrist_position, options in self.arm_windows:
             frames = slice(start, end + 1)
@@ -330,12 +336,22 @@ class Timeline:
             clip["world_to_body_blend"][frames] = world_to_body
             clip["tcp_reference_frame_mode"][frames] = reference_frame_mode(weight)
             clip["arm_phase"][start + 1:end + 1] = phase
+        if self.arm_approaches:
+            clip["arm_approaches"] = tuple(self.arm_approaches)
+            for start, end, _, _ in self.arm_approaches:
+                clip["arm_phase"][start + 1:end + 1] = "ARM_APPROACH"
+                clip["tcp_body_weight"][start:end] = 1.
+                clip["tcp_body_weight"][end] = 0.
+                clip["world_to_body_blend"][start:end + 1] = 0.
+                clip["tcp_reference_frame_mode"][start:end] = "BODY"
+                clip["tcp_reference_frame_mode"][end] = "WORLD"
         return clip
 
     def fork(self):
         trial = copy(self)
         trial.segments, trial.events, trial.order = self.segments.copy(), self.events.copy(), self.order.copy()
         trial.arm_windows = self.arm_windows.copy()
+        trial.arm_approaches = self.arm_approaches.copy()
         return trial
 
 
@@ -428,7 +444,8 @@ def pick(plan, template, bridge, yaw, target, static=False):
 def continuous_pick(plan, template, bridge, yaw, target, approach_start):
     config = plan.config
     timing = config.get("arm_timing")
-    coordinated = timing and timing.get("continuous_approach")
+    boundary = plan.boundary_approach
+    coordinated = boundary or (timing and timing.get("continuous_approach"))
     point = plan.ball_positions[plan.ball]
     axes = grasp_rotation(yaw, config["grasp_tilt"], config["jaw_roll"])
     heading = np.array([np.cos(yaw), np.sin(yaw)])
@@ -452,15 +469,15 @@ def continuous_pick(plan, template, bridge, yaw, target, approach_start):
     pre = point + [0., 0., config["pregrasp_height"]]
     safe = point + [0., 0., config["safe_lift_height"]]
     pre_arm, grasp_arm = (pre, axes, False), (point, axes, False)
-    deploy_arm = bridge
-    if timing and timing.get("goal_conditioned_deployment"):
+    deploy_arm = plan.carry if boundary else bridge
+    if not boundary and timing and timing.get("goal_conditioned_deployment"):
         deploy_arm = deployment_pose(at(0.), point, axes, config["pregrasp_height"],
                                      timing.get("deployment_forward_margin_m", 0.))
     prepare_start, carry_arm = plan.frame, plan.arm
     half = (plan.base + at(start)) / 2
     plan.add("PREPARE", 1.35, base=half, speed=.21, arm=deploy_arm)
     prepare_end = plan.frame
-    plan.add("PRE_GRASP", 1.25, base=at(start), speed=speed, arm=pre_arm)
+    plan.add("PRE_GRASP", 1.25, base=at(start), speed=speed, arm=None if boundary else pre_arm)
     pregrasp_end = plan.frame
     plan.add("VELOCITY_MATCH", match, base=at(start + match), speed=speed)
     descend_start = plan.frame
@@ -471,7 +488,9 @@ def continuous_pick(plan, template, bridge, yaw, target, approach_start):
         new_prepare_end = max(approach_start + 1,
                               new_pregrasp_end - round((pregrasp_end - prepare_end) * timing["pregrasp_scale"]))
         deploy = max(approach_start, new_prepare_end - round((prepare_end - prepare_start) * timing["prepare_scale"]))
-        if coordinated:
+        if boundary:
+            plan.schedule_approach(deploy, plan.frame, carry_arm, grasp_arm)
+        elif coordinated:
             plan.schedule_arm("PRE_GRASP", deploy, new_pregrasp_end, carry_arm, pre_arm,
                               world_handoff=timing.get("pregrasp_world_handoff", .89), handoff_anchor=deploy_arm)
         else:
@@ -479,8 +498,9 @@ def continuous_pick(plan, template, bridge, yaw, target, approach_start):
             plan.schedule_arm("PRE_GRASP", new_prepare_end, new_pregrasp_end, deploy_arm, pre_arm,
                               world_handoff=timing.get("pregrasp_world_handoff", .70),
                               approach_standoff=timing.get("pregrasp_standoff_m", 0.))
-        plan.schedule_arm("VELOCITY_MATCH", new_pregrasp_end, descend_start, pre_arm, pre_arm)
-        plan.schedule_arm("DESCEND", descend_start, plan.frame, pre_arm, grasp_arm)
+        if not boundary:
+            plan.schedule_arm("VELOCITY_MATCH", new_pregrasp_end, descend_start, pre_arm, pre_arm)
+            plan.schedule_arm("DESCEND", descend_start, plan.frame, pre_arm, grasp_arm)
         plan.event("arm_deploy_start", frame=deploy)
         pregrasp_end = new_pregrasp_end
     plan.event("pregrasp", frame=pregrasp_end)
@@ -518,7 +538,7 @@ def continuous_pick(plan, template, bridge, yaw, target, approach_start):
     plan.event("lift_end", frame=arm_lift_end)
     recovery = at(end + blend_time, plan.stand, 0.)
     recovery[:2] += .27 * heading
-    plan.add("RECOVER", 1.40, base=recovery, speed=.24, arm=bridge)
+    plan.add("RECOVER", 1.40, base=recovery, speed=.24, arm=None if boundary else bridge)
     recovery_end = plan.frame
     finish = recovery.copy()
     exit_speed = config.get("carry_exit_speed", 0.)
@@ -586,11 +606,12 @@ def place(plan, scene, template, bridge, remaining, xy, *, check_runway=False):
     if not 0. <= place_speed <= .10:
         raise ValueError("Place speed must be between 0 and 0.10 m/s")
     timing = plan.config.get("arm_timing")
+    boundary = plan.boundary_approach
     goal_deployment = timing and timing.get("goal_conditioned_deployment")
     if plan.continuous:
         place_start, carry_arm = plan.frame, plan.arm
-        deploy_arm = bridge
-        if goal_deployment:
+        deploy_arm = plan.carry if boundary else bridge
+        if not boundary and goal_deployment:
             base_at_release = plan.base.copy()
             base_at_release[:2] = end_base
             deploy_arm = deployment_pose(base_at_release, release, rotation,
@@ -607,7 +628,9 @@ def place(plan, scene, template, bridge, remaining, xy, *, check_runway=False):
             deploy_end = max(approach_start + 1,
                              plan.frame - round((plan.frame - deploy_frame) * timing["place_scale"]))
             start = max(approach_start, deploy_end - round((deploy_frame - place_start) * timing["place_scale"]))
-            if timing.get("continuous_approach"):
+            if boundary:
+                plan.schedule_approach(start, plan.frame, carry_arm, plan.arm)
+            elif timing.get("continuous_approach"):
                 plan.schedule_arm("PLACE", start, plan.frame, carry_arm, plan.arm,
                                   world_handoff=timing.get("place_world_handoff", .82), handoff_anchor=deploy_arm)
             else:
@@ -652,12 +675,12 @@ def place(plan, scene, template, bridge, remaining, xy, *, check_runway=False):
                 plan.schedule_arm("RELEASE", retreat_start, end, release_arm, plan.arm)
         retract_start, clear_arm = plan.frame, plan.arm
         target[:2] = end_base + [0., .15]
-        plan.add("TRANSITION", 1.08, base=target, speed=-.20, arm=bridge)
+        plan.add("TRANSITION", 1.08, base=target, speed=-.20, arm=None if boundary else bridge)
         target[:2] = end_base + [0., .32]
         exit_speed = -.10 if plan.navigate_continuously else 0.
         plan.add("TRANSITION", 1.14 if exit_speed else 1.22, base=target, speed=exit_speed,
                  arm=plan.carry, stop_reason="direction_reversal")
-        if goal_deployment:
+        if boundary or goal_deployment:
             plan.schedule_arm("TRANSITION", retract_start, plan.frame, clear_arm, plan.carry)
     else:
         plan.add("RELEASE", .50, jaws=FINGER_TRAVEL)
@@ -728,6 +751,9 @@ def random_pick_and_place(plan, scene, remaining, slots, template, bridge, stage
 
 def plan_reference(stage, scene, config, template, arm, navigation=None, *, avoid=None):
     timing = config.get("arm_timing")
+    approach = config.get("arm_approach")
+    if approach is not None and (approach != "boundary_constrained" or not timing):
+        raise ValueError("arm_approach requires boundary_constrained with continuous arm_timing")
     if timing:
         if config.get("timeline") != "continuous":
             raise ValueError("arm_timing requires the continuous ball timeline")
@@ -736,22 +762,25 @@ def plan_reference(stage, scene, config, template, arm, navigation=None, *, avoi
         for name in scales:
             if name not in timing or not 1. <= timing[name] <= 2.:
                 raise ValueError(f"arm_timing.{name} must be between 1 and 2")
-        if not 0. <= timing.get("pregrasp_world_handoff", .70) < 1.:
-            raise ValueError("arm_timing.pregrasp_world_handoff must be in [0, 1)")
-        if not 0. <= timing.get("place_world_handoff", .82) < 1.:
-            raise ValueError("arm_timing.place_world_handoff must be in [0, 1)")
-        if timing.get("continuous_approach") and not timing.get("goal_conditioned_deployment"):
-            raise ValueError("arm_timing.continuous_approach requires goal_conditioned_deployment")
-        if not np.isfinite(timing.get("pregrasp_standoff_m", 0.)) or timing.get("pregrasp_standoff_m", 0.) < 0.:
-            raise ValueError("arm_timing.pregrasp_standoff_m must be finite and nonnegative")
-        if not 0. <= timing.get("deployment_forward_margin_m", 0.) <= .04:
-            raise ValueError("arm_timing.deployment_forward_margin_m must be between 0 and 0.04")
+        if approach is None:
+            if not 0. <= timing.get("pregrasp_world_handoff", .70) < 1.:
+                raise ValueError("arm_timing.pregrasp_world_handoff must be in [0, 1)")
+            if not 0. <= timing.get("place_world_handoff", .82) < 1.:
+                raise ValueError("arm_timing.place_world_handoff must be in [0, 1)")
+            if timing.get("continuous_approach") and not timing.get("goal_conditioned_deployment"):
+                raise ValueError("arm_timing.continuous_approach requires goal_conditioned_deployment")
+            if not np.isfinite(timing.get("pregrasp_standoff_m", 0.)) or timing.get("pregrasp_standoff_m", 0.) < 0.:
+                raise ValueError("arm_timing.pregrasp_standoff_m must be finite and nonnegative")
+            if not 0. <= timing.get("deployment_forward_margin_m", 0.) <= .04:
+                raise ValueError("arm_timing.deployment_forward_margin_m must be between 0 and 0.04")
     cp, cr = arm.evaluate(np.asarray(template["carry"]["arm_q"]))
     carry = (cp, cr, True)
-    midpoint_p, midpoint_r = arm.evaluate(np.array([0., 1.66, -1.05, -.38, 0., 3.04]))
-    bridge = (midpoint_p, midpoint_r, True)
     frozen_order = scene["task_order"].copy()
     plan = Timeline(scene, config, carry, navigation)
+    bridge = None
+    if not plan.boundary_approach or stage == "grasp":
+        midpoint_p, midpoint_r = arm.evaluate(np.array([0., 1.66, -1.05, -.38, 0., 3.04]))
+        bridge = (midpoint_p, midpoint_r, True)
     plan.add("APPROACH", .24 if plan.continuous else .6, stop_reason="task_start")
     if stage == "grasp":
         plan.ball = min(range(len(plan.ball_positions)), key=lambda i: np.linalg.norm(plan.ball_positions[i, :2]))

@@ -50,6 +50,44 @@ def angular_velocity(rotation, dt):
     return skew[:, [2, 0, 1], [1, 2, 0]]
 
 
+def stationary_target_approach(base, rotation, velocity, acceleration, omega, alpha,
+                               carry, goal, dt):
+    """Sample a body-frame approach ending at a stationary world pose."""
+    start_position, start_rotation = carry
+    goal_world, goal_rotation = goal
+    to_body = rotation[-1].T
+    position = to_body @ (goal_world - base[-1])
+    w, dw = to_body @ omega[-1], to_body @ alpha[-1]
+    v = -to_body @ velocity[-1] - np.cross(w, position)
+    a = (-to_body @ acceleration[-1] - 2 * np.cross(w, v) - np.cross(dw, position)
+         - np.cross(w, np.cross(w, position)))
+    duration = (len(base) - 1) * dt
+    u = np.linspace(0, 1, len(base))
+    local = quintic_hermite(start_position, position, 0., v, 0., a, duration, u)
+    if v[0] < 0. and position[0] > start_position[0]:
+        # A moving chassis needs a small, smooth reversal on the body
+        # forward axis to keep the TCP still at contact. Place the single
+        # turning point by integrating a cubic velocity from 0 to v[0].
+        # The rest of the reach and the tool rotation span the full window.
+        braking_time = min(.50, duration / 2)
+        reach_time = duration - braking_time
+        turning_x = position[0] - .5 * braking_time * v[0] + braking_time**2 * a[0] / 12
+        time = duration * u
+        reach = time <= reach_time
+        local[reach, 0] = quintic_hermite(
+            start_position[0], turning_x, 0., 0., 0., 0., reach_time, time[reach] / reach_time)
+        local[~reach, 0] = quintic_hermite(
+            turning_x, position[0], 0., v[0], 0., a[0], braking_time,
+            (time[~reach] - reach_time) / braking_time)
+
+    # Progress is spread across the whole window. At u=1, its first
+    # two derivatives vanish and the tool orientation is world-fixed.
+    carried = rotation @ start_rotation
+    delta = Rotation.from_matrix(goal_rotation @ carried.swapaxes(-1, -2)).as_rotvec()
+    axes = Rotation.from_rotvec(smootherstep(u)[:, None] * delta).as_matrix() @ carried
+    return local, rotation.swapaxes(-1, -2) @ axes
+
+
 def integrate(values, dt):
     steps = (values[:-1] + values[1:]) * (dt / 2)
     return np.concatenate([np.zeros_like(values[:1]), np.cumsum(steps, axis=0)])

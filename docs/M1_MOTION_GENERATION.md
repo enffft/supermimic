@@ -245,3 +245,62 @@ env -u PYTHONPATH CUDA_VISIBLE_DEVICES= LIBGL_ALWAYS_SOFTWARE=1 \
   --episode experiments/m1_motion_generation/outputs/20261208_continuous_approach/continuous_approach \
   --speed 1.0 --lightweight --no-shadows --once
 ```
+
+## 单点优化 05 · 终点约束的机体系接近轨迹
+
+对照为 `172bf01ccda51a352a6715032d7c0092e39cb888` 的 `continuous_approach`。沿用 seed 42 冻结场景及球序 2、3、0、1。新配置用 `arm_approach: boundary_constrained` 选择直接接近，移除了旧的 `continuous_approach`、`goal_conditioned_deployment`、`pregrasp_world_handoff`、`place_world_handoff` 和 `deployment_forward_margin_m` 配置。该路径也不读取 `pregrasp_standoff_m`，不构造固定 Bridge 或机身系预展开锚点。历史配置仍可使用原逻辑复现。 [本轮配置](../experiments/m1_motion_generation/20261208_boundary_approach/boundary_approach.yaml)
+
+抓取从携带位实际 FK 开始，持续 4.74 s 至闭爪。投放用同一个函数，持续 4.00 s 至 `place_ready`。合成器在每轮支撑修正后，用该轮底盘的位置、旋转和时间差分反推机体系夹持中心的目标位置、速度和加速度。终点机体系速度为 `-R.T @ v_base - cross(omega_body, p_goal_body)`。终点加速度同时补偿底盘平移加速度、角加速度、向心项和科里奥利项。连续 IK 使用上一帧解，控制 TCP 与夹持中心仍通过原固定变换导出。姿态在整个窗口内按 SO(3) 平滑转向世界系垂直目标。闭爪与释放期间逐帧反解同一个世界系固定目标，原 `VELOCITY_MATCH` 和 `DESCEND` 标签只用于底盘与事件。
+
+整段位置五次 Hermite 的初次试算使抓取在闭爪构型前过冲 64.27 mm。最终方案的侧向和高度仍使用整段五次 Hermite。前向只增加一个由终点速度与加速度反推的转折点，给最后 0.50 s 的反向补偿留出连续的速度和加速度。转折点处仍在下降和旋转。四次抓取最后的反向补偿行程为 24.55 mm，峰值前伸 697.81 mm，低于对照闭爪相关窗口最大所需的 701.39 mm。投放的反向补偿行程为 15.25 mm。原有 3 mm/s 水平稳定性阈值在新路径上从闭爪事件起检查，底盘支撑和碰撞仍覆盖原有区间，抓取和投放接近区间额外检查了半帧。
+
+| 指标 | 上一轮 | 本轮 |
+|---|---:|---:|
+| 抓取 / 投放内部低速累计 | 0 / 0 s | 0 / 0 s |
+| 抓取 / 投放最大机体系前伸 | 721.0 / 692.2 mm | 697.8 / 696.1 mm |
+| 抓取额外前伸（相对各自 `descend_start` 至 `grasp_end` 所需的最大距离） | 19.60 mm | 0.08 mm |
+| 抓取累计回缩（截至旧 `pregrasp` 标记） | 8.68 mm | 0.00 mm |
+| 抓取累计回缩（截至闭爪开始） | 47.73 mm | 24.55 mm |
+| 抓取 / 投放机体系前向峰值速度 | 0.322 / 0.109 m/s | 0.108 / 0.130 m/s |
+| 抓取 / 投放机体系前轴峰值绝对加速度 | 2.567 / 0.602 m/s² | 0.294 / 0.183 m/s² |
+| 抓取 / 投放最后 1 s 的前向峰值速度 | 0.322 / 0.109 m/s | 0.019 / 0.031 m/s |
+| 抓取 / 投放最后 1 s 的前轴峰值绝对加速度 | 2.567 / 0.602 m/s² | 0.294 / 0.183 m/s² |
+| 抓取末段 J2 / J3 / J4 峰值绝对速度 | 1.190 / 2.530 / 1.405 rad/s | 0.258 / 0.666 / 0.424 rad/s |
+| 投放末段 J2 / J3 / J4 峰值绝对速度 | 1.002 / 1.283 / 0.493 rad/s | 0.588 / 0.898 / 0.565 rad/s |
+| 全轨迹 J2 峰值绝对速度 / P95 | 1.506 / 0.925 rad/s | 1.506 / 0.887 rad/s |
+| 全轨迹 J2 峰值绝对加速度 | 11.596 rad/s²，抓取前 | 10.213 rad/s²，抬升 |
+| 抓取 / 投放终点位置误差 | < 0.001 / < 0.001 mm | < 0.001 / < 0.001 mm |
+| 抓取 / 投放终点世界速度 | 1.753 / 0.427 mm/s | 0.077 / 0.024 mm/s |
+| 抓取 / 投放终点两侧速度估计差 | 6.042 / 1.577 mm/s | 0.296 / 0.479 mm/s |
+| 实际 FK 抓取 / 投放角度 | 90.00° / 90.00° | 90.00° / 90.00° |
+| 名义抓取 / 投放 | 4 / 4 | 4 / 4 |
+| 全帧几何审核 | PASS，8,249 帧及 1,172 半帧 | PASS，8,249 帧及 2,797 半帧，0 碰撞对 |
+
+前伸以实际 FK 的夹持 TCP 转回机身系计算。速度与加速度用 50 Hz 样本的中心差分，终点速度差用左右二阶单边差分。末段定义为闭爪或 `place_ready` 前 1 s。低速仅累计接近窗口内连续超过 0.10 s、且六关节速度范数低于 0.05 rad/s 的区间。四次抓取的 J2、J3、J4 接近累计行程由 2.164、2.049、1.309 rad 降至 2.022、1.721、0.805 rad。投放接近的前向峰值移至窗口中段，最大距离增加 3.8 mm，J2、J3、J4 累计行程分别增加 0.085、0.118、0.179 rad。 [逐球指标与底盘参考比较](../experiments/m1_motion_generation/20261208_boundary_approach/comparison.json)
+
+场景与事件逐字节一致，底盘位姿及速度、轮腿参考、接触状态、夹爪指令、附着与落框状态逐帧一致，轨迹时长为 164.96 s。夹指最低离地净空仍为 4.51 mm。解析动力学筛查仍未通过，物理跟踪未验证。侧视序列每 0.30 s 取一帧，并补齐闭爪、释放等关键事件。 [抓取时序](../experiments/m1_motion_generation/20261208_boundary_approach/pickup_approach.png) · [投放时序](../experiments/m1_motion_generation/20261208_boundary_approach/placement_approach.png) · [抓取侧视序列](../experiments/m1_motion_generation/20261208_boundary_approach/pickup_side_sequence.jpg) · [投放侧视序列](../experiments/m1_motion_generation/20261208_boundary_approach/placement_side_sequence.jpg)
+
+复现使用原冻结场景，并将输出写入新目录。
+
+```bash
+cd /home/yifeiy/ws_supermimic_sugarv2
+output=$(mktemp -d experiments/m1_motion_generation/outputs/boundary_approach.XXXXXX)
+env -u PYTHONPATH OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 nice -n 10 ionice -c3 \
+  /home/yifeiy/.venvs/m1-motion-generation/bin/python \
+  -m tools.interaction_generation.generate --task ball_collection --seed 42 --timeout 120 \
+  --frozen-ball-scene experiments/m1_motion_generation/20261208_arm_timing/scene.json \
+  --ball-config experiments/m1_motion_generation/20261208_boundary_approach/boundary_approach.yaml \
+  --output "$output/episode"
+```
+
+实际轨迹为 `experiments/m1_motion_generation/outputs/20261208_boundary_approach/boundary_approach/episode.npz`。本机桌面查看器使用 llvmpipe，以 1.0 倍速回放。F1–F4 跳转抓取，R 跳转投放。
+
+```bash
+cd /home/yifeiy/ws_supermimic_sugarv2 && \
+env -u PYTHONPATH CUDA_VISIBLE_DEVICES= LIBGL_ALWAYS_SOFTWARE=1 \
+  __GLX_VENDOR_LIBRARY_NAME=mesa GALLIUM_DRIVER=llvmpipe LP_NUM_THREADS=1 \
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
+  /home/yifeiy/.venvs/m1-motion-generation/bin/python -m tools.interaction_generation.viewer \
+  --episode experiments/m1_motion_generation/outputs/20261208_boundary_approach/boundary_approach \
+  --speed 1.0 --lightweight --no-shadows --once
+```

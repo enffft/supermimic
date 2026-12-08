@@ -5,6 +5,7 @@ import math
 import subprocess
 from pathlib import Path
 from queue import SimpleQueue
+from threading import enumerate as active_threads
 from time import perf_counter, sleep
 
 import glfw
@@ -312,13 +313,21 @@ def run_native(playback, args):
     playback.paused |= args.paused
     playback.apply()
     mj.mj_forward(robot.model, robot.data)
-    with viewer.launch_passive(robot.model, robot.data, key_callback=keys.put,
-                               show_left_ui=False, show_right_ui=False) as handle:
+    previous_threads = set(active_threads())
+    handle = viewer.launch_passive(robot.model, robot.data, key_callback=keys.put,
+                                   show_left_ui=False, show_right_ui=False)
+    # MuJoCo requests shutdown asynchronously. Let its UI thread release its
+    # OpenGL context before Python exits or a different episode opens.
+    ui_threads = [thread for thread in active_threads()
+                  if thread not in previous_threads and thread.name.endswith("(_launch_internal)")]
+    try:
         with handle.lock():
             for setting in ("azimuth", "elevation", "distance"):
                 setattr(handle.cam, setting, getattr(playback.camera, setting))
             handle.cam.lookat[:] = playback.camera.lookat
             handle.opt.geomgroup[:] = playback.option.geomgroup
+            if args.no_shadows or args.lightweight:
+                handle.user_scn.flags[mj.mjtRndFlag.mjRND_SHADOW] = 0
         handle.sync()
         start = previous = perf_counter()
         while handle.is_running():
@@ -349,6 +358,10 @@ def run_native(playback, args):
                     mj.mj_camlight(robot.model, robot.data)
                 handle.sync()
             sleep(max(0., 1. / args.fps - (perf_counter() - tick)))
+    finally:
+        handle.close()
+        for thread in ui_threads:
+            thread.join(timeout=2.)
     return 0
 
 

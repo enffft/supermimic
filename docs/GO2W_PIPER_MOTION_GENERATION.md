@@ -162,7 +162,7 @@ F2T 与 T2F 各有低、中、高桌面 10 条。T2T 低到高、高到低、近
 
 ## 默认姿态方向及原生回放修正
 
-Go2w 默认机身 Pitch 为 0°。保持正常站立和原关节限位时，Link2 沿机身正后方的最低仰角为 7.78°。新默认 J2 设为 0.02 rad，保留位置余量，实测 Link2 朝后仰角为 8.93°。新生成的固定地面示范从这组默认关节角出发，在开始接近前平滑过渡到原 Carry。历史轨迹继续按各自 NPZ 播放。 [新默认侧视](../experiments/go2w_piper_motion_generation/review/rear_horizontal_home.png)
+Go2w 默认机身 Pitch 为 0°。保持正常站立和原关节限位时，Link2 沿机身正后方的最低仰角为 7.78°。新默认 J2 设为 0.02 rad，保留位置余量，实测 Link2 朝后仰角为 8.93°。新默认和带载 Carry 共用这组朝后关节角。空载导航保持该姿态，底盘进入接近段后机械臂直接展开，中间无切换到原 Carry 的动作。四种固定场景和一条横卧瓶至高桌场景均通过几何审核。历史轨迹继续按各自 NPZ 播放。 [新默认侧视](../experiments/go2w_piper_motion_generation/review/rear_horizontal_home.png)
 
 桌面入口改用 MuJoCo 原生 Viewer，--screenshots 和 --video 继续用于文件导出。可用 --home 在已有场景中单独查看当前默认姿态。 [压缩包简明 README](COMOTIVE_PACKAGE_README.md)
 

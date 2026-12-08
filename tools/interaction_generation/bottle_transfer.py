@@ -74,16 +74,12 @@ def plan_bottle(scene, config, arm):
     tilt = motion["bottle_tilt_rad"]
     axes_body = Rotation.from_euler("y", np.pi / 2 + tilt)
     spec = arm.robot.spec
-    home = (*arm.evaluate(spec.home_arm), True)
-    carry = (*arm.evaluate(spec.carry_arm or spec.home_arm), True)
+    carry = (*arm.evaluate(spec.home_arm), True)
     if (axes_body.inv() * Rotation.from_matrix(carry[1])).magnitude() > 1e-4:
         raise ValueError("Carry joint configuration must keep the bottle upright")
     plan = Timeline(scene, motion, carry, config["navigation"], finger_travel=arm.robot.spec.finger_travel)
     plan.ball = 0
-    plan.arm = home
     plan.add("NAVIGATE", .10, stop_reason="task_start")
-    if spec.carry_arm:
-        plan.add("READY", 2.4, arm=carry, stop_reason="prepare_carry")
     height = obj["bottle_visual"]["height"]
     grasp_z = motion["grasp_height_fraction"] * height - height / 2
     diameter = 2 * obj["parts"][0]["size"][0]
@@ -189,13 +185,23 @@ def plan_bottle(scene, config, arm):
 
     end = plan.base.copy()
     end[2:4] = [stand, 0.]
-    # Keep the bottle upright through recovery while the chassis changes pitch.
-    def upright_recovery(u, base, rotation):
-        target = base[:, :3] + rotation @ carry[0]
-        position = lifted[:3] + smootherstep(u)[:, None] * (target - lifted[:3])
-        return position, np.broadcast_to(pick_axes.as_matrix(), rotation.shape)
+    def return_to_carry(start, axes):
+        # A straight Cartesian chord can exceed J5 travel when folding back
+        # to the rear-facing stance. Follow its continuous joint branch.
+        base_axes = Rotation.from_euler("ZY", plan.base[[4, 3]]).as_matrix()
+        start_q = arm.solve(base_axes.T @ (start[:3] - plan.base[:3]),
+                            base_axes.T @ axes.as_matrix(), spec.home_arm, max_iterations=100)
+        carry_q = np.asarray(spec.home_arm)
 
-    plan.add("RECOVER", motion["recover_s"], base=end, arm=carry, tcp_samples=upright_recovery,
+        def samples(u, base, rotation):
+            joints = start_q + smootherstep(u)[:, None] * (carry_q - start_q)
+            position = np.array([arm.evaluate(q)[0] for q in joints])
+            return base[:, :3] + (rotation @ position[..., None])[..., 0], np.broadcast_to(
+                axes.as_matrix(), rotation.shape)
+
+        return samples
+
+    plan.add("RECOVER", motion["recover_s"], base=end, arm=carry, tcp_samples=return_to_carry(lifted, pick_axes),
              stop_reason="safe_recovery")
     plan.event("carry_ready")
 
@@ -236,7 +242,8 @@ def plan_bottle(scene, config, arm):
     end = plan.base.copy()
     end[:2] -= .10 * heading(yaw_place)
     end[2:4] = [stand, 0.]
-    plan.add("RETRACT", motion["recover_s"], base=end, arm=carry, stop_reason="arm_recovery")
+    plan.add("RETRACT", motion["recover_s"], base=end, arm=carry,
+             tcp_samples=return_to_carry(away, rotation(away)), stop_reason="arm_recovery")
     plan.event("retract_end")
     plan.ball = -1
     plan.add("FINISH", .12, stop_reason="task_finish")

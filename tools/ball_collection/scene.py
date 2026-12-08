@@ -271,7 +271,7 @@ class Robot:
     def __init__(self, scene, *, lightweight_visuals=False, render_quality="standard", model=None):
         spec = self.spec = robot_description(scene.get("robot_id", "m1"))
         if scene.get("robot_configuration_version", spec.version) != spec.version and (
-                spec.m1 or scene.get("robot_configuration_version") not in {"1", "2"} or "urdf_sha256" not in scene):
+                spec.m1 or scene.get("robot_configuration_version") not in {"1", "2", "3"} or "urdf_sha256" not in scene):
             raise ValueError(f"Episode requires a different {spec.name} configuration version")
         if "urdf_sha256" in scene and scene["urdf_sha256"] != sha256(spec.urdf.read_bytes()).hexdigest():
             raise ValueError(f"Episode requires a different {spec.name} URDF")

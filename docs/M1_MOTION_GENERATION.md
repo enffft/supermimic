@@ -369,3 +369,68 @@ env -u PYTHONPATH CUDA_VISIBLE_DEVICES= LIBGL_ALWAYS_SOFTWARE=1 \
   --episode experiments/m1_motion_generation/outputs/20261208_loaded_transport/loaded_transport \
   --speed 1.0 --lightweight --no-shadows --once
 ```
+
+## 单点优化 07 · 统一带载运输与投放航向
+
+对照为 `3903344af9eca52b51315b0ecb257eea752e7740` 的 `loaded_transport`。沿用 seed 42 冻结场景、球序 2、3、0、1 和 50 Hz 采样。在各次抓取的局部机体系对齐后，安全抬升与恢复段的 XY、机身高度及 Pitch 逐帧一致。
+
+携带就位时，用底盘到投放槽的世界系位移求航向，再借助 `unwrap_near()` 选择最短原地转向。由同一航向和 0.67 m 投放距离反推释放时的底盘位置，沿航向反推 0.52 m 得到 PLACE 入口。原地转向后，直线 `speed_profile()` 以 0.10 m/s 的终速进入原 2.66 s 的 PLACE 段。机械臂从正向运输末段借用 1.34 s，保持原 4.00 s 的终点约束接近。释放、抬爪和底盘撤离的位移均沿该次航向表达。抓取前的 combined_motion 继续使用原入口策略。 [本轮配置](../experiments/m1_motion_generation/20261208_unified_placement_heading/unified_placement_heading.yaml)
+
+原槽位的直接方案在球 3 的 `PLACE` 第 3,819 帧出现前轮与篮框前沿碰撞，球 1 的投放和撤离区也出现前轮或膝部与篮框碰撞。最终保留球 2 和球 0 的投放槽。球 3 的目标从 `(0.035, -1.280)` 移至 `(0.150, -1.280)` m，球 1 从 `(0.035, -1.375)` 移至 `(0.330, -1.295)` m。新槽位配置为相对篮框中心的 XY 米值，沿用球半径、边界余量和槽间距校验。最终四球的最小落框后球面间距为 11.71 mm。用实际碰撞几何在投放接近到撤离结束之间检查，前轮至篮框的最低净空为 34.90 mm，机械臂至篮框的最低净空为 137.01 mm。 [逐球碰撞净空、槽位及运动指标](../experiments/m1_motion_generation/20261208_unified_placement_heading/comparison.json)
+
+| 球 ID | 携带就绪 Yaw | 运输及投放 Yaw | 原地转向次数 | 有符号转角 / 时间 | 额外避障 | 实际 PLACE 入口速度 |
+|---|---:|---:|---:|---:|---|---:|
+| 2 | 61.18° | −99.28° | 1 | −160.46° / 13.12 s | 无 | 0.100057 m/s |
+| 3 | 54.66° | −118.04° | 1 | −172.70° / 14.12 s | 无 | 0.100057 m/s |
+| 0 | 5.43° | −151.72° | 1 | −157.15° / 12.86 s | 无 | 0.100057 m/s |
+| 1 | 39.83° | −144.46° | 1 | +175.71° / 14.38 s | 无 | 0.100057 m/s |
+
+| 底盘指标 | 上一轮 | 本轮 |
+|---|---:|---:|
+| 带载原地转向次数（四次 / 每次） | 8 / 2 | 4 / 1 |
+| 运输至投放的内部停车 | 4 次 | 0 次 |
+| 带载累计 Yaw 变化 | 923.9° | 666.0° |
+| 带载累计倒车 / 侧移 | 0 / 0 m | 0 / 0 m |
+| 带载累计 XY 路径 | 11.013 m | 8.654 m |
+| 闭爪结束沿抓取方向到 Carry 就绪（每次） | 0.210 m | 0.210 m |
+| 完整任务时长 | 204.78 s | 167.08 s |
+| 底盘峰值平面线速度 | 0.549 m/s | 0.546 m/s |
+
+带载统计覆盖 `grasp_end` 至 `place_ready`，两组的名义与合成底盘位置相同。内部停车统计从第一次转向完成至 `place_ready` 期间，连续超过 0.10 s 的内部低速段，阈值为 0.01 m/s。四次 PLACE 入口的相邻帧速度均约为 0.1000、0.1001、0.1004 m/s。 [全场 XY 路径对比](../experiments/m1_motion_generation/20261208_unified_placement_heading/placement_heading_xy.png) · [首次带载底盘及机械臂时序](../experiments/m1_motion_generation/20261208_unified_placement_heading/placement_heading_timing.png)
+
+| 机械臂及任务指标 | 上一轮 | 本轮 |
+|---|---:|---:|
+| J2 峰值角速度 / 加速度 | 1.506 rad/s / 10.213 rad/s² | 1.506 rad/s / 10.213 rad/s² |
+| 抓取 / 投放最后 1 s 的夹持 TCP 前向峰值 | 0.019 / 0.031 m/s | 0.019 / 0.031 m/s |
+| 抓取额外前伸量 | 0.08 mm | 0.08 mm |
+| 实际 FK 抓取 / 投放角度 | 90° / 90° | 90° / 90° |
+| 夹指最低离地净空 | 4.51 mm | 4.51 mm |
+| 名义抓取 / 投放 | 4 / 4 | 4 / 4 |
+| 全帧几何审核 | PASS，10,240 帧及 3,004 半帧 | PASS，8,355 帧及 2,806 半帧，零碰撞对 |
+
+四次投放均在原地转向后开始展臂，连续接近窗口内未出现持续超过 0.10 s 的内部低速段。其他场景中，直接运输轴受阻会报告障碍和对应球 ID。原解析动力学筛查仍未通过，物理跟踪未验证。
+
+复现使用原冻结场景，输出写入新目录。
+
+```bash
+cd /home/yifeiy/ws_supermimic_sugarv2
+output=$(mktemp -d experiments/m1_motion_generation/outputs/unified_placement_heading.XXXXXX)
+env -u PYTHONPATH OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 nice -n 10 ionice -c3 \
+  /home/yifeiy/.venvs/m1-motion-generation/bin/python \
+  -m tools.interaction_generation.generate --task ball_collection --seed 42 --timeout 120 \
+  --frozen-ball-scene experiments/m1_motion_generation/20261208_arm_timing/scene.json \
+  --ball-config experiments/m1_motion_generation/20261208_unified_placement_heading/unified_placement_heading.yaml \
+  --output "$output/episode"
+```
+
+实际归档为 `experiments/m1_motion_generation/outputs/20261208_unified_placement_heading/unified_placement_heading/episode.npz`。已用 llvmpipe 打开桌面查看器，验证全部 8,355 帧可加载、F1–F4 跳转抓取、R 跳转投放和 1.0 倍速末帧暂停。
+
+```bash
+cd /home/yifeiy/ws_supermimic_sugarv2 && \
+env -u PYTHONPATH CUDA_VISIBLE_DEVICES= LIBGL_ALWAYS_SOFTWARE=1 \
+  __GLX_VENDOR_LIBRARY_NAME=mesa GALLIUM_DRIVER=llvmpipe LP_NUM_THREADS=1 \
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
+  /home/yifeiy/.venvs/m1-motion-generation/bin/python -m tools.interaction_generation.viewer \
+  --episode experiments/m1_motion_generation/outputs/20261208_unified_placement_heading/unified_placement_heading \
+  --speed 1.0 --lightweight --no-shadows --once
+```

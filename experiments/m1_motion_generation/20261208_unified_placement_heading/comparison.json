@@ -1,0 +1,1892 @@
+{
+  "scene_seed": 42,
+  "task_order": [
+    2,
+    3,
+    0,
+    1
+  ],
+  "dt_s": 0.02,
+  "loaded_stats_window": "grasp_end through place_ready, inclusive",
+  "grasp_direction_advance": "horizontal projection from grasp_end through carry_ready",
+  "recovery_distance_window": "pick_support_end through carry_ready",
+  "yaw_reversal": "sustained yaw direction changes (minimum 0.01 rad/s and 0.5 degrees per sign run); separate in-place pivots excluded, translating runs count above 0.03 m/s",
+  "baseline_directory": "experiments/m1_motion_generation/outputs/20261208_loaded_transport/loaded_transport",
+  "updated_directory": "experiments/m1_motion_generation/outputs/20261208_unified_placement_heading/unified_placement_heading",
+  "intermediate_stop": "Internal speed below 0.01 m/s for more than 0.10 s after the first pivot and before place_ready",
+  "basket_clearance_window": "50 Hz frames from place_arm_deploy_start through retract_end, MuJoCo collision geoms",
+  "direct_heading_original_slots_diagnostic": {
+    "collision_first_ball": 3,
+    "collision_first_frame": 3819,
+    "collision_first_phase": "PLACE",
+    "basket_collision_first_geom": "FBL_FOOT_LINK_collision_0/basket_4",
+    "balls_with_basket_collision": [
+      3,
+      1
+    ],
+    "release_slots_changed_to_preserve_direct_transport": {
+      "3": [
+        0.15,
+        -1.28
+      ],
+      "1": [
+        0.33,
+        -1.295
+      ]
+    }
+  },
+  "baseline": {
+    "duration_s": 204.78,
+    "base_planar_speed_peak_m_s": 0.5494090666374697,
+    "max_support_correction_m": 0.0,
+    "j2_peak_speed_rad_s": 1.506224962618824,
+    "j2_peak_acceleration_rad_s2": 10.21309192213382,
+    "j2_acceleration_peak_phase": "LIFT",
+    "j2_speed_abs_p95_rad_s": 0.870667251638533,
+    "finger_ground_clearance_mm": 4.505980084970329,
+    "analytical_dynamics_screen_passed": false,
+    "geometry_passed": true,
+    "geometry_audited_frames": 10240,
+    "geometry_audited_midframes": 3004,
+    "collision_pairs": {},
+    "nominal_grasps": 4,
+    "nominal_places": 4,
+    "per_ball": {
+      "2": {
+        "events_s": {
+          "grasp_end": 9.88,
+          "safe_lift": 10.120000000000001,
+          "pick_support_end": 10.540000000000001,
+          "carry_ready": 13.42,
+          "place_arm_deploy_start": 33.3,
+          "place_start": 34.64,
+          "place_runway_start": 33.3,
+          "place_ready": 37.300000000000004,
+          "release": 37.480000000000004
+        },
+        "yaw_at_carry_ready_deg": 61.17681985737397,
+        "first_transport_yaw_deg": -108.15946892501351,
+        "placement_yaw_deg": -90.0,
+        "obstacle_detour": null,
+        "max_post_turn_cross_track_m": 0.409710174623333,
+        "place_entry_planar_speed_m_s": 0.10004468120756276,
+        "place_entry_neighbors_body_vx_m_s": [
+          0.09991222324554526,
+          0.10004468120756278,
+          0.1004374390252458
+        ],
+        "transport_to_place_internal_stops_s": [
+          [
+            31.560000000000002,
+            33.58
+          ]
+        ],
+        "placement_arm_internal_low_speed_s": 0,
+        "release_center_world_m": [
+          0.26499999999999996,
+          -1.2799999981886938,
+          0.3400000002382388
+        ],
+        "landing_center_world_m": [
+          0.26500000000000135,
+          -1.2799999998559968,
+          0.04250000000000009
+        ],
+        "basket_clearance": {
+          "front_wheel": {
+            "minimum_mm": 104.8893694951174,
+            "frame": 1904,
+            "robot_geom": "FAR_FOOT_LINK_collision_0",
+            "basket_geom": "basket_4"
+          },
+          "arm": {
+            "minimum_mm": 137.28705428036707,
+            "frame": 1865,
+            "robot_geom": "piper_x_link8_collision_0",
+            "basket_geom": "basket_2"
+          }
+        },
+        "xy_positions_m": {
+          "grasp_end": [
+            0.5734674606257868,
+            1.0421345137858187
+          ],
+          "safe_lift": [
+            0.5850380565112205,
+            1.0631611947140105
+          ],
+          "pick_support_end": [
+            0.6052865993107298,
+            1.099957886338346
+          ],
+          "carry_ready": [
+            0.6747101746233329,
+            1.2261179719074962
+          ],
+          "place_arm_deploy_start": [
+            0.26499999999999996,
+            -0.022999999999999965
+          ],
+          "place_start": [
+            0.26499999999999996,
+            -0.08999999999999991
+          ],
+          "place_runway_start": [
+            0.26499999999999996,
+            -0.022999999999999965
+          ],
+          "place_ready": [
+            0.26499999999999996,
+            -0.5992
+          ],
+          "release": [
+            0.26499999999999996,
+            -0.61
+          ]
+        },
+        "in_place_turns": [
+          {
+            "start_s": 13.42,
+            "end_s": 27.28,
+            "xy_m": [
+              0.6747101746233329,
+              1.2261179719074962
+            ],
+            "yaw_delta_deg": -169.33628878238747
+          },
+          {
+            "start_s": 31.82,
+            "end_s": 33.3,
+            "xy_m": [
+              0.26499999999999996,
+              -0.02299999999999991
+            ],
+            "yaw_delta_deg": 18.159468925013513
+          }
+        ],
+        "yaw_direction_changes_all": 1,
+        "yaw_direction_changes_translating": 0,
+        "yaw_direction_changes_inside_pivots": 0,
+        "yaw_direction_changes_outside_planned_turns": 0,
+        "pick_last_1s_tcp_body_forward_speed_peak_m_s": 0.018758099200208433,
+        "place_last_1s_tcp_body_forward_speed_peak_m_s": 0.03126249404453996,
+        "grasp_extra_reach_mm": 0.0795349563678105,
+        "grasp_and_place_tcp_angles_deg": [
+          89.99999973209127,
+          89.99999956900987
+        ],
+        "place_arm_approach_s": 4.0,
+        "nominal": {
+          "along_grasp_heading_until_carry_ready_m": 0.20999999999999994,
+          "recovery_stage_xy_length_m": 0.14399999999999996,
+          "start_recovery_planar_speed_m_s": 0.09999759710701712,
+          "end_recovery_planar_speed_m_s": 2.4028929801594385e-06,
+          "start_s": 9.88,
+          "end_s": 37.300000000000004,
+          "xy_length_m": 2.100794285295725,
+          "reverse_distance_m": 2.6762383394170454e-17,
+          "lateral_distance_m": 8.009192506076787e-15,
+          "yaw_travel_deg": 187.49575770740105,
+          "segments": [
+            {
+              "stage": "lift_and_recover",
+              "start_s": 9.88,
+              "end_s": 13.42,
+              "xy_length_m": 0.20999999999999996,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 3.857719390338986e-15,
+              "yaw_travel_deg": 0.0
+            },
+            {
+              "stage": "align",
+              "start_s": 13.42,
+              "end_s": 27.28,
+              "xy_length_m": 1.1102230246251565e-16,
+              "reverse_distance_m": 2.6762383394170454e-17,
+              "lateral_distance_m": 8.354229354441272e-17,
+              "yaw_travel_deg": 169.33628878238747
+            },
+            {
+              "stage": "forward_transport",
+              "start_s": 27.28,
+              "end_s": 31.82,
+              "xy_length_m": 1.3145942852957249,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 3.848629692004716e-15,
+              "yaw_travel_deg": 2.5444437451708134e-14
+            },
+            {
+              "stage": "align",
+              "start_s": 31.82,
+              "end_s": 33.3,
+              "xy_length_m": 5.551115123125783e-17,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 2.7388198159584264e-17,
+              "yaw_travel_deg": 18.159468925013513
+            },
+            {
+              "stage": "place_approach",
+              "start_s": 33.3,
+              "end_s": 37.300000000000004,
+              "xy_length_m": 0.5762,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 1.919129320290882e-16,
+              "yaw_travel_deg": 2.5444437451708134e-14
+            }
+          ]
+        },
+        "synthesized": {
+          "along_grasp_heading_until_carry_ready_m": 0.20999999999999994,
+          "recovery_stage_xy_length_m": 0.14399999999999996,
+          "start_recovery_planar_speed_m_s": 0.09999759710701712,
+          "end_recovery_planar_speed_m_s": 2.4028929801594385e-06,
+          "start_s": 9.88,
+          "end_s": 37.300000000000004,
+          "xy_length_m": 2.100794285295725,
+          "reverse_distance_m": 2.6762383394170454e-17,
+          "lateral_distance_m": 8.009192506076787e-15,
+          "yaw_travel_deg": 187.49575770740105,
+          "segments": [
+            {
+              "stage": "lift_and_recover",
+              "start_s": 9.88,
+              "end_s": 13.42,
+              "xy_length_m": 0.20999999999999996,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 3.857719390338986e-15,
+              "yaw_travel_deg": 0.0
+            },
+            {
+              "stage": "align",
+              "start_s": 13.42,
+              "end_s": 27.28,
+              "xy_length_m": 1.1102230246251565e-16,
+              "reverse_distance_m": 2.6762383394170454e-17,
+              "lateral_distance_m": 8.354229354441272e-17,
+              "yaw_travel_deg": 169.33628878238747
+            },
+            {
+              "stage": "forward_transport",
+              "start_s": 27.28,
+              "end_s": 31.82,
+              "xy_length_m": 1.3145942852957249,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 3.848629692004716e-15,
+              "yaw_travel_deg": 2.5444437451708134e-14
+            },
+            {
+              "stage": "align",
+              "start_s": 31.82,
+              "end_s": 33.3,
+              "xy_length_m": 5.551115123125783e-17,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 2.7388198159584264e-17,
+              "yaw_travel_deg": 18.159468925013513
+            },
+            {
+              "stage": "place_approach",
+              "start_s": 33.3,
+              "end_s": 37.300000000000004,
+              "xy_length_m": 0.5762,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 1.919129320290882e-16,
+              "yaw_travel_deg": 2.5444437451708134e-14
+            }
+          ]
+        }
+      },
+      "3": {
+        "events_s": {
+          "grasp_end": 55.32,
+          "safe_lift": 55.56,
+          "pick_support_end": 55.980000000000004,
+          "carry_ready": 58.86,
+          "place_arm_deploy_start": 82.14,
+          "place_start": 83.48,
+          "place_runway_start": 82.14,
+          "place_ready": 86.14,
+          "release": 86.32000000000001
+        },
+        "yaw_at_carry_ready_deg": 51.04162227657747,
+        "first_transport_yaw_deg": -140.29754020135613,
+        "placement_yaw_deg": -90.0,
+        "obstacle_detour": null,
+        "max_post_turn_cross_track_m": 1.3567622449561276,
+        "place_entry_planar_speed_m_s": 0.10004468120756276,
+        "place_entry_neighbors_body_vx_m_s": [
+          0.09991222324554526,
+          0.10004468120756278,
+          0.1004374390252458
+        ],
+        "transport_to_place_internal_stops_s": [
+          [
+            77.76,
+            82.42
+          ]
+        ],
+        "placement_arm_internal_low_speed_s": 0,
+        "release_center_world_m": [
+          0.03499999999999996,
+          -1.2799999981886936,
+          0.3400000002382392
+        ],
+        "landing_center_world_m": [
+          0.03499999999999881,
+          -1.2799999998559952,
+          0.04249999999999998
+        ],
+        "basket_clearance": {
+          "front_wheel": {
+            "minimum_mm": 104.88939892370664,
+            "frame": 4346,
+            "robot_geom": "FBL_FOOT_LINK_collision_0",
+            "basket_geom": "basket_4"
+          },
+          "arm": {
+            "minimum_mm": 137.28657236274375,
+            "frame": 4307,
+            "robot_geom": "piper_x_link8_collision_0",
+            "basket_geom": "basket_2"
+          }
+        },
+        "xy_positions_m": {
+          "grasp_end": [
+            1.2597235541194673,
+            0.9402075032577363
+          ],
+          "safe_lift": [
+            1.2748136902150855,
+            0.9588699734215629
+          ],
+          "pick_support_end": [
+            1.3012214283824177,
+            0.9915292962082594
+          ],
+          "carry_ready": [
+            1.3917622449561278,
+            1.1035041171912188
+          ],
+          "place_arm_deploy_start": [
+            0.03499999999999994,
+            -0.022999999999999965
+          ],
+          "place_start": [
+            0.03499999999999995,
+            -0.08999999999999991
+          ],
+          "place_runway_start": [
+            0.03499999999999994,
+            -0.022999999999999965
+          ],
+          "place_ready": [
+            0.03499999999999995,
+            -0.5992
+          ],
+          "release": [
+            0.03499999999999995,
+            -0.61
+          ]
+        },
+        "in_place_turns": [
+          {
+            "start_s": 58.86,
+            "end_s": 72.66,
+            "xy_m": [
+              1.3917622449561278,
+              1.1035041171912188
+            ],
+            "yaw_delta_deg": 168.66083752206643
+          },
+          {
+            "start_s": 78.02,
+            "end_s": 82.14,
+            "xy_m": [
+              0.03499999999999992,
+              -0.02299999999999991
+            ],
+            "yaw_delta_deg": 50.29754020135605
+          }
+        ],
+        "yaw_direction_changes_all": 0,
+        "yaw_direction_changes_translating": 0,
+        "yaw_direction_changes_inside_pivots": 0,
+        "yaw_direction_changes_outside_planned_turns": 0,
+        "pick_last_1s_tcp_body_forward_speed_peak_m_s": 0.01875809920022231,
+        "place_last_1s_tcp_body_forward_speed_peak_m_s": 0.03126249404454551,
+        "grasp_extra_reach_mm": 0.07953495636814356,
+        "grasp_and_place_tcp_angles_deg": [
+          89.9999997320913,
+          89.99999956900987
+        ],
+        "place_arm_approach_s": 4.0,
+        "nominal": {
+          "along_grasp_heading_until_carry_ready_m": 0.21000000000000008,
+          "recovery_stage_xy_length_m": 0.14400000000000007,
+          "start_recovery_planar_speed_m_s": 0.0999975971070173,
+          "end_recovery_planar_speed_m_s": 2.402892980843978e-06,
+          "start_s": 55.32,
+          "end_s": 86.14,
+          "xy_length_m": 2.5496668455593827,
+          "reverse_distance_m": 0.0,
+          "lateral_distance_m": 1.5431703632449522e-14,
+          "yaw_travel_deg": 218.95837772342256,
+          "segments": [
+            {
+              "stage": "lift_and_recover",
+              "start_s": 55.32,
+              "end_s": 58.86,
+              "xy_length_m": 0.21000000000000002,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 6.462855040183975e-15,
+              "yaw_travel_deg": 0.0
+            },
+            {
+              "stage": "align",
+              "start_s": 58.86,
+              "end_s": 72.66,
+              "xy_length_m": 0.0,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 1.4699548997691833e-17,
+              "yaw_travel_deg": 168.66083752206643
+            },
+            {
+              "stage": "forward_transport",
+              "start_s": 72.66,
+              "end_s": 78.02,
+              "xy_length_m": 1.7634668455593823,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 8.690041314320584e-15,
+              "yaw_travel_deg": 0.0
+            },
+            {
+              "stage": "align",
+              "start_s": 78.02,
+              "end_s": 82.14,
+              "xy_length_m": 5.928593550334434e-17,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 3.843015313628223e-17,
+              "yaw_travel_deg": 50.29754020135605
+            },
+            {
+              "stage": "place_approach",
+              "start_s": 82.14,
+              "end_s": 86.14,
+              "xy_length_m": 0.5762,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 2.2567757581099175e-16,
+              "yaw_travel_deg": 5.088887490341627e-14
+            }
+          ]
+        },
+        "synthesized": {
+          "along_grasp_heading_until_carry_ready_m": 0.21000000000000008,
+          "recovery_stage_xy_length_m": 0.14400000000000007,
+          "start_recovery_planar_speed_m_s": 0.0999975971070173,
+          "end_recovery_planar_speed_m_s": 2.402892980843978e-06,
+          "start_s": 55.32,
+          "end_s": 86.14,
+          "xy_length_m": 2.5496668455593827,
+          "reverse_distance_m": 0.0,
+          "lateral_distance_m": 1.5431703632449522e-14,
+          "yaw_travel_deg": 218.95837772342256,
+          "segments": [
+            {
+              "stage": "lift_and_recover",
+              "start_s": 55.32,
+              "end_s": 58.86,
+              "xy_length_m": 0.21000000000000002,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 6.462855040183975e-15,
+              "yaw_travel_deg": 0.0
+            },
+            {
+              "stage": "align",
+              "start_s": 58.86,
+              "end_s": 72.66,
+              "xy_length_m": 0.0,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 1.4699548997691833e-17,
+              "yaw_travel_deg": 168.66083752206643
+            },
+            {
+              "stage": "forward_transport",
+              "start_s": 72.66,
+              "end_s": 78.02,
+              "xy_length_m": 1.7634668455593823,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 8.690041314320584e-15,
+              "yaw_travel_deg": 0.0
+            },
+            {
+              "stage": "align",
+              "start_s": 78.02,
+              "end_s": 82.14,
+              "xy_length_m": 5.928593550334434e-17,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 3.843015313628223e-17,
+              "yaw_travel_deg": 50.29754020135605
+            },
+            {
+              "stage": "place_approach",
+              "start_s": 82.14,
+              "end_s": 86.14,
+              "xy_length_m": 0.5762,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 2.2567757581099175e-16,
+              "yaw_travel_deg": 5.088887490341627e-14
+            }
+          ]
+        }
+      },
+      "0": {
+        "events_s": {
+          "grasp_end": 106.8,
+          "safe_lift": 107.04,
+          "pick_support_end": 107.46000000000001,
+          "carry_ready": 110.34,
+          "place_arm_deploy_start": 138.28,
+          "place_start": 139.62,
+          "place_runway_start": 138.28,
+          "place_ready": 142.28,
+          "release": 142.46
+        },
+        "yaw_at_carry_ready_deg": 1.8511159232393766,
+        "first_transport_yaw_deg": 177.3854668458248,
+        "placement_yaw_deg": -90.0,
+        "obstacle_detour": null,
+        "max_post_turn_cross_track_m": 2.11028150516417,
+        "place_entry_planar_speed_m_s": 0.10004468120756241,
+        "place_entry_neighbors_body_vx_m_s": [
+          0.09991222324554488,
+          0.10004468120756241,
+          0.10043743902524577
+        ],
+        "transport_to_place_internal_stops_s": [
+          [
+            130.44,
+            138.56
+          ]
+        ],
+        "placement_arm_internal_low_speed_s": 0,
+        "release_center_world_m": [
+          0.2649999999999998,
+          -1.3749999981886936,
+          0.3400000002382392
+        ],
+        "landing_center_world_m": [
+          0.2650000000000008,
+          -1.3749999998559965,
+          0.04249999999999998
+        ],
+        "basket_clearance": {
+          "front_wheel": {
+            "minimum_mm": 9.889300825946984,
+            "frame": 7153,
+            "robot_geom": "FAR_FOOT_LINK_collision_0",
+            "basket_geom": "basket_4"
+          },
+          "arm": {
+            "minimum_mm": 138.78980394985544,
+            "frame": 7125,
+            "robot_geom": "piper_x_link8_collision_0",
+            "basket_geom": "basket_2"
+          }
+        },
+        "xy_positions_m": {
+          "grasp_end": [
+            2.1653910958110307,
+            -0.22114722215459143
+          ],
+          "safe_lift": [
+            2.1893785711656752,
+            -0.22037196341692908
+          ],
+          "pick_support_end": [
+            2.231356653036303,
+            -0.21901526062601995
+          ],
+          "carry_ready": [
+            2.3752815051641702,
+            -0.21436370820004583
+          ],
+          "place_arm_deploy_start": [
+            0.26499999999999996,
+            -0.11799999999999994
+          ],
+          "place_start": [
+            0.26499999999999996,
+            -0.1849999999999999
+          ],
+          "place_runway_start": [
+            0.26499999999999996,
+            -0.11799999999999994
+          ],
+          "place_ready": [
+            0.26499999999999996,
+            -0.6941999999999999
+          ],
+          "release": [
+            0.26499999999999996,
+            -0.705
+          ]
+        },
+        "in_place_turns": [
+          {
+            "start_s": 110.34,
+            "end_s": 124.7,
+            "xy_m": [
+              2.3752815051641702,
+              -0.21436370820004583
+            ],
+            "yaw_delta_deg": 175.53435092258545
+          },
+          {
+            "start_s": 130.7,
+            "end_s": 138.28,
+            "xy_m": [
+              0.2650000000000001,
+              -0.11799999999999994
+            ],
+            "yaw_delta_deg": 92.61453315417485
+          }
+        ],
+        "yaw_direction_changes_all": 0,
+        "yaw_direction_changes_translating": 0,
+        "yaw_direction_changes_inside_pivots": 0,
+        "yaw_direction_changes_outside_planned_turns": 0,
+        "pick_last_1s_tcp_body_forward_speed_peak_m_s": 0.01875809920021676,
+        "place_last_1s_tcp_body_forward_speed_peak_m_s": 0.03126249404455106,
+        "grasp_extra_reach_mm": 0.07953495636814356,
+        "grasp_and_place_tcp_angles_deg": [
+          89.99999973209127,
+          89.99999956900986
+        ],
+        "place_arm_approach_s": 4.0,
+        "nominal": {
+          "along_grasp_heading_until_carry_ready_m": 0.20999999999999996,
+          "recovery_stage_xy_length_m": 0.144,
+          "start_recovery_planar_speed_m_s": 0.09999759710701585,
+          "end_recovery_planar_speed_m_s": 2.4028929841523413e-06,
+          "start_s": 106.8,
+          "end_s": 142.28,
+          "xy_length_m": 2.8986805313412995,
+          "reverse_distance_m": 0.0,
+          "lateral_distance_m": 3.3844975775501097e-15,
+          "yaw_travel_deg": 268.1488840767606,
+          "segments": [
+            {
+              "stage": "lift_and_recover",
+              "start_s": 106.8,
+              "end_s": 110.34,
+              "xy_length_m": 0.21,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 8.82929944486522e-16,
+              "yaw_travel_deg": 0.0
+            },
+            {
+              "stage": "align",
+              "start_s": 110.34,
+              "end_s": 124.7,
+              "xy_length_m": 0.0,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 7.993547530551114e-19,
+              "yaw_travel_deg": 175.53435092258545
+            },
+            {
+              "stage": "forward_transport",
+              "start_s": 124.7,
+              "end_s": 130.7,
+              "xy_length_m": 2.112480531341299,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 2.239263970706612e-15,
+              "yaw_travel_deg": 2.0355549961366507e-13
+            },
+            {
+              "stage": "align",
+              "start_s": 130.7,
+              "end_s": 138.28,
+              "xy_length_m": 1.6653345369377348e-16,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 5.620212079842702e-18,
+              "yaw_travel_deg": 92.61453315417485
+            },
+            {
+              "stage": "place_approach",
+              "start_s": 138.28,
+              "end_s": 142.28,
+              "xy_length_m": 0.5762,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 2.558840955240776e-16,
+              "yaw_travel_deg": 1.0177774980683254e-13
+            }
+          ]
+        },
+        "synthesized": {
+          "along_grasp_heading_until_carry_ready_m": 0.20999999999999996,
+          "recovery_stage_xy_length_m": 0.144,
+          "start_recovery_planar_speed_m_s": 0.09999759710701585,
+          "end_recovery_planar_speed_m_s": 2.4028929841523413e-06,
+          "start_s": 106.8,
+          "end_s": 142.28,
+          "xy_length_m": 2.8986805313412995,
+          "reverse_distance_m": 0.0,
+          "lateral_distance_m": 3.3844975775501097e-15,
+          "yaw_travel_deg": 268.1488840767606,
+          "segments": [
+            {
+              "stage": "lift_and_recover",
+              "start_s": 106.8,
+              "end_s": 110.34,
+              "xy_length_m": 0.21,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 8.82929944486522e-16,
+              "yaw_travel_deg": 0.0
+            },
+            {
+              "stage": "align",
+              "start_s": 110.34,
+              "end_s": 124.7,
+              "xy_length_m": 0.0,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 7.993547530551114e-19,
+              "yaw_travel_deg": 175.53435092258545
+            },
+            {
+              "stage": "forward_transport",
+              "start_s": 124.7,
+              "end_s": 130.7,
+              "xy_length_m": 2.112480531341299,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 2.239263970706612e-15,
+              "yaw_travel_deg": 2.0355549961366507e-13
+            },
+            {
+              "stage": "align",
+              "start_s": 130.7,
+              "end_s": 138.28,
+              "xy_length_m": 1.6653345369377348e-16,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 5.620212079842702e-18,
+              "yaw_travel_deg": 92.61453315417485
+            },
+            {
+              "stage": "place_approach",
+              "start_s": 138.28,
+              "end_s": 142.28,
+              "xy_length_m": 0.5762,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 2.558840955240776e-16,
+              "yaw_travel_deg": 1.0177774980683254e-13
+            }
+          ]
+        }
+      },
+      "1": {
+        "events_s": {
+          "grasp_end": 165.4,
+          "safe_lift": 165.64000000000001,
+          "pick_support_end": 166.06,
+          "carry_ready": 168.94,
+          "place_arm_deploy_start": 196.34,
+          "place_start": 197.68,
+          "place_runway_start": 196.34,
+          "place_ready": 200.34,
+          "release": 200.52
+        },
+        "yaw_at_carry_ready_deg": 20.723876347628106,
+        "first_transport_yaw_deg": -166.3791286233145,
+        "placement_yaw_deg": -90.0,
+        "obstacle_detour": null,
+        "max_post_turn_cross_track_m": 2.6024378892405795,
+        "place_entry_planar_speed_m_s": 0.10004468120756241,
+        "place_entry_neighbors_body_vx_m_s": [
+          0.09991222324554491,
+          0.10004468120756244,
+          0.1004374390252458
+        ],
+        "transport_to_place_internal_stops_s": [
+          [
+            189.82,
+            196.62
+          ]
+        ],
+        "placement_arm_internal_low_speed_s": 0,
+        "release_center_world_m": [
+          0.03499999999999962,
+          -1.3749999981886938,
+          0.3400000002382388
+        ],
+        "landing_center_world_m": [
+          0.034999999999999795,
+          -1.3749999998559939,
+          0.04250000000000009
+        ],
+        "basket_clearance": {
+          "front_wheel": {
+            "minimum_mm": 9.889296788789785,
+            "frame": 10056,
+            "robot_geom": "FBL_FOOT_LINK_collision_0",
+            "basket_geom": "basket_4"
+          },
+          "arm": {
+            "minimum_mm": 138.78956376610375,
+            "frame": 10028,
+            "robot_geom": "piper_x_link8_collision_0",
+            "basket_geom": "basket_2"
+          }
+        },
+        "xy_positions_m": {
+          "grasp_end": [
+            2.4410255928952473,
+            0.4382879873502556
+          ],
+          "safe_lift": [
+            2.463472712477571,
+            0.4467807385215105
+          ],
+          "pick_support_end": [
+            2.502755171746638,
+            0.46164305307120673
+          ],
+          "carry_ready": [
+            2.637437889240581,
+            0.5125995600987365
+          ],
+          "place_arm_deploy_start": [
+            0.03499999999999994,
+            -0.11799999999999994
+          ],
+          "place_start": [
+            0.03499999999999995,
+            -0.1849999999999999
+          ],
+          "place_runway_start": [
+            0.03499999999999994,
+            -0.11799999999999994
+          ],
+          "place_ready": [
+            0.03499999999999995,
+            -0.6941999999999999
+          ],
+          "release": [
+            0.03499999999999995,
+            -0.705
+          ]
+        },
+        "in_place_turns": [
+          {
+            "start_s": 168.94,
+            "end_s": 183.08,
+            "xy_m": [
+              2.637437889240581,
+              0.5125995600987365
+            ],
+            "yaw_delta_deg": 172.89699502905754
+          },
+          {
+            "start_s": 190.1,
+            "end_s": 196.34,
+            "xy_m": [
+              0.03500000000000014,
+              -0.11799999999999988
+            ],
+            "yaw_delta_deg": 76.37912862331426
+          }
+        ],
+        "yaw_direction_changes_all": 0,
+        "yaw_direction_changes_translating": 0,
+        "yaw_direction_changes_inside_pivots": 0,
+        "yaw_direction_changes_outside_planned_turns": 0,
+        "pick_last_1s_tcp_body_forward_speed_peak_m_s": 0.018758099200219536,
+        "place_last_1s_tcp_body_forward_speed_peak_m_s": 0.03126249404454551,
+        "grasp_extra_reach_mm": 0.07953495636825458,
+        "grasp_and_place_tcp_angles_deg": [
+          89.99999973209127,
+          89.99999956900987
+        ],
+        "place_arm_approach_s": 4.0,
+        "nominal": {
+          "along_grasp_heading_until_carry_ready_m": 0.20999999999999985,
+          "recovery_stage_xy_length_m": 0.14399999999999993,
+          "start_recovery_planar_speed_m_s": 0.09999759710702193,
+          "end_recovery_planar_speed_m_s": 2.4028929799348304e-06,
+          "start_s": 165.4,
+          "end_s": 200.34,
+          "xy_length_m": 3.463948825515883,
+          "reverse_distance_m": 0.0,
+          "lateral_distance_m": 1.3469009399364836e-14,
+          "yaw_travel_deg": 249.27612365237178,
+          "segments": [
+            {
+              "stage": "lift_and_recover",
+              "start_s": 165.4,
+              "end_s": 168.94,
+              "xy_length_m": 0.20999999999999985,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 4.676809556347477e-15,
+              "yaw_travel_deg": 0.0
+            },
+            {
+              "stage": "align",
+              "start_s": 168.94,
+              "end_s": 183.08,
+              "xy_length_m": 0.0,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 2.5749163410144534e-17,
+              "yaw_travel_deg": 172.89699502905754
+            },
+            {
+              "stage": "forward_transport",
+              "start_s": 183.08,
+              "end_s": 190.1,
+              "xy_length_m": 2.677748825515883,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 7.289105889200885e-15,
+              "yaw_travel_deg": 0.0
+            },
+            {
+              "stage": "align",
+              "start_s": 190.1,
+              "end_s": 196.34,
+              "xy_length_m": 2.0874425738630802e-16,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 8.012942938338125e-18,
+              "yaw_travel_deg": 76.37912862331426
+            },
+            {
+              "stage": "place_approach",
+              "start_s": 196.34,
+              "end_s": 200.34,
+              "xy_length_m": 0.5762,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 1.4693318474679912e-15,
+              "yaw_travel_deg": 0.0
+            }
+          ]
+        },
+        "synthesized": {
+          "along_grasp_heading_until_carry_ready_m": 0.20999999999999985,
+          "recovery_stage_xy_length_m": 0.14399999999999993,
+          "start_recovery_planar_speed_m_s": 0.09999759710702193,
+          "end_recovery_planar_speed_m_s": 2.4028929799348304e-06,
+          "start_s": 165.4,
+          "end_s": 200.34,
+          "xy_length_m": 3.463948825515883,
+          "reverse_distance_m": 0.0,
+          "lateral_distance_m": 1.3469009399364836e-14,
+          "yaw_travel_deg": 249.27612365237178,
+          "segments": [
+            {
+              "stage": "lift_and_recover",
+              "start_s": 165.4,
+              "end_s": 168.94,
+              "xy_length_m": 0.20999999999999985,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 4.676809556347477e-15,
+              "yaw_travel_deg": 0.0
+            },
+            {
+              "stage": "align",
+              "start_s": 168.94,
+              "end_s": 183.08,
+              "xy_length_m": 0.0,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 2.5749163410144534e-17,
+              "yaw_travel_deg": 172.89699502905754
+            },
+            {
+              "stage": "forward_transport",
+              "start_s": 183.08,
+              "end_s": 190.1,
+              "xy_length_m": 2.677748825515883,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 7.289105889200885e-15,
+              "yaw_travel_deg": 0.0
+            },
+            {
+              "stage": "align",
+              "start_s": 190.1,
+              "end_s": 196.34,
+              "xy_length_m": 2.0874425738630802e-16,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 8.012942938338125e-18,
+              "yaw_travel_deg": 76.37912862331426
+            },
+            {
+              "stage": "place_approach",
+              "start_s": 196.34,
+              "end_s": 200.34,
+              "xy_length_m": 0.5762,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 1.4693318474679912e-15,
+              "yaw_travel_deg": 0.0
+            }
+          ]
+        }
+      }
+    }
+  },
+  "updated": {
+    "duration_s": 167.08,
+    "base_planar_speed_peak_m_s": 0.5458872396569663,
+    "max_support_correction_m": 0.0,
+    "j2_peak_speed_rad_s": 1.506224962618824,
+    "j2_peak_acceleration_rad_s2": 10.213091922133266,
+    "j2_acceleration_peak_phase": "LIFT",
+    "j2_speed_abs_p95_rad_s": 0.8869384145690856,
+    "finger_ground_clearance_mm": 4.505980084970357,
+    "analytical_dynamics_screen_passed": false,
+    "geometry_passed": true,
+    "geometry_audited_frames": 8355,
+    "geometry_audited_midframes": 2806,
+    "collision_pairs": {},
+    "nominal_grasps": 4,
+    "nominal_places": 4,
+    "per_ball": {
+      "2": {
+        "events_s": {
+          "grasp_end": 9.88,
+          "safe_lift": 10.120000000000001,
+          "pick_support_end": 10.540000000000001,
+          "carry_ready": 13.42,
+          "place_arm_deploy_start": 29.46,
+          "place_start": 30.8,
+          "place_runway_start": 29.46,
+          "place_ready": 33.46,
+          "release": 33.64
+        },
+        "yaw_at_carry_ready_deg": 61.17681985737397,
+        "first_transport_yaw_deg": -99.28480590614886,
+        "placement_yaw_deg": -99.2848059061489,
+        "obstacle_detour": false,
+        "max_post_turn_cross_track_m": 8.326672684688674e-16,
+        "place_entry_planar_speed_m_s": 0.10005661978913861,
+        "place_entry_neighbors_body_vx_m_s": [
+          0.10001393269458964,
+          0.10005661978913861,
+          0.10043743902524126
+        ],
+        "transport_to_place_internal_stops_s": [],
+        "placement_arm_internal_low_speed_s": 0,
+        "release_center_world_m": [
+          0.26500000029223997,
+          -1.2799999982124246,
+          0.34000000023823906
+        ],
+        "landing_center_world_m": [
+          0.2650000000232343,
+          -1.2799999998578824,
+          0.04250000000000004
+        ],
+        "basket_clearance": {
+          "front_wheel": {
+            "minimum_mm": 123.73655267131497,
+            "frame": 1712,
+            "robot_geom": "FBL_FOOT_LINK_collision_0",
+            "basket_geom": "basket_4"
+          },
+          "arm": {
+            "minimum_mm": 137.0065209992942,
+            "frame": 1684,
+            "robot_geom": "piper_x_link8_collision_0",
+            "basket_geom": "basket_2"
+          }
+        },
+        "xy_positions_m": {
+          "grasp_end": [
+            0.5734674606257868,
+            1.0421345137858187
+          ],
+          "safe_lift": [
+            0.5850380565112205,
+            1.0631611947140105
+          ],
+          "pick_support_end": [
+            0.6052865993107298,
+            1.099957886338346
+          ],
+          "carry_ready": [
+            0.6747101746233329,
+            1.2261179719074962
+          ],
+          "place_arm_deploy_start": [
+            0.5135836333727182,
+            0.24053805275929607
+          ],
+          "place_start": [
+            0.4569971158411341,
+            -0.10559074104949007
+          ],
+          "place_runway_start": [
+            0.5135836333727182,
+            0.24053805275929607
+          ],
+          "place_ready": [
+            0.37484171131482696,
+            -0.6081194760558764
+          ],
+          "release": [
+            0.3730992164819831,
+            -0.6187779802547548
+          ]
+        },
+        "in_place_turns": [
+          {
+            "start_s": 13.42,
+            "end_s": 26.54,
+            "xy_m": [
+              0.6747101746233329,
+              1.2261179719074962
+            ],
+            "yaw_delta_deg": -160.46162576352282
+          }
+        ],
+        "yaw_direction_changes_all": 0,
+        "yaw_direction_changes_translating": 0,
+        "yaw_direction_changes_inside_pivots": 0,
+        "yaw_direction_changes_outside_planned_turns": 0,
+        "pick_last_1s_tcp_body_forward_speed_peak_m_s": 0.018758099200208433,
+        "place_last_1s_tcp_body_forward_speed_peak_m_s": 0.03126249404456771,
+        "grasp_extra_reach_mm": 0.0795349563678105,
+        "grasp_and_place_tcp_angles_deg": [
+          89.99999973209127,
+          89.99999956900987
+        ],
+        "place_arm_approach_s": 4.0,
+        "nominal": {
+          "along_grasp_heading_until_carry_ready_m": 0.20999999999999994,
+          "recovery_stage_xy_length_m": 0.14399999999999996,
+          "start_recovery_planar_speed_m_s": 0.09999759710701712,
+          "end_recovery_planar_speed_m_s": 2.4028929801594385e-06,
+          "start_s": 9.88,
+          "end_s": 33.46,
+          "xy_length_m": 2.0685876656209117,
+          "reverse_distance_m": 2.6762383898416172e-17,
+          "lateral_distance_m": 9.206411522980711e-15,
+          "yaw_travel_deg": 160.46162576352287,
+          "segments": [
+            {
+              "stage": "lift_and_recover",
+              "start_s": 9.88,
+              "end_s": 13.42,
+              "xy_length_m": 0.20999999999999996,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 3.857719390338986e-15,
+              "yaw_travel_deg": 0.0
+            },
+            {
+              "stage": "align",
+              "start_s": 13.42,
+              "end_s": 26.54,
+              "xy_length_m": 1.1102230246251565e-16,
+              "reverse_distance_m": 2.6762383898416172e-17,
+              "lateral_distance_m": 7.463405914266725e-17,
+              "yaw_travel_deg": 160.46162576352282
+            },
+            {
+              "stage": "forward_transport",
+              "start_s": 26.54,
+              "end_s": 30.8,
+              "xy_length_m": 1.3493876656209116,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 3.967568434801885e-15,
+              "yaw_travel_deg": 5.088887490341627e-14
+            },
+            {
+              "stage": "place_approach",
+              "start_s": 29.46,
+              "end_s": 33.46,
+              "xy_length_m": 0.859923788571402,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 2.1910945280367854e-15,
+              "yaw_travel_deg": 0.0
+            }
+          ]
+        },
+        "synthesized": {
+          "along_grasp_heading_until_carry_ready_m": 0.20999999999999994,
+          "recovery_stage_xy_length_m": 0.14399999999999996,
+          "start_recovery_planar_speed_m_s": 0.09999759710701712,
+          "end_recovery_planar_speed_m_s": 2.4028929801594385e-06,
+          "start_s": 9.88,
+          "end_s": 33.46,
+          "xy_length_m": 2.0685876656209117,
+          "reverse_distance_m": 2.6762383898416172e-17,
+          "lateral_distance_m": 9.206411522980711e-15,
+          "yaw_travel_deg": 160.46162576352287,
+          "segments": [
+            {
+              "stage": "lift_and_recover",
+              "start_s": 9.88,
+              "end_s": 13.42,
+              "xy_length_m": 0.20999999999999996,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 3.857719390338986e-15,
+              "yaw_travel_deg": 0.0
+            },
+            {
+              "stage": "align",
+              "start_s": 13.42,
+              "end_s": 26.54,
+              "xy_length_m": 1.1102230246251565e-16,
+              "reverse_distance_m": 2.6762383898416172e-17,
+              "lateral_distance_m": 7.463405914266725e-17,
+              "yaw_travel_deg": 160.46162576352282
+            },
+            {
+              "stage": "forward_transport",
+              "start_s": 26.54,
+              "end_s": 30.8,
+              "xy_length_m": 1.3493876656209116,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 3.967568434801885e-15,
+              "yaw_travel_deg": 5.088887490341627e-14
+            },
+            {
+              "stage": "place_approach",
+              "start_s": 29.46,
+              "end_s": 33.46,
+              "xy_length_m": 0.859923788571402,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 2.1910945280367854e-15,
+              "yaw_travel_deg": 0.0
+            }
+          ]
+        }
+      },
+      "3": {
+        "events_s": {
+          "grasp_end": 51.44,
+          "safe_lift": 51.68,
+          "pick_support_end": 52.1,
+          "carry_ready": 54.980000000000004,
+          "place_arm_deploy_start": 72.28,
+          "place_start": 73.62,
+          "place_runway_start": 72.28,
+          "place_ready": 76.28,
+          "release": 76.46000000000001
+        },
+        "yaw_at_carry_ready_deg": 54.658954919881126,
+        "first_transport_yaw_deg": -118.03956934345425,
+        "placement_yaw_deg": -118.0395693434544,
+        "obstacle_detour": false,
+        "max_post_turn_cross_track_m": 6.661338147750939e-16,
+        "place_entry_planar_speed_m_s": 0.1000565887099355,
+        "place_entry_neighbors_body_vx_m_s": [
+          0.10001344597419769,
+          0.1000565887099355,
+          0.10043743902524412
+        ],
+        "transport_to_place_internal_stops_s": [],
+        "placement_arm_internal_low_speed_s": 0,
+        "release_center_world_m": [
+          0.150000000851461,
+          -1.2799999984012989,
+          0.3400000002382388
+        ],
+        "landing_center_world_m": [
+          0.1500000000676936,
+          -1.2799999998728968,
+          0.04250000000000009
+        ],
+        "basket_clearance": {
+          "front_wheel": {
+            "minimum_mm": 34.89555778482957,
+            "frame": 3853,
+            "robot_geom": "FBL_FOOT_LINK_collision_0",
+            "basket_geom": "basket_4"
+          },
+          "arm": {
+            "minimum_mm": 137.0061946989303,
+            "frame": 3825,
+            "robot_geom": "piper_x_link8_collision_0",
+            "basket_geom": "basket_2"
+          }
+        },
+        "xy_positions_m": {
+          "grasp_end": [
+            1.2900123031804018,
+            0.917258964481565
+          ],
+          "safe_lift": [
+            1.3038949143965144,
+            0.9368363265567339
+          ],
+          "pick_support_end": [
+            1.3281894840247115,
+            0.9710967101882796
+          ],
+          "carry_ready": [
+            1.4114851513213873,
+            1.0885608826392934
+          ],
+          "place_arm_deploy_start": [
+            0.8733077247597656,
+            0.07808049835724074
+          ],
+          "place_start": [
+            0.7093966612249216,
+            -0.22967844189961983
+          ],
+          "place_runway_start": [
+            0.8733077247597656,
+            0.07808049835724074
+          ],
+          "place_ready": [
+            0.47003129996800563,
+            -0.6791101539876145
+          ],
+          "release": [
+            0.4649544227064685,
+            -0.6886424840947439
+          ]
+        },
+        "in_place_turns": [
+          {
+            "start_s": 54.980000000000004,
+            "end_s": 69.10000000000001,
+            "xy_m": [
+              1.4114851513213873,
+              1.0885608826392934
+            ],
+            "yaw_delta_deg": -172.69852426333537
+          }
+        ],
+        "yaw_direction_changes_all": 0,
+        "yaw_direction_changes_translating": 0,
+        "yaw_direction_changes_inside_pivots": 0,
+        "yaw_direction_changes_outside_planned_turns": 0,
+        "pick_last_1s_tcp_body_forward_speed_peak_m_s": 0.01875809920021121,
+        "place_last_1s_tcp_body_forward_speed_peak_m_s": 0.03126249404453996,
+        "grasp_extra_reach_mm": 0.07953495636825458,
+        "grasp_and_place_tcp_angles_deg": [
+          89.9999997320913,
+          89.99999956900987
+        ],
+        "place_arm_approach_s": 4.0,
+        "nominal": {
+          "along_grasp_heading_until_carry_ready_m": 0.21000000000000002,
+          "recovery_stage_xy_length_m": 0.14400000000000007,
+          "start_recovery_planar_speed_m_s": 0.09999759710701735,
+          "end_recovery_planar_speed_m_s": 2.4028929818952666e-06,
+          "start_s": 51.44,
+          "end_s": 76.28,
+          "xy_length_m": 2.212747175246482,
+          "reverse_distance_m": 9.056348674957809e-17,
+          "lateral_distance_m": 1.499347434830817e-14,
+          "yaw_travel_deg": 172.69852426333557,
+          "segments": [
+            {
+              "stage": "lift_and_recover",
+              "start_s": 51.44,
+              "end_s": 54.980000000000004,
+              "xy_length_m": 0.21000000000000002,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 6.295826207783412e-15,
+              "yaw_travel_deg": 0.0
+            },
+            {
+              "stage": "align",
+              "start_s": 54.980000000000004,
+              "end_s": 69.10000000000001,
+              "xy_length_m": 2.220446049250313e-16,
+              "reverse_distance_m": 9.056348674957809e-17,
+              "lateral_distance_m": 9.178603755763961e-17,
+              "yaw_travel_deg": 172.69852426333537
+            },
+            {
+              "stage": "forward_transport",
+              "start_s": 69.10000000000001,
+              "end_s": 73.62,
+              "xy_length_m": 1.4935471752464817,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 6.033752910666788e-15,
+              "yaw_travel_deg": 1.526666247102488e-13
+            },
+            {
+              "stage": "place_approach",
+              "start_s": 72.28,
+              "end_s": 76.28,
+              "xy_length_m": 0.857886681789181,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 4.100747519331094e-15,
+              "yaw_travel_deg": 0.0
+            }
+          ]
+        },
+        "synthesized": {
+          "along_grasp_heading_until_carry_ready_m": 0.21000000000000002,
+          "recovery_stage_xy_length_m": 0.14400000000000007,
+          "start_recovery_planar_speed_m_s": 0.09999759710701735,
+          "end_recovery_planar_speed_m_s": 2.4028929818952666e-06,
+          "start_s": 51.44,
+          "end_s": 76.28,
+          "xy_length_m": 2.212747175246482,
+          "reverse_distance_m": 9.056348674957809e-17,
+          "lateral_distance_m": 1.499347434830817e-14,
+          "yaw_travel_deg": 172.69852426333557,
+          "segments": [
+            {
+              "stage": "lift_and_recover",
+              "start_s": 51.44,
+              "end_s": 54.980000000000004,
+              "xy_length_m": 0.21000000000000002,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 6.295826207783412e-15,
+              "yaw_travel_deg": 0.0
+            },
+            {
+              "stage": "align",
+              "start_s": 54.980000000000004,
+              "end_s": 69.10000000000001,
+              "xy_length_m": 2.220446049250313e-16,
+              "reverse_distance_m": 9.056348674957809e-17,
+              "lateral_distance_m": 9.178603755763961e-17,
+              "yaw_travel_deg": 172.69852426333537
+            },
+            {
+              "stage": "forward_transport",
+              "start_s": 69.10000000000001,
+              "end_s": 73.62,
+              "xy_length_m": 1.4935471752464817,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 6.033752910666788e-15,
+              "yaw_travel_deg": 1.526666247102488e-13
+            },
+            {
+              "stage": "place_approach",
+              "start_s": 72.28,
+              "end_s": 76.28,
+              "xy_length_m": 0.857886681789181,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 4.100747519331094e-15,
+              "yaw_travel_deg": 0.0
+            }
+          ]
+        }
+      },
+      "0": {
+        "events_s": {
+          "grasp_end": 93.82000000000001,
+          "safe_lift": 94.06,
+          "pick_support_end": 94.48,
+          "carry_ready": 97.36,
+          "place_arm_deploy_start": 112.88,
+          "place_start": 114.22,
+          "place_runway_start": 112.88,
+          "place_ready": 116.88,
+          "release": 117.06
+        },
+        "yaw_at_carry_ready_deg": 5.42920752214485,
+        "first_transport_yaw_deg": -151.71886575215822,
+        "placement_yaw_deg": -151.7188657521583,
+        "obstacle_detour": false,
+        "max_post_turn_cross_track_m": 2.220446049250313e-16,
+        "place_entry_planar_speed_m_s": 0.10005666342010872,
+        "place_entry_neighbors_body_vx_m_s": [
+          0.10001461565474819,
+          0.10005666342010872,
+          0.10043743902524531
+        ],
+        "transport_to_place_internal_stops_s": [],
+        "placement_arm_internal_low_speed_s": 0,
+        "release_center_world_m": [
+          0.26500000159509696,
+          -1.3749999991418063,
+          0.34000000023823873
+        ],
+        "landing_center_world_m": [
+          0.26500000012681485,
+          -1.3749999999317717,
+          0.04249999999999998
+        ],
+        "basket_clearance": {
+          "front_wheel": {
+            "minimum_mm": 45.190354380976274,
+            "frame": 5883,
+            "robot_geom": "FAR_FOOT_LINK_collision_0",
+            "basket_geom": "basket_4"
+          },
+          "arm": {
+            "minimum_mm": 137.67427890184857,
+            "frame": 5844,
+            "robot_geom": "piper_x_link8_collision_0",
+            "basket_geom": "basket_2"
+          }
+        },
+        "xy_positions_m": {
+          "grasp_end": [
+            2.167777591094359,
+            -0.25865986410896674
+          ],
+          "safe_lift": [
+            2.1916699237799007,
+            -0.25638908476182765
+          ],
+          "pick_support_end": [
+            2.2334815059795985,
+            -0.2524152209043342
+          ],
+          "carry_ready": [
+            2.376835502092849,
+            -0.23879054482149953
+          ],
+          "place_arm_deploy_start": [
+            1.624050537927617,
+            -0.6438038108420364
+          ],
+          "place_start": [
+            1.3129537561860012,
+            -0.8111800598633891
+          ],
+          "place_runway_start": [
+            1.624050537927617,
+            -0.6438038108420364
+          ],
+          "place_ready": [
+            0.8645352245474198,
+            -1.052438138449576
+          ],
+          "release": [
+            0.8550243837349755,
+            -1.0575551597550175
+          ]
+        },
+        "in_place_turns": [
+          {
+            "start_s": 97.36,
+            "end_s": 110.22,
+            "xy_m": [
+              2.376835502092849,
+              -0.23879054482149953
+            ],
+            "yaw_delta_deg": -157.14807327430307
+          }
+        ],
+        "yaw_direction_changes_all": 0,
+        "yaw_direction_changes_translating": 0,
+        "yaw_direction_changes_inside_pivots": 0,
+        "yaw_direction_changes_outside_planned_turns": 0,
+        "pick_last_1s_tcp_body_forward_speed_peak_m_s": 0.01875809920021121,
+        "place_last_1s_tcp_body_forward_speed_peak_m_s": 0.03126249404454551,
+        "grasp_extra_reach_mm": 0.07953495636914276,
+        "grasp_and_place_tcp_angles_deg": [
+          89.9999997320913,
+          89.99999956900987
+        ],
+        "place_arm_approach_s": 4.0,
+        "nominal": {
+          "along_grasp_heading_until_carry_ready_m": 0.20999999999999974,
+          "recovery_stage_xy_length_m": 0.14399999999999993,
+          "start_recovery_planar_speed_m_s": 0.09999759710701445,
+          "end_recovery_planar_speed_m_s": 2.4028929838570084e-06,
+          "start_s": 93.82000000000001,
+          "end_s": 116.88,
+          "xy_length_m": 1.9272869696357509,
+          "reverse_distance_m": 1.3130566587229952e-18,
+          "lateral_distance_m": 1.0488069934151814e-14,
+          "yaw_travel_deg": 157.14807327430316,
+          "segments": [
+            {
+              "stage": "lift_and_recover",
+              "start_s": 93.82000000000001,
+              "end_s": 97.36,
+              "xy_length_m": 0.20999999999999974,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 1.458510965037259e-15,
+              "yaw_travel_deg": 0.0
+            },
+            {
+              "stage": "align",
+              "start_s": 97.36,
+              "end_s": 110.22,
+              "xy_length_m": 2.7755575615628914e-17,
+              "reverse_distance_m": 1.3130566587229952e-18,
+              "lateral_distance_m": 2.6316612400238537e-17,
+              "yaw_travel_deg": 157.14807327430307
+            },
+            {
+              "stage": "forward_transport",
+              "start_s": 110.22,
+              "end_s": 114.22,
+              "xy_length_m": 1.208086969635751,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 5.558844811753807e-15,
+              "yaw_travel_deg": 7.63333123551244e-14
+            },
+            {
+              "stage": "place_approach",
+              "start_s": 112.88,
+              "end_s": 116.88,
+              "xy_length_m": 0.8624647963588341,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 5.16836573538626e-15,
+              "yaw_travel_deg": 0.0
+            }
+          ]
+        },
+        "synthesized": {
+          "along_grasp_heading_until_carry_ready_m": 0.20999999999999974,
+          "recovery_stage_xy_length_m": 0.14399999999999993,
+          "start_recovery_planar_speed_m_s": 0.09999759710701445,
+          "end_recovery_planar_speed_m_s": 2.4028929838570084e-06,
+          "start_s": 93.82000000000001,
+          "end_s": 116.88,
+          "xy_length_m": 1.9272869696357509,
+          "reverse_distance_m": 1.3130566587229952e-18,
+          "lateral_distance_m": 1.0488069934151814e-14,
+          "yaw_travel_deg": 157.14807327430316,
+          "segments": [
+            {
+              "stage": "lift_and_recover",
+              "start_s": 93.82000000000001,
+              "end_s": 97.36,
+              "xy_length_m": 0.20999999999999974,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 1.458510965037259e-15,
+              "yaw_travel_deg": 0.0
+            },
+            {
+              "stage": "align",
+              "start_s": 97.36,
+              "end_s": 110.22,
+              "xy_length_m": 2.7755575615628914e-17,
+              "reverse_distance_m": 1.3130566587229952e-18,
+              "lateral_distance_m": 2.6316612400238537e-17,
+              "yaw_travel_deg": 157.14807327430307
+            },
+            {
+              "stage": "forward_transport",
+              "start_s": 110.22,
+              "end_s": 114.22,
+              "xy_length_m": 1.208086969635751,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 5.558844811753807e-15,
+              "yaw_travel_deg": 7.63333123551244e-14
+            },
+            {
+              "stage": "place_approach",
+              "start_s": 112.88,
+              "end_s": 116.88,
+              "xy_length_m": 0.8624647963588341,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 5.16836573538626e-15,
+              "yaw_travel_deg": 0.0
+            }
+          ]
+        }
+      },
+      "1": {
+        "events_s": {
+          "grasp_end": 137.12,
+          "safe_lift": 137.36,
+          "pick_support_end": 137.78,
+          "carry_ready": 140.66,
+          "place_arm_deploy_start": 158.64000000000001,
+          "place_start": 159.98,
+          "place_runway_start": 158.64000000000001,
+          "place_ready": 162.64000000000001,
+          "release": 162.82
+        },
+        "yaw_at_carry_ready_deg": 39.827565687492324,
+        "first_transport_yaw_deg": -144.4586967508725,
+        "placement_yaw_deg": -144.45869675087252,
+        "obstacle_detour": false,
+        "max_post_turn_cross_track_m": 8.881784197001252e-16,
+        "place_entry_planar_speed_m_s": 0.1000565686993952,
+        "place_entry_neighbors_body_vx_m_s": [
+          0.10001313250169871,
+          0.10005656869939519,
+          0.10043743902524306
+        ],
+        "transport_to_place_internal_stops_s": [],
+        "placement_arm_internal_low_speed_s": 0,
+        "release_center_world_m": [
+          0.330000001473854,
+          -1.2949999989471064,
+          0.3400000002382392
+        ],
+        "landing_center_world_m": [
+          0.3300000001171758,
+          -1.294999999916292,
+          0.04249999999999993
+        ],
+        "basket_clearance": {
+          "front_wheel": {
+            "minimum_mm": 157.86269479060232,
+            "frame": 8171,
+            "robot_geom": "FAR_FOOT_LINK_collision_0",
+            "basket_geom": "basket_4"
+          },
+          "arm": {
+            "minimum_mm": 139.4044968017079,
+            "frame": 8143,
+            "robot_geom": "piper_x_link8_collision_0",
+            "basket_geom": "basket_2"
+          }
+        },
+        "xy_positions_m": {
+          "grasp_end": [
+            2.54175294267572,
+            0.2657459838945354
+          ],
+          "safe_lift": [
+            2.560184353961148,
+            0.28111748603412473
+          ],
+          "pick_support_end": [
+            2.592439323710647,
+            0.30801761477840606
+          ],
+          "carry_ready": [
+            2.7030277914232146,
+            0.4002466276159419
+          ],
+          "place_arm_deploy_start": [
+            1.5808706947985478,
+            -0.40140139377842476
+          ],
+          "place_start": [
+            1.2982990623546469,
+            -0.6032652778390319
+          ],
+          "place_runway_start": [
+            1.5808706947985478,
+            -0.40140139377842476
+          ],
+          "place_ready": [
+            0.8839647072697846,
+            -0.8992579841620277
+          ],
+          "release": [
+            0.8751767830063978,
+            -0.9055359127329003
+          ]
+        },
+        "in_place_turns": [
+          {
+            "start_s": 140.66,
+            "end_s": 155.04,
+            "xy_m": [
+              2.7030277914232146,
+              0.4002466276159419
+            ],
+            "yaw_delta_deg": 175.71373756163518
+          }
+        ],
+        "yaw_direction_changes_all": 0,
+        "yaw_direction_changes_translating": 0,
+        "yaw_direction_changes_inside_pivots": 0,
+        "yaw_direction_changes_outside_planned_turns": 0,
+        "pick_last_1s_tcp_body_forward_speed_peak_m_s": 0.018758099200219536,
+        "place_last_1s_tcp_body_forward_speed_peak_m_s": 0.031262494044548284,
+        "grasp_extra_reach_mm": 0.07953495636825458,
+        "grasp_and_place_tcp_angles_deg": [
+          89.99999973209131,
+          89.99999956900987
+        ],
+        "place_arm_approach_s": 4.0,
+        "nominal": {
+          "along_grasp_heading_until_carry_ready_m": 0.20999999999999996,
+          "recovery_stage_xy_length_m": 0.1439999999999999,
+          "start_recovery_planar_speed_m_s": 0.09999759710701794,
+          "end_recovery_planar_speed_m_s": 2.40289297935198e-06,
+          "start_s": 137.12,
+          "end_s": 162.64000000000001,
+          "xy_length_m": 2.4455542355670996,
+          "reverse_distance_m": 0.0,
+          "lateral_distance_m": 2.1611420212620574e-14,
+          "yaw_travel_deg": 175.7137375616352,
+          "segments": [
+            {
+              "stage": "lift_and_recover",
+              "start_s": 137.12,
+              "end_s": 140.66,
+              "xy_length_m": 0.20999999999999996,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 9.312806039298247e-15,
+              "yaw_travel_deg": 0.0
+            },
+            {
+              "stage": "align",
+              "start_s": 140.66,
+              "end_s": 155.04,
+              "xy_length_m": 1.1102230246251565e-16,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 1.2029202941016417e-16,
+              "yaw_travel_deg": 175.71373756163518
+            },
+            {
+              "stage": "forward_transport",
+              "start_s": 155.04,
+              "end_s": 159.98,
+              "xy_length_m": 1.7263542355670998,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 9.282721717811678e-15,
+              "yaw_travel_deg": 5.088887490341627e-14
+            },
+            {
+              "stage": "place_approach",
+              "start_s": 158.64000000000001,
+              "end_s": 162.64000000000001,
+              "xy_length_m": 0.8564689953768481,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 5.129854874219575e-15,
+              "yaw_travel_deg": 0.0
+            }
+          ]
+        },
+        "synthesized": {
+          "along_grasp_heading_until_carry_ready_m": 0.20999999999999996,
+          "recovery_stage_xy_length_m": 0.1439999999999999,
+          "start_recovery_planar_speed_m_s": 0.09999759710701794,
+          "end_recovery_planar_speed_m_s": 2.40289297935198e-06,
+          "start_s": 137.12,
+          "end_s": 162.64000000000001,
+          "xy_length_m": 2.4455542355670996,
+          "reverse_distance_m": 0.0,
+          "lateral_distance_m": 2.1611420212620574e-14,
+          "yaw_travel_deg": 175.7137375616352,
+          "segments": [
+            {
+              "stage": "lift_and_recover",
+              "start_s": 137.12,
+              "end_s": 140.66,
+              "xy_length_m": 0.20999999999999996,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 9.312806039298247e-15,
+              "yaw_travel_deg": 0.0
+            },
+            {
+              "stage": "align",
+              "start_s": 140.66,
+              "end_s": 155.04,
+              "xy_length_m": 1.1102230246251565e-16,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 1.2029202941016417e-16,
+              "yaw_travel_deg": 175.71373756163518
+            },
+            {
+              "stage": "forward_transport",
+              "start_s": 155.04,
+              "end_s": 159.98,
+              "xy_length_m": 1.7263542355670998,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 9.282721717811678e-15,
+              "yaw_travel_deg": 5.088887490341627e-14
+            },
+            {
+              "stage": "place_approach",
+              "start_s": 158.64000000000001,
+              "end_s": 162.64000000000001,
+              "xy_length_m": 0.8564689953768481,
+              "reverse_distance_m": 0.0,
+              "lateral_distance_m": 5.129854874219575e-15,
+              "yaw_travel_deg": 0.0
+            }
+          ]
+        }
+      }
+    }
+  }
+}

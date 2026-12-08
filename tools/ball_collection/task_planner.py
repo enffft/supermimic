@@ -219,19 +219,14 @@ class Timeline:
             self.travel(waypoints[0], phase, np.arctan2(following[1], following[0]))
         self.travel(point, phase, following_heading)
 
-    def transport_forward(self, point, obstacles):
-        """Stop at each waypoint so heading changes can be made in place."""
-        try:
-            waypoints = route_waypoints(self.base[:2], point, obstacles)
-        except ValueError as exc:
-            positions = [(center.round(3).tolist(), radius) for center, radius in obstacles]
-            raise ValueError(f"Loaded ball {self.ball}: {exc}. Obstacles (XY, radius): {positions}") from exc
-        for waypoint in waypoints:
-            delta = waypoint - self.base[:2]
-            if np.linalg.norm(delta) > 1e-6:
-                course = np.arctan2(delta[1], delta[0])
-                self.turn(course, "ALIGN")
-                self.move(waypoint, "TRANSPORT", heading=course)
+    def transport_forward(self, point, yaw, terminal_speed):
+        """Turn once, then follow the placement axis to a moving entry."""
+        self.turn(yaw, "ALIGN")
+        start = self.frame
+        target = self.base.copy()
+        target[:2] = point
+        self.add("TRANSPORT", 0., base=target, speed=terminal_speed, path=self.config["travel_speed"])
+        return start
 
     def connect(self, point, obstacles, phase, exit_yaw, terminal_speed):
         """Join a task runway. Brake or pivot only when a moving join loses clearance."""
@@ -604,53 +599,58 @@ def predicted_drop(position, velocity, floor_center):
     return duration, landing
 
 
-def basket_slots(scene, rear_shift=0.):
-    """Scale the slots and optionally bring the rear row toward the approach side."""
-    offsets = np.array([[.115, .07], [-.115, .07], [.115, -.07], [-.115, -.07], [0., .07], [0., -.07]])
+def basket_slots(scene, rear_shift=0., *, offsets_m=None):
+    """Validate explicit release slots or scale the default pattern."""
     inner = np.asarray(scene["basket_inner_size"])
-    xy = offsets * inner / np.array([.45, .35])
-    xy[xy[:, 1] < 0., 1] += rear_shift
+    if offsets_m is None:
+        offsets = np.array([[.115, .07], [-.115, .07], [.115, -.07], [-.115, -.07], [0., .07], [0., -.07]])
+        xy = offsets * inner / np.array([.45, .35])
+        xy[xy[:, 1] < 0., 1] += rear_shift
+    else:
+        xy = np.asarray(offsets_m, dtype=float)
+        if xy.ndim != 2 or xy.shape[1] != 2 or not np.isfinite(xy).all():
+            raise ValueError("basket_slot_offsets_m must contain finite basket-centered XY points")
     radius = max(ball["radius"] for ball in scene["balls"])
     usable = []
-    for point in xy:
+    for index, point in enumerate(xy):
         if (np.all(np.abs(point) + radius + .005 < inner / 2)
                 and all(np.linalg.norm(point - other) >= 2 * radius + .005 for other in usable)):
             usable.append(point)
+        elif offsets_m is not None:
+            raise ValueError(f"Basket slot {index} at offset {point} is too close to the rim or another slot")
     if len(usable) < len(scene["balls"]):
         raise ValueError(f"Basket fits only {len(usable)} safe deposition slots for {len(scene['balls'])} balls")
     return np.asarray(scene["basket_pose"][:2]) + usable
 
 
 def place(plan, scene, template, bridge, remaining, xy, *, check_runway=False):
-    yaw = -np.pi / 2
+    start_xy = plan.base[:2]
+    delta = np.asarray(xy) - start_xy
+    yaw = unwrap_near(np.arctan2(delta[1], delta[0]), plan.base[4]) if plan.forward_transport else -np.pi / 2
+    axis = heading(yaw)
     end_base = grasp_base_position(xy, plan.config["place_offset"], yaw)
-    approach = end_base + [0., .52 if plan.continuous else .26]
-    obstacles = [(plan.ball_positions[i, :2], .50) for i in remaining] + [(plan.basket, .60)]
-    if check_runway and not plan.forward_transport and not clear_segment(approach, end_base - [0., .03], obstacles):
+    approach = end_base - (.52 if plan.continuous else .26) * axis
+    remaining_balls = [(plan.ball_positions[i, :2], .50) for i in remaining]
+    obstacles = remaining_balls + [(plan.basket, .60)]
+    runway_end = end_base + .03 * axis
+    if check_runway and not plan.forward_transport and not clear_segment(approach, runway_end, obstacles):
         raise ValueError("Basket release runway obstructed")
     timing = plan.config.get("arm_timing")
     first_place_time, second_place_time = 1.30, 1.36
     approach_start = plan.frame
     if plan.forward_transport:
-        # Start deploying at the end of the last pivot. Supply the extra
-        # approach time with a straight, rest-to-entry-speed ramp.
-        place_frames = [round(t / plan.dt) for t in (first_place_time, second_place_time)]
-        lead_time = plan.dt * sum(round(n * timing["place_scale"]) - n for n in place_frames)
-        entry_speed = .10 if lead_time else 0.
-        lead_time = plan.speed_transition_time(entry_speed, lead_time)
-        runway_start = approach - .5 * entry_speed * lead_time * heading(yaw)
-        if not clear_segment(runway_start, end_base - [0., .03], obstacles):
+        if (approach - start_xy) @ axis <= 0.:
+            raise ValueError(f"Loaded ball {plan.ball}: release {np.round(xy, 3)} is too close to "
+                             f"start {start_xy.round(3)} for a forward placement runway")
+        # The basket disk protects the travel leg. Inside the placement
+        # runway, the full geometry audit checks the actual rectangular rim.
+        if (not clear_segment(start_xy, approach, obstacles)
+                or not clear_segment(approach, runway_end, remaining_balls)):
             positions = [(center.round(3).tolist(), radius) for center, radius in obstacles]
-            raise ValueError(f"Loaded ball {plan.ball}: basket runway {runway_start.round(3)} to "
-                             f"{end_base.round(3)} obstructed. Obstacles (XY, radius): {positions}")
-        plan.transport_forward(runway_start, obstacles)
-        plan.turn(yaw, "ALIGN")
-        approach_start = plan.frame
-        plan.event("place_runway_start")
-        if lead_time:
-            target = plan.base.copy()
-            target[:2] = approach
-            plan.add("PLACE", lead_time, base=target, speed=entry_speed)
+            raise ValueError(f"Loaded ball {plan.ball}: direct route from {start_xy.round(3)} via "
+                             f"{approach.round(3)} to {runway_end.round(3)} obstructed. "
+                             f"Obstacles (XY, radius): {positions}")
+        approach_start = plan.transport_forward(approach, yaw, .10)
     elif plan.navigate_continuously:
         plan.connect(approach, obstacles, "TRANSPORT", yaw, .10)
     else:
@@ -680,7 +680,7 @@ def place(plan, scene, template, bridge, remaining, xy, *, check_runway=False):
         target[:2] = (end_base + approach) / 2
         plan.add("PLACE", first_place_time, base=target, speed=.23, arm=deploy_arm)
         deploy_frame = plan.frame
-        target[:2] = end_base + [0., .18 * place_speed]
+        target[:2] = end_base - .18 * place_speed * axis
         plan.add("PLACE", second_place_time, base=target, speed=place_speed, arm=(release, rotation, False))
         if timing:
             deploy_end = max(approach_start + 1,
@@ -688,6 +688,8 @@ def place(plan, scene, template, bridge, remaining, xy, *, check_runway=False):
             start = max(approach_start, deploy_end - round((deploy_frame - place_start) * timing["place_scale"]))
             if boundary:
                 plan.schedule_approach(start, plan.frame, carry_arm, plan.arm)
+                if plan.forward_transport:
+                    plan.event("place_runway_start", frame=start)
             elif timing.get("continuous_approach"):
                 plan.schedule_arm("PLACE", start, plan.frame, carry_arm, plan.arm,
                                   world_handoff=timing.get("place_world_handoff", .82), handoff_anchor=deploy_arm)
@@ -709,14 +711,16 @@ def place(plan, scene, template, bridge, remaining, xy, *, check_runway=False):
         plan.add("RELEASE", .18, jaws=template["hold_slide_m"] + .0015)
     plan.event("release")
     if plan.continuous:
-        clear = release + [0., plan.config.get("release_retreat_m", .07), plan.config.get("release_lift_m", .08)]
+        clear = release.copy()
+        clear[:2] -= plan.config.get("release_retreat_m", .07) * axis
+        clear[2] += plan.config.get("release_lift_m", .08)
         target = plan.base.copy()
         if place_speed:
             # Keep the TCP fixed across the sampled detachment instant.
-            target[:2] = end_base - [0., .04 * place_speed]
+            target[:2] = end_base + .04 * place_speed * axis
             plan.add("RELEASE", .04, base=target, speed=place_speed)
         retreat_start, release_arm = plan.frame, plan.arm
-        target[:2] = end_base - [0., .34 * place_speed]
+        target[:2] = end_base + .34 * place_speed * axis
         plan.add("RELEASE", .30 if place_speed else .34, base=target, speed=place_speed,
                  arm=(clear, rotation, False),
                  jaws=FINGER_TRAVEL, stop_reason="" if place_speed else "precise_release")
@@ -726,15 +730,15 @@ def place(plan, scene, template, bridge, remaining, xy, *, check_runway=False):
         if place_speed:
             # Reverse smoothly after the jaw has cleared the rim. The base
             # velocity crosses zero once while the arm is still retracting.
-            target[1] += .64 * (.10 - place_speed) / 2
+            target[:2] += .64 * (place_speed - .10) / 2 * axis
             plan.add("TRANSITION", .64, base=target, speed=-.10, stop_reason="direction_reversal")
             if timing:
                 end = min(plan.frame, retreat_start + round((retreat_end - retreat_start) * timing["release_clearance_scale"]))
                 plan.schedule_arm("RELEASE", retreat_start, end, release_arm, plan.arm)
         retract_start, clear_arm = plan.frame, plan.arm
-        target[:2] = end_base + [0., .15]
+        target[:2] = end_base - .15 * axis
         plan.add("TRANSITION", 1.08, base=target, speed=-.20, arm=None if boundary else bridge)
-        target[:2] = end_base + [0., .32]
+        target[:2] = end_base - .32 * axis
         exit_speed = -.10 if plan.navigate_continuously else 0.
         plan.add("TRANSITION", 1.14 if exit_speed else 1.22, base=target, speed=exit_speed,
                  arm=plan.carry, stop_reason="direction_reversal")
@@ -867,7 +871,8 @@ def plan_reference(stage, scene, config, template, arm, navigation=None, *, avoi
             plan.add("PREPARE", 2.40, base=target)
     else:
         remaining = set(range(len(plan.ball_positions)))
-        slots = (dict(enumerate(basket_slots(scene, config.get("rear_release_slot_shift_m", 0.))))
+        slots = (dict(enumerate(basket_slots(scene, config.get("rear_release_slot_shift_m", 0.),
+                                             offsets_m=config.get("basket_slot_offsets_m"))))
                  if stage != "dynamic_grasp" else {})
         for index in range(1 if stage in ("dynamic_grasp", "single_ball") else len(remaining)):
             if not frozen_order and plan.navigate_continuously:

@@ -95,7 +95,8 @@ def synthesize(robot, leg, arm, clip, events, scene, dt, contact=None, *,
     approaches = clip.pop("arm_approaches", ())
     weight = clip.get("tcp_body_weight", np.ones(len(base)))
     locked = clip.get("contact_locked", np.zeros(len(base), dtype=bool)).copy()
-    for group in event_groups(events).values() if "balls" in scene else ():
+    ball_events = event_groups(events) if "balls" in scene else {}
+    for group in ball_events.values():
         if "pregrasp" in group:
             locked[max(0, group["prepare"] if "prepare" in group else group["pregrasp"] - 15):
                    group.get("pick_support_end", group.get("lift_end", group["grasp_end"])) + 1] = True
@@ -115,6 +116,15 @@ def synthesize(robot, leg, arm, clip, events, scene, dt, contact=None, *,
                 basket_radius = np.linalg.norm(np.asarray(scene["basket_inner_size"]) / 2)
                 radii = np.r_[radii, basket_radius]
             obstacles = (centers, radii) if len(centers) else ()
+            if any("place_runway_start" in group for group in ball_events.values()):
+                # A picked ball no longer blocks a tread at its old ground
+                # position. Keep the other balls and basket in the swing
+                # planner; the full collision audit checks the carried ball.
+                active = np.ones((len(base), len(centers)), dtype=bool)
+                for ball, group in ball_events.items():
+                    if "grasp_end" in group:
+                        active[group["grasp_end"]:, ball] = False
+                obstacles = (np.broadcast_to(centers, (len(base), *centers.shape)), radii, active)
         # Calibration and earlier audits share this MjData and leave arbitrary poses.
         # Seed scheduling with a fresh FK of the actual first reference pose.
         _, initial_leg = leg.targets(base[:1], rotation[:1], yaw[:1], floor)

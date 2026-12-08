@@ -82,6 +82,7 @@ class Timeline:
         self.boundary_approach = self.continuous and config.get("arm_approach") == "boundary_constrained"
         self.navigation = navigation or {}
         self.navigate_continuously = self.continuous and self.navigation.get("mode", "v2") != "v2"
+        self.forward_transport = self.navigation.get("loaded_transport") == "turn_then_forward"
         self.stop_reason_dtype = "<U20" if "balls" in scene else "<U32"
 
     def add(self, phase, seconds, *, base=None, speed=None, arm=None, jaws=None,
@@ -164,6 +165,14 @@ class Timeline:
         """Defer the direct approach until synthesis has the actual base pose."""
         self.arm_approaches.append((start, end, carry[:2], goal[:2]))
 
+    def speed_transition_time(self, speed_change, minimum):
+        """Duration of a frame-aligned quintic with mean-speed distance."""
+        # The resulting cubic velocity has peak acceleration 1.5 dv/T
+        # and peak jerk 6 dv/T².
+        duration = max(minimum, 1.5 * speed_change / self.config["travel_acceleration"],
+                       np.sqrt(6 * speed_change / self.config["travel_jerk"]))
+        return int(np.ceil(duration / self.dt - 1e-10)) * self.dt
+
     def turn(self, yaw, phase):
         yaw = unwrap_near(yaw, self.base[4])
         delta = abs(yaw - self.base[4])
@@ -204,20 +213,25 @@ class Timeline:
         self.move(point, phase, heading=min((forward, forward + np.pi), key=cost))
 
     def route(self, point, obstacles, phase, following_heading):
-        start = self.base[:2]
-        if clear_segment(start, point, obstacles):
-            self.travel(point, phase, following_heading)
-            return
-        candidates = [center + (radius + .16) * np.array([np.cos(angle), np.sin(angle)])
-                      for center, radius in obstacles for angle in np.arange(8) * np.pi / 4]
-        feasible = [x for x in candidates
-                    if clear_segment(start, x, obstacles) and clear_segment(x, point, obstacles)]
-        if not feasible:
-            raise ValueError(f"No clearance for route {start.round(3)} to {np.round(point, 3)}")
-        point_between = min(feasible, key=lambda x: np.linalg.norm(x - start) + np.linalg.norm(x - point))
-        following = point - point_between
-        self.travel(point_between, phase, np.arctan2(following[1], following[0]))
+        waypoints = route_waypoints(self.base[:2], point, obstacles)
+        if len(waypoints) > 1:
+            following = point - waypoints[0]
+            self.travel(waypoints[0], phase, np.arctan2(following[1], following[0]))
         self.travel(point, phase, following_heading)
+
+    def transport_forward(self, point, obstacles):
+        """Stop at each waypoint so heading changes can be made in place."""
+        try:
+            waypoints = route_waypoints(self.base[:2], point, obstacles)
+        except ValueError as exc:
+            positions = [(center.round(3).tolist(), radius) for center, radius in obstacles]
+            raise ValueError(f"Loaded ball {self.ball}: {exc}. Obstacles (XY, radius): {positions}") from exc
+        for waypoint in waypoints:
+            delta = waypoint - self.base[:2]
+            if np.linalg.norm(delta) > 1e-6:
+                course = np.arctan2(delta[1], delta[0])
+                self.turn(course, "ALIGN")
+                self.move(waypoint, "TRANSPORT", heading=course)
 
     def connect(self, point, obstacles, phase, exit_yaw, terminal_speed):
         """Join a task runway. Brake or pivot only when a moving join loses clearance."""
@@ -360,6 +374,18 @@ def clear_segment(start, end, obstacles):
     squared = max(delta @ delta, 1e-12)
     return all(np.linalg.norm(start + np.clip((center - start) @ delta / squared, 0., 1.) * delta - center)
                >= radius for center, radius in obstacles)
+
+
+def route_waypoints(start, point, obstacles):
+    if clear_segment(start, point, obstacles):
+        return [point]
+    candidates = [center + (radius + .16) * heading(angle)
+                  for center, radius in obstacles for angle in np.arange(8) * np.pi / 4]
+    feasible = [x for x in candidates
+                if clear_segment(start, x, obstacles) and clear_segment(x, point, obstacles)]
+    if not feasible:
+        raise ValueError(f"No clearance for route {start.round(3)} to {np.round(point, 3)}")
+    return [min(feasible, key=lambda x: np.linalg.norm(x - start) + np.linalg.norm(x - point)), point]
 
 
 def approach_candidates(plan, remaining, template, ball_id, *, random_scene=False):
@@ -536,6 +562,17 @@ def continuous_pick(plan, template, bridge, yaw, target, approach_start):
         plan.schedule_arm("LIFT", safe_frame, arm_lift_end, (safe, axes, False), lifted_arm,
                           wrist_position=lift_during_blend)
     plan.event("lift_end", frame=arm_lift_end)
+    if plan.forward_transport:
+        # Preserve the recovery and retraction time budget while braking to rest.
+        duration = plan.speed_transition_time(np.linalg.norm(plan.velocity[:2]), 1.40 + 1.48)
+        recovery = plan.base.copy()
+        recovery[:2] += .5 * duration * plan.velocity[:2]
+        recovery[2:4] = [plan.stand, 0.]
+        plan.add("RECOVER", duration, base=recovery, arm=plan.carry)
+        plan.schedule_arm("RECOVER", arm_lift_end, plan.frame, lifted_arm, plan.carry)
+        plan.event("carry_ready")
+        return
+
     recovery = at(end + blend_time, plan.stand, 0.)
     recovery[:2] += .27 * heading
     plan.add("RECOVER", 1.40, base=recovery, speed=.24, arm=None if boundary else bridge)
@@ -589,23 +626,44 @@ def place(plan, scene, template, bridge, remaining, xy, *, check_runway=False):
     end_base = grasp_base_position(xy, plan.config["place_offset"], yaw)
     approach = end_base + [0., .52 if plan.continuous else .26]
     obstacles = [(plan.ball_positions[i, :2], .50) for i in remaining] + [(plan.basket, .60)]
-    if check_runway and not clear_segment(approach, end_base - [0., .03], obstacles):
+    if check_runway and not plan.forward_transport and not clear_segment(approach, end_base - [0., .03], obstacles):
         raise ValueError("Basket release runway obstructed")
+    timing = plan.config.get("arm_timing")
+    first_place_time, second_place_time = 1.30, 1.36
     approach_start = plan.frame
-    if plan.navigate_continuously:
+    if plan.forward_transport:
+        # Start deploying at the end of the last pivot. Supply the extra
+        # approach time with a straight, rest-to-entry-speed ramp.
+        place_frames = [round(t / plan.dt) for t in (first_place_time, second_place_time)]
+        lead_time = plan.dt * sum(round(n * timing["place_scale"]) - n for n in place_frames)
+        entry_speed = .10 if lead_time else 0.
+        lead_time = plan.speed_transition_time(entry_speed, lead_time)
+        runway_start = approach - .5 * entry_speed * lead_time * heading(yaw)
+        if not clear_segment(runway_start, end_base - [0., .03], obstacles):
+            positions = [(center.round(3).tolist(), radius) for center, radius in obstacles]
+            raise ValueError(f"Loaded ball {plan.ball}: basket runway {runway_start.round(3)} to "
+                             f"{end_base.round(3)} obstructed. Obstacles (XY, radius): {positions}")
+        plan.transport_forward(runway_start, obstacles)
+        plan.turn(yaw, "ALIGN")
+        approach_start = plan.frame
+        plan.event("place_runway_start")
+        if lead_time:
+            target = plan.base.copy()
+            target[:2] = approach
+            plan.add("PLACE", lead_time, base=target, speed=entry_speed)
+    elif plan.navigate_continuously:
         plan.connect(approach, obstacles, "TRANSPORT", yaw, .10)
     else:
         plan.route(approach, obstacles, "TRANSPORT", yaw)
         plan.turn(yaw, "TRANSPORT")
-    heading = plan.base[4]
+    release_yaw = plan.base[4]
     release = np.r_[xy, scene["floor_height"] + plan.config["release_height"]]
     tilt = plan.config.get("release_tilt", plan.config["grasp_tilt"])
     jaw_roll = plan.config.get("release_jaw_roll", plan.config["jaw_roll"])
-    rotation = grasp_rotation(heading, tilt, jaw_roll)
+    rotation = grasp_rotation(release_yaw, tilt, jaw_roll)
     place_speed = plan.navigation.get("place_speed", 0.) if plan.navigate_continuously else 0.
     if not 0. <= place_speed <= .10:
         raise ValueError("Place speed must be between 0 and 0.10 m/s")
-    timing = plan.config.get("arm_timing")
     boundary = plan.boundary_approach
     goal_deployment = timing and timing.get("goal_conditioned_deployment")
     if plan.continuous:
@@ -620,10 +678,10 @@ def place(plan, scene, template, bridge, remaining, xy, *, check_runway=False):
         plan.event("place_start")
         target = plan.base.copy()
         target[:2] = (end_base + approach) / 2
-        plan.add("PLACE", 1.30, base=target, speed=.23, arm=deploy_arm)
+        plan.add("PLACE", first_place_time, base=target, speed=.23, arm=deploy_arm)
         deploy_frame = plan.frame
         target[:2] = end_base + [0., .18 * place_speed]
-        plan.add("PLACE", 1.36, base=target, speed=place_speed, arm=(release, rotation, False))
+        plan.add("PLACE", second_place_time, base=target, speed=place_speed, arm=(release, rotation, False))
         if timing:
             deploy_end = max(approach_start + 1,
                              plan.frame - round((plan.frame - deploy_frame) * timing["place_scale"]))
@@ -754,6 +812,11 @@ def plan_reference(stage, scene, config, template, arm, navigation=None, *, avoi
     approach = config.get("arm_approach")
     if approach is not None and (approach != "boundary_constrained" or not timing):
         raise ValueError("arm_approach requires boundary_constrained with continuous arm_timing")
+    loaded_transport = (navigation or {}).get("loaded_transport")
+    if loaded_transport is not None and (loaded_transport != "turn_then_forward" or approach is None
+                                         or navigation.get("mode") not in ("combined_motion", "continuous_path")):
+        raise ValueError("navigation.loaded_transport requires turn_then_forward with continuous navigation "
+                         "and boundary_constrained arm_approach")
     if timing:
         if config.get("timeline") != "continuous":
             raise ValueError("arm_timing requires the continuous ball timeline")

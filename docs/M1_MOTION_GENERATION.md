@@ -304,3 +304,68 @@ env -u PYTHONPATH CUDA_VISIBLE_DEVICES= LIBGL_ALWAYS_SOFTWARE=1 \
   --episode experiments/m1_motion_generation/outputs/20261208_boundary_approach/boundary_approach \
   --speed 1.0 --lightweight --no-shadows --once
 ```
+
+## 单点优化 06 · 结构化带载运输
+
+对照为 `12ddf60cd913c4191046ef3fedfc407a609b0dfd` 的 `boundary_approach`。使用同一 seed 42 冻结场景、球序 2、3、0、1 和投放槽位，按 50 Hz 生成完整轨迹。对齐各次抓取的局部时间后，四段空载接近直到闭爪完成的名义底盘位姿逐帧一致。 [本轮配置](../experiments/m1_motion_generation/20261208_loaded_transport/loaded_transport.yaml)
+
+旧 `RECOVER` 固定向前 0.27 m，随后携带段按 0.24→0.13 m/s 的速度再向前 0.2738 m。返回篮框时，`connect()` 仍可选择倒车或同时平移与转向。本轮由 `navigation.loaded_transport: turn_then_forward` 启用带载策略。安全抬升继续使用原 0.66 s 底盘时序，随后用原 2.88 s 恢复及收臂时间，将机身恢复至站立高度和零 Pitch，同时将底盘从 0.10 m/s 平滑降至零。制动位移按首末速度的平均值与时长计算，每次 0.144 m。原安全抬升完成、支撑切换、机械臂抬升结束和携带就位事件仍各自记录。
+
+携带就位后，先绕最短角原地转向，再按现有速度曲线正向驶向篮框入口。直线路径被挡时复用原有单绕行点候选，每段独立对准后正向行驶。四次实际运输均走直线，无需绕行。在投放通道前停车并对准投放航向，接下来用 1.34 s 和 0.067 m 从静止加速至 0.10 m/s，再衔接原 2.66 s 移动投放段。机械臂从最后一次转向完成时起展开，保留 4.00 s 的 `boundary_constrained` 接近时序。释放槽位、闭爪逻辑和投放后撤离沿用上一轮。
+
+首次验证在球 2 的原地转向中遇到轮腿 IK 不可达。已有接触规划仍把已附着的球的原位置作为足轮摆动障碍，使一条前腿无法及时换步。带载配置下，接触规划根据附着事件停用对应的原地面障碍，剩余球体与篮框仍参与检查，携带中的实际球体继续参与完整碰撞审核。原步态算法和审核标准沿用。
+
+带载指标从 `grasp_end` 统计到 `place_ready`，排除投放后的倒车撤离。两组支撑位置修正均为零，表中名义与合成底盘的结果相同。
+
+| 底盘指标 | 上一轮 | 本轮 |
+|---|---:|---:|
+| 闭爪结束后沿抓取方向前进至携带位（每次） | 0.610 m | 0.210 m |
+| 安全抬升后的恢复段行程（每次） | 0.544 m，段末 0.13 m/s | 0.144 m，段末 0 m/s |
+| 累计带载倒车（四次） | 8.573 m | 0 m |
+| 累计带载侧移（四次） | 1.499 m | 0 m |
+| 累计带载 XY 路径（四次） | 14.802 m | 11.013 m |
+| 累计带载 Yaw 绝对变化（四次） | 598.1° | 923.9° |
+| 移动中反复改向次数（四次） | 7 | 0 |
+| 完整任务时长 | 164.96 s | 204.78 s |
+| 全程底盘峰值平面线速度 | 0.437 m/s | 0.549 m/s |
+
+回收段从 `pick_support_end` 到 `carry_ready`。倒车和侧移对 50 Hz 机体系速度积分。改向统计要求每个连续符号区间的角速度至少 0.01 rad/s、角位移至少 0.5°，且平移速度至少 0.03 m/s，原地转向单独记录。球 2 的两次原地转向方向相反，分别对应运输航向与投放航向。以原 `turn_rate: 0.4` 执行每次约 169°～176° 的首个原地转向，其时长为 13.8–14.4 s。任务总时长增加 39.82 s。 [逐球阶段、名义与实际指标](../experiments/m1_motion_generation/20261208_loaded_transport/comparison.json) · [全场 XY 路线](../experiments/m1_motion_generation/20261208_loaded_transport/loaded_transport_xy.png) · [首次带载底盘与机械臂时序](../experiments/m1_motion_generation/20261208_loaded_transport/loaded_transport_timing.png)
+
+| 机械臂与任务指标 | 上一轮 | 本轮 |
+|---|---:|---:|
+| J2 峰值角速度 | 1.506 rad/s | 1.506 rad/s |
+| J2 峰值角加速度 | 10.213 rad/s² | 10.213 rad/s² |
+| J2 绝对角速度 P95（全轨迹） | 0.887 rad/s | 0.871 rad/s |
+| 抓取 / 投放最后 1 s 的机体系 TCP 前向峰值 | 0.019 / 0.031 m/s | 0.019 / 0.031 m/s |
+| 抓取额外前伸量 | 0.08 mm | 0.08 mm |
+| 实际 FK 抓取 / 投放姿态 | 90° / 90° | 90° / 90° |
+| 夹指最低离地净空 | 4.51 mm | 4.51 mm |
+| 名义抓取 / 投放 | 4 / 4 | 4 / 4 |
+| 几何审核 | PASS，8,249 帧及 2,797 半帧 | PASS，10,240 帧及 3,004 半帧，零碰撞对 |
+
+J2 全轨迹 P95 包含原地转向期间的携带保持。抓取和投放末段的 FK 峰值在两组中一致，释放和落框位置在 2 µm 公差内一致。解析动力学筛查仍未通过，物理跟踪未验证。
+
+复现时写入新目录。
+
+```bash
+cd /home/yifeiy/ws_supermimic_sugarv2
+output=$(mktemp -d experiments/m1_motion_generation/outputs/loaded_transport.XXXXXX)
+env -u PYTHONPATH OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 nice -n 10 ionice -c3 \
+  /home/yifeiy/.venvs/m1-motion-generation/bin/python \
+  -m tools.interaction_generation.generate --task ball_collection --seed 42 --timeout 120 \
+  --frozen-ball-scene experiments/m1_motion_generation/20261208_arm_timing/scene.json \
+  --ball-config experiments/m1_motion_generation/20261208_loaded_transport/loaded_transport.yaml \
+  --output "$output/episode"
+```
+
+实际生成的归档为 `experiments/m1_motion_generation/outputs/20261208_loaded_transport/loaded_transport/episode.npz`。已用 llvmpipe 打开桌面查看器，验证全部 10,240 帧可加载、F1–F4 跳转抓取、R 跳转投放和 1.0 倍速末帧暂停。
+
+```bash
+cd /home/yifeiy/ws_supermimic_sugarv2 && \
+env -u PYTHONPATH CUDA_VISIBLE_DEVICES= LIBGL_ALWAYS_SOFTWARE=1 \
+  __GLX_VENDOR_LIBRARY_NAME=mesa GALLIUM_DRIVER=llvmpipe LP_NUM_THREADS=1 \
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
+  /home/yifeiy/.venvs/m1-motion-generation/bin/python -m tools.interaction_generation.viewer \
+  --episode experiments/m1_motion_generation/outputs/20261208_loaded_transport/loaded_transport \
+  --speed 1.0 --lightweight --no-shadows --once
+```

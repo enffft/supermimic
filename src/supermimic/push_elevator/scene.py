@@ -1,43 +1,41 @@
-"""Closed elevator lobby. World +X goes into the wall, +Z is up."""
+"""Minimal Go2 scene with a finite support plane and physical button caps."""
+
 from __future__ import annotations
 
 import os
 import xml.etree.ElementTree as ET
+from dataclasses import dataclass
 from pathlib import Path
 
 import mujoco as mj
 import numpy as np
 import yaml
+from scipy.spatial.transform import Rotation
 
 from supermimic.robots.spec import get_robot_spec
+
+from .geometry import UP, ButtonGeometry, SurfaceGeometry
 
 ROOT = Path(__file__).resolve().parents[3]
 CONFIGS = ROOT / "configs/push_elevator"
 SPEC = get_robot_spec("go2")
 LEGS = ("FL", "FR", "RL", "RR")
-BUTTONS = ("up", "down")
 FREE, GROUND, WALL, PRESS = range(4)
-NORMALS = np.array([[0., 0., 0.], [0., 0., 1.], [-1., 0., 0.], [-1., 0., 0.]])
 
 
-def load_config(path):
+def load_config(path=None):
     config = yaml.safe_load((CONFIGS / "default.yaml").read_text())
-    path = Path(path)
-    if not path.is_file():
-        path = CONFIGS / path.with_suffix(".yaml")
-    for section, values in yaml.safe_load(path.read_text()).items():
-        for key, value in values.items():
-            if isinstance(value, dict) and isinstance(config[section].get(key), dict):
-                config[section][key].update(value)
-            else:
-                config[section][key] = value
+    config.update(yaml.safe_load((CONFIGS / "training.yaml").read_text()))
+    if path is not None:
+        for section, values in yaml.safe_load(Path(path).read_text()).items():
+            config[section].update(values)
     return config
 
 
 def robot_path(path=None):
     path = path or os.environ.get("GO2_ELEVATOR_ROBOT_XML")
     if not path or not Path(path).is_file():
-        raise ValueError("Provide a native Go2 MJCF via --robot-xml or GO2_ELEVATOR_ROBOT_XML")
+        raise ValueError("Provide native Go2 MJCF via --robot-xml or GO2_ELEVATOR_ROBOT_XML")
     return Path(path).resolve()
 
 
@@ -45,230 +43,371 @@ def xyz(values):
     return " ".join(map(str, values))
 
 
-def box(parent, name, pos, size, material=None, **attrs):
-    if material:
-        attrs.update(material=material, contype="0", conaffinity="0")
-    return ET.SubElement(parent, "geom", name=name, type="box", pos=xyz(pos), size=xyz(size), **attrs)
+def scene_geometry(c):
+    span = c["surface_half_width"]
+    surface = SurfaceGeometry(
+        c["slope"], c["surface_friction"], ((0.0, c["surface_length"]), (-span, span))
+    )
+    button = ButtonGeometry(
+        *(
+            c[k]
+            for k in (
+                "button_diameter",
+                "button_protrusion",
+                "button_spacing",
+                "travel",
+                "trigger",
+                "spring",
+                "damping",
+                "button_friction",
+                "adjacent_button",
+            )
+        )
+    )
+    if not (
+        0 < button.trigger < button.travel < button.protrusion
+        and 0 < button.diameter < button.spacing
+        and button.spring > 0
+        and button.damping >= 0
+        and button.friction > 0
+    ):
+        raise ValueError("Invalid mechanical button geometry or parameters")
+    return surface, button
 
 
-def lobby_xml(config, source):
-    c = config["scene"]
-    if not (0 < c["trigger"] < c["travel"] < c["button_protrusion"]
-            and c["button_diameter"] < c["button_spacing"]):
-        raise ValueError("Button diameter, trigger, travel and protrusion are inconsistent")
-    motion = config["motion"]
-    if not c["trigger"] <= motion["press_depth"] <= c["travel"]:
-        raise ValueError("The reference press depth must reach the threshold within the slide travel")
+def build_xml(c, source, surface, button, visual, locomotion):
     root = ET.parse(source).getroot()
-    root.set("model", "go2_elevator")
+    root.set("model", "go2_loco_mani")
     compiler = root.find("compiler")
     compiler.set("meshdir", str(source.parent / compiler.get("meshdir", "")))
     option = root.find("option")
     if option is None:
         option = ET.SubElement(root, "option")
-    option.set("timestep", str(c["timestep"]))
-    option.set("integrator", "implicitfast")
-    option.set("cone", "elliptic")
-    # Keep the robot's physical shapes and native joint limits. Use SuperMimic's
-    # conservative effort limits in joint order for the direct-torque motors.
+    option.attrib.update(timestep=str(c["timestep"]), integrator="implicitfast", cone="elliptic")
     actuator = root.find("actuator")
     if actuator is not None:
         root.remove(actuator)
     actuator = ET.SubElement(root, "actuator")
     for name, limit in zip(SPEC.joint_names, SPEC.effort_limits, strict=True):
-        ET.SubElement(actuator, "motor", name=name + "_motor", joint=name,
-                      gear="1", ctrllimited="true", ctrlrange=xyz((-limit, limit)))
+        ET.SubElement(
+            actuator,
+            "motor",
+            name=name + "_motor",
+            joint=name,
+            gear="1",
+            ctrllimited="true",
+            ctrlrange=xyz((-limit, limit)),
+        )
     for keyframes in root.findall("keyframe"):
         root.remove(keyframes)
-
-    assets = root.find("asset")
-    materials = {
-        "lobby_wall": (".62 .60 .55 1", ".12", ".02"),
-        "door_left": (".42 .45 .47 1", ".65", ".45"),
-        "door_right": (".49 .51 .52 1", ".60", ".38"),
-        "frame": (".23 .25 .26 1", ".7", ".36"),
-        "dark_trim": (".12 .13 .14 1", ".3", ".10"),
-        "plate": (".36 .40 .43 1", ".75", ".48"),
-        "button_cap": (".17 .20 .22 1", ".65", ".26"),
-        "arrow": (".84 .90 .92 1", ".35", ".08"),
-        "threshold": (".54 .52 .46 1", ".7", ".25"),
-    }
-    for name, (rgba, shiny, reflectance) in materials.items():
-        ET.SubElement(assets, "material", name=name, rgba=rgba, shininess=shiny,
-                      specular=reflectance)
-    ET.SubElement(assets, "texture", name="tile", type="2d", builtin="checker",
-                  width="256", height="256", rgb1=".33 .34 .34", rgb2=".35 .36 .36",
-                  mark="edge", markrgb=".28 .29 .29")
-    ET.SubElement(assets, "material", name="tiles", texture="tile", texrepeat="2 2",
-                  texuniform="true", shininess=".22", specular=".17")
-    visual = root.find("visual")
-    if visual is None:
-        visual = ET.SubElement(root, "visual")
-    if visual.find("global") is None:
-        ET.SubElement(visual, "global", offwidth="1280", offheight="720")
-    if visual.find("quality") is None:
-        ET.SubElement(visual, "quality", shadowsize="2048", offsamples="4")
-    headlight = visual.find("headlight")
-    if headlight is None:
-        headlight = ET.SubElement(visual, "headlight")
-    headlight.attrib.update(ambient=".39 .39 .38", diffuse=".42 .42 .41", specular=".12 .12 .12")
-
     world = root.find("worldbody")
-    base = world.find("body")
-    for index, geom in enumerate(base.iter("geom")):
-        if geom.get("class") != "visual":
-            geom.attrib.setdefault("name", f"go2_collision_{index}")
-    for light in world.findall("light"):
-        world.remove(light)
-    for pos, direction, diffuse, shadow in [
-        ("-1.45 -.9 2.1", ".35 .15 -1", ".90 .87 .82", "true"),
-        ("-1 .95 2.35", ".45 -.4 -1", ".52 .55 .60", "false"),
-        ("-.25 -1.5 1.9", ".1 .25 -1", ".24 .24 .24", "false"),
-    ]:
-        ET.SubElement(world, "light", pos=pos, dir=direction, diffuse=diffuse,
-                      directional="false", cutoff="80", attenuation="1 0 .075",
-                      castshadow=shadow, ambient=".13 .13 .13")
-    for name, pos, axes, fovy in [
-        ("third_person", "-2.14 -1.72 1.40", ".66 -.75 0 .11 .10 .989", "55"),
-        ("side", "-.63 -2.10 .71", "1 0 0 0 .09 .996", "48"),
-        ("front", "-1.85 0 .77", "0 -1 0 .16 0 .99", "45"),
-        ("button", f"-.49 {c['button_y'] + .64} {c['button_height'] + .14}",
-         "-.79 -.61 0 .11 -.14 .984", "28"),
-    ]:
-        ET.SubElement(world, "camera", name=name, pos=pos, xyaxes=axes, fovy=fovy)
+    robot = world.find("body")
+    collision_id = 0
+    for body in robot.iter("body"):
+        for geom in body.findall("geom"):
+            if geom.get("class") == "visual":
+                if not visual:
+                    body.remove(geom)
+            else:
+                geom.attrib.setdefault("name", f"{body.get('name')}_collision_{collision_id}")
+                # Use the bit reserved for robot vs button contacts.
+                geom.set("conaffinity", "3")
+                collision_id += 1
+    if not visual:
+        assets = root.find("asset")
+        for mesh in assets.findall("mesh"):
+            assets.remove(mesh)
+    ET.SubElement(
+        world,
+        "geom",
+        name="floor",
+        type="plane",
+        size="5 5 .05",
+        rgba=".22 .25 .27 1",
+        condim="3",
+        priority="2",
+        friction=f"{c['ground_friction']} .005 .001",
+    )
+    if locomotion:
+        return ET.tostring(root, encoding="unicode"), robot.get("name")
 
-    ET.SubElement(world, "geom", name="floor", type="plane", size="6 5 .05",
-                  material="tiles", condim="3", priority="2",
-                  friction=f"{c['ground_friction']} .005 .001")
-    h, w = c["door_height"], c["door_width"]
-    door_y = c["button_y"] - .18 - w / 2
-    room = c["wall_height"] / 2
-    box(world, "wall_collision", (.075, 0, room), (.075, 3., room),
-        group="3", condim="3", priority="2", friction=f"{c['wall_friction']} .005 .001",
-        rgba="0 0 0 0")
-    for j, (lo, hi) in enumerate([(-3., door_y-w/2), (door_y+w/2, 3.)]):
-        box(world, f"lobby_wall_{j}", (.07, (lo+hi)/2, room), (.07, (hi-lo)/2, room),
-            "lobby_wall")
-        box(world, f"skirting_{j}", (-.003, (lo+hi)/2, .043), (.003, (hi-lo)/2, .042),
-            "dark_trim")
-    for side in (-1, 1):
-        box(world, f"return_wall_{side}", (-2.35, side*3.02, room), (2.35, .02, room),
-            "lobby_wall")
-        box(world, f"return_skirting_{side}", (-2.35, side*2.998, .043), (2.35, .005, .042),
-            "dark_trim")
-    box(world, "rear_wall_visual", (-4.70, 0, room), (.02, 3.02, room), "lobby_wall")
-    box(world, "ceiling_visual", (-2.35, 0, c["wall_height"]+.025),
-        (2.35, 3.02, .025), "lobby_wall")
-    box(world, "header_wall", (.07, door_y, (c["wall_height"]+h)/2),
-        (.07, w/2, (c["wall_height"]-h)/2), "lobby_wall")
-    box(world, "door_back", (.035, door_y, h/2), (.026, w/2, h/2), "dark_trim")
-    for j, sign in enumerate((-1, 1)):
-        box(world, f"door_leaf_{j}", (.017, door_y+sign*w/4, h/2),
-            (.012, w/4-.004, h/2-.008), ("door_left", "door_right")[j])
-        box(world, f"door_jamb_{j}", (-.003, door_y+sign*w/2, h/2),
-            (.012, .028, h/2+.022), "frame")
-    box(world, "door_header", (-.003, door_y, h), (.012, w/2+.028, .026), "frame")
-    box(world, "door_sill", (-.028, door_y, .001), (.055, w/2+.023, .001), "threshold")
-    box(world, "indicator", (-.003, door_y, h+.125), (.008, .092, .033), "dark_trim")
-    box(world, "indicator_segment", (-.012, door_y, h+.125), (.001, .016, .004), "arrow")
+    if visual:
+        visual_cfg = root.find("visual")
+        if visual_cfg is None:
+            visual_cfg = ET.SubElement(root, "visual")
+        if visual_cfg.find("global") is None:
+            ET.SubElement(visual_cfg, "global", offwidth="1600", offheight="900")
+        for light in world.findall("light"):
+            world.remove(light)
+        ET.SubElement(
+            world,
+            "light",
+            pos="-1 -1.5 2.4",
+            dir=".35 .3 -1",
+            diffuse=".8 .8 .8",
+            castshadow="true",
+        )
+        assets = root.find("asset")
+        ET.SubElement(
+            assets,
+            "material",
+            name="panel_metal",
+            rgba=".45 .51 .54 1",
+            shininess=".75",
+            specular=".60",
+        )
+    (ulo, uhi), (vlo, vhi) = surface.valid_support_region
+    frame = Rotation.from_matrix(surface.frame).as_quat(scalar_first=True)
+    ET.SubElement(
+        world,
+        "geom",
+        name="support_surface",
+        type="box",
+        pos=xyz(surface.surface_to_world((ulo + uhi) / 2.0, (vlo + vhi) / 2.0, -0.035)),
+        size=xyz(((uhi - ulo) / 2.0, (vhi - vlo) / 2.0, 0.035)),
+        quat=xyz(frame),
+        rgba=".43 .46 .49 1",
+        condim="3",
+        priority="2",
+        friction=f"{surface.friction} .005 .001",
+    )
+    u, v = c["button_surface_distance"], c["button_lateral"]
+    offsets = (0.0, button.spacing) if button.adjacent else (0.0,)
+    if not all(surface.contains(u - delta, v, button.radius) for delta in offsets):
+        raise ValueError("Button face lies outside the finite support surface")
+    if visual:
+        ET.SubElement(
+            world,
+            "geom",
+            name="panel",
+            type="box",
+            pos=xyz(surface.surface_to_world(u - offsets[-1] / 2, v, -0.001)),
+            size=xyz((offsets[-1] / 2 + button.radius + 0.025, button.radius + 0.02, 0.0015)),
+            quat=xyz(frame),
+            material="panel_metal",
+            contype="0",
+            conaffinity="0",
+        )
+    for i, delta in enumerate(offsets):
+        body = ET.SubElement(
+            world,
+            "body",
+            name=f"button_{i}",
+            pos=xyz(surface.surface_to_world(u - delta, v, button.protrusion)),
+            quat=xyz(frame),
+            gravcomp="1",
+        )
+        ET.SubElement(
+            body,
+            "joint",
+            name=f"button_{i}",
+            type="slide",
+            axis="0 0 -1",
+            range=xyz((0.0, button.travel)),
+            limited="true",
+            stiffness=str(button.spring),
+            damping=str(button.damping),
+            solreflimit=".004 1",
+        )
+        ET.SubElement(body, "inertial", pos="0 0 -.004", mass=".035", diaginertia="5e-6 5e-6 8e-6")
+        ET.SubElement(
+            body,
+            "geom",
+            name=f"cap_{i}",
+            type="cylinder",
+            pos="0 0 -.004",
+            size=xyz((button.radius, 0.004)),
+            rgba=".16 .29 .32 1",
+            condim="3",
+            priority="3",
+            friction=f"{button.friction} .005 .001",
+            contype="2",
+            conaffinity="0",
+        )
+        if visual:
+            sign = 1 - 2 * i
+            for side in (-1, 1):
+                ET.SubElement(
+                    body,
+                    "geom",
+                    type="capsule",
+                    fromto=xyz((sign * 0.007, 0.0, 0.00025, -sign * 0.001, side * 0.006, 0.00025)),
+                    size=".0012",
+                    rgba=".86 .93 .94 1",
+                    contype="0",
+                    conaffinity="0",
+                )
+    return ET.tostring(root, encoding="unicode"), robot.get("name")
 
-    rad = c["button_diameter"]/2
-    depth, protrusion = c["panel_depth"], c["button_protrusion"]
-    panel = (-depth/2, c["button_y"], c["button_height"]-c["button_spacing"]/2)
-    size = (depth/2, rad+.022, c["button_spacing"]/2+rad+.024)
-    box(world, "panel", panel, size, "plate")
-    box(world, "panel_collision", panel, size, group="3", rgba="0 0 0 0",
-        priority="2", condim="3", friction=f"{c['wall_friction']} .005 .001")
-    front = -depth-protrusion
-    for index, name in enumerate(BUTTONS):
-        z = c["button_height"] - index*c["button_spacing"]
-        body = ET.SubElement(world, "body", name="button_" + name, pos=xyz((front, c["button_y"], z)))
-        ET.SubElement(body, "joint", name="button_" + name, type="slide", axis="1 0 0",
-                      range=xyz((0, c["travel"])), limited="true", stiffness=str(c["spring"]),
-                      damping=str(c["damping"]), solreflimit=".004 1")
-        ET.SubElement(body, "inertial", pos=".004 0 0", mass=".035", diaginertia="8e-6 5e-6 5e-6")
-        cylinder = {"type": "cylinder", "quat": ".70710678 0 .70710678 0"}
-        ET.SubElement(body, "geom", name=name+"_contact", pos=".004 0 0", size=xyz((rad, .004)),
-                      group="3", rgba="0 0 0 0", condim="3", priority="3",
-                      friction=f"{c['button_friction']} .005 .001",
-                      contype="2", conaffinity="1", **cylinder)
-        # Arrow in relief consists of a stem and chevron, with world Z up.
-        ET.SubElement(body, "geom", name=name+"_cap", material="button_cap", pos=".0038 0 0",
-                      size=xyz((rad, .0038)), contype="0", conaffinity="0", **cylinder)
-        sign = 1 - 2*index
-        box(body, name+"_stem", (-.00028, 0, -sign*rad*.13),
-            (.00025, rad*.073, rad*.34), "arrow")
-        for side in (-1, 1):
-            ET.SubElement(body, "geom", type="capsule", name=f"{name}_arrow_{side}",
-                          fromto=xyz((-.00036, 0, sign*rad*.51, -.00036, side*rad*.42, sign*rad*.09)),
-                          size=str(rad*.073), material="arrow", contype="0", conaffinity="0")
-    # Button faces and mount overlap at rest. Physically screen the mount and
-    # both buttons against the robot while excluding their internal contacts.
-    for geom in world.findall("geom"):
-        geom.set("conaffinity", "1" if geom.get("name") in {"floor", "wall_collision", "panel_collision"}
-                 else geom.get("conaffinity", "0"))
-    for geom in base.iter("geom"):
-        if geom.get("class") != "visual":
-            geom.set("conaffinity", "3")
-    for name in BUTTONS:
-        world.find(f"body[@name='button_{name}']/geom[@name='{name}_contact']").set("conaffinity", "0")
-    return ET.tostring(root, encoding="unicode"), base.get("name")
+
+@dataclass
+class ContactSample:
+    forces: np.ndarray
+    active: np.ndarray
+    button_forces: np.ndarray
+    button_feet: np.ndarray
+    button_points: np.ndarray
+    unexpected_count: int
+    peak_unexpected_penetration: float
+    nonfoot_terrain_contact: bool
+    unexpected_pairs: tuple[str, ...]
 
 
 class Scene:
-    def __init__(self, config, source):
+    def __init__(self, config, source, *, visual=False, locomotion=False):
         self.config = config
         self.source = source
-        xml, root = lobby_xml(config, source)
+        self.surface, self.button_geometry = scene_geometry(config["scene"])
+        xml, root = build_xml(
+            config["scene"], source, self.surface, self.button_geometry, visual, locomotion
+        )
         self.model = m = mj.MjModel.from_xml_string(xml)
         self.data = mj.MjData(m)
-        names = tuple(m.joint(i).name for i in range(1, 13))
-        if names != SPEC.joint_names or m.nq != 21 or m.nv != 20:
-            raise ValueError("Expected a floating-base native 12-DoF Go2 and two slide joints")
+        if tuple(m.joint(i).name for i in range(1, 13)) != SPEC.joint_names:
+            raise ValueError("Expected floating-base Go2 in RobotSpec order")
         self.root = m.body(root).id
         self.foot = np.array([m.geom(leg + "_foot_collision").id for leg in LEGS])
-        if (m.geom_type[self.foot] != mj.mjtGeom.mjGEOM_SPHERE).any():
+        self.foot_index = {g: i for i, g in enumerate(self.foot)}
+        if np.any(m.geom_type[self.foot] != mj.mjtGeom.mjGEOM_SPHERE):
             raise ValueError("Expected native spherical Go2 foot collisions")
         self.radius = m.geom_size[self.foot, 0].copy()
         self.floor = m.geom("floor").id
-        self.wall = m.geom("wall_collision").id
-        self.panel = m.geom("panel_collision").id
-        self.button = np.array([m.geom(k+"_contact").id for k in BUTTONS])
-        self.caps = np.array([m.geom(k+"_cap").id for k in BUTTONS])
-        self.travel = config["scene"]["travel"]
-        self.trigger = config["scene"]["trigger"]
-        self.friction = np.array([0., *(config["scene"][k+"_friction"] for k in ("ground", "wall", "button"))])
-        self.button_center = np.array([
-            m.body("button_"+name).pos.copy() for name in BUTTONS
-        ])
+        self.wall = mj.mj_name2id(m, mj.mjtObj.mjOBJ_GEOM, "support_surface")
+        count = 0 if locomotion else 1 + int(self.button_geometry.adjacent)
+        self.button = np.array([m.geom(f"cap_{i}").id for i in range(count)], dtype=int)
+        self.button_index = {g: i for i, g in enumerate(self.button)}
+        self.button_qadr = np.array(
+            [m.joint(f"button_{i}").qposadr[0] for i in range(count)], dtype=int
+        )
+        self.button_vadr = np.array(
+            [m.joint(f"button_{i}").dofadr[0] for i in range(count)], dtype=int
+        )
+        self.button_mount_center = self.surface.surface_to_world(
+            config["scene"]["button_surface_distance"], config["scene"]["button_lateral"]
+        )
+        self.button_center = np.asarray(
+            [m.body(f"button_{i}").pos.copy() for i in range(count)]
+        ).reshape(-1, 3)
+        self.friction = np.array(
+            [
+                0.0,
+                config["scene"]["ground_friction"],
+                self.surface.friction,
+                self.button_geometry.friction,
+            ]
+        )
+        n = self.surface.normal_world
+        self.normals = np.array([np.zeros(3), UP, n, n])
         self.limit = m.jnt_range[1:13].copy()
+        self.gear = m.actuator_gear[:, 0].copy()
+        if np.any(self.gear == 0.0) or not m.actuator_ctrllimited.all():
+            raise ValueError("Expected finite, direct joint torque actuators")
+        self.torque_bounds = np.sort(m.actuator_ctrlrange * self.gear[:, None], axis=1)
+        self.torque_limits = np.min(np.abs(self.torque_bounds), axis=1)
+        force_limited = m.actuator_forcelimited.astype(bool)
+        self.torque_bounds[force_limited, 0] = np.maximum(
+            self.torque_bounds[force_limited, 0],
+            np.sort(m.actuator_forcerange[force_limited] * self.gear[force_limited, None])[:, 0],
+        )
+        self.torque_bounds[force_limited, 1] = np.minimum(
+            self.torque_bounds[force_limited, 1],
+            np.sort(m.actuator_forcerange[force_limited] * self.gear[force_limited, None])[:, 1],
+        )
+        self.torque_limits = np.min(np.abs(self.torque_bounds), axis=1)
 
-    def set_state(self, qpos, qvel=None, press=0.):
-        d = self.data
-        d.qpos[:19] = qpos
-        d.qpos[19:] = (press, 0)
-        d.qvel[:] = 0.
-        if qvel is not None:
-            d.qvel[:18] = qvel
-        mj.mj_forward(self.model, d)
+    def set_state(self, qpos, press=0.0):
+        self.data.qpos[:19] = qpos
+        self.data.qpos[self.button_qadr] = 0.0
+        if len(self.button):
+            self.data.qpos[self.button_qadr[0]] = press
+        self.data.qvel[:] = 0.0
+        mj.mj_forward(self.model, self.data)
+
+    def apply_torque(self, torque):
+        bounds = self.torque_bounds
+        self.data.ctrl[:] = np.clip(torque, bounds[:, 0], bounds[:, 1]) / self.gear
 
     def colors(self, triggered):
-        for cap, active in zip(self.caps, triggered, strict=True):
-            self.model.geom_matid[cap] = -1
-            self.model.geom_rgba[cap] = (.10, .77, .32, 1) if active else (.17, .20, .22, 1)
+        for cap, active in zip(self.button, triggered, strict=True):
+            self.model.geom_rgba[cap] = (0.10, 0.77, 0.32, 1) if active else (0.16, 0.29, 0.32, 1)
+
+    def contact_kind(self, geom):
+        return (
+            GROUND
+            if geom == self.floor
+            else WALL
+            if geom == self.wall
+            else (PRESS if geom in self.button_index else FREE)
+        )
 
     def unexpected(self, kinds):
         contacts = []
         for ct in self.data.contact:
-            g1, g2 = ct.geom
-            if g2 in self.foot:
+            g1, g2 = map(int, ct.geom)
+            if g2 in self.foot_index:
                 g1, g2 = g2, g1
-            matches = np.flatnonzero(self.foot == g1)
-            if len(matches):
-                kind = int(kinds[matches[0]])
-                if ((kind == GROUND and g2 == self.floor) or (kind == WALL and g2 == self.wall)
-                        or (kind == PRESS and g2 == self.button[0])):
-                    continue
-            if ct.dist < 0.:
-                contacts.append((self.model.geom(g1).name, self.model.geom(g2).name, float(-ct.dist)))
+            i = self.foot_index.get(g1)
+            kind = self.contact_kind(g2)
+            if (
+                i is not None
+                and kind != FREE
+                and kind == kinds[i]
+                and (kind != PRESS or g2 == self.button[0])
+            ):
+                continue
+            if ct.dist < 0.0:
+                contacts.append(
+                    (self.model.geom(g1).name, self.model.geom(g2).name, float(-ct.dist))
+                )
         return contacts
+
+    def sample_contacts(self, kinds=None):
+        forces = np.zeros((4, 4, 3))
+        active = np.zeros((4, 4), dtype=bool)
+        button_force = np.zeros(len(self.button))
+        button_feet = np.zeros((len(self.button), 4), dtype=bool)
+        points = np.full((len(self.button), 4, 3), np.nan)
+        max_force = np.zeros_like(button_feet, dtype=float)
+        measurement = np.zeros(6)
+        unexpected, penetration, nonfoot = [], 0.0, False
+        for k, ct in enumerate(self.data.contact):
+            g1, g2 = map(int, ct.geom)
+            mj.mj_contactForce(self.model, self.data, k, measurement)
+            if measurement[0] <= 1.0e-6:
+                continue
+            f = ct.frame.reshape(3, 3).T @ measurement[:3]
+            if g1 in self.button_index or g2 in self.button_index:
+                cap, other = (g1, g2) if g1 in self.button_index else (g2, g1)
+                b = self.button_index[cap]
+                button_force[b] += measurement[0]
+                if other in self.foot_index:
+                    i = self.foot_index[other]
+                    button_feet[b, i] = True
+                    if measurement[0] > max_force[b, i]:
+                        max_force[b, i] = measurement[0]
+                        points[b, i] = ct.pos
+            if g2 in self.foot_index and g1 not in self.foot_index:
+                g1, g2, f = g2, g1, -f
+            i = self.foot_index.get(g1)
+            kind = self.contact_kind(g2) if i is not None else FREE
+            if kind != FREE:
+                forces[i, kind] += -f
+                active[i, kind] = True
+            hit_terrain = any(self.contact_kind(g) != FREE for g in (g1, g2))
+            nonfoot |= bool(hit_terrain and i is None)
+            expected = kind != FREE and (kinds is None or kinds[i] == kind)
+            expected &= kind != PRESS or g2 == self.button[0]
+            if not expected:
+                unexpected.append(f"{self.model.geom(g1).name} / {self.model.geom(g2).name}")
+                penetration = max(penetration, -float(ct.dist))
+        return ContactSample(
+            forces,
+            active,
+            button_force,
+            button_feet,
+            points,
+            len(unexpected),
+            penetration,
+            nonfoot,
+            tuple(unexpected),
+        )

@@ -1,5 +1,7 @@
 # Go2 Push Elevator 第一阶段报告
 
+第一阶段代码、相对链接所指文件和回放命令均可在 Git 检查点 push-elevator-stage1 查看。 [归档报告与结果](https://github.com/enffft/supermimic/tree/push-elevator-stage1/results/push_elevator_stage1)
+
 `go2_elevator_demo_000` 是一条 16.60 s、50 Hz 的完整运动学参考。Realistic 场景使用 0.85 m 高、直径 35 mm 的机械按钮。独立 MuJoCo 局部回放触发上行按钮一次，触发时实际接触点的切向误差为 **2.49 mm**，下行按钮零误触，收脚后按钮复位。完整闭环在 **7.132 s** 的抬升段失去姿态跟踪。 [完整第三人称](../results/push_elevator_stage1/go2_elevator_third_person.mp4) · [侧面](../results/push_elevator_stage1/go2_elevator_side.mp4) · [真实按压特写](../results/push_elevator_stage1/go2_elevator_button_physics.mp4)
 
 ## Git 和现有代码审计

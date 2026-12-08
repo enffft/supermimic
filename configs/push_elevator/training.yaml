@@ -1,0 +1,33 @@
+training:
+  history: 5
+  control_dt: 0.02
+  episode_seconds: 10.0
+  velocity_resample_seconds: 5.0
+  velocity_command: [[-0.6, 1.0], [-0.4, 0.4], [-1.0, 1.0]]
+  locomotion_fraction: 0.5
+  locomotion_reward:
+    tracking_sigma_sq: 0.09
+    zero_speed_baseline: true
+  gait_reward:
+    feet_clearance: 0.0
+    diagonal_gait: -0.15
+    feet_slip: -0.20
+  manipulation_joint_range_fraction: 1.0
+  manipulation_reset_types: [standing, wall_front, brace, single, prepress]
+  manipulation_reward:
+    mani_base_position: 1.0
+    mani_base_orientation: 0.6
+    mani_support_foot_position: 0.7
+    mani_support_contact: 0.7
+    mani_button_tangent_alignment: 1.0
+    mani_button_normal_approach: 0.9
+    mani_button_displacement: 2.0
+    mani_button_success: 8.0
+    mani_recovery: 1.0
+    action_rate: -0.03
+    joint_velocity: -0.0002
+    joint_torque: -0.00001
+    contact_impact: -0.0002
+    support_slip: -0.3
+    unwanted_collision: -0.25
+    wrong_button: -4.0

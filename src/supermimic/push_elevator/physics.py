@@ -1,169 +1,201 @@
-"""Independent, unpinned MuJoCo playback with torque-limited joint PD."""
-from __future__ import annotations
+"""Short, independent MuJoCo holds and button contact measurements."""
+
+from dataclasses import dataclass
 
 import mujoco as mj
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from .scene import GROUND, PRESS, WALL
+from .kinematics import LegIK
+from .scene import GROUND, LEGS, WALL
+from .workspace import STATES
 
 
-def measure_contacts(scene, kinds, manipulation_leg):
+@dataclass
+class ButtonEvents:
+    """Count each physical threshold crossing once per task, with contact attribution."""
+
+    count: int
+
+    def __post_init__(self):
+        self.reset()
+
+    def reset(self):
+        self.pressed = np.zeros(self.count, dtype=bool)
+        self.triggered = np.zeros(self.count, dtype=bool)
+
+    def update(self, displacement, contact, threshold, manipulation_leg):
+        above = displacement >= threshold
+        attribution = contact.button_forces > 0.0
+        if len(above):
+            attribution[0] = contact.button_feet[0, manipulation_leg]
+        new = above & ~self.pressed & ~self.triggered & attribution
+        self.pressed[:] = above & attribution
+        self.triggered |= new
+        return new
+
+
+def attitude_error(quaternion, reference):
+    return 2.0 * np.arccos(np.clip(abs(np.dot(quaternion, reference)), 0.0, 1.0))
+
+
+def verify_configuration(scene, candidate, state, *, feedforward, attempt_press=False):
+    """Initialize once, then apply only bounded joint torques to a floating base."""
+    idx = STATES.index(state)
+    if idx == 2:
+        raise ValueError("Start the physical test with the cap at rest in brace or prepress")
+    if attempt_press and idx != 1:
+        raise ValueError("A physical press attempt must start in prepress")
+    cfg = scene.config["physics"]
     m, d = scene.model, scene.data
-    slide_force = np.zeros(2)
-    contact_points = np.full((2, 3), np.nan)
-    point_force = np.zeros(2)
-    manipulation_foot = scene.foot[manipulation_leg]
-    contacts = np.zeros(4, dtype=bool)
-    foot_forces = np.zeros((4, 3))
-    wrench = np.zeros(6)
-    for i, ct in enumerate(d.contact):
-        if ct.efc_address < 0:
-            continue
-        g1, g2 = ct.geom
-        for b, button in enumerate(scene.button):
-            if button in (g1, g2):
-                mj.mj_contactForce(m, d, i, wrench)
-                world_force = ct.frame.reshape(3, 3).T @ wrench[:3]
-                axial = world_force[0]*(1. if button == g2 else -1.)
-                slide_force[b] += axial
-                if manipulation_foot in (g1, g2) and axial > point_force[b]:
-                    contact_points[b] = ct.pos
-                    point_force[b] = axial
-        for leg, foot in enumerate(scene.foot):
-            other = g1 if foot == g2 else g2 if foot == g1 else -1
-            geom = {GROUND: scene.floor, WALL: scene.wall, PRESS: scene.button[0]}.get(kinds[leg], -2)
-            if other == geom:
-                mj.mj_contactForce(m, d, i, wrench)
-                foot_forces[leg] += (ct.frame.reshape(3, 3).T @ wrench[:3])*(1. if foot == g2 else -1.)
-                contacts[leg] = True
-    return slide_force, contacts, foot_forces, contact_points
-
-
-def replay(scene, reference, mode="full", feedforward=True):
-    pc = scene.config["physics"]
-    phases = reference["task_phase"]
-    manipulation_leg = int(reference["manipulation_leg_id"])
-    mode_phase = {"double_brace": "double_brace", "single_support": "reaching",
-                  "press_segment": "pressing"}
-    start, stop = 0, len(phases)-1
-    static = mode in ("double_brace", "single_support")
-    if mode != "full":
-        phase_indices = np.flatnonzero(phases == mode_phase[mode])
-        if static:
-            start = (int(phase_indices[len(phase_indices)//2]) if mode == "double_brace"
-                     else int(phase_indices[-1]))
-            stop = start
-        else:
-            start, stop = int(phase_indices[0])-1, int(np.flatnonzero(phases == "retraction")[-1])
-    m, d = scene.model, scene.data
+    leg = LEGS.index(candidate.manipulation_leg)
+    fixed = candidate.contact_types[idx] > 0
+    start = candidate.qpos[idx]
     mj.mj_resetData(m, d)
-    # Single reset per independent run. All state thereafter comes from mj_step.
-    scene.set_state(reference["qpos"][start], None if static else reference["qvel"][start])
-    step, dt = m.opt.timestep, float(reference["dt"])
-    total = pc["segment_hold"] if static else (stop-start)*dt
-    limits = m.actuator_ctrlrange
-    records = []
-    previous = np.zeros(2, dtype=bool)
-    base_rot = Rotation.from_quat(reference["base_quat"], scalar_first=True)
-    first_tracking_loss = None
-    for i in range(round(total/step)+1):
-        t = i*step
-        fractional = min(stop, start+t/dt)
-        frame = min(stop, int(fractional+1e-9))
-        blend = fractional-frame
-        right = min(stop, frame+1)
-        joint = reference["joint_pos"][frame]*(1.-blend)+reference["joint_pos"][right]*blend
-        vel = np.zeros(12) if static else reference["joint_vel"][frame]
-        torque = pc["kp"]*(joint-d.qpos[7:19])+pc["kd"]*(vel-d.qvel[6:18])
+    scene.set_state(start)
+    steps = round(cfg["hold_seconds"] / m.opt.timestep)
+    events = ButtonEvents(len(scene.button))
+    samples = []
+    pair_counts = {}
+    ik = LegIK(scene) if attempt_press else None
+    for step in range(steps):
+        holding = not attempt_press or (step + 1) * m.opt.timestep <= 0.32
+        blend = 0.0 if holding else np.clip(((step + 1) * m.opt.timestep - 0.32) / 0.55, 0.0, 1.0)
+        blend = blend**3 * (10.0 + blend * (-15.0 + 6.0 * blend))
+        target = (1.0 - blend) * start[7:] + blend * candidate.qpos[-1, 7:]
+        if attempt_press:
+            # The diagnostic controls only the short normal approach. Correct for
+            # measured floating-base drift rather than pinning the base or the cap.
+            centers = candidate.foot_centers[1].copy()
+            displacement_feedback = (
+                scene.button_geometry.trigger + 0.00015 - d.qpos[scene.button_qadr[0]]
+            )
+            depth = np.clip(
+                scene.button_geometry.trigger
+                - cfg["press_depth_offset"]
+                + 0.85 * displacement_feedback,
+                0.0,
+                scene.button_geometry.travel,
+            )
+            centers[leg] = scene.button_center[0] + scene.surface.normal_world * (
+                scene.radius[leg]
+                + (1.0 - blend) * scene.config["solver"]["prepress_clearance"]
+                - blend * depth
+            )
+            rotation = Rotation.from_quat(d.qpos[3:7], scalar_first=True)
+            q, ok = ik.solve(d.qpos[:3], rotation.as_matrix(), centers, previous=d.qpos[7:19])
+            if ok[leg]:
+                target[3 * leg : 3 * leg + 3] = q[leg]
+        torque = cfg["kp"] * (target - d.qpos[7:19]) - cfg["kd"] * d.qvel[6:18]
         if feedforward:
-            torque += reference["estimated_joint_torque"][frame]
-        d.ctrl[:] = np.clip(torque, limits[:, 0], limits[:, 1])
+            torque += (1.0 - blend) * candidate.estimated_joint_torques[
+                idx
+            ] + blend * candidate.estimated_joint_torques[-1]
+        scene.apply_torque(torque)
         mj.mj_step(m, d)
-        # mj_step integrates after computing previous-state contact kinematics.
         mj.mj_forward(m, d)
-        kinds = reference["contact_type"][frame]
-        force, contacts, foot_forces, points = measure_contacts(scene, kinds, manipulation_leg)
-        apex = d.geom_xpos[scene.foot[manipulation_leg]] + [scene.radius[manipulation_leg], 0., 0.]
-        error_at_button = apex-scene.button_center[0]-[d.qpos[19], 0., 0.]
-        triggered = d.qpos[19:] >= scene.trigger
-        events = triggered & ~previous
-        previous = triggered.copy()
-        error = np.linalg.norm(d.qpos[:3]-reference["base_pos"][frame])
-        angle = (Rotation.from_quat(d.qpos[3:7], scalar_first=True)*base_rot[frame].inv()).magnitude()
-        active = np.isin(kinds, (GROUND, WALL))
-        support_ok = np.all(contacts[active])
-        tracking_ok = (error <= pc["base_error"] and angle <= np.deg2rad(pc["posture_error_deg"]))
-        unexpected = scene.unexpected(kinds)
-        penetration = max((item[2] for item in unexpected), default=0.)
-        if first_tracking_loss is None and not tracking_ok:
-            first_tracking_loss = {"time_s": t, "phase": str(phases[frame]),
-                                   "base_error_m": float(error), "attitude_error_deg": float(np.rad2deg(angle))}
-        records.append((t+step, frame, d.qpos.copy(), d.qvel.copy(), force, triggered.copy(),
-                        events, contacts, foot_forces, points, apex, error_at_button, float(error),
-                        float(np.rad2deg(angle)), support_ok, tracking_ok, d.ctrl.copy(), penetration))
-    keys = ("timestamps", "reference_frame", "qpos", "qvel", "button_contact_force",
-            "button_triggered", "button_trigger_event", "contact_observed", "foot_contact_force_world",
-            "button_contact_point_world", "manipulation_sphere_apex_world", "button_alignment_error_world",
-            "base_error_m", "attitude_error_deg", "support_observed", "tracking_ok",
-            "executed_joint_torque", "unexpected_penetration_m")
-    data = {key: np.array(items) for key, items in zip(keys, zip(*records), strict=True)}
-    data["task_phase"] = phases[data["reference_frame"]]
-    data["button_displacement"] = data["qpos"][:, 19:]
-    data["button_velocity"] = data["qvel"][:, 18:]
-    data["wrong_button_triggered"] = data["button_triggered"][:, 1]
-    data["wrong_button_trigger_event"] = data["button_trigger_event"][:, 1]
-    target_events, wrong_events = data["button_trigger_event"].sum(axis=0)
-    supported = float(data["support_observed"].mean())
-    settle = max(1, round(pc["recovery_hold"]/step))
-    expected = data["task_phase"] == "pressing"
-    press_success = bool(np.any(data["button_trigger_event"][:, 0] & expected
-                                & data["tracking_ok"] & data["support_observed"]
-                                & (data["button_contact_force"][:, 0] > 0.)))
-    settled = bool(data["support_observed"][-settle:].all() and data["tracking_ok"][-settle:].all())
-    base_height = np.abs(data["qpos"][:, 2]-reference["base_pos"][data["reference_frame"], 2])
-    release_valid = bool(target_events and data["button_displacement"][-1, 0] <= pc["release_tolerance"])
-    support_success = bool(static and data["tracking_ok"].all()
-                           and supported >= pc["support_fraction"] and settled)
-    full_success = bool(mode == "full" and press_success and not wrong_events
-                        and data["tracking_ok"].all() and settled
-                        and supported >= pc["support_fraction"])
-    segment_success = bool((support_success or (mode == "press_segment" and press_success
-                                                and data["tracking_ok"].all() and release_valid)) and not wrong_events)
-    wall_load = -data["foot_contact_force_world"][:, :, 0]
-    wall_mask = reference["contact_type"][data["reference_frame"]] == WALL
-    event_times = {
-        name: data["timestamps"][data["button_trigger_event"][:, i]].tolist()
-        for i, name in enumerate(("target", "wrong"))
+        contact = scene.sample_contacts(candidate.contact_types[idx if holding else 2])
+        displacement = d.qpos[scene.button_qadr].copy()
+        event = events.update(displacement, contact, scene.button_geometry.trigger, leg)
+        scene.colors(events.triggered)
+        foot = d.geom_xpos[scene.foot].copy()
+        normal = scene.normals[candidate.contact_types[idx]]
+        drift = foot - candidate.foot_centers[idx]
+        slip = np.linalg.norm(drift - (drift * normal).sum(axis=1)[:, None] * normal, axis=1)
+        support_force = contact.forces[candidate.support_leg, WALL] @ scene.surface.normal_world
+        rear_contact = contact.active[2:, GROUND]
+        expected = contact.active[np.arange(4), candidate.contact_types[idx]]
+        fell = (
+            d.qpos[2] < 0.17
+            or contact.nonfoot_terrain_contact
+            or attitude_error(d.qpos[3:7], start[3:7]) > np.deg2rad(45.0)
+        )
+        pairs = contact.unexpected_pairs
+        for label in pairs:
+            pair_counts[label] = pair_counts.get(label, 0) + 1
+        samples.append(
+            {
+                "time": float(d.time),
+                "qpos": d.qpos.copy(),
+                "support_force": support_force,
+                "torque": d.qfrc_actuator[6:18].copy(),
+                "displacement": displacement,
+                "velocity": d.qvel[scene.button_vadr].copy(),
+                "button_force": contact.button_forces,
+                "button_event": event,
+                "button_contact_point": contact.button_points,
+                "expected_contacts": expected[fixed],
+                "rear_contacts": rear_contact,
+                "slip": slip[fixed],
+                "fell": fell,
+                "base_drift": np.linalg.norm(d.qpos[:3] - start[:3]),
+                "attitude_drift": np.rad2deg(attitude_error(d.qpos[3:7], start[3:7])),
+                "unexpected_contact": contact.unexpected_count,
+                "unexpected_penetration": contact.peak_unexpected_penetration,
+            }
+        )
+        if fell:
+            break
+    trace = {key: np.asarray([s[key] for s in samples]) for key in samples[0]}
+    contact_fraction = trace["expected_contacts"].mean(axis=0)
+    hold = (
+        not attempt_press
+        and not trace["fell"].any()
+        and len(samples) == steps
+        and trace["base_drift"].max() <= cfg["base_drift"]
+        and trace["attitude_drift"].max() <= cfg["tilt_drift_deg"]
+        and trace["slip"].max() <= cfg["support_slip"]
+        and contact_fraction.min() >= cfg["contact_fraction"]
+        and trace["support_force"].mean() >= 0.5 * candidate.support_normal_threshold
+        and not trace["unexpected_contact"].any()
+    )
+    success = (
+        attempt_press
+        and events.triggered[0]
+        and not events.triggered[1:].any()
+        and not trace["fell"].any()
+        and trace["base_drift"].max() <= cfg["base_drift"]
+        and trace["attitude_drift"].max() <= cfg["tilt_drift_deg"]
+        and trace["slip"].max() <= cfg["support_slip"]
+        and contact_fraction.min() >= cfg["contact_fraction"]
+        and not trace["unexpected_contact"].any()
+    )
+    event_indices = np.flatnonzero(trace["button_event"][:, 0])
+    error = None
+    if len(event_indices):
+        point = trace["button_contact_point"][event_indices[0], 0, leg]
+        error = np.linalg.norm(
+            scene.surface.world_to_surface(point)[:2]
+            - scene.surface.world_to_surface(scene.button_center[0])[:2]
+        )
+    report = {
+        "state": state,
+        "feedforward": feedforward,
+        "attempt_press": attempt_press,
+        "duration_s": float(d.time),
+        "fell": bool(trace["fell"].any()),
+        "kinematic_valid": candidate.kinematic_valid,
+        "static_dynamics_valid": candidate.static_dynamics_valid,
+        "physics_hold_valid": bool(hold),
+        "physics_press_valid": bool(success),
+        "support_contact_fraction": contact_fraction.tolist(),
+        "rear_contact_fraction": trace["rear_contacts"].mean(axis=0).tolist(),
+        "mean_support_normal_n": float(trace["support_force"].mean()),
+        "peak_base_drift_m": float(trace["base_drift"].max()),
+        "peak_attitude_drift_deg": float(trace["attitude_drift"].max()),
+        "peak_support_slip_m": float(trace["slip"].max()),
+        "peak_joint_torque_nm": np.abs(trace["torque"]).max(axis=0).tolist(),
+        "peak_torque_ratio": float((np.abs(trace["torque"]) / scene.torque_limits).max()),
+        "unexpected_pairs": pair_counts,
+        "unexpected_contact_steps": int(np.count_nonzero(trace["unexpected_contact"])),
+        "peak_unexpected_penetration_m": float(trace["unexpected_penetration"].max()),
+        "peak_button_displacement_m": trace["displacement"].max(axis=0).tolist(),
+        "peak_button_force_n": trace["button_force"].max(axis=0).tolist(),
+        "button_trigger_times_s": [
+            trace["time"][events].tolist() for events in trace["button_event"].T
+        ],
+        "target_triggered": bool(events.triggered[0]),
+        "wrong_button_triggered": bool(events.triggered[1:].any()),
+        "button_tangent_error_m": float(error) if error is not None else None,
     }
-    trigger_rows = np.flatnonzero(data["button_trigger_event"][:, 0])
-    trigger_alignment = None
-    if len(trigger_rows):
-        j = trigger_rows[0]
-        ball_error = data["button_alignment_error_world"][j]
-        contact_error = data["button_contact_point_world"][j, 0] - scene.button_center[0]
-        trigger_alignment = {
-            "sphere_apex_tangent_error_m": float(np.linalg.norm(ball_error[1:])),
-            "sphere_apex_signed_normal_error_m": float(ball_error[0]),
-            "contact_tangent_error_m": float(np.linalg.norm(contact_error[1:]))
-            if np.isfinite(contact_error).all() else None,
-        }
-    return data, {
-        "mode": mode, "start_reference_frame": start, "stop_reference_frame": stop,
-        "feedforward": feedforward, "duration_s": float(data["timestamps"][-1]),
-        "peak_button_displacement_m": data["button_displacement"].max(axis=0).tolist(),
-        "peak_button_contact_force_n": data["button_contact_force"].max(axis=0).tolist(),
-        "target_trigger_count": int(target_events), "wrong_trigger_count": int(wrong_events),
-        "button_trigger_times_s": event_times, "press_valid": press_success, "release_valid": release_valid,
-        "alignment_at_first_target_trigger": trigger_alignment,
-        "support_observed_fraction": supported, "terminal_settled": settled,
-        "support_valid": support_success, "physics_segment_valid": segment_success,
-        "physics_full_valid": full_success, "first_tracking_loss": first_tracking_loss,
-        "mean_wall_normal_force_n_per_foot": [float(wall_load[:, j][wall_mask[:, j]].mean())
-                                               if wall_mask[:, j].any() else None for j in range(4)],
-        "peak_base_height_error_m": float(base_height.max()),
-        "peak_base_error_m": float(data["base_error_m"].max()),
-        "peak_attitude_error_deg": float(data["attitude_error_deg"].max()),
-        "peak_unexpected_penetration_m": float(data["unexpected_penetration_m"].max()),
-        "peak_motor_ratio": float(np.max(np.abs(data["executed_joint_torque"])/limits[:, 1])),
-    }
+    return report, trace

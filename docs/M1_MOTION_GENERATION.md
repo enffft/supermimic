@@ -195,3 +195,53 @@ env -u PYTHONPATH CUDA_VISIBLE_DEVICES= LIBGL_ALWAYS_SOFTWARE=1 \
   --episode experiments/m1_motion_generation/outputs/20261208_vertical_placement/vertical_placement \
   --speed 1.0 --lightweight --no-shadows --once
 ```
+
+## 单点优化 04 · 底盘与机械臂连续接近
+
+基线是 `6e98253375d318f7fa74652cc1a286b8ede04ac5` 的 `vertical_placement`，沿用 seed 42 的冻结四球场景和抓取顺序 2、3、0、1。旧轨迹的低速段发生在两段五次插值之间。第一段以零速度到达机身系预展开点，第二段开始后继续追随几乎相同的机身系锚点。以球 ID 2 为例，抓取前 6.76–7.36 s、投放前 28.84–29.18 s 的六关节速度范数低于 0.05 rad/s，世界系 TCP 在这些区间仍随底盘移动。抓取后的固定 Bridge 同样造成约 0.12 s 的内部低速，并使 TCP 在安全抬升后再次前伸。 [逐球低速区间及轨迹指标](../experiments/m1_motion_generation/20261208_continuous_approach/comparison.json)
+
+本轮用一个五次插值窗口从携带位展开到抓取前或投放前的世界系目标。前段向上一轮由终点构型反推的机身系预展开点移动，底盘同时完成前进及姿态调整。继续复用 `arm_samples()`、连续 IK 和五次机身系到世界系过渡，在抓取接近窗口的后 11%、投放接近窗口的后 18% 平滑锁定世界系。原 `PREPARE` 等底盘阶段、`pregrasp` 等事件以及闭爪前 0.10 s 的速度匹配均保留。安全抬升结束后，机械臂从原抬升终点直接以一个五次插值窗口收回携带位。投放后仍垂直向上撤离。上述运动通过 `arm_timing.continuous_approach` 在本轮配置启用。 [本轮配置](../experiments/m1_motion_generation/20261208_continuous_approach/continuous_approach.yaml)
+
+反推的机身系锚点和接近末段的平滑切换共同限制了实际前伸。表中抓取前区间从 `arm_deploy_start` 到 `pregrasp`，投放前区间从 `place_arm_deploy_start` 到 `place_ready`。低速只统计窗口内部连续低于 0.05 rad/s 且持续超过 0.10 s 的区间。最大前伸和累计回缩从实际 FK 的夹持 TCP 计算，累计回缩为机身系前轴负增量之和。额外前伸以 `descend_start` 至 `grasp_end` 窗口的实际最大前伸为比较基准，该值在两组均为 701.4 mm。
+
+| 指标 | 上一轮 | 本轮 |
+|---|---:|---:|
+| 抓取前内部低速（每次 / 四次累计） | 0.60 / 2.40 s | 0 / 0 s |
+| 投放前内部低速（每次 / 四次累计） | 0.34 / 1.36 s | 0 / 0 s |
+| 抓取前最大机身系 TCP 前伸 | 728.1 mm | 721.0 mm |
+| 相对实际抓取窗口所需距离的额外前伸 | 26.7 mm | 19.6 mm |
+| 抓取前累计回缩 | 26.6 mm | 8.7 mm |
+| 投放前最大机身系 TCP 前伸 | 693.0 mm | 692.2 mm |
+| 抓取安全抬升结束到携带位的累计前伸 | 142.2 mm | 0.0 mm |
+| J2 峰值角速度 | 1.569 rad/s | 1.506 rad/s |
+| J2 峰值角加速度 | 10.213 rad/s² | 11.596 rad/s² |
+| J2 绝对角速度 P95 | 1.309 rad/s | 0.925 rad/s |
+| 名义抓取 / 投放 | 4 / 4 | 4 / 4 |
+| 全帧几何审核 | PASS，8,249 帧及 1,172 半帧 | PASS，8,249 帧及 1,172 半帧，0 碰撞对 |
+
+底盘位姿和速度、轮腿参考、接触锁定、夹爪、物体附着和收集状态逐帧一致，底盘峰值速度为 0.437 m/s、轨迹总长为 164.96 s。闭爪和释放时的实际 FK 均为 90°，释放位置与落框位置在微米级比较中一致。较晚的世界系切换把额外前伸限制在 20 mm 以内，同时将 J2 峰值角加速度转移到抓取前切换段，较上一轮高 13.5%。原解析动力学筛查仍未通过。 [抓取时序对比图](../experiments/m1_motion_generation/20261208_continuous_approach/pickup_coordination.png) · [投放时序对比图](../experiments/m1_motion_generation/20261208_continuous_approach/placement_coordination.png)
+
+复现使用同一个冻结场景，并将归档写入新目录。
+
+```bash
+cd /home/yifeiy/ws_supermimic_sugarv2
+mkdir -p experiments/m1_motion_generation/outputs
+output=$(mktemp -d experiments/m1_motion_generation/outputs/continuous_approach.XXXXXX)
+env -u PYTHONPATH nice -n 10 ionice -c3 /home/yifeiy/.venvs/m1-motion-generation/bin/python \
+  -m tools.interaction_generation.generate --task ball_collection --seed 42 --timeout 120 \
+  --frozen-ball-scene experiments/m1_motion_generation/20261208_arm_timing/scene.json \
+  --ball-config experiments/m1_motion_generation/20261208_continuous_approach/continuous_approach.yaml \
+  --output "$output/episode"
+```
+
+实际生成的轨迹为 `experiments/m1_motion_generation/outputs/20261208_continuous_approach/continuous_approach/episode.npz`。查看器支持 F1–F4 跳转抓取和 R 跳转投放。
+
+```bash
+cd /home/yifeiy/ws_supermimic_sugarv2 && \
+env -u PYTHONPATH CUDA_VISIBLE_DEVICES= LIBGL_ALWAYS_SOFTWARE=1 \
+  __GLX_VENDOR_LIBRARY_NAME=mesa GALLIUM_DRIVER=llvmpipe LP_NUM_THREADS=1 \
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
+  /home/yifeiy/.venvs/m1-motion-generation/bin/python -m tools.interaction_generation.viewer \
+  --episode experiments/m1_motion_generation/outputs/20261208_continuous_approach/continuous_approach \
+  --speed 1.0 --lightweight --no-shadows --once
+```

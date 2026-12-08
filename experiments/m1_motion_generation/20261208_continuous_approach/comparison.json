@@ -1,0 +1,276 @@
+{
+  "sampling_hz": 50,
+  "ball_order": [
+    2,
+    3,
+    0,
+    1
+  ],
+  "identical_arrays": [
+    "time",
+    "base_pos",
+    "base_nominal_pos",
+    "base_quat",
+    "base_rpy",
+    "base_lin_vel",
+    "base_ang_vel",
+    "base_stop_reason",
+    "base_lin_acc",
+    "base_ang_acc",
+    "wheel_center_target",
+    "wheel_center_fk",
+    "wheel_q",
+    "wheel_qd",
+    "leg_q",
+    "leg_qd",
+    "contact_point",
+    "contact_mask",
+    "contact_locked",
+    "contact_phase",
+    "gripper_q",
+    "gripper_qd",
+    "gripper_command",
+    "ball_initial_positions",
+    "object_attached_reference",
+    "ball_in_basket_reference"
+  ],
+  "identical_scene_and_events": true,
+  "pause_threshold_rad_s": 0.05,
+  "pause_duration_threshold_s": 0.1,
+  "runs": {
+    "baseline": {
+      "frames": 8249,
+      "half_frames": 1172,
+      "duration_s": 164.96,
+      "base_peak_speed_m_s": 0.4370833384758663,
+      "j2_peak_speed_rad_s": 1.5686362654379726,
+      "j2_p95_rad_s": 1.3091518084281917,
+      "j2_peak_accel_rad_s2": 10.2130919221341,
+      "j2_peak_phase": "PLACE",
+      "j2_peak_accel_phase": "LIFT",
+      "geometry_pass": true,
+      "nominal_picks": 4,
+      "nominal_places": 4,
+      "analytical_dynamics_pass": false,
+      "collision_pairs": {},
+      "per_ball": [
+        {
+          "ball_id": 2,
+          "pick_pauses": [
+            {
+              "start_s": 6.76,
+              "end_s": 7.359999999999999,
+              "duration_s": 0.6
+            }
+          ],
+          "place_pauses": [
+            {
+              "start_s": 28.84,
+              "end_s": 29.18,
+              "duration_s": 0.34
+            }
+          ],
+          "recover_pauses": [
+            {
+              "start_s": 12.18,
+              "end_s": 12.3,
+              "duration_s": 0.12
+            }
+          ],
+          "pick_forward_peak_m": 0.7281003946224966,
+          "required_grasp_forward_m": 0.7013903632468526,
+          "excess_pick_forward_m": 0.026710031375644094,
+          "pick_retraction_travel_m": 0.026642139416045096,
+          "place_forward_peak_m": 0.6930084873549621,
+          "recover_forward_peak_m": 0.7085174326768763,
+          "recover_forward_travel_m": 0.14218303722545234,
+          "grasp_tcp_tilt_deg": 90.0,
+          "release_tcp_tilt_deg": 90.0
+        },
+        {
+          "ball_id": 3,
+          "pick_pauses": [
+            {
+              "start_s": 45.82,
+              "end_s": 46.42,
+              "duration_s": 0.6
+            }
+          ],
+          "place_pauses": [
+            {
+              "start_s": 69.08,
+              "end_s": 69.42,
+              "duration_s": 0.34
+            }
+          ],
+          "recover_pauses": [
+            {
+              "start_s": 51.24,
+              "end_s": 51.36000000000001,
+              "duration_s": 0.12
+            }
+          ],
+          "pick_forward_peak_m": 0.7281003946224968,
+          "required_grasp_forward_m": 0.7013903632468526,
+          "excess_pick_forward_m": 0.026710031375644205,
+          "pick_retraction_travel_m": 0.026642139416046207,
+          "place_forward_peak_m": 0.693008487354962,
+          "recover_forward_peak_m": 0.708517432676876,
+          "recover_forward_travel_m": 0.1421830372254529,
+          "grasp_tcp_tilt_deg": 90.0,
+          "release_tcp_tilt_deg": 90.0
+        },
+        {
+          "ball_id": 0,
+          "pick_pauses": [
+            {
+              "start_s": 88.7,
+              "end_s": 89.3,
+              "duration_s": 0.6
+            }
+          ],
+          "place_pauses": [
+            {
+              "start_s": 110.94,
+              "end_s": 111.28,
+              "duration_s": 0.34
+            }
+          ],
+          "recover_pauses": [
+            {
+              "start_s": 94.12,
+              "end_s": 94.24,
+              "duration_s": 0.12
+            }
+          ],
+          "pick_forward_peak_m": 0.7281003946224966,
+          "required_grasp_forward_m": 0.7013903632468529,
+          "excess_pick_forward_m": 0.02671003137564376,
+          "pick_retraction_travel_m": 0.02664213941604432,
+          "place_forward_peak_m": 0.6930084873549621,
+          "recover_forward_peak_m": 0.7085174326768765,
+          "recover_forward_travel_m": 0.14218303722545333,
+          "grasp_tcp_tilt_deg": 90.0,
+          "release_tcp_tilt_deg": 90.0
+        },
+        {
+          "ball_id": 1,
+          "pick_pauses": [
+            {
+              "start_s": 133.02,
+              "end_s": 133.62,
+              "duration_s": 0.6
+            }
+          ],
+          "place_pauses": [
+            {
+              "start_s": 158.44,
+              "end_s": 158.78,
+              "duration_s": 0.34
+            }
+          ],
+          "recover_pauses": [
+            {
+              "start_s": 138.44,
+              "end_s": 138.56,
+              "duration_s": 0.12
+            }
+          ],
+          "pick_forward_peak_m": 0.7281003946224969,
+          "required_grasp_forward_m": 0.7013903632468518,
+          "excess_pick_forward_m": 0.026710031375645094,
+          "pick_retraction_travel_m": 0.026642139416045207,
+          "place_forward_peak_m": 0.6930084873549619,
+          "recover_forward_peak_m": 0.708517432676876,
+          "recover_forward_travel_m": 0.1421830372254521,
+          "grasp_tcp_tilt_deg": 90.0,
+          "release_tcp_tilt_deg": 90.0
+        }
+      ],
+      "pick_pause_total_s": 2.4,
+      "place_pause_total_s": 1.36,
+      "recover_pause_total_s": 0.48
+    },
+    "continuous_approach": {
+      "frames": 8249,
+      "half_frames": 1172,
+      "duration_s": 164.96,
+      "base_peak_speed_m_s": 0.4370833384758663,
+      "j2_peak_speed_rad_s": 1.506224962618835,
+      "j2_p95_rad_s": 0.9254934772240753,
+      "j2_peak_accel_rad_s2": 11.596034496105245,
+      "j2_peak_phase": "TRANSITION",
+      "j2_peak_accel_phase": "PRE_GRASP",
+      "geometry_pass": true,
+      "nominal_picks": 4,
+      "nominal_places": 4,
+      "analytical_dynamics_pass": false,
+      "collision_pairs": {},
+      "per_ball": [
+        {
+          "ball_id": 2,
+          "pick_pauses": [],
+          "place_pauses": [],
+          "recover_pauses": [],
+          "pick_forward_peak_m": 0.7209918669358557,
+          "required_grasp_forward_m": 0.7013903632468528,
+          "excess_pick_forward_m": 0.01960150368900293,
+          "pick_retraction_travel_m": 0.008677529928967087,
+          "place_forward_peak_m": 0.6922211597098334,
+          "recover_forward_peak_m": 0.5663343954514236,
+          "recover_forward_travel_m": 5.551115123125783e-17,
+          "grasp_tcp_tilt_deg": 90.0,
+          "release_tcp_tilt_deg": 90.0
+        },
+        {
+          "ball_id": 3,
+          "pick_pauses": [],
+          "place_pauses": [],
+          "recover_pauses": [],
+          "pick_forward_peak_m": 0.7209918669358557,
+          "required_grasp_forward_m": 0.701390363246853,
+          "excess_pick_forward_m": 0.01960150368900271,
+          "pick_retraction_travel_m": 0.008677529928966754,
+          "place_forward_peak_m": 0.6922211597098329,
+          "recover_forward_peak_m": 0.5663343954514235,
+          "recover_forward_travel_m": 3.3306690738754696e-16,
+          "grasp_tcp_tilt_deg": 90.0,
+          "release_tcp_tilt_deg": 90.0
+        },
+        {
+          "ball_id": 0,
+          "pick_pauses": [],
+          "place_pauses": [],
+          "recover_pauses": [],
+          "pick_forward_peak_m": 0.720991866935855,
+          "required_grasp_forward_m": 0.701390363246853,
+          "excess_pick_forward_m": 0.019601503689002042,
+          "pick_retraction_travel_m": 0.008677529928966476,
+          "place_forward_peak_m": 0.6922211597098341,
+          "recover_forward_peak_m": 0.5663343954514233,
+          "recover_forward_travel_m": 9.992007221626409e-16,
+          "grasp_tcp_tilt_deg": 90.0,
+          "release_tcp_tilt_deg": 90.0
+        },
+        {
+          "ball_id": 1,
+          "pick_pauses": [],
+          "place_pauses": [],
+          "recover_pauses": [],
+          "pick_forward_peak_m": 0.720991866935856,
+          "required_grasp_forward_m": 0.7013903632468521,
+          "excess_pick_forward_m": 0.01960150368900393,
+          "pick_retraction_travel_m": 0.008677529928968086,
+          "place_forward_peak_m": 0.6922211597098339,
+          "recover_forward_peak_m": 0.5663343954514237,
+          "recover_forward_travel_m": 0.0,
+          "grasp_tcp_tilt_deg": 90.0,
+          "release_tcp_tilt_deg": 90.0
+        }
+      ],
+      "pick_pause_total_s": 0,
+      "place_pause_total_s": 0,
+      "recover_pause_total_s": 0
+    }
+  }
+}

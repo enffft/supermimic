@@ -1,0 +1,2578 @@
+{
+  "zero_action_dt0.005": {
+    "standing": {
+      "command": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "body_velocity_mean": [
+        -0.0025837143310927786,
+        2.33044562353921e-07,
+        5.201441164991458e-07
+      ],
+      "xy_rmse": 0.028806059032582137,
+      "yaw_rmse": 1.5904389323818917e-05,
+      "world_xy_displacement": [
+        -0.012041064910590649,
+        -3.0667746386825456e-07
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.0,
+      "max_contact_observation_p99": 116.68404029846184,
+      "return": 2.1416671108454466,
+      "terms": {
+        "loco/track_lin_vel_xy": -0.12430341861957817,
+        "loco/command_direction": 0.0,
+        "loco/track_yaw_rate": -1.4305115092483334e-08,
+        "loco/upright": 2.491613202728331,
+        "loco/base_lin_vel_z": -0.18238425505962094,
+        "loco/base_ang_vel_xy": -0.014682190467740944,
+        "loco/action_rate": 0.0,
+        "loco/joint_torque": -0.009637436458433513,
+        "loco/joint_acceleration": -0.0061677791679547525,
+        "loco/joint_deviation": -0.011768931583901576,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": 0.0,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": 0.0,
+        "loco/feet_slip": -0.0010020752601459515
+      }
+    },
+    "forward_05": {
+      "command": [
+        0.5,
+        0.0,
+        0.0
+      ],
+      "body_velocity_mean": [
+        -0.0025837143310927786,
+        2.33044562353921e-07,
+        5.201441164991458e-07
+      ],
+      "xy_rmse": 0.5034019302387321,
+      "yaw_rmse": 1.5904389323818917e-05,
+      "world_xy_displacement": [
+        -0.012041064910590649,
+        -3.0667746386825456e-07
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.0,
+      "max_contact_observation_p99": 116.68404029846184,
+      "return": 1.609811634523794,
+      "terms": {
+        "loco/track_lin_vel_xy": 0.003167965647435267,
+        "loco/command_direction": -0.01554665667754307,
+        "loco/track_yaw_rate": -1.4305115092483334e-08,
+        "loco/upright": 2.491613202728331,
+        "loco/base_lin_vel_z": -0.18238425505962094,
+        "loco/base_ang_vel_xy": -0.014682190467740944,
+        "loco/action_rate": 0.0,
+        "loco/joint_torque": -0.009637436458433513,
+        "loco/joint_acceleration": -0.0061677791679547525,
+        "loco/joint_deviation": -0.011768931583901576,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": 0.0,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.6437801981519442,
+        "loco/feet_slip": -0.0010020752601459515
+      }
+    },
+    "backward": {
+      "command": [
+        -0.3,
+        0.0,
+        0.0
+      ],
+      "body_velocity_mean": [
+        -0.0025837143310927786,
+        2.33044562353921e-07,
+        5.201441164991458e-07
+      ],
+      "xy_rmse": 0.2987968547999341,
+      "yaw_rmse": 1.5904389323818917e-05,
+      "world_xy_displacement": [
+        -0.012041064910590649,
+        -3.0667746386825456e-07
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.0,
+      "max_contact_observation_p99": 116.68404029846184,
+      "return": 1.7591178504517302,
+      "terms": {
+        "loco/track_lin_vel_xy": 0.12293553153176617,
+        "loco/command_direction": 0.01399199120362482,
+        "loco/track_yaw_rate": -1.4305115092483334e-08,
+        "loco/upright": 2.491613202728331,
+        "loco/base_lin_vel_z": -0.18238425505962094,
+        "loco/base_ang_vel_xy": -0.014682190467740944,
+        "loco/action_rate": 0.0,
+        "loco/joint_torque": -0.009637436458433513,
+        "loco/joint_acceleration": -0.0061677791679547525,
+        "loco/joint_deviation": -0.011768931583901576,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": 0.0,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.6437801981519442,
+        "loco/feet_slip": -0.0010020752601459515
+      }
+    },
+    "left": {
+      "command": [
+        0.0,
+        0.25,
+        0.0
+      ],
+      "body_velocity_mean": [
+        -0.0025837143310927786,
+        2.33044562353921e-07,
+        5.201441164991458e-07
+      ],
+      "xy_rmse": 0.25165387442816656,
+      "yaw_rmse": 1.5904389323818917e-05,
+      "world_xy_displacement": [
+        -0.012041064910590649,
+        -3.0667746386825456e-07
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.0,
+      "max_contact_observation_p99": 116.68404029846184,
+      "return": 1.5601311962818727,
+      "terms": {
+        "loco/track_lin_vel_xy": -0.062060518131536235,
+        "loco/command_direction": 1.3871699095394685e-06,
+        "loco/track_yaw_rate": -1.4305115092483334e-08,
+        "loco/upright": 2.491613202728331,
+        "loco/base_lin_vel_z": -0.18238425505962094,
+        "loco/base_ang_vel_xy": -0.014682190467740944,
+        "loco/action_rate": 0.0,
+        "loco/joint_torque": -0.009637436458433513,
+        "loco/joint_acceleration": -0.0061677791679547525,
+        "loco/joint_deviation": -0.011768931583901576,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": 0.0,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.6437801981519442,
+        "loco/feet_slip": -0.0010020752601459515
+      }
+    },
+    "right": {
+      "command": [
+        0.0,
+        -0.25,
+        0.0
+      ],
+      "body_velocity_mean": [
+        -0.0025837143310927786,
+        2.33044562353921e-07,
+        5.201441164991458e-07
+      ],
+      "xy_rmse": 0.251654337453718,
+      "yaw_rmse": 1.5904389323818917e-05,
+      "world_xy_displacement": [
+        -0.012041064910590649,
+        -3.0667746386825456e-07
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.0,
+      "max_contact_observation_p99": 116.68404029846184,
+      "return": 1.5601071742130443,
+      "terms": {
+        "loco/track_lin_vel_xy": -0.06208175262304305,
+        "loco/command_direction": -1.3871699095394685e-06,
+        "loco/track_yaw_rate": -1.4305115092483334e-08,
+        "loco/upright": 2.491613202728331,
+        "loco/base_lin_vel_z": -0.18238425505962094,
+        "loco/base_ang_vel_xy": -0.014682190467740944,
+        "loco/action_rate": 0.0,
+        "loco/joint_torque": -0.009637436458433513,
+        "loco/joint_acceleration": -0.0061677791679547525,
+        "loco/joint_deviation": -0.011768931583901576,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": 0.0,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.6437801981519442,
+        "loco/feet_slip": -0.0010020752601459515
+      }
+    },
+    "yaw_left": {
+      "command": [
+        0.0,
+        0.0,
+        0.5
+      ],
+      "body_velocity_mean": [
+        -0.0025837143310927786,
+        2.33044562353921e-07,
+        5.201441164991458e-07
+      ],
+      "xy_rmse": 0.028806059032582137,
+      "yaw_rmse": 0.4999994801085628,
+      "world_xy_displacement": [
+        -0.012041064910590649,
+        -3.0667746386825456e-07
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.0,
+      "max_contact_observation_p99": 116.68404029846184,
+      "return": 1.6325462744571269,
+      "terms": {
+        "loco/track_lin_vel_xy": -0.12430341861957817,
+        "loco/command_direction": 0.0,
+        "loco/track_yaw_rate": 2.1539032052375617e-06,
+        "loco/upright": 2.491613202728331,
+        "loco/base_lin_vel_z": -0.18238425505962094,
+        "loco/base_ang_vel_xy": -0.014682190467740944,
+        "loco/action_rate": 0.0,
+        "loco/joint_torque": -0.009637436458433513,
+        "loco/joint_acceleration": -0.0061677791679547525,
+        "loco/joint_deviation": -0.011768931583901576,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": 0.0,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.5091230079415254,
+        "loco/feet_slip": -0.0010020752601459515
+      }
+    },
+    "yaw_right": {
+      "command": [
+        0.0,
+        0.0,
+        -0.5
+      ],
+      "body_velocity_mean": [
+        -0.0025837143310927786,
+        2.33044562353921e-07,
+        5.201441164991458e-07
+      ],
+      "xy_rmse": 0.028806059032582137,
+      "yaw_rmse": 0.5000005203967953,
+      "world_xy_displacement": [
+        -0.012041064910590649,
+        -3.0667746386825456e-07
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.0,
+      "max_contact_observation_p99": 116.68404029846184,
+      "return": 1.632541987579316,
+      "terms": {
+        "loco/track_lin_vel_xy": -0.12430341861957817,
+        "loco/command_direction": 0.0,
+        "loco/track_yaw_rate": -2.153277419703059e-06,
+        "loco/upright": 2.491613202728331,
+        "loco/base_lin_vel_z": -0.18238425505962094,
+        "loco/base_ang_vel_xy": -0.014682190467740944,
+        "loco/action_rate": 0.0,
+        "loco/joint_torque": -0.009637436458433513,
+        "loco/joint_acceleration": -0.0061677791679547525,
+        "loco/joint_deviation": -0.011768931583901576,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": 0.0,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.5091230079415254,
+        "loco/feet_slip": -0.0010020752601459515
+      }
+    },
+    "mixed": {
+      "command": [
+        0.45,
+        -0.15,
+        0.4
+      ],
+      "body_velocity_mean": [
+        -0.0025837143310927786,
+        2.33044562353921e-07,
+        5.201441164991458e-07
+      ],
+      "xy_rmse": 0.4776559450570471,
+      "yaw_rmse": 0.3999994801717327,
+      "world_xy_displacement": [
+        -0.012041064910590649,
+        -3.0667746386825456e-07
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.0,
+      "max_contact_observation_p99": 116.68404029846184,
+      "return": 1.6076898366445675,
+      "terms": {
+        "loco/track_lin_vel_xy": 0.00031712677809991874,
+        "loco/command_direction": -0.014822382702959658,
+        "loco/track_yaw_rate": 4.748582718150374e-06,
+        "loco/upright": 2.491613202728331,
+        "loco/base_lin_vel_z": -0.18238425505962094,
+        "loco/base_ang_vel_xy": -0.014682190467740944,
+        "loco/action_rate": 0.0,
+        "loco/joint_torque": -0.009637436458433513,
+        "loco/joint_acceleration": -0.0061677791679547525,
+        "loco/joint_deviation": -0.011768931583901576,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": 0.0,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.6437801981519442,
+        "loco/feet_slip": -0.0010020752601459515
+      }
+    }
+  },
+  "zero_action_dt0.002": {
+    "standing": {
+      "command": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "body_velocity_mean": [
+        -0.0027578464537837137,
+        1.92482874558539e-07,
+        6.143745282950752e-07
+      ],
+      "xy_rmse": 0.030614756755436647,
+      "yaw_rmse": 1.617372483496266e-05,
+      "world_xy_displacement": [
+        -0.012328831478953362,
+        -4.4577711832971545e-07
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.0,
+      "max_contact_observation_p99": 116.33911041259758,
+      "return": 2.1234451717464253,
+      "terms": {
+        "loco/track_lin_vel_xy": -0.1379933402542175,
+        "loco/command_direction": 0.0,
+        "loco/track_yaw_rate": -1.4305114870438729e-08,
+        "loco/upright": 2.491775719448924,
+        "loco/base_lin_vel_z": -0.18697392810500646,
+        "loco/base_ang_vel_xy": -0.015250865369731217,
+        "loco/action_rate": 0.0,
+        "loco/joint_torque": -0.009619307422781276,
+        "loco/joint_acceleration": -0.005836160233480312,
+        "loco/joint_deviation": -0.011766090797209472,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": 0.0,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": 0.0,
+        "loco/feet_slip": -0.0008908678577937978
+      }
+    },
+    "forward_05": {
+      "command": [
+        0.5,
+        0.0,
+        0.0
+      ],
+      "body_velocity_mean": [
+        -0.0027578464537837137,
+        1.92482874558539e-07,
+        6.143745282950752e-07
+      ],
+      "xy_rmse": 0.5036815559309059,
+      "yaw_rmse": 1.617372483496266e-05,
+      "world_xy_displacement": [
+        -0.012328831478953362,
+        -4.4577711832971545e-07
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.0,
+      "max_contact_observation_p99": 116.33911041259758,
+      "return": 1.6055633149808273,
+      "terms": {
+        "loco/track_lin_vel_xy": 0.004374455313637782,
+        "loco/command_direction": -0.016231365649190366,
+        "loco/track_yaw_rate": -1.4305114870438729e-08,
+        "loco/upright": 2.491775719448924,
+        "loco/base_lin_vel_z": -0.18697392810500646,
+        "loco/base_ang_vel_xy": -0.015250865369731217,
+        "loco/action_rate": 0.0,
+        "loco/joint_torque": -0.009619307422781276,
+        "loco/joint_acceleration": -0.005836160233480312,
+        "loco/joint_deviation": -0.011766090797209472,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": 0.0,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.6440182625665329,
+        "loco/feet_slip": -0.0008908678577937978
+      }
+    },
+    "backward": {
+      "command": [
+        -0.3,
+        0.0,
+        0.0
+      ],
+      "body_velocity_mean": [
+        -0.0027578464537837137,
+        1.92482874558539e-07,
+        6.143745282950752e-07
+      ],
+      "xy_rmse": 0.298801866558635,
+      "yaw_rmse": 1.617372483496266e-05,
+      "world_xy_displacement": [
+        -0.012328831478953362,
+        -4.4577711832971545e-07
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.0,
+      "max_contact_observation_p99": 116.33911041259758,
+      "return": 1.7619335287017748,
+      "terms": {
+        "loco/track_lin_vel_xy": 0.12990507719666766,
+        "loco/command_direction": 0.014608228550969216,
+        "loco/track_yaw_rate": -1.4305114870438729e-08,
+        "loco/upright": 2.491775719448924,
+        "loco/base_lin_vel_z": -0.18697392810500646,
+        "loco/base_ang_vel_xy": -0.015250865369731217,
+        "loco/action_rate": 0.0,
+        "loco/joint_torque": -0.009619307422781276,
+        "loco/joint_acceleration": -0.005836160233480312,
+        "loco/joint_deviation": -0.011766090797209472,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": 0.0,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.6440182625665329,
+        "loco/feet_slip": -0.0008908678577937978
+      }
+    },
+    "left": {
+      "command": [
+        0.0,
+        0.25,
+        0.0
+      ],
+      "body_velocity_mean": [
+        -0.0027578464537837137,
+        1.92482874558539e-07,
+        6.143745282950752e-07
+      ],
+      "xy_rmse": 0.2518673601119392,
+      "yaw_rmse": 1.617372483496266e-05,
+      "world_xy_displacement": [
+        -0.012328831478953362,
+        -4.4577711832971545e-07
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.0,
+      "max_contact_observation_p99": 116.33911041259758,
+      "return": 1.54852238309104,
+      "terms": {
+        "loco/track_lin_vel_xy": -0.06889899770814234,
+        "loco/command_direction": 1.1457313672792679e-06,
+        "loco/track_yaw_rate": -1.4305114870438729e-08,
+        "loco/upright": 2.491775719448924,
+        "loco/base_lin_vel_z": -0.18697392810500646,
+        "loco/base_ang_vel_xy": -0.015250865369731217,
+        "loco/action_rate": 0.0,
+        "loco/joint_torque": -0.009619307422781276,
+        "loco/joint_acceleration": -0.005836160233480312,
+        "loco/joint_deviation": -0.011766090797209472,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": 0.0,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.6440182625665329,
+        "loco/feet_slip": -0.0008908678577937978
+      }
+    },
+    "right": {
+      "command": [
+        0.0,
+        -0.25,
+        0.0
+      ],
+      "body_velocity_mean": [
+        -0.0027578464537837137,
+        1.92482874558539e-07,
+        6.143745282950752e-07
+      ],
+      "xy_rmse": 0.2518677422232387,
+      "yaw_rmse": 1.617372483496266e-05,
+      "world_xy_displacement": [
+        -0.012328831478953362,
+        -4.4577711832971545e-07
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.0,
+      "max_contact_observation_p99": 116.33911041259758,
+      "return": 1.5485037072794512,
+      "terms": {
+        "loco/track_lin_vel_xy": -0.06891536708296542,
+        "loco/command_direction": -1.1457313672792679e-06,
+        "loco/track_yaw_rate": -1.4305114870438729e-08,
+        "loco/upright": 2.491775719448924,
+        "loco/base_lin_vel_z": -0.18697392810500646,
+        "loco/base_ang_vel_xy": -0.015250865369731217,
+        "loco/action_rate": 0.0,
+        "loco/joint_torque": -0.009619307422781276,
+        "loco/joint_acceleration": -0.005836160233480312,
+        "loco/joint_deviation": -0.011766090797209472,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": 0.0,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.6440182625665329,
+        "loco/feet_slip": -0.0008908678577937978
+      }
+    },
+    "yaw_left": {
+      "command": [
+        0.0,
+        0.0,
+        0.5
+      ],
+      "body_velocity_mean": [
+        -0.0027578464537837137,
+        1.92482874558539e-07,
+        6.143745282950752e-07
+      ],
+      "xy_rmse": 0.030614756755436647,
+      "yaw_rmse": 0.49999938588668397,
+      "world_xy_displacement": [
+        -0.012328831478953362,
+        -4.4577711832971545e-07
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.0,
+      "max_contact_observation_p99": 116.33911041259758,
+      "return": 1.6141364538343623,
+      "terms": {
+        "loco/track_lin_vel_xy": -0.1379933402542175,
+        "loco/command_direction": 0.0,
+        "loco/track_yaw_rate": 2.5516748243803455e-06,
+        "loco/upright": 2.491775719448924,
+        "loco/base_lin_vel_z": -0.18697392810500646,
+        "loco/base_ang_vel_xy": -0.015250865369731217,
+        "loco/action_rate": 0.0,
+        "loco/joint_torque": -0.009619307422781276,
+        "loco/joint_acceleration": -0.005836160233480312,
+        "loco/joint_deviation": -0.011766090797209472,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": 0.0,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.5093112751201261,
+        "loco/feet_slip": -0.0008908678577937978
+      }
+    },
+    "yaw_right": {
+      "command": [
+        0.0,
+        0.0,
+        -0.5
+      ],
+      "body_velocity_mean": [
+        -0.0027578464537837137,
+        1.92482874558539e-07,
+        6.143745282950752e-07
+      ],
+      "xy_rmse": 0.030614756755436647,
+      "yaw_rmse": 0.5000006146357399,
+      "world_xy_displacement": [
+        -0.012328831478953362,
+        -4.4577711832971545e-07
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.0,
+      "max_contact_observation_p99": 116.33911041259758,
+      "return": 1.6141313837142661,
+      "terms": {
+        "loco/track_lin_vel_xy": -0.1379933402542175,
+        "loco/command_direction": 0.0,
+        "loco/track_yaw_rate": -2.5388897028078006e-06,
+        "loco/upright": 2.491775719448924,
+        "loco/base_lin_vel_z": -0.18697392810500646,
+        "loco/base_ang_vel_xy": -0.015250865369731217,
+        "loco/action_rate": 0.0,
+        "loco/joint_torque": -0.009619307422781276,
+        "loco/joint_acceleration": -0.005836160233480312,
+        "loco/joint_deviation": -0.011766090797209472,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": 0.0,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.5093112751201261,
+        "loco/feet_slip": -0.0008908678577937978
+      }
+    },
+    "mixed": {
+      "command": [
+        0.45,
+        -0.15,
+        0.4
+      ],
+      "body_velocity_mean": [
+        -0.0027578464537837137,
+        1.92482874558539e-07,
+        6.143745282950752e-07
+      ],
+      "xy_rmse": 0.477932404095456,
+      "yaw_rmse": 0.39999938595198714,
+      "world_xy_displacement": [
+        -0.012328831478953362,
+        -4.4577711832971545e-07
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.0,
+      "max_contact_observation_p99": 116.33911041259758,
+      "return": 1.6034736880101264,
+      "terms": {
+        "loco/track_lin_vel_xy": 0.0015554933667090154,
+        "loco/command_direction": -0.015507643695727324,
+        "loco/track_yaw_rate": 5.594015439203126e-06,
+        "loco/upright": 2.491775719448924,
+        "loco/base_lin_vel_z": -0.18697392810500646,
+        "loco/base_ang_vel_xy": -0.015250865369731217,
+        "loco/action_rate": 0.0,
+        "loco/joint_torque": -0.009619307422781276,
+        "loco/joint_acceleration": -0.005836160233480312,
+        "loco/joint_deviation": -0.011766090797209472,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": 0.0,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.6440182625665329,
+        "loco/feet_slip": -0.0008908678577937978
+      }
+    }
+  },
+  "stage1_update51_dt0.005": {
+    "standing": {
+      "command": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "body_velocity_mean": [
+        0.006625319819360811,
+        -0.012213715883379337,
+        0.008724832909356337
+      ],
+      "xy_rmse": 0.03908876400440717,
+      "yaw_rmse": 0.04302581736083559,
+      "world_xy_displacement": [
+        0.03654009476304054,
+        -0.04892972484230995
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.884000019133091,
+      "max_contact_observation_p99": 167.64808288574218,
+      "return": 1.2366936787238956,
+      "terms": {
+        "loco/track_lin_vel_xy": -0.23428550200848264,
+        "loco/command_direction": 0.0,
+        "loco/track_yaw_rate": -0.1062575711970195,
+        "loco/upright": 2.0564376236870885,
+        "loco/base_lin_vel_z": -0.24585677863854213,
+        "loco/base_ang_vel_xy": -0.058757944966988496,
+        "loco/action_rate": -0.005940622543652553,
+        "loco/joint_torque": -0.021228296742570762,
+        "loco/joint_acceleration": -0.008900995724538886,
+        "loco/joint_deviation": -0.13161468719044933,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": -0.00017640554799069896,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": 0.0,
+        "loco/feet_slip": -0.006725152442168536
+      }
+    },
+    "forward_05": {
+      "command": [
+        0.5,
+        0.0,
+        0.0
+      ],
+      "body_velocity_mean": [
+        0.006581105179906217,
+        -0.01237330546847079,
+        0.008831709908161428
+      ],
+      "xy_rmse": 0.4949128951489017,
+      "yaw_rmse": 0.04229194840318444,
+      "world_xy_displacement": [
+        0.03634202852845192,
+        -0.04981507360935211
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.8843333523869514,
+      "max_contact_observation_p99": 168.01358001708985,
+      "return": 1.12950146663934,
+      "terms": {
+        "loco/track_lin_vel_xy": 0.08523783707240185,
+        "loco/command_direction": 0.044329663357769,
+        "loco/track_yaw_rate": -0.10272453060787812,
+        "loco/upright": 2.0517745069228113,
+        "loco/base_lin_vel_z": -0.24607102987804833,
+        "loco/base_ang_vel_xy": -0.058411930738053786,
+        "loco/action_rate": -0.005837233878414009,
+        "loco/joint_torque": -0.02120866349129713,
+        "loco/joint_acceleration": -0.008884955113854206,
+        "loco/joint_deviation": -0.1317460946556821,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": -0.00017218817739241,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.46998884059576085,
+        "loco/feet_slip": -0.006795078265108917
+      }
+    },
+    "backward": {
+      "command": [
+        -0.3,
+        0.0,
+        0.0
+      ],
+      "body_velocity_mean": [
+        0.006581087798018416,
+        -0.012066630909510422,
+        0.008724411146438796
+      ],
+      "xy_rmse": 0.3089643050233587,
+      "yaw_rmse": 0.04337815896448732,
+      "world_xy_displacement": [
+        0.036291271448135376,
+        -0.048338279128074646
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.884000019133091,
+      "max_contact_observation_p99": 167.47862167358397,
+      "return": 0.7263943058205768,
+      "terms": {
+        "loco/track_lin_vel_xy": -0.24148968706172624,
+        "loco/command_direction": -0.03988402413599346,
+        "loco/track_yaw_rate": -0.10765702799240984,
+        "loco/upright": 2.0610988293774426,
+        "loco/base_lin_vel_z": -0.24537790619982744,
+        "loco/base_ang_vel_xy": -0.058663098275324704,
+        "loco/action_rate": -0.005865454314689866,
+        "loco/joint_torque": -0.021241515158990865,
+        "loco/joint_acceleration": -0.008855725086279116,
+        "loco/joint_deviation": -0.13148105572872737,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": -0.00018009406693050845,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.46706241594438325,
+        "loco/feet_slip": -0.0069465294620983595
+      }
+    },
+    "left": {
+      "command": [
+        0.0,
+        0.25,
+        0.0
+      ],
+      "body_velocity_mean": [
+        0.006044509757099149,
+        -0.010403551404160681,
+        0.007015928108186927
+      ],
+      "xy_rmse": 0.2628087816116309,
+      "yaw_rmse": 0.04120169195237731,
+      "world_xy_displacement": [
+        0.033064890652894974,
+        -0.04016904532909393
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.8786666848957538,
+      "max_contact_observation_p99": 166.64655059814453,
+      "return": 0.5970268640085123,
+      "terms": {
+        "loco/track_lin_vel_xy": -0.4421542131785827,
+        "loco/command_direction": -0.060783790860114095,
+        "loco/track_yaw_rate": -0.09843668437529374,
+        "loco/upright": 2.12564801517874,
+        "loco/base_lin_vel_z": -0.24506308199579324,
+        "loco/base_ang_vel_xy": -0.0583477689818406,
+        "loco/action_rate": -0.0058479740881335,
+        "loco/joint_torque": -0.021452735148866253,
+        "loco/joint_acceleration": -0.008920539959807716,
+        "loco/joint_deviation": -0.12990363909193547,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": -0.000278609399010454,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.45009620524797356,
+        "loco/feet_slip": -0.007335910386005562
+      }
+    },
+    "right": {
+      "command": [
+        0.0,
+        -0.25,
+        0.0
+      ],
+      "body_velocity_mean": [
+        0.007138601579497845,
+        -0.013673892352730036,
+        0.0101926604485558
+      ],
+      "xy_rmse": 0.23972025782492534,
+      "yaw_rmse": 0.04690768565857831,
+      "world_xy_displacement": [
+        0.0398835614323616,
+        -0.0565476156771183
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.888000019133091,
+      "max_contact_observation_p99": 169.99587951660155,
+      "return": 1.4916546138119884,
+      "terms": {
+        "loco/track_lin_vel_xy": 0.5163630115093838,
+        "loco/command_direction": 0.0792031852256514,
+        "loco/track_yaw_rate": -0.12076037172817156,
+        "loco/upright": 1.9878160934895277,
+        "loco/base_lin_vel_z": -0.24873336166168938,
+        "loco/base_ang_vel_xy": -0.059668863750709816,
+        "loco/action_rate": -0.0058859783820975325,
+        "loco/joint_torque": -0.02108109788514767,
+        "loco/joint_acceleration": -0.008516557472329192,
+        "loco/joint_deviation": -0.13355467461769877,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": -0.00015069457127372954,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.48680118794982263,
+        "loco/feet_slip": -0.006574891977911775
+      }
+    },
+    "yaw_left": {
+      "command": [
+        0.0,
+        0.0,
+        0.5
+      ],
+      "body_velocity_mean": [
+        0.007160912605125304,
+        -0.01381308923929464,
+        0.010641075789971297
+      ],
+      "xy_rmse": 0.04265564165325003,
+      "yaw_rmse": 0.49157625261588017,
+      "world_xy_displacement": [
+        0.040185555815696716,
+        -0.05719863623380661
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.888666685640812,
+      "max_contact_observation_p99": 169.98394927978515,
+      "return": 0.928919929327094,
+      "terms": {
+        "loco/track_lin_vel_xy": -0.27586715095200787,
+        "loco/command_direction": 0.0,
+        "loco/track_yaw_rate": 0.09697042592807481,
+        "loco/upright": 1.97879235772416,
+        "loco/base_lin_vel_z": -0.2486920862446544,
+        "loco/base_ang_vel_xy": -0.059711065246193545,
+        "loco/action_rate": -0.00592015571584116,
+        "loco/joint_torque": -0.021054631052715322,
+        "loco/joint_acceleration": -0.008555707102557783,
+        "loco/joint_deviation": -0.13381386986657162,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": -0.00014749118387331027,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.3864344365101715,
+        "loco/feet_slip": -0.006646265843696934
+      }
+    },
+    "yaw_right": {
+      "command": [
+        0.0,
+        0.0,
+        -0.5
+      ],
+      "body_velocity_mean": [
+        0.005889045911415451,
+        -0.010140697661641752,
+        0.006626637568464502
+      ],
+      "xy_rmse": 0.036528262818053374,
+      "yaw_rmse": 0.5082869719085549,
+      "world_xy_displacement": [
+        0.032166577875614166,
+        -0.03890761733055115
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.8783333516418934,
+      "max_contact_observation_p99": 166.66562835693358,
+      "return": 1.101272859988967,
+      "terms": {
+        "loco/track_lin_vel_xy": -0.20545105213536097,
+        "loco/command_direction": 0.0,
+        "loco/track_yaw_rate": 0.0010718194008632054,
+        "loco/upright": 2.1383154541254044,
+        "loco/base_lin_vel_z": -0.24501933236158507,
+        "loco/base_ang_vel_xy": -0.05819551664549344,
+        "loco/action_rate": -0.005821491513970961,
+        "loco/joint_torque": -0.021498302602644515,
+        "loco/joint_acceleration": -0.008894497219859007,
+        "loco/joint_deviation": -0.12962871080526384,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": -0.00030435563849129377,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.355931181453343,
+        "loco/feet_slip": -0.007369976691171329
+      }
+    },
+    "mixed": {
+      "command": [
+        0.45,
+        -0.15,
+        0.4
+      ],
+      "body_velocity_mean": [
+        0.007196205686002941,
+        -0.0141899630848784,
+        0.011202060435492284
+      ],
+      "xy_rmse": 0.4649065749816149,
+      "yaw_rmse": 0.3919021054432734,
+      "world_xy_displacement": [
+        0.04067980498075485,
+        -0.05884450674057007
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.88933335262537,
+      "max_contact_observation_p99": 170.66316375732418,
+      "return": 1.395674287516158,
+      "terms": {
+        "loco/track_lin_vel_xy": 0.17447700254842857,
+        "loco/command_direction": 0.07575696178790281,
+        "loco/track_yaw_rate": 0.16259795931204257,
+        "loco/upright": 1.9600504655390978,
+        "loco/base_lin_vel_z": -0.24944543922900178,
+        "loco/base_ang_vel_xy": -0.0595764025750678,
+        "loco/action_rate": -0.0059601273631939775,
+        "loco/joint_torque": -0.02101348870482056,
+        "loco/joint_acceleration": -0.008514894851538187,
+        "loco/joint_deviation": -0.13446446985835792,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": -0.0001446937855455778,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.49173217026873317,
+        "loco/feet_slip": -0.0063564235241162816
+      }
+    }
+  },
+  "stage1_final_dt0.005": {
+    "standing": {
+      "command": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "body_velocity_mean": [
+        -0.0007389442021681134,
+        -0.009058865218539722,
+        0.01207299506990239
+      ],
+      "xy_rmse": 0.028502494764459325,
+      "yaw_rmse": 0.020104271922764354,
+      "world_xy_displacement": [
+        -0.0030076722614467144,
+        -0.03874858468770981
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.8706666753292084,
+      "max_contact_observation_p99": 174.3502278137206,
+      "return": 1.4708545054090791,
+      "terms": {
+        "loco/track_lin_vel_xy": -0.12763448803588062,
+        "loco/command_direction": 0.0,
+        "loco/track_yaw_rate": -0.026479913899407848,
+        "loco/upright": 2.0554301189258695,
+        "loco/base_lin_vel_z": -0.20690807372974493,
+        "loco/base_ang_vel_xy": -0.02782920161115321,
+        "loco/action_rate": -0.014837447127327132,
+        "loco/joint_torque": -0.020072545751162352,
+        "loco/joint_acceleration": -0.020001326595517666,
+        "loco/joint_deviation": -0.12902653668425046,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": -6.216141155548915e-05,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": 0.0,
+        "loco/feet_slip": -0.011723923643463734
+      }
+    },
+    "forward_05": {
+      "command": [
+        0.5,
+        0.0,
+        0.0
+      ],
+      "body_velocity_mean": [
+        0.0352131898648804,
+        -0.01577400276998378,
+        0.010041879084077663
+      ],
+      "xy_rmse": 0.49227804701093275,
+      "yaw_rmse": 0.038127847666292757,
+      "world_xy_displacement": [
+        0.18319621682167053,
+        -0.0628095269203186
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.8916666829586029,
+      "max_contact_observation_p99": 157.91242218017555,
+      "return": 1.6544930650270544,
+      "terms": {
+        "loco/track_lin_vel_xy": 0.7633704897134521,
+        "loco/command_direction": 0.11750292267834084,
+        "loco/track_yaw_rate": -0.07356623925606165,
+        "loco/upright": 1.903104871045798,
+        "loco/base_lin_vel_z": -0.2923571819545412,
+        "loco/base_ang_vel_xy": -0.0675573897230165,
+        "loco/action_rate": -0.016528320514944517,
+        "loco/joint_torque": -0.021234367840406776,
+        "loco/joint_acceleration": -0.016320191679127904,
+        "loco/joint_deviation": -0.13472967913912726,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": -8.979945234354782e-05,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.49261912086512893,
+        "loco/feet_slip": -0.01448292215103707
+      }
+    },
+    "backward": {
+      "command": [
+        -0.3,
+        0.0,
+        0.0
+      ],
+      "body_velocity_mean": [
+        -0.019709999122522276,
+        0.0037612294857390224,
+        0.0046945818234235045
+      ],
+      "xy_rmse": 0.28796970359687557,
+      "yaw_rmse": 0.023621437747820044,
+      "world_xy_displacement": [
+        -0.09649695456027985,
+        0.02056889422237873
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.8136666475534439,
+      "max_contact_observation_p99": 144.5473040771484,
+      "return": 2.1307240615133196,
+      "terms": {
+        "loco/track_lin_vel_xy": 0.6377986286712485,
+        "loco/command_direction": 0.10432522573012193,
+        "loco/track_yaw_rate": -0.034435486269330795,
+        "loco/upright": 2.446572048589587,
+        "loco/base_lin_vel_z": -0.17632304353202066,
+        "loco/base_ang_vel_xy": -0.03747730971147689,
+        "loco/action_rate": -0.01682141118672823,
+        "loco/joint_torque": -0.018166066200365094,
+        "loco/joint_acceleration": -0.013962158260042835,
+        "loco/joint_deviation": -0.11604736976732966,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": 0.0,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.6271814624778926,
+        "loco/feet_slip": -0.017557520568997644
+      }
+    },
+    "left": {
+      "command": [
+        0.0,
+        0.25,
+        0.0
+      ],
+      "body_velocity_mean": [
+        -0.0069482484298278,
+        0.005470536316046491,
+        0.011579673795960843
+      ],
+      "xy_rmse": 0.24642506724878308,
+      "yaw_rmse": 0.04295186201915079,
+      "world_xy_displacement": [
+        -0.032603487372398376,
+        0.02974223904311657
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.8143333145081997,
+      "max_contact_observation_p99": 146.87539978027343,
+      "return": 1.5328787019243464,
+      "terms": {
+        "loco/track_lin_vel_xy": 0.20930265777133172,
+        "loco/command_direction": 0.03120490467563286,
+        "loco/track_yaw_rate": -0.08504719408006167,
+        "loco/upright": 2.4243869073688984,
+        "loco/base_lin_vel_z": -0.20060069004023084,
+        "loco/base_ang_vel_xy": -0.04620225205080075,
+        "loco/action_rate": -0.02240014952955747,
+        "loco/joint_torque": -0.019077301781806,
+        "loco/joint_acceleration": -0.0132390320259285,
+        "loco/joint_deviation": -0.1176390187774814,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": -1.617865615535785e-05,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.6172100629191846,
+        "loco/feet_slip": -0.010583887323019452
+      }
+    },
+    "right": {
+      "command": [
+        0.0,
+        -0.25,
+        0.0
+      ],
+      "body_velocity_mean": [
+        0.005131789697974455,
+        -0.016168657814290784,
+        0.008199454435983172
+      ],
+      "xy_rmse": 0.23860739628719727,
+      "yaw_rmse": 0.028689632044537467,
+      "world_xy_displacement": [
+        0.027564968913793564,
+        -0.07106437534093857
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.8926666856706142,
+      "max_contact_observation_p99": 170.5461195373535,
+      "return": 1.542912587916362,
+      "terms": {
+        "loco/track_lin_vel_xy": 0.5937290703247413,
+        "loco/command_direction": 0.08976963965518081,
+        "loco/track_yaw_rate": -0.052243334939628294,
+        "loco/upright": 1.84065780043602,
+        "loco/base_lin_vel_z": -0.20342608499158993,
+        "loco/base_ang_vel_xy": -0.03405172055679884,
+        "loco/action_rate": -0.013363397411899083,
+        "loco/joint_torque": -0.019939503303248785,
+        "loco/joint_acceleration": -0.012897802346863649,
+        "loco/joint_deviation": -0.13675044988121954,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": -8.375977813834812e-07,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.5017485265852883,
+        "loco/feet_slip": -0.006822270888974677
+      }
+    },
+    "yaw_left": {
+      "command": [
+        0.0,
+        0.0,
+        0.5
+      ],
+      "body_velocity_mean": [
+        -0.004738826601591427,
+        -0.008368644649031922,
+        0.04272163155872755
+      ],
+      "xy_rmse": 0.031203487463807945,
+      "yaw_rmse": 0.47770315876412234,
+      "world_xy_displacement": [
+        -0.01239234022796154,
+        -0.04200782999396324
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.9603333329856396,
+      "max_contact_observation_p99": 141.47856155395502,
+      "return": 1.330074138546479,
+      "terms": {
+        "loco/track_lin_vel_xy": -0.15714253627810848,
+        "loco/command_direction": 0.0,
+        "loco/track_yaw_rate": 0.5273121320748171,
+        "loco/upright": 1.811006870586425,
+        "loco/base_lin_vel_z": -0.22661299240042848,
+        "loco/base_ang_vel_xy": -0.038545354433967116,
+        "loco/action_rate": -0.01288680714240572,
+        "loco/joint_torque": -0.019967538206969948,
+        "loco/joint_acceleration": -0.010914291600695182,
+        "loco/joint_deviation": -0.13667542088478513,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": -8.037004010930104e-05,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.39784852392040193,
+        "loco/feet_slip": -0.007571031789707622
+      }
+    },
+    "yaw_right": {
+      "command": [
+        0.0,
+        0.0,
+        -0.5
+      ],
+      "body_velocity_mean": [
+        -0.007863902273587882,
+        -0.01084049467521254,
+        -0.038860276699066165
+      ],
+      "xy_rmse": 0.06107009722938115,
+      "yaw_rmse": 0.9474412802113209,
+      "world_xy_displacement": [
+        -0.04141947999596596,
+        -0.02783418633043766
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.7156666618883609,
+      "max_contact_observation_p99": 165.26330123901363,
+      "return": 4.58804541506106,
+      "terms": {
+        "loco/track_lin_vel_xy": -0.6010061720005524,
+        "loco/command_direction": 0.0,
+        "loco/track_yaw_rate": 3.9159588455513585,
+        "loco/upright": 2.319003705866635,
+        "loco/base_lin_vel_z": -0.19593583653866642,
+        "loco/base_ang_vel_xy": -0.10941938819860297,
+        "loco/action_rate": -0.0799394677353007,
+        "loco/joint_torque": -0.01905204145884909,
+        "loco/joint_acceleration": -0.04483996106375088,
+        "loco/joint_deviation": -0.11041326361555548,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": 0.0,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.4371805392438546,
+        "loco/feet_slip": -0.049130477412265915
+      }
+    },
+    "mixed": {
+      "command": [
+        0.45,
+        -0.15,
+        0.4
+      ],
+      "body_velocity_mean": [
+        0.035093219051806956,
+        -0.021195910464870394,
+        0.022066586759407075
+      ],
+      "xy_rmse": 0.4653065549120548,
+      "yaw_rmse": 0.3907544958737502,
+      "world_xy_displacement": [
+        0.1934746950864792,
+        -0.08330519497394562
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.9693333343267441,
+      "max_contact_observation_p99": 149.02938278198218,
+      "return": 1.83249955411884,
+      "terms": {
+        "loco/track_lin_vel_xy": 0.6917329985858487,
+        "loco/command_direction": 0.15455164634272478,
+        "loco/track_yaw_rate": 0.3401259330593689,
+        "loco/upright": 1.7231794451363385,
+        "loco/base_lin_vel_z": -0.2934995299205784,
+        "loco/base_ang_vel_xy": -0.06653944355704988,
+        "loco/action_rate": -0.015466463365289064,
+        "loco/joint_torque": -0.02106420631525907,
+        "loco/joint_acceleration": -0.0154464637083399,
+        "loco/joint_deviation": -0.14108577798651822,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": -9.514395244991647e-05,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.5041339203016832,
+        "loco/feet_slip": -0.019759544158012548
+      }
+    }
+  },
+  "stage1_final_dt0.002": {
+    "standing": {
+      "command": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "body_velocity_mean": [
+        -0.0007409200910669825,
+        -0.008502188148908317,
+        0.012593300150358118
+      ],
+      "xy_rmse": 0.025187794015447244,
+      "yaw_rmse": 0.022347632829840355,
+      "world_xy_displacement": [
+        -0.0022864709608256817,
+        -0.03541317954659462
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.8673333404064179,
+      "max_contact_observation_p99": 167.46298446655265,
+      "return": 1.5369697564165108,
+      "terms": {
+        "loco/track_lin_vel_xy": -0.10145548785857272,
+        "loco/command_direction": 0.0,
+        "loco/track_yaw_rate": -0.03239847212164548,
+        "loco/upright": 2.0809382600709796,
+        "loco/base_lin_vel_z": -0.2014866602465284,
+        "loco/base_ang_vel_xy": -0.025112318069282935,
+        "loco/action_rate": -0.014627601240979123,
+        "loco/joint_torque": -0.020077423979387277,
+        "loco/joint_acceleration": -0.01179046738592249,
+        "loco/joint_deviation": -0.12875556332801352,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": -6.698376646174786e-05,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": 0.0,
+        "loco/feet_slip": -0.00819751858996612
+      }
+    },
+    "forward_05": {
+      "command": [
+        0.5,
+        0.0,
+        0.0
+      ],
+      "body_velocity_mean": [
+        0.035097703807929065,
+        -0.01615263543203764,
+        0.010364015132188797
+      ],
+      "xy_rmse": 0.49226160195272733,
+      "yaw_rmse": 0.03539908267056797,
+      "world_xy_displacement": [
+        0.18355225026607513,
+        -0.06413305550813675
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.8916666829586029,
+      "max_contact_observation_p99": 152.7809587097166,
+      "return": 1.6692164852865972,
+      "terms": {
+        "loco/track_lin_vel_xy": 0.7586733301454842,
+        "loco/command_direction": 0.11946368905046256,
+        "loco/track_yaw_rate": -0.06329640035494322,
+        "loco/upright": 1.9068784774281085,
+        "loco/base_lin_vel_z": -0.28818755644171934,
+        "loco/base_ang_vel_xy": -0.06636967971452612,
+        "loco/action_rate": -0.016675110005562998,
+        "loco/joint_torque": -0.021210608482761018,
+        "loco/joint_acceleration": -0.015277691076826718,
+        "loco/joint_deviation": -0.134690076060906,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": -7.908461118250401e-05,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.4954336340306327,
+        "loco/feet_slip": -0.014579188412116816
+      }
+    },
+    "backward": {
+      "command": [
+        -0.3,
+        0.0,
+        0.0
+      ],
+      "body_velocity_mean": [
+        -0.019690921973844526,
+        0.0038520997487939894,
+        0.004945319551043212
+      ],
+      "xy_rmse": 0.2879549132135957,
+      "yaw_rmse": 0.023393503901865356,
+      "world_xy_displacement": [
+        -0.09599266201257706,
+        0.021525517106056213
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.8133333142995834,
+      "max_contact_observation_p99": 147.63070953369134,
+      "return": 2.1321593392640352,
+      "terms": {
+        "loco/track_lin_vel_xy": 0.6405961048503173,
+        "loco/command_direction": 0.1043792200245548,
+        "loco/track_yaw_rate": -0.033245598329585846,
+        "loco/upright": 2.448292284272611,
+        "loco/base_lin_vel_z": -0.18190582493941712,
+        "loco/base_ang_vel_xy": -0.036678746607609725,
+        "loco/action_rate": -0.01675697324075031,
+        "loco/joint_torque": -0.018006154110480566,
+        "loco/joint_acceleration": -0.013722832484880392,
+        "loco/joint_deviation": -0.11593991086010647,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": 0.0,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.627929171314463,
+        "loco/feet_slip": -0.016923072316131983
+      }
+    },
+    "left": {
+      "command": [
+        0.0,
+        0.25,
+        0.0
+      ],
+      "body_velocity_mean": [
+        -0.006473889501383383,
+        0.005278627030114876,
+        0.01031188459135592
+      ],
+      "xy_rmse": 0.24657902489040362,
+      "yaw_rmse": 0.03395655789304343,
+      "world_xy_displacement": [
+        -0.029082264751195908,
+        0.027791542932391167
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.8143333145081997,
+      "max_contact_observation_p99": 146.01645812988278,
+      "return": 1.5426658529322594,
+      "terms": {
+        "loco/track_lin_vel_xy": 0.20222213578563242,
+        "loco/command_direction": 0.030091960051777278,
+        "loco/track_yaw_rate": -0.0668373156886446,
+        "loco/upright": 2.4184898920357227,
+        "loco/base_lin_vel_z": -0.2001164629855534,
+        "loco/base_ang_vel_xy": -0.04400424966403271,
+        "loco/action_rate": -0.022587132570780908,
+        "loco/joint_torque": -0.019131832884738742,
+        "loco/joint_acceleration": -0.013428453729098079,
+        "loco/joint_deviation": -0.11769955775707786,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": -1.6752647333230508e-05,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.6119240879779682,
+        "loco/feet_slip": -0.01239229596570331
+      }
+    },
+    "right": {
+      "command": [
+        0.0,
+        -0.25,
+        0.0
+      ],
+      "body_velocity_mean": [
+        0.005144799031928414,
+        -0.015600929376261775,
+        0.01024546526814811
+      ],
+      "xy_rmse": 0.2391162581210876,
+      "yaw_rmse": 0.030927077401727156,
+      "world_xy_displacement": [
+        0.028818486258387566,
+        -0.0677042007446289
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.8923333521783352,
+      "max_contact_observation_p99": 172.49582778930665,
+      "return": 1.527996253222227,
+      "terms": {
+        "loco/track_lin_vel_xy": 0.5813564125965698,
+        "loco/command_direction": 0.08632066368224,
+        "loco/track_yaw_rate": -0.061513712695562495,
+        "loco/upright": 1.8500553066842258,
+        "loco/base_lin_vel_z": -0.20475483719782425,
+        "loco/base_ang_vel_xy": -0.03128800314345537,
+        "loco/action_rate": -0.01350325233787843,
+        "loco/joint_torque": -0.019960231210006896,
+        "loco/joint_acceleration": -0.012999824113198267,
+        "loco/joint_deviation": -0.13674655157592497,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": -7.115169373683727e-07,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.5020913115004078,
+        "loco/feet_slip": -0.006877690604355183
+      }
+    },
+    "yaw_left": {
+      "command": [
+        0.0,
+        0.0,
+        0.5
+      ],
+      "body_velocity_mean": [
+        -0.004670503865578212,
+        -0.008313454575414653,
+        0.04397456936434719
+      ],
+      "xy_rmse": 0.030083861507383763,
+      "yaw_rmse": 0.47795375408569,
+      "world_xy_displacement": [
+        -0.01146877370774746,
+        -0.04281468316912651
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.9603333329856396,
+      "max_contact_observation_p99": 145.64167694091796,
+      "return": 1.3280709139071405,
+      "terms": {
+        "loco/track_lin_vel_xy": -0.14648818416123532,
+        "loco/command_direction": 0.0,
+        "loco/track_yaw_rate": 0.5286213106657449,
+        "loco/upright": 1.806331708561629,
+        "loco/base_lin_vel_z": -0.23280654104612486,
+        "loco/base_ang_vel_xy": -0.040174584138558234,
+        "loco/action_rate": -0.01317409047461336,
+        "loco/joint_torque": -0.01994734440040702,
+        "loco/joint_acceleration": -0.011401894582946626,
+        "loco/joint_deviation": -0.13682973024879175,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": -8.248609458405554e-05,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.3982432122575119,
+        "loco/feet_slip": -0.007734021915620092
+      }
+    },
+    "yaw_right": {
+      "command": [
+        0.0,
+        0.0,
+        -0.5
+      ],
+      "body_velocity_mean": [
+        -0.008113347776699812,
+        -0.009116974573174957,
+        -0.02343189363530837
+      ],
+      "xy_rmse": 0.061380163849839985,
+      "yaw_rmse": 0.9626139951610257,
+      "world_xy_displacement": [
+        -0.040902361273765564,
+        -0.017681051045656204
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.7193333281874656,
+      "max_contact_observation_p99": 162.98937652587884,
+      "return": 4.561298192245886,
+      "terms": {
+        "loco/track_lin_vel_xy": -0.6068031383329071,
+        "loco/command_direction": 0.0,
+        "loco/track_yaw_rate": 3.8722908540348726,
+        "loco/upright": 2.3153775222599506,
+        "loco/base_lin_vel_z": -0.19697098690905523,
+        "loco/base_ang_vel_xy": -0.10880832278098751,
+        "loco/action_rate": -0.07634897784788564,
+        "loco/joint_torque": -0.01898075719316239,
+        "loco/joint_acceleration": -0.03247256332122106,
+        "loco/joint_deviation": -0.11112585419141396,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": -2.140737448419472e-10,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.4364399806363508,
+        "loco/feet_slip": -0.038419595115223325
+      }
+    },
+    "mixed": {
+      "command": [
+        0.45,
+        -0.15,
+        0.4
+      ],
+      "body_velocity_mean": [
+        0.035014468306457276,
+        -0.021303838737443584,
+        0.02314882460590434
+      ],
+      "xy_rmse": 0.46522487139694235,
+      "yaw_rmse": 0.3911075696371435,
+      "world_xy_displacement": [
+        0.19456133246421814,
+        -0.08270315080881119
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.9693333340883254,
+      "max_contact_observation_p99": 139.48621826171873,
+      "return": 1.819559562514769,
+      "terms": {
+        "loco/track_lin_vel_xy": 0.685570869425419,
+        "loco/command_direction": 0.1583507597972158,
+        "loco/track_yaw_rate": 0.32882958853926425,
+        "loco/upright": 1.7283324995078146,
+        "loco/base_lin_vel_z": -0.2958849681529827,
+        "loco/base_ang_vel_xy": -0.06767048885869742,
+        "loco/action_rate": -0.01602360662836229,
+        "loco/joint_torque": -0.020983249962910122,
+        "loco/joint_acceleration": -0.01532109991391494,
+        "loco/joint_deviation": -0.14081999928566802,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": -9.755749483986165e-05,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.5043644688557833,
+        "loco/feet_slip": -0.020358717149898797
+      }
+    }
+  },
+  "stage2_start_dt0.005": {
+    "standing": {
+      "command": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "body_velocity_mean": [
+        -0.0013844627336984559,
+        -0.008020317762624473,
+        0.011865475130965933
+      ],
+      "xy_rmse": 0.0270347252734523,
+      "yaw_rmse": 0.019323605376096856,
+      "world_xy_displacement": [
+        -0.006486494559794664,
+        -0.033678144216537476
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.8503333323001862,
+      "max_contact_observation_p99": 173.1562664794921,
+      "return": 1.5215067973476835,
+      "terms": {
+        "loco/track_lin_vel_xy": -0.11545257251304974,
+        "loco/command_direction": 0.0,
+        "loco/track_yaw_rate": -0.02447145554282315,
+        "loco/upright": 2.0922919288277626,
+        "loco/base_lin_vel_z": -0.20659691904143337,
+        "loco/base_ang_vel_xy": -0.02815990468969609,
+        "loco/action_rate": -0.01531809538698952,
+        "loco/joint_torque": -0.020171914093879195,
+        "loco/joint_acceleration": -0.02035537913671921,
+        "loco/joint_deviation": -0.1281682354710938,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": -0.00011554538625957456,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": 0.0,
+        "loco/feet_slip": -0.011975105002388601
+      }
+    },
+    "forward_05": {
+      "command": [
+        0.5,
+        0.0,
+        0.0
+      ],
+      "body_velocity_mean": [
+        0.035128545472747644,
+        -0.015525442212622692,
+        0.009683839831326622
+      ],
+      "xy_rmse": 0.4922891556620311,
+      "yaw_rmse": 0.03745912576287422,
+      "world_xy_displacement": [
+        0.18262308835983276,
+        -0.06158040836453438
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.8903333489894867,
+      "max_contact_observation_p99": 157.850812988281,
+      "return": 1.6669499590352643,
+      "terms": {
+        "loco/track_lin_vel_xy": 0.7619760069358108,
+        "loco/command_direction": 0.11702668851899034,
+        "loco/track_yaw_rate": -0.07207050871204412,
+        "loco/upright": 1.9142561457119882,
+        "loco/base_lin_vel_z": -0.29252490319139113,
+        "loco/base_ang_vel_xy": -0.06750903651212392,
+        "loco/action_rate": -0.016545850644102397,
+        "loco/joint_torque": -0.02126723917263007,
+        "loco/joint_acceleration": -0.01636565762041291,
+        "loco/joint_deviation": -0.13441528568728245,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": -9.341044059422293e-05,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.49102993053384125,
+        "loco/feet_slip": -0.014487074177897432
+      }
+    },
+    "backward": {
+      "command": [
+        -0.3,
+        0.0,
+        0.0
+      ],
+      "body_velocity_mean": [
+        -0.020362116684753347,
+        0.003970898069965188,
+        0.003159843129105866
+      ],
+      "xy_rmse": 0.287559507661597,
+      "yaw_rmse": 0.0231218104772983,
+      "world_xy_displacement": [
+        -0.099732406437397,
+        0.02141331322491169
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.8136666475534439,
+      "max_contact_observation_p99": 144.38771438598627,
+      "return": 2.1561504462733865,
+      "terms": {
+        "loco/track_lin_vel_xy": 0.6547432828875799,
+        "loco/command_direction": 0.10769586213410065,
+        "loco/track_yaw_rate": -0.03286520095969081,
+        "loco/upright": 2.4498908538371325,
+        "loco/base_lin_vel_z": -0.17608299092483115,
+        "loco/base_ang_vel_xy": -0.03754502717254926,
+        "loco/action_rate": -0.016806258368274363,
+        "loco/joint_torque": -0.017633093203585304,
+        "loco/joint_acceleration": -0.01411032863519249,
+        "loco/joint_deviation": -0.1154685683468415,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": 0.0,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.6279485481791198,
+        "loco/feet_slip": -0.017719527651070776
+      }
+    },
+    "left": {
+      "command": [
+        0.0,
+        0.25,
+        0.0
+      ],
+      "body_velocity_mean": [
+        -0.007656084334666957,
+        0.005847850905274754,
+        0.009372480912134051
+      ],
+      "xy_rmse": 0.2460955887689043,
+      "yaw_rmse": 0.04273653658520357,
+      "world_xy_displacement": [
+        -0.03619442135095596,
+        0.031490907073020935
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.8143333145081997,
+      "max_contact_observation_p99": 145.9804620361328,
+      "return": 1.5612683299113996,
+      "terms": {
+        "loco/track_lin_vel_xy": 0.22307913296663173,
+        "loco/command_direction": 0.033407773445304656,
+        "loco/track_yaw_rate": -0.0796185223498469,
+        "loco/upright": 2.4310632664710283,
+        "loco/base_lin_vel_z": -0.19970625228706496,
+        "loco/base_ang_vel_xy": -0.045821184770577617,
+        "loco/action_rate": -0.0225391848216678,
+        "loco/joint_torque": -0.01861752468130362,
+        "loco/joint_acceleration": -0.013399424092677175,
+        "loco/joint_deviation": -0.11682631623625639,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": -3.0673109184032633e-06,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.6191433292115107,
+        "loco/feet_slip": -0.010607039931897719
+      }
+    },
+    "right": {
+      "command": [
+        0.0,
+        -0.25,
+        0.0
+      ],
+      "body_velocity_mean": [
+        0.004996015080978395,
+        -0.016186014408594927,
+        0.008211537254126596
+      ],
+      "xy_rmse": 0.23851628766617916,
+      "yaw_rmse": 0.026525772468020938,
+      "world_xy_displacement": [
+        0.026838263496756554,
+        -0.07125610113143921
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.8920000188648701,
+      "max_contact_observation_p99": 170.1100776672363,
+      "return": 1.5543343251847546,
+      "terms": {
+        "loco/track_lin_vel_xy": 0.5961186010681558,
+        "loco/command_direction": 0.08999583504211728,
+        "loco/track_yaw_rate": -0.04541480200615022,
+        "loco/upright": 1.8415489383041859,
+        "loco/base_lin_vel_z": -0.20272436544637928,
+        "loco/base_ang_vel_xy": -0.034095124859375936,
+        "loco/action_rate": -0.013360839786079846,
+        "loco/joint_torque": -0.01990873355111944,
+        "loco/joint_acceleration": -0.013033175022245918,
+        "loco/joint_deviation": -0.1366055931794108,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": -4.2850277637285217e-07,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.5012688341084868,
+        "loco/feet_slip": -0.006917181650119959
+      }
+    },
+    "yaw_left": {
+      "command": [
+        0.0,
+        0.0,
+        0.5
+      ],
+      "body_velocity_mean": [
+        -0.004998812952631852,
+        -0.008854531229284476,
+        0.04313611229987759
+      ],
+      "xy_rmse": 0.030979397081842698,
+      "yaw_rmse": 0.4775379768130521,
+      "world_xy_displacement": [
+        -0.013873743824660778,
+        -0.04551620036363602
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.9599999997317791,
+      "max_contact_observation_p99": 146.95398620605468,
+      "return": 1.3399098503869027,
+      "terms": {
+        "loco/track_lin_vel_xy": -0.15489354093745789,
+        "loco/command_direction": 0.0,
+        "loco/track_yaw_rate": 0.5324714124096168,
+        "loco/upright": 1.8120735380798578,
+        "loco/base_lin_vel_z": -0.22874747988758992,
+        "loco/base_ang_vel_xy": -0.035328597209621115,
+        "loco/action_rate": -0.01287782213712784,
+        "loco/joint_torque": -0.01996360889290827,
+        "loco/joint_acceleration": -0.010808425414440798,
+        "loco/joint_deviation": -0.13679994818812702,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": -7.666569700859327e-05,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.39795114210573956,
+        "loco/feet_slip": -0.007187864844162538
+      }
+    },
+    "yaw_right": {
+      "command": [
+        0.0,
+        0.0,
+        -0.5
+      ],
+      "body_velocity_mean": [
+        -0.007420139044057578,
+        -0.009920629335276317,
+        -0.0352367883771658
+      ],
+      "xy_rmse": 0.059742291696303435,
+      "yaw_rmse": 0.9550743048042593,
+      "world_xy_displacement": [
+        -0.03838028386235237,
+        -0.02477894350886345
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.7176666611731053,
+      "max_contact_observation_p99": 163.2575540161132,
+      "return": 4.659560979707749,
+      "terms": {
+        "loco/track_lin_vel_xy": -0.5762695224620984,
+        "loco/command_direction": 0.0,
+        "loco/track_yaw_rate": 3.9504131415160373,
+        "loco/upright": 2.3210620852187276,
+        "loco/base_lin_vel_z": -0.19512048979548968,
+        "loco/base_ang_vel_xy": -0.10694690607181201,
+        "loco/action_rate": -0.07890178927794977,
+        "loco/joint_torque": -0.0190562507600589,
+        "loco/joint_acceleration": -0.04222005704878029,
+        "loco/joint_deviation": -0.11092848035332281,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": 0.0,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.4363267633598298,
+        "loco/feet_slip": -0.0461439618055077
+      }
+    },
+    "mixed": {
+      "command": [
+        0.45,
+        -0.15,
+        0.4
+      ],
+      "body_velocity_mean": [
+        0.03498650965325942,
+        -0.021354206077041454,
+        0.022057383384795685
+      ],
+      "xy_rmse": 0.46511771668362256,
+      "yaw_rmse": 0.390964401701067,
+      "world_xy_displacement": [
+        0.1929653435945511,
+        -0.08383958786725998
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.9693333343267441,
+      "max_contact_observation_p99": 149.24606048583962,
+      "return": 1.8283171048824443,
+      "terms": {
+        "loco/track_lin_vel_xy": 0.692598452356151,
+        "loco/command_direction": 0.15516236903636127,
+        "loco/track_yaw_rate": 0.3305672518717948,
+        "loco/upright": 1.7253694352693856,
+        "loco/base_lin_vel_z": -0.2939142220038623,
+        "loco/base_ang_vel_xy": -0.0660353633115518,
+        "loco/action_rate": -0.015312413322635896,
+        "loco/joint_torque": -0.02106695528277669,
+        "loco/joint_acceleration": -0.015018874883896917,
+        "loco/joint_deviation": -0.14105865324563638,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": -9.607139591594205e-05,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.5040732739726081,
+        "loco/feet_slip": -0.01880455318853712
+      }
+    }
+  },
+  "stage2_final_dt0.005": {
+    "standing": {
+      "command": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "body_velocity_mean": [
+        0.0017932313962373883,
+        -0.010023625361092855,
+        0.01909318583509594
+      ],
+      "xy_rmse": 0.03564657097229966,
+      "yaw_rmse": 0.24389869023342295,
+      "world_xy_displacement": [
+        0.015079646371304989,
+        -0.04504651203751564
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.8336666708886623,
+      "max_contact_observation_p99": 161.21840942382812,
+      "return": 1.313236669433536,
+      "terms": {
+        "loco/track_lin_vel_xy": -0.2053037667310491,
+        "loco/command_direction": 0.0,
+        "loco/track_yaw_rate": -0.2628679865450021,
+        "loco/upright": 2.2621812680736184,
+        "loco/base_lin_vel_z": -0.23771303455440165,
+        "loco/base_ang_vel_xy": -0.04658465098302145,
+        "loco/action_rate": -0.02092215919852826,
+        "loco/joint_torque": -0.019742668963800725,
+        "loco/joint_acceleration": -0.016142776857915996,
+        "loco/joint_deviation": -0.12334787911822787,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": -6.487961145325988e-05,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": 0.0,
+        "loco/feet_slip": -0.01625480399903258
+      }
+    },
+    "forward_05": {
+      "command": [
+        0.5,
+        0.0,
+        0.0
+      ],
+      "body_velocity_mean": [
+        0.03612187145866483,
+        -0.017749536471208558,
+        0.009847122534454683
+      ],
+      "xy_rmse": 0.4915285463675422,
+      "yaw_rmse": 0.05284970979383945,
+      "world_xy_displacement": [
+        0.18645144999027252,
+        -0.08175027370452881
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.8860000132918358,
+      "max_contact_observation_p99": 155.43217864990197,
+      "return": 1.5786920940736309,
+      "terms": {
+        "loco/track_lin_vel_xy": 0.7443289624225145,
+        "loco/command_direction": 0.12164195362042562,
+        "loco/track_yaw_rate": -0.12385696219375464,
+        "loco/upright": 1.8789810282178223,
+        "loco/base_lin_vel_z": -0.2849925245135239,
+        "loco/base_ang_vel_xy": -0.06094181109328867,
+        "loco/action_rate": -0.01599081336624196,
+        "loco/joint_torque": -0.021248653190696132,
+        "loco/joint_acceleration": -0.013461965610315318,
+        "loco/joint_deviation": -0.13631694640753267,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": -8.072114542301279e-05,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.49565983447246253,
+        "loco/feet_slip": -0.01370962438766191
+      }
+    },
+    "backward": {
+      "command": [
+        -0.3,
+        0.0,
+        0.0
+      ],
+      "body_velocity_mean": [
+        -0.016071793429662647,
+        -0.0005303901268489426,
+        0.0025635495036840437
+      ],
+      "xy_rmse": 0.2932779167806796,
+      "yaw_rmse": 0.23459376469350643,
+      "world_xy_displacement": [
+        -0.07871279865503311,
+        0.002224271884188056
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.827666668087244,
+      "max_contact_observation_p99": 147.01763046264648,
+      "return": 1.5539936656896316,
+      "terms": {
+        "loco/track_lin_vel_xy": 0.4802914381205028,
+        "loco/command_direction": 0.08218015258771061,
+        "loco/track_yaw_rate": -0.3091305619823288,
+        "loco/upright": 2.2606968795880675,
+        "loco/base_lin_vel_z": -0.20058254382389257,
+        "loco/base_ang_vel_xy": -0.04503967887102789,
+        "loco/action_rate": -0.030061176247810045,
+        "loco/joint_torque": -0.020199032955360963,
+        "loco/joint_acceleration": -0.019023568009416757,
+        "loco/joint_deviation": -0.12163920154125663,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": -0.00020046456511607635,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.4974005634430796,
+        "loco/feet_slip": -0.025898019693984645
+      }
+    },
+    "left": {
+      "command": [
+        0.0,
+        0.25,
+        0.0
+      ],
+      "body_velocity_mean": [
+        -0.001802845219761366,
+        0.003108275146325468,
+        0.017804225649684667
+      ],
+      "xy_rmse": 0.25150696963574853,
+      "yaw_rmse": 0.3552857593890771,
+      "world_xy_displacement": [
+        -0.00515506137162447,
+        0.015627441927790642
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.7826666619777679,
+      "max_contact_observation_p99": 154.71192153930664,
+      "return": 0.8323078822650132,
+      "terms": {
+        "loco/track_lin_vel_xy": 0.0960177417837258,
+        "loco/command_direction": 0.01566402787517518,
+        "loco/track_yaw_rate": -0.4927456600930782,
+        "loco/upright": 2.2775671565905213,
+        "loco/base_lin_vel_z": -0.2362457138744215,
+        "loco/base_ang_vel_xy": -0.061267719526938436,
+        "loco/action_rate": -0.03210525570088962,
+        "loco/joint_torque": -0.01959915199114448,
+        "loco/joint_acceleration": -0.01644141132345981,
+        "loco/joint_deviation": -0.12014472231749096,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": -0.00017362936937104223,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.5550840852229157,
+        "loco/feet_slip": -0.023133683475781798
+      }
+    },
+    "right": {
+      "command": [
+        0.0,
+        -0.25,
+        0.0
+      ],
+      "body_velocity_mean": [
+        0.00676033525404273,
+        -0.015908863687518534,
+        0.009951568174955752
+      ],
+      "xy_rmse": 0.23895655866417606,
+      "yaw_rmse": 0.03689939021746817,
+      "world_xy_displacement": [
+        0.0372677780687809,
+        -0.0703328549861908
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.9616666694581508,
+      "max_contact_observation_p99": 177.9977381896972,
+      "return": 1.4559562583453953,
+      "terms": {
+        "loco/track_lin_vel_xy": 0.5867376609368762,
+        "loco/command_direction": 0.08893352523556786,
+        "loco/track_yaw_rate": -0.08598389655790739,
+        "loco/upright": 1.8291379706934094,
+        "loco/base_lin_vel_z": -0.23051505503786446,
+        "loco/base_ang_vel_xy": -0.03843000599997562,
+        "loco/action_rate": -0.012114120923936409,
+        "loco/joint_torque": -0.020252925485692685,
+        "loco/joint_acceleration": -0.012697691801495966,
+        "loco/joint_deviation": -0.13845438447242486,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": -2.2955747624564538e-05,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.5033382952096872,
+        "loco/feet_slip": -0.007043549299501357
+      }
+    },
+    "yaw_left": {
+      "command": [
+        0.0,
+        0.0,
+        0.5
+      ],
+      "body_velocity_mean": [
+        -0.0026827623560384383,
+        -0.006611527909147298,
+        0.04809999376929227
+      ],
+      "xy_rmse": 0.03088132402113406,
+      "yaw_rmse": 0.4747011428320318,
+      "world_xy_displacement": [
+        0.0008354061283171177,
+        -0.03595629334449768
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.9586666659414769,
+      "max_contact_observation_p99": 154.45274581909172,
+      "return": 1.3731114245019853,
+      "terms": {
+        "loco/track_lin_vel_xy": -0.15461440483373856,
+        "loco/command_direction": 0.0,
+        "loco/track_yaw_rate": 0.5917822568156659,
+        "loco/upright": 1.8371368697844446,
+        "loco/base_lin_vel_z": -0.27573296651714574,
+        "loco/base_ang_vel_xy": -0.04622359086030331,
+        "loco/action_rate": -0.010423518927832689,
+        "loco/joint_torque": -0.02053859046299067,
+        "loco/joint_acceleration": -0.009047383062775282,
+        "loco/joint_deviation": -0.13710335643008875,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": -0.0004392362698126817,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.39534841701970436,
+        "loco/feet_slip": -0.006336228538986927
+      }
+    },
+    "yaw_right": {
+      "command": [
+        0.0,
+        0.0,
+        -0.5
+      ],
+      "body_velocity_mean": [
+        -0.002100540410639951,
+        -0.008814366517588497,
+        -0.08274325406551361
+      ],
+      "xy_rmse": 0.0674379431773641,
+      "yaw_rmse": 0.9634912215542089,
+      "world_xy_displacement": [
+        -0.012244842015206814,
+        -0.02211049757897854
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.7149999955594539,
+      "max_contact_observation_p99": 163.27201248168944,
+      "return": 4.553770125792653,
+      "terms": {
+        "loco/track_lin_vel_xy": -0.7291951252573199,
+        "loco/command_direction": 0.0,
+        "loco/track_yaw_rate": 4.016066906624474,
+        "loco/upright": 2.354136571288109,
+        "loco/base_lin_vel_z": -0.21120018648671526,
+        "loco/base_ang_vel_xy": -0.12432687583128654,
+        "loco/action_rate": -0.0856683953177857,
+        "loco/joint_torque": -0.01836608867608902,
+        "loco/joint_acceleration": -0.04867998866852474,
+        "loco/joint_deviation": -0.10584054085120442,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": -1.4829483105938124e-06,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.4350573890260421,
+        "loco/feet_slip": -0.05809728503247141
+      }
+    },
+    "mixed": {
+      "command": [
+        0.45,
+        -0.15,
+        0.4
+      ],
+      "body_velocity_mean": [
+        0.03537512945284834,
+        -0.01994455982427462,
+        0.018555589594339835
+      ],
+      "xy_rmse": 0.4657603971176109,
+      "yaw_rmse": 0.39603572373987456,
+      "world_xy_displacement": [
+        0.1933327466249466,
+        -0.08535914868116379
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.9713333342969418,
+      "max_contact_observation_p99": 151.11172409057582,
+      "return": 1.802731317045982,
+      "terms": {
+        "loco/track_lin_vel_xy": 0.6706039941909694,
+        "loco/command_direction": 0.1546648658286358,
+        "loco/track_yaw_rate": 0.3295828653438093,
+        "loco/upright": 1.7204057034105062,
+        "loco/base_lin_vel_z": -0.285527897169938,
+        "loco/base_ang_vel_xy": -0.07021412664852278,
+        "loco/action_rate": -0.014998006616382061,
+        "loco/joint_torque": -0.021055302238892182,
+        "loco/joint_acceleration": -0.016310107481829855,
+        "loco/joint_deviation": -0.14098207285860553,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": -0.00010142844439542387,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.5038585935835727,
+        "loco/feet_slip": -0.019478591601000524
+      }
+    }
+  },
+  "stage2_final_dt0.002": {
+    "standing": {
+      "command": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "body_velocity_mean": [
+        0.001789635534863919,
+        -0.010166800495353527,
+        0.021307859569920765
+      ],
+      "xy_rmse": 0.03615118053537816,
+      "yaw_rmse": 0.24711830327217263,
+      "world_xy_displacement": [
+        0.016831861808896065,
+        -0.047140926122665405
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.835666671961546,
+      "max_contact_observation_p99": 162.1125485229492,
+      "return": 1.3036414467278519,
+      "terms": {
+        "loco/track_lin_vel_xy": -0.21085756637330633,
+        "loco/command_direction": 0.0,
+        "loco/track_yaw_rate": -0.24289470378361777,
+        "loco/upright": 2.2409077314659953,
+        "loco/base_lin_vel_z": -0.24199837959837256,
+        "loco/base_ang_vel_xy": -0.04397271330888941,
+        "loco/action_rate": -0.02045953400277118,
+        "loco/joint_torque": -0.020009938903882585,
+        "loco/joint_acceleration": -0.015113903029504862,
+        "loco/joint_deviation": -0.12478711346375349,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": -8.05986224766183e-05,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": 0.0,
+        "loco/feet_slip": -0.017091856409430263
+      }
+    },
+    "forward_05": {
+      "command": [
+        0.5,
+        0.0,
+        0.0
+      ],
+      "body_velocity_mean": [
+        0.03579380292160567,
+        -0.017363993234932422,
+        0.009600773409372777
+      ],
+      "xy_rmse": 0.49156972253440273,
+      "yaw_rmse": 0.05450705500745816,
+      "world_xy_displacement": [
+        0.18650425970554352,
+        -0.07848809659481049
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.8853333463072777,
+      "max_contact_observation_p99": 152.53830200195304,
+      "return": 1.610853591148043,
+      "terms": {
+        "loco/track_lin_vel_xy": 0.7877698509839774,
+        "loco/command_direction": 0.12039039395486384,
+        "loco/track_yaw_rate": -0.12565901565808146,
+        "loco/upright": 1.8855972136370838,
+        "loco/base_lin_vel_z": -0.3036904674327864,
+        "loco/base_ang_vel_xy": -0.058876976857807906,
+        "loco/action_rate": -0.01506821334660637,
+        "loco/joint_torque": -0.02114530798667147,
+        "loco/joint_acceleration": -0.014619446474277724,
+        "loco/joint_deviation": -0.13601597233355278,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": -0.00012072471724877687,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.4951225468539633,
+        "loco/feet_slip": -0.012585217718419014
+      }
+    },
+    "backward": {
+      "command": [
+        -0.3,
+        0.0,
+        0.0
+      ],
+      "body_velocity_mean": [
+        -0.015858666302152415,
+        -0.0009691954778172657,
+        0.007830090847797691
+      ],
+      "xy_rmse": 0.2940787099745221,
+      "yaw_rmse": 0.25324721582191334,
+      "world_xy_displacement": [
+        -0.07538346946239471,
+        5.47548734175507e-05
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.833666670948267,
+      "max_contact_observation_p99": 146.8923434448242,
+      "return": 1.5606189148747944,
+      "terms": {
+        "loco/track_lin_vel_xy": 0.4416034559858417,
+        "loco/command_direction": 0.07986105334381932,
+        "loco/track_yaw_rate": -0.2657917064573212,
+        "loco/upright": 2.25613328628242,
+        "loco/base_lin_vel_z": -0.1995212819353337,
+        "loco/base_ang_vel_xy": -0.04824397647561085,
+        "loco/action_rate": -0.03023097878957563,
+        "loco/joint_torque": -0.02028510084755908,
+        "loco/joint_acceleration": -0.016361855977926963,
+        "loco/joint_deviation": -0.12224386832167511,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": -0.0001958312143042762,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.49469194252742454,
+        "loco/feet_slip": -0.019412351518451908
+      }
+    },
+    "left": {
+      "command": [
+        0.0,
+        0.25,
+        0.0
+      ],
+      "body_velocity_mean": [
+        -0.0031991060871223455,
+        0.004247281092742924,
+        0.0049000212857499715
+      ],
+      "xy_rmse": 0.25078821055075856,
+      "yaw_rmse": 0.3224152692426964,
+      "world_xy_displacement": [
+        -0.01023282203823328,
+        0.023855125531554222
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.7966666632890701,
+      "max_contact_observation_p99": 153.1817543029785,
+      "return": 0.9629119920973608,
+      "terms": {
+        "loco/track_lin_vel_xy": 0.15023186763357899,
+        "loco/command_direction": 0.022086324654026157,
+        "loco/track_yaw_rate": -0.3883128734849164,
+        "loco/upright": 2.2428177264519036,
+        "loco/base_lin_vel_z": -0.2385742805075941,
+        "loco/base_ang_vel_xy": -0.0693246288213345,
+        "loco/action_rate": -0.030525377907006046,
+        "loco/joint_torque": -0.019752732820052188,
+        "loco/joint_acceleration": -0.01686971789694763,
+        "loco/joint_deviation": -0.1217095944302855,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": -0.00019809758414313094,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.5458404718374368,
+        "loco/feet_slip": -0.02111616762315558
+      }
+    },
+    "right": {
+      "command": [
+        0.0,
+        -0.25,
+        0.0
+      ],
+      "body_velocity_mean": [
+        0.007073286097627716,
+        -0.01628434548943733,
+        0.01013059880679657
+      ],
+      "xy_rmse": 0.23898191648562708,
+      "yaw_rmse": 0.03734865512179547,
+      "world_xy_displacement": [
+        0.03916426748037338,
+        -0.07289428263902664
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.9613333362042904,
+      "max_contact_observation_p99": 179.29056808471674,
+      "return": 1.4610132482630434,
+      "terms": {
+        "loco/track_lin_vel_xy": 0.5899842374034847,
+        "loco/command_direction": 0.09051864919184283,
+        "loco/track_yaw_rate": -0.08771922895759432,
+        "loco/upright": 1.8301369911059737,
+        "loco/base_lin_vel_z": -0.22934153548343278,
+        "loco/base_ang_vel_xy": -0.038518371134056845,
+        "loco/action_rate": -0.01198287293580598,
+        "loco/joint_torque": -0.02030466614701254,
+        "loco/joint_acceleration": -0.012323918202608171,
+        "loco/joint_deviation": -0.13851961632462917,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": -2.692155595696022e-05,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.5042710063042932,
+        "loco/feet_slip": -0.0066185000361366556
+      }
+    },
+    "yaw_left": {
+      "command": [
+        0.0,
+        0.0,
+        0.5
+      ],
+      "body_velocity_mean": [
+        -0.0031095911298762075,
+        -0.006966389528241052,
+        0.047437268085570396
+      ],
+      "xy_rmse": 0.029707535047642713,
+      "yaw_rmse": 0.4749187337701218,
+      "world_xy_displacement": [
+        -0.0002962457947432995,
+        -0.039314836263656616
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.9593333324491977,
+      "max_contact_observation_p99": 156.5140138244628,
+      "return": 1.3657136021647602,
+      "terms": {
+        "loco/track_lin_vel_xy": -0.143388401446515,
+        "loco/command_direction": 0.0,
+        "loco/track_yaw_rate": 0.5907556625494905,
+        "loco/upright": 1.8325074478052557,
+        "loco/base_lin_vel_z": -0.2827665883651278,
+        "loco/base_ang_vel_xy": -0.048675183450494486,
+        "loco/action_rate": -0.010747004608228444,
+        "loco/joint_torque": -0.02057883265996452,
+        "loco/joint_acceleration": -0.010746322059097561,
+        "loco/joint_deviation": -0.13722222215437796,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": -0.00048498304931854364,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.3964396657247562,
+        "loco/feet_slip": -0.006500311999777325
+      }
+    },
+    "yaw_right": {
+      "command": [
+        0.0,
+        0.0,
+        -0.5
+      ],
+      "body_velocity_mean": [
+        -0.00293837886757683,
+        -0.008753594841633457,
+        -0.07892053544148803
+      ],
+      "xy_rmse": 0.06503864168289515,
+      "yaw_rmse": 0.9672388934883793,
+      "world_xy_displacement": [
+        -0.017861396074295044,
+        -0.01910507306456566
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.715999994635582,
+      "max_contact_observation_p99": 166.40032379150387,
+      "return": 4.616111032642948,
+      "terms": {
+        "loco/track_lin_vel_xy": -0.67927694820537,
+        "loco/command_direction": 0.0,
+        "loco/track_yaw_rate": 4.019876465405105,
+        "loco/upright": 2.3748334497213364,
+        "loco/base_lin_vel_z": -0.21569912828504956,
+        "loco/base_ang_vel_xy": -0.1326782882913946,
+        "loco/action_rate": -0.08952859347165365,
+        "loco/joint_torque": -0.018627242984052828,
+        "loco/joint_acceleration": -0.040719979365619,
+        "loco/joint_deviation": -0.10647188909752003,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": -3.0569983913153465e-06,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.43971352506196126,
+        "loco/feet_slip": -0.055880229046430654
+      }
+    },
+    "mixed": {
+      "command": [
+        0.45,
+        -0.15,
+        0.4
+      ],
+      "body_velocity_mean": [
+        0.0351730500558333,
+        -0.019443979576026324,
+        0.018650424585044675
+      ],
+      "xy_rmse": 0.4659730416822022,
+      "yaw_rmse": 0.3973941607996737,
+      "world_xy_displacement": [
+        0.19415470957756042,
+        -0.08148186653852463
+      ],
+      "survived_seconds": 5.0,
+      "terminal": false,
+      "saturation": 0.9716666673123836,
+      "max_contact_observation_p99": 144.26553192138667,
+      "return": 1.7820184915763093,
+      "terms": {
+        "loco/track_lin_vel_xy": 0.6624237159485347,
+        "loco/command_direction": 0.15683457406225898,
+        "loco/track_yaw_rate": 0.32632135000670814,
+        "loco/upright": 1.7251323061063886,
+        "loco/base_lin_vel_z": -0.30567793704234514,
+        "loco/base_ang_vel_xy": -0.06752943674267131,
+        "loco/action_rate": -0.014592831262189033,
+        "loco/joint_torque": -0.020899749728641837,
+        "loco/joint_acceleration": -0.01510684837403466,
+        "loco/joint_deviation": -0.1406126141846471,
+        "loco/joint_limit": 0.0,
+        "loco/base_height_low": -0.00014293499771156348,
+        "loco/feet_clearance": 0.0,
+        "loco/diagonal_gait": -0.5043709922465496,
+        "loco/feet_slip": -0.019760111115697934
+      }
+    }
+  }
+}

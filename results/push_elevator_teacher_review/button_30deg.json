@@ -1,0 +1,46 @@
+{
+  "checkpoint": "logs/push_elevator_teacher/button/latest.pt",
+  "phase": "button",
+  "backend": "mujoco",
+  "seconds": 10.0,
+  "cases": {
+    "30deg_1.00m": {
+      "support_force": 0.0,
+      "mani_slip": 0.0,
+      "torque_abs": 1.548386812210083,
+      "speed": 0.1420929878950119,
+      "saturation": 0.239583358168602,
+      "button_force": 0.0,
+      "slip": 0.0,
+      "recovered": 0.0,
+      "button_triggered": 0.0,
+      "braced": 0.0,
+      "pressed": 0.0,
+      "fall": 1.0,
+      "torque_peak": 4.463816165924072,
+      "button_displacement": 0.0,
+      "wrong": 0.0,
+      "collision": 0.0,
+      "time_to_brace": 0.0,
+      "brace_duration": 0.0,
+      "xy_velocity_rmse": 0.1760190838280496,
+      "yaw_rmse": 0.21604999558522284,
+      "brace_success": 0.0,
+      "button_press_success": 0.0,
+      "recovery_success": 0.0,
+      "full_task_success": 0.0,
+      "number_of_worlds": 16,
+      "mean_scored_steps": 8.0,
+      "command": null,
+      "slope": 30,
+      "along_surface_m": 1.0
+    }
+  },
+  "unmet": {
+    "30deg_1.00m": [
+      "fall_rate",
+      "full_task_success"
+    ]
+  },
+  "passed": false
+}

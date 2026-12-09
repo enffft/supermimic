@@ -103,3 +103,76 @@ def manipulation_terms(
     }
     # Success and wrong-button events are impulses. All other weights are rates.
     return {key: float(val) * weights[key] for key, val in rates.items()}, normal_forces
+
+
+def brace_errors(state, feet, normal, base_goal, support_goals, radius):
+    apex = feet[:, :2] - radius * normal[:, None]
+    base_error = (state[:, :3] - base_goal[:, :3]).square().sum(-1)
+    foot_error = (apex - support_goals).square().sum(-1)
+    return apex, base_error, foot_error
+
+
+def contact_slip(velocity, normal, ground, wall):
+    up = normal.new_tensor((0., 0., 1.))
+    ground_tangent = velocity - (velocity * up).sum(-1, keepdim=True) * up
+    wall_tangent = velocity - (velocity * normal[:, None]).sum(-1, keepdim=True) * normal[:, None]
+    return wall * wall_tangent.norm(dim=-1) + (1 - wall) * ground * ground_tangent.norm(dim=-1)
+
+
+def batched_manipulation_terms(
+    state, gravity, normal, leg, apex, base_goal, base_error, foot_error,
+    wall_force, ground, tangent_speed, cap, displacement, trigger, load_foot,
+    established, age, pressed, press_event, wrong_event, collision, action, previous_action,
+    torque, loading, previous_loading, post_brace_scale, standing_z, enabled, active, weights, dt,
+):
+    """The real and imagined reward share shaping and time units.
+
+    Contact and progress inputs are measured hard values in the simulator and
+    continuous probabilities in imagination. Success and wrong presses are
+    impulses. The remaining terms are rates.
+    """
+    rows = torch.arange(state.shape[0], device=state.device)
+    # acos² has a finite derivative at one, but acos alone does not.
+    cosine = (state[:, 3:7] * base_goal[:, 3:7]).sum(-1).abs().clamp(0, 1)
+    angle_sq = torch.where(cosine > 0.999, 8 * (1 - cosine), 4 * cosine.clamp_max(.999).acos().square())
+    handover = (age / 0.25).clamp(0, 1) * enabled
+    shaping = (1 - (1 - post_brace_scale) * handover) * (1 - pressed)
+    base_weight = (1 - 0.75 * handover) * shaping
+    front = (-foot_error / 0.13**2).exp()
+    partner = 1 - leg
+    support_shape = front[rows, partner]
+    support_pos = torch.lerp(front.mean(-1), support_shape, handover)
+    effective = torch.lerp(wall_force[:, :2].amin(-1), wall_force[rows, partner], handover)
+    support = (effective / 5.0).clamp(0, 1)
+    rear = ground[:, 2:].mean(-1)
+    delta = apex[rows, leg] - cap
+    clearance = (delta * normal).sum(-1)
+    tangent_sq = (delta - clearance[:, None] * normal).square().sum(-1)
+    align = (-tangent_sq / 0.060**2).exp()
+    approach = (-(clearance.clamp_min(0) / 0.065).square()).exp()
+    gate = (1 - pressed) * (0.05 + 0.95 * handover * rear * support * support_shape) * enabled
+    recovery = (-((state[:, 2] - standing_z) / 0.09).square()
+                - gravity[:, :2].square().sum(-1) / 0.16).exp() * ground.mean(-1)
+    rate = {
+        "mani_base_position": base_weight * (-base_error / 0.22**2).exp(),
+        "mani_base_orientation": base_weight * (-base_error / 0.22**2 - angle_sq / 0.6**2).exp(),
+        "mani_support_foot_position": support_pos * shaping,
+        "mani_support_contact": support * support_pos * rear * shaping,
+        "mani_button_tangent_alignment": gate * align,
+        "mani_button_normal_approach": gate * align * approach,
+        "mani_button_displacement": gate * load_foot * established * (displacement / trigger).clamp(0, 1),
+        "mani_button_success": press_event,
+        "mani_recovery": recovery * pressed,
+        "action_rate": (action - previous_action).square().sum(-1),
+        "joint_velocity": state[:, 25:].square().sum(-1),
+        "joint_torque": torque.square().sum(-1),
+        "contact_impact": (loading - previous_loading - 12.0).clamp_min(0).square().sum(-1),
+        "support_slip": tangent_speed.square().sum(-1),
+        "unwanted_collision": collision,
+        "wrong_button": wrong_event,
+    }
+    return {
+        "mani/" + key: value * active * weights[key] *
+        (1.0 if key in ("mani_button_success", "wrong_button") else dt)
+        for key, value in rate.items()
+    }

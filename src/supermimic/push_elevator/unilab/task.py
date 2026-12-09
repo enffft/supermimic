@@ -13,8 +13,9 @@ from supermimic.tasks.velocity_reward import (
     velocity_reward_terms,
 )
 
-from ..rewards import gait_reward_terms
+from ..rewards import batched_manipulation_terms, brace_errors, contact_slip, gait_reward_terms
 from ..scene import SPEC
+from ..teacher import flatten_history, joint_targets, proprio_frame
 from .curriculum import COMMAND_TYPES, STANDING, advance_terrain
 from .feet import GO2_FOOT_RADIUS, go2_feet_world
 from .model import FREE_FLOOR_X
@@ -90,6 +91,8 @@ class TaskState:
         self.action = zeros(12)
         self.executed_action = zeros(12)
         self.previous_target = zeros(12)
+        self.mani_action_alpha = 1.0
+        self.collector = None
         self.prev_state = zeros(37)
         self.current_state = zeros(37)
         self.default = torch.tensor(SPEC.default_joint_pos, device=self.device)
@@ -209,6 +212,8 @@ class TaskState:
             self.contact_count.copy_(pair[..., 0])
             self.contact_force.copy_(pair[..., 1:])
             self.torque.copy_(data.index_select(1, self.torque_columns))
+        if interval_events and self.collector is not None:
+            self.collector.accumulate_substep(data, pair)
         if self.bank is None:
             return
         contact_count = pair[..., 0]
@@ -249,27 +254,17 @@ class TaskState:
     def prepare_action(self, actions):
         self.prev_state.copy_(self.pose_state())
         self.action.copy_(actions)
-        self.executed_action.copy_(actions.clamp(-1, 1))
+        executed = self.collector.explore(actions) if self.collector is not None else actions
+        self.executed_action.copy_(executed.clamp(-1, 1))
         self.press_candidate.zero_()
         self.threshold_observed.zero_()
         self.bad_press_candidate.zero_()
         self.supported_press.zero_()
         self.substep_collision.zero_()
-        loco = (self.default + self.velocity_params.action_scales * self.executed_action).clamp(
-            self.soft[:, 0], self.soft[:, 1]
-        )
-        if self.bank is None:
-            self.previous_target.copy_(loco)
-        else:
-            span = torch.where(
-                self.executed_action >= 0,
-                self.limits[:, 1] - self.default,
-                self.default - self.limits[:, 0],
-            )
-            target = self.default + self.executed_action * span
-            slew = self.cfg["mani"]["target_slew_rad_per_control_step"]
-            target = self.previous_target + (target - self.previous_target).clamp(-slew, slew)
-            self.previous_target.copy_(torch.where(self.mode[:, None], target, loco))
+        self.previous_target.copy_(joint_targets(
+            self.executed_action, self.previous_target, self.mode, self.mani_action_alpha,
+            self.velocity_params, self.limits, self.cfg["mani"]["target_slew_rad_per_control_step"],
+        ))
 
     def _sample_velocity(self, rows):
         if rows.numel() == 0:
@@ -475,6 +470,8 @@ class TaskState:
         )
         self._sample_velocity(rows)
         self.previous_target[rows] = joints[rows]
+        if self.collector is not None:
+            self.collector.reset_rows(rows)
         for name in (
             "action",
             "executed_action",
@@ -522,6 +519,8 @@ class TaskState:
             ),
             -1,
         )
+        if self.collector is not None:
+            frame[:, :12] += self.collector.physical[rows, 1:13]
         self.history[rows] = frame[:, None, :]
         self.on_task_trigger(rows, self.geometry(root)[rows])
 
@@ -551,9 +550,7 @@ class TaskState:
             else torch.zeros_like(mani, dtype=state.dtype)
         )
         task = torch.cat((self.command * ~mani, mani, geom * mani, leg * mani), -1)
-        proprio = torch.cat(
-            [terms.flatten(1) for terms in self.history.split((12, 12, 3, 3, 12), -1)], -1
-        )
+        proprio = flatten_history(self.history)
         if student:
             return proprio, task
         quat = state[:, 3:7]
@@ -618,6 +615,8 @@ class TaskState:
         frame = torch.cat(
             (state[:, 7:19] - self.default, state[:, 25:], ang, gravity, self.action), -1
         )
+        if self.collector is not None:
+            frame = proprio_frame(state, self.default, self.action, self.collector.physical[:, 1:13])
         self.history.copy_(torch.cat((self.history[:, 1:], frame[:, None]), dim=1))
         return torch.stack(tuple(self.last_terms.values())).sum(0)
 
@@ -639,6 +638,9 @@ class TaskState:
             "velocity_xy_sq": xy_error,
             "yaw_sq": yaw_error,
             "speed": linear[:, :2].norm(dim=-1),
+            "body_vx": linear[:, 0],
+            "body_vy": linear[:, 1],
+            "body_yaw_rate": ang[:, 2],
             "fall": self.fall.clone(),
             "slip": self.slip.clone(),
             "saturation": saturation,
@@ -656,15 +658,12 @@ class TaskState:
         wall = wall_force > 0.1
         speed = state[:, 19:22].norm(dim=-1)
         angular = state[:, 22:25].norm(dim=-1)
-        foot_normals = torch.where(wall[..., None], n[:, None], self.up)
-        tangent_vel = velocity - (velocity * foot_normals).sum(-1, keepdim=True) * foot_normals
-        tangent_speed = tangent_vel.norm(dim=-1) * (wall | ground)
+        tangent_speed = contact_slip(velocity, n, ground.float(), wall.float())
         slip = tangent_speed.amax(-1)
-        apex = feet[:, :2] - GO2_FOOT_RADIUS * n[:, None]
-        target = self.bank.qpos[idx]
-        base_error = (state[:, :3] - target[:, :3]).square().sum(-1)
-        orientation = 2 * (state[:, 3:7] * target[:, 3:7]).sum(-1).abs().clamp(0, 1).acos()
-        foot_error = (apex - self.bank.support[idx]).square().sum(-1)
+        target = self.bank.qpos[idx, :7]
+        apex, base_error, foot_error = brace_errors(
+            state, feet, n, target, self.bank.support[idx], GO2_FOOT_RADIUS,
+        )
         near = (foot_error.amax(-1) < 0.18**2) & (base_error < 0.32**2)
         stable = (
             active
@@ -722,55 +721,18 @@ class TaskState:
         )
         self.recovered |= self.recover_hold >= self.recover_steps
 
-        # Gradually release the manipulation foot and base objective. Latch
-        # established across intentional release and retain support-foot shaping.
-        handover = (self.braced_age / 0.25).clamp(0, 1) if self.phase == "button" else 0.0
-        shaping = (1 - (1 - cfg["post_brace_support_scale"]) * handover) * ~self.pressed
-        base_weight = (1 - 0.75 * handover) * shaping
-        front = (-foot_error / 0.13**2).exp()
-        both_shape = front.mean(-1)
-        support_shape = front[self.rows, 1 - leg]
-        support_pos = (1 - handover) * both_shape + handover * support_shape
         min_force = wall_force[:, :2].amin(-1)
-        effective = (1 - handover) * min_force + handover * partner_load
-        support = (effective / 5.0).clamp(0, 1)
-        rear = ground[:, 2:].float().mean(-1)
-
-        delta = apex[self.rows, leg] - self.bank.caps[idx, 0]
-        normal = (delta * n).sum(-1)
-        tangent_sq = (delta - normal[:, None] * n).square().sum(-1)
-        align = (-tangent_sq / 0.060**2).exp()
-        approach = (-(normal.clamp_min(0) / 0.065).square()).exp()
-        gate = (1 - self.pressed.float()) * (
-            0.05 + 0.95 * handover * rear * support * support_shape
-        )
-        gate *= self.phase == "button"
         loading = self.contact_force.norm(dim=-1).sum(1)
-        recovery = (-((state[:, 2] - self.standing_z) / 0.09).square()).exp()
-        recovery *= (-gravity[:, :2].square().sum(-1) / 0.16).exp() * ground.float().mean(-1)
         load_foot = self.contact_force[self.rows, 2, leg].norm(dim=-1) > 0.1
-        rate = {
-            "mani_base_position": base_weight * (-base_error / 0.22**2).exp(),
-            "mani_base_orientation": base_weight
-            * (-base_error / 0.22**2 - (orientation / 0.6).square()).exp(),
-            "mani_support_foot_position": support_pos * shaping,
-            "mani_support_contact": support * support_pos * rear * shaping,
-            "mani_button_tangent_alignment": gate * align,
-            "mani_button_normal_approach": gate * align * approach,
-            "mani_button_displacement": gate
-            * load_foot
-            * established
-            * (self.displacement[:, 0] / self.config["scene"]["trigger"]).clamp(0, 1),
-            "mani_button_success": press_event,
-            "mani_recovery": recovery * self.pressed,
-            "action_rate": (self.action - self.previous_action).square().sum(-1),
-            "joint_velocity": state[:, 25:].square().sum(-1),
-            "joint_torque": self.torque.square().sum(-1),
-            "contact_impact": (loading - self.prev_load - 12.0).clamp_min(0).square().sum(-1),
-            "support_slip": tangent_speed.square().sum(-1),
-            "unwanted_collision": self.substep_collision,
-            "wrong_button": wrong_event,
-        }
+        terms = batched_manipulation_terms(
+            state, gravity, n, leg, apex, target, base_error, foot_error, wall_force,
+            ground.float(), tangent_speed, self.bank.caps[idx, 0], self.displacement[:, 0],
+            self.config["scene"]["trigger"], load_foot, established, self.braced_age,
+            self.pressed.float(), press_event, wrong_event, self.substep_collision,
+            self.action, self.previous_action, self.torque, loading, self.prev_load,
+            cfg["post_brace_support_scale"], self.standing_z, self.phase == "button",
+            active, self.config["training"]["manipulation_reward"], self.dt,
+        )
         self.prev_load.copy_(loading)
         self.mani_metrics += torch.stack((stable * self.dt, active), -1)
         self.last_stats.update(
@@ -787,11 +749,4 @@ class TaskState:
             button_force=self.button_force[:, 0].clone(),
             button_triggered=self.target_triggered.clone(),
         )
-        weights = self.config["training"]["manipulation_reward"]
-        return {
-            "mani/" + key: value
-            * active
-            * weights[key]
-            * (1.0 if key in ("mani_button_success", "wrong_button") else self.dt)
-            for key, value in rate.items()
-        }
+        return terms

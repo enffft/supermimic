@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
+from typing import Protocol
+
 import torch
 
-from supermimic.imagination.rollout import ImagRollout
+
+class ReturnTrajectory(Protocol):
+    rewards: torch.Tensor
+    survival: torch.Tensor
 
 
-def policy_objective(ro: ImagRollout, terminal_values: torch.Tensor | None, gamma: float) -> torch.Tensor:
+def policy_objective(ro: ReturnTrajectory, terminal_values: torch.Tensor | None, gamma: float) -> torch.Tensor:
     """J = mean_n [ sum_t gamma^t c_t r_{t+1} + gamma^H c_H V_H ] (SHAC-style; V_H keeps the gradient w.r.t. s_H).
 
     terminal_values: (n,) critic estimate at s_H, or None for the critic-free variant.

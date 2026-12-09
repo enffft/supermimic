@@ -1,0 +1,50 @@
+schema: 1
+seed: 2026
+num_envs: 3072
+collect_steps: 32
+replay_steps: 256
+wm_window: 8
+wm_widths: [1024, 1024, 1024]
+response_rank: 4
+wm_batch_size: 1024
+wm_micro_batch: 128
+wm_updates: 4
+wm_learning_rate: 0.0002
+wm_warmup_updates: 8
+mixed_warmup_updates: 8
+# Pause Actor updates when the actual held-out H8 prediction error is excessive.
+# Set null for a bounded gradient/systems diagnostic.
+actor_max_heldout_h8_nse: 1.0
+loss_weights:
+  robot_state_loss: 1.0
+  contact_loss: 0.5
+  force_loss: 1.0
+  button_loss: 1.0
+  event_loss: 0.25
+imagination_horizon: 32
+actor_batch_size: 1024
+actor_micro_batch: 64
+actor_learning_rate: 0.0002
+critic_learning_rate: 0.0002
+critic_epochs: 5
+grad_norm: 1.0
+actor_grad_value: 0.1
+observation_noise: true
+gamma: 0.99
+gae_lambda: 0.95
+validation_interval: 20
+save_interval: 25
+teacher:
+  loco_pretrain_minutes: 30
+  total_training_minutes: 120
+  mani_action_ramp_minutes: 10
+execution:
+  gaussian_noise_std: 0.1
+  ou_env_fraction: 0.25
+  ou_noise_std: 0.3
+  ou_theta: 2.0
+  mani_noise_std: 0.05
+  randomization: true
+  foot_friction_range: [0.3, 1.2]
+  encoder_bias: 0.01
+  base_com_offset: 0.025

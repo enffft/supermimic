@@ -36,7 +36,7 @@ def fixtures(config, key):
     return settings, surface, button, angle, wall, caps
 
 
-def build_model(config, path, key, *, dt, visual):
+def build_model(config, path, key, *, dt, visual, impulse_sensors=False):
     root = ET.parse(ASSET).getroot()
     root.set("model", "Go2LocoMani")
     asset = root.find("asset")
@@ -142,6 +142,15 @@ def build_model(config, path, key, *, dt, visual):
                 data="found force",
                 reduce="netforce",
             )
+    if impulse_sensors:
+        from ..contact import PROXY_GEOMS
+
+        for i, terrain in enumerate(terrains):
+            for body, geom in enumerate(PROXY_GEOMS[4:], 4):
+                ET.SubElement(
+                    sensor, "contact", name=f"proxy_{i}_{body}", geom1=terrain, geom2=geom,
+                    data="found force", reduce="netforce",
+                )
     path.write_text(ET.tostring(root, encoding="unicode"))
     return mj.MjModel.from_xml_path(str(path)), terrains
 

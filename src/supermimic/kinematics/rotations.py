@@ -13,17 +13,37 @@ from __future__ import annotations
 import math
 
 import torch
-from mjlab.utils.lab_api.math import (  # noqa: F401  (re-exported)
-    matrix_from_quat,
-    quat_apply,
-    quat_apply_inverse,
-    quat_conjugate,
-    quat_error_magnitude,
-    quat_from_angle_axis,
-    quat_inv,
-    quat_mul,
-    yaw_quat,
-)
+
+try:
+    from mjlab.utils.lab_api.math import (
+        matrix_from_quat,
+        quat_apply,
+        quat_apply_inverse,
+        quat_conjugate,
+        quat_error_magnitude,
+        quat_from_angle_axis,
+        quat_inv,
+        quat_mul,
+        yaw_quat,
+    )
+except ModuleNotFoundError as exc:
+    if exc.name != "mjlab":
+        raise
+    # UniLab uses equivalent wxyz primitives without the mjlab dependency.
+    from unilab.utils.math import (  # noqa: F401
+        matrix_from_quat,
+        quat_apply,
+        quat_apply_inverse,
+        quat_conjugate,
+        quat_error_magnitude,
+        quat_from_angle_axis,
+        quat_mul,
+        yaw_quat,
+    )
+
+    def quat_inv(q):
+        return quat_conjugate(q) / q.square().sum(dim=-1, keepdim=True).clamp_min(1e-8)
+
 
 _EPS = 1.0e-8
 

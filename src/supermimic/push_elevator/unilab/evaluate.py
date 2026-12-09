@@ -74,6 +74,9 @@ def run_case(policy, vector, seconds, *, video=None, comparisons=1):
         "velocity_xy_sq",
         "yaw_sq",
         "speed",
+        "body_vx",
+        "body_vy",
+        "body_yaw_rate",
         "slip",
         "saturation",
         "torque_abs",
@@ -96,7 +99,7 @@ def run_case(policy, vector, seconds, *, video=None, comparisons=1):
             for name in stats.keys() & set(mean_names):
                 value = stats[name].float() * alive
                 total[name] = total.get(name, 0) + value
-            for name in stats.keys() & set((*maxima, *worst_or_event)):
+            for name in stats.keys() & {*maxima, *worst_or_event}:
                 value = stats[name].float() * alive
                 highest[name] = torch.maximum(highest.get(name, torch.zeros_like(value)), value)
             for name in stats.keys() & set(final_names):
@@ -155,6 +158,7 @@ def evaluate(
     comparisons=1,
     selected=None,
     bank_path=None,
+    policy_loader=None,
 ):
     if phase == "loco":
         cases = [
@@ -188,7 +192,7 @@ def evaluate(
         try:
             vector = RslGo2Env(env)
             if policy is None:
-                policy = load_policy(vector, checkpoint)
+                policy = (policy_loader or load_policy)(vector, checkpoint)
             case = run_case(
                 policy,
                 vector,

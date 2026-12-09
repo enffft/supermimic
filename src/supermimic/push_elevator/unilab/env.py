@@ -9,8 +9,8 @@ import yaml
 from rsl_rl.env import VecEnv
 from tensordict import TensorDict
 from unilab.base import registry
-from unilab.base.base import EnvCfg
 from unilab.base.backend_factory import create_backend, env_backend_kwargs
+from unilab.base.base import EnvCfg
 from unilab.base.entity import EntityCfg
 from unilab.base.scene import SceneCfg
 from unilab.envs import ManagerBasedRlEnv, ManagerBasedRlEnvCfg
@@ -118,7 +118,10 @@ def fallen(env):
 
 
 def reward(env):
-    return env.task.compute_reward()
+    result = env.task.compute_reward()
+    if env.task.collector is not None:
+        env.task.collector.after_reward(result)
+    return result
 
 
 class Go2LocoMani(ManagerBasedRlEnv):
@@ -195,7 +198,7 @@ class Go2LocoMani(ManagerBasedRlEnv):
         return super()._initial_episode_steps()
 
     def advance_physics(self, ctrl):
-        if self.phase == "loco":
+        if self.phase == "loco" and self.task.collector is None:
             report = super().advance_physics(ctrl)
             self._record_overflow()
             return report
@@ -247,6 +250,7 @@ def make_env(
     bank_path=DEFAULT_BANK,
     sim_dt=None,
     settings_path=None,
+    impulse_sensors=False,
 ):
     config = load_config()
     settings = read_settings(settings_path)
@@ -266,7 +270,7 @@ def make_env(
     backend = None
     try:
         xml = Path(model_directory.name) / "go2.xml"
-        model, terrains = build_model(config, xml, key, dt=dt, visual=visual)
+        model, terrains = build_model(config, xml, key, dt=dt, visual=visual, impulse_sensors=impulse_sensors)
         if tuple(model.joint(i).name for i in range(1, 13)) != JOINTS:
             raise ValueError("Go2 model joint order changed")
         if model.nu != 12 or any(model.actuator_gainprm[:, 0] != 40.0):

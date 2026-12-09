@@ -47,7 +47,7 @@
 
 ## 正式训练与回归结果
 
-固定 30° 起步运行在 `logs/go2_terrain_brace_teacher` 保存。后续课程目录为 `logs/go2_terrain_brace_curriculum`，复用原 120 分钟训练预算，训练开始时保存 `resolved.json`。本节等待实际持续训练与终点回归完成。训练日志中的墙前 Reset 若已经落在目标区，也会计入该 Reset 类别的到达率。自主从远处走来的结论以普通站立分组为准。
+固定 30° 起步运行在 `logs/go2_terrain_brace_teacher` 保存。后续课程目录为 `logs/go2_terrain_brace_curriculum`，复用原 120 分钟训练预算，训练开始时保存 `resolved.json`。运行按请求在第 247 次更新、累计 116 分 08 秒停止并保存权重。训练、终点闭环回归和 Play 命令见[训练复盘](GO2_PUSH_ELEVATOR_BRACING_TRAINING_REVIEW.md)。训练日志中的墙前 Reset 若已经落在目标区，也会计入该 Reset 类别的到达率。自主从远处走来的结论以普通站立分组为准。
 
 ## 可执行命令
 

@@ -189,7 +189,9 @@ def approach_goal(context, settings):
     )[:, :2]
     goal = context.base_goal[:, :2]
     station = ((goal - toe) * forward).sum(-1)
-    approach_station = (station - settings["root_backoff"]).clamp_max(-settings["toe_clearance"])
+    approach_station = (station - settings["root_backoff"]).clamp(
+        min=-settings.get("max_toe_clearance", math.inf), max=-settings["toe_clearance"]
+    )
     xy = goal + (approach_station - station)[:, None] * forward
     yaw = torch.atan2(forward[:, 1], torch.where(context.mode, forward[:, 0], 1.0))
     return torch.cat((xy, yaw[:, None]), -1)

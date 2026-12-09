@@ -1,15 +1,23 @@
 # Go2 接近引导与双前腿搭墙训练
 
+## 坡度课程更新
+
+固定 30° 的首段运行在第 48 次更新、累计 16.65 分钟保存并正常停止。新课程从该 checkpoint 接续，改为从 **30° → 40° → 50° → 60° → 70° → 80° → 90°** 的训练课程。各 Mani 世界独立记录成功次数，只有从普通或墙前站立开始、真实到达接近区、满足原双足承载与 1 秒保持、且本回合无跌倒、误触或非预期碰撞的终止结果才计数。累计两次成功后在下一次 reset 进入下一坡度。失败保留已取得的次数，预搭墙 reset 不计数，90° 后不再晋级。各坡度继续使用沿面 1.00 m 的名义构型，按钮任务仍关闭。
+
+电梯原训练目录保留。一次性 `--brace-curriculum-from` 入口用于将固定 30° checkpoint 接续到课程目录 `logs/go2_terrain_brace_curriculum`。它校验与旧运行的环境、超参数及模型契约，保留三个模型、优化器、累计训练时间和扩幅计数，只扩展坡度统计表并重建真实场景及 Replay。新运行继续使用同一 120 分钟总预算。从课程 checkpoint 恢复时使用严格的 `--resume`。
+
+各坡度的 Goal A 继续由已有构型和坡脚几何计算，限制在坡脚后 0.50–0.65 m。七个坡度的 MuJoCo 墙前起始位姿通过机器人与支撑面余量检查。mjwarp 回归测试覆盖两次成功晋级、失败保留次数、排除预搭墙与碰撞、真实几何行随 reset 更新及 90° 封顶。接近、Terrain 和 UniLab 回归共 52 项通过。迁移源 checkpoint 未记录稳定搭墙成功，到达更高坡度仍取决于真实闭环完成搭墙的次数。
+
 ## 实现与训练契约
 
 - 设计版本为 `approach-brace/1`。基线 `7a342fb66d61468b570d0599de21f485c1d4798c`，正式训练代码 `1f86caa907a67e2aa2af0204c521d32fbbc94927`。提交和训练均使用 `feat/push-elevator`。此前完整按钮任务和跌倒证据仍可追溯。[跌倒分析](GO2_PUSH_ELEVATOR_TERRAIN_FALL_ANALYSIS.md) · [初版 Terrain-Grounded 实现](GO2_PUSH_ELEVATOR_TERRAIN_GROUNDED_SUPERMIMIC.md)
 - 从 `logs/go2_terrain_teacher_150m_120m/loco_checkpoint.pt` 直接进入新混合任务。实测 SHA256 `a5f22b5cfc184b0902476a69c161b29b31d49b8c4228ae2f9721230227e91a5c`，源纯运控第 403 次更新。严格验证机器人、构型库、场景、仿真时步、WM 宽度和响应秩。继承 Actor、WM 及归一化、Critic 权重、Actor 和 WM 优化器。Critic 优化器从零开始，因为输入中一个任务进度通道和回报语义改变。混合时间、幅度计数、课程统计、仿真和 Replay 从新运行开始。
-- 固定名义 30°、按钮沿面 1.00 m、左前腿标记。3072 世界中 922 个为 Loco，2150 个为 Mani。真实按钮仍参与碰撞与误触判定。`approach_brace` 阶段关闭按钮位移、对位、成功及恢复奖励，不进行高坡度晋级和单腿支撑解除。按钮基线入口保持可用。
+- 初版验证使用名义 30°、按钮沿面 1.00 m、左前腿标记。3072 世界中 922 个为 Loco，2150 个为 Mani。真实按钮仍参与碰撞与误触判定。该阶段关闭按钮位移、对位、成功及恢复奖励，并保持双前足支撑约束。按钮基线入口保持可用。
 - 使用原有 UniLab + mjwarp、8 步 WM 预测、32 步可微想象和 BPTT。网络与 Actor 的 222 维输入保持兼容。物理步长为 2 ms，控制周期为 20 ms。普通 Loco 使用原来的速度分布、奖励和精确窄动作映射。
 
 ## 两个几何目标
 
-**Goal A** 通过有限坡面上表面的低端点、其水平向上坡方向和最终搭墙 Root 位姿确定。沿上坡轴向后退 0.80 m，并保证落在坡脚后至少 0.50 m。横向坐标来自 Brace Root，Yaw 指向坡面，目标不监督 Base Z 或关节。名义 30° 时，世界坐标为 `(-0.549, -0.088) m`，Yaw 0，普通站立 Root Z 为 0.324 m。
+**Goal A** 通过有限坡面上表面的低端点、其水平向上坡方向和最终搭墙 Root 位姿确定。沿上坡轴向后退 0.80 m，再将结果限制在坡脚后的可抬升区域。横向坐标来自 Brace Root，Yaw 指向坡面，目标不监督 Base Z 或关节。名义 30° 时，世界坐标为 `(-0.549, -0.088) m`，Yaw 0，普通站立 Root Z 为 0.324 m。
 
 采用真实 Go2 碰撞体，在 Goal A 的横移 ±0.15 m、Yaw ±10° 上检查。站立以及机身朝坡面仰起 10°、20°、30° 的几何探针均无机器人与坡面接触。使用世界 X 方向的保守包围半径投影，最低余量为 0.197 m 左右。仰起的探针将最低后足调回地面高度，检查的是起始空间，不代表动态抬升已解。墙前 Reset 使用 Goal A 及横向扰动。普通站立保留随机初始距离与 Yaw。正式 Reset 比例 50% 普通、50% 墙前、0% 预搭墙。先前的预搭墙姿态在简单 PD 和默认目标下会失稳，因此仅作为单独评估起点。[几何检查](../results/push_elevator_approach_brace/goal_clearance.json)
 
@@ -39,7 +47,7 @@
 
 ## 正式训练与回归结果
 
-正式运行目录 `logs/go2_terrain_brace_teacher`。预算 120 分钟，运行在 RTX 4070 SUPER，训练开始前保存 `resolved.json`。本节等待实际持续训练与终点回归完成。训练日志中的墙前 Reset 若已经落在目标区，也会计入该 Reset 类别的到达率。自主从远处走来的结论以普通站立分组为准。
+固定 30° 起步运行在 `logs/go2_terrain_brace_teacher` 保存。后续课程目录为 `logs/go2_terrain_brace_curriculum`，复用原 120 分钟训练预算，训练开始时保存 `resolved.json`。本节等待实际持续训练与终点回归完成。训练日志中的墙前 Reset 若已经落在目标区，也会计入该 Reset 类别的到达率。自主从远处走来的结论以普通站立分组为准。
 
 ## 可执行命令
 
@@ -47,14 +55,18 @@
 cd /home/yifeiy/ws_supermimic_push_elevator
 export PYTHONPATH="$PWD/src" OMP_NUM_THREADS=2
 GO2_BRACE_PY=/home/yifeiy/miniconda3/envs/go2_unilab/bin/python
-GO2_BRACE_RUN=logs/go2_terrain_brace_teacher
+GO2_BRACE_RUN=logs/go2_terrain_brace_curriculum
 GO2_BRACE_SOURCE=logs/go2_terrain_teacher_150m_120m/loco_checkpoint.pt
 go2_brace() { "$GO2_BRACE_PY" -m supermimic.push_elevator.terrain_cli "$@"; }
 ```
 
-新运行使用空目录。恢复时保持同一个运行目录和训练参数。Ctrl-C 会在当前更新边界保存安全停机的 checkpoint。
+新运行使用空目录。已完成固定坡度起步训练时使用迁移命令。从纯运控开始时使用新课程序列命令。恢复时保持同一个运行目录和训练参数。Ctrl-C 会在当前更新边界保存 checkpoint。
 
 ```bash
+go2_brace train --phase approach_brace --backend mjwarp --envs 3072 \
+  --brace-curriculum-from logs/go2_terrain_brace_teacher/checkpoint.pt --total-training-minutes 120 \
+  --log-dir "$GO2_BRACE_RUN"
+
 go2_brace train --phase approach_brace --backend mjwarp --envs 3072 \
   --brace-from-loco "$GO2_BRACE_SOURCE" --total-training-minutes 120 \
   --log-dir "$GO2_BRACE_RUN"

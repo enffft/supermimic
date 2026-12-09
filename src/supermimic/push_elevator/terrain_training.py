@@ -5,6 +5,7 @@ import json
 import signal
 import subprocess
 import time
+from copy import deepcopy
 from pathlib import Path
 
 import torch
@@ -110,6 +111,9 @@ class OnlineTraining:
         self.git = source_revision()
         self.resume = read_checkpoint(args.resume) if args.resume else None
         self.brace_init = getattr(args, "brace_from_loco", None)
+        self.curriculum_source = getattr(args, "brace_curriculum_from", None)
+        if self.curriculum_source is not None:
+            self.resume = self._migrate_fixed_brace(self.curriculum_source)
         if self.resume is not None:
             if self.resume["resolved"] != self.resolved:
                 raise ValueError(
@@ -130,6 +134,42 @@ class OnlineTraining:
             self.mani_actor_updates = self.resume["mani_actor_updates"]
             self.ramp_updates = self.resume["ramp_updates"]
             self.wm_skips = self.resume["wm_skips"]
+
+    def _migrate_fixed_brace(self, path):
+        """Expand only the per-slope statistics for the earlier fixed fixture run."""
+        source = read_checkpoint(path)
+        expected = deepcopy(self.resolved)
+        approach = expected["environment"]["approach"]
+        if self.phase != "approach_brace" or not approach.pop("slope_promotion"):
+            raise ValueError("Fixed-brace migration requires enabled slope promotion")
+        approach.pop("max_toe_clearance")
+        if source["phase"] != self.phase or source["resolved"] != expected:
+            raise ValueError(
+                "Expected a fixed 30° approach-brace checkpoint with otherwise identical settings"
+            )
+        curriculum = source["curriculum"]
+        counts = curriculum["mani_totals"]
+        if (
+            counts.shape != (1, 5)
+            or curriculum["terrain_level"].any()
+            or curriculum["success_count"].any()
+        ):
+            raise ValueError("The source must have only first-level statistics")
+        levels = len(self.resolved["scene"]["curriculum"]["slopes"])
+        curriculum["mani_totals"] = torch.nn.functional.pad(counts, (0, 0, 0, levels - 1))
+        with path.open("rb") as file:
+            digest = hashlib.file_digest(file, "sha256").hexdigest()
+        source["provenance"] = dict(
+            source["provenance"] or {},
+            slope_curriculum_migration={
+                "path": str(path.resolve()),
+                "sha256": digest,
+                "starting_elapsed_seconds": source["elapsed"],
+                "starting_update": source["updates"],
+            },
+        )
+        source["resolved"] = self.resolved
+        return source
 
     def _initialize_brace(self):
         path = self.brace_init
@@ -456,7 +496,7 @@ class OnlineTraining:
         total_seconds = cfg["teacher"]["total_training_minutes"] * 60
         loco_seconds = cfg["teacher"]["loco_pretrain_minutes"] * 60
         self.open()
-        if self.brace_init is not None:
+        if self.brace_init is not None or self.curriculum_source is not None:
             self.checkpoint()
         performed = 0
         while (

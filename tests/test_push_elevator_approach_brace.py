@@ -217,3 +217,95 @@ def test_action_range_never_advances_on_wall_clock_or_unsampled_safety():
     assert not train.safe_to_expand
     train.ramp_updates = 101
     assert train.alpha() == 1.0
+
+
+@pytest.mark.parametrize("slope", [30, 40, 50, 60, 70, 80, 90])
+@torch.no_grad()
+def test_nominal_approach_geometry_at_each_slope(slope):
+    env = make_env(
+        backend_type="mujoco",
+        phase="approach_brace",
+        slope=slope,
+        num_envs=1,
+        force_mani=True,
+        full_start=True,
+        reset_kind=1,
+    )
+    try:
+        env.reset()
+        task = env.task
+        assert task.bank.keys[0].slope == slope
+        goal = task.approach_goals[0]
+        assert -0.6501 <= goal[0] <= -0.49
+        assert abs(float(goal[2])) < 1e-5
+        model = env.render_model
+        data = mujoco.MjData(model)
+        data.qpos[:] = task.qstate()[0][0]
+        mujoco.mj_forward(model, data)
+        wall = model.geom("support_surface").id
+        ids = [
+            i
+            for i in range(model.ngeom)
+            if model.geom(i).name.startswith("robot/") and model.geom_group[i] == 3
+        ]
+        assert all(
+            wall not in pair or not any(g in ids for g in pair) for pair in data.contact.geom
+        )
+        clear = data.geom_xpos[wall, 0] - abs(data.geom_xmat[wall, :3]) @ model.geom_size[wall]
+        assert clear - (data.geom_xpos[ids, 0] + model.geom_rbound[ids]).max() > 0.1
+    finally:
+        env.close()
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="mjwarp requires CUDA")
+@torch.no_grad()
+def test_brace_curriculum_advances_only_repeated_clean_autonomous_successes():
+    import warp as wp
+
+    env = make_env(
+        backend_type="mjwarp",
+        phase="approach_brace",
+        num_envs=4,
+        force_mani=True,
+        full_start=True,
+        reset_kind=0,
+    )
+    try:
+        env.reset()
+        t = env.task
+        assert t.slopes == (30, 40, 50, 60, 70, 80, 90)
+        assert [key.distance for key in t.bank.keys] == [1.0] * 7
+        required = t.cfg["mani"]["successes_per_level"]
+
+        def episode():
+            t.mani_metrics[:, 1] = 5
+            t.approached[:] = torch.tensor((True, False, True, True), device=t.device)
+            t.braced.fill_(True)
+            t.reset_kind[2] = 2
+            t.collision_latched[3] = True
+            t.finish_mani(t.rows)
+
+        episode()
+        assert t.success_count.tolist() == [1, 0, 0, 0]
+        episode()  # The same terminal episode cannot count twice.
+        assert t.success_count.tolist() == [1, 0, 0, 0]
+        env.reset(t.rows)
+        t.mani_metrics[:, 1] = 5
+        t.episode_fall[0] = True
+        t.finish_mani(t.rows)
+        assert t.success_count.tolist() == [1, 0, 0, 0]
+        for _ in range(6 * required - 1):
+            env.reset(t.rows)
+            episode()
+        assert t.terrain_level.tolist() == [6, 0, 0, 0]
+        assert t.success_count.tolist() == [0, 0, 0, 0]
+        assert int(t.promotion_count) == 6
+        env.reset(t.rows)
+        world_normals = wp.to_torch(env.backend._device_data.geom_xmat)
+        wall = env.render_model.geom("support_surface").id
+        torch.testing.assert_close(world_normals[:, wall, :, 2], t.bank.normals[t.key_index])
+        assert t.key_index.tolist() == [6, 0, 0, 0]
+        episode()
+        assert int(t.promotion_count) == 6
+    finally:
+        env.close()

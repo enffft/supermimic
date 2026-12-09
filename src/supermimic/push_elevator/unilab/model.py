@@ -156,19 +156,21 @@ def build_model(config, path, key, *, dt, visual, impulse_sensors=False):
 
 
 class TrainingBank:
-    def __init__(self, path, config, device, fixed_key=None, *, button_curriculum=None):
+    def __init__(self, path, config, device, fixed_key=None, *, button_curriculum=None, nominal_only=False):
         bank = ConfigurationBank.load(path)
         if not bank.brace_only:
             raise ValueError("Training requires the double-front brace configuration bank")
         curriculum = config["curriculum"]
         slopes = [fixed_key.slope] if fixed_key is not None else curriculum["slopes"]
+        distances = [curriculum["nominal_surface_distance"]] if nominal_only else curriculum["button_surface_distances"]
+        lateral_offsets = [0.0] if nominal_only else curriculum["lateral_offsets"]
         keys_by_slope = [
             [fixed_key]
             if fixed_key
             else [
                 TaskKey(slope, distance, lateral, leg)
-                for distance in curriculum["button_surface_distances"]
-                for lateral in curriculum["lateral_offsets"]
+                for distance in distances
+                for lateral in lateral_offsets
                 for leg in ("FL",)
             ]
             for slope in slopes

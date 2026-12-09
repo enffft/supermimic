@@ -160,6 +160,7 @@ class Go2LocoMani(ManagerBasedRlEnv):
                 self.device,
                 fixed_key,
                 button_curriculum=settings["mani"] if phase == "button" else None,
+                nominal_only=phase == "approach_brace",
             )
             if self.device.type == "cuda":
                 rows = WarpFixtureRows(backend, model)
@@ -263,10 +264,8 @@ def make_env(
         raise ValueError("Select mujoco/mjwarp and loco/brace/button/approach_brace")
     if slope not in slopes:
         raise ValueError("Unknown curriculum level")
-    if phase == "approach_brace":
-        if slope != 30 or (fixed_key and fixed_key != TaskKey(30, 1.0, 0.0, "FL")):
-            raise ValueError("Approach-brace uses the nominal 30° / 1 m training fixture")
-        fixed_key = TaskKey(30, 1.0, 0.0, "FL")
+    if phase == "approach_brace" and not settings["approach"]["slope_promotion"]:
+        fixed_key = fixed_key or TaskKey(slope, config["curriculum"]["nominal_surface_distance"], 0.0, "FL")
     if fixed_key is None and backend_type == "mujoco" and phase != "loco":
         fixed_key = TaskKey(slope, config["curriculum"]["nominal_surface_distance"], 0.0, "FL")
     key = None if phase == "loco" else fixed_key or TaskKey(slope, 1.0, 0.0, "FL")

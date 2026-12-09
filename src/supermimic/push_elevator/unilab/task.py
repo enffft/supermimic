@@ -339,11 +339,14 @@ class TaskState:
             level,
             torch.stack((valid, braced, pressed, recovered, recovered & pressed), dim=-1).float(),
         )
-        if self.phase == "button" and self.bank.fixed_key is None:
+        if self.bank.fixed_key is None and (self.phase == "button" or (
+            self.guided and self.cfg["approach"]["slope_promotion"]
+        )):
+            promotion_success = braced & self.approached[rows] if self.guided else pressed
             new_level, new_count, promoted = advance_terrain(
                 level,
                 self.success_count[rows],
-                pressed,
+                promotion_success,
                 max_level=len(self.slopes) - 1,
                 required=self.cfg["mani"]["successes_per_level"],
             )

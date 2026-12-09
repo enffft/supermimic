@@ -54,6 +54,11 @@ def main():
     )
     init.add_argument("--resume", type=Path)
     init.add_argument("--brace-from-loco", type=Path, help="initialize a fresh approach-brace run")
+    init.add_argument(
+        "--brace-curriculum-from",
+        type=Path,
+        help="continue a fixed 30° run in a new curriculum directory",
+    )
     run.add_argument("--init-model", type=Path)
 
     ev = commands.add_parser("evaluate", help="closed-loop replay of actual MuJoCo or MJWarp")
@@ -131,8 +136,16 @@ def main():
             cfg["teacher"][name] = getattr(args, name)
     if args.phase == "approach_brace":
         cfg["teacher"]["loco_pretrain_minutes"] = 0
-        if args.slope != 30 or not (args.brace_from_loco or args.resume) or args.init_model:
-            parser.error("Approach-brace requires 30°, and --brace-from-loco or --resume")
+        if (
+            args.slope != 30
+            or not (args.brace_from_loco or args.resume or args.brace_curriculum_from)
+            or args.init_model
+        ):
+            parser.error(
+                "Approach-brace starts at 30° and requires a checkpoint initialization or resume"
+            )
+        if args.brace_curriculum_from and args.backend != "mjwarp":
+            parser.error("Slope curriculum migration requires the multi-world mjwarp backend")
         schedule = cfg["approach_brace"]
         if not (
             0 <= schedule["initial_alpha"] <= 1
@@ -141,8 +154,8 @@ def main():
             and 0 <= schedule["max_preapproach_fall_rate"] <= 1
         ):
             parser.error("Invalid approach-brace action range schedule")
-    elif args.brace_from_loco:
-        parser.error("--brace-from-loco requires --phase approach_brace")
+    elif args.brace_from_loco or args.brace_curriculum_from:
+        parser.error("Bracing checkpoint initialization requires --phase approach_brace")
     args.envs = cfg["num_envs"] if args.envs is None else args.envs
     total, warm = (cfg["teacher"][k] for k in ("total_training_minutes", "loco_pretrain_minutes"))
     if not (0 <= warm < total and args.envs >= 2):

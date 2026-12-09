@@ -1,0 +1,319 @@
+{
+  "training": {
+    "schema": 1,
+    "seed": 2026,
+    "num_envs": 3072,
+    "collect_steps": 32,
+    "replay_steps": 256,
+    "wm_window": 8,
+    "wm_widths": [
+      1024,
+      1024,
+      1024
+    ],
+    "response_rank": 4,
+    "wm_batch_size": 1024,
+    "wm_micro_batch": 128,
+    "wm_updates": 1,
+    "wm_learning_rate": 0.0002,
+    "wm_warmup_updates": 0,
+    "mixed_warmup_updates": 0,
+    "actor_max_heldout_h8_nse": null,
+    "loss_weights": {
+      "robot_state_loss": 1.0,
+      "contact_loss": 0.5,
+      "force_loss": 1.0,
+      "button_loss": 1.0,
+      "event_loss": 0.25
+    },
+    "imagination_horizon": 32,
+    "actor_batch_size": 1024,
+    "actor_micro_batch": 64,
+    "actor_learning_rate": 0.0002,
+    "critic_learning_rate": 0.0002,
+    "critic_epochs": 1,
+    "grad_norm": 1.0,
+    "actor_grad_value": 0.1,
+    "observation_noise": true,
+    "gamma": 0.99,
+    "gae_lambda": 0.95,
+    "validation_interval": 20,
+    "save_interval": 25,
+    "teacher": {
+      "loco_pretrain_minutes": 1e-05,
+      "total_training_minutes": 120,
+      "mani_action_ramp_minutes": 10
+    },
+    "execution": {
+      "gaussian_noise_std": 0.1,
+      "ou_env_fraction": 0.25,
+      "ou_noise_std": 0.3,
+      "ou_theta": 2.0,
+      "mani_noise_std": 0.05,
+      "randomization": true,
+      "foot_friction_range": [
+        0.3,
+        1.2
+      ],
+      "encoder_bias": 0.01,
+      "base_com_offset": 0.025
+    }
+  },
+  "environment": {
+    "sim_dt": 0.005,
+    "mani_sim_dt": 0.002,
+    "control_dt": 0.02,
+    "episode_seconds": 10.0,
+    "contact_capacity": 64,
+    "constraint_capacity": 128,
+    "ppo": {
+      "steps": 32,
+      "minibatch_size": 1024,
+      "save_interval": 50
+    },
+    "teacher": {
+      "loco_pretrain_minutes": 30,
+      "total_training_minutes": 120
+    },
+    "loco": {
+      "resample_seconds": 5.0,
+      "command_probabilities": {
+        "forward": 0.2,
+        "backward": 0.15,
+        "lateral": 0.2,
+        "turning": 0.2,
+        "mixed": 0.2,
+        "standing": 0.05
+      },
+      "vx_range": [
+        -0.5,
+        1.0
+      ],
+      "vy_range": [
+        -0.4,
+        0.4
+      ],
+      "wz_range": [
+        -1.0,
+        1.0
+      ],
+      "low_speed_fraction": 0.3,
+      "low_linear_speed_range": [
+        0.03,
+        0.15
+      ],
+      "low_angular_speed_range": [
+        0.05,
+        0.25
+      ]
+    },
+    "mani": {
+      "locomotion_fraction": 0.3,
+      "manipulation_fraction": 0.7,
+      "successes_per_level": 2,
+      "reset_probabilities": [
+        0.4,
+        0.4,
+        0.2
+      ],
+      "initial_relative_lateral_range": [
+        -0.15,
+        0.15
+      ],
+      "final_relative_lateral_range": [
+        -0.3,
+        0.3
+      ],
+      "button_nominal_through_slope": 40,
+      "button_midrange_through_slope": 60,
+      "button_midrange_tolerance": 0.05,
+      "post_brace_support_scale": 0.3,
+      "minimum_normal_force": 2.5,
+      "maximum_slip_speed": 0.08,
+      "maximum_base_speed": 0.1,
+      "maximum_angular_speed": 0.45,
+      "hold_seconds": 1.0,
+      "recovery_seconds": 0.5,
+      "target_slew_rad_per_control_step": 0.15
+    }
+  },
+  "scene": {
+    "scene": {
+      "slope": 90,
+      "button_surface_distance": 1.0,
+      "button_lateral": 0.0,
+      "adjacent_button": true,
+      "button_diameter": 0.035,
+      "button_spacing": 0.07,
+      "button_protrusion": 0.004,
+      "travel": 0.0035,
+      "trigger": 0.0025,
+      "spring": 1000.0,
+      "damping": 3.0,
+      "ground_friction": 0.75,
+      "surface_friction": 0.65,
+      "button_friction": 0.45,
+      "timestep": 0.002,
+      "surface_length": 2.5,
+      "surface_half_width": 1.1
+    },
+    "solver": {
+      "candidate_budget": 64,
+      "fallback_budget": 128,
+      "candidate_count": 3,
+      "support_normal_min": 5.0,
+      "elevated_press_factor": 1.6,
+      "prepress_clearance": 0.033,
+      "joint_margin": 0.045,
+      "max_torque_ratio": 0.9,
+      "friction_reserve": 0.08,
+      "residual_force": 0.2,
+      "residual_moment": 0.1,
+      "collision_tolerance": 5e-05,
+      "base_perturbation": 1.0,
+      "support_perturbation": 0.006,
+      "score_weights": [
+        0.36,
+        0.18,
+        0.17,
+        0.18,
+        0.11
+      ]
+    },
+    "physics": {
+      "kp": 65.0,
+      "kd": 2.5,
+      "hold_seconds": 1.4,
+      "base_drift": 0.05,
+      "tilt_drift_deg": 12.0,
+      "support_slip": 0.025,
+      "contact_fraction": 0.9,
+      "press_depth_offset": 0.00125
+    },
+    "curriculum": {
+      "slopes": [
+        30,
+        40,
+        50,
+        60,
+        70,
+        80,
+        90
+      ],
+      "button_surface_distances": [
+        0.9,
+        0.95,
+        1.0,
+        1.05,
+        1.1
+      ],
+      "nominal_surface_distance": 1.0,
+      "lateral_offsets": [
+        -0.1,
+        0.0,
+        0.1
+      ],
+      "manipulation_legs": [
+        "FL",
+        "FR"
+      ],
+      "auxiliary_distances": {
+        "30": [
+          0.65,
+          0.75
+        ],
+        "40": [
+          0.7,
+          0.8
+        ]
+      },
+      "button_diameter": [
+        0.035,
+        0.055
+      ],
+      "start_distance": [
+        0.6,
+        1.2
+      ],
+      "start_yaw_degrees": [
+        -10,
+        10
+      ],
+      "surface_friction": [
+        0.55,
+        0.75
+      ],
+      "button_spring": [
+        850,
+        1150
+      ]
+    },
+    "training": {
+      "history": 5,
+      "control_dt": 0.02,
+      "episode_seconds": 10.0,
+      "velocity_resample_seconds": 5.0,
+      "velocity_command": [
+        [
+          -0.6,
+          1.0
+        ],
+        [
+          -0.4,
+          0.4
+        ],
+        [
+          -1.0,
+          1.0
+        ]
+      ],
+      "locomotion_fraction": 0.5,
+      "locomotion_reward": {
+        "tracking_sigma_sq": 0.09,
+        "zero_speed_baseline": true
+      },
+      "gait_reward": {
+        "feet_clearance": 0.0,
+        "diagonal_gait": -0.15,
+        "feet_slip": -0.2
+      },
+      "manipulation_joint_range_fraction": 1.0,
+      "brace_reset_types": [
+        "standing",
+        "wall_front",
+        "brace"
+      ],
+      "brace_success_hold_seconds": 1.0,
+      "manipulation_reset_types": [
+        "standing",
+        "wall_front",
+        "brace",
+        "single",
+        "prepress"
+      ],
+      "manipulation_reward": {
+        "mani_base_position": 1.0,
+        "mani_base_orientation": 0.6,
+        "mani_support_foot_position": 0.7,
+        "mani_support_contact": 0.7,
+        "mani_button_tangent_alignment": 1.0,
+        "mani_button_normal_approach": 0.9,
+        "mani_button_displacement": 2.0,
+        "mani_button_success": 8.0,
+        "mani_recovery": 1.0,
+        "action_rate": -0.03,
+        "joint_velocity": -0.0002,
+        "joint_torque": -1e-05,
+        "contact_impact": -0.0002,
+        "support_slip": -0.3,
+        "unwanted_collision": -0.25,
+        "wrong_button": -4.0
+      }
+    }
+  },
+  "backend": "mjwarp",
+  "worlds": 3072,
+  "initial_slope": 30,
+  "robot_sha256": "3323fa03ba03b10207f4393c8551d8563bf2e8c3f673a0517be416b540edfdac",
+  "bank_sha256": "22733b2250ee3e4401cddb64f2a9468299f4b06fa63cef2d64034336b09d0ca2"
+}

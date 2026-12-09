@@ -1,0 +1,48 @@
+{
+  "checkpoint": "logs/push_elevator_terrain/gpu_3072/mixed_checkpoint.pt",
+  "phase": "button",
+  "backend": "mujoco",
+  "seconds": 5.0,
+  "cases": {
+    "30deg_1.00m": {
+      "slip": 0.029155530035495758,
+      "support_force": 0.0,
+      "torque_abs": 3.0931389331817627,
+      "body_vy": 0.008929291740059853,
+      "button_force": 0.0,
+      "mani_slip": 0.04896135255694389,
+      "speed": 0.037230782210826874,
+      "saturation": 0.12541651725769043,
+      "body_yaw_rate": 0.030292067676782608,
+      "body_vx": 0.020783495157957077,
+      "recovered": 0.0,
+      "pressed": 0.0,
+      "wrong": 0.0,
+      "braced": 0.0,
+      "collision": 0.0,
+      "torque_peak": 17.370532989501953,
+      "button_triggered": 0.0,
+      "fall": 0.0,
+      "button_displacement": 0.0,
+      "time_to_brace": 0.0,
+      "brace_duration": 0.0,
+      "xy_velocity_rmse": 0.04490745613642548,
+      "yaw_rmse": 0.060947876514441036,
+      "brace_success": 0.0,
+      "button_press_success": 0.0,
+      "recovery_success": 0.0,
+      "full_task_success": 0.0,
+      "number_of_worlds": 4,
+      "mean_scored_steps": 250.0,
+      "command": null,
+      "slope": 30,
+      "along_surface_m": 1.0
+    }
+  },
+  "unmet": {
+    "30deg_1.00m": [
+      "full_task_success"
+    ]
+  },
+  "passed": false
+}

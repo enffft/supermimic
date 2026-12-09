@@ -1,0 +1,241 @@
+{
+  "checkpoint": "logs/push_elevator_terrain/gpu_3072/loco_checkpoint.pt",
+  "phase": "loco",
+  "backend": "mujoco",
+  "seconds": 5.0,
+  "cases": {
+    "standing": {
+      "body_yaw_rate": 0.008462848141789436,
+      "body_vy": 0.0041055623441934586,
+      "saturation": 0.0806666910648346,
+      "slip": 0.01571105420589447,
+      "torque_abs": 2.861140727996826,
+      "speed": 0.019431447610259056,
+      "body_vx": 0.013725574128329754,
+      "torque_peak": 15.407487869262695,
+      "fall": 0.0,
+      "xy_velocity_rmse": 0.021994225855803535,
+      "yaw_rmse": 0.025231068674294206,
+      "number_of_worlds": 4,
+      "mean_scored_steps": 250.0,
+      "command": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "slope": null,
+      "along_surface_m": null
+    },
+    "forward_02": {
+      "body_yaw_rate": 0.025361372157931328,
+      "body_vy": 0.004364660009741783,
+      "saturation": 0.06333327293395996,
+      "slip": 0.030713370069861412,
+      "torque_abs": 3.0112693309783936,
+      "speed": 0.2253098487854004,
+      "body_vx": 0.22429339587688446,
+      "torque_peak": 15.972129821777344,
+      "fall": 0.0,
+      "xy_velocity_rmse": 0.04728066228840423,
+      "yaw_rmse": 0.037157808244088264,
+      "number_of_worlds": 4,
+      "mean_scored_steps": 250.0,
+      "command": [
+        0.2,
+        0.0,
+        0.0
+      ],
+      "slope": null,
+      "along_surface_m": null
+    },
+    "forward_05": {
+      "body_yaw_rate": 0.03081168420612812,
+      "body_vy": -0.0006949804374016821,
+      "saturation": 0.1153334304690361,
+      "slip": 0.04942840710282326,
+      "torque_abs": 3.38116455078125,
+      "speed": 0.4986512064933777,
+      "body_vx": 0.4976734519004822,
+      "torque_peak": 18.515644073486328,
+      "fall": 0.0,
+      "xy_velocity_rmse": 0.08158665474760216,
+      "yaw_rmse": 0.04196076548208526,
+      "number_of_worlds": 4,
+      "mean_scored_steps": 250.0,
+      "command": [
+        0.5,
+        0.0,
+        0.0
+      ],
+      "slope": null,
+      "along_surface_m": null
+    },
+    "forward_08": {
+      "body_yaw_rate": 0.03238231688737869,
+      "body_vy": -0.008012551814317703,
+      "saturation": 0.14499999582767487,
+      "slip": 0.08498947322368622,
+      "torque_abs": 3.881572961807251,
+      "speed": 0.779331624507904,
+      "body_vx": 0.7782462239265442,
+      "torque_peak": 21.2739200592041,
+      "fall": 0.0,
+      "xy_velocity_rmse": 0.13855536361499257,
+      "yaw_rmse": 0.05062495074887882,
+      "number_of_worlds": 4,
+      "mean_scored_steps": 250.0,
+      "command": [
+        0.8,
+        0.0,
+        0.0
+      ],
+      "slope": null,
+      "along_surface_m": null
+    },
+    "backward": {
+      "body_yaw_rate": 0.03603741154074669,
+      "body_vy": 0.01159337442368269,
+      "saturation": 0.027333341538906097,
+      "slip": 0.05835804343223572,
+      "torque_abs": 2.9726619720458984,
+      "speed": 0.2955577075481415,
+      "body_vx": -0.2946982979774475,
+      "torque_peak": 14.706531524658203,
+      "fall": 0.0,
+      "xy_velocity_rmse": 0.053045779478140265,
+      "yaw_rmse": 0.04524787495494361,
+      "number_of_worlds": 4,
+      "mean_scored_steps": 250.0,
+      "command": [
+        -0.3,
+        0.0,
+        0.0
+      ],
+      "slope": null,
+      "along_surface_m": null
+    },
+    "left": {
+      "body_yaw_rate": 0.02316555567085743,
+      "body_vy": 0.25136199593544006,
+      "saturation": 0.07866667211055756,
+      "slip": 0.039319686591625214,
+      "torque_abs": 3.2938015460968018,
+      "speed": 0.25575539469718933,
+      "body_vx": 0.04456310719251633,
+      "torque_peak": 15.531050682067871,
+      "fall": 0.0,
+      "xy_velocity_rmse": 0.06391224627822152,
+      "yaw_rmse": 0.04655684844063986,
+      "number_of_worlds": 4,
+      "mean_scored_steps": 250.0,
+      "command": [
+        0.0,
+        0.25,
+        0.0
+      ],
+      "slope": null,
+      "along_surface_m": null
+    },
+    "right": {
+      "body_yaw_rate": 0.011264584958553314,
+      "body_vy": -0.2240293025970459,
+      "saturation": 0.09733331948518753,
+      "slip": 0.053781796246767044,
+      "torque_abs": 2.7880473136901855,
+      "speed": 0.22770294547080994,
+      "body_vx": 0.024877279996871948,
+      "torque_peak": 14.069109916687012,
+      "fall": 0.0,
+      "xy_velocity_rmse": 0.06787411593837084,
+      "yaw_rmse": 0.0717951726504087,
+      "number_of_worlds": 4,
+      "mean_scored_steps": 250.0,
+      "command": [
+        0.0,
+        -0.25,
+        0.0
+      ],
+      "slope": null,
+      "along_surface_m": null
+    },
+    "yaw_left": {
+      "body_yaw_rate": 0.5208272933959961,
+      "body_vy": 0.0035726698115468025,
+      "saturation": 0.11133337765932083,
+      "slip": 0.05222294107079506,
+      "torque_abs": 2.733879327774048,
+      "speed": 0.042140256613492966,
+      "body_vx": 0.0355924628674984,
+      "torque_peak": 14.527006149291992,
+      "fall": 0.0,
+      "xy_velocity_rmse": 0.04376112964532917,
+      "yaw_rmse": 0.10958719531462147,
+      "number_of_worlds": 4,
+      "mean_scored_steps": 250.0,
+      "command": [
+        0.0,
+        0.0,
+        0.5
+      ],
+      "slope": null,
+      "along_surface_m": null
+    },
+    "yaw_right": {
+      "body_yaw_rate": -0.38504648208618164,
+      "body_vy": -0.002093538409098983,
+      "saturation": 0.04633332043886185,
+      "slip": 0.06506853550672531,
+      "torque_abs": 3.070913076400757,
+      "speed": 0.016749201342463493,
+      "body_vx": -0.00039248872781172395,
+      "torque_peak": 15.131794929504395,
+      "fall": 0.0,
+      "xy_velocity_rmse": 0.01972330926399433,
+      "yaw_rmse": 0.14370690923106655,
+      "number_of_worlds": 4,
+      "mean_scored_steps": 250.0,
+      "command": [
+        0.0,
+        0.0,
+        -0.5
+      ],
+      "slope": null,
+      "along_surface_m": null
+    },
+    "mixed": {
+      "body_yaw_rate": 0.4196533262729645,
+      "body_vy": -0.148134246468544,
+      "saturation": 0.10666675865650177,
+      "slip": 0.054125212132930756,
+      "torque_abs": 3.311572790145874,
+      "speed": 0.4843500852584839,
+      "body_vx": 0.4601307809352875,
+      "torque_peak": 14.932541847229004,
+      "fall": 0.0,
+      "xy_velocity_rmse": 0.0816516580153662,
+      "yaw_rmse": 0.07327872000985523,
+      "number_of_worlds": 4,
+      "mean_scored_steps": 250.0,
+      "command": [
+        0.45,
+        -0.15,
+        0.4
+      ],
+      "slope": null,
+      "along_surface_m": null
+    }
+  },
+  "unmet": {
+    "standing": [],
+    "forward_02": [],
+    "forward_05": [],
+    "forward_08": [],
+    "backward": [],
+    "left": [],
+    "right": [],
+    "yaw_left": [],
+    "yaw_right": [],
+    "mixed": []
+  },
+  "passed": true
+}

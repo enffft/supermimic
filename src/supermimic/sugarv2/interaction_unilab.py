@@ -20,10 +20,12 @@ from supermimic.sugarv2.interaction_reference import BUTTON, DT, GRASP, HANDLE, 
 class Lane:
     """A physical scene replicated across one task's lane allocation."""
 
-    def __init__(self, clip, xml, count, cpu_ids, center, scale, rng, *, assist=True, evaluation=False, offset=(0., 0., 0.)):
+    def __init__(self, clip, xml, count, cpu_ids, center, scale, rng, *, assist=True, evaluation=False,
+                 offset=(0., 0., 0.), tcp_offset=TCP_OFFSET, independent_references=False):
         self.clip, self.count = clip, count
         self.rng, self.assist, self.evaluation = rng, assist, evaluation
         self.offset = torch.tensor(offset)
+        self.tcp_offset = torch.tensor(tcp_offset, dtype=torch.float32)
         self.rows = torch.arange(count)
         self.target_ids = torch.arange(len(clip.targets))
         model = self.model = mujoco.MjModel.from_xml_path(str(xml))
@@ -69,7 +71,8 @@ class Lane:
         self.roots = torch.from_numpy(model.qpos0.astype(np.float32)).repeat(count, 1)
         self.controls = torch.zeros(count, model.nu)
         self.angular_zero = torch.zeros(count, model.nv)
-        self.hold_ids = [model.equality(f"hold_{i}").id if target.kind in (GRASP, HANDLE) else -1
+        self.hold_ids = [model.equality(f"hold_{i}").id
+                         if not independent_references and target.kind in (GRASP, HANDLE) else -1
                          for i, target in enumerate(clip.targets)]
         self.grip_sensors = tuple(tuple(f"grip_{i}_{j}" for j in range(2)) for i in range(len(clip.targets)))
         self.basket_sensors = tuple(f"floor_{i}" for i, x in enumerate(clip.targets) if x.radius)
@@ -116,7 +119,7 @@ class Lane:
         self.qpos, self.qvel = p["qpos"], p["qvel"]
         views = self.io.get_body_pose_views()
         self.tool, self.tool_q = views.pos_w[:, 0], views.quat_w[:, 0]
-        self.tcp = self.tool + quat_apply(self.tool_q, self.tool.new_tensor(TCP_OFFSET).expand_as(self.tool))
+        self.tcp = self.tool + quat_apply(self.tool_q, self.tcp_offset.expand_as(self.tool))
         self.objects, self.object_q = views.pos_w[:, 1:], views.quat_w[:, 1:]
         self.points = self.objects + quat_apply(self.object_q, self.anchor.expand_as(self.objects))
         self.local = quat_apply_inverse(self.tool_q[:, None].expand_as(self.object_q), self.points - self.tcp[:, None])
@@ -183,13 +186,17 @@ class Lane:
             latch[idx][:, None].float(), category,
         ), dim=1)
 
-    def step(self, raw_action):
-        action = raw_action.clamp(-1., 1.)
-        previous = self.state()
+    def apply_action(self, action):
         self.last.copy_(action)
         self.controls[:, self.motors[:-2]] = (self.center + self.scale * action[:, :-1]).clamp(self.lower, self.upper)
         jaw = (action[:, -1] + 1.) * (.5 * JAW_TRAVEL)
         self.controls[:, self.motors[-2:]] = jaw[:, None].expand(-1, 2)
+        return jaw
+
+    def step(self, raw_action):
+        action = raw_action.clamp(-1., 1.)
+        previous = self.state()
+        jaw = self.apply_action(action)
         slot = self.slots[self.frame]
         target_active = slot[:, None] == self.target_ids
         for i, eq in enumerate(self.hold_ids):
@@ -201,7 +208,7 @@ class Lane:
             engage = (self.assist & ~opened & self.qualified[:, i] & ~active
                       & ~self.released[:, i] & target_active[:, i])
             if engage.any():
-                anchor = self.local[engage, i] + self.tcp.new_tensor(TCP_OFFSET)
+                anchor = self.local[engage, i] + self.tcp_offset
                 self.eq_data[engage, eq, :3] = anchor.to(self.eq_data.dtype)
                 self.eq_data[engage, eq, 3:6] = self.anchor[i].to(self.eq_data.dtype)
             self.assisted[:, i] |= engage

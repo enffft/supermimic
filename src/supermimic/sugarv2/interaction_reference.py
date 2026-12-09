@@ -161,7 +161,7 @@ def _numbers(values):
     return " ".join(str(x) for x in values)
 
 
-def build_scene(clip, robot_xml: Path, output: Path):
+def build_scene(clip, robot_xml: Path, output: Path, *, assist_constraints=True):
     # Reuse the archive's actual collision geometry and the tested original
     # UniLab robot. The AMP functions only instantiate the scene geometry.
     from tools.ball_collection.scene import add_ball_scene
@@ -232,7 +232,7 @@ def build_scene(clip, robot_xml: Path, output: Path):
         if target.radius:
             ET.SubElement(sensors, "contact", name=f"floor_{i}", geom1=target.geom, geom2="basket_0",
                           data="found", reduce="mindist", num="1")
-        if target.kind in (GRASP, HANDLE):
+        if assist_constraints and target.kind in (GRASP, HANDLE):
             ET.SubElement(equality, "connect", name=f"hold_{i}", body1=f"robot/{TCP_BODY}", body2=target.body,
                           anchor="0 0 0", active="false", solref=".015 1")
     ET.ElementTree(root).write(output, encoding="unicode")

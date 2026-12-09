@@ -115,7 +115,7 @@ def drop_audit(clip, scene, groups):
     return errors
 
 
-def contacts_and_fk(robot, arm, clip, scene, events, dt, interaction=None):
+def contacts_and_fk(robot, arm, clip, scene, events, dt, interaction=None, *, check_collisions=True):
     """Independent full-frame reloading plus half-frame checks in interaction windows."""
     checker = CollisionAudit(robot)
     spec = robot.spec
@@ -277,7 +277,7 @@ def contacts_and_fk(robot, arm, clip, scene, events, dt, interaction=None):
                                mid("ball_reference_positions") if interaction is None else None,
                                objects=None if interaction is None else interaction.poses(i, phase))
             allowed = None if interaction is None else interaction.allowed(i, phase)
-            failures = checker.contacts(active, jaw_contact, support_wheels, allowed=allowed)
+            failures = checker.contacts(active, jaw_contact, support_wheels, allowed=allowed) if check_collisions else []
             if interaction is not None:
                 failures += interaction.scene_contacts()
                 interaction.sample_clearance()
@@ -353,9 +353,9 @@ def contacts_and_fk(robot, arm, clip, scene, events, dt, interaction=None):
 
 
 def audit(robot, arm, clip, scene, events, dt, *, expected_picks=None, expected_places=None,
-          dynamic=False, interaction=None):
+          dynamic=False, interaction=None, check_collisions=True):
     geom, finger_floor, arm_clearance, link5_pitch, centered_grasps = contacts_and_fk(
-        robot, arm, clip, scene, events, dt, interaction)
+        robot, arm, clip, scene, events, dt, interaction, check_collisions=check_collisions)
     spec = robot.spec
     xml = ET.parse(spec.urdf)
     joints = (*spec.leg_joints, *spec.wheel_joints, *spec.arm_joints)
@@ -427,7 +427,7 @@ def audit(robot, arm, clip, scene, events, dt, *, expected_picks=None, expected_
               and stats["quaternion_min_consecutive_dot"] > 0
               )
     if interaction is not None:
-        stats["geometric_checks_passed"] = bool(passes and orientation_error.max() < 1e-4
+        stats["geometric_checks_passed"] = bool(check_collisions and passes and orientation_error.max() < 1e-4
                                                 and stats["independent_tcp_fk_max_m"] < 1e-5)
         return stats, []
     rows = []
@@ -563,9 +563,9 @@ def audit(robot, arm, clip, scene, events, dt, *, expected_picks=None, expected_
         row["min_grasp_forward_speed_m_s"] > .01 and row["forward_grasp_displacement_m"] > 0
         and row["peak_horizontal_tcp_speed_m_s"] < .003 and row["four_wheel_grasp_support"]
         and row["target_error_m"] < .001 for row in rows)
-    stats["kinematic_quality_checked"] = True
+    stats["kinematic_quality_checked"] = check_collisions
     stats["geometric_checks_passed"] = bool(
-        passes and not timeline_errors and releases == stats["completed_reference_places"]
+        check_collisions and passes and not timeline_errors and releases == stats["completed_reference_places"]
         and (expected_picks is None or expected_picks == len(rows))
         and (expected_places is None or expected_places == releases)
         and (not dynamic or stats["dynamic_grasp_reference_count"] == len(rows)))

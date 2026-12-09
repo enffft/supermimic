@@ -1,0 +1,286 @@
+"""Packed shared single-ball references and command–latent conditioning."""
+
+from dataclasses import dataclass
+import json
+from pathlib import Path
+
+import numpy as np
+import torch
+from torch import nn
+
+from supermimic.kinematics.rotations import (
+    heading_quat, projected_gravity, quat_apply, quat_apply_inverse, quat_conjugate, quat_mul,
+    quat_normalize, rot6d_from_quat,
+)
+from supermimic.sugarv2.ball_task import GRASP_HOLD_FRAMES, JAW_TRAVEL, reference_joints
+from supermimic.sugarv2.ball_teacher import (
+    ACTIONS, BALL, BALL_VEL, CONTACT, FUTURE, GOAL_SIZE, Q, QD, STATE_SIZE, TCP, WHEELS,
+    regularize,
+)
+from supermimic.sugarv2.interaction_reference import DT
+from supermimic.world_model.dynamics import DynamicsMLP, MLP
+
+ROOT, JOINTS, VELOCITIES = slice(0, 13), slice(13, 37), slice(37, 61)
+REF_TCP, REF_BALL, ATTACHED, COMMAND = slice(61, 68), slice(68, 71), slice(71, 72), slice(72, 75)
+FRAME_SIZE = COMMAND.stop
+TOOL = slice(STATE_SIZE, STATE_SIZE + 4)
+TCP_VEL = slice(TOOL.stop, TOOL.stop + 3)
+DYNAMIC_SIZE = TCP_VEL.stop
+BALL_Z = BALL.stop - 1
+POSITION_JOINTS = tuple(index for index in range(22) if index not in WHEELS)
+OBS_SIZE = 10 + len(POSITION_JOINTS) + 1 + 22 + 1 + ACTIONS + 9 + 6 + 3
+LATENT_SIZE = 64
+CONDITION_SIZE = 4 + 3
+CONTEXT_SIZE = OBS_SIZE + CONDITION_SIZE
+
+# Per-environment bookkeeping, replicated in imagination.
+PLACE, HOLD, WAIT, LOST, RELEASED, SETTLE = range(6)
+GATE_WAIT_FRAMES = 50
+
+
+@dataclass
+class Reference:
+    path: Path
+    record: dict
+    frames: np.ndarray
+
+    @property
+    def joints(self):
+        return self.frames[:, JOINTS]
+
+    @classmethod
+    def load(cls, path):
+        record = json.loads((path / "record.json").read_text())
+        if not record["accepted"] or not record["quality"]["geometric_checks_passed"]:
+            raise ValueError(f"Unaudited reference {path}")
+        scene = record["scene"]
+        if len(scene["balls"]) != 1 or scene["basket_pose"][3:] != [1., 0., 0., 0.]:
+            raise ValueError(f"Expected a single-ball scene in the canonical basket frame: {path}")
+        length = record["length"]
+        with np.load(path / "episode.npz", allow_pickle=False) as data:
+            root = np.column_stack([data[key] for key in ("base_pos", "base_quat", "base_lin_vel", "base_ang_vel")])
+            joints, speeds = reference_joints(data, slice(None), length)
+            speeds[:, -2:] = data["gripper_qd"]
+            frames = np.column_stack((root, joints, speeds, data["grasp_center_pose_actual_world"],
+                                      data["ball_reference_positions"][:, 0], data["object_attached_reference"][:, 0],
+                                      data["base_command_body"])).astype(np.float32)
+            if not np.allclose(np.diff(data["time"]), DT):
+                raise ValueError(f"Expected a 50 Hz reference at {path}")
+        events = record["events"]
+        if not (0 < events["grasp_start"] < events["grasp_end"] < events["safe_lift"]
+                < events["release"] < length and frames.shape == (length, FRAME_SIZE)
+                and np.isfinite(frames).all()):
+            raise ValueError(f"Invalid frame data at {path}")
+        return cls(path, record, frames)
+
+
+class MotionBank:
+    """Append-only offsets into unpadded frame storage, with stable integer handles."""
+
+    def __init__(self, refs, center, scale, device):
+        self.device = torch.device(device)
+        self.records, self.paths, self.ids = [], [], {}
+        self.used = 0
+        self.frames = torch.empty((sum(len(ref.frames) for ref in refs), FRAME_SIZE), device=device)
+        self.offset = torch.empty(0, dtype=torch.long, device=device)
+        self.length = self.offset.clone()
+        self.events = torch.empty((0, 4), dtype=torch.long, device=device)
+        self.scene = torch.empty((0, 6), device=device)
+        self.signature = self.geometry(refs[0].record)
+        self.basket = torch.tensor(self.signature[0][:3], device=device)
+        self.half = torch.tensor(self.signature[2], device=device) / 2
+        self.radius, self.rim = self.signature[5], self.signature[3] + self.signature[0][2]
+        self.positions = torch.tensor(POSITION_JOINTS, device=device)
+        self.wheels = torch.tensor(WHEELS, device=device)
+        self.future = torch.tensor(FUTURE, device=device)
+        self.q_center = torch.tensor((*center, .025, .025), device=device)
+        self.q_scale = torch.tensor((*scale, .025, .025), device=device)
+        self.speed_scale = torch.tensor((5.,) * 16 + (4.,) * 6 + (.3, .3), device=device)
+        self.state_origin = torch.zeros(DYNAMIC_SIZE, device=device)
+        self.state_origin[Q] = self.q_center
+        self.state_scale = torch.cat((self.q_center.new_tensor((1., 1., .4, 1., 1., 1., 1., .6, .6, .45, 2., 2., 2.)),
+                                      self.q_scale, self.speed_scale,
+                                      self.q_center.new_tensor((1., 1., .4, 1., 1., .4, .6, .6, .6, 1., 1., 1., 1., 1., 1., .6, .6, .6))))
+        self.model_state_scale = self.state_scale
+        self.add(refs)
+
+    @staticmethod
+    def geometry(record):
+        scene = record["scene"]
+        return (scene["basket_pose"], scene["floor_height"], scene["basket_inner_size"], scene["basket_height"],
+                scene["basket_thickness"], scene["balls"][0]["radius"], scene["ball_mass"],
+                record["grasp_center_tool_m"])
+
+    def add(self, refs):
+        unique = {ref.record["id"]: ref for ref in refs if ref.record["id"] not in self.ids}
+        refs = list(unique.values())
+        if not refs:
+            return 0
+        if any(self.geometry(ref.record) != self.signature for ref in refs):
+            raise ValueError("Every reference must share the canonical basket, sphere and tool geometry")
+        offsets, lengths, events, scenes = [], [], [], []
+        end = self.used
+        for ref in refs:
+            offsets.append(end)
+            lengths.append(len(ref.frames))
+            end += lengths[-1]
+            marks = ref.record["events"]
+            events.append([marks[name] for name in ("grasp_start", "safe_lift", "release", "grasp_end")])
+            scenes.append([*ref.record["scene"]["balls"][0]["position"], *ref.frames[marks["release"], REF_BALL]])
+        if end > len(self.frames):
+            frames = self.frames.new_empty((max(end, len(self.frames) + len(self.frames) // 2), FRAME_SIZE))
+            frames[:self.used].copy_(self.frames[:self.used])
+            self.frames = frames
+        self.frames[self.used:end].copy_(torch.from_numpy(np.concatenate([ref.frames for ref in refs])))
+        self.offset = torch.cat((self.offset, self.offset.new_tensor(offsets)))
+        self.length = torch.cat((self.length, self.length.new_tensor(lengths)))
+        self.events = torch.cat((self.events, self.events.new_tensor(events)))
+        self.scene = torch.cat((self.scene, self.scene.new_tensor(scenes)))
+        for ref in refs:
+            self.ids[ref.record["id"]] = len(self.records)
+            self.records.append(ref.record)
+            self.paths.append(ref.path.resolve())
+        self.used = end
+        return len(refs)
+
+    def sample(self, count, rng):
+        return torch.randint(len(self.records), (count,), device=self.device, generator=rng)
+
+    def get_scene(self, clip):
+        return self.scene[clip]
+
+    def at(self, clip, frame):
+        return self.frames[self.offset[clip] + frame]
+
+    def get_future(self, clip, frame, gate):
+        end = torch.where(gate[:, PLACE].bool(), self.length[clip] - 1, self.events[clip, 1])
+        index = (frame[:, None] + self.future).minimum(end[:, None])
+        return self.at(clip[:, None], index)
+
+    def normalize(self, state):
+        return (state - self.state_origin) / self.state_scale
+
+    def condition(self, state, last, clip, frame, gate):
+        future = self.get_future(clip, frame, gate)
+        heading = heading_quat(state[:, 3:7])
+        headings = heading[:, None].expand(-1, len(FUTURE), -1)
+        root = future[..., ROOT]
+        ref_heading = heading_quat(root[..., 3:7])
+        front = root.new_tensor((1., 0., 0.)).expand_as(root[..., :3])
+        up = root.new_tensor((0., 0., 1.)).expand_as(front)
+        joints = (future[..., JOINTS] - self.q_center) / self.q_scale
+        joints[..., self.wheels] = future[..., VELOCITIES][..., self.wheels] / 9.
+        features = torch.cat((
+            quat_apply_inverse(headings, root[..., :3] - state[:, None, :3]),
+            quat_apply_inverse(headings, quat_apply(ref_heading, front))[..., :2],
+            quat_apply_inverse(headings, quat_apply(root[..., 3:7], up)),
+            quat_apply_inverse(headings, root[..., 7:10]),
+            joints,
+            quat_apply_inverse(headings, future[..., REF_TCP][..., :3] - state[:, None, TCP]),
+            quat_apply_inverse(headings, future[..., REF_BALL] - state[:, None, BALL]),
+            future[..., ATTACHED],
+        ), dim=-1).flatten(1)
+        mode = gate[:, PLACE:PLACE + 1].bool()
+        target = torch.where(mode, self.get_scene(clip)[:, 3:], state[:, BALL])
+        goal = torch.cat((quat_apply_inverse(heading, target - state[:, :3]), mode.to(state.dtype)), dim=1)
+        return self.observation(state, last, gate), goal, future[:, 0, COMMAND], features
+
+    def observation(self, state, last, gate):
+        base = state[:, 3:7]
+        joints = state[:, Q]
+        speed = state[:, QD] / self.speed_scale
+        return torch.cat((
+            quat_apply_inverse(base, state[:, 7:10]), quat_apply_inverse(base, state[:, 10:13]),
+            projected_gravity(base), state[:, 2:3] - self.signature[1],
+            ((joints - self.q_center) / self.q_scale)[:, self.positions],
+            joints[:, -2:].mean(-1, keepdim=True) / JAW_TRAVEL,
+            speed[:, :22], speed[:, -2:].mean(-1, keepdim=True), last,
+            quat_apply_inverse(base, state[:, TCP] - state[:, :3]),
+            rot6d_from_quat(quat_mul(quat_conjugate(base), state[:, TOOL])),
+            quat_apply_inverse(state[:, TOOL], state[:, BALL] - state[:, TCP]),
+            quat_apply_inverse(state[:, TOOL], state[:, BALL_VEL] - state[:, TCP_VEL]),
+            state[:, CONTACT].clamp(0., 1.),
+            (gate[:, HOLD:HOLD + 1] >= GRASP_HOLD_FRAMES).float(),
+        ), dim=-1)
+
+    def interaction(self, state, action, clip, frame, gate, support=None):
+        """Shared reference progression for physics and the learned dynamics."""
+        impact, lift, release, _ = self.events[clip].unbind(-1)
+        mode, hold, wait, lost, released, settle = gate.unbind(-1)
+        local = state[:, BALL] - state[:, TCP]
+        dual = (state[:, CONTACT] > .5).all(-1)
+        speed = (state[:, BALL_VEL] - state[:, TCP_VEL]).norm(dim=-1)
+        raised = state[:, BALL_Z] - self.scene[clip, 2]
+        held = dual & (local.norm(dim=-1) < .045) & (speed < .35)
+        hold = torch.where(held & (frame >= impact), hold + 1, 0).clamp_max(GRASP_HOLD_FRAMES)
+        stable = hold >= GRASP_HOLD_FRAMES
+        place = mode.bool() | (stable & (raised >= .035))
+        grasp = place & ~mode.bool()
+        following = (frame + 1).minimum(torch.where(place, self.length[clip] - 1, lift))
+        wait = torch.where((following == lift) & ~place, wait + 1, 0)
+        over_opening = ((state[:, BALL][:, :2] - self.basket[:2]).abs() + self.radius <= self.half).all(-1)
+        open_command = (action[:, -1] + 1.) * (.5 * JAW_TRAVEL) > .018
+        released = released.bool() | (place & (frame >= release - 10) & open_command & over_opening
+                                      & (state[:, BALL_Z] >= self.rim))
+        lost = torch.where(place & ~held & ~released & ~grasp, lost + 1, 0)
+        inside = (released & ~dual & over_opening & (state[:, BALL_Z] + self.radius <= self.rim)
+                  & (state[:, BALL_VEL].norm(dim=-1) < .08))
+        if support is not None:
+            inside &= support & ~(state[:, CONTACT] > .5).any(-1)
+        settle = torch.where(inside, settle + 1, 0)
+        placed = (settle == GRASP_HOLD_FRAMES)
+        gate = torch.stack((place.long(), hold, wait, lost, released.long(), settle), dim=-1)
+        tilt = 2. * state[:, 4:6].square().sum(-1)
+        fall = (state[:, 2] < self.signature[1] + .18) | (tilt > .293)
+        done = fall | (lost >= 3) | (wait >= GATE_WAIT_FRAMES) | (following == self.length[clip] - 1)
+        return following, gate, done, (fall, grasp, stable & (raised >= .035), placed)
+
+    def dense_reward(self, state, clip, frame, action, last, events):
+        ref = self.at(clip, frame)
+        root = ref[:, ROOT]
+        position = state[:, :3] - root[:, :3]
+        orientation = (state[:, 3:7] * root[:, 3:7]).sum(-1).square().clamp_max(1.)
+        q = (state[:, Q][:, self.positions] - ref[:, JOINTS][:, self.positions]) / self.q_scale[self.positions]
+        tcp = state[:, TCP] - ref[:, REF_TCP][:, :3]
+        velocity = state[:, 7:10] - root[:, 7:10]
+        wheel = state[:, QD][:, self.wheels] - ref[:, VELOCITIES][:, self.wheels]
+        ball = state[:, BALL] - ref[:, REF_BALL]
+        alignment = ball - tcp
+        grip = state[:, CONTACT].clamp(0., 1.).prod(-1)
+        impact, _, release, _ = self.events[clip].unbind(-1)
+        near = (frame >= impact - 50).float()
+        before = (frame < release).float()
+        fall, grasp, _, placed = events
+        return (
+            torch.exp(-position.square().sum(-1) / .24**2) + .6 * torch.exp(-(1. - orientation) / .045)
+            + .5 * torch.exp(-q.square().mean(-1) / .32**2) + 1.2 * torch.exp(-tcp.square().sum(-1) / .09**2)
+            + .7 * torch.exp(-velocity.square().sum(-1) / .20**2) + .35 * torch.exp(-wheel.square().mean(-1) / 3.**2)
+            + near * before * torch.exp(-alignment.square().sum(-1) / .045**2)
+            + 1.4 * ref[:, ATTACHED].squeeze(-1) * grip
+            + 1.6 * near * (.7 + .3 * before) * torch.exp(-ball.square().sum(-1) / .09**2)
+            + 3. * grasp + 10. * placed - 7. * fall - regularize(action, last)
+        )
+
+
+class CommandTeacher(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.encoder = MLP(GOAL_SIZE, (192, 128), LATENT_SIZE)
+        self.actor = MLP(CONTEXT_SIZE + LATENT_SIZE, (256, 192, 128), ACTIONS, last_gain=.035)
+
+    def forward(self, observation, goal, command, future):
+        latent = self.encoder(future).tanh()
+        return self.actor(torch.cat((observation, goal, command, latent), dim=-1))
+
+
+class SingleBallWorldModel(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.dynamics = DynamicsMLP(DYNAMIC_SIZE, ACTIONS, 0, (384, 384, 256), DYNAMIC_SIZE)
+
+    def forward(self, task, state, action):
+        normalized = task.normalize(state)
+        next_state = state + self.dynamics(normalized, action, normalized[..., :0]) * task.state_scale
+        return torch.cat((next_state[:, :3], quat_normalize(next_state[:, 3:7]),
+                          next_state[:, 7:CONTACT.start], next_state[:, CONTACT].clamp(0., 1.),
+                          quat_normalize(next_state[:, TOOL]), next_state[:, TCP_VEL]), dim=-1)

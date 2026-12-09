@@ -79,7 +79,7 @@ class LegIK:
         return np.einsum("...ij,...kj->...ki", rotation, local)
 
     def targets(self, base, rotation, yaw, floor):
-        heading = Rotation.from_euler("z", yaw).as_matrix()[..., :2, :2]
+        heading = Rotation.from_euler("z", yaw).as_matrix().reshape(-1, 3, 3)[:, :2, :2]
         wheel_xy = base[:, None, :2] + np.einsum("tij,kj->tki", heading, self.stand_xy)
         centers, q, valid = self.targets_from_wheel_xy(base, rotation, wheel_xy, np.zeros(wheel_xy.shape[:-1]), floor)
         if not valid.all():

@@ -32,7 +32,7 @@ class Playback:
             raise ValueError("Episode archive and scene specify different robots")
         self.time = self.clip.get("time", np.zeros(1))
         events = directory / "task_events.json"
-        if self.generic and not events.exists():
+        if not events.exists():
             events = directory / "events.json"
         self.events = read_json(events) if self.clip and events.exists() else []
         stops = directory / "stop_events.json"

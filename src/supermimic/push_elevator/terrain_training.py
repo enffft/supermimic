@@ -9,6 +9,7 @@ from pathlib import Path
 
 import torch
 
+from .configuration_bank import TaskKey
 from .replay import Replay
 from .scene import load_config
 from .teacher import load_historical_actor, make_actor
@@ -40,6 +41,7 @@ def read_checkpoint(path):
     payload = torch.load(path, map_location="cpu", weights_only=True)
     if payload.get("schema") != SCHEMA or payload.get("algorithm") != ALGORITHM:
         raise ValueError("Expected a compatible Terrain-Grounded Go2 checkpoint")
+    payload["resolved"].setdefault("diagnostic_brace_reset", False)
     return payload
 
 
@@ -67,6 +69,7 @@ def _resolved(cfg, args):
         "backend": args.backend,
         "worlds": args.envs,
         "initial_slope": args.slope,
+        "diagnostic_brace_reset": args.diagnostic_brace_reset,
         "robot_sha256": hashlib.sha256(ASSET.read_bytes()).hexdigest(),
         "bank_sha256": bank,
     }
@@ -111,6 +114,10 @@ class OnlineTraining:
     def open(self):
         args, cfg = self.args, self.cfg
         env_kwargs = {"bank_path": args.bank} if args.bank else {}
+        if args.diagnostic_brace_reset:
+            env_kwargs.update(
+                fixed_key=TaskKey(args.slope, 1.0, 0.0, "FL"), reset_kind=2, full_start=True
+            )
         self.env = make_env(
             backend_type=args.backend,
             num_envs=args.envs,

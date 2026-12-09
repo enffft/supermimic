@@ -40,7 +40,7 @@ class PlaybackView:
         self.option = mujoco.MjvOption()
         self.option.geomgroup[3] = 0
         self.camera = mujoco.MjvCamera()
-        self.camera.azimuth = 133
+        self.camera.azimuth = 133 if env.phase == "loco" else 55
         self.camera.elevation = -16
         self.camera.distance = 2.3
 

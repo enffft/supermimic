@@ -311,6 +311,7 @@ def test_checkpoint_resume_counters_and_timer(tmp_path):
         envs=4,
         phase="mixed",
         slope=30,
+        diagnostic_brace_reset=False,
         log_dir=tmp_path,
         historical_actor=None,
         actor_only=None,

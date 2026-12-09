@@ -159,16 +159,21 @@ def _record(env, output, frames, logs):
 
     output.parent.mkdir(parents=True, exist_ok=True)
     view = PlaybackView(env)
+    if env.phase != "loco":
+        view.camera.distance = 1.75
     with (
         mujoco.Renderer(view.model, height=384, width=512) as renderer,
         imageio.get_writer(output, fps=round(1 / env.step_dt), macro_block_size=1) as writer,
     ):
         for pair, row in zip(frames, logs, strict=True):
             tiles = []
+            view.snapshot(*pair[0], 0)
+            physical_lookat = view.camera.lookat.copy()
             for packet, label, slug in zip(
                 pair, ("MuJoCo physics", "World Model"), ("real", "pred")
             ):
                 view.snapshot(*packet, 0)
+                view.camera.lookat[:] = physical_lookat
                 renderer.update_scene(view.data, camera=view.camera, scene_option=view.option)
                 tile = Image.fromarray(renderer.render())
                 draw = ImageDraw.Draw(tile)

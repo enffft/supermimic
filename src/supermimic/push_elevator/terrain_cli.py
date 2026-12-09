@@ -39,6 +39,11 @@ def main():
     run.add_argument("--total-training-minutes", type=float)
     run.add_argument("--wm-only", action="store_true")
     run.add_argument(
+        "--diagnostic-brace-reset",
+        action="store_true",
+        help="collect a fixed 1 m warm-start slope for model calibration",
+    )
+    run.add_argument(
         "--collect-only", action="store_true", help="save a bounded actual transition dataset"
     )
     run.add_argument("--action-source", choices=("actor", "zero", "random"), default="actor")
@@ -133,6 +138,10 @@ def main():
             parser.error(f"{name} must be positive")
     if args.updates is not None and args.updates < 1:
         parser.error("--updates must be positive")
+    if args.diagnostic_brace_reset and not (
+        args.phase == "mixed" and (args.collect_only or args.wm_only)
+    ):
+        parser.error("Fixed brace resets require a mixed data collection or WM-only diagnostic")
     if args.resume and (args.init_model or args.collect_only):
         parser.error("Resume restores its own model and optimizers")
     if not args.log_dir.is_absolute():

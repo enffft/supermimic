@@ -86,16 +86,25 @@ def run_case(policy, vector, seconds, *, video=None, comparisons=1):
     )
     maxima = ("torque_peak", "button_displacement")
     final_names = ("time_to_brace", "brace_duration")
+    closest = torch.full_like(counts, torch.inf)
+    if task.guided:
+        worst_or_event += ("approached", "lifted", "dual_front")
+        mean_names += ("approach_yaw_error", "base_position_error", "base_orientation_error")
+        maxima += ("brace_hold_duration",)
+        final_names += ("approach_time", "approach_distance_initial", "approach_distance_current", "approach_progress")
     if video:
         view = PlaybackView(env)
         renderer = mujoco.Renderer(view.model, width=640, height=400)
     else:
         renderer = nullcontext()
-    with torch.inference_mode(), renderer as visual:
+    with torch.no_grad(), renderer as visual:
         for step in range(round(seconds / env.step_dt)):
             action = policy(vector.get_observations())
             _, _, done, _ = vector.step(action)
             stats = task.last_stats
+            if task.guided:
+                closest = torch.where(alive, closest.minimum(stats["approach_distance_current"]), closest)
+            record = video and step % 2 == 0 and bool(alive[:comparisons].any())
             for name in stats.keys() & set(mean_names):
                 value = stats[name].float() * alive
                 total[name] = total.get(name, 0) + value
@@ -107,8 +116,12 @@ def run_case(policy, vector, seconds, *, video=None, comparisons=1):
                 last[name] = torch.where(alive, value, last.get(name, torch.zeros_like(value)))
             counts += alive
             alive &= ~done
-            if video and step % 2 == 0:
-                p, v = (x.detach().cpu().numpy() for x in task.qstate())
+            if record:
+                pos, vel = (x.clone() for x in task.qstate())
+                if task.guided:
+                    pos[:, :19] = task.current_state[:, :19]
+                    vel[:, :18] = task.current_state[:, 19:]
+                p, v = pos.cpu().numpy(), vel.cpu().numpy()
                 tiles = []
                 for row in range(min(comparisons, env.num_envs)):
                     view.snapshot(p, v, row)
@@ -142,6 +155,24 @@ def run_case(policy, vector, seconds, *, video=None, comparisons=1):
             recovery_success=float(recovered.float().mean()),
             full_task_success=float(recovered.float().mean()),
         )
+    if task.guided:
+        approach = highest["approached"].bool()
+        lift = highest["lifted"].bool()
+        dual = highest["dual_front"].bool()
+        fell = highest["fall"].bool()
+        metrics.update(
+            approach_success_rate=float(approach.float().mean()),
+            lift_rate=float(lift.float().mean()),
+            dual_front_contact_rate=float(dual.float().mean()),
+            fall_before_approach_rate=float((fell & ~approach).float().mean()),
+            fall_during_bracing_rate=float((fell & approach).float().mean()),
+            min_goal_distance_mean_m=float(closest.mean()),
+            mean_time_to_approach_s=float(last["approach_time"].sum() / approach.sum()) if approach.any() else None,
+            no_approach_count=int((~approach & ~braced).sum()),
+            no_lift_count=int((approach & ~lift & ~braced).sum()),
+            no_dual_support_count=int((approach & lift & ~dual & ~braced).sum()),
+            unstable_support_count=int((approach & lift & dual & ~braced).sum()),
+        )
     metrics["number_of_worlds"] = env.num_envs
     metrics["mean_scored_steps"] = float(counts.mean())
     return metrics
@@ -159,6 +190,7 @@ def evaluate(
     selected=None,
     bank_path=None,
     policy_loader=None,
+    reset_kind=None,
 ):
     if phase == "loco":
         cases = [
@@ -185,6 +217,7 @@ def evaluate(
             fixed_command=command,
             num_envs=num_envs,
             full_start=True,
+            reset_kind=reset_kind,
             force_mani=key is not None,
             visual=bool(video_dir),
             **({"bank_path": bank_path} if bank_path else {}),
@@ -214,8 +247,8 @@ def evaluate(
                 )
             else:
                 criteria.update(collision=case["collision"] <= 0.10, wrong=case["wrong"] == 0)
-                goal = "braced" if phase == "brace" else "full_task_success"
-                criteria[goal] = case[goal] >= (0.80 if phase == "brace" else 0.70)
+                goal = "brace_success" if phase == "approach_brace" else "braced" if phase == "brace" else "full_task_success"
+                criteria[goal] = case[goal] >= (0.80 if phase in ("brace", "approach_brace") else 0.70)
             deviations[name] = [term for term, ok in criteria.items() if not ok]
             cases_out[name] = case
         finally:
@@ -225,6 +258,7 @@ def evaluate(
         "phase": phase,
         "backend": backend,
         "seconds": seconds,
+        "reset_kind": reset_kind,
         "cases": cases_out,
         "unmet": deviations,
         "passed": not any(deviations.values()),

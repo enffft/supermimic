@@ -14,7 +14,7 @@ def progress_tensor(task):
         (
             task.hold * task.dt,
             task.braced,
-            task.braced_age,
+            task.approach_memory if task.guided else task.braced_age,
             task.pressed,
             task.wrong,
             task.recover_hold * task.dt,
@@ -188,9 +188,13 @@ class Collector:
         self.peak.copy_(self.start["button"][..., 0])
         self.transition = None
         self.noise = noise
+        guide = task.guidance(state) if task.guided else None
         action = self.actor(
-            flatten_history(task.history), task_command(state, context, task.command)
+            flatten_history(task.history),
+            task_command(state, context, task.command, guide.velocity if guide is not None else None),
         )
+        if guide is not None:
+            self.start["virtual_command"] = torch.where(task.mode[:, None], guide.velocity, task.command)
         if override_action is not None:
             action = override_action
         try:

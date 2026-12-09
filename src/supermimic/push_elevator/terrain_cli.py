@@ -31,7 +31,7 @@ def main():
     run.add_argument("--settings", type=Path, default=CONFIGS / "supermimic.yaml")
     run.add_argument("--envs", type=int)
     run.add_argument("--updates", type=int, help="optional cap on updates in this invocation")
-    run.add_argument("--phase", choices=("loco", "mixed"), default="loco")
+    run.add_argument("--phase", choices=("loco", "mixed", "approach_brace"), default="loco")
     run.add_argument("--slope", type=int, choices=range(30, 91, 10), default=30)
     run.add_argument("--bank", type=Path)
     run.add_argument("--log-dir", type=Path, required=True)
@@ -53,16 +53,18 @@ def main():
         "--actor-only", type=Path, help="import Actor weights from a terrain checkpoint"
     )
     init.add_argument("--resume", type=Path)
+    init.add_argument("--brace-from-loco", type=Path, help="initialize a fresh approach-brace run")
     run.add_argument("--init-model", type=Path)
 
     ev = commands.add_parser("evaluate", help="closed-loop replay of actual MuJoCo or MJWarp")
     ev.add_argument("checkpoint", type=Path)
     ev.add_argument("--legacy", action="store_true")
     ev.add_argument("--backend", choices=("mujoco", "mjwarp"), default="mujoco")
-    ev.add_argument("--phase", choices=("loco", "button"), default="loco")
+    ev.add_argument("--phase", choices=("loco", "button", "approach_brace"), default="loco")
     ev.add_argument("--case", choices=tuple(VELOCITIES))
     ev.add_argument("--slope", type=int, choices=range(30, 91, 10))
     ev.add_argument("--distance", type=float, default=1.0)
+    ev.add_argument("--reset", choices=("standing", "wall_front", "brace"), default="standing")
     ev.add_argument("--envs", type=int, default=4)
     ev.add_argument("--seconds", type=float, default=5.0)
     ev.add_argument("--video-dir", type=Path)
@@ -74,7 +76,10 @@ def main():
     compare.add_argument("--distance", type=float, default=1.0)
     compare.add_argument("--case", choices=tuple(VELOCITIES), default="forward_05")
     compare.add_argument(
-        "--reset", choices=("standing", "brace", "button-contact"), default="standing"
+        "--reset", choices=("standing", "wall_front", "brace", "button-contact"), default="standing"
+    )
+    compare.add_argument(
+        "--guided", action="store_true", help="use approach-brace with a locomotion checkpoint"
     )
     compare.add_argument("--steps", type=int, default=32)
     compare.add_argument("--output", type=Path, required=True)
@@ -84,7 +89,9 @@ def main():
     args = parser.parse_args()
     if args.command == "evaluate":
         selected = args.case
-        if args.phase == "button" and args.slope:
+        if args.phase == "approach_brace":
+            selected = TaskKey(args.slope or 30, args.distance, 0.0, "FL")
+        elif args.phase == "button" and args.slope:
             selected = TaskKey(args.slope, args.distance, 0.0, "FL")
         result = evaluate(
             args.checkpoint,
@@ -95,6 +102,7 @@ def main():
             video_dir=args.video_dir,
             selected=selected,
             policy_loader=policy_loader(args.legacy),
+            reset_kind={"standing": 0, "wall_front": 1, "brace": 2}[args.reset],
         )
         if args.output:
             args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -115,6 +123,20 @@ def main():
     for name in ("loco_pretrain_minutes", "total_training_minutes"):
         if getattr(args, name) is not None:
             cfg["teacher"][name] = getattr(args, name)
+    if args.phase == "approach_brace":
+        cfg["teacher"]["loco_pretrain_minutes"] = 0
+        if args.slope != 30 or not (args.brace_from_loco or args.resume) or args.init_model:
+            parser.error("Approach-brace requires 30°, and --brace-from-loco or --resume")
+        schedule = cfg["approach_brace"]
+        if not (
+            0 <= schedule["initial_alpha"] <= 1
+            and schedule["ramp_actor_updates"] > 0
+            and schedule["min_completed_episodes"] > 0
+            and 0 <= schedule["max_preapproach_fall_rate"] <= 1
+        ):
+            parser.error("Invalid approach-brace action range schedule")
+    elif args.brace_from_loco:
+        parser.error("--brace-from-loco requires --phase approach_brace")
     args.envs = cfg["num_envs"] if args.envs is None else args.envs
     total, warm = (cfg["teacher"][k] for k in ("total_training_minutes", "loco_pretrain_minutes"))
     if not (0 <= warm < total and args.envs >= 2):

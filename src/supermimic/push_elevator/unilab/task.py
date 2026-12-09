@@ -13,9 +13,16 @@ from supermimic.tasks.velocity_reward import (
     velocity_reward_terms,
 )
 
-from ..rewards import batched_manipulation_terms, brace_errors, contact_slip, gait_reward_terms
+from ..rewards import (
+    batched_manipulation_terms,
+    blend_approach_brace,
+    brace_errors,
+    brace_stability,
+    contact_slip,
+    gait_reward_terms,
+)
 from ..scene import SPEC
-from ..teacher import flatten_history, joint_targets, proprio_frame
+from ..teacher import approach_guidance, flatten_history, joint_targets, proprio_frame
 from .curriculum import COMMAND_TYPES, STANDING, advance_terrain
 from .feet import GO2_FOOT_RADIUS, go2_feet_world
 from .model import FREE_FLOOR_X
@@ -26,6 +33,12 @@ def rotate_inverse(quat, vectors):
 
 
 class TaskState:
+    GUIDE_EVENTS = (
+        "episodes", "approach_success", "fall_before_approach", "fall_during_bracing",
+        "lift_success", "dual_front_contact", "brace_success", "time_to_approach",
+        "no_approach", "no_lift", "no_dual_support", "unstable_support",
+    )
+
     def __init__(
         self,
         env,
@@ -51,6 +64,7 @@ class TaskState:
         self.fixed_reset = reset_kind
         self.full_start = full_start
         self.phase = env.phase
+        self.guided = self.phase == "approach_brace"
         self.device = env.device
         self.n = env.num_envs
         self.dt = env.step_dt
@@ -93,6 +107,15 @@ class TaskState:
         self.previous_target = zeros(12)
         self.mani_action_alpha = 1.0
         self.collector = None
+        if self.guided:
+            self.approach_memory = zeros()
+            self.initial_distance = zeros()
+            self.approached = zeros(dtype=torch.bool)
+            self.approach_time = zeros()
+            self.lifted = zeros(dtype=torch.bool)
+            self.dual = zeros(dtype=torch.bool)
+            self.hold_peak = zeros()
+            self.guide_totals = torch.zeros(3, len(self.GUIDE_EVENTS), device=self.device)
         self.prev_state = zeros(37)
         self.current_state = zeros(37)
         self.default = torch.tensor(SPEC.default_joint_pos, device=self.device)
@@ -251,6 +274,11 @@ class TaskState:
         self.bad_press_candidate |= wrong & self.mode
         self.substep_collision |= unexpected & self.mode
 
+    def guidance(self, state):
+        return approach_guidance(
+            state, self.approach_goals[self.key_index], self.approach_memory, self.cfg["approach"]
+        )
+
     def prepare_action(self, actions):
         self.prev_state.copy_(self.pose_state())
         self.action.copy_(actions)
@@ -264,6 +292,7 @@ class TaskState:
         self.previous_target.copy_(joint_targets(
             self.executed_action, self.previous_target, self.mode, self.mani_action_alpha,
             self.velocity_params, self.limits, self.cfg["mani"]["target_slew_rad_per_control_step"],
+            self.guidance(self.prev_state).gate if self.guided else None,
         ))
 
     def _sample_velocity(self, rows):
@@ -288,6 +317,18 @@ class TaskState:
             & (self.mani_metrics[rows, 1] > 0)
             & ~self.episode_settled[rows]
         )
+        if self.guided:
+            episode = self.mode[rows] & (self.mani_metrics[rows, 1] > 0) & ~self.episode_settled[rows]
+            approach, fall = self.approached[rows], self.episode_fall[rows]
+            lift, dual = self.lifted[rows], self.dual[rows]
+            success = self.braced[rows] & ~fall & ~self.wrong[rows] & ~self.collision_latched[rows]
+            outcomes = torch.stack((
+                episode, approach, fall & ~approach, fall & approach, lift, dual, success,
+                self.approach_time[rows] * approach,
+                ~approach & ~success, approach & ~lift & ~success,
+                approach & lift & ~dual & ~success, approach & lift & dual & ~success,
+            ), -1)
+            self.guide_totals.index_add_(0, self.reset_kind[rows], outcomes * episode[:, None])
         self.episode_settled[rows] = True
         clean = ~self.episode_fall[rows] & ~self.wrong[rows] & ~self.collision_latched[rows]
         braced = valid & clean & self.braced[rows]
@@ -377,11 +418,40 @@ class TaskState:
                 metrics["curriculum/max_slope"] = max(
                     k for k, n in zip(self.slopes, counts, strict=True) if n
                 )
+        if self.guided:
+            totals = self.guide_totals.detach().cpu()
+            for label, sums in (
+                ("", totals[:2].sum(0)),
+                ("standing/", totals[0]),
+                ("wall_front/", totals[1]),
+                ("prebraced/", totals[2]),
+            ):
+                count = float(sums[0])
+                for key, value in zip(self.GUIDE_EVENTS, sums.tolist(), strict=True):
+                    metrics[f"mani/{label}{key}_count"] = value
+                    if count and key != "episodes":
+                        name = key if key == "time_to_approach" else key + "_rate"
+                        denom = max(float(sums[1]), 1.) if key == "time_to_approach" else count
+                        metrics[f"mani/{label}{name}"] = value / denom
+            if "approach_distance_current" in self.last_stats:
+                for name in (
+                    "approach_distance_initial", "approach_distance_current", "approach_progress",
+                    "approach_yaw_error", "base_position_error", "base_orientation_error",
+                    "base_height", "brace_hold_duration",
+                ):
+                    metrics["mani/" + name] = float(
+                        (self.last_stats[name] * self.mode).sum() / self.mode.sum().clamp_min(1)
+                    )
+                metrics["training/effective_action_alpha"] = float(
+                    (self.last_stats["approach_gate"] * self.mode).sum() / self.mode.sum().clamp_min(1)
+                ) * self.mani_action_alpha
         self.metrics = metrics
         return metrics
 
     def curriculum_state(self):
         keys = ("mode", "terrain_level", "success_count", "promotion_count", "mani_totals")
+        if self.guided:
+            keys += ("guide_totals",)
         return {key: getattr(self, key).detach().cpu() for key in keys}
 
     def restore_curriculum(self, state):
@@ -423,7 +493,7 @@ class TaskState:
             else:
                 root[rows, 0] = torch.where(is_mani, 0.0, FREE_FLOOR_X)
 
-            probs = mani_cfg["reset_probabilities"]
+            probs = (self.cfg["approach"] if self.guided else mani_cfg)["reset_probabilities"]
             reset_kind = (kind[:, 1] >= probs[0]).long() + (kind[:, 1] >= sum(probs[:2])).long()
             if self.full_start:
                 reset_kind.zero_()
@@ -455,6 +525,15 @@ class TaskState:
                 ),
                 -1,
             )
+            if self.guided:
+                goal = self.approach_goals[idx]
+                yaw_half = goal[:, 2] / 2
+                lateral_axis = torch.stack((-goal[:, 2].sin(), goal[:, 2].cos()), -1)
+                stand[:, :2] = torch.where(
+                    (reset_kind == 1)[:, None], goal[:, :2] + offset[:, None] * lateral_axis, stand[:, :2]
+                )
+                angle = angle + yaw_half
+                stand[:, 3], stand[:, 6] = angle.cos(), angle.sin()
             full = torch.cat((stand, joints[rows]), -1)
             full = torch.where((reset_kind == 2)[:, None], self.bank.qpos[idx], full)
             root[rows, :7] = torch.where(is_mani[:, None], full[:, :7], root[rows, :7])
@@ -508,6 +587,13 @@ class TaskState:
             "terrain_contact_count",
         ):
             getattr(self, name)[rows] = 0
+        if self.guided:
+            self.approach_memory[rows] = (self.reset_kind[rows] == 2).float()
+            self.initial_distance[rows] = (
+                root[rows, :2] - self.approach_goals[self.key_index[rows], :2]
+            ).norm(dim=-1)
+            for name in ("approached", "approach_time", "lifted", "dual", "hold_peak"):
+                getattr(self, name)[rows] = 0
         q = root[rows, 3:7]
         frame = torch.cat(
             (
@@ -549,7 +635,10 @@ class TaskState:
             if self.bank is not None
             else torch.zeros_like(mani, dtype=state.dtype)
         )
-        task = torch.cat((self.command * ~mani, mani, geom * mani, leg * mani), -1)
+        command = self.command * ~mani
+        if self.guided and not student:
+            command = torch.where(mani, self.guidance(state).velocity, command)
+        task = torch.cat((command, mani, geom * mani, leg * mani), -1)
         proprio = flatten_history(self.history)
         if student:
             return proprio, task
@@ -585,10 +674,12 @@ class TaskState:
         linear = quat_apply_inverse(quat, linear_world)
         gravity = quat_apply_inverse(quat, -self.up.expand(self.n, 3))
         feet, foot_velocity = go2_feet_world(state)
+        guide = self.guidance(self.prev_state) if self.guided else None
+        command = self.command if guide is None else torch.where(self.mode[:, None], guide.velocity, self.command)
         loco = velocity_reward_terms(
             self.prev_state,
             state,
-            self.command,
+            command,
             self.action,
             self.previous_action,
             self.velocity_params,
@@ -600,7 +691,7 @@ class TaskState:
                 feet,
                 foot_velocity,
                 GO2_FOOT_RADIUS,
-                self.command,
+                command,
                 self.config["training"]["gait_reward"],
             )
         )
@@ -610,7 +701,7 @@ class TaskState:
         self._accumulate_loco(linear, ang, foot_velocity)
         self.episode_fall |= self.fall
         if self.bank is not None:
-            self.last_terms.update(self._manipulation(state, gravity, feet, foot_velocity))
+            self.last_terms.update(self._manipulation(state, gravity, feet, foot_velocity, guide, loco))
         self.previous_action.copy_(self.action)
         frame = torch.cat(
             (state[:, 7:19] - self.default, state[:, 25:], ang, gravity, self.action), -1
@@ -648,7 +739,7 @@ class TaskState:
             "torque_peak": self.torque.abs().amax(-1),
         }
 
-    def _manipulation(self, state, gravity, feet, velocity):
+    def _manipulation(self, state, gravity, feet, velocity, guide=None, loco=None):
         cfg = self.cfg["mani"]
         idx, active = self.key_index, self.mode
         n = self.bank.normals[idx]
@@ -683,10 +774,26 @@ class TaskState:
         established = self.braced.clone()
         self.target_triggered |= self.threshold_observed
         wrong_event = self.bad_press_candidate & ~self.wrong
-        if self.phase == "brace":
+        if self.phase in ("brace", "approach_brace"):
             wrong_event |= self.threshold_observed & ~self.wrong
         self.wrong |= wrong_event
         self.collision_latched |= self.substep_collision & active
+        if guide is not None:
+            next_guide = approach_guidance(
+                state, self.approach_goals[idx], guide.memory, self.cfg["approach"]
+            )
+            self.approach_memory.copy_(torch.where(active, next_guide.memory, 0.))
+            reached = (
+                (next_guide.distance <= self.cfg["approach"]["transition_end_distance"])
+                & (next_guide.yaw_error.abs() <= math.radians(self.cfg["approach"]["yaw_tolerance_deg"]))
+                & (gravity[:, 2] < -.9) & ~self.fall & ~self.collision_latched & active
+            )
+            self.approach_time.copy_(torch.where(
+                reached & ~self.approached, (self.mani_metrics[:, 1] + 1) * self.dt, self.approach_time,
+            ))
+            self.approached |= reached
+            self.lifted |= (self.approached | (self.reset_kind == 2)) & (gravity[:, 0] < -.25) & active & ~self.fall
+            self.dual |= (wall_force[:, :2].amin(-1) >= cfg["minimum_normal_force"]) & active
         self.hold.copy_(torch.where(stable & ~self.wrong, self.hold + 1, 0))
         first_brace = (self.hold >= self.hold_steps) & ~self.braced
         self.braced |= first_brace
@@ -732,7 +839,22 @@ class TaskState:
             self.action, self.previous_action, self.torque, loading, self.prev_load,
             cfg["post_brace_support_scale"], self.standing_z, self.phase == "button",
             active, self.config["training"]["manipulation_reward"], self.dt,
+            stability=brace_stability(state, tangent_speed, cfg) if guide is not None else None,
         )
+        if guide is not None:
+            terms = blend_approach_brace(
+                loco, terms, guide, next_guide, active, self.fall, first_brace, self.cfg["approach"], self.dt,
+            )
+            self.hold_peak.copy_(torch.maximum(self.hold_peak, self.hold * self.dt))
+            qdot = (state[:, 3:7] * target[:, 3:7]).sum(-1).abs().clamp(0, 1)
+            self.last_stats.update(
+                approached=self.approached.clone(), lifted=self.lifted.clone(), dual_front=self.dual.clone(),
+                approach_time=self.approach_time.clone(), approach_distance_initial=self.initial_distance.clone(),
+                approach_distance_current=next_guide.distance, approach_progress=self.initial_distance-next_guide.distance,
+                approach_yaw_error=next_guide.yaw_error.abs(), approach_gate=guide.gate,
+                base_position_error=base_error.sqrt(), base_orientation_error=2 * qdot.acos(),
+                base_height=state[:, 2], brace_hold_duration=self.hold_peak.clone(),
+            )
         self.prev_load.copy_(loading)
         self.mani_metrics += torch.stack((stable * self.dt, active), -1)
         self.last_stats.update(

@@ -48,3 +48,8 @@ execution:
   foot_friction_range: [0.3, 1.2]
   encoder_bias: 0.01
   base_com_offset: 0.025
+approach_brace:
+  initial_alpha: 0.05
+  ramp_actor_updates: 100
+  max_preapproach_fall_rate: 0.10
+  min_completed_episodes: 32

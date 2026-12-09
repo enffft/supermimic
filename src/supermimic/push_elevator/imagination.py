@@ -8,8 +8,22 @@ import torch
 from supermimic.kinematics.rotations import projected_gravity
 from supermimic.tasks.velocity_reward import velocity_reward_terms
 
-from .rewards import batched_manipulation_terms, brace_errors, contact_slip, gait_reward_terms
-from .teacher import flatten_history, joint_targets, proprio_frame, task_command
+from .rewards import (
+    batched_manipulation_terms,
+    blend_approach_brace,
+    brace_errors,
+    brace_stability,
+    contact_slip,
+    gait_reward_terms,
+)
+from .teacher import (
+    approach_goal,
+    approach_guidance,
+    flatten_history,
+    joint_targets,
+    proprio_frame,
+    task_command,
+)
 from .unilab.feet import GO2_FOOT_RADIUS, go2_feet_world
 
 
@@ -78,7 +92,7 @@ def mani_signals(pred, context, feet, foot_velocity):
     )
 
 
-def update_progress(progress, pred, signals, context, config, dt, done):
+def update_progress(progress, pred, signals, context, config, dt, done, *, brace_only=False):
     hold, braced, age, pressed, wrong, recovery, recovered, collision = progress.unbind(-1)
     speed = pred.state[:, 19:22].norm(dim=-1)
     angular = pred.state[:, 22:25].norm(dim=-1)
@@ -90,7 +104,7 @@ def update_progress(progress, pred, signals, context, config, dt, done):
     ours = signals.cap_contact[rows, 0, context.leg]
     designated = torch.nn.functional.one_hot(context.leg, signals.cap_contact.shape[-1]).bool()
     others = (signals.cap_contact[:, 0] * ~designated).amax(-1)
-    bad_press = _or(peak[:, 1], peak[:, 0] * others) * context.mode
+    bad_press = _or(peak[:, 1], peak[:, 0] if brace_only else peak[:, 0] * others) * context.mode
     wrong_event = (1 - wrong) * bad_press
     wrong = _or(wrong, bad_press)
     collision = _or(collision, signals.collision * context.mode)
@@ -114,6 +128,11 @@ def update_progress(progress, pred, signals, context, config, dt, done):
         stable = stable * ((limit - norm) / softness).sigmoid()
     hold = (hold + dt * (stable - 4 * (1 - stable))).clamp_min(0)
     establish = _threshold(hold, config["hold_seconds"] - dt / 2, 0.035)
+    if brace_only:
+        result = torch.stack(
+            (hold, _or(braced, establish), age, pressed, wrong, recovery, recovered, collision), -1
+        )
+        return result, torch.zeros_like(pressed), wrong_event
     # Only the previous step's brace memory can qualify a press.
     partner = effective[rows, 1 - context.leg]
     press_event = (
@@ -162,6 +181,9 @@ def reward_step(
     config,
     settings,
     standing_z,
+    *,
+    guide_goal=None,
+    guide=None,
 ):
     following = pred.state
     dt = params.dt
@@ -169,6 +191,12 @@ def reward_step(
         -params.effort_limits, params.effort_limits
     )
     feet, velocity = go2_feet_world(following)
+    guided = guide_goal is not None
+    if guided:
+        approach_cfg = settings["approach"]
+        if guide is None:
+            guide = approach_guidance(state, guide_goal, progress[:, 2], approach_cfg)
+        command = torch.where(context.mode[:, None], guide.velocity, command)
     loco = velocity_reward_terms(
         state, following, command, action, previous_action, params, measured_torque=torque
     )
@@ -181,50 +209,80 @@ def reward_step(
     signals = mani_signals(pred, context, feet, velocity)
     done = soft_termination(following, context)
     next_progress, press_event, wrong_event = update_progress(
-        progress, pred, signals, context, settings["mani"], dt, done
+        progress,
+        pred,
+        signals,
+        context,
+        settings["mani"],
+        dt,
+        done,
+        brace_only=guided,
     )
     rows = torch.arange(state.shape[0], device=state.device)
-    terms.update(
-        batched_manipulation_terms(
-            following,
-            signals.gravity,
-            context.normal,
-            context.leg,
-            signals.apex,
-            context.base_goal,
-            signals.base_error,
-            signals.foot_error,
-            signals.wall,
-            signals.ground,
-            signals.slip,
-            context.caps[:, 0],
-            pred.button[:, 0, 0],
-            context.button[:, 3],
-            signals.cap_contact[rows, 0, context.leg],
-            progress[:, 1],
-            next_progress[:, 2],
-            next_progress[:, 3],
-            press_event,
-            wrong_event,
-            signals.collision,
-            action,
-            previous_action,
-            torque,
-            signals.loading,
-            previous_loading,
-            settings["mani"]["post_brace_support_scale"],
-            standing_z,
-            True,
+    brace = batched_manipulation_terms(
+        following,
+        signals.gravity,
+        context.normal,
+        context.leg,
+        signals.apex,
+        context.base_goal,
+        signals.base_error,
+        signals.foot_error,
+        signals.wall,
+        signals.ground,
+        signals.slip,
+        context.caps[:, 0],
+        pred.button[:, 0, 0],
+        context.button[:, 3],
+        signals.cap_contact[rows, 0, context.leg],
+        progress[:, 1],
+        next_progress[:, 2],
+        next_progress[:, 3],
+        press_event,
+        wrong_event,
+        signals.collision,
+        action,
+        previous_action,
+        torque,
+        signals.loading,
+        previous_loading,
+        settings["mani"]["post_brace_support_scale"],
+        standing_z,
+        not guided,
+        context.mode,
+        config["training"]["manipulation_reward"],
+        dt,
+        stability=brace_stability(following, signals.slip, settings["mani"]) if guided else None,
+    )
+    if guided:
+        next_guide = approach_guidance(following, guide_goal, guide.memory, approach_cfg)
+        next_progress = torch.cat(
+            (
+                next_progress[:, :2],
+                (next_guide.memory * context.mode)[:, None],
+                next_progress[:, 3:],
+            ),
+            -1,
+        )
+        # The objective multiplies this first-exit hazard by survival up to t.
+        # No additional dt or (1-done) belongs on the terminal cost.
+        brace = blend_approach_brace(
+            loco,
+            brace,
+            guide,
+            next_guide,
             context.mode,
-            config["training"]["manipulation_reward"],
+            done,
+            next_progress[:, 1] - progress[:, 1],
+            approach_cfg,
             dt,
         )
-    )
+    terms.update(brace)
     return terms, next_progress, signals.loading, done
 
 
-def critic_input(spec, state, context, button, command, physical, progress, loading):
-    feat = task_command(state, context, command)
+def critic_input(spec, state, context, button, command, physical, progress, loading, virtual=None):
+    feat = task_command(state, context, command, virtual)
     position = ((state[:, :3] - context.base_goal[:, :3]) * context.mode[:, None]).clamp(-2, 2)
     orientation = ((state[:, 3:7] * context.base_goal[:, 3:7]).sum(-1).abs() * context.mode)[
         :, None
@@ -255,14 +313,25 @@ def imagine(actor, wm, start, context, task, horizon, *, observation_noise=False
     previous_target, previous_action, loading, alpha = (
         start[k] for k in ("previous_target", "previous_clean", "loading", "alpha")
     )
-    features = [critic_input(wm.spec, state, context, button, command, physical, progress, loading)]
+    goal = approach_goal(context, task.cfg["approach"]) if getattr(task, "guided", False) else None
+    guide = (
+        approach_guidance(state, goal, progress[:, 2], task.cfg["approach"])
+        if goal is not None
+        else None
+    )
+    virtual = guide.velocity if guide is not None else None
+    features = [
+        critic_input(wm.spec, state, context, button, command, physical, progress, loading, virtual)
+    ]
     rewards, done, actions = [], [], []
     for _ in range(horizon):
         frame_history = history
         if observation_noise:
             bound = state.new_tensor([0.01] * 12 + [0.5] * 12 + [0.2] * 3 + [0.05] * 3 + [0.0] * 12)
             frame_history = history + (2 * torch.rand_like(history) - 1) * bound
-        action = actor(flatten_history(frame_history), task_command(state, context, command))
+        action = actor(
+            flatten_history(frame_history), task_command(state, context, command, virtual)
+        )
         target = joint_targets(
             action,
             previous_target,
@@ -271,6 +340,7 @@ def imagine(actor, wm, start, context, task, horizon, *, observation_noise=False
             task.velocity_params,
             task.limits,
             task.cfg["mani"]["target_slew_rad_per_control_step"],
+            guide.gate if guide is not None else None,
         )
         pred = wm(state, target, previous_target, button, physical, context)
         terms, progress, loading, ended = reward_step(
@@ -287,8 +357,13 @@ def imagine(actor, wm, start, context, task, horizon, *, observation_noise=False
             task.config,
             task.cfg,
             task.standing_z,
+            guide_goal=goal,
+            guide=guide,
         )
         state, button = pred.state, pred.button
+        if goal is not None:
+            guide = approach_guidance(state, goal, progress[:, 2], task.cfg["approach"])
+            virtual = guide.velocity
         observation = proprio_frame(state, task.default, action, physical[:, 1:13])
         history = torch.cat((history[:, 1:], observation[:, None]), 1)
         previous_target, previous_action = target, action
@@ -296,7 +371,9 @@ def imagine(actor, wm, start, context, task, horizon, *, observation_noise=False
         done.append(ended)
         actions.append(action)
         features.append(
-            critic_input(wm.spec, state, context, button, command, physical, progress, loading)
+            critic_input(
+                wm.spec, state, context, button, command, physical, progress, loading, virtual
+            )
         )
 
     done = torch.stack(done)

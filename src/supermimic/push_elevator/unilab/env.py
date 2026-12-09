@@ -29,6 +29,8 @@ from unilab.managers import (
 from ..configuration_bank import TaskKey
 from ..observations import PRIVILEGED_SIZE, TASK_SIZE
 from ..scene import CONFIGS, ROOT, load_config
+from ..teacher import approach_goal
+from ..terrain import terrain_table
 from .curriculum import VelocitySampler
 from .model import FEET, JOINTS, TrainingBank, WarpFixtureRows, build_model
 from .task import TaskState
@@ -178,6 +180,8 @@ class Go2LocoMani(ManagerBasedRlEnv):
             force_mani,
         )
         self.render_model = model
+        if phase == "approach_brace":
+            self.task.approach_goals = approach_goal(terrain_table(self), settings["approach"])[1:]
         self.overflow = torch.zeros((), dtype=torch.int32, device=self.device)
         self.backend_overflow = None
         if backend.backend_type == "mjwarp":
@@ -255,10 +259,14 @@ def make_env(
     config = load_config()
     settings = read_settings(settings_path)
     slopes = config["curriculum"]["slopes"]
-    if backend_type not in ("mujoco", "mjwarp") or phase not in ("loco", "brace", "button"):
-        raise ValueError("Select mujoco/mjwarp and loco/brace/button")
+    if backend_type not in ("mujoco", "mjwarp") or phase not in ("loco", "brace", "button", "approach_brace"):
+        raise ValueError("Select mujoco/mjwarp and loco/brace/button/approach_brace")
     if slope not in slopes:
         raise ValueError("Unknown curriculum level")
+    if phase == "approach_brace":
+        if slope != 30 or (fixed_key and fixed_key != TaskKey(30, 1.0, 0.0, "FL")):
+            raise ValueError("Approach-brace uses the nominal 30° / 1 m training fixture")
+        fixed_key = TaskKey(30, 1.0, 0.0, "FL")
     if fixed_key is None and backend_type == "mujoco" and phase != "loco":
         fixed_key = TaskKey(slope, config["curriculum"]["nominal_surface_distance"], 0.0, "FL")
     key = None if phase == "loco" else fixed_key or TaskKey(slope, 1.0, 0.0, "FL")

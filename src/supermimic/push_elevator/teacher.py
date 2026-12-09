@@ -1,11 +1,19 @@
 """Historical Direct Goal policy contract, shared by collection and BPTT."""
 
 import hashlib
+import math
 from pathlib import Path, PosixPath
+from typing import NamedTuple
 
 import torch
+import torch.nn.functional as F
 
-from supermimic.kinematics.rotations import projected_gravity, quat_apply_inverse
+from supermimic.kinematics.rotations import (
+    heading_yaw,
+    projected_gravity,
+    quat_apply_inverse,
+    wrap_to_pi,
+)
 from supermimic.policy.nets import Policy, PolicyCfg
 
 HISTORY_TERMS = (12, 12, 3, 3, 12)
@@ -124,7 +132,7 @@ def proprio_frame(state, default, clean_action, bias):
     )
 
 
-def task_command(state, context, velocity):
+def task_command(state, context, velocity, virtual_velocity=None):
     quat, pos = state[:, 3:7], state[:, :3]
     normal = context.normal
     mani = context.mode[:, None]
@@ -134,7 +142,9 @@ def task_command(state, context, velocity):
     distance = ((pos - face) * normal).sum(-1, keepdim=True)
     return torch.cat(
         (
-            velocity * ~mani,
+            torch.where(mani, virtual_velocity, velocity)
+            if virtual_velocity is not None
+            else velocity * ~mani,
             mani,
             relative * mani,
             normal_body * mani,
@@ -145,7 +155,7 @@ def task_command(state, context, velocity):
     )
 
 
-def joint_targets(executed, previous, mode, alpha, params, limits, slew):
+def joint_targets(executed, previous, mode, alpha, params, limits, slew, guide_gate=None):
     default = params.default_joint_pos
     lo, hi = limits.unbind(-1)
     # Use the same per-joint historical scales and soft limits in both phases.
@@ -153,6 +163,73 @@ def joint_targets(executed, previous, mode, alpha, params, limits, slew):
     loco = (default + params.action_scales * executed).clamp(soft_lo, soft_hi)
     span = torch.where(executed >= 0, hi - default, default - lo)
     wide = default + executed * span
+    if guide_gate is not None:
+        alpha = alpha * guide_gate[:, None]
     target = torch.lerp(loco, wide, alpha)
     target = previous + (target - previous).clamp(-slew, slew)
-    return torch.where(mode[:, None], target, loco)
+    use_slew = mode if guide_gate is None else mode & (guide_gate > 0)
+    return torch.where(use_slew[:, None], target, loco)
+
+
+class Approach(NamedTuple):
+    distance: torch.Tensor
+    yaw_error: torch.Tensor
+    velocity: torch.Tensor
+    gate: torch.Tensor
+    memory: torch.Tensor
+
+
+def approach_goal(context, settings):
+    """A level, heading-aligned region behind the foot of the finite fixture."""
+    forward = F.normalize(-context.normal[:, :2], dim=-1)
+    toe = (
+        context.wall_center
+        + context.normal * context.half_size[:, 2:3]
+        - context.frame[:, :, 0] * context.half_size[:, :1]
+    )[:, :2]
+    goal = context.base_goal[:, :2]
+    station = ((goal - toe) * forward).sum(-1)
+    approach_station = (station - settings["root_backoff"]).clamp_max(-settings["toe_clearance"])
+    xy = goal + (approach_station - station)[:, None] * forward
+    yaw = torch.atan2(forward[:, 1], torch.where(context.mode, forward[:, 0], 1.0))
+    return torch.cat((xy, yaw[:, None]), -1)
+
+
+def _smoothstep(value):
+    u = value.clamp(0.0, 1.0)
+    return u.square() * (3.0 - 2.0 * u)
+
+
+def approach_guidance(state, goal, memory, settings):
+    """State feedback in the yaw frame with an episode-local handover memory."""
+    offset = goal[:, :2] - state[:, :2]
+    distance = offset.norm(dim=-1)
+    yaw = heading_yaw(state[:, 3:7])
+    error = wrap_to_pi(goal[:, 2] - yaw)
+    c, s = yaw.cos(), yaw.sin()
+    forward = offset[:, 0] * c + offset[:, 1] * s
+    lateral = -offset[:, 0] * s + offset[:, 1] * c
+    near = _smoothstep(
+        (settings["transition_start_distance"] - distance)
+        / (settings["transition_start_distance"] - settings["transition_end_distance"])
+    )
+    tolerance = math.radians(settings["yaw_tolerance_deg"])
+    aligned = _smoothstep(2.0 - error.abs() / tolerance)
+    upright = -projected_gravity(state[:, 3:7])[:, 2]
+    safe = _smoothstep((upright - 0.65) / 0.25) * _smoothstep((state[:, 2] - 0.18) / 0.05)
+    entry = near * aligned * safe
+    retained = torch.maximum(memory, _smoothstep((entry - 0.92) / 0.08))
+    gate = torch.maximum(retained, entry)
+    gain = settings["position_gain"]
+    side = settings["max_lateral_speed"]
+    turn = settings["max_yaw_rate"]
+    cue = torch.stack(
+        (
+            (gain * forward).clamp(-settings["max_backward_speed"], settings["max_forward_speed"]),
+            (gain * lateral).clamp(-side, side),
+            (error * settings["yaw_gain"]).clamp(-turn, turn),
+        ),
+        -1,
+    )
+    fade = torch.maximum(retained, _smoothstep((entry - 0.8) / 0.2))
+    return Approach(distance, error, cue * (1.0 - fade[:, None]), gate, retained)

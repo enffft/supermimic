@@ -10,8 +10,9 @@ import torch
 from .configuration_bank import ConfigurationBank, TaskKey
 from .imagination import reward_step
 from .scene import SPEC
+from .teacher import approach_goal
 from .terrain_training import read_checkpoint, restore_actor
-from .unilab.collector import Collector
+from .unilab.collector import Collector, progress_tensor
 from .unilab.env import DEFAULT_BANK, make_env
 from .unilab.evaluate import VELOCITIES, PlaybackView
 from .world_model import ImpulseWorldModel
@@ -27,20 +28,23 @@ def _pose(state, button, model):
 @torch.no_grad()
 def compare_prediction(args):
     key = None if args.slope is None else TaskKey(args.slope, args.distance, 0.0, "FL")
+    checkpoint = read_checkpoint(args.checkpoint)
+    guided = key is not None and (args.guided or checkpoint["resolved"].get("guided_brace", False))
+    if guided and args.reset == "button-contact":
+        raise ValueError("Approach-brace evaluation uses standing, wall-front, or brace resets")
     env = make_env(
         backend_type="mujoco",
         num_envs=1,
-        phase="button" if key else "loco",
+        phase="approach_brace" if guided else "button" if key else "loco",
         fixed_key=key,
         fixed_command=None if key else VELOCITIES[args.case],
         force_mani=key is not None,
-        reset_kind=2 if args.reset == "brace" else 0,
+        reset_kind={"standing": 0, "wall_front": 1, "brace": 2, "button-contact": 0}[args.reset],
         full_start=True,
         visual=bool(args.viewer or args.video),
         impulse_sensors=True,
     )
     try:
-        checkpoint = read_checkpoint(args.checkpoint)
         cfg = checkpoint["resolved"]["training"]
         actor, _, alpha = restore_actor(args.checkpoint, env.device, SPEC.joint_names)
         wm = ImpulseWorldModel(env.device, env.step_dt, cfg["wm_widths"], cfg["response_rank"])
@@ -71,7 +75,7 @@ def compare_prediction(args):
             task.mani_action_alpha = 1.0
         pred_state = task.pose_state()
         button = collect.button_state()
-        progress = torch.zeros(1, 8)
+        progress = progress_tensor(task)
         loading = torch.zeros(1, 4)
         frames, logs = [], []
         for i in range(args.steps):
@@ -99,6 +103,7 @@ def compare_prediction(args):
                 task.config,
                 task.cfg,
                 task.standing_z,
+                guide_goal=approach_goal(context, task.cfg["approach"]) if guided else None,
             )
             pred_state, button = pred.state, pred.button
             comparison = {

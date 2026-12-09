@@ -124,6 +124,7 @@ def batched_manipulation_terms(
     wall_force, ground, tangent_speed, cap, displacement, trigger, load_foot,
     established, age, pressed, press_event, wrong_event, collision, action, previous_action,
     torque, loading, previous_loading, post_brace_scale, standing_z, enabled, active, weights, dt,
+    stability=None,
 ):
     """The real and imagined reward share shaping and time units.
 
@@ -136,6 +137,8 @@ def batched_manipulation_terms(
     cosine = (state[:, 3:7] * base_goal[:, 3:7]).sum(-1).abs().clamp(0, 1)
     angle_sq = torch.where(cosine > 0.999, 8 * (1 - cosine), 4 * cosine.clamp_max(.999).acos().square())
     handover = (age / 0.25).clamp(0, 1) * enabled
+    orientation_position = base_error / 0.22**2 if stability is None else 0.
+    support_stability = 1. if stability is None else stability
     shaping = (1 - (1 - post_brace_scale) * handover) * (1 - pressed)
     base_weight = (1 - 0.75 * handover) * shaping
     front = (-foot_error / 0.13**2).exp()
@@ -155,9 +158,9 @@ def batched_manipulation_terms(
                 - gravity[:, :2].square().sum(-1) / 0.16).exp() * ground.mean(-1)
     rate = {
         "mani_base_position": base_weight * (-base_error / 0.22**2).exp(),
-        "mani_base_orientation": base_weight * (-base_error / 0.22**2 - angle_sq / 0.6**2).exp(),
+        "mani_base_orientation": base_weight * (-orientation_position - angle_sq / 0.6**2).exp(),
         "mani_support_foot_position": support_pos * shaping,
-        "mani_support_contact": support * support_pos * rear * shaping,
+        "mani_support_contact": support * support_pos * rear * shaping * support_stability,
         "mani_button_tangent_alignment": gate * align,
         "mani_button_normal_approach": gate * align * approach,
         "mani_button_displacement": gate * load_foot * established * (displacement / trigger).clamp(0, 1),
@@ -176,3 +179,34 @@ def batched_manipulation_terms(
         (1.0 if key in ("mani_button_success", "wrong_button") else dt)
         for key, value in rate.items()
     }
+
+
+
+def brace_stability(state, slip, settings):
+    """Continuous quality for loaded support. Hard success is evaluated separately."""
+    speed = state[:, 19:22].norm(dim=-1)
+    angular = state[:, 22:25].norm(dim=-1)
+    return (
+        -(speed / settings["maximum_base_speed"]).square()
+        -(angular / settings["maximum_angular_speed"]).square()
+        -(slip.amax(-1) / settings["maximum_slip_speed"]).square()
+    ).exp()
+
+
+def blend_approach_brace(loco, brace, guide, next_guide, mode, fall, first_brace, settings, dt):
+    """Identical approach/brace mixing on the true and predicted transitions."""
+    walking = (1 - guide.gate) * mode
+    bracing = guide.gate * mode
+    result = {}
+    for name, value in loco.items():
+        # These are already charged by the shared Mani regularizers.
+        if name not in ("action_rate", "joint_torque"):
+            result["mani/approach_" + name] = value * walking * dt
+    for name, value in brace.items():
+        if "button_" in name and not name.endswith("wrong_button") or name == "mani/mani_recovery":
+            continue
+        result[name] = value * guide.gate if name.startswith("mani/mani_") or name == "mani/support_slip" else value
+    result["mani/approach_progress"] = settings["progress_weight"] * (guide.distance - next_guide.distance) * walking
+    result["mani/fall"] = settings["fall_cost"] * fall * mode
+    result["mani/brace_event"] = settings["brace_success"] * first_brace * bracing
+    return result

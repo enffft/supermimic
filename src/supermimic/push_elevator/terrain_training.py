@@ -62,9 +62,15 @@ def _resolved(cfg, args):
         / "results/push_elevator_configuration/brace_bank.json.gz"
     ).open("rb") as handle:
         bank = hashlib.file_digest(handle, "sha256").hexdigest()
-    return {
-        "training": cfg,
-        "environment": read_settings(),
+    environment = read_settings()
+    guided = args.phase == "approach_brace"
+    training = dict(cfg)
+    if not guided:
+        environment.pop("approach", None)
+        training.pop("approach_brace", None)
+    result = {
+        "training": training,
+        "environment": environment,
         "scene": load_config(),
         "backend": args.backend,
         "worlds": args.envs,
@@ -73,6 +79,9 @@ def _resolved(cfg, args):
         "robot_sha256": hashlib.sha256(ASSET.read_bytes()).hexdigest(),
         "bank_sha256": bank,
     }
+    if guided:
+        result["guided_brace"] = True
+    return result
 
 
 def _write(path, checkpoint):
@@ -92,9 +101,15 @@ class OnlineTraining:
         self.provenance = None
         self.pending_stop = False
         self.actor_ready = False
+        self.ready_groups = {}
+        self.heldout_nse = {}
+        self.mani_actor_updates = self.ramp_updates = self.wm_skips = 0
+        self.guide_counts = (0.0, 0.0)
+        self.safe_to_expand = False
         self.dir = args.log_dir
         self.git = source_revision()
         self.resume = read_checkpoint(args.resume) if args.resume else None
+        self.brace_init = getattr(args, "brace_from_loco", None)
         if self.resume is not None:
             if self.resume["resolved"] != self.resolved:
                 raise ValueError(
@@ -111,6 +126,41 @@ class OnlineTraining:
             ):
                 setattr(self, field, self.resume[field])
 
+        if self.resume is not None and self.phase == "approach_brace":
+            self.mani_actor_updates = self.resume["mani_actor_updates"]
+            self.ramp_updates = self.resume["ramp_updates"]
+            self.wm_skips = self.resume["wm_skips"]
+
+    def _initialize_brace(self):
+        path = self.brace_init
+        source = read_checkpoint(path)
+        if source["phase"] != "loco" or self.phase != "approach_brace":
+            raise ValueError("Bracing finetune requires a locomotion checkpoint")
+        old = source["resolved"]
+        for k in ("robot_sha256", "bank_sha256", "scene"):
+            if old[k] != self.resolved[k]:
+                raise ValueError(f"Incompatible bracing initialization field {k}")
+        for k in ("wm_widths", "response_rank"):
+            if old["training"][k] != self.cfg[k]:
+                raise ValueError(f"Incompatible model architecture field {k}")
+        for k in ("sim_dt", "mani_sim_dt", "control_dt"):
+            if old["environment"][k] != self.resolved["environment"][k]:
+                raise ValueError(f"Incompatible timestep field {k}")
+        for name in ("actor", "wm", "critic", "opt_actor", "opt_wm"):
+            getattr(self.learner, name).load_state_dict(source[name])
+        with path.open("rb") as file:
+            digest = hashlib.file_digest(file, "sha256").hexdigest()
+        self.provenance = {
+            "kind": "bracing_finetune",
+            "path": str(path.resolve()),
+            "sha256": digest,
+            "source_updates": source["updates"],
+            "source_git": source["git"],
+            "source_loco_elapsed": source["loco_elapsed"],
+            "inherited": ["actor", "wm", "wm_normalization", "critic", "opt_actor", "opt_wm"],
+            "reset": ["opt_critic", "replay", "curriculum", "elapsed", "action_ramp"],
+        }
+
     def open(self):
         args, cfg = self.args, self.cfg
         env_kwargs = {"bank_path": args.bank} if args.bank else {}
@@ -122,7 +172,7 @@ class OnlineTraining:
             backend_type=args.backend,
             num_envs=args.envs,
             seed=cfg["seed"],
-            phase="loco" if self.phase == "loco" else "button",
+            phase="button" if self.phase == "mixed" else self.phase,
             slope=args.slope,
             impulse_sensors=True,
             **env_kwargs,
@@ -153,6 +203,8 @@ class OnlineTraining:
                     raise ValueError("World Model initialization requires compatible architecture")
                 wm.load_state_dict(source["wm"], strict=True)
             self.learner = Learner(policy, wm, cfg, env.device)
+            if self.brace_init is not None:
+                self._initialize_brace()
         if self.resume is not None:
             self.env.task.restore_curriculum(self.resume["curriculum"])
             self.env.task.generator.set_state(self.resume["task_rng"])
@@ -173,6 +225,8 @@ class OnlineTraining:
         self.replay = Replay(cfg["replay_steps"], args.envs, env.device)
         self.env.task.mani_action_alpha = self.alpha()
         env.reset()
+        if env.task.guided:
+            self.guide_counts = self._episode_counts()
         self.fresh_updates = 0
         self.actor_ready = False
 
@@ -182,6 +236,12 @@ class OnlineTraining:
             self.env = None
 
     def alpha(self):
+        if self.phase == "approach_brace":
+            if not self.ramp_updates:
+                return 0.0
+            cfg = self.cfg["approach_brace"]
+            portion = min(1.0, (self.ramp_updates - 1) / cfg["ramp_actor_updates"])
+            return cfg["initial_alpha"] + (1.0 - cfg["initial_alpha"]) * portion
         minutes = self.cfg["teacher"]["mani_action_ramp_minutes"]
         if self.phase == "loco":
             return 0.0
@@ -204,6 +264,9 @@ class OnlineTraining:
             "updates": self.updates,
             "phase_updates": self.phase_updates,
             "alpha": self.alpha(),
+            "mani_actor_updates": self.mani_actor_updates,
+            "ramp_updates": self.ramp_updates,
+            "wm_skips": self.wm_skips,
             "curriculum": env.task.curriculum_state(),
             "torch_rng": torch.get_rng_state(),
             "task_rng": env.task.generator.get_state(),
@@ -254,19 +317,35 @@ class OnlineTraining:
             "contact_overflow": int(env.overflow),
         }
 
+    def _episode_counts(self):
+        count, _, early = self.env.task.guide_totals[:2, :3].sum(0).tolist()
+        return count, early
+
+    def _check_approach_safety(self, metrics):
+        fresh = (metrics["mani/episodes_count"], metrics["mani/fall_before_approach_count"])
+        completed = fresh[0] - self.guide_counts[0]
+        if completed >= self.cfg["approach_brace"]["min_completed_episodes"]:
+            rate = (fresh[1] - self.guide_counts[1]) / completed
+            self.safe_to_expand = rate <= self.cfg["approach_brace"]["max_preapproach_fall_rate"]
+            self.guide_counts = fresh
+            metrics["mani/recent_fall_before_approach_rate"] = rate
+        metrics["training/brace_range_safe_to_expand"] = float(self.safe_to_expand)
+
     def update(self):
         cfg, env, replay, learner = self.cfg, self.env, self.replay, self.learner
         env.task.mani_action_alpha = self.alpha()
         performance = self.collect(cfg["collect_steps"], mode=self.args.action_source)
         metrics = {f"performance/{k}": v for k, v in performance.items()}
         metrics.update(env.task.collect_metrics())
-        metrics["training/mani_action_alpha"] = self.alpha()
+        metrics["training/mani_action_alpha"] = env.task.mani_action_alpha
+        if env.task.guided:
+            self._check_approach_safety(metrics)
         if not self.args.collect_only:
             wm_start = time.monotonic()
             wm_stats = {}
             for _ in range(cfg["wm_updates"]):
                 window = replay.sample(
-                    cfg["wm_batch_size"], cfg["wm_window"], stratify=self.phase == "mixed"
+                    cfg["wm_batch_size"], cfg["wm_window"], stratify=self.phase != "loco"
                 )
                 stats = learner.model_update(window, self.collector.context)
                 for k, v in stats.items():
@@ -290,15 +369,29 @@ class OnlineTraining:
                 if ready_limit is not None:
                     groups = ("loco",) if self.phase == "loco" else ("loco", "mani")
                     heldout = result.get("8", {})
-                    self.actor_ready = all(
-                        heldout.get(name, {}).get("robot_nse") is not None
-                        and heldout[name]["robot_nse"] <= ready_limit
-                        for name in groups
-                    )
+                    self.heldout_nse = {
+                        name: heldout.get(name, {}).get("robot_nse") for name in groups
+                    }
+                    self.ready_groups = {
+                        name: value is not None and value <= ready_limit
+                        for name, value in self.heldout_nse.items()
+                    }
+                    self.actor_ready = all(self.ready_groups.values())
             ready = self.fresh_updates >= warm and (ready_limit is None or self.actor_ready)
             metrics["training/actor_model_ready"] = float(ready)
+            if env.task.guided:
+                for name in ("loco", "mani"):
+                    allowed = self.fresh_updates >= warm and (
+                        ready_limit is None or self.ready_groups.get(name, False)
+                    )
+                    metrics[f"training/{name}_model_ready"] = float(allowed)
+                    value = self.heldout_nse.get(name)
+                    if value is not None:
+                        metrics[f"wm/{name}_h8_nse"] = value
+                if not ready and not self.args.wm_only and self.fresh_updates >= warm:
+                    self.wm_skips += 1
             if ready and not self.args.wm_only:
-                samples = replay.sample(cfg["actor_batch_size"], 1, stratify=self.phase == "mixed")
+                samples = replay.sample(cfg["actor_batch_size"], 1, stratify=self.phase != "loco")
                 step = {name: v[:, 0] for name, v in samples.items()}
                 stats = learner.actor_update(step, self.collector.context, env.task)
                 timing = {"imagination_seconds", "backward_seconds", "critic_seconds"}
@@ -310,6 +403,18 @@ class OnlineTraining:
                     }
                 )
                 metrics["critic/loss"] = stats["critic_loss"]
+                if env.task.guided and bool((step["context"] > 0).any()):
+                    self.mani_actor_updates += 1
+                    if self.safe_to_expand:
+                        self.ramp_updates += 1
+        if env.task.guided:
+            metrics.update(
+                {
+                    "training/mani_actor_updates": self.mani_actor_updates,
+                    "training/brace_range_updates": self.ramp_updates,
+                    "training/wm_skipped_actor_updates": self.wm_skips,
+                }
+            )
         if env.device.type == "cuda":
             metrics["performance/gpu_allocated_bytes"] = torch.cuda.memory_allocated(env.device)
             metrics["performance/gpu_reserved_bytes"] = torch.cuda.memory_reserved(env.device)
@@ -351,6 +456,8 @@ class OnlineTraining:
         total_seconds = cfg["teacher"]["total_training_minutes"] * 60
         loco_seconds = cfg["teacher"]["loco_pretrain_minutes"] * 60
         self.open()
+        if self.brace_init is not None:
+            self.checkpoint()
         performed = 0
         while (
             not self.pending_stop

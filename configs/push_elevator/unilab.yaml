@@ -44,3 +44,19 @@ mani:
   hold_seconds: 1.0
   recovery_seconds: 0.5
   target_slew_rad_per_control_step: 0.15
+approach:
+  root_backoff: 0.80
+  toe_clearance: 0.50
+  position_gain: 0.8
+  max_forward_speed: 0.35
+  max_backward_speed: 0.20
+  max_lateral_speed: 0.20
+  yaw_gain: 1.2
+  max_yaw_rate: 0.50
+  transition_start_distance: 0.35
+  transition_end_distance: 0.10
+  yaw_tolerance_deg: 15.0
+  progress_weight: 1.0
+  fall_cost: -2.0
+  brace_success: 3.0
+  reset_probabilities: [0.50, 0.50, 0.0]

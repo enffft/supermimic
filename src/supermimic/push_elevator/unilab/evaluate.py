@@ -53,7 +53,7 @@ class PlaybackView:
         self.camera.lookat[:] = p[row, :3] + np.array((0.23, 0.0, 0.18))
 
 
-def run_case(policy, vector, seconds, *, video=None, comparisons=1):
+def run_case(policy, vector, seconds, *, video=None, comparisons=1, video_world=0):
     env = vector.unilab
     task = env.task
     frames = []
@@ -87,11 +87,17 @@ def run_case(policy, vector, seconds, *, video=None, comparisons=1):
     maxima = ("torque_peak", "button_displacement")
     final_names = ("time_to_brace", "brace_duration")
     closest = torch.full_like(counts, torch.inf)
+    video_rows = slice(video_world, min(video_world + comparisons, env.num_envs))
     if task.guided:
         worst_or_event += ("approached", "lifted", "dual_front")
         mean_names += ("approach_yaw_error", "base_position_error", "base_orientation_error")
         maxima += ("brace_hold_duration",)
-        final_names += ("approach_time", "approach_distance_initial", "approach_distance_current", "approach_progress")
+        final_names += (
+            "approach_time",
+            "approach_distance_initial",
+            "approach_distance_current",
+            "approach_progress",
+        )
     if video:
         view = PlaybackView(env)
         renderer = mujoco.Renderer(view.model, width=640, height=400)
@@ -103,8 +109,10 @@ def run_case(policy, vector, seconds, *, video=None, comparisons=1):
             _, _, done, _ = vector.step(action)
             stats = task.last_stats
             if task.guided:
-                closest = torch.where(alive, closest.minimum(stats["approach_distance_current"]), closest)
-            record = video and step % 2 == 0 and bool(alive[:comparisons].any())
+                closest = torch.where(
+                    alive, closest.minimum(stats["approach_distance_current"]), closest
+                )
+            record = video and step % 2 == 0 and bool(alive[video_rows].any())
             for name in stats.keys() & set(mean_names):
                 value = stats[name].float() * alive
                 total[name] = total.get(name, 0) + value
@@ -123,7 +131,7 @@ def run_case(policy, vector, seconds, *, video=None, comparisons=1):
                     vel[:, :18] = task.current_state[:, 19:]
                 p, v = pos.cpu().numpy(), vel.cpu().numpy()
                 tiles = []
-                for row in range(min(comparisons, env.num_envs)):
+                for row in range(video_rows.start, video_rows.stop):
                     view.snapshot(p, v, row)
                     visual.update_scene(view.data, camera=view.camera, scene_option=view.option)
                     tiles.append(visual.render().copy())
@@ -167,11 +175,23 @@ def run_case(policy, vector, seconds, *, video=None, comparisons=1):
             fall_before_approach_rate=float((fell & ~approach).float().mean()),
             fall_during_bracing_rate=float((fell & approach).float().mean()),
             min_goal_distance_mean_m=float(closest.mean()),
-            mean_time_to_approach_s=float(last["approach_time"].sum() / approach.sum()) if approach.any() else None,
+            mean_time_to_approach_s=float(last["approach_time"].sum() / approach.sum())
+            if approach.any()
+            else None,
             no_approach_count=int((~approach & ~braced).sum()),
             no_lift_count=int((approach & ~lift & ~braced).sum()),
             no_dual_support_count=int((approach & lift & ~dual & ~braced).sum()),
             unstable_support_count=int((approach & lift & dual & ~braced).sum()),
+            per_world={
+                "approached": approach.tolist(),
+                "lifted": lift.tolist(),
+                "dual_front": dual.tolist(),
+                "brace_success": braced.tolist(),
+                "fall": fell.tolist(),
+                "closest_goal_m": closest.tolist(),
+                "approach_time_s": last["approach_time"].tolist(),
+                "brace_hold_seconds": highest["brace_hold_duration"].tolist(),
+            },
         )
     metrics["number_of_worlds"] = env.num_envs
     metrics["mean_scored_steps"] = float(counts.mean())
@@ -191,6 +211,7 @@ def evaluate(
     bank_path=None,
     policy_loader=None,
     reset_kind=None,
+    video_world=0,
 ):
     if phase == "loco":
         cases = [
@@ -231,6 +252,7 @@ def evaluate(
                 vector,
                 seconds,
                 comparisons=comparisons,
+                video_world=video_world,
                 video=Path(video_dir) / (name + ".mp4") if video_dir else None,
             )
             case.update(
@@ -247,8 +269,16 @@ def evaluate(
                 )
             else:
                 criteria.update(collision=case["collision"] <= 0.10, wrong=case["wrong"] == 0)
-                goal = "brace_success" if phase == "approach_brace" else "braced" if phase == "brace" else "full_task_success"
-                criteria[goal] = case[goal] >= (0.80 if phase in ("brace", "approach_brace") else 0.70)
+                goal = (
+                    "brace_success"
+                    if phase == "approach_brace"
+                    else "braced"
+                    if phase == "brace"
+                    else "full_task_success"
+                )
+                criteria[goal] = case[goal] >= (
+                    0.80 if phase in ("brace", "approach_brace") else 0.70
+                )
             deviations[name] = [term for term, ok in criteria.items() if not ok]
             cases_out[name] = case
         finally:

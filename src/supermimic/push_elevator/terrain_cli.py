@@ -68,6 +68,9 @@ def main():
     ev.add_argument("--envs", type=int, default=4)
     ev.add_argument("--seconds", type=float, default=5.0)
     ev.add_argument("--video-dir", type=Path)
+    ev.add_argument(
+        "--video-world", type=int, default=0, help="record this deterministic evaluation world"
+    )
     ev.add_argument("--output", type=Path)
 
     compare = commands.add_parser("compare", help="compare true and model trajectories")
@@ -88,6 +91,8 @@ def main():
 
     args = parser.parse_args()
     if args.command == "evaluate":
+        if not (0 <= args.video_world < args.envs) or args.seconds <= 0:
+            parser.error("Evaluation requires a positive duration and a valid video world index")
         selected = args.case
         if args.phase == "approach_brace":
             selected = TaskKey(args.slope or 30, args.distance, 0.0, "FL")
@@ -100,6 +105,7 @@ def main():
             num_envs=args.envs,
             seconds=args.seconds,
             video_dir=args.video_dir,
+            video_world=args.video_world,
             selected=selected,
             policy_loader=policy_loader(args.legacy),
             reset_kind={"standing": 0, "wall_front": 1, "brace": 2}[args.reset],

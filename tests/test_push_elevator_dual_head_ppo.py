@@ -14,7 +14,8 @@ from rsl_rl.runners import OnPolicyRunner
 from rsl_rl.storage import RolloutStorage
 from tensordict import TensorDict
 
-from supermimic.push_elevator import ppo_climbing, ppo_dual_head as ppo
+from supermimic.push_elevator import ppo_climbing
+from supermimic.push_elevator import ppo_dual_head as ppo
 from supermimic.push_elevator.configuration_bank import TaskKey
 from supermimic.push_elevator.dual_head_ppo import (
     DualHeadActor,

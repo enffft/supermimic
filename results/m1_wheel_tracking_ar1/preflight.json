@@ -1,0 +1,386 @@
+{
+  "versions": {
+    "torch": "2.11.0+cu126",
+    "mujoco": "3.11.0"
+  },
+  "wheel_fk": {
+    "urdf_poses": 24,
+    "urdf_max_error_m": 1.5202354861220294e-16,
+    "runtime_poses_by_bank": {
+      "eval_1": 100,
+      "eval_2": 100,
+      "eval_3": 100,
+      "eval_4": 100
+    },
+    "mujoco_max_error_m": 7.066469893261873e-08,
+    "exported_max_error_m": 9.565315712616773e-08,
+    "threshold_m": 0.001
+  },
+  "ar1": {
+    "seed": 53,
+    "control_steps": 4096,
+    "envs": 16,
+    "dimensions": 23,
+    "mean": -0.0006900631124153733,
+    "std": 0.11984908580780029,
+    "rms": 0.11985106766223907,
+    "lag1_corr": 0.9498530626296997,
+    "example_cross_env_corr": 0.10066643357276917,
+    "example_cross_dim_corr": -0.06113582104444504
+  },
+  "smoke": {
+    "cpu": {
+      "envs": 32,
+      "steps": 3072,
+      "elapsed_s": 15.029415589000564,
+      "gpu_peak_mib": 0.0,
+      "bank": 473,
+      "online_added": 0,
+      "reset_check": {
+        "basket_m": 2.3841857821338408e-08,
+        "ball_m": 0.0,
+        "root_m": 0.0,
+        "tcp_m": 5.506503271135443e-07,
+        "pick_goal_m": 6.556510925292969e-07,
+        "place_goal_m": 8.344650268554688e-07,
+        "command": 0.0,
+        "reference_ids": 32,
+        "rsi_frames": 31,
+        "counts": [
+          32,
+          0,
+          0,
+          0
+        ],
+        "shapes": [
+          [
+            32,
+            93
+          ],
+          [
+            32,
+            4
+          ],
+          [
+            32,
+            3
+          ],
+          [
+            32,
+            252
+          ]
+        ]
+      },
+      "handoff_check": {
+        "counts": [
+          2,
+          3,
+          4
+        ],
+        "switched": 3,
+        "physics_state_change": 0.0
+      },
+      "learning_cycles": 3,
+      "world_model_optimizer_steps": 6,
+      "actor_optimizer_steps": 2,
+      "critic_optimizer_steps": 4,
+      "reward_wheel_position": 0.3469182439148426,
+      "wheel_position_rmse_m": 0.06593897845596075,
+      "exploration_noise_std": 0.1191004142165184,
+      "exploration_noise_lag1_corr": 0.9492396712303162,
+      "checkpoint": "logs/m1_multiball/wheelpos_ar1_preflight.vaRbb6xr/cpu/teacher.pt"
+    },
+    "cuda": {
+      "envs": 512,
+      "steps": 49152,
+      "elapsed_s": 44.93313118699734,
+      "gpu_peak_mib": 3862.0,
+      "bank": 477,
+      "online_added": 2,
+      "reset_check": {
+        "basket_m": 2.3841857821338408e-08,
+        "ball_m": 0.0,
+        "root_m": 0.0,
+        "tcp_m": 5.724839411413996e-07,
+        "pick_goal_m": 6.556510925292969e-07,
+        "place_goal_m": 8.344650268554688e-07,
+        "command": 0.0,
+        "reference_ids": 475,
+        "rsi_frames": 315,
+        "counts": [
+          156,
+          130,
+          134,
+          92
+        ],
+        "shapes": [
+          [
+            512,
+            93
+          ],
+          [
+            512,
+            4
+          ],
+          [
+            512,
+            3
+          ],
+          [
+            512,
+            252
+          ]
+        ]
+      },
+      "handoff_check": {
+        "counts": [
+          2,
+          3,
+          4
+        ],
+        "switched": 3,
+        "physics_state_change": 0.0
+      },
+      "learning_cycles": 1310,
+      "world_model_optimizer_steps": 60,
+      "actor_optimizer_steps": 6,
+      "critic_optimizer_steps": 120,
+      "reward_wheel_position": 0.2554287314414978,
+      "wheel_position_rmse_m": 0.07958834245800972,
+      "exploration_noise_std": 0.12003757245838642,
+      "exploration_noise_lag1_corr": 0.9499449580907822,
+      "checkpoint": "logs/m1_multiball/wheelpos_ar1_preflight.vaRbb6xr/cuda/teacher.pt"
+    }
+  },
+  "resume": {
+    "path": "logs/m1_multiball/teacher_aligned_2048_assist_resume_20261210_140123/teacher.pt",
+    "schema": "m1_dynamic_command_latent_aligned_v3",
+    "iteration": 272,
+    "steps": 13369344,
+    "sha256": "2289390e1b698b7abc36b9a0fc319bdc7ed801808b3b70ec02063121c865bd03",
+    "cycles": 1304,
+    "replay_credit": 1.5999999999999996,
+    "assist_hold": true,
+    "references": 473,
+    "first_reference_id": "9ec1463f2459-1a63fb3410c5-000000000000002a",
+    "last_reference_id": "e7eaee7d9066-4eb5ec88097a-3-0000000000064370",
+    "action_definition": {
+      "action_default_position": [
+        0.0,
+        0.9918836355209351,
+        -1.8146721124649048,
+        0.0,
+        0.0,
+        0.9918836355209351,
+        -1.8146721124649048,
+        0.0,
+        0.0,
+        -0.9918836355209351,
+        1.8146721124649048,
+        0.0,
+        0.0,
+        -0.9918836355209351,
+        1.8146721124649048,
+        0.0,
+        0.0,
+        0.800000011920929,
+        -0.4000000059604645,
+        0.30000001192092896,
+        0.0,
+        3.0399999618530273
+      ],
+      "action_scale": [
+        0.2678931653499603,
+        0.23920443654060364,
+        1.0805323123931885,
+        9.0,
+        0.26791486144065857,
+        0.23911765217781067,
+        1.0815144777297974,
+        9.0,
+        0.2156367152929306,
+        0.5459534525871277,
+        0.5637661814689636,
+        9.0,
+        0.20746779441833496,
+        0.542156994342804,
+        0.5593588948249817,
+        9.0,
+        0.03843308240175247,
+        2.286027431488037,
+        2.2008557319641113,
+        1.0146763324737549,
+        0.04281795397400856,
+        0.08659830689430237
+      ],
+      "action_lower": [
+        -0.697,
+        -2.443,
+        -2.801,
+        -9.0,
+        -0.523,
+        -2.443,
+        -2.801,
+        -9.0,
+        -0.697,
+        -2.443,
+        -2.801,
+        -9.0,
+        -0.523,
+        -2.443,
+        -2.801,
+        -9.0,
+        -2.618,
+        0.0,
+        -2.9671,
+        -1.57,
+        -1.57,
+        -3.14
+      ],
+      "action_upper": [
+        0.523,
+        2.443,
+        2.801,
+        9.0,
+        0.697,
+        2.443,
+        2.801,
+        9.0,
+        0.523,
+        2.443,
+        2.801,
+        9.0,
+        0.697,
+        2.443,
+        2.801,
+        9.0,
+        2.618,
+        3.14,
+        0.0,
+        1.57,
+        1.57,
+        3.14
+      ],
+      "observation_position_center": [
+        0.01180075854063034,
+        1.0496999025344849,
+        -2.2272400856018066,
+        0.0,
+        -0.01191895455121994,
+        1.0496351718902588,
+        -2.2276546955108643,
+        0.0,
+        0.006397530436515808,
+        -1.2075921297073364,
+        2.013772964477539,
+        0.0,
+        -0.00279805064201355,
+        -1.2060586214065552,
+        2.0121116638183594,
+        0.0,
+        0.0017126949969679117,
+        1.868013620376587,
+        -1.4254279136657715,
+        0.684192955493927,
+        0.0039053205400705338,
+        3.065796375274658
+      ],
+      "observation_position_scale": [
+        0.4810923933982849,
+        0.40638819336891174,
+        0.8297340869903564,
+        9.0,
+        0.48099589347839355,
+        0.4063660502433777,
+        0.8302122950553894,
+        9.0,
+        0.4342391788959503,
+        0.5406128168106079,
+        0.5734137296676636,
+        9.0,
+        0.42966973781585693,
+        0.5386949777603149,
+        0.571068525314331,
+        9.0,
+        0.4117203950881958,
+        1.4780136346817017,
+        1.4354277849197388,
+        0.9482401609420776,
+        0.4139126241207123,
+        0.43580177426338196
+      ],
+      "birth_reference": "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_dynamic_center32/9ec1463f2459-1a63fb3410c5-000000000000002a",
+      "birth_max_deviation_rad": 3.552713678800501e-15
+    },
+    "optimizer_slots": {
+      "actor_opt": 14,
+      "model_opt": 8,
+      "critic_opt": 8
+    },
+    "initial_bank": 80,
+    "online_attempted": 480,
+    "next_seed": 410481,
+    "source_scene": "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_unilab_physics_benchmark/scene/scene.xml",
+    "training_configuration": {
+      "command": "train",
+      "scene": null,
+      "output": "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/teacher_aligned_2048_assist_resume_20261210_140123",
+      "resume": "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/teacher_aligned_2048_fresh_150min_20261210_130949/teacher.pt",
+      "bank_from_checkpoint": null,
+      "learning_config": null,
+      "birth_reference": null,
+      "config": "experiments/m1_motion_generation/20261209_dynamic_multiball/randomization.yaml",
+      "allow_missing_counts": false,
+      "bank_capacity": 500,
+      "checkpoint_every": 10,
+      "attempt_timeout": 120.0,
+      "online_workers": 1,
+      "online_attempts": 0,
+      "online_seed": 100000,
+      "worker_cpus": [
+        19
+      ],
+      "seed": 42,
+      "envs": 2048,
+      "minutes": 99.56815227,
+      "iterations": null,
+      "assist_hold": true,
+      "steps": 24,
+      "std": 0.12,
+      "device": "cuda:0",
+      "torch_threads": 1,
+      "cpu_ids": [
+        0,
+        2,
+        4,
+        6,
+        8,
+        10,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17
+      ]
+    },
+    "warmup_ready": true,
+    "verified_equal_keys": [
+      "teacher",
+      "model",
+      "critic",
+      "actor_opt",
+      "model_opt",
+      "critic_opt",
+      "steps",
+      "iteration",
+      "learning_cycles",
+      "replay_credit",
+      "actor_ready"
+    ],
+    "actor_pre_update_max_abs_diff": 0.0,
+    "no_flag_resume_rejected": true,
+    "new_checkpoint_load": true,
+    "resume_loaded_reference_count": 475
+  }
+}

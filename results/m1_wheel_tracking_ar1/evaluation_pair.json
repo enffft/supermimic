@@ -1,0 +1,52 @@
+{
+  "scenes": 20,
+  "matched_episode_steps": 10832,
+  "scenes_with_lower_error": {
+    "base_xy_rmse_m": 20,
+    "base_yaw_rmse_rad": 19,
+    "base_velocity_rmse_m_s": 18,
+    "base_yaw_rate_rmse_rad_s": 4,
+    "wheel_position_rmse_m": 20,
+    "tcp_rmse_m": 20,
+    "min_tcp_ball_m": 20
+  },
+  "finger_contacts": {
+    "before": {
+      "any_finger_contact_scenes": 2,
+      "dual_finger_contact_scenes": 0,
+      "median_actual_jaw_mm_per_finger_at_nearest_tcp": 49.96365308761597
+    },
+    "after": {
+      "any_finger_contact_scenes": 5,
+      "dual_finger_contact_scenes": 0,
+      "median_actual_jaw_mm_per_finger_at_nearest_tcp": 49.46983978152275
+    }
+  },
+  "turning_frames": 270,
+  "turning_aggregate": {
+    "before": {
+      "height_rmse_m": 0.021680600180867343,
+      "wheel_position_rmse_m": 0.10238322731456129,
+      "base_xy_rmse_m": 0.04193813326959882,
+      "base_yaw_rmse_rad": 0.20500304592117607,
+      "base_yaw_rate_rmse_rad_s": 0.2945388950776491,
+      "peak_height_mean_absolute_error_m": 0.05015228812893232,
+      "contact_frame_agreement": 0.5953703703703703,
+      "reference_switches": 38,
+      "actual_switches": 28,
+      "matched_within_5_frames": 7
+    },
+    "after": {
+      "height_rmse_m": 0.021333141421661348,
+      "wheel_position_rmse_m": 0.037811312862683494,
+      "base_xy_rmse_m": 0.07720171522644408,
+      "base_yaw_rmse_rad": 0.19194887777920555,
+      "base_yaw_rate_rmse_rad_s": 0.47277030261995584,
+      "peak_height_mean_absolute_error_m": 0.05106428638100624,
+      "contact_frame_agreement": 0.587037037037037,
+      "reference_switches": 38,
+      "actual_switches": 105,
+      "matched_within_5_frames": 18
+    }
+  }
+}

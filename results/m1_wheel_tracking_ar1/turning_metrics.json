@@ -1,0 +1,522 @@
+{
+  "wheel_order": [
+    "FAR",
+    "FBL",
+    "RAR",
+    "RBL"
+  ],
+  "comparison": "Same reference frames reached by both policies",
+  "dt": 0.02,
+  "turns": [
+    {
+      "ball_count": 2,
+      "seed": 91201,
+      "reference": "e7eaee7d9066-31e0539b3332-2-0000000000016441",
+      "start_frame": 94,
+      "stop_frame": 184,
+      "paired_frames": 90,
+      "before_frames": 90,
+      "after_frames": 90,
+      "before": {
+        "height_rmse_m": 0.02035418711602688,
+        "height_rmse_m_by_wheel": [
+          0.017025543376803398,
+          0.023075666278600693,
+          0.023251973092556,
+          0.017151154577732086
+        ],
+        "peak_height_m": [
+          -0.001355571672320366,
+          5.9042591601610184e-05,
+          -6.699468940496445e-06,
+          -0.0014688768424093723
+        ],
+        "reference_peak_height_m": [
+          0.0546887144446373,
+          0.0546887181699276,
+          0.0546887181699276,
+          0.0546887144446373
+        ],
+        "peak_height_error_m": [
+          -0.056044287979602814,
+          -0.054629676043987274,
+          -0.05469541624188423,
+          -0.05615759268403053
+        ],
+        "wheel_position_rmse_m": 0.11228351294994354,
+        "wheel_position_rmse_m_by_wheel": [
+          0.1665446013212204,
+          0.09437929093837738,
+          0.06136748567223549,
+          0.10009907186031342
+        ],
+        "base_xy_rmse_m": 0.04862175136804581,
+        "base_yaw_rmse_rad": 0.24737930297851562,
+        "base_yaw_rate_rmse_rad_s": 0.25169938802719116,
+        "contact_frame_agreement": 0.6138888888888889,
+        "actual_air_fraction": [
+          0.0,
+          0.044444444444444446,
+          0.011111111111111112,
+          0.0
+        ],
+        "contact_switches": [
+          {
+            "wheel": "FAR",
+            "reference_switches": 3,
+            "actual_switches": 0,
+            "matched_within_5_frames": 0,
+            "matched_offsets_frames": []
+          },
+          {
+            "wheel": "FBL",
+            "reference_switches": 4,
+            "actual_switches": 2,
+            "matched_within_5_frames": 1,
+            "matched_offsets_frames": [
+              5
+            ]
+          },
+          {
+            "wheel": "RAR",
+            "reference_switches": 4,
+            "actual_switches": 2,
+            "matched_within_5_frames": 0,
+            "matched_offsets_frames": []
+          },
+          {
+            "wheel": "RBL",
+            "reference_switches": 3,
+            "actual_switches": 0,
+            "matched_within_5_frames": 0,
+            "matched_offsets_frames": []
+          }
+        ]
+      },
+      "after": {
+        "height_rmse_m": 0.020467475056648254,
+        "height_rmse_m_by_wheel": [
+          0.01669471524655819,
+          0.023818114772439003,
+          0.02330807037651539,
+          0.016922997310757637
+        ],
+        "peak_height_m": [
+          0.0007973475730977952,
+          0.009949938394129276,
+          -0.0001600930409040302,
+          -0.0009945781202986836
+        ],
+        "reference_peak_height_m": [
+          0.0546887144446373,
+          0.0546887181699276,
+          0.0546887181699276,
+          0.0546887144446373
+        ],
+        "peak_height_error_m": [
+          -0.053891368210315704,
+          -0.044738780707120895,
+          -0.054848812520504,
+          -0.05568329244852066
+        ],
+        "wheel_position_rmse_m": 0.036753099411726,
+        "wheel_position_rmse_m_by_wheel": [
+          0.03292672708630562,
+          0.04227461665868759,
+          0.03278766945004463,
+          0.03816827014088631
+        ],
+        "base_xy_rmse_m": 0.09408494085073471,
+        "base_yaw_rmse_rad": 0.23645737767219543,
+        "base_yaw_rate_rmse_rad_s": 0.48431292176246643,
+        "contact_frame_agreement": 0.5694444444444444,
+        "actual_air_fraction": [
+          0.18888888888888888,
+          0.24444444444444444,
+          0.0,
+          0.0
+        ],
+        "contact_switches": [
+          {
+            "wheel": "FAR",
+            "reference_switches": 3,
+            "actual_switches": 24,
+            "matched_within_5_frames": 3,
+            "matched_offsets_frames": [
+              3,
+              -2,
+              -2
+            ]
+          },
+          {
+            "wheel": "FBL",
+            "reference_switches": 4,
+            "actual_switches": 19,
+            "matched_within_5_frames": 4,
+            "matched_offsets_frames": [
+              5,
+              2,
+              0,
+              -4
+            ]
+          },
+          {
+            "wheel": "RAR",
+            "reference_switches": 4,
+            "actual_switches": 0,
+            "matched_within_5_frames": 0,
+            "matched_offsets_frames": []
+          },
+          {
+            "wheel": "RBL",
+            "reference_switches": 3,
+            "actual_switches": 0,
+            "matched_within_5_frames": 0,
+            "matched_offsets_frames": []
+          }
+        ]
+      }
+    },
+    {
+      "ball_count": 3,
+      "seed": 91305,
+      "reference": "e7eaee7d9066-31e0539b3332-3-00000000000164a9",
+      "start_frame": 86,
+      "stop_frame": 176,
+      "paired_frames": 90,
+      "before_frames": 90,
+      "after_frames": 90,
+      "before": {
+        "height_rmse_m": 0.024185974150896072,
+        "height_rmse_m_by_wheel": [
+          0.022261522710323334,
+          0.023680631071329117,
+          0.023715492337942123,
+          0.02685280703008175
+        ],
+        "peak_height_m": [
+          0.008320405147969723,
+          0.00015714578330516815,
+          -0.000658740580547601,
+          0.05205239728093147
+        ],
+        "reference_peak_height_m": [
+          0.0546887032687664,
+          0.054688744246959686,
+          0.054688725620508194,
+          0.054688710719347
+        ],
+        "peak_height_error_m": [
+          -0.046368297189474106,
+          -0.05453159660100937,
+          -0.055347464978694916,
+          -0.0026363134384155273
+        ],
+        "wheel_position_rmse_m": 0.08054301142692566,
+        "wheel_position_rmse_m_by_wheel": [
+          0.07670771330595016,
+          0.12305361777544022,
+          0.05943750590085983,
+          0.03727760910987854
+        ],
+        "base_xy_rmse_m": 0.025739198550581932,
+        "base_yaw_rmse_rad": 0.1069580614566803,
+        "base_yaw_rate_rmse_rad_s": 0.3689301908016205,
+        "contact_frame_agreement": 0.5388888888888889,
+        "actual_air_fraction": [
+          0.17777777777777778,
+          0.0,
+          0.0,
+          0.6444444444444445
+        ],
+        "contact_switches": [
+          {
+            "wheel": "FAR",
+            "reference_switches": 3,
+            "actual_switches": 7,
+            "matched_within_5_frames": 2,
+            "matched_offsets_frames": [
+              4,
+              5
+            ]
+          },
+          {
+            "wheel": "FBL",
+            "reference_switches": 3,
+            "actual_switches": 0,
+            "matched_within_5_frames": 0,
+            "matched_offsets_frames": []
+          },
+          {
+            "wheel": "RAR",
+            "reference_switches": 3,
+            "actual_switches": 0,
+            "matched_within_5_frames": 0,
+            "matched_offsets_frames": []
+          },
+          {
+            "wheel": "RBL",
+            "reference_switches": 3,
+            "actual_switches": 5,
+            "matched_within_5_frames": 2,
+            "matched_offsets_frames": [
+              1,
+              4
+            ]
+          }
+        ]
+      },
+      "after": {
+        "height_rmse_m": 0.02301127091050148,
+        "height_rmse_m_by_wheel": [
+          0.023042695596814156,
+          0.02319316193461418,
+          0.023150835186243057,
+          0.022654453292489052
+        ],
+        "peak_height_m": [
+          0.019674690440297127,
+          0.005362403579056263,
+          0.0002938510151579976,
+          -0.0004187661688774824
+        ],
+        "reference_peak_height_m": [
+          0.0546887032687664,
+          0.054688744246959686,
+          0.054688725620508194,
+          0.054688710719347
+        ],
+        "peak_height_error_m": [
+          -0.03501401096582413,
+          -0.049326341599226,
+          -0.05439487472176552,
+          -0.0551074780523777
+        ],
+        "wheel_position_rmse_m": 0.039258670061826706,
+        "wheel_position_rmse_m_by_wheel": [
+          0.04365714639425278,
+          0.03683076798915863,
+          0.033174023032188416,
+          0.04245002195239067
+        ],
+        "base_xy_rmse_m": 0.03151246905326843,
+        "base_yaw_rmse_rad": 0.04860030114650726,
+        "base_yaw_rate_rmse_rad_s": 0.4567509591579437,
+        "contact_frame_agreement": 0.5833333333333334,
+        "actual_air_fraction": [
+          0.14444444444444443,
+          0.18888888888888888,
+          0.06666666666666667,
+          0.0
+        ],
+        "contact_switches": [
+          {
+            "wheel": "FAR",
+            "reference_switches": 3,
+            "actual_switches": 6,
+            "matched_within_5_frames": 0,
+            "matched_offsets_frames": []
+          },
+          {
+            "wheel": "FBL",
+            "reference_switches": 3,
+            "actual_switches": 14,
+            "matched_within_5_frames": 3,
+            "matched_offsets_frames": [
+              2,
+              4,
+              0
+            ]
+          },
+          {
+            "wheel": "RAR",
+            "reference_switches": 3,
+            "actual_switches": 6,
+            "matched_within_5_frames": 2,
+            "matched_offsets_frames": [
+              3,
+              -1
+            ]
+          },
+          {
+            "wheel": "RBL",
+            "reference_switches": 3,
+            "actual_switches": 0,
+            "matched_within_5_frames": 0,
+            "matched_offsets_frames": []
+          }
+        ]
+      }
+    },
+    {
+      "ball_count": 4,
+      "seed": 91402,
+      "reference": "e7eaee7d9066-6e7213b7f572-4-000000000001650a",
+      "start_frame": 89,
+      "stop_frame": 179,
+      "paired_frames": 90,
+      "before_frames": 90,
+      "after_frames": 90,
+      "before": {
+        "height_rmse_m": 0.020270446315407753,
+        "height_rmse_m_by_wheel": [
+          0.016845453530550003,
+          0.02306506410241127,
+          0.023237314075231552,
+          0.01696540042757988
+        ],
+        "peak_height_m": [
+          -0.0013303770683705807,
+          0.00012342631816864014,
+          2.9671937227249146e-06,
+          -0.00145805929787457
+        ],
+        "reference_peak_height_m": [
+          0.0546887069940567,
+          0.054688677191734314,
+          0.054688677191734314,
+          0.0546887069940567
+        ],
+        "peak_height_error_m": [
+          -0.05601908266544342,
+          -0.054565250873565674,
+          -0.05468571186065674,
+          -0.0561467669904232
+        ],
+        "wheel_position_rmse_m": 0.11114050447940826,
+        "wheel_position_rmse_m_by_wheel": [
+          0.16587983071804047,
+          0.09576570987701416,
+          0.05953841283917427,
+          0.09579581022262573
+        ],
+        "base_xy_rmse_m": 0.04743247851729393,
+        "base_yaw_rmse_rad": 0.23117569088935852,
+        "base_yaw_rate_rmse_rad_s": 0.24657131731510162,
+        "contact_frame_agreement": 0.6333333333333333,
+        "actual_air_fraction": [
+          0.0,
+          0.07777777777777778,
+          0.011111111111111112,
+          0.0
+        ],
+        "contact_switches": [
+          {
+            "wheel": "FAR",
+            "reference_switches": 2,
+            "actual_switches": 0,
+            "matched_within_5_frames": 0,
+            "matched_offsets_frames": []
+          },
+          {
+            "wheel": "FBL",
+            "reference_switches": 4,
+            "actual_switches": 10,
+            "matched_within_5_frames": 1,
+            "matched_offsets_frames": [
+              3
+            ]
+          },
+          {
+            "wheel": "RAR",
+            "reference_switches": 4,
+            "actual_switches": 2,
+            "matched_within_5_frames": 1,
+            "matched_offsets_frames": [
+              -5
+            ]
+          },
+          {
+            "wheel": "RBL",
+            "reference_switches": 2,
+            "actual_switches": 0,
+            "matched_within_5_frames": 0,
+            "matched_offsets_frames": []
+          }
+        ]
+      },
+      "after": {
+        "height_rmse_m": 0.020417459309101105,
+        "height_rmse_m_by_wheel": [
+          0.016589906066656113,
+          0.023844268172979355,
+          0.023303154855966568,
+          0.016753483563661575
+        ],
+        "peak_height_m": [
+          0.0008733456488698721,
+          0.009130587801337242,
+          -7.898634066805243e-06,
+          -0.0010077470215037465
+        ],
+        "reference_peak_height_m": [
+          0.0546887069940567,
+          0.054688677191734314,
+          0.054688677191734314,
+          0.0546887069940567
+        ],
+        "peak_height_error_m": [
+          -0.053815361112356186,
+          -0.04555808752775192,
+          -0.05469657480716705,
+          -0.055696453899145126
+        ],
+        "wheel_position_rmse_m": 0.037377167493104935,
+        "wheel_position_rmse_m_by_wheel": [
+          0.03398030996322632,
+          0.042643673717975616,
+          0.03363911062479019,
+          0.03851594403386116
+        ],
+        "base_xy_rmse_m": 0.08963984996080399,
+        "base_yaw_rmse_rad": 0.2286023497581482,
+        "base_yaw_rate_rmse_rad_s": 0.47681739926338196,
+        "contact_frame_agreement": 0.6083333333333333,
+        "actual_air_fraction": [
+          0.18888888888888888,
+          0.2222222222222222,
+          0.0,
+          0.0
+        ],
+        "contact_switches": [
+          {
+            "wheel": "FAR",
+            "reference_switches": 2,
+            "actual_switches": 18,
+            "matched_within_5_frames": 2,
+            "matched_offsets_frames": [
+              -3,
+              -2
+            ]
+          },
+          {
+            "wheel": "FBL",
+            "reference_switches": 4,
+            "actual_switches": 18,
+            "matched_within_5_frames": 4,
+            "matched_offsets_frames": [
+              -3,
+              2,
+              0,
+              -4
+            ]
+          },
+          {
+            "wheel": "RAR",
+            "reference_switches": 4,
+            "actual_switches": 0,
+            "matched_within_5_frames": 0,
+            "matched_offsets_frames": []
+          },
+          {
+            "wheel": "RBL",
+            "reference_switches": 2,
+            "actual_switches": 0,
+            "matched_within_5_frames": 0,
+            "matched_offsets_frames": []
+          }
+        ]
+      }
+    }
+  ]
+}

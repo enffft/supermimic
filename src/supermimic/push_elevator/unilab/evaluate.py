@@ -173,7 +173,9 @@ class PlaybackView:
             self.camera.lookat[2] = max(self.camera.lookat[2], button[2] * 0.5)
 
 
-def run_case(policy, vector, seconds, *, video=None, comparisons=1, video_world=0):
+def run_case(
+    policy, vector, seconds, *, video=None, comparisons=1, video_world=0, measure_gait=False
+):
     env = vector.unilab
     task = env.task
     frames = []
@@ -207,6 +209,7 @@ def run_case(policy, vector, seconds, *, video=None, comparisons=1, video_world=
     maxima = ("torque_peak", "button_displacement")
     final_names = ("time_to_brace", "brace_duration")
     closest = torch.full_like(counts, torch.inf)
+    gait_totals = torch.zeros(6, device=env.device)
     video_rows = slice(video_world, min(video_world + comparisons, env.num_envs))
     if task.guided:
         worst_or_event += ("approached", "lifted", "dual_front")
@@ -244,6 +247,15 @@ def run_case(policy, vector, seconds, *, video=None, comparisons=1, video_world=
                 last[name] = torch.where(alive, value, last.get(name, torch.zeros_like(value)))
             counts += alive
             alive &= ~done
+            if measure_gait:
+                # Autoreset clears current contact measurements on done rows.
+                contact = task.contact_force[:, 0, :, 2] > 0.1
+                diagonal = ((contact[:, 0] & contact[:, 3]) | (contact[:, 1] & contact[:, 2])) & (
+                    contact.sum(-1) == 2
+                )
+                gait_totals[:4] += (contact & alive[:, None]).sum(0)
+                gait_totals[4] += (diagonal & alive).sum()
+                gait_totals[5] += alive.sum()
             if record:
                 pos, vel = (x.clone() for x in task.qstate())
                 if task.guided:
@@ -317,6 +329,10 @@ def run_case(policy, vector, seconds, *, video=None, comparisons=1, video_world=
         )
     metrics["number_of_worlds"] = env.num_envs
     metrics["mean_scored_steps"] = float(counts.mean())
+    if measure_gait:
+        values = (gait_totals[:5] / gait_totals[5].clamp_min(1)).tolist()
+        metrics["ground_contact_duty_factor"] = dict(zip(("FL", "FR", "RL", "RR"), values[:4]))
+        metrics["diagonal_only_support_fraction"] = values[4]
     return metrics
 
 

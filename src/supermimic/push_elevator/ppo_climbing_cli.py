@@ -126,8 +126,11 @@ def evaluate(
             env = build_env(cfg, num_envs=args.envs, backend=args.backend, command=command)
             try:
                 actor = load_policy(env, cfg, payload)
-                results[name] = run_case(actor, vector_cls(env), args.seconds)
-                if getattr(args, "include_worlds", False):
+                extended = getattr(args, "include_worlds", False)
+                results[name] = run_case(
+                    actor, vector_cls(env), args.seconds, measure_gait=extended
+                )
+                if extended:
                     results[name]["command"] = list(command)
                 if int(env.overflow):
                     raise RuntimeError(f"MJWarp buffer overflow mask {int(env.overflow):#x}")

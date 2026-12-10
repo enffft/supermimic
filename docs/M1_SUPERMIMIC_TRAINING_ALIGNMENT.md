@@ -188,3 +188,11 @@ CUDA_VISIBLE_DEVICES= taskset -c 19 "${cli[@]}" train --resume "$out/smoke/teach
 ```
 
 Checkpoint 使用 `m1_dynamic_command_latent_aligned_v3`，记录动作定义、归一化、模型容量、有效与微批量、想象时域、风险、奖励版本、Critic 模式、比例预算、优化器、随机数及参考库顺序。旧 V1/V2 可按原坐标回放。使用 `--bank-from-checkpoint` 时只提取路径和场景元数据，用 meta tensors 跳过旧权重，仍然新建所有网络。线上收尾新参考在恢复时重新检查动作包络。正式进程使用新目录，旧结果和日志仍可作为对照。
+
+## 可选的抓后持球辅助
+
+`train --assist-hold` 在仿真中复用旧 Teacher 的抓后 CONNECT 辅助。只有当前球真实双指接触通过原 12 帧抓取门控、球心达到原 35 mm 抬升阈值且夹爪命令仍低于 30 mm 时才接合。接合点取实测球心相对工具的位置。夹爪继续由 Actor 控制。连续三帧命令达到 30 mm 会立即解除辅助。球底在篮框开口和框沿上方才记为合法释放，随后仍需真实篮底接触、静止及机械臂安全撤离。提前开爪计掉球。Reset 清除约束，后续目标有各自的约束槽。
+
+Replay 记录每次物理预测是否在辅助下步进。World Model 学习及 BPTT 共享同一拿起和释放门控，辅助有效时根据 TCP 位姿推导球的跟随状态。原始双指接触字段仍取传感器或模型预测。已知运动学用于辅助阶段的球状态近似，物理引擎继续求解实际约束、反力和自由落体。日志按球数分别记录 `assist_engaged`、`assist_active_steps`、`assist_releases`、`assist_drops`。
+
+从旧无辅助 checkpoint 加 `--assist-hold` 可以切换。后续续训继承 checkpoint 的设置，`--no-assist-hold` 可切回。独立 `evaluate` 和 `replay` 默认运行无辅助物理。需要成对对照时显式追加 `--assist-hold`。辅助始于实际抓起，因此首球还抓不起时不会产生辅助介入。辅助运输与投放结果需按对应设置解释。

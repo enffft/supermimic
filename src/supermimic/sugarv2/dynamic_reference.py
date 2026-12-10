@@ -22,6 +22,7 @@ from supermimic.kinematics.rotations import (
 from supermimic.sugarv2.ball_task import GRASP_HOLD_FRAMES, JAW_TRAVEL, reference_joints
 from supermimic.sugarv2.ball_teacher import (
     ACTIONS,
+    ASSIST_OPENING_M,
     BALL,
     BALL_VEL,
     CONTACT,
@@ -32,6 +33,7 @@ from supermimic.sugarv2.ball_teacher import (
     TCP,
     WHEELS,
     Q,
+    assisted_release,
     regularize,
 )
 from supermimic.sugarv2.interaction_reference import DT
@@ -66,7 +68,8 @@ CONTEXT_SIZE = OBS_SIZE + CONDITION_SIZE
 
 # Per-environment bookkeeping, replicated in imagination.
 PLACE, HOLD, WAIT, LOST, RELEASED, SETTLE, TASK, PLACED = range(8)
-GATE_SIZE = 8
+ASSIST_OPEN, ASSIST_ACTIVE = 8, 9
+GATE_SIZE = 10
 GATE_WAIT_FRAMES = 50
 MAX_BALLS = 4
 IMPACT, GRASP_END, LIFT, RELEASE, SETTLED, RECOVER = range(6)
@@ -128,8 +131,9 @@ class Reference:
 class MotionBank:
     """Append-only offsets into unpadded frame storage, with stable integer handles."""
 
-    def __init__(self, refs, observation_center, observation_scale, device, probabilities=None):
+    def __init__(self, refs, observation_center, observation_scale, device, probabilities=None, *, assist_hold=False):
         self.device = torch.device(device)
+        self.assist_hold = assist_hold
         self.records, self.paths, self.ids = [], [], {}
         self.used = 0
         self.frames = torch.empty((sum(len(ref.frames) for ref in refs), FRAME_SIZE), device=device)
@@ -303,22 +307,49 @@ class MotionBank:
                 & (position[..., 2] >= self.basket[2] + self.signature[4])
                 & (velocity.norm(dim=-1) < .08))
 
-    def interaction(self, state, action, clip, frame, gate, support=None, *, physical=True):
+    def assist_control(self, state, action, gate):
+        """Use the old three-frame jaw rule on the current target only."""
+        held = gate[:, ASSIST_ACTIVE].bool()
+        jaw = (action[:, -1] + 1.) * (.5 * JAW_TRAVEL)
+        ball = state[:, BALL]
+        over_opening = ((ball[:, :2] - self.basket[:2]).abs() + self.radius <= self.half).all(-1)
+        over_rim = over_opening & (ball[:, 2] - self.radius > self.rim)
+        opening, dropped, released = assisted_release(gate[:, ASSIST_OPEN], held, jaw, over_rim)
+        updated = gate.clone()
+        updated[:, ASSIST_OPEN] = opening
+        updated[:, ASSIST_ACTIVE] = held & ~(released | dropped)
+        updated[:, RELEASED] |= released.long()
+        return updated, dropped, released
+
+    def follow_assisted_ball(self, state, following, active):
+        """Apply the known CONNECT kinematics while preserving the learned robot and contact state."""
+        relative = state[:, BALL] - state[:, TCP]
+        local = quat_apply_inverse(state[:, TOOL], relative)
+        next_relative = quat_apply(following[:, TOOL], local)
+        center = following[:, TCP] + next_relative
+        velocity = following[:, TCP_VEL] + (next_relative - relative) / DT
+        ball_state = torch.where(active[:, None], torch.cat((center, velocity), dim=-1),
+                                 following[:, BALL.start:BALL_VEL.stop])
+        return torch.cat((following[:, :BALL.start], ball_state, following[:, BALL_VEL.stop:]), dim=-1)
+
+    def interaction(self, state, action, clip, frame, gate, support=None, *, physical=True, assist_drop=None):
         """Advance the current task, leaving target selection to the physical caller."""
-        mode, hold, wait, lost, released, settle, task, scored = gate.unbind(-1)
+        mode, hold, wait, lost, released, settle, task, scored, assist_open, assist_active = gate.unbind(-1)
         impact, _, lift, release, _, recover = self.events[clip, task].unbind(-1)
         local = state[:, BALL] - state[:, TCP]
         contacts = state[:, CONTACT] > .5
         speed = (state[:, BALL_VEL] - state[:, TCP_VEL]).norm(dim=-1)
         raised = state[:, BALL_Z] - self.scene[clip, self.order[clip, task], 2]
         held = contacts.all(-1) & (local.norm(dim=-1) < .045) & (speed < .35)
+        held = held | assist_active.bool()
         hold = torch.where(held & (frame >= impact), hold + 1, 0).clamp_max(GRASP_HOLD_FRAMES)
         stable = (hold >= GRASP_HOLD_FRAMES) & (raised >= .035)
         place = mode.bool() | stable
         grasp = place & ~mode.bool()
         over_opening = ((state[:, BALL][:, :2] - self.basket[:2]).abs() + self.radius <= self.half).all(-1)
-        open_command = (action[:, -1] + 1.) * (.5 * JAW_TRAVEL) > .018
-        released = released.bool() | (place & (frame >= release - 10) & open_command & over_opening
+        jaw = (action[:, -1] + 1.) * (.5 * JAW_TRAVEL)
+        open_command = jaw > .018
+        released = released.bool() | (place & ~assist_active.bool() & (frame >= release - 10) & open_command & over_opening
                                       & ~contacts.any(-1) & (state[:, BALL_Z] + self.radius >= self.rim))
         lost = torch.where(place & ~held & ~released, lost + 1, 0)
         inside = released & ~contacts.any(-1) & self.inside_basket(state[:, BALL], state[:, BALL_VEL])
@@ -341,9 +372,13 @@ class MotionBank:
         fall = ((height < 0.) | (tilt > 0.)) & physical
         success = last & ready & (following >= self.length[clip] - 1)
         done = fall | (lost >= 3) | (wait >= GATE_WAIT_FRAMES) | success
+        if assist_drop is not None:
+            done |= assist_drop
         switch = ~last & ready & (following >= recover) & ~done
+        if self.assist_hold:
+            assist_active = assist_active.bool() | (grasp & (jaw < ASSIST_OPENING_M) & ~done)
         gate = torch.stack((place.long(), hold, wait, lost, released.long(), settle, task,
-                            (scored.bool() | placed).long()), dim=-1)
+                            (scored.bool() | placed).long(), assist_open, assist_active.long()), dim=-1)
         return following, gate, done, switch, (fall, grasp, stable, placed, success)
 
     def dense_reward(self, state, clip, frame, gate, action, last, events, *, fall_cost=None, jaw_weight=0., tcp_kernel="exponential"):
@@ -360,6 +395,8 @@ class MotionBank:
         ball = state[:, BALL] - ref[:, REF_BALL]
         alignment = ball - tcp
         grip = state[:, CONTACT].clamp(0., 1.).prod(-1)
+        if self.assist_hold:
+            grip = torch.where(gate[:, ASSIST_ACTIVE].bool(), 1., grip)
         impact, _, _, release, _, _ = self.events[clip, gate[:, TASK]].unbind(-1)
         near = (frame >= impact - 50).float()
         before = (frame < release).float()

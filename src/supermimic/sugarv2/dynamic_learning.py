@@ -9,6 +9,7 @@ from torch import nn
 
 from supermimic.sugarv2.ball_teacher import BALL, BALL_VEL, CONTACT, QD, TCP, WHEELS, Q
 from supermimic.sugarv2.dynamic_reference import (
+    ASSIST_ACTIVE,
     CONTEXT_SIZE,
     IMAGINED_REWARD_MAX,
     POSITION_JOINTS,
@@ -143,8 +144,9 @@ class Replay:
     CONDITION = ("state", "last", "clip", "frame", "gate")
     FIELDS = (*CONDITION, "action", "next", "done", "model_valid", "target_switch", "ball_id", "mode")
 
-    def __init__(self, capacity, validation_envs, device):
+    def __init__(self, capacity, validation_envs, device, *, assist_hold=False):
         self.capacity, self.validation_envs, self.device = capacity, validation_envs, device
+        self.fields = (*self.FIELDS, "assist_active") if assist_hold else self.FIELDS
         self.length = self.cursor = 0
         self.storage = {}
 
@@ -156,7 +158,7 @@ class Replay:
         steps = len(block["state"])
         if not self.storage:
             self.storage = {key: torch.empty((self.capacity, *block[key].shape[1:]),
-                                             device=self.device, dtype=block[key].dtype) for key in self.FIELDS}
+                                             device=self.device, dtype=block[key].dtype) for key in self.fields}
         first = min(steps, self.capacity - self.cursor)
         for key, value in self.storage.items():
             value[self.cursor:self.cursor + first].copy_(block[key][:first])
@@ -183,8 +185,11 @@ class Replay:
         ended = self.storage["done"][times, row]
         # Terminal transition is scored, without ever training a prediction through its reset.
         prefix = torch.cat((torch.ones_like(valid[:1]), (~ended & valid)[:-1])).cumprod(0).bool()
-        return (self.storage["state"][start, row], self.storage["action"][times, row],
+        data = (self.storage["state"][start, row], self.storage["action"][times, row],
                 self.storage["next"][times, row], valid & prefix)
+        if "assist_active" in self.storage:
+            data += (self.storage["assist_active"][times, row],)
+        return data
 
 
 # RMS physical errors relative to task-relevant tolerances, grouped equally.
@@ -220,16 +225,22 @@ def model_errors(predicted, target, *, angle=False):
     return torch.stack(rows, dim=-1)
 
 
-def rollout_model(bank, model, state, actions):
+def predict_model(bank, model, state, action, active):
+    following = model(bank, state, action)
+    return bank.follow_assisted_ball(state, following, active) if active is not None else following
+
+
+def rollout_model(bank, model, state, actions, assisted=None):
     states = []
-    for action in actions:
-        state = model(bank, state, action)
+    for step, action in enumerate(actions):
+        state = predict_model(bank, model, state, action, None if assisted is None else assisted[step])
         states.append(state)
     return torch.stack(states)
 
 
 def model_update(bank, model, optimizer, batch, micro_size):
-    start, action, target, mask = batch
+    start, action, target, mask, *assisted = batch
+    active = assisted[0] if assisted and assisted[0].any() else None
     valid = int(mask.sum())
     if not valid:
         return {"world_model_valid_transitions": 0}
@@ -238,7 +249,7 @@ def model_update(bank, model, optimizer, batch, micro_size):
     optimizer.zero_grad(set_to_none=True)
     for offset in range(0, len(start), micro_size):
         rows = slice(offset, offset + micro_size)
-        prediction = rollout_model(bank, model, start[rows], action[:, rows])
+        prediction = rollout_model(bank, model, start[rows], action[:, rows], None if active is None else active[:, rows])
         error = model_errors(prediction, target[:, rows])
         summed = (error * mask[:, rows, None]).sum((0, 1))
         (summed.mul(weights).mean() / valid).backward()
@@ -286,10 +297,15 @@ def imagine_rollout(bank, actor, critic, model, starts, config):
         condition = bank.condition(state, last, clip, frame, gate)
         with torch.autocast(state.device.type, dtype=torch.bfloat16, enabled=cfg.precision == "bf16"):
             action = actor(*condition).float().tanh()
+        active = assist_drop = None
+        if bank.assist_hold:
+            gate, assist_drop, _ = bank.assist_control(state, action, gate)
+            active = gate[:, ASSIST_ACTIVE].bool()
         # Once a segment ends, preserve its last finite state while other batch rows continue.
-        state = torch.where(alive[:, None], model(bank, state, action), state)
+        state = torch.where(alive[:, None], predict_model(bank, model, state, action, active), state)
         # Keep real geometric task rules. Fall risk is handled independently below.
-        frame, following_gate, done, switch, events = bank.interaction(state, action, clip, frame, gate, physical=False)
+        frame, following_gate, done, switch, events = bank.interaction(
+            state, action, clip, frame, gate, physical=False, assist_drop=assist_drop)
         risk = soft_fall(state, bank.signature[1], cfg.height_softness_m, cfg.tilt_softness)
         reward = bank.dense_reward(state, clip, frame, gate, action, last, events, fall_cost=risk,
                                    jaw_weight=config.reward.jaw_tracking_weight, tcp_kernel=config.reward.tcp_kernel)
@@ -384,8 +400,8 @@ def fit_critic(critic, optimizer, data, cfg):
 
 @torch.no_grad()
 def validate_model(bank, model, batch, horizons=(1, 5, 8, 16, 32)):
-    start, actions, target, mask = batch
-    prediction = rollout_model(bank, model, start, actions)
+    start, actions, target, mask, *assisted = batch
+    prediction = rollout_model(bank, model, start, actions, *assisted)
     errors = model_errors(prediction, target, angle=True)
     height, tilt = fall_metrics(prediction, bank.signature[1])
     true_height, true_tilt = fall_metrics(target, bank.signature[1])

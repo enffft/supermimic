@@ -4,11 +4,30 @@ from dataclasses import replace
 
 import torch
 
-from supermimic.kinematics.rotations import heading_quat, quat_apply, quat_apply_inverse, quat_from_yaw, quat_mul
+from supermimic.kinematics.rotations import (
+    heading_quat,
+    quat_apply,
+    quat_apply_inverse,
+    quat_from_yaw,
+    quat_mul,
+)
 from supermimic.sugarv2.ball_task import GRASP_HOLD_FRAMES
 from supermimic.sugarv2.dynamic_reference import (
-    BALL, CONTACT, GATE_SIZE, IMPACT, JOINTS, MAX_BALLS, PLACE, RECOVER, RELEASED, ROOT, SETTLE,
-    TASK, TCP, VELOCITIES,
+    ASSIST_ACTIVE,
+    BALL,
+    CONTACT,
+    GATE_SIZE,
+    IMPACT,
+    JOINTS,
+    MAX_BALLS,
+    PLACE,
+    RECOVER,
+    RELEASED,
+    ROOT,
+    SETTLE,
+    TASK,
+    TCP,
+    VELOCITIES,
 )
 from supermimic.sugarv2.interaction_reference import DT, build_scene, load_clip
 from supermimic.sugarv2.interaction_unilab import Lane
@@ -25,8 +44,8 @@ class BallCollectionLane(Lane):
         balls = [dict(id=i, position=p.tolist(), radius=bank.radius) for i, p in enumerate(self.parking)]
         targets = tuple(replace(clip.targets[0], body=f"ball_{i}", geom=f"ball_{i}") for i in range(MAX_BALLS))
         clip = replace(clip, targets=targets, scene={**clip.scene, "balls": balls})
-        build_scene(clip, source, output, assist_constraints=False)
-        super().__init__(clip, output, count, cpu_ids, center, scale, rng, assist=False,
+        build_scene(clip, source, output, assist_constraints=bank.assist_hold)
+        super().__init__(clip, output, count, cpu_ids, center, scale, rng, assist=bank.assist_hold,
                          evaluation=evaluation, tcp_offset=bank.signature[-1], independent_references=True)
         joints = [self.model.joint(f"ball_{i}") for i in range(MAX_BALLS)]
         self.ball_q = torch.tensor([int(j.qposadr[0]) for j in joints])[:, None] + torch.arange(3)
@@ -37,9 +56,12 @@ class BallCollectionLane(Lane):
         self.completed_balls = torch.zeros(count, MAX_BALLS, dtype=torch.bool)
         self.stable_frames = torch.zeros(count, dtype=torch.long)
         self.held_2s = torch.zeros_like(self.completed_balls)
-        if self.model.neq:
+        self.assist_step = torch.zeros(count, 4, dtype=torch.bool)
+        if self.model.neq != (MAX_BALLS if self.assist else 0):
             self.close()
-            raise ValueError("Ball collection needs unconstrained free balls")
+            raise ValueError("Unexpected ball collection constraint topology")
+        if self.assist:
+            self.hold_ids = torch.tensor([self.model.equality(f"hold_{i}").id for i in range(MAX_BALLS)])
 
     def reset(self, ids, *, reference=None, frame=None, jitter=True):
         if reference is None:
@@ -64,6 +86,9 @@ class BallCollectionLane(Lane):
             qpos[:, 3:7] = quat_mul(quat_from_yaw(perturbation[:, 2]), qpos[:, 3:7])
         for value in (self.gate, self.elapsed, self.last, self.stable_frames, self.tool_velocity, self.completed_balls, self.held_2s):
             value[ids] = 0
+        if self.assist:
+            self.eq_active[ids] = False
+            self.assist_step[ids] = False
         self.backend.set_state_tensor(ids, qpos, qvel)
         self.refresh()
 
@@ -92,13 +117,21 @@ class BallCollectionLane(Lane):
             self.tool_q, self.tool_velocity,
         ), dim=-1)
 
-    def advance(self, action):
+    def advance(self, action, assist_drop=None):
         ball = self.bank.target(self.reference, self.gate)
         state = self.state(ball)
         frame, gate, done, switch, events = self.bank.interaction(
-            state, action, self.reference, self.frame, self.gate, self.basket_support[self.rows, ball],
+            state, action, self.reference, self.frame, self.gate, self.basket_support[self.rows, ball], assist_drop=assist_drop,
         )
         fall, grasp, stable, placed, success = events
+        if self.assist:
+            engaged = gate[:, ASSIST_ACTIVE].bool() & ~self.gate[:, ASSIST_ACTIVE].bool()
+            rows = self.rows[engaged]
+            anchor = quat_apply_inverse(self.tool_q[rows], state[rows, BALL] - self.tool[rows])
+            eq = self.hold_ids[ball[rows]]
+            self.eq_data[rows, eq, :3] = anchor.to(self.eq_data.dtype)
+            self.eq_data[rows, eq, 3:6] = 0.
+            self.assist_step[:, 0] = engaged
         self.completed_balls[self.rows, ball] |= placed
         self.stable_frames = torch.where(stable, self.stable_frames + 1, 0)
         long_hold = (self.stable_frames == round(2 / DT)) & ~self.held_2s[self.rows, ball]
@@ -115,13 +148,23 @@ class BallCollectionLane(Lane):
 
     def step(self, action):
         self.apply_action(action)
+        assist_drop = None
+        if self.assist:
+            ball = self.bank.target(self.reference, self.gate)
+            self.gate, assist_drop, released = self.bank.assist_control(self.state(ball), action, self.gate)
+            active = self.gate[:, ASSIST_ACTIVE].bool()
+            self.assist_step[:, 1] = active
+            self.assist_step[:, 2] = released
+            self.assist_step[:, 3] = assist_drop
+            self.eq_active.zero_()
+            self.eq_active[self.rows, self.hold_ids[ball]] = active
         tcp = self.tcp
         self.io.write_control(self.controls)
         self.io.step(nsteps=self.decimation)
         self.refresh()
         self.tool_velocity = (self.tcp - tcp) / DT
         self.elapsed += 1
-        return self.advance(action)
+        return self.advance(action, assist_drop)
 
     def verify_reset(self):
         """Compare all sphere poses, FK, active goals and commands in mixed RSI resets."""

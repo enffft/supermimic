@@ -53,6 +53,7 @@ from supermimic.sugarv2.dynamic_learning import (
     value_limit,
 )
 from supermimic.sugarv2.dynamic_reference import (
+    ASSIST_ACTIVE,
     COMMAND,
     CONTEXT_SIZE,
     DYNAMIC_SIZE,
@@ -83,7 +84,8 @@ REWARD_VERSION = "m1_tracking_with_configurable_jaw_v1"
 WM_REPRESENTATION = "m1_heading_integrated_root_twist_v2"
 
 EPISODE_FIELDS = ("steps", "episodes", "falls", "targets", "grasps", "hold_2s", "placements",
-                  "retained_placements", "required_balls", "successes", "switches")
+                  "retained_placements", "required_balls", "successes", "switches",
+                  "assist_engaged", "assist_active_steps", "assist_releases", "assist_drops")
 TRACKING_FIELDS = ("vx_mae", "vy_mae", "wz_mae", "root_position_m", "root_rotation_rad",
                    "leg_rad", "arm_rad", "tcp_m", "jaw_m")
 
@@ -129,6 +131,7 @@ def collect(lane, actor, critic, steps, std, reward_config):
     start = perf_counter()
     block = {key: [] for key in ("state", "next", "clip", "frame", "gate", "last", "action", "done", "value", "reward",
                                 "ball_id", "mode", "target_switch", "model_valid")}
+    assisted = []
     timing = {key: 0. for key in ("gather_s", "forward_s", "physics_s", "critic_forward_s")}
     resets, samples = [], []
     metrics = torch.zeros(MAX_BALLS, len(EPISODE_FIELDS), dtype=torch.long)
@@ -152,11 +155,18 @@ def collect(lane, actor, critic, steps, std, reward_config):
         following, reward_frame, done, switch, events, long_hold = lane.step(action)
         timing["physics_s"] += perf_counter() - tick
         fall, grasp, _, placed, success = events
-        reward = bank.dense_reward(following, clip, reward_frame, gate, action, last, events, jaw_weight=reward_config.jaw_tracking_weight, tcp_kernel=reward_config.tcp_kernel)
+        reward_gate = gate
+        if lane.assist:
+            reward_gate = gate.clone()
+            reward_gate[:, ASSIST_ACTIVE] = lane.assist_step[:, 1]
+        reward = bank.dense_reward(following, clip, reward_frame, reward_gate, action, last, events,
+                                   jaw_weight=reward_config.jaw_tracking_weight, tcp_kernel=reward_config.tcp_kernel)
         for key, value_at_step in zip(block, (
             state, following, clip, frame, gate, last, action, done, value, reward, ball, gate[:, PLACE], switch, ~switch,
         ), strict=True):
             block[key].append(value_at_step)
+        if lane.assist:
+            assisted.append(lane.assist_step[:, 1].clone())
         ids = done.nonzero(as_tuple=True)[0]
         category = bank.ball_count[clip] - 1
         retained = torch.zeros_like(category)
@@ -165,7 +175,7 @@ def collect(lane, actor, critic, steps, std, reward_config):
             retained[ids] = (lane.completed_balls[ids] & basket & lane.basket_support[ids]).sum(-1)
         metrics.index_add_(0, category, torch.stack((
             torch.ones_like(done), done, fall, switch, grasp, long_hold, placed,
-            retained, done * (category + 1), success, switch,
+            retained, done * (category + 1), success, switch, *lane.assist_step.unbind(1),
         ), dim=1).long())
         tracking[:-4] += tracking_error(state, bank.at(clip, frame), bank.positions).sum(0)
         tracking[-4] += ((following[:, BALL] - following[:, TCP]).norm(dim=-1) * grasp).sum()
@@ -187,7 +197,10 @@ def collect(lane, actor, critic, steps, std, reward_config):
         features = features_at(bank, state, lane.last, lane.reference, lane.frame, lane.gate)
         bootstrap = critic(features).squeeze(-1)
     timing["collect_s"] = perf_counter() - start
-    return {key: torch.stack(values) for key, values in block.items()}, bootstrap, metrics, tracking, timing, resets, samples
+    data = {key: torch.stack(values) for key, values in block.items()}
+    if assisted:
+        data["assist_active"] = torch.stack(assisted)
+    return data, bootstrap, metrics, tracking, timing, resets, samples
 
 
 def real_critic_data(bank, block, bootstrap, config):
@@ -248,6 +261,9 @@ def train(args):
         raise ValueError("Resume requires compatible learning, reward and model state definitions")
     cfg.validate(args.envs, args.steps, device)
     learn = cfg.learning
+    previous_assist = bool(metadata and metadata.get("assist_hold", False))
+    if args.assist_hold is None:
+        args.assist_hold = previous_assist
     scene = (args.scene or Path((metadata or old_bank)["source_scene"])).resolve()
     paths = [Path(path) for path in (metadata or old_bank or {}).get("references", [])]
     paths.extend(path for source in args.bank for path in from_index(source))
@@ -286,8 +302,9 @@ def train(args):
         args.config = (Path(previous_config) if previous_config else
                        MULTIBALL_CONFIG if any(len(ref.order) > 1 for ref in refs) else DEFAULT_CONFIG)
     probabilities = count_probabilities(read_config(args.config)).tolist()
-    cpu_bank = MotionBank(refs, obs_center, obs_scale, "cpu", probabilities)
-    bank = cpu_bank if device.type == "cpu" else MotionBank(refs, obs_center, obs_scale, device, probabilities)
+    cpu_bank = MotionBank(refs, obs_center, obs_scale, "cpu", probabilities, assist_hold=args.assist_hold)
+    bank = cpu_bank if device.type == "cpu" else MotionBank(
+        refs, obs_center, obs_scale, device, probabilities, assist_hold=args.assist_hold)
     if not args.allow_missing_counts and any(weight > 0 and not len(group)
                                              for weight, group in zip(probabilities, cpu_bank.classes, strict=True)):
         raise ValueError("An enabled ball-count stratum has no audited references")
@@ -325,13 +342,13 @@ def train(args):
     pool = None
     wm = cfg.world_model
     predictions = wm.horizon * wm.effective_batch_size
-    replay = Replay(learn.replay_frames, learn.validation_envs, device)
+    replay = Replay(learn.replay_frames, learn.validation_envs, device, assist_hold=args.assist_hold)
     schedule = ReplaySchedule(wm.num_batches * predictions, learn.replay_ratio, saved["replay_credit"] if saved else 0.)
     totals = dict.fromkeys((*LEARNING_COUNTS, *LEARNING_TIMES), 0)
     cycles = saved["learning_cycles"] if saved else 0
     if saved:
         totals.update(saved["learning_totals"])
-    validation = saved.get("validation", {}) if saved else {}
+    validation = saved.get("validation", {}) if saved and args.assist_hold == previous_assist else {}
     actor_ready = saved.get("actor_ready", False) if saved else False
     rejected_actions = 0
     timings, reset_times = [], []
@@ -357,6 +374,7 @@ def train(args):
 
     def save(iterations):
         metadata = dict(action_definition=action_meta, learning_config=asdict(cfg), reward_version=REWARD_VERSION,
+                        assist_hold=args.assist_hold,
                         wm_state_normalization=WM_REPRESENTATION,
                         wm_action_normalization="clipped_normalized_actuator_command_v1", references=[str(path) for path in cpu_bank.paths],
                         reference_ids=list(cpu_bank.ids), initial_bank=base_count, next_seed=online_seed,
@@ -384,7 +402,7 @@ def train(args):
     try:
         diagnostics = lane.verify_reset()
         handoff = lane.verify_handoff()
-        print(json.dumps(dict(contract=contract, reset_check=diagnostics, handoff_check=handoff)), flush=True)
+        print(json.dumps(dict(contract=contract, reset_check=diagnostics, handoff_check=handoff, assist_hold=args.assist_hold)), flush=True)
         lane.reset(lane.rows)
         counts[:, EPISODE_FIELDS.index("targets")] = (cpu_bank.ball_count[lane.reference] - 1).bincount(minlength=MAX_BALLS)
         if args.online_workers:
@@ -532,7 +550,7 @@ def train(args):
             elapsed = perf_counter() - start
             steps = len(timings) * args.steps * args.envs
             remaining = max(0., budget_s - elapsed) if budget_s is not None else None
-            row.update(ball_counts=summarize_episodes(counts), bank_frames=cpu_bank.used,
+            row.update(ball_counts=summarize_episodes(counts), bank_frames=cpu_bank.used, assist_hold=args.assist_hold,
                        cpu_bank_bytes=cpu_bank.frames.nbytes, gpu_bank_bytes=bank.frames.nbytes if device.type == "cuda" else 0,
                        elapsed_s=elapsed, remaining_s=remaining, cumulative_steps=prior_steps + steps,
                        learning_cycles=learning_rounds, actor_ready=actor_ready, cumulative_learning=totals.copy(),
@@ -564,7 +582,7 @@ def train(args):
         )}
         frames = iterations * args.steps
         unique_by_count = (cpu_bank.ball_count[sorted(sampled)] - 1).bincount(minlength=MAX_BALLS)
-        summary = dict(contract=contract, reset_check=diagnostics, handoff_check=handoff,
+        summary = dict(contract=contract, reset_check=diagnostics, handoff_check=handoff, assist_hold=args.assist_hold,
                        iterations=iterations, steps=total, cumulative_steps=prior_steps + total,
                        elapsed_s=elapsed, budget_minutes=args.minutes, stop_reason=stop_reason, envs=args.envs,
                        physics_steps_s=total / sum_per_run["physics_s"], collection_steps_s=total / sum_per_run["collect_s"],
@@ -643,7 +661,7 @@ def run_policy(args):
         refs = [Reference.load(paths[0])]
     drives = meta.get("action_definition", meta)
     center, scale = motor_coordinates(drives)
-    bank = MotionBank(refs, *observation_coordinates(drives), "cpu")
+    bank = MotionBank(refs, *observation_coordinates(drives), "cpu", assist_hold=args.assist_hold)
     model = CommandTeacher().eval()
     model.load_state_dict(saved["teacher"])
     torch.set_num_threads(1)
@@ -662,7 +680,7 @@ def run_policy(args):
         alive = torch.ones(len(refs), dtype=torch.bool)
         stats = torch.zeros(len(refs), len(EPISODE_FIELDS), dtype=torch.long)
         stats[:, EPISODE_FIELDS.index("targets")] = 1
-        states, actions, modes, frames, balls, qpos = [], [], [], [], [], []
+        states, actions, modes, frames, balls, qpos, assist_steps = [], [], [], [], [], [], []
         steps = args.steps or int(bank.length.max()) + 2 * 50 * MAX_BALLS
         with window as view:
             if view is not None:
@@ -684,13 +702,15 @@ def run_policy(args):
                     balls.append(int(bank.target(lane.reference, lane.gate)[0]))
                     qpos.append(lane.qpos[0].numpy().copy())
                 _, _, done, switch, events, long_hold = lane.step(action)
+                if not is_eval:
+                    assist_steps.append(lane.assist_step[0].numpy().copy())
                 done &= alive
                 fall, grasp, _, placed, success = events
                 basket = bank.inside_basket(lane.qpos[:, lane.ball_q], lane.qvel[:, lane.ball_v])
                 retained = (lane.completed_balls & basket & lane.basket_support).sum(-1)
                 stats += torch.stack((
                     alive, done, fall, switch, grasp, long_hold, placed,
-                    done * retained, done * bank.ball_count, success, switch,
+                    done * retained, done * bank.ball_count, success, switch, *lane.assist_step.unbind(1),
                 ), dim=-1) * alive[:, None]
                 alive &= ~done
                 if view is not None:
@@ -708,11 +728,13 @@ def run_policy(args):
         if is_eval:
             counts = torch.zeros(MAX_BALLS, len(EPISODE_FIELDS), dtype=torch.long)
             counts.index_add_(0, bank.ball_count - 1, stats)
-            output = dict(iteration=saved["iteration"], ball_counts=summarize_episodes(counts), episodes=rows)
+            output = dict(iteration=saved["iteration"], assist_hold=args.assist_hold,
+                          ball_counts=summarize_episodes(counts), episodes=rows)
             args.output.write_text(json.dumps(output, indent=2) + "\n")
         else:
-            np.savez(args.output, state=states, action=actions, mode=modes, frame=frames, ball_id=balls, qpos=qpos)
-            output = rows[0]
+            np.savez(args.output, state=states, action=actions, mode=modes, frame=frames, ball_id=balls, qpos=qpos,
+                     assist_step=assist_steps)
+            output = dict(assist_hold=args.assist_hold, **rows[0])
         print(json.dumps(output), flush=True)
     finally:
         lane.close()
@@ -904,6 +926,8 @@ def main():
     budget = learning.add_mutually_exclusive_group(required=True)
     budget.add_argument("--minutes", type=float, help="Wall-clock training minutes for this invocation, including on resume")
     budget.add_argument("--iterations", type=int, help="Rollout and update cycles for reproducible benchmarks")
+    learning.add_argument("--assist-hold", action=argparse.BooleanOptionalAction, default=None,
+                          help="Simulated carry assistance after a physical grasp. Inherit the checkpoint setting on resume.")
     learning.add_argument("--steps", type=int, default=32)
     learning.add_argument("--std", type=float, default=.12)
     learning.add_argument("--device", default="cuda:0")
@@ -931,11 +955,13 @@ def main():
     play.add_argument("--steps", type=int)
     play.add_argument("--output", type=Path, required=True)
     play.add_argument("--viewer", action="store_true")
+    play.add_argument("--assist-hold", action="store_true")
     evaluation = sub.add_parser("evaluate")
     evaluation.add_argument("--checkpoint", type=Path, required=True)
     evaluation.add_argument("--bank", type=Path, action="append", required=True)
     evaluation.add_argument("--output", type=Path, required=True)
     evaluation.add_argument("--steps", type=int)
+    evaluation.add_argument("--assist-hold", action="store_true")
     diagnostic = sub.add_parser("validate-wm")
     diagnostic.add_argument("--checkpoint", required=True, type=Path)
     diagnostic.add_argument("--bank", required=True, type=Path, action="append")

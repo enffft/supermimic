@@ -28,9 +28,12 @@ from supermimic.sugarv2.dynamic_learning import (
     validate_model,
 )
 from supermimic.sugarv2.dynamic_reference import (
+    ASSIST_ACTIVE,
+    ASSIST_OPEN,
     DYNAMIC_SIZE,
     FRAME_SIZE,
     GATE_SIZE,
+    HOLD,
     JOINTS,
     PLACE,
     POSITION_JOINTS,
@@ -369,3 +372,51 @@ def test_actor_bptt_gets_gradient_from_survival_alone(bank):
     ret, _ = imagine_rollout(bank, actor, critic, LiftDynamics(), start, TrainingConfig())
     assert ret.item() > 1.
     assert torch.autograd.grad(ret.sum(), actor.lift)[0] > 0.
+
+
+def test_assist_requires_a_physical_grasp_and_releases_only_at_rim(bank):
+    bank.assist_hold = True
+    state, action, clip, frame, gate = starting_batch(2)
+    action[:, -1] = .10  # 27.5 mm per finger, below the assist open threshold.
+    gate[:, HOLD] = 11
+    frame[:] = 15
+    state[:, BALL] = state[:, TCP]
+    state[0, CONTACT] = 1.
+    _, picked, _, _, events = bank.interaction(state, action, clip, frame, gate)
+    assert events[1].tolist() == [True, False]
+    assert picked[:, ASSIST_ACTIVE].tolist() == [1, 0]
+
+    picked[1] = picked[0]
+    picked[:, ASSIST_OPEN] = 1
+    state[0, BALL] = torch.tensor([0., 0., .23])
+    state[1, BALL] = torch.tensor([.40, 0., .23])
+    action[:, -1] = 1.
+    still_held, dropped, released = bank.assist_control(state, action, picked)
+    assert still_held[:, ASSIST_ACTIVE].tolist() == [1, 1]
+    assert not dropped.any() and not released.any()
+    free, dropped, released = bank.assist_control(state, action, still_held)
+    assert not free[:, ASSIST_ACTIVE].any()
+    assert dropped.tolist() == [False, True]
+    assert released.tolist() == [True, False]
+    assert free[:, RELEASED].tolist() == [1, 0]
+
+
+def test_assisted_model_retains_tool_offset_through_autoregression(bank):
+    class ToolLift(nn.Module):
+        def forward(self, bank, state, action):
+            following = state.clone()
+            following[:, TCP] += action[:, :3]
+            return following
+
+    state, action, *_ = starting_batch(2)
+    state[:, BALL] = state[:, TCP] + torch.tensor([.01, .0, -.02])
+    actions = action.repeat(3, 1, 1)
+    actions[:, :, 2] = .01
+    actions.requires_grad_()
+    active = torch.tensor([[True, False], [True, False], [False, False]])
+    predicted = rollout_model(bank, ToolLift(), state, actions, active)
+    assert predicted[:, 0, BALL.stop - 1].tolist() == pytest.approx([.34, .35, .35])
+    assert predicted[:, 1, BALL.stop - 1].tolist() == pytest.approx([.33, .33, .33])
+    assert torch.equal(predicted[0, :, CONTACT], state[:, CONTACT])
+    derivative = torch.autograd.grad(predicted[-1, 0, BALL.stop - 1], actions)[0]
+    assert derivative[:, 0, 2].tolist() == pytest.approx([1., 1., 0.])

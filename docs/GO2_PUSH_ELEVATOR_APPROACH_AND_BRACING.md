@@ -94,6 +94,8 @@ go2_brace play "$GO2_BRACE_CHECKPOINT" --slope 90 --distance 1.0 --reset standin
 
 使用正式的 3,072 环境设置验证了 0.75 m 冷启动和一次恢复更新。2,150 个 Mani 环境从 15° 开始，记录从第 1 次更新续至第 2 次，接触容量零溢出。遗漏 `--low-buttons` 时，Resume 会拒绝不同的场景和构型库。
 
+0.75 m 正式运行于第 66 次更新停止，累计 28 分 39 秒。真实回放定位了动作扩幅的触发作用，以及停训策略和 H32 预测各自的退化。 [低按钮训练复盘](GO2_PUSH_ELEVATOR_LOW_BUTTON_TRAINING_REVIEW.md)
+
 ```bash
 GO2_BRACE_LOW_RUN="$GO2_BRACE_ROOT/logs/go2_terrain_continuous_climb_low_buttons"
 go2_brace train --phase approach_brace --backend mjwarp --envs 3072 --low-buttons \

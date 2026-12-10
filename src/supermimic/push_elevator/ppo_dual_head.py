@@ -1,0 +1,230 @@
+"""Training and checkpoint contract for Go2 dual-head PPO."""
+
+import math
+from functools import partial
+
+import torch
+import yaml
+
+from . import ppo_climbing as climbing
+from .dual_head_ppo import DualHeadActor
+from .dual_head_task import LOCO_HEAD, LOCO_TASK, MANI_HEAD, MANI_TASK, DualHeadTask
+from .scene import CONFIGS
+from .unilab.env import read_settings
+
+SCHEMA = "go2-ppo-dual-head/1"
+read_checkpoint = partial(climbing.read_checkpoint, schema=SCHEMA)
+ACTOR_GROUPS = [*climbing.GROUPS, "front_regions"]
+GROUPS = {
+    "actor": ACTOR_GROUPS,
+    "critic": [*ACTOR_GROUPS, "privileged", "task_mode", "active_head"],
+}
+
+
+def settings():
+    cfg = climbing.settings()
+    cfg["ppo"].pop("exploration_rad")
+    cfg.update(yaml.safe_load((CONFIGS / "ppo_dual_head.yaml").read_text()))
+    # Use the same physical target-rate coefficient across both heads. For
+    # Loco this is the existing -0.03 per (0.25 rad)^2 converted to radians.
+    cfg["climbing"]["rewards"]["target_rate"] = cfg.pop("target_rate_rad")
+    return cfg
+
+
+def build_env(cfg, **kwargs):
+    if kwargs.get("command") is not None and "sim_dt" not in kwargs:
+        kwargs["sim_dt"] = read_settings()["mani_sim_dt"]
+    return climbing.build_env(
+        cfg,
+        **kwargs,
+        task_type=DualHeadTask,
+        task_options={name: cfg[name] for name in ("head_switch", "loco_command_curriculum")},
+        settings_overrides={"mani": cfg["task_distribution"]},
+        course_overrides={"start_distance": cfg["ordinary_start_distance"]},
+    )
+
+
+class DualHeadVector(climbing.ClimbingVector):
+    def _split_observations(self, flat):
+        obs = super()._split_observations(flat)
+        for key in ("task_mode", "active_head"):
+            obs[key] = obs[key].bool()
+        return obs
+
+    def _transition_info(self, step, obs):
+        next_head = obs["active_head"].flatten()
+        if step.final_observation is not None:
+            # All terminated/truncated rows must report the pre-reset next head,
+            # including a confirmation that completes on the timeout step.
+            final_head = step.final_observation["obs"][:, -1].bool()
+            next_head = torch.where(step.terminated | step.truncated, final_head, next_head)
+        return {
+            "terminated": step.terminated,
+            "truncated": step.truncated,
+            "next_active_head": next_head,
+        }
+
+
+def actor_options(task, cfg):
+    noise = cfg["exploration"]
+    return {
+        "initial_action": ((task.default - task.targets.midpoint) / task.targets.scale).tolist(),
+        "initial_std": [
+            (noise[name] / task.targets.scale).tolist()
+            for name in ("loco_initial_std_rad", "mani_initial_std_rad")
+        ],
+    }
+
+
+def runner_config(vector, cfg):
+    config = climbing.ppo_runner_config(vector, cfg)
+    module = "supermimic.push_elevator.dual_head_ppo"
+    config["obs_groups"] = GROUPS
+    config["actor"] = {
+        "class_name": f"{module}:DualHeadActor",
+        **actor_options(vector.unilab.task, cfg),
+    }
+    config["critic"] = {"class_name": f"{module}:DualValueCritic"}
+    config["algorithm"]["class_name"] = f"{module}:DualHeadPPO"
+    return config
+
+
+def policy_contract(task):
+    return {
+        **climbing.actor_contract(task),
+        "task_ids": {"loco": LOCO_TASK, "mani": MANI_TASK},
+        "head_ids": {"loco": LOCO_HEAD, "mani": MANI_HEAD},
+        "previous_action": "executed_normalized_target",
+        "head_switch": task.head_switch,
+    }
+
+
+def resume_contract(env, cfg, config):
+    return {
+        **climbing.resume_contract(env, cfg, config),
+        "actor": policy_contract(env.task),
+        "exploration": cfg["exploration"],
+        "loco_command_curriculum": cfg["loco_command_curriculum"],
+    }
+
+
+def load_policy(env, cfg, payload):
+    if payload["contract"]["actor"] != policy_contract(env.task) or payload["contract"][
+        "bank"
+    ] != climbing.digest(climbing.BANK):
+        raise ValueError("Dual-head PPO policy, switch rules or configuration bank differ")
+    obs = DualHeadVector(env).get_observations()
+    actor = DualHeadActor(obs, GROUPS, "actor", 12, **actor_options(env.task, cfg)).to(env.device)
+    actor.load_state_dict(payload["rsl"]["actor_state_dict"], strict=True)
+    return actor.eval()
+
+
+def train_from_scratch(args, runner, device):
+    return {"initialization": "from_scratch"}
+
+
+def ppo_update(vector, runner, rollout_steps):
+    alg = runner.alg
+    alg.train_mode()
+    obs = vector.get_observations()
+    task = vector.unilab.task
+    sums = torch.zeros(2, device=vector.device)
+    with torch.inference_mode():
+        for _ in range(rollout_steps):
+            raw_action = alg.act(obs)
+            obs, reward, done, extra = vector.step(raw_action)
+            sums.add_(
+                torch.stack(
+                    (
+                        reward.sum(),
+                        (raw_action.abs() >= 0.98).float().mean(-1).sum(),
+                    )
+                )
+            )
+            alg.process_env_step(obs, reward, done, extra)
+        alg.compute_returns(obs)
+        st = alg.storage
+        valid = torch.stack(
+            [
+                torch.isfinite(t).all()
+                for t in (
+                    st.actions,
+                    st.actions_log_prob,
+                    st.returns,
+                    st.advantages,
+                    st.rewards,
+                    st.values,
+                    *st.distribution_params,
+                    *st.observations.values(),
+                    *obs.values(),
+                )
+            ]
+        ).all()
+        if not valid:
+            raise RuntimeError("Non-finite PPO rollout, action distribution, or GAE")
+        if overflow := int(vector.unilab.overflow):
+            raise RuntimeError(f"MJWarp buffer overflow mask {overflow:#x}")
+
+    probes = {
+        "actor_backbone": alg.actor.mlp[1].weight,
+        "loco_actor": alg.actor.loco_head[-1].weight,
+        "mani_actor": alg.actor.mani_head[-1].weight,
+        "critic_backbone": alg.critic.mlp[1].weight,
+        "loco_value": alg.critic.loco_value[-1].weight,
+        "mani_value": alg.critic.mani_value[-1].weight,
+        "loco_log_std": alg.actor.log_std_loco,
+        "mani_log_std": alg.actor.log_std_mani,
+    }
+    before = {key: value.detach().clone() for key, value in probes.items()}
+    stats = alg.update()
+    transitions = vector.num_envs * rollout_steps
+    with torch.inference_mode():
+        if not torch.stack(
+            [
+                torch.isfinite(p).all()
+                for model in (alg.actor, alg.critic)
+                for p in model.parameters()
+            ]
+        ).all():
+            raise RuntimeError("Non-finite PPO Actor or Critic weights")
+        changes = torch.stack(
+            [(value - before[name]).abs().max() for name, value in probes.items()]
+        )
+        stats.update(
+            {
+                f"head/{name}_parameter_change": delta
+                for name, delta in zip(probes, changes.tolist(), strict=True)
+            }
+        )
+        std = alg.actor.exploration_std()
+        normalized = std.mean(-1).tolist()
+        radians = (std * task.targets.scale).mean(-1).tolist()
+        for i, name in enumerate(("loco", "mani")):
+            stats[f"head/{name}_sample_fraction"] = stats[f"head/{name}_samples"] / transitions
+            stats[f"head/{name}_action_std"] = normalized[i]
+            stats[f"head/{name}_action_std_rad"] = radians[i]
+        stats.update(
+            {
+                "ppo/mean_reward": float(sums[0] / transitions),
+                "ppo/action_saturation": float(sums[1] / transitions),
+                "ppo/learning_rate": alg.learning_rate,
+                "ppo/minibatches_per_epoch": alg.num_mini_batches,
+            }
+        )
+    if not all(math.isfinite(value) for value in stats.values()):
+        raise RuntimeError("Non-finite PPO metrics")
+    return stats
+
+
+def train(args, cfg):
+    recipe = climbing.TrainingRecipe(
+        schema=SCHEMA,
+        algorithm_name="PPO (Dual Head)",
+        build=build_env,
+        vector=DualHeadVector,
+        configure=runner_config,
+        contract=resume_contract,
+        initialize=train_from_scratch,
+        update=ppo_update,
+    )
+    climbing.train(args, cfg, recipe)

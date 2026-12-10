@@ -1,0 +1,21 @@
+num_envs: 4096
+training_minutes: 120
+task_distribution:
+  locomotion_fraction: 0.50
+  manipulation_fraction: 0.50
+ordinary_start_distance: [0.90, 1.20]
+target_rate_rad: -0.48
+loco_command_curriculum:
+  initial_scale: 0.50
+  full_speed_update: 200
+head_switch:
+  approach_distance: 0.15
+  yaw_tolerance_deg: 20
+  lateral_tolerance: 0.15
+  confirmation_steps: 3
+  minimum_toe_setback: 0.18
+  minimum_front_clearance: 0.02
+  maximum_front_distance: 0.65
+exploration:
+  loco_initial_std_rad: 0.075
+  mani_initial_std_rad: 0.15

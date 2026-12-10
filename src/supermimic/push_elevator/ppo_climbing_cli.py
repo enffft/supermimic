@@ -109,15 +109,24 @@ def verify_migration(source, cfg, count, seconds, sim_dt):
 
 
 @torch.inference_mode()
-def evaluate(args, cfg, payload):
+def evaluate(
+    args,
+    cfg,
+    payload,
+    *,
+    build_env=ppo.build_env,
+    load_policy=ppo.load_policy,
+    vector_cls=ppo.ClimbingVector,
+    summarize=None,
+):
     if args.loco:
         results = {}
         cmds = {args.case: VELOCITIES[args.case]} if args.case else VELOCITIES
         for name, command in cmds.items():
-            env = ppo.build_env(cfg, num_envs=args.envs, backend=args.backend, command=command)
+            env = build_env(cfg, num_envs=args.envs, backend=args.backend, command=command)
             try:
-                actor = ppo.load_policy(env, cfg, payload)
-                results[name] = run_case(actor, ppo.ClimbingVector(env), args.seconds)
+                actor = load_policy(env, cfg, payload)
+                results[name] = run_case(actor, vector_cls(env), args.seconds)
                 if int(env.overflow):
                     raise RuntimeError(f"MJWarp buffer overflow mask {int(env.overflow):#x}")
             finally:
@@ -126,11 +135,11 @@ def evaluate(args, cfg, payload):
     key = TaskKey(args.slope, args.distance, args.lateral, "FL")
     results = {}
     for start, number in (("standing", 0), ("wall_front", 1)):
-        env = ppo.build_env(cfg, num_envs=args.envs, backend=args.backend, key=key, reset=number)
+        env = build_env(cfg, num_envs=args.envs, backend=args.backend, key=key, reset=number)
         try:
             task = env.task
-            vector = ppo.ClimbingVector(env)
-            actor = ppo.load_policy(env, cfg, payload)
+            vector = vector_cls(env)
+            actor = load_policy(env, cfg, payload)
             obs = vector.get_observations()
             finished = torch.zeros_like(task.mode)
             result = torch.zeros_like(task.episode_outcomes())
@@ -141,7 +150,11 @@ def evaluate(args, cfg, payload):
                 if finished.all():
                     break
             mean = result.mean(0).tolist()
-            results[start] = dict(zip(task.OUTCOMES[1:], mean[1:], strict=True))
+            results[start] = (
+                dict(zip(task.OUTCOMES[1:], mean[1:], strict=True))
+                if summarize is None
+                else summarize(result.sum(0).tolist())
+            )
             results[start].update(worlds=args.envs, completed=int(finished.sum()))
             if int(env.overflow):
                 raise RuntimeError(f"MJWarp buffer overflow mask {int(env.overflow):#x}")
@@ -155,26 +168,15 @@ def evaluate(args, cfg, payload):
     }
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    commands = parser.add_subparsers(dest="command", required=True)
-    run = commands.add_parser("train")
-    initial = run.add_mutually_exclusive_group(required=True)
-    initial.add_argument("--init-loco", type=Path)
-    initial.add_argument("--resume", type=Path)
+def add_train_options(run):
     run.add_argument("--envs", type=int)
     run.add_argument("--minutes", type=float)
     run.add_argument("--updates", type=int, help="optional short-run cap for this invocation")
     run.add_argument("--log-dir", type=Path, required=True)
     run.add_argument("--backend", choices=["mjwarp"], default="mjwarp")
 
-    migration = commands.add_parser("verify-migration")
-    migration.add_argument("source", type=Path)
-    migration.add_argument("--envs", type=int, default=8)
-    migration.add_argument("--seconds", type=float, default=5)
-    migration.add_argument("--mixed-physics", action="store_true")
-    migration.add_argument("--output", type=Path, required=True)
 
+def add_inference_commands(commands):
     course = load_config()["curriculum"]
     for name in ("play", "evaluate"):
         action = commands.add_parser(name)
@@ -197,6 +199,45 @@ def main():
     play.add_argument("--headless", action="store_true")
     play.add_argument("--screenshot", type=Path)
     play.add_argument("--video", type=Path)
+
+
+def run_inference(parser, args, cfg, payload, *, play, evaluate_policy=evaluate):
+    if args.command == "play":
+        if args.steps < 1:
+            parser.error("Playback needs at least one control step")
+        result = play(args, cfg, payload)
+    else:
+        if (
+            not math.isfinite(args.seconds)
+            or args.seconds < 0.02
+            or not 1 <= args.envs
+            or (args.backend == "mujoco" and args.envs > 64)
+            or (args.case and not args.loco)
+        ):
+            parser.error(
+                "Set valid duration, environments, and --loco for a fixed velocity command"
+            )
+        result = evaluate_policy(args, cfg, payload)
+        print(json.dumps(result, indent=2, allow_nan=False), flush=True)
+    if args.output:
+        write_json(args.output, result)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    run = commands.add_parser("train")
+    initial = run.add_mutually_exclusive_group(required=True)
+    initial.add_argument("--init-loco", type=Path)
+    initial.add_argument("--resume", type=Path)
+    add_train_options(run)
+    migration = commands.add_parser("verify-migration")
+    migration.add_argument("source", type=Path)
+    migration.add_argument("--envs", type=int, default=8)
+    migration.add_argument("--seconds", type=float, default=5)
+    migration.add_argument("--mixed-physics", action="store_true")
+    migration.add_argument("--output", type=Path, required=True)
+    add_inference_commands(commands)
     args = parser.parse_args()
 
     cfg = ppo.settings()
@@ -225,29 +266,10 @@ def main():
         if not result["passed"]:
             raise SystemExit(1)
     else:
-        payload = ppo.read_checkpoint(args.checkpoint)
-        cfg = payload["run_config"]
-        if args.command == "play":
-            if args.steps < 1:
-                parser.error("Playback needs at least one control step")
-            from .ppo_climbing_viewer import play_policy
+        from .ppo_climbing_viewer import play_policy
 
-            result = play_policy(args, cfg, payload)
-        else:
-            if (
-                not math.isfinite(args.seconds)
-                or args.seconds < 0.02
-                or not 1 <= args.envs
-                or (args.backend == "mujoco" and args.envs > 64)
-                or (args.case and not args.loco)
-            ):
-                parser.error(
-                    "Set valid duration, environments, and --loco for a fixed velocity command"
-                )
-            result = evaluate(args, cfg, payload)
-            print(json.dumps(result, indent=2, allow_nan=False), flush=True)
-        if args.output:
-            write_json(args.output, result)
+        payload = ppo.read_checkpoint(args.checkpoint)
+        run_inference(parser, args, payload["run_config"], payload, play=play_policy)
 
 
 if __name__ == "__main__":

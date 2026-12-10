@@ -7,7 +7,9 @@ import math
 import os
 import signal
 import time
+from collections.abc import Callable
 from copy import deepcopy
+from dataclasses import dataclass
 from importlib.metadata import version
 
 import torch
@@ -45,8 +47,13 @@ def build_env(
     reset=None,
     visual=False,
     sim_dt=None,
+    task_type=ClimbingTask,
+    task_options=None,
+    settings_overrides=None,
+    course_overrides=None,
 ):
     scene = load_config(CONFIGS / "low_button_preview.yaml")
+    scene["curriculum"].update(course_overrides or {})
     env = make_env(
         backend_type=backend,
         num_envs=num_envs,
@@ -61,8 +68,9 @@ def build_env(
         config=scene,
         seed=cfg["seed"],
         sim_dt=sim_dt,
-        task_type=ClimbingTask,
-        task_kwargs={"climbing": cfg["climbing"]},
+        settings_overrides=settings_overrides,
+        task_type=task_type,
+        task_kwargs={"climbing": cfg["climbing"], **(task_options or {})},
     )
     try:
         env.task.cfg["approach"]["climb_forward_speed"] = cfg["climbing"]["climb_forward_speed"]
@@ -163,7 +171,7 @@ def actor_kwargs(task, exploration_rad):
     }
 
 
-def runner_config(vector, cfg):
+def ppo_runner_config(vector, cfg):
     ppo = cfg["ppo"]
     count = vector.num_envs * ppo["rollout_steps"]
     size = min(ppo["minibatch_size"], count)
@@ -184,12 +192,6 @@ def runner_config(vector, cfg):
     }
     return {
         "num_steps_per_env": ppo["rollout_steps"],
-        "obs_groups": {"actor": GROUPS.copy(), "critic": [*GROUPS, "privileged"]},
-        "actor": {
-            "class_name": "supermimic.push_elevator.ppo_climbing:ClimbingActor",
-            **actor_kwargs(vector.unilab.task, ppo["exploration_rad"]),
-        },
-        "critic": {"class_name": "MLPModel", "hidden_dims": [512, 256, 128], "activation": "swish"},
         "algorithm": {
             "class_name": "PPO",
             **algo,
@@ -199,6 +201,18 @@ def runner_config(vector, cfg):
         },
         "logger": "tensorboard",
         "save_interval": ppo["save_interval"],
+    }
+
+
+def runner_config(vector, cfg):
+    return {
+        **ppo_runner_config(vector, cfg),
+        "obs_groups": {"actor": GROUPS.copy(), "critic": [*GROUPS, "privileged"]},
+        "actor": {
+            "class_name": "supermimic.push_elevator.ppo_climbing:ClimbingActor",
+            **actor_kwargs(vector.unilab.task, cfg["ppo"]["exploration_rad"]),
+        },
+        "critic": {"class_name": "MLPModel", "hidden_dims": [512, 256, 128], "activation": "swish"},
     }
 
 
@@ -214,36 +228,39 @@ def build_actor(env, cfg):
 
 
 class ClimbingVector(RslGo2Env):
+    def _split_observations(self, flat):
+        widths = self.unilab.obs_widths
+        return TensorDict(
+            dict(zip(widths, flat.split(tuple(widths.values()), -1), strict=True)),
+            batch_size=[flat.shape[0]],
+        )
+
     def _observations(self, flat):
         # UniLab reuses its observation buffer. Storage must see the pre-step rows.
-        return super()._observations(flat.clone())
+        return self._split_observations(flat.clone())
 
     def step(self, actions):
         step = self.unilab.step(actions.contiguous())
         timeout = step.truncated & ~step.terminated
         terminal = None
         if step.final_observation is not None and timeout.any():
-            widths = self.unilab.obs_widths
-            flat = step.final_observation["obs"][timeout]
-            terminal = TensorDict(
-                dict(zip(widths, flat.split(tuple(widths.values()), -1), strict=True)),
-                batch_size=[flat.shape[0]],
-            )
+            terminal = self._split_observations(step.final_observation["obs"][timeout])
+        obs = self._observations(step.obs["obs"])
         return (
-            self._observations(step.obs["obs"]),
+            obs,
             step.reward,
             step.terminated | step.truncated,
-            {
-                "timeout": timeout,
-                "terminal": terminal,
-            },
+            {"timeout": timeout, "terminal": terminal, **self._transition_info(step, obs)},
         )
 
+    def _transition_info(self, step, obs):
+        return {}
 
-def read_checkpoint(path):
+
+def read_checkpoint(path, *, schema=SCHEMA):
     payload = torch.load(path, map_location="cpu", weights_only=True, mmap=True)
-    if payload.get("schema") != SCHEMA:
-        raise ValueError("Expected a Go2 PPO climbing checkpoint")
+    if payload.get("schema") != schema:
+        raise ValueError(f"Expected checkpoint schema {schema}")
     return payload
 
 
@@ -274,9 +291,9 @@ def resume_contract(env, cfg, runner_cfg):
     }
 
 
-def checkpoint_payload(env, runner, contract, cfg, update, elapsed, origin):
+def checkpoint_payload(env, runner, contract, cfg, update, elapsed, origin, *, schema=SCHEMA):
     return {
-        "schema": SCHEMA,
+        "schema": schema,
         "contract": contract,
         "run_config": cfg,
         "update": update,
@@ -286,7 +303,7 @@ def checkpoint_payload(env, runner, contract, cfg, update, elapsed, origin):
         "curriculum": env.task.curriculum_state(),
         "task_rng": env.task.generator.get_state(),
         "torch_rng": torch.get_rng_state(),
-        "cuda_rng": torch.cuda.get_rng_state(env.device),
+        "cuda_rng": torch.cuda.get_rng_state(env.device) if env.device.type == "cuda" else None,
     }
 
 
@@ -318,8 +335,11 @@ def restore_training(env, runner, payload, contract):
     env.task.restore_curriculum(payload["curriculum"])
     env.task.generator.set_state(payload["task_rng"])
     torch.set_rng_state(payload["torch_rng"])
-    torch.cuda.set_rng_state(payload["cuda_rng"], env.device)
-    env.reset()  # Restart episodes at each world's saved level and credit.
+    if env.device.type == "cuda":
+        torch.cuda.set_rng_state(payload["cuda_rng"], env.device)
+    # The observation buffer may have been allocated during an inference rollout.
+    with torch.inference_mode():
+        env.reset()  # Restart episodes at each world's saved level and credit.
 
 
 def ppo_update(vector, runner, rollout_steps):
@@ -396,7 +416,28 @@ def ppo_update(vector, runner, rollout_steps):
         return result
 
 
-def train(args, cfg):
+def initialize_from_loco(args, runner, device):
+    source, origin = load_locomotion(args.init_loco, device)
+    runner.alg.actor.inherit(source)
+    return origin
+
+
+@dataclass(frozen=True)
+class TrainingRecipe:
+    schema: str = SCHEMA
+    algorithm_name: str = "PPO"
+    build: Callable = build_env
+    vector: Callable = ClimbingVector
+    configure: Callable = runner_config
+    contract: Callable = resume_contract
+    initialize: Callable = initialize_from_loco
+    update: Callable = ppo_update
+
+
+SINGLE_HEAD_TRAINING = TrainingRecipe()
+
+
+def train(args, cfg, recipe=SINGLE_HEAD_TRAINING):
     out = args.log_dir.resolve()
     out.mkdir(parents=True, exist_ok=True)
     with (out / ".run.lock").open("a") as lock:
@@ -404,10 +445,10 @@ def train(args, cfg):
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError as exc:
             raise RuntimeError(f"A training process already owns {out}") from exc
-        train_in_directory(args, cfg, out)
+        train_in_directory(args, cfg, out, recipe)
 
 
-def train_in_directory(args, cfg, out):
+def train_in_directory(args, cfg, out, recipe):
     from torch.utils.tensorboard import SummaryWriter
 
     ppo = cfg["ppo"]
@@ -415,7 +456,7 @@ def train_in_directory(args, cfg, out):
     has_run_data = any(p.name != ".run.lock" for p in out.iterdir())
     if has_run_data and (not args.resume or not has_latest):
         raise FileExistsError("Choose an empty PPO run directory or explicitly resume")
-    saved = read_checkpoint(args.resume) if args.resume else None
+    saved = read_checkpoint(args.resume, schema=recipe.schema) if args.resume else None
     if saved and has_latest and not os.path.samefile(out / "checkpoint.pt", args.resume):
         raise ValueError(
             "Resume the latest checkpoint here or use an empty directory for an earlier file"
@@ -431,7 +472,7 @@ def train_in_directory(args, cfg, out):
     handlers = {sig: signal.signal(sig, request_stop) for sig in (signal.SIGINT, signal.SIGTERM)}
     env = None
     try:
-        env = build_env(cfg, num_envs=cfg["num_envs"])
+        env = recipe.build(cfg, num_envs=cfg["num_envs"])
         task = env.task
         if not (
             task.slopes == (15, 20, 30, 40, 50, 60, 70, 80, 90)
@@ -442,24 +483,23 @@ def train_in_directory(args, cfg, out):
         ):
             raise ValueError("Formal PPO requires the full 75 cm course and autonomous resets")
         print(
-            "Algorithm: PPO\nFull terrain curriculum: ENABLED\n"
+            f"Algorithm: {recipe.algorithm_name}\nFull terrain curriculum: ENABLED\n"
             f"Slope levels: {list(task.slopes)}\nInitial slope: {task.slopes[0]}\n"
             f"Successes per level: {task.successes_per_level}\nDemotion: disabled\n"
             "Nominal button surface distance: 0.75 m",
             flush=True,
         )
-        vector = ClimbingVector(env)
-        run_config = runner_config(vector, cfg)
-        contract = resume_contract(env, cfg, run_config)
+        vector = recipe.vector(env)
+        run_config = recipe.configure(vector, cfg)
+        contract = recipe.contract(env, cfg, run_config)
         runner = OnPolicyRunner(vector, deepcopy(run_config), device=str(vector.device))
         update, elapsed = 0, 0.0
         if saved:
-            restore_training(env, runner, saved, contract)
             update, elapsed, origin = saved["update"], saved["elapsed"], saved["origin"]
+            task.set_training_update(update)
+            restore_training(env, runner, saved, contract)
         else:
-            source, origin = load_locomotion(args.init_loco, vector.device)
-            runner.alg.actor.inherit(source)
-            del source
+            origin = recipe.initialize(args, runner, vector.device)
         write_json(out / "resolved.json", {**contract, "run_config": cfg, "origin": origin})
         starting_update = update
         with (
@@ -472,7 +512,8 @@ def train_in_directory(args, cfg, out):
                 and (args.updates is None or update - starting_update < args.updates)
             ):
                 since = time.monotonic()
-                stats = ppo_update(vector, runner, ppo["rollout_steps"])
+                task.set_training_update(update)
+                stats = recipe.update(vector, runner, ppo["rollout_steps"])
                 update += 1
                 stats.update(task.climbing_metrics())
                 elapsed_update = time.monotonic() - since
@@ -501,14 +542,27 @@ def train_in_directory(args, cfg, out):
                 )
                 if update == 1 or update % ppo["save_interval"] == 0 or boundary:
                     save_checkpoint(
-                        out, checkpoint_payload(env, runner, contract, cfg, update, elapsed, origin)
+                        out,
+                        checkpoint_payload(
+                            env,
+                            runner,
+                            contract,
+                            cfg,
+                            update,
+                            elapsed,
+                            origin,
+                            schema=recipe.schema,
+                        ),
                     )
             # A signal arriving during a periodic save or between updates still leaves the latest state.
             if (update > starting_update or (stop and not saved)) and not (
                 out / f"checkpoint_{update:06d}.pt"
             ).exists():
                 save_checkpoint(
-                    out, checkpoint_payload(env, runner, contract, cfg, update, elapsed, origin)
+                    out,
+                    checkpoint_payload(
+                        env, runner, contract, cfg, update, elapsed, origin, schema=recipe.schema
+                    ),
                 )
         write_json(
             out / "status.json",

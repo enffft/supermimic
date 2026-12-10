@@ -635,6 +635,10 @@ class TaskState:
             frame[:, :12] += self.collector.physical[rows, 1:13]
         self.history[rows] = frame[:, None, :]
         self.on_task_trigger(rows, self.geometry(root)[rows])
+        self._reset_control(rows, root, joints)
+
+    def _reset_control(self, rows, root, joints):
+        pass
 
     def on_task_trigger(self, rows, observed_goal):
         self.initial_goal[rows] = observed_goal
@@ -725,8 +729,9 @@ class TaskState:
                 self.config["training"]["gait_reward"],
             )
         )
+        locomotion = self._locomotion_reward_mask()
         self.last_terms = {
-            "loco/" + name: value * ~self.mode * self.dt for name, value in loco.items()
+            "loco/" + name: value * locomotion * self.dt for name, value in loco.items()
         }
         self._accumulate_loco(linear, ang, foot_velocity)
         self.episode_fall |= self.fall
@@ -734,7 +739,8 @@ class TaskState:
             self.last_terms.update(self._manipulation(state, gravity, feet, foot_velocity, guide, loco))
         self.previous_action.copy_(self.action)
         frame = torch.cat(
-            (state[:, 7:19] - self.default, state[:, 25:], ang, gravity, reward_action), -1
+            (state[:, 7:19] - self.default, state[:, 25:], ang, gravity,
+             self._history_action(reward_action)), -1
         )
         if self.collector is not None:
             frame = proprio_frame(state, self.default, self.action, self.collector.physical[:, 1:13])
@@ -743,6 +749,12 @@ class TaskState:
 
     def _reward_actions(self):
         return self.action, self.previous_action
+
+    def _locomotion_reward_mask(self):
+        return ~self.mode
+
+    def _history_action(self, reward_action):
+        return reward_action
 
     def _accumulate_loco(self, linear, ang, velocity):
         active = ~self.mode

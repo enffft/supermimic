@@ -259,6 +259,7 @@ def make_env(
     bank_path=DEFAULT_BANK,
     sim_dt=None,
     settings_path=None,
+    settings_overrides=None,
     impulse_sensors=False,
     config=None,
     task_type=TaskState,
@@ -266,6 +267,8 @@ def make_env(
 ):
     config = load_config() if config is None else config
     settings = read_settings(settings_path)
+    for section, values in (settings_overrides or {}).items():
+        settings[section].update(values)
     slopes = config["curriculum"]["slopes"]
     slope = slopes[0] if slope is None else slope
     if backend_type not in ("mujoco", "mjwarp") or phase not in ("loco", "brace", "button", "approach_brace"):

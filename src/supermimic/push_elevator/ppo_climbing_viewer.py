@@ -87,7 +87,7 @@ class ClimbingView(PlaybackView):
             )
 
 
-def report(env, step):
+def report(env, step, actor=None):
     task = env.task
     state = task.pose_state()
     key = task.key_index
@@ -115,8 +115,18 @@ def report(env, step):
 
 
 @torch.inference_mode()
-def play_policy(args, cfg, payload):
-    env = build_env(
+def play_policy(
+    args,
+    cfg,
+    payload,
+    *,
+    view_cls=ClimbingView,
+    report_step=report,
+    build=build_env,
+    load=load_policy,
+    vector_cls=ClimbingVector,
+):
+    env = build(
         cfg,
         num_envs=1,
         backend="mujoco",
@@ -125,10 +135,10 @@ def play_policy(args, cfg, payload):
         visual=bool(not args.headless or args.screenshot or args.video),
     )
     try:
-        view = ClimbingView(env)
+        view = view_cls(env)
         view.print_reference()
-        actor = load_policy(env, cfg, payload)
-        vector = ClimbingVector(env)
+        actor = load(env, cfg, payload)
+        vector = vector_cls(env)
         paused = False
         show_ghost = show_markers = True
 
@@ -204,9 +214,11 @@ def play_policy(args, cfg, payload):
 
                             args.screenshot.parent.mkdir(parents=True, exist_ok=True)
                             Image.fromarray(rgb).save(args.screenshot)
-                    item = report(env, step)
+                    item = report_step(env, step, actor)
                     trace.append(item)
-                    if step % 50 == 0:
+                    if step % 50 == 0 or (
+                        step and item.get("active_head") != trace[-2].get("active_head")
+                    ):
                         print(json.dumps(item), flush=True)
                     obs, _, _, _ = vector.step(actor(obs))
                     step += 1

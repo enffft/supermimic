@@ -226,8 +226,8 @@ class ClimbingTask(TaskState):
             continue_past_approach=True,
         )
 
-    def observation_parts(self, *, student=False):
-        state = self.pose_state()
+    def observation_parts(self, *, student=False, state=None):
+        state = self.pose_state() if state is None else state
         proprio, task = self.actor_observation(state, student=student)
         if student:
             return proprio, task
@@ -280,6 +280,9 @@ class ClimbingTask(TaskState):
         self.last_terms["loco/fall"] = loco_fall
         return reward + loco_fall
 
+    def _climbing_reward_mask(self):
+        return self.mode
+
     def _landing_reward(self, planted, distance, region_u, gate):
         landed = planted & (self.air_time > 0)
         gain = ((self.last_planted_dist - distance) / 0.16).clamp(0, 1)
@@ -296,6 +299,7 @@ class ClimbingTask(TaskState):
         cfg = self.climbing
         physics = self.cfg["mani"]
         active, idx = self.mode, self.key_index
+        climbing = self._climbing_reward_mask()
         normal = self.bank.normals[idx]
         regions = self.region.rows(idx)
         sole = feet[:, :2] - GO2_FOOT_RADIUS * normal[:, None]
@@ -316,7 +320,7 @@ class ClimbingTask(TaskState):
         self.collision_latched |= self.substep_collision & active
         clean = ~self.fall & ~self.wrong & ~self.collision_latched
         stable = (
-            active
+            climbing
             & clean
             & configured
             & (slip < physics["maximum_slip_speed"])
@@ -366,7 +370,6 @@ class ClimbingTask(TaskState):
             button_region_distance=button_distance,
             stable=stable,
             approach_distance=next_guide.distance,
-            climb_outcomes=self.episode_outcomes(),
         )
 
         cue = guide.velocity
@@ -403,12 +406,16 @@ class ClimbingTask(TaskState):
             "joint_acceleration": loco["joint_acceleration"],
             "joint_limit": loco["joint_limit"],
         }
-        result = {"climb/" + key: self.dt * value * active for key, value in terms.items()}
+        result = {"climb/" + key: self.dt * value * climbing for key, value in terms.items()}
         # Event rewards are applied once, independent of the control timestep.
-        result["climb/feet_air"] = w["feet_air"] * air * active
+        result["climb/feet_air"] = w["feet_air"] * air * climbing
         result["climb/fall"] = w["fall"] * (self.fall & active)
         result["climb/brace_event"] = w["brace_event"] * (brace_event & (self.reset_kind != 2))
+        self._update_step_outcomes(state, feet)
         return result
+
+    def _update_step_outcomes(self, state, feet):
+        self.last_stats["climb_outcomes"] = self.episode_outcomes()
 
     def finish_mani(self, rows):
         valid = ~self.episode_settled[rows]
@@ -454,6 +461,9 @@ class ClimbingTask(TaskState):
             "climb_outcomes": self.climb_outcomes.detach().cpu(),
             "loco_episodes": self.loco_episodes.detach().cpu(),
         }
+
+    def set_training_update(self, update):
+        pass
 
     def climbing_metrics(self):
         window = self.window_climb.sum(0).cpu().tolist()

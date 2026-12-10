@@ -1,0 +1,35 @@
+world_model:
+  hidden_dims: [1024, 1024, 1024]
+  horizon: 8
+  num_batches: 10
+  effective_batch_size: 2048
+  micro_batch_size: 512
+  learning_rate: 0.0002
+actor:
+  horizon: 32
+  effective_batch_size: 4096
+  micro_batch_size: 1024
+  learning_rate: 0.0002
+  beta2: 0.95
+  clip_value: 0.1
+critic:
+  training_mode: imagined_gae
+  learning_rate: 0.0002
+  epochs: 5
+  batches: 4
+learning:
+  replay_ratio: 16
+  replay_frames: 192
+  validation_envs: 16
+  validation_every: 25
+  validation_windows: 256
+  warmup_cycles: 64
+  warmup_max_tilt_rmse: null
+  gamma: 0.99
+  gae_lambda: 0.95
+  height_softness_m: 0.025
+  tilt_softness: 0.035
+  precision: fp32
+reward:
+  jaw_tracking_weight: 0.35
+  tcp_kernel: exponential

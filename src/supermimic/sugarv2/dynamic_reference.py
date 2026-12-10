@@ -1,7 +1,7 @@
 """Packed shared ball collection references and command–latent conditioning."""
 
-from dataclasses import dataclass
 import json
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
@@ -9,16 +9,33 @@ import torch
 from torch import nn
 
 from supermimic.kinematics.rotations import (
-    heading_quat, projected_gravity, quat_apply, quat_apply_inverse, quat_conjugate, quat_mul,
-    quat_normalize, rot6d_from_quat,
+    heading_quat,
+    projected_gravity,
+    quat_apply,
+    quat_apply_inverse,
+    quat_conjugate,
+    quat_integrate,
+    quat_mul,
+    quat_normalize,
+    rot6d_from_quat,
 )
 from supermimic.sugarv2.ball_task import GRASP_HOLD_FRAMES, JAW_TRAVEL, reference_joints
 from supermimic.sugarv2.ball_teacher import (
-    ACTIONS, BALL, BALL_VEL, CONTACT, FUTURE, GOAL_SIZE, Q, QD, STATE_SIZE, TCP, WHEELS,
+    ACTIONS,
+    BALL,
+    BALL_VEL,
+    CONTACT,
+    FUTURE,
+    GOAL_SIZE,
+    QD,
+    STATE_SIZE,
+    TCP,
+    WHEELS,
+    Q,
     regularize,
 )
 from supermimic.sugarv2.interaction_reference import DT
-from supermimic.world_model.dynamics import DynamicsMLP, MLP
+from supermimic.world_model.dynamics import MLP, DynamicsMLP
 
 ROOT, JOINTS, VELOCITIES = slice(0, 13), slice(13, 37), slice(37, 61)
 REF_TCP, REF_BALL, ATTACHED, COMMAND = slice(61, 68), slice(68, 71), slice(71, 72), slice(72, 75)
@@ -26,6 +43,20 @@ FRAME_SIZE = COMMAND.stop
 TOOL = slice(STATE_SIZE, STATE_SIZE + 4)
 TCP_VEL = slice(TOOL.stop, TOOL.stop + 3)
 DYNAMIC_SIZE = TCP_VEL.stop
+MIN_ROOT_HEIGHT, MAX_TILT_ERROR = .18, .293
+IMAGINED_REWARD_MAX = 1. + .6 + .5 + 1.2 + .7 + .35 + 1. + 1.4 + 1.6 + 3. + 10.
+
+
+def fall_metrics(state, floor):
+    height = state[..., 2] - (floor + MIN_ROOT_HEIGHT)
+    tilt = 2. * state[..., 4:6].square().sum(-1) - MAX_TILT_ERROR
+    return height, tilt
+
+
+def soft_fall(state, floor, height_softness, tilt_softness):
+    height, tilt = fall_metrics(state, floor)
+    return torch.maximum(-height / height_softness, tilt / tilt_softness).sigmoid()
+
 BALL_Z = BALL.stop - 1
 POSITION_JOINTS = tuple(index for index in range(22) if index not in WHEELS)
 OBS_SIZE = 10 + len(POSITION_JOINTS) + 1 + 22 + 1 + ACTIONS + 9 + 6 + 3
@@ -97,7 +128,7 @@ class Reference:
 class MotionBank:
     """Append-only offsets into unpadded frame storage, with stable integer handles."""
 
-    def __init__(self, refs, center, scale, device, probabilities=None):
+    def __init__(self, refs, observation_center, observation_scale, device, probabilities=None):
         self.device = torch.device(device)
         self.records, self.paths, self.ids = [], [], {}
         self.used = 0
@@ -118,16 +149,26 @@ class MotionBank:
         self.positions = torch.tensor(POSITION_JOINTS, device=device)
         self.wheels = torch.tensor(WHEELS, device=device)
         self.future = torch.tensor(FUTURE, device=device)
-        self.q_center = torch.tensor((*center, .025, .025), device=device)
-        self.q_scale = torch.tensor((*scale, .025, .025), device=device)
+        self.q_center = torch.tensor((*observation_center, .025, .025), device=device)
+        self.q_scale = torch.tensor((*observation_scale, .025, .025), device=device)
         self.speed_scale = torch.tensor((5.,) * 16 + (4.,) * 6 + (.3, .3), device=device)
         self.state_origin = torch.zeros(DYNAMIC_SIZE, device=device)
         self.state_origin[Q] = self.q_center
         self.state_scale = torch.cat((self.q_center.new_tensor((1., 1., .4, 1., 1., 1., 1., .6, .6, .45, 2., 2., 2.)),
                                       self.q_scale, self.speed_scale,
                                       self.q_center.new_tensor((1., 1., .4, 1., 1., .4, .6, .6, .6, 1., 1., 1., 1., 1., 1., .6, .6, .6))))
-        self.model_state_scale = self.state_scale
+        # The model and observation/reward coordinates remain independent of the motor envelope.
+        self.model_state_scale = self.state_scale.clone()
+        self.model_state_origin = self.state_origin.clone()
+        self.action_low = self.frames.new_full((ACTIONS,), -1.)
+        self.action_high = self.frames.new_ones(ACTIONS)
         self.add(refs)
+
+    def set_action_bounds(self, meta):
+        center = self.frames.new_tensor(meta["action_default_position"])
+        scale = self.frames.new_tensor(meta["action_scale"])
+        self.action_low[:-1] = ((self.frames.new_tensor(meta["action_lower"]) - center) / scale).clamp_min(-1.)
+        self.action_high[:-1] = ((self.frames.new_tensor(meta["action_upper"]) - center) / scale).clamp_max(1.)
 
     @staticmethod
     def geometry(record):
@@ -211,7 +252,7 @@ class MotionBank:
         return self.at(clip[:, None], index)
 
     def normalize(self, state):
-        return (state - self.state_origin) / self.state_scale
+        return (state - self.model_state_origin) / self.model_state_scale
 
     def condition(self, state, last, clip, frame, gate):
         future = self.get_future(clip, frame, gate)
@@ -262,7 +303,7 @@ class MotionBank:
                 & (position[..., 2] >= self.basket[2] + self.signature[4])
                 & (velocity.norm(dim=-1) < .08))
 
-    def interaction(self, state, action, clip, frame, gate, support=None):
+    def interaction(self, state, action, clip, frame, gate, support=None, *, physical=True):
         """Advance the current task, leaving target selection to the physical caller."""
         mode, hold, wait, lost, released, settle, task, scored = gate.unbind(-1)
         impact, _, lift, release, _, recover = self.events[clip, task].unbind(-1)
@@ -296,8 +337,8 @@ class MotionBank:
         following = (frame + 1).minimum(limit).maximum(frame)
         waiting = ((following >= lift) & ~place) | ((following >= recover) & place & ~ready)
         wait = torch.where(waiting, wait + 1, 0)
-        tilt = 2. * state[:, 4:6].square().sum(-1)
-        fall = (state[:, 2] < self.signature[1] + .18) | (tilt > .293)
+        height, tilt = fall_metrics(state, self.signature[1])
+        fall = ((height < 0.) | (tilt > 0.)) & physical
         success = last & ready & (following >= self.length[clip] - 1)
         done = fall | (lost >= 3) | (wait >= GATE_WAIT_FRAMES) | success
         switch = ~last & ready & (following >= recover) & ~done
@@ -305,13 +346,15 @@ class MotionBank:
                             (scored.bool() | placed).long()), dim=-1)
         return following, gate, done, switch, (fall, grasp, stable, placed, success)
 
-    def dense_reward(self, state, clip, frame, gate, action, last, events):
+    def dense_reward(self, state, clip, frame, gate, action, last, events, *, fall_cost=None, jaw_weight=0., tcp_kernel="exponential"):
         ref = self.at(clip, frame)
         root = ref[:, ROOT]
         position = state[:, :3] - root[:, :3]
         orientation = (state[:, 3:7] * root[:, 3:7]).sum(-1).square().clamp_max(1.)
         q = (state[:, Q][:, self.positions] - ref[:, JOINTS][:, self.positions]) / self.q_scale[self.positions]
         tcp = state[:, TCP] - ref[:, REF_TCP][:, :3]
+        tcp_distance = tcp.square().sum(-1) / .09**2
+        tcp_tracking = (1. + tcp_distance).reciprocal() if tcp_kernel == "cauchy" else (-tcp_distance).exp()
         velocity = state[:, 7:10] - root[:, 7:10]
         wheel = state[:, QD][:, self.wheels] - ref[:, VELOCITIES][:, self.wheels]
         ball = state[:, BALL] - ref[:, REF_BALL]
@@ -321,14 +364,17 @@ class MotionBank:
         near = (frame >= impact - 50).float()
         before = (frame < release).float()
         fall, grasp, _, placed, _ = events
+        fall_cost = fall if fall_cost is None else fall_cost
+        jaw_error = (state[:, Q.stop - 2:Q.stop] - ref[:, JOINTS.stop - 2:JOINTS.stop]) / .025
+        jaw_tracking = 1. / (1. + jaw_error.square().mean(-1))
         return (
             torch.exp(-position.square().sum(-1) / .24**2) + .6 * torch.exp(-(1. - orientation) / .045)
-            + .5 * torch.exp(-q.square().mean(-1) / .32**2) + 1.2 * torch.exp(-tcp.square().sum(-1) / .09**2)
+            + .5 * torch.exp(-q.square().mean(-1) / .32**2) + 1.2 * tcp_tracking
             + .7 * torch.exp(-velocity.square().sum(-1) / .20**2) + .35 * torch.exp(-wheel.square().mean(-1) / 3.**2)
             + near * before * torch.exp(-alignment.square().sum(-1) / .045**2)
             + 1.4 * ref[:, ATTACHED].squeeze(-1) * grip
             + 1.6 * near * (.7 + .3 * before) * torch.exp(-ball.square().sum(-1) / .09**2)
-            + 3. * grasp + 10. * placed - 7. * fall - regularize(action, last)
+            + 3. * grasp + 10. * placed - 7. * fall_cost - regularize(action, last) + jaw_weight * jaw_tracking
         )
 
 
@@ -344,13 +390,67 @@ class CommandTeacher(nn.Module):
 
 
 class SingleBallWorldModel(nn.Module):
-    def __init__(self):
+    def __init__(self, hidden=(384, 384, 256), *, precision="fp32", canonical=False):
         super().__init__()
-        self.dynamics = DynamicsMLP(DYNAMIC_SIZE, ACTIONS, 0, (384, 384, 256), DYNAMIC_SIZE)
+        self.prediction_start = 7 if canonical else 0
+        self.dynamics = DynamicsMLP(DYNAMIC_SIZE, ACTIONS, 0, hidden, DYNAMIC_SIZE - self.prediction_start)
+        self.precision = precision
+        self.canonical = canonical
+        mask = torch.ones(DYNAMIC_SIZE)
+        mask[[Q.start + i for i in WHEELS]] = 0.
+        self.register_buffer("output_mask", mask, persistent=False)
 
     def forward(self, task, state, action):
         normalized = task.normalize(state)
-        next_state = state + self.dynamics(normalized, action, normalized[..., :0]) * task.state_scale
+        if self.canonical:
+            action = action.clamp(task.action_low, task.action_high)
+            # Remove absolute planar pose from the dynamics input. Leave height
+            # and tilt observable and predict translation in the heading frame.
+            root = state[:, 3:7]
+            heading = heading_quat(root)
+            inverse = quat_conjugate(heading)
+            origin = state[:, :3]
+            expanded = quat_mul(inverse, root)
+            orientation = torch.where(expanded[:, :1] < 0., -expanded, expanded)
+            tool = quat_mul(inverse, state[:, TOOL])
+            tool_orientation = torch.where(tool[:, :1] < 0., -tool, tool)
+            normalized = torch.cat((
+                torch.zeros_like(origin[:, :2]), normalized[:, 2:3], orientation,
+                quat_apply(inverse, state[:, 7:10]) / task.model_state_scale[7:10],
+                quat_apply(inverse, state[:, 10:13]) / task.model_state_scale[10:13],
+                normalized[:, Q.start:TCP.start],
+                quat_apply(inverse, state[:, TCP] - origin) / task.model_state_scale[TCP],
+                quat_apply(inverse, state[:, BALL] - origin) / task.model_state_scale[BALL],
+                quat_apply(inverse, state[:, BALL_VEL]) / task.model_state_scale[BALL_VEL], state[:, CONTACT],
+                tool_orientation, quat_apply(inverse, state[:, TCP_VEL]) / task.model_state_scale[TCP_VEL],
+            ), dim=-1)
+        with torch.autocast(state.device.type, dtype=torch.bfloat16, enabled=self.precision == "bf16"):
+            prediction = self.dynamics(normalized, action, normalized[..., :0]).float()
+        delta = prediction * task.model_state_scale[self.prediction_start:]
+        if self.canonical:
+            # Integrate the root twist over one 50 Hz control step. A learned
+            # pose increment could rotate an unstable body upright without
+            # predicting any corresponding angular velocity.
+            delta = torch.cat((torch.zeros_like(state[:, :7]), delta), dim=-1)
+            linear_velocity = state[:, 7:10] + quat_apply(heading, delta[:, 7:10])
+            angular_velocity = state[:, 10:13] + quat_apply(heading, delta[:, 10:13])
+            root_pos = origin + (.5 * DT) * (state[:, 7:10] + linear_velocity)
+            average_omega = .5 * (state[:, 10:13] + angular_velocity)
+            root_quat = quat_integrate(root, DT * quat_apply_inverse(root, average_omega))
+
+            tool_next = quat_mul(heading, quat_normalize(tool_orientation + delta[:, TOOL]))
+            tool_next = torch.where((tool_next * state[:, TOOL]).sum(-1, keepdim=True) < 0., -tool_next, tool_next)
+            next_state = torch.cat((
+                root_pos, root_quat, linear_velocity, angular_velocity,
+                state[:, Q.start:TCP.start] + delta[:, Q.start:TCP.start],
+                state[:, TCP] + quat_apply(heading, delta[:, TCP]),
+                state[:, BALL] + quat_apply(heading, delta[:, BALL]),
+                state[:, BALL_VEL] + quat_apply(heading, delta[:, BALL_VEL]),
+                state[:, CONTACT] + delta[:, CONTACT], tool_next,
+                state[:, TCP_VEL] + quat_apply(heading, delta[:, TCP_VEL]),
+            ), dim=-1) * self.output_mask
+        else:
+            next_state = state + delta
         return torch.cat((next_state[:, :3], quat_normalize(next_state[:, 3:7]),
                           next_state[:, 7:CONTACT.start], next_state[:, CONTACT].clamp(0., 1.),
                           quat_normalize(next_state[:, TOOL]), next_state[:, TCP_VEL]), dim=-1)

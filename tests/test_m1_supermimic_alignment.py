@@ -1,0 +1,371 @@
+"""CPU checks for effective batches, BPTT and the M1 actuator/replay contracts."""
+
+from copy import deepcopy
+from dataclasses import replace
+from pathlib import Path
+
+import mujoco
+import numpy as np
+import pytest
+import torch
+from torch import nn
+
+from supermimic.kinematics.rotations import quat_apply, quat_from_yaw, quat_mul
+from supermimic.robots.spec import M1_JOINTS
+from supermimic.sugarv2.ball_teacher import BALL, BALL_VEL, CONTACT, TCP, WHEELS, Q
+from supermimic.sugarv2.dynamic_actions import action_definition, action_report, incompatibility
+from supermimic.sugarv2.dynamic_learning import (
+    ActorConfig,
+    Replay,
+    ReplaySchedule,
+    TrainingConfig,
+    actor_update,
+    gae,
+    imagine_rollout,
+    model_errors,
+    model_update,
+    rollout_model,
+    validate_model,
+)
+from supermimic.sugarv2.dynamic_reference import (
+    DYNAMIC_SIZE,
+    FRAME_SIZE,
+    GATE_SIZE,
+    JOINTS,
+    PLACE,
+    POSITION_JOINTS,
+    REF_TCP,
+    RELEASED,
+    SETTLE,
+    TCP_VEL,
+    TOOL,
+    CommandTeacher,
+    MotionBank,
+    Reference,
+    SingleBallWorldModel,
+    soft_fall,
+)
+from supermimic.sugarv2.dynamic_train import LEGACY, SCHEMA, checkpoint
+
+
+@pytest.fixture
+def reference():
+    num = 256
+    frames = np.zeros((num, FRAME_SIZE), np.float32)
+    frames[:, 2:4] = [.43, 1.]
+    frames[:, REF_TCP.start + 3] = 1.
+    frames[:, JOINTS.stop - 2:JOINTS.stop] = .05
+    record = dict(id="alignment", grasp_center_tool_m=[0., 0., .134], scene=dict(
+        basket_pose=[0., 0., 0., 1., 0., 0., 0.], floor_height=0.,
+        basket_inner_size=[.45, .35], basket_height=.18, basket_thickness=.015, ball_mass=.05,
+        balls=[dict(radius=.0275, position=[2., 0., .0275]), dict(radius=.0275, position=[1., 0., .0275])],
+    ))
+    return Reference(Path("."), record, frames, np.array([[10, 12, 15, 25, 30, 40], [50, 52, 55, 65, 70, 80]]),
+                     np.array([1, 0]), np.array([[0., 0., .34], [.1, 0., .34]]))
+
+
+@pytest.fixture
+def bank(reference):
+    return MotionBank([reference], [0.] * 22, [1.] * 22, "cpu")
+
+
+def starting_batch(size):
+    state = torch.zeros(size, DYNAMIC_SIZE)
+    state[:, 2:4] = torch.tensor([.43, 1.])
+    state[:, TOOL.start] = 1.
+    state[:, BALL] = torch.tensor([1., 0., .0275])
+    state[:, TCP] = torch.tensor([.25, .0, .35])
+    return (state, torch.zeros(size, 23), torch.zeros(size, dtype=torch.long),
+            torch.zeros(size, dtype=torch.long), torch.zeros(size, GATE_SIZE, dtype=torch.long))
+
+
+def test_birth_pose_and_action_envelope(reference, tmp_path):
+    # Minimal sensor-independent model using the same actuator ordering.
+    joints = "".join(f'<body><joint name="robot/{name}" range="-2 2"/><geom size=".01"/></body>' for name in M1_JOINTS)
+    drives = "".join(f'<motor joint="robot/{name}"/>' for name in M1_JOINTS)
+    scene = tmp_path / "robot.xml"
+    scene.write_text(f'<mujoco><compiler angle="radian"/><worldbody>{joints}</worldbody><actuator>{drives}</actuator></mujoco>')
+    mujoco.MjModel.from_xml_path(str(scene))
+    for joint in POSITION_JOINTS:
+        reference.frames[:, JOINTS.start + joint] = .5
+        reference.frames[1:, JOINTS.start + joint] = 1.4
+    meta = action_definition([reference], scene)
+    report = action_report([reference], meta)
+    assert np.allclose(np.asarray(meta["action_default_position"])[list(POSITION_JOINTS)], .5)
+    assert np.allclose(np.asarray(meta["action_default_position"])[list(WHEELS)], 0.)
+    assert all(row["coverage"] == 1 and row["old_default"] != row["q_default"] for row in report["joints"])
+    assert report["zero_jaw_m"] == .025
+    frames = reference.frames.copy()
+    frames[-1, JOINTS.start] = 1.9
+    new_ref = replace(reference, frames=frames)
+    assert "position action envelope" in incompatibility(new_ref, meta)
+    frames[0, JOINTS.start] = .9
+    with pytest.raises(ValueError, match="Birth poses differ"):
+        action_definition([reference, new_ref], scene)
+
+
+def test_replay_ratio_fractional_and_official_budget():
+    fractional = ReplaySchedule(10, 1.5)
+    completed = 0
+    for _ in range(10):
+        fractional.add(3)
+        while fractional.credit >= 1.:
+            fractional.consume()
+            completed += 1
+    assert completed == 4
+    assert fractional.credit == pytest.approx(.5)
+    official = ReplaySchedule(10 * 2048 * 8, 16)
+    for _ in range(5):
+        official.add(2048 * 24)
+    assert official.credit == pytest.approx(24.)
+
+
+def test_replay_wrap_and_masks():
+    replay = Replay(6, 1, "cpu")
+    def block(start):
+        data = {key: torch.zeros(3, 2) for key in replay.FIELDS}
+        data["state"][:] = torch.arange(start, start + 3)[:, None]
+        data["model_valid"] = torch.ones(3, 2, dtype=torch.bool)
+        data["done"] = torch.zeros_like(data["model_valid"])
+        data["target_switch"] = torch.zeros_like(data["done"])
+        return data
+    replay.append(block(0))
+    middle = block(3)
+    middle["done"][2, 0] = True
+    middle["model_valid"][1, 1] = False
+    middle["target_switch"][1, 1] = True
+    replay.append(middle)
+    replay.append(block(6))
+    assert set(replay.starts(100)[0].tolist()) == set(range(3, 9))
+    assert replay.nbytes > 0
+    assert replay.indices(10)[1].eq(0).all()
+    assert replay.indices(10, validation=True)[1].eq(1).all()
+    replay.indices = lambda *args, **kwargs: (torch.tensor([3, 3]), torch.tensor([0, 1]))
+    _, _, _, mask = replay.windows(2, 5)
+    assert mask[:, 0].tolist() == [True, True, True, False, False]
+    assert mask[:, 1].tolist() == [True, False, False, False, False]
+
+
+def test_eight_autoregressive_steps_and_quaternion_sign(bank):
+    class Integrator(nn.Module):
+        def forward(self, bank, state, action):
+            return state + action
+    actions = torch.ones(8, 1, 2, requires_grad=True)
+    prediction = rollout_model(bank, Integrator(), torch.zeros(1, 2), actions)
+    assert prediction[:, 0, 0].tolist() == list(range(1, 9))
+    last_step_gradient = torch.autograd.grad(prediction[-1].sum(), actions)[0]
+    assert last_step_gradient.eq(1.).all()
+    state = starting_batch(2)[0]
+    flipped = state.clone()
+    flipped[:, 3:7] *= -1
+    flipped[:, TOOL] *= -1
+    assert model_errors(state, flipped).eq(0.).all()
+
+
+def test_model_equivariance_and_initial_wheel_positions(bank):
+    torch.manual_seed(11)
+    model = SingleBallWorldModel((12, 12), canonical=True)
+    with torch.no_grad():
+        model.dynamics.mlp.net[-1].weight.normal_(std=.2)
+    state, actions, *_ = starting_batch(2)
+    yaw = quat_from_yaw(torch.tensor([.6, -1.4]))
+    shift = torch.tensor([3., -2., 0.])
+    def transform(value):
+        result = value.clone()
+        for key in (slice(0, 3), TCP, BALL):
+            result[:, key] = quat_apply(yaw, value[:, key]) + shift
+        for key in (slice(3, 7), TOOL):
+            result[:, key] = quat_mul(yaw, value[:, key])
+        for key in (slice(7, 10), slice(10, 13), BALL_VEL, TCP_VEL):
+            result[:, key] = quat_apply(yaw, value[:, key])
+        return result
+    following = model(bank, state, actions)
+    assert following[:, [Q.start + i for i in WHEELS]].eq(0.).all()
+    assert torch.allclose(model(bank, transform(state), actions), transform(following), atol=1e-6)
+
+
+def assert_update_agrees(first, second):
+    for p, q in zip(first.parameters(), second.parameters(), strict=True):
+        assert torch.allclose(p.grad, q.grad, atol=3e-6, rtol=3e-5)
+        assert torch.allclose(p, q, atol=3e-6, rtol=3e-5)
+
+
+def test_wm_micro_batch_valid_count_weighting(bank):
+    torch.manual_seed(12)
+    full = SingleBallWorldModel((12, 12), canonical=True)
+    micro = deepcopy(full)
+    start, *_ = starting_batch(5)
+    action = torch.randn(8, 5, 23).tanh()
+    target = start.expand(8, -1, -1).clone()
+    target[..., 2] += torch.rand(8, 5) * .02
+    mask = torch.arange(8)[:, None] < torch.tensor([8, 8, 1, 2, 7])
+    batch = (start, action, target, mask)
+    a_opt, b_opt = (torch.optim.SGD(net.parameters(), lr=.1) for net in (full, micro))
+    a = model_update(bank, full, a_opt, batch, 5)
+    b = model_update(bank, micro, b_opt, batch, 2)
+    assert a["model_loss"] == pytest.approx(b["model_loss"], rel=1e-5)
+    assert b["world_model_valid_transitions"] == 26
+    assert b["world_model_optimizer_steps"] == 1
+    assert_update_agrees(full, micro)
+
+
+def test_soft_risk_gradient_and_gae_handoff():
+    state = starting_batch(3)[0]
+    state[:, 2] = torch.tensor([.43, .18, .03])
+    state.requires_grad_()
+    risk = soft_fall(state, 0., .025, .035)
+    assert risk[0] < .001 and risk[1] == .5 and risk[2] > .99
+    survival = (1 - risk).square()
+    grad = torch.autograd.grad(survival.sum(), state)[0]
+    assert grad[1, 2] > 0.
+    state = starting_batch(1)[0]
+    angle = torch.tensor([.78], requires_grad=True)
+    tilt = torch.stack(((angle / 2).cos(), (angle / 2).sin(), angle * 0., angle * 0.), dim=1)
+    tilted = torch.cat((state[:, :3], tilt, state[:, 7:]), dim=1)
+    assert torch.autograd.grad(soft_fall(tilted, 0., .025, .035).sum(), angle)[0].item() > 0.
+    values, next_values, rewards = (torch.tensor(row) for row in ([0., 0., 0.], [5., 10., 20.], [1., 2., 3.]))
+    result = gae(values, next_values, rewards, torch.tensor([.5, 1., 0.]), torch.tensor([1., 0., 0.]), .9, .95)
+    assert result.tolist() == pytest.approx([1. + .9 * .5 * 5 + .9 * .95 * .5 * 11, 11., 3.])
+
+
+def test_actor_32_steps_micro_batch_and_frozen_parameters(bank):
+    torch.manual_seed(13)
+    actor = CommandTeacher()
+    micro = deepcopy(actor)
+    critic = nn.Sequential(nn.Linear(352, 12), nn.Tanh(), nn.Linear(12, 1))
+    model = SingleBallWorldModel((12, 12), canonical=True)
+    with torch.no_grad():
+        model.dynamics.mlp.net[-1].weight.normal_(std=.03)
+    starts = starting_batch(5)
+    cfg = TrainingConfig(actor=ActorConfig(horizon=32, effective_batch_size=5, micro_batch_size=5))
+    a_opt, b_opt = (torch.optim.SGD(net.parameters(), lr=.1) for net in (actor, micro))
+    a, a_data = actor_update(bank, actor, critic, model, a_opt, starts, cfg)
+    b, b_data = actor_update(bank, micro, critic, model, b_opt, starts,
+                             replace(cfg, actor=replace(cfg.actor, micro_batch_size=2)))
+    assert a["actor_loss"] == pytest.approx(b["actor_loss"], rel=1e-5)
+    assert b["actor_imagined_transitions"] == b["actor_valid_imagined_transitions"] == 160
+    assert a["encoder_grad"] > 0 and a["actor_grad"] > 0
+    assert torch.allclose(a_data[1], b_data[1], atol=1e-5)
+    assert all(p.grad is None and p.requires_grad for net in (critic, model) for p in net.parameters())
+    assert_update_agrees(actor, micro)
+
+
+def test_handoff_bootstraps_and_masks_imagination(bank):
+    class IdentityModel(nn.Module):
+        def forward(self, bank, state, action):
+            return state
+
+    starts = starting_batch(1)
+    state, _, _, frame, gate = starts
+    state[:, BALL] = torch.tensor([0., .00, .0425])
+    state[:, TCP] = torch.tensor([0., .4, .4])
+    state[:, CONTACT] = 0.
+    gate[:, [PLACE, RELEASED, SETTLE]] = torch.tensor([1, 1, 11])
+    frame[:] = 39
+    cfg = TrainingConfig(actor=ActorConfig(horizon=3))
+    critic = nn.Linear(352, 1)
+    critic.weight.data.zero_()
+    critic.bias.data.fill_(2.)
+    value, (_, rewards, survival, trace, valid, _) = imagine_rollout(bank, CommandTeacher(), critic, IdentityModel(), starts, cfg)
+    assert trace[0].item() is False
+    assert valid[:, 0].tolist() == [True, False, False]
+    assert value.item() == pytest.approx(rewards[0].item() + .99 * survival[0].item() * 2.)
+
+
+def test_validation_reports_false_negative_and_stops_at_mask(bank):
+    start = starting_batch(2)[0]
+    target = start.expand(32, -1, -1).clone()
+    target[0, 0, 2] = .16
+    mask = torch.ones(32, 2, dtype=torch.bool)
+    mask[1:, 0] = False
+    action = torch.zeros(32, 2, 23)
+    row = validate_model(bank, SingleBallWorldModel((12,), canonical=True), (start, action, target, mask))
+    assert row["1"]["fall_fn"] == 1 and row["1"]["miss_rate"] == 1.
+    assert row["1"]["false_positive_rate"] == 0.
+    assert row["32"]["samples"] == 1
+
+
+def test_legacy_checkpoints_allow_metadata_but_reject_resume(tmp_path):
+    checkpoint_path = tmp_path / "teacher.pt"
+    for schema in (*LEGACY, SCHEMA):
+        torch.save(dict(schema=schema, metadata={"references": ["bank"]}, teacher={"weight": torch.ones(1)}),
+                   checkpoint_path)
+        assert checkpoint(checkpoint_path, metadata_only=True)["references"] == ["bank"]
+        if schema in LEGACY:
+            with pytest.raises(ValueError, match="incompatible"):
+                checkpoint(checkpoint_path, training=True)
+        else:
+            assert checkpoint(checkpoint_path, training=True)["schema"] == SCHEMA
+
+
+def test_executed_action_normalization_and_tracking_gradient(bank):
+    # Two raw commands above the same physical stop must present the same inputs to the model.
+    bank.set_action_bounds({
+        "action_default_position": [0.] * 22, "action_scale": [1.] * 22,
+        "action_lower": [-1.] * 22, "action_upper": [.25] + [1.] * 21,
+    })
+    model = SingleBallWorldModel((12,), canonical=True)
+    with torch.no_grad():
+        model.dynamics.mlp.net[-1].weight.normal_(std=.2)
+    state, action, clip, frame, gate = starting_batch(1)
+    command = action.clone()
+    command[0, 0] = .3
+    saturated = command.clone()
+    saturated[0, 0] = .8
+    assert torch.allclose(model(bank, state, command), model(bank, state, saturated))
+
+    # The current Gaussian loses almost all TCP gradient at a 0.4 m error.
+    # The optional Cauchy kernel preserves a signal at the same distance.
+    state[0, TCP] = torch.tensor([.4, 0., 0.])
+    state[0, Q.stop - 2:Q.stop] = .025
+    state.requires_grad_()
+    events = [torch.tensor([False])] * 5
+    def gradients(kernel):
+        reward = bank.dense_reward(state, clip, frame, gate, action, action, events,
+                                   jaw_weight=.35, tcp_kernel=kernel)
+        return torch.autograd.grad(reward.sum(), state)[0]
+    gaussian, cauchy = gradients("exponential"), gradients("cauchy")
+    assert gaussian[:, TCP].norm().item() < 1e-5
+    assert cauchy[:, TCP].norm().item() > .1
+    assert (gaussian[:, Q.stop - 2:Q.stop] > 0).all()
+
+
+def test_root_pose_follows_integrated_twist(bank):
+    state, action, *_ = starting_batch(1)
+    state[:, 7:10] = torch.tensor([1., 2., 0.])
+    state[:, 10:13] = torch.tensor([0., 0., 3.])
+    state.requires_grad_()
+    model = SingleBallWorldModel((12,), canonical=True)
+    result = model(bank, state, action)
+    assert torch.allclose(result[:, :3], state[:, :3] + torch.tensor([.02, .04, 0.]))
+    assert torch.allclose(result[:, 3:7], quat_from_yaw(torch.tensor([.06])), atol=1e-6)
+    assert torch.autograd.grad(result[0, 6], state)[0][0, 12] > 0.
+
+
+def test_actor_bptt_gets_gradient_from_survival_alone(bank):
+    class LiftActor(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.lift = nn.Parameter(torch.zeros(()))
+
+        def forward(self, observation, goal, command, future):
+            return self.lift.expand(len(observation), 23)
+
+    class LiftDynamics(nn.Module):
+        def forward(self, bank, state, action):
+            # Action affects only height. Rewards and bootstrap have zero
+            # direct derivatives, so the gradient must flow through survival.
+            height = state[:, 2:3] + .025 * action[:, :1]
+            return torch.cat((state[:, :2], height, state[:, 3:]), dim=-1)
+
+    bank.dense_reward = lambda state, *args, **kwargs: state.new_ones(len(state))
+    start = starting_batch(1)
+    start[0][:, 2] = .18
+    actor = LiftActor()
+    critic = nn.Linear(352, 1)
+    with torch.no_grad():
+        critic.weight.zero_()
+        critic.bias.zero_()
+    ret, _ = imagine_rollout(bank, actor, critic, LiftDynamics(), start, TrainingConfig())
+    assert ret.item() > 1.
+    assert torch.autograd.grad(ret.sum(), actor.lift)[0] > 0.

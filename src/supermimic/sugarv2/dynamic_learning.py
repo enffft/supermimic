@@ -1,0 +1,424 @@
+"""Replay scheduling, autoregressive dynamics and BPTT for the dynamic M1 Teacher."""
+
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from math import isfinite
+
+import torch
+from torch import nn
+
+from supermimic.sugarv2.ball_teacher import BALL, BALL_VEL, CONTACT, QD, TCP, WHEELS, Q
+from supermimic.sugarv2.dynamic_reference import (
+    CONTEXT_SIZE,
+    IMAGINED_REWARD_MAX,
+    POSITION_JOINTS,
+    TASK,
+    TOOL,
+    fall_metrics,
+    soft_fall,
+)
+
+
+@dataclass(frozen=True)
+class WorldModelConfig:
+    hidden_dims: tuple[int, ...] = (1024, 1024, 1024)
+    horizon: int = 8
+    num_batches: int = 10
+    effective_batch_size: int = 2048
+    micro_batch_size: int = 512
+    learning_rate: float = .0002
+
+
+@dataclass(frozen=True)
+class ActorConfig:
+    horizon: int = 32
+    effective_batch_size: int = 4096
+    micro_batch_size: int = 1024
+    learning_rate: float = .0002
+    beta2: float = .95
+    clip_value: float = .1
+
+
+@dataclass(frozen=True)
+class CriticConfig:
+    training_mode: str = "imagined_gae"
+    learning_rate: float = .0002
+    epochs: int = 5
+    batches: int = 4
+
+
+@dataclass(frozen=True)
+class LearningConfig:
+    replay_ratio: float = 16.
+    replay_frames: int = 192
+    validation_envs: int = 16
+    validation_every: int = 25
+    validation_windows: int = 256
+    warmup_cycles: int = 64
+    warmup_max_tilt_rmse: float | None = None
+    gamma: float = .99
+    gae_lambda: float = .95
+    height_softness_m: float = .025
+    tilt_softness: float = .035
+    precision: str = "fp32"
+
+
+@dataclass(frozen=True)
+class RewardConfig:
+    jaw_tracking_weight: float = .35
+    tcp_kernel: str = "exponential"
+
+
+@dataclass(frozen=True)
+class TrainingConfig:
+    world_model: WorldModelConfig = field(default_factory=WorldModelConfig)
+    actor: ActorConfig = field(default_factory=ActorConfig)
+    critic: CriticConfig = field(default_factory=CriticConfig)
+    learning: LearningConfig = field(default_factory=LearningConfig)
+    reward: RewardConfig = field(default_factory=RewardConfig)
+
+    @classmethod
+    def from_dict(cls, raw):
+        if not isinstance(raw, Mapping):
+            raise ValueError("Learning configuration must be a mapping")
+        sections = dict(world_model=WorldModelConfig, actor=ActorConfig, critic=CriticConfig,
+                        learning=LearningConfig, reward=RewardConfig)
+        if extra := raw.keys() - sections.keys():
+            raise ValueError(f"Unknown learning configuration sections: {sorted(extra)}")
+        options = {key: section(**raw.get(key, {})) for key, section in sections.items()}
+        wm = options["world_model"]
+        options["world_model"] = WorldModelConfig(**{**vars(wm), "hidden_dims": tuple(wm.hidden_dims)})
+        return cls(**options)
+
+    def validate(self, envs, steps, device):
+        w, a, c, learn = self.world_model, self.actor, self.critic, self.learning
+        sizes = (w.horizon, w.num_batches, w.effective_batch_size, w.micro_batch_size, a.horizon,
+                 a.effective_batch_size, a.micro_batch_size, c.epochs, c.batches, learn.validation_every,
+                 learn.validation_windows, *w.hidden_dims)
+        if not w.hidden_dims or any(type(size) is not int or size < 1 for size in sizes):
+            raise ValueError("Model sizes, batches, horizons and validation intervals must be positive integers")
+        if type(learn.replay_frames) is not int or learn.replay_frames < max(steps, w.horizon):
+            raise ValueError("Replay frame capacity must cover at least one collection block and WM horizon")
+        if type(learn.validation_envs) is not int or not 0 <= learn.validation_envs < envs:
+            raise ValueError("Validation requires fewer rows than the number of environments")
+        if learn.validation_envs and learn.replay_frames < 32:
+            raise ValueError("32-step validation requires at least 32 replay frames")
+        if self.reward.tcp_kernel not in ("exponential", "cauchy"):
+            raise ValueError("TCP reward kernel must be exponential or cauchy")
+        if c.training_mode not in ("imagined_gae", "real_gae"):
+            raise ValueError("Critic training_mode must be imagined_gae or real_gae")
+        if learn.precision not in ("fp32", "bf16"):
+            raise ValueError("Precision must be fp32 or bf16")
+        if learn.precision == "bf16" and (device.type != "cuda" or not torch.cuda.is_bf16_supported()):
+            raise ValueError("BF16 requires a compatible CUDA device")
+        if not 0 < learn.gamma < 1 or not 0 <= learn.gae_lambda <= 1 or not 0 <= a.beta2 < 1:
+            raise ValueError("Invalid discount, GAE lambda or beta2")
+        positive = (w.learning_rate, a.learning_rate, c.learning_rate, learn.height_softness_m, learn.tilt_softness)
+        nonnegative = (learn.replay_ratio, a.clip_value, self.reward.jaw_tracking_weight)
+        if any(not isfinite(x) or x <= 0 for x in positive) or any(not isfinite(x) or x < 0 for x in nonnegative):
+            raise ValueError("Invalid learning rate, softness, replay ratio, clipping or reward weight")
+        if type(learn.warmup_cycles) is not int or learn.warmup_cycles < 0:
+            raise ValueError("Warmup cycles must be a nonnegative integer")
+        threshold = learn.warmup_max_tilt_rmse
+        if threshold is not None and (not learn.validation_envs or not isfinite(threshold) or threshold <= 0):
+            raise ValueError("A positive warmup tilt RMSE threshold requires held-out replay rows")
+
+
+@dataclass
+class ReplaySchedule:
+    transitions_per_cycle: int
+    ratio: float
+    credit: float = 0.
+
+    def add(self, transitions):
+        self.credit += transitions * self.ratio / self.transitions_per_cycle
+
+    def consume(self):
+        self.credit = max(self.credit - 1., 0.)
+
+
+class Replay:
+    """Per-environment circular storage in control frames, with a held-out row split."""
+
+    CONDITION = ("state", "last", "clip", "frame", "gate")
+    FIELDS = (*CONDITION, "action", "next", "done", "model_valid", "target_switch", "ball_id", "mode")
+
+    def __init__(self, capacity, validation_envs, device):
+        self.capacity, self.validation_envs, self.device = capacity, validation_envs, device
+        self.length = self.cursor = 0
+        self.storage = {}
+
+    @property
+    def nbytes(self):
+        return sum(value.nbytes for value in self.storage.values())
+
+    def append(self, block):
+        steps = len(block["state"])
+        if not self.storage:
+            self.storage = {key: torch.empty((self.capacity, *block[key].shape[1:]),
+                                             device=self.device, dtype=block[key].dtype) for key in self.FIELDS}
+        first = min(steps, self.capacity - self.cursor)
+        for key, value in self.storage.items():
+            value[self.cursor:self.cursor + first].copy_(block[key][:first])
+            value[:steps - first].copy_(block[key][first:])
+        self.cursor = (self.cursor + steps) % self.capacity
+        self.length = min(self.length + steps, self.capacity)
+
+    def indices(self, size, horizon=1, *, validation=False):
+        rows = self.storage["state"].shape[1]
+        oldest = (self.cursor - self.length) % self.capacity
+        times = (oldest + torch.randint(self.length - horizon + 1, (size,), device=self.device)) % self.capacity
+        split = rows - self.validation_envs
+        lo, hi = (split, rows) if validation else (0, split)
+        return times, torch.randint(lo, hi, (size,), device=self.device)
+
+    def starts(self, size):
+        time, row = self.indices(size)
+        return tuple(self.storage[key][time, row] for key in self.CONDITION)
+
+    def windows(self, size, horizon, *, validation=False):
+        start, row = self.indices(size, horizon, validation=validation)
+        times = (start + torch.arange(horizon, device=self.device)[:, None]) % self.capacity
+        valid = self.storage["model_valid"][times, row]
+        ended = self.storage["done"][times, row]
+        # Terminal transition is scored, without ever training a prediction through its reset.
+        prefix = torch.cat((torch.ones_like(valid[:1]), (~ended & valid)[:-1])).cumprod(0).bool()
+        return (self.storage["state"][start, row], self.storage["action"][times, row],
+                self.storage["next"][times, row], valid & prefix)
+
+
+# RMS physical errors relative to task-relevant tolerances, grouped equally.
+# Quaternion errors in the differentiable loss use sign-invariant chord length
+# scaled to radians near zero. Validation reports the actual rotation angle.
+LEG = [Q.start + i for i in POSITION_JOINTS[:12]]
+LEG_VEL = [QD.start + i for i in POSITION_JOINTS[:12]]
+WHEEL_VEL = [QD.start + i for i in WHEELS]
+GROUPS = (
+    ("root_position", slice(0, 3), .04), ("root_orientation", slice(3, 7), .10),
+    ("root_linear_velocity", slice(7, 10), .20), ("root_angular_velocity", slice(10, 13), .50),
+    ("leg_position", LEG, .10), ("leg_velocity", LEG_VEL, 1.5), ("wheel_velocity", WHEEL_VEL, 2.),
+    ("arm_position", slice(Q.start + 16, Q.start + 22), .15),
+    ("arm_velocity", slice(QD.start + 16, QD.start + 22), 1.5),
+    ("gripper_position", slice(Q.stop - 2, Q.stop), .008),
+    ("gripper_velocity", slice(QD.stop - 2, QD.stop), .12),
+    ("tcp_position", TCP, .05), ("tcp_orientation", TOOL, .20),
+    ("ball_position", BALL, .05), ("ball_velocity", BALL_VEL, .25),
+    ("contact", CONTACT, .5), ("tcp_velocity", slice(TOOL.stop, TOOL.stop + 3), .25),
+)
+QUATERNION_FIELDS = (slice(3, 7), TOOL)
+
+
+def model_errors(predicted, target, *, angle=False):
+    rows = []
+    for _, index, _ in GROUPS:
+        p, q = predicted[..., index], target[..., index]
+        if index in QUATERNION_FIELDS:
+            difference = torch.minimum((p - q).square().sum(-1), (p + q).square().sum(-1))
+            rows.append((4. * (difference.sqrt() / 2.).clamp_max(1.).asin()).square() if angle else 4. * difference)
+        else:
+            rows.append((p - q).square().mean(-1))
+    return torch.stack(rows, dim=-1)
+
+
+def rollout_model(bank, model, state, actions):
+    states = []
+    for action in actions:
+        state = model(bank, state, action)
+        states.append(state)
+    return torch.stack(states)
+
+
+def model_update(bank, model, optimizer, batch, micro_size):
+    start, action, target, mask = batch
+    valid = int(mask.sum())
+    if not valid:
+        return {"world_model_valid_transitions": 0}
+    weights = start.new_tensor([1. / nominal**2 for _, _, nominal in GROUPS])
+    totals = torch.zeros_like(weights)
+    optimizer.zero_grad(set_to_none=True)
+    for offset in range(0, len(start), micro_size):
+        rows = slice(offset, offset + micro_size)
+        prediction = rollout_model(bank, model, start[rows], action[:, rows])
+        error = model_errors(prediction, target[:, rows])
+        summed = (error * mask[:, rows, None]).sum((0, 1))
+        (summed.mul(weights).mean() / valid).backward()
+        totals += summed.detach()
+    grad = nn.utils.clip_grad_norm_(model.parameters(), 1., error_if_nonfinite=True)
+    optimizer.step()
+    mse = totals / valid
+    return dict(model_loss=float((mse * weights).mean()), model_grad=float(grad),
+                world_model_valid_transitions=valid, world_model_optimizer_steps=1,
+                **{f"wm_{name}_rmse": float(value) for (name, _, _), value in zip(GROUPS, mse.sqrt().tolist(), strict=True)})
+
+
+def value_limit(config):
+    return (IMAGINED_REWARD_MAX + config.reward.jaw_tracking_weight) / (1. - config.learning.gamma)
+
+
+def value_of(critic, features):
+    return critic(features).squeeze(-1)
+
+
+def features_at(bank, state, last, clip, frame, gate):
+    return torch.cat(bank.condition(state, last, clip, frame, gate), dim=-1)
+
+
+def gae(values, next_values, rewards, continuation, trace, gamma, lam):
+    """Independent next values allow bootstrap at a normal, unmodelled ball handoff."""
+    advantage, returns = 0., []
+    for t in reversed(range(len(rewards))):
+        delta = rewards[t] + gamma * continuation[t] * next_values[t] - values[t]
+        advantage = delta + gamma * lam * continuation[t] * trace[t] * advantage
+        returns.append(values[t] + advantage)
+    return torch.stack(returns[::-1])
+
+
+def imagine_rollout(bank, actor, critic, model, starts, config):
+    state, last, clip, frame, gate = starts
+    cfg = config.learning
+    gamma, vmax = cfg.gamma, value_limit(config)
+    survival = state.new_ones(len(state))
+    alive = torch.ones_like(frame, dtype=torch.bool)
+    total = torch.zeros_like(survival)
+    trace, valid, observations, rewards, continuation, successor = [], [], [], [], [], []
+    boundary_value = torch.zeros_like(survival)
+    for t in range(config.actor.horizon):
+        condition = bank.condition(state, last, clip, frame, gate)
+        with torch.autocast(state.device.type, dtype=torch.bfloat16, enabled=cfg.precision == "bf16"):
+            action = actor(*condition).float().tanh()
+        # Once a segment ends, preserve its last finite state while other batch rows continue.
+        state = torch.where(alive[:, None], model(bank, state, action), state)
+        # Keep real geometric task rules. Fall risk is handled independently below.
+        frame, following_gate, done, switch, events = bank.interaction(state, action, clip, frame, gate, physical=False)
+        risk = soft_fall(state, bank.signature[1], cfg.height_softness_m, cfg.tilt_softness)
+        reward = bank.dense_reward(state, clip, frame, gate, action, last, events, fall_cost=risk,
+                                   jaw_weight=config.reward.jaw_tracking_weight, tcp_kernel=config.reward.tcp_kernel)
+        total = total + gamma**t * alive * survival * reward
+        observations.append(torch.cat(condition, dim=-1).detach())
+        rewards.append(reward.detach())
+        valid.append(alive)
+        trace.append(~switch)
+        persistence = (1. - risk) * ~done
+        continuation.append(persistence.detach())
+        survival = survival * persistence
+
+        # End the current model segment on a switch. Bootstrap into the next
+        # goal using the parked-in-scene ball prior and the predicted robot state.
+        # Do not run a dynamics step with the old ball interpreted as the next one.
+        switched_task = torch.where(switch, gate[:, TASK] + 1, gate[:, TASK])
+        next_gate = torch.zeros_like(gate)
+        next_gate[:, TASK] = switched_task
+        next_ball = bank.scene[clip, bank.target(clip, next_gate)]
+        # Score successors in one batched critic forward per imagined step.
+        new_ball_state = torch.cat((state[:, :BALL.start], next_ball,
+                                    torch.zeros_like(state[:, BALL_VEL.start:CONTACT.stop]),
+                                    state[:, CONTACT.stop:]), dim=-1)
+        successor_state = torch.where(switch[:, None], new_ball_state, state)
+        successor_gate = torch.where(switch[:, None], next_gate, following_gate)
+        next_features = features_at(bank, successor_state, action, clip, frame + switch.long(), successor_gate)
+        boundary_value = value_of(critic, next_features)
+        total = total + gamma**(t + 1) * (alive & switch) * survival * boundary_value.clamp(max=vmax)
+        successor.append(boundary_value.detach())
+        alive = alive & ~(done | switch)
+        last, gate = action, following_gate
+    total = total + gamma**config.actor.horizon * alive * survival * boundary_value.clamp(max=vmax)
+    data = tuple(torch.stack(x) for x in (observations, rewards, continuation, trace, valid, successor))
+    return total, data
+
+
+def actor_update(bank, actor, critic, model, optimizer, starts, config):
+    size = len(starts[0])
+    vmax = value_limit(config)
+    optimizer.zero_grad(set_to_none=True)
+    total = starts[0].new_zeros(())
+    datasets = []
+    model.requires_grad_(False)
+    critic.requires_grad_(False)
+    try:
+        for offset in range(0, size, config.actor.micro_batch_size):
+            part = tuple(x[offset:offset + config.actor.micro_batch_size] for x in starts)
+            returns, data = imagine_rollout(bank, actor, critic, model, part, config)
+            (-returns.sum() / size).backward()
+            total += returns.detach().sum() / size
+            datasets.append(data)
+        grad = nn.utils.clip_grad_norm_(actor.parameters(), 1., error_if_nonfinite=True)
+        by_head = dict(encoder_grad=float(actor.encoder.net[0].weight.grad.norm()),
+                       command_grad=float(actor.actor.net[0].weight.grad[:, CONTEXT_SIZE - 3:CONTEXT_SIZE].norm()),
+                       gripper_grad=float(actor.actor.net[-1].weight.grad[-1].norm()))
+        if config.actor.clip_value:
+            nn.utils.clip_grad_value_(actor.parameters(), config.actor.clip_value)
+        optimizer.step()
+    finally:
+        model.requires_grad_(True)
+        critic.requires_grad_(True)
+    obs, reward, continuation, trace, valid, next_value = (torch.cat(group, dim=1) for group in zip(*datasets, strict=True))
+    values = next_value[valid]
+    info = dict(actor_loss=float(-total), actor_grad=float(grad), imagined_return=float(total),
+                actor_optimizer_steps=1, actor_imagination_start_states=size,
+                actor_imagined_transitions=size * config.actor.horizon, actor_valid_imagined_transitions=len(values),
+                critic_value_min=float(values.min()), critic_value_mean=float(values.mean()),
+                critic_value_max=float(values.max()), critic_clamp_ratio=float((values > vmax).float().mean()),
+                **by_head)
+    if config.critic.training_mode != "imagined_gae":
+        return info, None
+    with torch.no_grad():
+        values = value_of(critic, obs)
+        targets = gae(values, next_value, reward, continuation, trace, config.learning.gamma, config.learning.gae_lambda)
+    return info, (obs[valid], targets[valid].clamp(max=vmax))
+
+
+def fit_critic(critic, optimizer, data, cfg):
+    features, target = data
+    losses = []
+    for _ in range(cfg.epochs):
+        permutation = torch.randperm(len(target), device=target.device)
+        for idx in permutation.chunk(cfg.batches):
+            optimizer.zero_grad(set_to_none=True)
+            loss = (value_of(critic, features[idx]) - target[idx]).square().mean()
+            loss.backward()
+            nn.utils.clip_grad_norm_(critic.parameters(), 1., error_if_nonfinite=True)
+            optimizer.step()
+            losses.append(loss.detach())
+    return dict(critic_loss=float(torch.stack(losses).mean()), critic_optimizer_steps=len(losses))
+
+
+@torch.no_grad()
+def validate_model(bank, model, batch, horizons=(1, 5, 8, 16, 32)):
+    start, actions, target, mask = batch
+    prediction = rollout_model(bank, model, start, actions)
+    errors = model_errors(prediction, target, angle=True)
+    height, tilt = fall_metrics(prediction, bank.signature[1])
+    true_height, true_tilt = fall_metrics(target, bank.signature[1])
+    predicted = (height < 0.) | (tilt > 0.)
+    actual = (true_height < 0.) | (true_tilt > 0.)
+    still = (start[:, 7:10].norm(dim=-1) < .05)
+    turning = start[:, 12].abs() > .25
+    distressed = (true_tilt > -.12) | (true_height < .08)
+    disturbed = (actions[..., list(POSITION_JOINTS[:12])].abs().amax(dim=-1) > .5)
+    summary = {}
+    for step in horizons:
+        i = step - 1
+        subset = mask[i]
+        valid = int(subset.sum())
+        if not valid:
+            summary[str(step)] = {"samples": 0}
+            continue
+        truth, guess = actual[i, subset], predicted[i, subset]
+        tp, fp, fn, tn = (int(condition.sum()) for condition in
+                          (truth & guess, ~truth & guess, truth & ~guess, ~truth & ~guess))
+        summary[str(step)] = dict(
+            samples=valid, fall_tp=tp, fall_fp=fp, fall_fn=fn, fall_tn=tn,
+            recall=tp / (tp + fn) if tp + fn else None,
+            precision=tp / (tp + fp) if tp + fp else None,
+            false_positive_rate=fp / (fp + tn) if fp + tn else None,
+            miss_rate=fn / (tp + fn) if tp + fn else None,
+            tilt_rmse=float((tilt[i, subset] - true_tilt[i, subset]).square().mean().sqrt()),
+            group_rmse={key: value for (key, _, _), value in zip(
+                GROUPS, errors[i, subset].mean(0).sqrt().tolist(), strict=True)},
+            regimes={key: {"samples": int(rows.sum()),
+                           "root_orientation_rmse_rad": float(errors[i, rows, 1].mean().sqrt()) if rows.any() else None}
+                     for key, select in (("stationary", still), ("moving", ~still), ("turning", turning),
+                                         ("leg_command_above_half_scale", disturbed[i]), ("near_fall", distressed[i]))
+                     for rows in (subset & select,)},
+        )
+    return summary

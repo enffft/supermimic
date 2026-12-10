@@ -1,0 +1,20 @@
+world_model:
+  hidden_dims: [384, 384, 256]
+  horizon: 8
+  num_batches: 2
+  effective_batch_size: 64
+  micro_batch_size: 16
+actor:
+  horizon: 32
+  effective_batch_size: 64
+  micro_batch_size: 16
+critic:
+  epochs: 1
+  batches: 2
+learning:
+  replay_ratio: 1
+  replay_frames: 96
+  validation_envs: 4
+  validation_every: 2
+  validation_windows: 64
+  warmup_cycles: 1

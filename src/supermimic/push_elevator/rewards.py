@@ -5,6 +5,7 @@ import torch
 
 from .physics import attitude_error
 from .scene import GROUND, WALL
+from .teacher import _smoothstep, heading_velocity
 
 
 def gait_reward_terms(positions, velocities, radius, goal, weights):
@@ -16,12 +17,16 @@ def gait_reward_terms(positions, velocities, radius, goal, weights):
     """
     height = positions[..., 2] - radius
     speed_sq = velocities[..., :2].square().sum(-1)
-    speed = (goal[..., :2].square().sum(-1) + (0.25 * goal[..., 2]).square() + 1.0e-8).sqrt() - 1.0e-4
+    speed = (
+        goal[..., :2].square().sum(-1) + (0.25 * goal[..., 2]).square() + 1.0e-8
+    ).sqrt() - 1.0e-4
     moving = ((speed - 0.03) / 0.12).clamp(0.0, 1.0)
     swing_speed = torch.tanh((torch.sqrt(speed_sq + 1.0e-6) - 0.001) / 0.5)
     clearance = torch.exp(-((height - 0.05) / 0.025).square())
     swing = torch.sigmoid((height - 0.025) / 0.008)
-    diagonal_error = 0.5 * ((swing[..., 0] - swing[..., 3]).square() + (swing[..., 1] - swing[..., 2]).square())
+    diagonal_error = 0.5 * (
+        (swing[..., 0] - swing[..., 3]).square() + (swing[..., 1] - swing[..., 2]).square()
+    )
     support_error = ((swing.sum(-1) - 2.0) / 2.0).square()
     stance = torch.sigmoid((0.015 - height) / 0.005)
     return {
@@ -113,18 +118,45 @@ def brace_errors(state, feet, normal, base_goal, support_goals, radius):
 
 
 def contact_slip(velocity, normal, ground, wall):
-    up = normal.new_tensor((0., 0., 1.))
+    up = normal.new_tensor((0.0, 0.0, 1.0))
     ground_tangent = velocity - (velocity * up).sum(-1, keepdim=True) * up
     wall_tangent = velocity - (velocity * normal[:, None]).sum(-1, keepdim=True) * normal[:, None]
     return wall * wall_tangent.norm(dim=-1) + (1 - wall) * ground * ground_tangent.norm(dim=-1)
 
 
 def batched_manipulation_terms(
-    state, gravity, normal, leg, apex, base_goal, base_error, foot_error,
-    wall_force, ground, tangent_speed, cap, displacement, trigger, load_foot,
-    established, age, pressed, press_event, wrong_event, collision, action, previous_action,
-    torque, loading, previous_loading, post_brace_scale, standing_z, enabled, active, weights, dt,
-    stability=None,
+    state,
+    gravity,
+    normal,
+    leg,
+    apex,
+    base_goal,
+    base_error,
+    foot_error,
+    wall_force,
+    ground,
+    tangent_speed,
+    cap,
+    displacement,
+    trigger,
+    load_foot,
+    established,
+    age,
+    pressed,
+    press_event,
+    wrong_event,
+    collision,
+    action,
+    previous_action,
+    torque,
+    loading,
+    previous_loading,
+    post_brace_scale,
+    standing_z,
+    enabled,
+    active,
+    weights,
+    dt,
 ):
     """The real and imagined reward share shaping and time units.
 
@@ -133,12 +165,9 @@ def batched_manipulation_terms(
     impulses. The remaining terms are rates.
     """
     rows = torch.arange(state.shape[0], device=state.device)
-    # acos² has a finite derivative at one, but acos alone does not.
-    cosine = (state[:, 3:7] * base_goal[:, 3:7]).sum(-1).abs().clamp(0, 1)
-    angle_sq = torch.where(cosine > 0.999, 8 * (1 - cosine), 4 * cosine.clamp_max(.999).acos().square())
+    angle_sq = root_angle_sq(state, base_goal)
     handover = (age / 0.25).clamp(0, 1) * enabled
-    orientation_position = base_error / 0.22**2 if stability is None else 0.
-    support_stability = 1. if stability is None else stability
+    orientation_position = base_error / 0.22**2
     shaping = (1 - (1 - post_brace_scale) * handover) * (1 - pressed)
     base_weight = (1 - 0.75 * handover) * shaping
     front = (-foot_error / 0.13**2).exp()
@@ -154,16 +183,20 @@ def batched_manipulation_terms(
     align = (-tangent_sq / 0.060**2).exp()
     approach = (-(clearance.clamp_min(0) / 0.065).square()).exp()
     gate = (1 - pressed) * (0.05 + 0.95 * handover * rear * support * support_shape) * enabled
-    recovery = (-((state[:, 2] - standing_z) / 0.09).square()
-                - gravity[:, :2].square().sum(-1) / 0.16).exp() * ground.mean(-1)
+    recovery = (
+        -((state[:, 2] - standing_z) / 0.09).square() - gravity[:, :2].square().sum(-1) / 0.16
+    ).exp() * ground.mean(-1)
     rate = {
         "mani_base_position": base_weight * (-base_error / 0.22**2).exp(),
         "mani_base_orientation": base_weight * (-orientation_position - angle_sq / 0.6**2).exp(),
         "mani_support_foot_position": support_pos * shaping,
-        "mani_support_contact": support * support_pos * rear * shaping * support_stability,
+        "mani_support_contact": support * support_pos * rear * shaping,
         "mani_button_tangent_alignment": gate * align,
         "mani_button_normal_approach": gate * align * approach,
-        "mani_button_displacement": gate * load_foot * established * (displacement / trigger).clamp(0, 1),
+        "mani_button_displacement": gate
+        * load_foot
+        * established
+        * (displacement / trigger).clamp(0, 1),
         "mani_button_success": press_event,
         "mani_recovery": recovery * pressed,
         "action_rate": (action - previous_action).square().sum(-1),
@@ -175,38 +208,152 @@ def batched_manipulation_terms(
         "wrong_button": wrong_event,
     }
     return {
-        "mani/" + key: value * active * weights[key] *
-        (1.0 if key in ("mani_button_success", "wrong_button") else dt)
+        "mani/" + key: value
+        * active
+        * weights[key]
+        * (1.0 if key in ("mani_button_success", "wrong_button") else dt)
         for key, value in rate.items()
     }
 
 
+def root_angle_sq(state, base_goal):
+    # acos² has a finite derivative at one, but acos alone does not.
+    cosine = (state[:, 3:7] * base_goal[:, 3:7]).sum(-1).abs().clamp(0, 1)
+    angle_sq = torch.where(
+        cosine > 0.999, 8 * (1 - cosine), 4 * cosine.clamp_max(0.999).acos().square()
+    )
+    return angle_sq
 
-def brace_stability(state, slip, settings):
-    """Continuous quality for loaded support. Hard success is evaluated separately."""
-    speed = state[:, 19:22].norm(dim=-1)
-    angular = state[:, 22:25].norm(dim=-1)
-    return (
-        -(speed / settings["maximum_base_speed"]).square()
-        -(angular / settings["maximum_angular_speed"]).square()
-        -(slip.amax(-1) / settings["maximum_slip_speed"]).square()
+
+def climbing_terms(
+    state,
+    base_goal,
+    base_error,
+    apex,
+    support_goals,
+    foot_error,
+    velocity,
+    wall_force,
+    ground,
+    slip,
+    guide,
+    mode,
+    settings,
+    training,
+    dt,
+):
+    """Shape the transfer onto two finite support targets before tracking the root."""
+    cfg = training["approach_brace_reward"]
+    weights = training["manipulation_reward"]
+    front = wall_force[:, :2]
+    load = (front / cfg["support_force_ref"]).clamp(0, 1)
+    effective = _smoothstep(front / settings["minimum_normal_force"])
+    single, pair = load.mean(-1), load.prod(-1)
+    rear = ground[:, 2:]
+    pose_weight = torch.lerp(
+        torch.full_like(single, cfg["root_pose_floor"]),
+        torch.ones_like(single),
+        0.5 * (effective.mean(-1) + guide.dual_support),
+    )
+    reach = (-foot_error / cfg["front_reach_sigma"] ** 2).exp()
+    precise = (-foot_error / 0.13**2).exp()
+    # Only upward motion below the target that also closes the 3D distance.
+    # This vanishes at the target, during a hover, and on a loaded leg.
+    delta = support_goals - apex
+    toward = (delta * velocity[:, :2]).sum(-1) / foot_error.clamp_min(1e-8).sqrt()
+    lift = (
+        (velocity[:, :2, 2].clamp_min(0) / 0.20).tanh()
+        * (toward.clamp_min(0) / 0.20).tanh()
+        * _smoothstep(delta[:, :, 2] / 0.08)
+        * (1 - effective)
+        * reach
+    ).mean(-1)
+    stability = (
+        -(state[:, 19:22].norm(dim=-1) / settings["maximum_base_speed"]).square()
+        - (state[:, 22:25].norm(dim=-1) / settings["maximum_angular_speed"]).square()
+        - (slip.amax(-1) / settings["maximum_slip_speed"]).square()
     ).exp()
+    region = torch.maximum(guide.gate, guide.dual_support)
+    rate = {
+        "mani_base_position": weights["mani_base_position"]
+        * pose_weight
+        * (-base_error / 0.22**2).exp()
+        * region,
+        "mani_base_orientation": weights["mani_base_orientation"]
+        * pose_weight
+        * (-root_angle_sq(state, base_goal) / 0.6**2).exp()
+        * region,
+        "front_reach": cfg["front_reach"]
+        * reach.mean(-1)
+        * (0.10 + 0.90 * region)
+        * (1 - 0.5 * guide.dual_support),
+        "front_lift": cfg["front_lift"] * lift * guide.gate * (1 - guide.dual_support),
+        "mani_support_foot_position": weights["mani_support_foot_position"]
+        * precise.mean(-1)
+        * guide.dual_support,
+        "single_support": cfg["single_support"] * single * rear.mean(-1),
+        "dual_support": cfg["dual_support"] * pair * rear.prod(-1) * (0.5 + 0.5 * stability),
+    }
+    return {"mani/" + key: val * mode * dt for key, val in rate.items()}
 
 
-def blend_approach_brace(loco, brace, guide, next_guide, mode, fall, first_brace, settings, dt):
+def climbing_velocity_terms(state, command, cfg):
+    """Track the horizontal heading-frame command during large body pitch."""
+    goal = command[:, :2]
+    velocity = heading_velocity(state)
+    speed = goal.norm(dim=-1)
+    track = (-(velocity - goal).square().sum(-1) / cfg.tracking_sigma_sq).exp()
+    if cfg.zero_speed_baseline:
+        track = track - (-speed.square() / cfg.tracking_sigma_sq).exp()
+    direction = ((goal * velocity).sum(-1) / speed.clamp_min(1e-4) / 0.3).tanh()
+    return {
+        "track_lin_vel_xy": cfg.linear_tracking * track,
+        "command_direction": cfg.command_direction * speed / (speed + 0.1) * direction,
+    }
+
+
+def blend_approach_brace(
+    loco,
+    brace,
+    guide,
+    next_guide,
+    mode,
+    fall,
+    first_brace,
+    hold,
+    state,
+    settings,
+    params,
+):
     """Identical approach/brace mixing on the true and predicted transitions."""
-    walking = (1 - guide.gate) * mode
-    bracing = guide.gate * mode
+    walking = 1 - guide.gate
+    climbing = settings["approach"]["climb_tracking_scale"] * guide.gate
+    # Loaded feet brake the command immediately. Retain a little zero-speed
+    # tracking until the continuous brace hold has had time to settle.
+    settling = _smoothstep(hold / settings["mani"]["hold_seconds"])
+    track_weight = 1 - guide.dual_support * (0.65 + 0.35 * settling)
+    tracking = climbing_velocity_terms(state, guide.velocity, params.cfg)
+    dt = params.dt
     result = {}
     for name, value in loco.items():
-        # These are already charged by the shared Mani regularizers.
-        if name not in ("action_rate", "joint_torque"):
-            result["mani/approach_" + name] = value * walking * dt
+        if name in ("action_rate", "joint_torque"):
+            continue  # Charged once by the Mani regularizers.
+        rate = value * walking
+        if name in tracking or name == "track_yaw_rate":
+            rate = (rate + tracking.get(name, value) * climbing) * track_weight
+        result["mani/approach_" + name] = rate * mode * dt
     for name, value in brace.items():
-        if "button_" in name and not name.endswith("wrong_button") or name == "mani/mani_recovery":
-            continue
-        result[name] = value * guide.gate if name.startswith("mani/mani_") or name == "mani/support_slip" else value
-    result["mani/approach_progress"] = settings["progress_weight"] * (guide.distance - next_guide.distance) * walking
-    result["mani/fall"] = settings["fall_cost"] * fall * mode
-    result["mani/brace_event"] = settings["brace_success"] * first_brace * bracing
+        if not name.startswith("mani/mani_"):
+            # Ground slip is already present among the walking terms.
+            result[name] = value * guide.gate if name == "mani/support_slip" else value
+    advance = guide.remaining.clamp_min(0) - next_guide.remaining.clamp_min(0)
+    align = guide.distance - next_guide.distance
+    result["mani/approach_progress"] = (
+        settings["approach"]["progress_weight"]
+        * torch.lerp(align, advance, guide.gate)
+        * (1 - guide.dual_support)
+        * mode
+    )
+    result["mani/fall"] = settings["approach"]["fall_cost"] * fall * mode
+    result["mani/brace_event"] = settings["approach"]["brace_success"] * first_brace * mode
     return result

@@ -42,9 +42,10 @@ physics:
   contact_fraction: 0.90
   press_depth_offset: 0.00125
 curriculum:
-  slopes: [30, 40, 50, 60, 70, 80, 90]
+  slopes: [15, 20, 30, 40, 50, 60, 70, 80, 90]
   button_surface_distances: [0.90, 0.95, 1.00, 1.05, 1.10]
   nominal_surface_distance: 1.00
+  successes_per_level: 2
   lateral_offsets: [-0.10, 0.0, 0.10]
   manipulation_legs: [FL, FR]
   auxiliary_distances: {30: [0.65, 0.75], 40: [0.70, 0.80]}

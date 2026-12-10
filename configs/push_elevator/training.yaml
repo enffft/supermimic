@@ -16,6 +16,14 @@ training:
   brace_reset_types: [standing, wall_front, brace]
   brace_success_hold_seconds: 1.0
   manipulation_reset_types: [standing, wall_front, brace, single, prepress]
+  approach_brace_reward:
+    front_reach_sigma: 0.27
+    front_reach: 1.4
+    front_lift: 0.25
+    support_force_ref: 5.0
+    single_support: 0.9
+    dual_support: 1.4
+    root_pose_floor: 0.20
   manipulation_reward:
     mani_base_position: 1.0
     mani_base_orientation: 0.6

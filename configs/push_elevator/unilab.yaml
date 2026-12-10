@@ -29,7 +29,6 @@ loco:
 mani:
   locomotion_fraction: 0.30
   manipulation_fraction: 0.70
-  successes_per_level: 2
   reset_probabilities: [0.40, 0.40, 0.20]
   initial_relative_lateral_range: [-0.15, 0.15]
   final_relative_lateral_range: [-0.30, 0.30]
@@ -49,8 +48,12 @@ approach:
   toe_clearance: 0.50
   max_toe_clearance: 0.65
   slope_promotion: true
+  enable_button_manipulation: false
   position_gain: 0.8
   max_forward_speed: 0.35
+  climb_forward_speed: 0.12
+  climb_braking_distance: 0.12
+  climb_tracking_scale: 0.65
   max_backward_speed: 0.20
   max_lateral_speed: 0.20
   yaw_gain: 1.2

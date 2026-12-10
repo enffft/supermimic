@@ -16,7 +16,7 @@ from .scene import load_config
 from .teacher import load_historical_actor, make_actor
 from .trainer import Learner, synchronize, validate_model
 from .unilab.collector import Collector
-from .unilab.env import make_env, read_settings
+from .unilab.env import DEFAULT_BANK, make_env, read_settings
 from .unilab.model import ASSET
 from .world_model import ImpulseWorldModel
 
@@ -57,11 +57,7 @@ def restore_actor(path, device, joint_names, legacy=False):
 
 
 def _resolved(cfg, args):
-    with (
-        args.bank
-        or Path(__file__).resolve().parents[3]
-        / "results/push_elevator_configuration/brace_bank.json.gz"
-    ).open("rb") as handle:
+    with (args.bank or DEFAULT_BANK).open("rb") as handle:
         bank = hashlib.file_digest(handle, "sha256").hexdigest()
     environment = read_settings()
     guided = args.phase == "approach_brace"
@@ -69,19 +65,21 @@ def _resolved(cfg, args):
     if not guided:
         environment.pop("approach", None)
         training.pop("approach_brace", None)
+    scene = load_config()
     result = {
         "training": training,
         "environment": environment,
-        "scene": load_config(),
+        "scene": scene,
         "backend": args.backend,
         "worlds": args.envs,
-        "initial_slope": args.slope,
+        "initial_slope": args.slope if args.slope is not None else scene["curriculum"]["slopes"][0],
         "diagnostic_brace_reset": args.diagnostic_brace_reset,
         "robot_sha256": hashlib.sha256(ASSET.read_bytes()).hexdigest(),
         "bank_sha256": bank,
     }
     if guided:
         result["guided_brace"] = True
+        result["fixed_slope"] = args.slope
     return result
 
 
@@ -105,15 +103,12 @@ class OnlineTraining:
         self.ready_groups = {}
         self.heldout_nse = {}
         self.mani_actor_updates = self.ramp_updates = self.wm_skips = 0
-        self.guide_counts = (0.0, 0.0)
+        self.guide_counts = (0.0, 0.0, 0.0, 0.0)
         self.safe_to_expand = False
         self.dir = args.log_dir
         self.git = source_revision()
         self.resume = read_checkpoint(args.resume) if args.resume else None
         self.brace_init = getattr(args, "brace_from_loco", None)
-        self.curriculum_source = getattr(args, "brace_curriculum_from", None)
-        if self.curriculum_source is not None:
-            self.resume = self._migrate_fixed_brace(self.curriculum_source)
         if self.resume is not None:
             if self.resume["resolved"] != self.resolved:
                 raise ValueError(
@@ -135,51 +130,25 @@ class OnlineTraining:
             self.ramp_updates = self.resume["ramp_updates"]
             self.wm_skips = self.resume["wm_skips"]
 
-    def _migrate_fixed_brace(self, path):
-        """Expand only the per-slope statistics for the earlier fixed fixture run."""
-        source = read_checkpoint(path)
-        expected = deepcopy(self.resolved)
-        approach = expected["environment"]["approach"]
-        if self.phase != "approach_brace" or not approach.pop("slope_promotion"):
-            raise ValueError("Fixed-brace migration requires enabled slope promotion")
-        approach.pop("max_toe_clearance")
-        if source["phase"] != self.phase or source["resolved"] != expected:
-            raise ValueError(
-                "Expected a fixed 30° approach-brace checkpoint with otherwise identical settings"
-            )
-        curriculum = source["curriculum"]
-        counts = curriculum["mani_totals"]
-        if (
-            counts.shape != (1, 5)
-            or curriculum["terrain_level"].any()
-            or curriculum["success_count"].any()
-        ):
-            raise ValueError("The source must have only first-level statistics")
-        levels = len(self.resolved["scene"]["curriculum"]["slopes"])
-        curriculum["mani_totals"] = torch.nn.functional.pad(counts, (0, 0, 0, levels - 1))
-        with path.open("rb") as file:
-            digest = hashlib.file_digest(file, "sha256").hexdigest()
-        source["provenance"] = dict(
-            source["provenance"] or {},
-            slope_curriculum_migration={
-                "path": str(path.resolve()),
-                "sha256": digest,
-                "starting_elapsed_seconds": source["elapsed"],
-                "starting_update": source["updates"],
-            },
-        )
-        source["resolved"] = self.resolved
-        return source
-
     def _initialize_brace(self):
         path = self.brace_init
         source = read_checkpoint(path)
         if source["phase"] != "loco" or self.phase != "approach_brace":
             raise ValueError("Bracing finetune requires a locomotion checkpoint")
         old = source["resolved"]
-        for k in ("robot_sha256", "bank_sha256", "scene"):
-            if old[k] != self.resolved[k]:
-                raise ValueError(f"Incompatible bracing initialization field {k}")
+        if old["robot_sha256"] != self.resolved["robot_sha256"]:
+            raise ValueError("Incompatible bracing initialization robot")
+        # A pure Loco source never looks up a bank row. Validate its scene
+        # contract while allowing the current bank to add terrain levels.
+        original, current = deepcopy(old["scene"]), deepcopy(self.resolved["scene"])
+        old_course, new_course = original["curriculum"], current["curriculum"]
+        old_slopes, new_slopes = old_course.pop("slopes"), new_course.pop("slopes")
+        old_course.pop("successes_per_level", None)
+        new_course.pop("successes_per_level")
+        original["training"].pop("approach_brace_reward", None)
+        current["training"].pop("approach_brace_reward")
+        if original != current or [s for s in new_slopes if s in old_slopes] != old_slopes:
+            raise ValueError("Incompatible bracing initialization scene or terrain levels")
         for k in ("wm_widths", "response_rank"):
             if old["training"][k] != self.cfg[k]:
                 raise ValueError(f"Incompatible model architecture field {k}")
@@ -197,6 +166,7 @@ class OnlineTraining:
             "source_updates": source["updates"],
             "source_git": source["git"],
             "source_loco_elapsed": source["loco_elapsed"],
+            "source_bank_sha256": old["bank_sha256"],
             "inherited": ["actor", "wm", "wm_normalization", "critic", "opt_actor", "opt_wm"],
             "reset": ["opt_critic", "replay", "curriculum", "elapsed", "action_ramp"],
         }
@@ -204,10 +174,15 @@ class OnlineTraining:
     def open(self):
         args, cfg = self.args, self.cfg
         env_kwargs = {"bank_path": args.bank} if args.bank else {}
-        if args.diagnostic_brace_reset:
-            env_kwargs.update(
-                fixed_key=TaskKey(args.slope, 1.0, 0.0, "FL"), reset_kind=2, full_start=True
+        if args.diagnostic_brace_reset or (self.phase != "loco" and args.slope is not None):
+            env_kwargs["fixed_key"] = TaskKey(
+                self.resolved["initial_slope"],
+                self.resolved["scene"]["curriculum"]["nominal_surface_distance"],
+                0.0,
+                "FL",
             )
+        if args.diagnostic_brace_reset:
+            env_kwargs.update(reset_kind=2, full_start=True)
         self.env = make_env(
             backend_type=args.backend,
             num_envs=args.envs,
@@ -358,17 +333,46 @@ class OnlineTraining:
         }
 
     def _episode_counts(self):
-        count, _, early = self.env.task.guide_totals[:2, :3].sum(0).tolist()
-        return count, early
+        totals = self.env.task.guide_totals[:2].sum(0).tolist()
+        names = self.env.task.GUIDE_EVENTS
+        return tuple(
+            totals[names.index(name)]
+            for name in (
+                "episodes",
+                "fall_before_approach",
+                "climb_episodes",
+                "climb_falls",
+            )
+        )
 
     def _check_approach_safety(self, metrics):
-        fresh = (metrics["mani/episodes_count"], metrics["mani/fall_before_approach_count"])
-        completed = fresh[0] - self.guide_counts[0]
-        if completed >= self.cfg["approach_brace"]["min_completed_episodes"]:
-            rate = (fresh[1] - self.guide_counts[1]) / completed
-            self.safe_to_expand = rate <= self.cfg["approach_brace"]["max_preapproach_fall_rate"]
-            self.guide_counts = fresh
-            metrics["mani/recent_fall_before_approach_rate"] = rate
+        fresh = tuple(
+            metrics[f"mani/{name}_count"]
+            for name in (
+                "episodes",
+                "fall_before_approach",
+                "climb_episodes",
+                "climb_falls",
+            )
+        )
+        completed, early, climbed, climb_falls = (
+            now - before for now, before in zip(fresh, self.guide_counts, strict=True)
+        )
+        cfg = self.cfg["approach_brace"]
+        if completed >= cfg["min_completed_episodes"]:
+            early_rate = early / completed
+            climb_rate = climb_falls / climbed if climbed else 0.0
+            self.safe_to_expand = (
+                climbed >= cfg["min_completed_episodes"]
+                and early_rate <= cfg["max_preapproach_fall_rate"]
+                and climb_rate <= cfg["max_climb_fall_rate"]
+            )
+            metrics["mani/recent_fall_before_approach_rate"] = early_rate
+            metrics["mani/recent_climb_outcomes"] = climbed
+            if climbed:
+                metrics["mani/recent_climb_fall_rate"] = climb_rate
+            if climbed >= cfg["min_completed_episodes"]:
+                self.guide_counts = fresh
         metrics["training/brace_range_safe_to_expand"] = float(self.safe_to_expand)
 
     def update(self):
@@ -496,7 +500,18 @@ class OnlineTraining:
         total_seconds = cfg["teacher"]["total_training_minutes"] * 60
         loco_seconds = cfg["teacher"]["loco_pretrain_minutes"] * 60
         self.open()
-        if self.brace_init is not None or self.curriculum_source is not None:
+        if self.env.task.guided:
+            task = self.env.task
+            full = task.bank.fixed_key is None and task.cfg["approach"]["slope_promotion"]
+            print(
+                f"Full terrain curriculum: {'ENABLED' if full else 'DISABLED'}\n"
+                f"Slope levels: {list(task.slopes)}\n"
+                f"Initial slope: {self.resolved['initial_slope']}\n"
+                f"Successes per level: {task.successes_per_level}\n"
+                "Demotion: disabled",
+                flush=True,
+            )
+        if self.brace_init is not None:
             self.checkpoint()
         performed = 0
         while (

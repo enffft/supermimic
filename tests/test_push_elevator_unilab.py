@@ -36,7 +36,6 @@ from supermimic.push_elevator.unilab.train import (
 from supermimic.tasks.velocity_reward import velocity_reward_terms
 
 CFG = yaml.safe_load((CONFIGS / "unilab.yaml").read_text())
-SL = (30, 40, 50, 60, 70, 80, 90)
 CUDA = pytest.mark.skipif(not torch.cuda.is_available(), reason="requires free CUDA runtime")
 
 
@@ -236,14 +235,15 @@ def test_mjwarp_independent_promotion_and_reset_reward_isolation():
         env.reset(a[None])
         finish(b)
         finish(c, reset_kind=2, recovered=True)
-        task.terrain_level[d] = 6
+        top = len(task.slopes) - 1
+        task.terrain_level[d] = top
         finish(d)
         finish(e)
         task.episode_settled[e] = False
         task.collision_latched[e] = True
         finish(e)
         assert task.success_count[b] == 1 and task.success_count[c] == 0
-        assert task.terrain_level[d] == 6 and task.success_count[d] == 0
+        assert task.terrain_level[d] == top and task.success_count[d] == 0
         assert task.success_count[e] == 1
         before = bind.clone()
         wall_before = fixtures.wall_xpos[:, fixtures.wall].clone()
@@ -265,7 +265,7 @@ def test_mjwarp_independent_promotion_and_reset_reward_isolation():
         torch.testing.assert_close(
             fixtures.wall_xmat[a, fixtures.wall, :, 2], task.bank.normals[task.key_index[a]]
         )
-        assert task.collect_metrics()["mani/30deg/button_press_success_rate"] > 0
+        assert task.collect_metrics()[f"mani/{task.slopes[0]}deg/button_press_success_rate"] > 0
         assert task.metrics["mani/full_task_success_rate"] == 0
         for _ in range(5):
             vector.step(torch.zeros(env.num_envs, 12, device=env.device))
@@ -421,12 +421,14 @@ def test_registered_unilab_entry():
 
 def test_historical_reward_core_matches_frozen_source():
     import ast
+    from pathlib import Path
+
     from supermimic.tasks import velocity_reward
 
     historical = CONFIGS.parents[1] / (
         "docs/group_meeting_20261106/data/source_snapshot/src/supermimic/tasks/velocity_reward.py"
     )
-    current = ast.parse(open(velocity_reward.__file__).read())
+    current = ast.parse(Path(velocity_reward.__file__).read_text())
     archived = ast.parse(historical.read_text())
     current = next(
         node
@@ -458,8 +460,8 @@ def test_button_curriculum_keeps_nominal_start_and_full_wall_grid():
         return bank.sample_indices(torch.full((unit.numel(),), level, dtype=torch.long), unit)
 
     assert samples(0).unique().numel() == 1
-    assert samples(2).unique().numel() == 9
-    final = samples(6).unique()
+    assert samples(load_config()["curriculum"]["slopes"].index(50)).unique().numel() == 9
+    final = samples(len(load_config()["curriculum"]["slopes"]) - 1).unique()
     assert final.numel() == 15
     assert torch.isclose(bank.caps[final, 0, 2].min(), torch.tensor(0.90))
     assert torch.isclose(bank.caps[final, 0, 2].max(), torch.tensor(1.10))

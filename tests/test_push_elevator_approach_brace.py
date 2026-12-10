@@ -4,22 +4,87 @@ import math
 from types import SimpleNamespace
 
 import mujoco
+import numpy as np
 import pytest
 import torch
 
 pytest.importorskip("unilab")
 
-from supermimic.push_elevator.imagination import imagine
+from supermimic.push_elevator.configuration_bank import TaskKey
+from supermimic.push_elevator.imagination import imagine, reward_step, transition_guidance
+from supermimic.push_elevator.rewards import brace_errors, climbing_terms
+from supermimic.push_elevator.scene import load_config
 from supermimic.push_elevator.teacher import (
     approach_guidance,
+    dual_front_support,
     joint_targets,
     make_actor,
     task_command,
 )
+from supermimic.push_elevator.terrain import terrain_table
 from supermimic.push_elevator.terrain_training import OnlineTraining
-from supermimic.push_elevator.unilab.collector import Collector
+from supermimic.push_elevator.unilab.collector import Collector, progress_tensor
 from supermimic.push_elevator.unilab.env import make_env, read_settings
-from supermimic.push_elevator.world_model import ImpulseWorldModel
+from supermimic.push_elevator.unilab.evaluate import PlaybackView
+from supermimic.push_elevator.unilab.feet import GO2_FOOT_RADIUS, go2_feet_world
+from supermimic.push_elevator.world_model import ImpulseWorldModel, Prediction
+
+SLOPES = load_config()["curriculum"]["slopes"]
+
+
+@pytest.mark.parametrize("slope", [None, 15, 30, 60, 90])
+def test_playback_brace_overlay_uses_bank_meshes_without_moving_robot(slope):
+    key = (
+        TaskKey(slope, 1.05, 0.10, "FL")
+        if slope == 60
+        else (TaskKey(slope, 1.0, 0.0, "FL") if slope is not None else None)
+    )
+    env = make_env(
+        backend_type="mujoco",
+        num_envs=1,
+        phase="approach_brace" if key else "loco",
+        fixed_key=key,
+        force_mani=key is not None,
+        full_start=True,
+        visual=True,
+    )
+    try:
+        env.reset()
+        view = PlaybackView(env)
+        initial = env.task.qstate()[0].clone()
+        view.snapshot(*(value.cpu().numpy() for value in env.task.qstate()), 0)
+        scene = mujoco.MjvScene(view.model, maxgeom=100)
+        view.draw_brace_goal(scene)
+        if not key:
+            assert scene.ngeom == 0
+            return
+
+        reference = mujoco.MjData(view.model)
+        reference.qpos[:19] = env.task.bank.qpos[env.task.key_index[0]].numpy()
+        mujoco.mj_kinematics(view.model, reference)
+        expected = {
+            i
+            for i in range(view.model.ngeom)
+            if view.model.geom(i).name.startswith("robot/visual_")
+        }
+        geoms = scene.geoms[: scene.ngeom]
+        assert expected and {geom.objid for geom in geoms} == expected
+        for geom in geoms:
+            assert geom.type == mujoco.mjtGeom.mjGEOM_MESH
+            assert geom.transparent and geom.rgba[3] == pytest.approx(0.35)
+            np.testing.assert_allclose(geom.pos, reference.geom_xpos[geom.objid], atol=1e-7)
+        np.testing.assert_allclose(view.data.qpos, initial[0].numpy(), atol=0)
+        view.draw_goal_markers(scene)
+        markers = {geom.label: geom.pos.copy() for geom in scene.geoms[len(expected) : scene.ngeom]}
+        assert {"A", "B", "FL", "FR", "Button"} <= markers.keys()
+        np.testing.assert_allclose(markers["B"], reference.qpos[:3])
+        np.testing.assert_allclose(markers["Button"], env.task.bank.caps[0, 0].numpy())
+        np.testing.assert_allclose(markers["FL"], env.task.bank.support[0, 0].numpy())
+        np.testing.assert_allclose(markers["FR"], env.task.bank.support[0, 1].numpy())
+        assert view.reference_info()["Lateral offset"] == key.lateral
+        torch.testing.assert_close(env.task.qstate()[0], initial)
+    finally:
+        env.close()
 
 
 def test_guidance_uses_yaw_frame_and_retains_handover():
@@ -44,22 +109,42 @@ def test_guidance_uses_yaw_frame_and_retains_handover():
         )
     )
     state.requires_grad_()
-    g = approach_guidance(state, goal, torch.zeros(6), cfg)
-    torch.testing.assert_close(
-        g.velocity[:4],
-        torch.tensor(((0.35, 0, 0), (-0.20, 0, 0), (0.35, 0.20, 0.50), (0.35, -0.20, -0.50))),
-    )
+    goal[2:4, 2] = torch.tensor((0.18, -0.18))
+    base = torch.tensor(((0.7, 0.0, 0.30),)).expand_as(goal)
+
+    def guide(state, goal, memory, load):
+        return approach_guidance(
+            state,
+            goal,
+            memory,
+            cfg,
+            base_goal=base[: len(goal)],
+            dual_support=dual_front_support(load, 2.5),
+        )
+
+    g = guide(state, goal, torch.zeros(6), torch.zeros(6, 2))
+    torch.testing.assert_close(g.velocity[0], torch.tensor((0.35, 0.0, 0.0)))
+    torch.testing.assert_close(g.velocity[1], torch.tensor((-0.20, 0.0, 0.0)))
+    assert g.velocity[2, 1] > 0 and g.velocity[3, 1] < 0
     torch.testing.assert_close(g.velocity[4], g.velocity[5], atol=2e-6, rtol=0)
     goal = goal[:3].clone()
     goal[:, :2] = torch.tensor(((0.08, 0), (0.20, 0), (0.45, 0)))
     goal[:, 2] = 0.0
-    close = approach_guidance(state[:3], goal, torch.zeros(3), cfg)
+    off = torch.zeros(3, 2)
+    close = guide(state[:3], goal, torch.zeros(3), off)
     assert close.gate[0] == 1.0 and 0.0 < close.gate[1] < 1.0 and close.gate[2] == 0.0
-    assert close.velocity[0, 0] == 0.0
+    assert close.velocity[0, 0].item() == pytest.approx(0.12)
     off_yaw = goal.clone()
     off_yaw[:, 2] = 1.0
-    assert approach_guidance(state[:3], off_yaw, torch.zeros(3), cfg).gate[0] == 0.0
-    assert approach_guidance(state[:3], off_yaw, close.memory, cfg).gate[0] == 1.0
+    misaligned = guide(state[:3], off_yaw, close.memory, off)
+    forward = misaligned.velocity[0, :2] @ state.new_tensor((math.cos(1), math.sin(1)))
+    assert forward.abs() < 1e-6 and misaligned.velocity[0, 2] > 0
+    climbing = state[:1].detach().clone().expand(5, -1).clone()
+    climbing[:, 0] = torch.tensor((0.2, 0.2, 0.2, 0.2, 0.71))
+    pose = goal[:1].expand(5, -1)
+    load = torch.tensor(((0.0, 0.0), (2.5, 1.25), (2.5, 2.5), (2.5, 0.0), (0.0, 0.0)))
+    drive = guide(climbing, pose, torch.ones(5), load).velocity[:, 0]
+    torch.testing.assert_close(drive, torch.tensor((0.12, 0.06, 0, 0.12, 0)))
     grad = torch.autograd.grad(g.distance.sum() + g.yaw_error.sum(), state)[0]
     assert grad.isfinite().all() and grad.abs().sum() > 0
 
@@ -199,27 +284,41 @@ def test_action_range_never_advances_on_wall_clock_or_unsampled_safety():
             "ramp_actor_updates": 100,
             "min_completed_episodes": 32,
             "max_preapproach_fall_rate": 0.10,
+            "max_climb_fall_rate": 0.20,
         }
     }
     train.env = SimpleNamespace(task=SimpleNamespace(guided=True))
     train.mixed_elapsed = 7200.0
     train.mani_actor_updates = train.ramp_updates = 0
-    train.guide_counts, train.safe_to_expand = (0, 0), False
-    train._check_approach_safety({"mani/episodes_count": 31, "mani/fall_before_approach_count": 0})
+    train.guide_counts, train.safe_to_expand = (0, 0, 0, 0), False
+
+    def sample(episodes, early, climbed, climb_falls):
+        train._check_approach_safety(
+            {
+                "mani/episodes_count": episodes,
+                "mani/fall_before_approach_count": early,
+                "mani/climb_episodes_count": climbed,
+                "mani/climb_falls_count": climb_falls,
+            }
+        )
+
+    sample(31, 0, 20, 0)
     assert not train.safe_to_expand and train.alpha() == 0.0
-    train._check_approach_safety({"mani/episodes_count": 64, "mani/fall_before_approach_count": 0})
+    sample(64, 0, 31, 0)
+    assert not train.safe_to_expand
+    sample(65, 0, 32, 0)
     assert train.safe_to_expand and train.alpha() == 0.0
     train.ramp_updates = 1
     assert train.alpha() == 0.05
-    train._check_approach_safety(
-        {"mani/episodes_count": 128, "mani/fall_before_approach_count": 30}
-    )
+    sample(129, 0, 64, 10)
+    assert not train.safe_to_expand
+    sample(193, 20, 96, 10)
     assert not train.safe_to_expand
     train.ramp_updates = 101
     assert train.alpha() == 1.0
 
 
-@pytest.mark.parametrize("slope", [30, 40, 50, 60, 70, 80, 90])
+@pytest.mark.parametrize("slope", SLOPES)
 @torch.no_grad()
 def test_nominal_approach_geometry_at_each_slope(slope):
     env = make_env(
@@ -259,7 +358,7 @@ def test_nominal_approach_geometry_at_each_slope(slope):
 
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="mjwarp requires CUDA")
 @torch.no_grad()
-def test_brace_curriculum_advances_only_repeated_clean_autonomous_successes():
+def test_brace_curriculum_advances_only_repeated_clean_autonomous_successes(tmp_path):
     import warp as wp
 
     env = make_env(
@@ -273,9 +372,11 @@ def test_brace_curriculum_advances_only_repeated_clean_autonomous_successes():
     try:
         env.reset()
         t = env.task
-        assert t.slopes == (30, 40, 50, 60, 70, 80, 90)
-        assert [key.distance for key in t.bank.keys] == [1.0] * 7
-        required = t.cfg["mani"]["successes_per_level"]
+        assert list(t.slopes) == [15, 20, 30, 40, 50, 60, 70, 80, 90]
+        assert t.terrain_level.tolist() == [0] * 4
+        assert [key.distance for key in t.bank.keys] == [1.0] * len(SLOPES)
+        required = t.successes_per_level
+        assert required == 2
 
         def episode():
             t.mani_metrics[:, 1] = 5
@@ -294,18 +395,124 @@ def test_brace_curriculum_advances_only_repeated_clean_autonomous_successes():
         t.episode_fall[0] = True
         t.finish_mani(t.rows)
         assert t.success_count.tolist() == [1, 0, 0, 0]
-        for _ in range(6 * required - 1):
+        for level, slope in enumerate(SLOPES[1:], start=1):
+            for _ in range(1 if level == 1 else required):
+                env.reset(t.rows)
+                episode()
+            assert t.terrain_level.tolist() == [level, 0, 0, 0]
             env.reset(t.rows)
-            episode()
-        assert t.terrain_level.tolist() == [6, 0, 0, 0]
-        assert t.success_count.tolist() == [0, 0, 0, 0]
-        assert int(t.promotion_count) == 6
-        env.reset(t.rows)
-        world_normals = wp.to_torch(env.backend._device_data.geom_xmat)
-        wall = env.render_model.geom("support_surface").id
-        torch.testing.assert_close(world_normals[:, wall, :, 2], t.bank.normals[t.key_index])
-        assert t.key_index.tolist() == [6, 0, 0, 0]
+            assert t.bank.keys[int(t.key_index[0])].slope == slope
+            world_normals = wp.to_torch(env.backend._device_data.geom_xmat)
+            wall = env.render_model.geom("support_surface").id
+            torch.testing.assert_close(world_normals[:, wall, :, 2], t.bank.normals[t.key_index])
+            if slope == 20:
+                episode()  # Save with one of two successes already earned at 20°.
+                checkpoint = tmp_path / "checkpoint.pt"
+                torch.save({"curriculum": t.curriculum_state()}, checkpoint)
+                t.terrain_level.zero_()
+                t.success_count.zero_()
+                t.restore_curriculum(torch.load(checkpoint, weights_only=True)["curriculum"])
+                assert t.terrain_level.tolist() == [1, 0, 0, 0]
+                assert t.success_count.tolist() == [1, 0, 0, 0]
+                required = 1
+            else:
+                required = t.successes_per_level
         episode()
-        assert int(t.promotion_count) == 6
+        assert int(t.promotion_count) == len(SLOPES) - 1
+        assert t.success_count.tolist() == [0] * 4
+    finally:
+        env.close()
+
+
+def test_climb_reward_order_and_predicted_contact_gradients():
+    env = make_env(
+        backend_type="mujoco",
+        phase="approach_brace",
+        num_envs=4,
+        full_start=True,
+        force_mani=True,
+    )
+    try:
+        env.reset()
+        t = env.task
+        bank = t.bank
+        idx = t.key_index
+        state = t.pose_state()
+        state[:, :19] = bank.qpos[idx]
+        state[:, 19:] = 0
+        t.approach_memory.fill_(1)
+        context = terrain_table(env)
+        ctx = context._make(x[idx + 1] for x in context)
+        goal = t.approach_goals[idx]
+        feet, velocity = go2_feet_world(state)
+        gravity = t.up.expand(t.n, -1).neg()
+        load = torch.tensor([[0.0, 0.0], [5.0, 0.0], [5.0, 5.0], [5.0, 5.0]])
+        t.contact_force[:, 1, :2] = ctx.normal[:, None] * load[:, :, None]
+        t.contact_force[:, 0, 2:, 2] = 35
+        t.fall[-1] = True
+        guide = transition_guidance(state, goal, t.approach_memory, ctx, t.cfg, load)
+        progress = progress_tensor(t)
+        real = t._manipulation(state, gravity, feet, velocity, guide, {})
+        total = torch.stack(tuple(real.values())).sum(0)
+        assert total[0] < total[1] < total[2] and total[2] > total[3]
+        assert real["mani/mani_base_orientation"][0] < real["mani/mani_base_orientation"][1]
+        prob = torch.zeros(4, 4, 13)
+        force = torch.zeros(4, 4, 13, 3)
+        force[:, :2, :4] = t.contact_force[:, :2]
+        button = torch.zeros(4, 2, 2)
+        zero = torch.zeros_like(t.action)
+        pred = Prediction(state, button, button[..., 0], prob, force, force * 0, prob * 0)
+        imagined, *_ = reward_step(
+            state,
+            pred,
+            ctx,
+            progress,
+            t.command,
+            zero,
+            zero,
+            state[:, 7:19],
+            t.prev_load,
+            t.velocity_params,
+            t.config,
+            t.cfg,
+            t.standing_z,
+            guide_goal=goal,
+            guide=guide,
+        )
+        for key in ("front_reach", "single_support", "dual_support", "mani_base_orientation"):
+            torch.testing.assert_close(real[f"mani/{key}"], imagined[f"mani/{key}"])
+
+        # Probe a foot transferring toward its finite target while the root is held fixed.
+        apex, base_error, _ = brace_errors(
+            state, feet, ctx.normal, ctx.base_goal, ctx.support_goals, GO2_FOOT_RADIUS
+        )
+        prelift = apex - apex.new_tensor((0.14, 0, 0.12))
+        lifting = prelift.clone()
+        lifting[1:, :, :] += apex.new_tensor((0.07, 0, 0.07))
+        lift_velocity = torch.zeros_like(velocity)
+        lift_velocity[1:, :2] = apex.new_tensor((0.20, 0, 0.20))
+        lift_load = torch.full_like(load, 1.5, requires_grad=True)
+        lift_guide = transition_guidance(state, goal, t.approach_memory, ctx, t.cfg, lift_load)
+        shaping = climbing_terms(
+            state,
+            ctx.base_goal,
+            base_error,
+            lifting,
+            ctx.support_goals,
+            (lifting - ctx.support_goals).square().sum(-1),
+            lift_velocity,
+            lift_load,
+            torch.ones(4, 4),
+            torch.zeros(4, 4),
+            lift_guide,
+            t.mode,
+            t.cfg["mani"],
+            t.config["training"],
+            t.dt,
+        )
+        assert shaping["mani/front_reach"][1] > shaping["mani/front_reach"][0]
+        assert shaping["mani/front_lift"][1] > shaping["mani/front_lift"][0] == 0
+        grad = torch.autograd.grad(shaping["mani/single_support"].sum(), lift_load)[0]
+        assert torch.isfinite(grad).all() and (grad > 0).all()
     finally:
         env.close()

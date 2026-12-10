@@ -245,7 +245,7 @@ def make_env(
     num_envs=32,
     phase="loco",
     seed=2026,
-    slope=30,
+    slope=None,
     fixed_key=None,
     fixed_command=None,
     reset_kind=None,
@@ -260,15 +260,16 @@ def make_env(
     config = load_config()
     settings = read_settings(settings_path)
     slopes = config["curriculum"]["slopes"]
+    slope = slopes[0] if slope is None else slope
     if backend_type not in ("mujoco", "mjwarp") or phase not in ("loco", "brace", "button", "approach_brace"):
         raise ValueError("Select mujoco/mjwarp and loco/brace/button/approach_brace")
-    if slope not in slopes:
+    if slope not in slopes or (fixed_key is not None and fixed_key.slope not in slopes):
         raise ValueError("Unknown curriculum level")
-    if phase == "approach_brace" and not settings["approach"]["slope_promotion"]:
-        fixed_key = fixed_key or TaskKey(slope, config["curriculum"]["nominal_surface_distance"], 0.0, "FL")
+    if phase == "approach_brace" and settings["approach"]["enable_button_manipulation"]:
+        raise ValueError("Approach-brace requires button manipulation disabled")
     if fixed_key is None and backend_type == "mujoco" and phase != "loco":
         fixed_key = TaskKey(slope, config["curriculum"]["nominal_surface_distance"], 0.0, "FL")
-    key = None if phase == "loco" else fixed_key or TaskKey(slope, 1.0, 0.0, "FL")
+    key = None if phase == "loco" else fixed_key or TaskKey(slope, config["curriculum"]["nominal_surface_distance"], 0.0, "FL")
     dt = sim_dt or settings["sim_dt" if phase == "loco" else "mani_sim_dt"]
     ratio = settings["control_dt"] / dt if dt > 0 else -1
     if ratio < 1 or abs(ratio - round(ratio)) > 1e-8:
@@ -358,7 +359,7 @@ def make_env(
 class Go2LocoManiCfg(EnvCfg):
     seed: int = 2026
     phase: str = "loco"
-    slope: int = 30
+    slope: int | None = None
 
 
 def make_registered_env(cfg, *, num_envs=1, backend_type="mujoco"):

@@ -12,13 +12,14 @@ from .rewards import (
     batched_manipulation_terms,
     blend_approach_brace,
     brace_errors,
-    brace_stability,
+    climbing_terms,
     contact_slip,
     gait_reward_terms,
 )
 from .teacher import (
     approach_goal,
     approach_guidance,
+    dual_front_support,
     flatten_history,
     joint_targets,
     proprio_frame,
@@ -66,11 +67,26 @@ def _threshold(x, t, scale):
     return (((x - t) / scale).sigmoid() - low).clamp_min(0) / (1 - low)
 
 
+def surface_normal_load(pred, context):
+    return (pred.force[:, 1, :4] * context.normal[:, None]).sum(-1).clamp_min(0)
+
+
+def transition_guidance(state, goal, memory, context, settings, front_load):
+    return approach_guidance(
+        state,
+        goal,
+        memory,
+        settings["approach"],
+        base_goal=context.base_goal,
+        dual_support=dual_front_support(front_load, settings["mani"]["minimum_normal_force"]),
+    )
+
+
 def mani_signals(pred, context, feet, foot_velocity):
     state, p, force = pred.state, pred.probability, pred.force
     normal = context.normal
     ground = _threshold(force[:, 0, :4, 2].clamp_min(0), 0.1, 0.6)
-    wall = (force[:, 1, :4] * normal[:, None]).sum(-1).clamp_min(0)
+    wall = surface_normal_load(pred, context)
     wall_prob = _threshold(wall, 0.1, 0.6)
     slip = contact_slip(foot_velocity, normal, ground, wall_prob)
     apex, base_error, foot_error = brace_errors(
@@ -193,12 +209,15 @@ def reward_step(
     feet, velocity = go2_feet_world(following)
     guided = guide_goal is not None
     if guided:
-        approach_cfg = settings["approach"]
-        if guide is None:
-            guide = approach_guidance(state, guide_goal, progress[:, 2], approach_cfg)
         command = torch.where(context.mode[:, None], guide.velocity, command)
     loco = velocity_reward_terms(
-        state, following, command, action, previous_action, params, measured_torque=torque
+        state,
+        following,
+        command,
+        action,
+        previous_action,
+        params,
+        measured_torque=torque,
     )
     loco.update(
         gait_reward_terms(
@@ -252,10 +271,16 @@ def reward_step(
         context.mode,
         config["training"]["manipulation_reward"],
         dt,
-        stability=brace_stability(following, signals.slip, settings["mani"]) if guided else None,
     )
     if guided:
-        next_guide = approach_guidance(following, guide_goal, guide.memory, approach_cfg)
+        next_guide = transition_guidance(
+            following,
+            guide_goal,
+            guide.memory,
+            context,
+            settings,
+            signals.wall[:, :2],
+        )
         next_progress = torch.cat(
             (
                 next_progress[:, :2],
@@ -274,8 +299,29 @@ def reward_step(
             context.mode,
             done,
             next_progress[:, 1] - progress[:, 1],
-            approach_cfg,
-            dt,
+            progress[:, 0],
+            following,
+            settings,
+            params,
+        )
+        brace.update(
+            climbing_terms(
+                following,
+                context.base_goal,
+                signals.base_error,
+                signals.apex,
+                context.support_goals,
+                signals.foot_error,
+                velocity,
+                signals.wall,
+                signals.ground,
+                signals.slip,
+                next_guide,
+                context.mode,
+                settings["mani"],
+                config["training"],
+                dt,
+            )
         )
     terms.update(brace)
     return terms, next_progress, signals.loading, done
@@ -315,7 +361,7 @@ def imagine(actor, wm, start, context, task, horizon, *, observation_noise=False
     )
     goal = approach_goal(context, task.cfg["approach"]) if getattr(task, "guided", False) else None
     guide = (
-        approach_guidance(state, goal, progress[:, 2], task.cfg["approach"])
+        transition_guidance(state, goal, progress[:, 2], context, task.cfg, start["front_load"])
         if goal is not None
         else None
     )
@@ -362,7 +408,14 @@ def imagine(actor, wm, start, context, task, horizon, *, observation_noise=False
         )
         state, button = pred.state, pred.button
         if goal is not None:
-            guide = approach_guidance(state, goal, progress[:, 2], task.cfg["approach"])
+            guide = transition_guidance(
+                state,
+                goal,
+                progress[:, 2],
+                context,
+                task.cfg,
+                surface_normal_load(pred, context)[:, :2],
+            )
             virtual = guide.velocity
         observation = proprio_frame(state, task.default, action, physical[:, 1:13])
         history = torch.cat((history[:, 1:], observation[:, None]), 1)

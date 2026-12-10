@@ -1,0 +1,371 @@
+{
+  "test_count": 67,
+  "conda_environment": "go2_unilab",
+  "closed_loop": {
+    "standing": {
+      "worlds": 16,
+      "steps": 500,
+      "initial_distance_m": 0.37034541368484497,
+      "nearest_distance_m": 0.05327200889587402,
+      "max_forward_displacement_m": 0.7543472051620483,
+      "discounted_return": 1.4645084142684937,
+      "forward_cue_near_m_s": 0.12010889811325202,
+      "near_control_samples": 1476,
+      "forward_cue_both_loaded_m_s": 0.0,
+      "dual_load_control_samples": 205,
+      "forward_cue_after_losing_dual_m_s": 0.08834487695546289,
+      "support_loss_samples": 35,
+      "approached": 16,
+      "crossed": 16,
+      "dual": 5,
+      "stable": 0,
+      "fallen": 0
+    },
+    "wall_front": {
+      "worlds": 16,
+      "steps": 500,
+      "initial_distance_m": 0.08154366165399551,
+      "nearest_distance_m": 0.06152128055691719,
+      "max_forward_displacement_m": 0.43373534083366394,
+      "discounted_return": 0.7839604616165161,
+      "forward_cue_near_m_s": 0.1190939721281968,
+      "near_control_samples": 537,
+      "forward_cue_both_loaded_m_s": 0.0,
+      "dual_load_control_samples": 1496,
+      "forward_cue_after_losing_dual_m_s": 0.07932396158023557,
+      "support_loss_samples": 288,
+      "approached": 14,
+      "crossed": 16,
+      "dual": 16,
+      "stable": 0,
+      "fallen": 0
+    },
+    "advancing_probe": {
+      "worlds": 16,
+      "steps": 100,
+      "initial_distance_m": 0.37034541368484497,
+      "nearest_distance_m": 0.09076700359582901,
+      "max_forward_displacement_m": 0.3073400855064392,
+      "discounted_return": 1.2007395029067993,
+      "forward_cue_near_m_s": 0.11989831189825156,
+      "near_control_samples": 428,
+      "forward_cue_both_loaded_m_s": null,
+      "dual_load_control_samples": 0,
+      "forward_cue_after_losing_dual_m_s": null,
+      "support_loss_samples": 0,
+      "approached": 9,
+      "crossed": 1,
+      "dual": 0,
+      "stable": 0,
+      "fallen": 0
+    },
+    "stationary_probe": {
+      "worlds": 16,
+      "steps": 100,
+      "initial_distance_m": 0.37034541368484497,
+      "nearest_distance_m": 0.37034541368484497,
+      "max_forward_displacement_m": 0.0,
+      "discounted_return": 0.2913612723350525,
+      "forward_cue_near_m_s": null,
+      "near_control_samples": 0,
+      "forward_cue_both_loaded_m_s": null,
+      "dual_load_control_samples": 0,
+      "forward_cue_after_losing_dual_m_s": null,
+      "support_loss_samples": 0,
+      "approached": 0,
+      "crossed": 0,
+      "dual": 0,
+      "stable": 0,
+      "fallen": 0
+    }
+  },
+  "reference_geometry": {
+    "15": {
+      "height_at_1m": 0.25881904510252074,
+      "reference_root_z_m": 0.22943613716758268,
+      "reference_nose_up_deg": 8.44276361060372,
+      "front_support_z_m": [
+        0.14307447355616806,
+        0.14307447355616806
+      ],
+      "configuration_count": 30
+    },
+    "20": {
+      "height_at_1m": 0.3420201433256687,
+      "reference_root_z_m": 0.28087015057591314,
+      "reference_nose_up_deg": 14.588297827771536,
+      "front_support_z_m": [
+        0.19115794047043508,
+        0.19115794047043508
+      ],
+      "configuration_count": 30
+    },
+    "30": {
+      "height_at_1m": 0.49999999999999994,
+      "reference_root_z_m": 0.295307906192841,
+      "reference_nose_up_deg": 38.30748444497861,
+      "front_support_z_m": [
+        0.30267305949081974,
+        0.30267305949081974
+      ],
+      "configuration_count": 30
+    },
+    "60": {
+      "height_at_1m": 0.8660254037844386,
+      "reference_root_z_m": 0.4821585640973194,
+      "reference_nose_up_deg": 52.94533853404492,
+      "front_support_z_m": [
+        0.5921484240840116,
+        0.5921484240840116
+      ],
+      "configuration_count": 30
+    },
+    "90": {
+      "height_at_1m": 1.0,
+      "reference_root_z_m": 0.44503417641193765,
+      "reference_nose_up_deg": 78.46,
+      "front_support_z_m": [
+        0.71,
+        0.71
+      ],
+      "configuration_count": 30
+    }
+  },
+  "visual_checks": {
+    "slope_traces": {
+      "15": 64,
+      "30": 64,
+      "60": 64,
+      "90": 64
+    },
+    "video_frames": 16,
+    "interactive_callback_check": {
+      "default_guided_play_slope": 15,
+      "real_and_wm_ghost_meshes": 17,
+      "goal_label_count": 5,
+      "keys_exercised": [
+        "T",
+        "G",
+        "M",
+        "Space"
+      ]
+    }
+  },
+  "gpu_smoke": {
+    "worlds": 128,
+    "wm_window": 8,
+    "imagination_horizon": 32,
+    "elapsed_seconds": 47.49226453900019,
+    "source_sha256": "a5f22b5cfc184b0902476a69c161b29b31d49b8c4228ae2f9721230227e91a5c",
+    "source_bank_sha256": "22733b2250ee3e4401cddb64f2a9468299f4b06fa63cef2d64034336b09d0ca2",
+    "new_bank_sha256": "2d0eaeb0e37c7238b2fda5a8cade7c874723f4331b9aeabf25723e248e801420",
+    "finite_model_parameters": true,
+    "actor_changed_tensors": 10,
+    "wm_changed_tensors": 24,
+    "critic_changed_tensors": 6,
+    "rows": [
+      {
+        "update": 1,
+        "wm/robot_state_loss": 5.080274679414925,
+        "wm/gradient_norm": 152.17222356796265,
+        "training/actor_model_ready": 0.0,
+        "training/mani_action_alpha": 0.0,
+        "training/mani_actor_updates": 0,
+        "training/brace_range_updates": 0,
+        "training/wm_skipped_actor_updates": 0,
+        "mani/climb_episodes_count": 0.0,
+        "mani/climb_falls_count": 0.0,
+        "performance/contact_overflow": 0
+      },
+      {
+        "update": 2,
+        "wm/robot_state_loss": 0.9884088519973085,
+        "wm/gradient_norm": 33.66014051437378,
+        "wm/loco_h8_nse": 0.15643014013767242,
+        "wm/mani_h8_nse": 3.48732852935791,
+        "training/actor_model_ready": 0.0,
+        "training/mani_action_alpha": 0.0,
+        "training/mani_actor_updates": 0,
+        "training/brace_range_updates": 0,
+        "training/wm_skipped_actor_updates": 0,
+        "mani/climb_episodes_count": 1.0,
+        "mani/climb_falls_count": 0.0,
+        "performance/contact_overflow": 0
+      },
+      {
+        "update": 3,
+        "wm/robot_state_loss": 0.751575845293688,
+        "wm/gradient_norm": 23.93436050415039,
+        "wm/loco_h8_nse": 0.15643014013767242,
+        "wm/mani_h8_nse": 3.48732852935791,
+        "training/actor_model_ready": 0.0,
+        "training/mani_action_alpha": 0.0,
+        "training/mani_actor_updates": 0,
+        "training/brace_range_updates": 0,
+        "training/wm_skipped_actor_updates": 0,
+        "mani/climb_episodes_count": 4.0,
+        "mani/climb_falls_count": 0.0,
+        "performance/contact_overflow": 0
+      },
+      {
+        "update": 4,
+        "wm/robot_state_loss": 0.5724426476060885,
+        "wm/gradient_norm": 18.640124320983887,
+        "wm/loco_h8_nse": 0.07167757302522659,
+        "wm/mani_h8_nse": 2.003894090652466,
+        "training/actor_model_ready": 0.0,
+        "training/mani_action_alpha": 0.0,
+        "training/mani_actor_updates": 0,
+        "training/brace_range_updates": 0,
+        "training/wm_skipped_actor_updates": 0,
+        "mani/climb_episodes_count": 8.0,
+        "mani/climb_falls_count": 0.0,
+        "performance/contact_overflow": 0
+      },
+      {
+        "update": 5,
+        "wm/robot_state_loss": 0.4378863885830114,
+        "wm/gradient_norm": 12.80579161643982,
+        "wm/loco_h8_nse": 0.07167757302522659,
+        "wm/mani_h8_nse": 2.003894090652466,
+        "training/actor_model_ready": 0.0,
+        "training/mani_action_alpha": 0.0,
+        "training/mani_actor_updates": 0,
+        "training/brace_range_updates": 0,
+        "training/wm_skipped_actor_updates": 0,
+        "mani/climb_episodes_count": 12.0,
+        "mani/climb_falls_count": 0.0,
+        "performance/contact_overflow": 0
+      },
+      {
+        "update": 6,
+        "wm/robot_state_loss": 0.4427066943287183,
+        "wm/gradient_norm": 14.754057884216309,
+        "wm/loco_h8_nse": 0.05071728676557541,
+        "wm/mani_h8_nse": 1.1933088302612305,
+        "training/actor_model_ready": 0.0,
+        "training/mani_action_alpha": 0.0,
+        "training/mani_actor_updates": 0,
+        "training/brace_range_updates": 0,
+        "training/wm_skipped_actor_updates": 0,
+        "mani/climb_episodes_count": 16.0,
+        "mani/climb_falls_count": 0.0,
+        "performance/contact_overflow": 0
+      },
+      {
+        "update": 7,
+        "wm/robot_state_loss": 0.3967520916895528,
+        "wm/gradient_norm": 11.23101270198822,
+        "wm/loco_h8_nse": 0.05071728676557541,
+        "wm/mani_h8_nse": 1.1933088302612305,
+        "training/actor_model_ready": 0.0,
+        "training/mani_action_alpha": 0.0,
+        "training/mani_actor_updates": 0,
+        "training/brace_range_updates": 0,
+        "training/wm_skipped_actor_updates": 0,
+        "mani/climb_episodes_count": 20.0,
+        "mani/climb_falls_count": 0.0,
+        "performance/contact_overflow": 0
+      },
+      {
+        "update": 8,
+        "wm/robot_state_loss": 0.3685960574390863,
+        "wm/gradient_norm": 10.64198923110962,
+        "wm/loco_h8_nse": 0.04754173010587692,
+        "wm/mani_h8_nse": 1.0099440813064575,
+        "training/actor_model_ready": 0.0,
+        "training/mani_action_alpha": 0.0,
+        "training/mani_actor_updates": 0,
+        "training/brace_range_updates": 0,
+        "training/wm_skipped_actor_updates": 0,
+        "mani/climb_episodes_count": 29.0,
+        "mani/climb_falls_count": 0.0,
+        "performance/contact_overflow": 0
+      },
+      {
+        "update": 9,
+        "wm/robot_state_loss": 0.35809666705353826,
+        "wm/gradient_norm": 11.436400532722473,
+        "wm/loco_h8_nse": 0.04968791455030441,
+        "wm/mani_h8_nse": 1.0835797786712646,
+        "training/actor_model_ready": 0.0,
+        "training/mani_action_alpha": 0.0,
+        "training/mani_actor_updates": 0,
+        "training/brace_range_updates": 0,
+        "training/wm_skipped_actor_updates": 1,
+        "mani/climb_episodes_count": 38.0,
+        "mani/climb_falls_count": 0.0,
+        "performance/contact_overflow": 0
+      },
+      {
+        "update": 10,
+        "wm/robot_state_loss": 0.29241325991810097,
+        "wm/gradient_norm": 10.314617395401001,
+        "wm/loco_h8_nse": 0.037965402007102966,
+        "wm/mani_h8_nse": 0.901860773563385,
+        "actor/gradient_norm": 1.0215446949005127,
+        "training/actor_model_ready": 1.0,
+        "training/mani_action_alpha": 0.0,
+        "training/mani_actor_updates": 1,
+        "training/brace_range_updates": 1,
+        "training/wm_skipped_actor_updates": 1,
+        "mani/climb_episodes_count": 40.0,
+        "mani/climb_falls_count": 0.0,
+        "performance/contact_overflow": 0
+      },
+      {
+        "update": 11,
+        "wm/robot_state_loss": 0.3370041012869426,
+        "wm/gradient_norm": 14.421762347221375,
+        "wm/loco_h8_nse": 0.037965402007102966,
+        "wm/mani_h8_nse": 0.901860773563385,
+        "actor/gradient_norm": 1.0714967250823975,
+        "training/actor_model_ready": 1.0,
+        "training/mani_action_alpha": 0.05,
+        "training/mani_actor_updates": 2,
+        "training/brace_range_updates": 2,
+        "training/wm_skipped_actor_updates": 1,
+        "mani/climb_episodes_count": 44.0,
+        "mani/climb_falls_count": 0.0,
+        "performance/contact_overflow": 0
+      },
+      {
+        "update": 12,
+        "wm/robot_state_loss": 0.35912856461945547,
+        "wm/gradient_norm": 12.454570055007935,
+        "wm/loco_h8_nse": 0.03990771248936653,
+        "wm/mani_h8_nse": 1.2398838996887207,
+        "training/actor_model_ready": 0.0,
+        "training/mani_action_alpha": 0.059500000000000004,
+        "training/mani_actor_updates": 2,
+        "training/brace_range_updates": 2,
+        "training/wm_skipped_actor_updates": 2,
+        "mani/climb_episodes_count": 50.0,
+        "mani/climb_falls_count": 0.0,
+        "performance/contact_overflow": 0
+      }
+    ],
+    "resume_update": 13,
+    "resume_preserved_curriculum_and_ramp": true,
+    "fixed_slope_training_rejected": true,
+    "incompatible_resume_rejected": true
+  },
+  "locomotion": {
+    "source": {
+      "cases_passed": 10,
+      "worlds_per_case": 8,
+      "seconds_per_case": 5.0,
+      "mean_xy_rmse_m_s": 0.08819225765609415,
+      "mean_yaw_rmse_rad_s": 0.10215602130376397,
+      "total_falls": 0.0
+    },
+    "after_smoke": {
+      "cases_passed": 10,
+      "worlds_per_case": 8,
+      "seconds_per_case": 5.0,
+      "mean_xy_rmse_m_s": 0.09805780922790826,
+      "mean_yaw_rmse_rad_s": 0.11167867846180617,
+      "total_falls": 0.0
+    }
+  }
+}

@@ -177,6 +177,8 @@ class Approach(NamedTuple):
     velocity: torch.Tensor
     gate: torch.Tensor
     memory: torch.Tensor
+    dual_support: torch.Tensor
+    remaining: torch.Tensor
 
 
 def approach_goal(context, settings):
@@ -202,15 +204,30 @@ def _smoothstep(value):
     return u.square() * (3.0 - 2.0 * u)
 
 
-def approach_guidance(state, goal, memory, settings):
-    """State feedback in the yaw frame with an episode-local handover memory."""
+def heading_velocity(state):
+    yaw = heading_yaw(state[:, 3:7])
+    x, y = state[:, 19:21].unbind(-1)
+    c, s = yaw.cos(), yaw.sin()
+    return torch.stack((x * c + y * s, y * c - x * s), -1)
+
+
+def dual_front_support(front_load, minimum):
+    """Continuous braking strength from both front feet on the fixture."""
+    return _smoothstep(front_load / minimum).prod(-1)
+
+
+def approach_guidance(state, goal, memory, settings, *, base_goal, dual_support):
+    """Align to Goal A, then drive up the fixture toward the brace region."""
     offset = goal[:, :2] - state[:, :2]
     distance = offset.norm(dim=-1)
     yaw = heading_yaw(state[:, 3:7])
     error = wrap_to_pi(goal[:, 2] - yaw)
     c, s = yaw.cos(), yaw.sin()
-    forward = offset[:, 0] * c + offset[:, 1] * s
-    lateral = -offset[:, 0] * s + offset[:, 1] * c
+    axis = torch.stack((goal[:, 2].cos(), goal[:, 2].sin()), -1)
+    side_axis = torch.stack((-axis[:, 1], axis[:, 0]), -1)
+    along = (offset * axis).sum(-1)
+    across = (offset * side_axis).sum(-1)
+    remaining = ((base_goal[:, :2] - state[:, :2]) * axis).sum(-1)
     near = _smoothstep(
         (settings["transition_start_distance"] - distance)
         / (settings["transition_start_distance"] - settings["transition_end_distance"])
@@ -221,17 +238,33 @@ def approach_guidance(state, goal, memory, settings):
     safe = _smoothstep((upright - 0.65) / 0.25) * _smoothstep((state[:, 2] - 0.18) / 0.05)
     entry = near * aligned * safe
     retained = torch.maximum(memory, _smoothstep((entry - 0.92) / 0.08))
-    gate = torch.maximum(retained, entry)
+    # Memory survives ordinary pitching and passing Goal A, but a robot that
+    # backs out of the climbing corridor uses the original narrow action map.
+    corridor_distance = torch.stack((along.clamp_min(0), across), -1).norm(dim=-1)
+    corridor = _smoothstep(
+        (settings["transition_start_distance"] - corridor_distance)
+        / (settings["transition_start_distance"] - settings["transition_end_distance"])
+    )
+    gate = torch.maximum(retained * corridor, entry)
     gain = settings["position_gain"]
     side = settings["max_lateral_speed"]
     turn = settings["max_yaw_rate"]
+    # Stay aligned during the climb, including after crossing Goal A.
+    lane = _smoothstep(2.0 - across.abs() / settings["transition_end_distance"])
+    approach_speed = gain * along
+    approach_speed = approach_speed.clamp_max(0) + approach_speed.clamp_min(0) * aligned
+    braking = _smoothstep(remaining / settings["climb_braking_distance"])
+    climb_speed = settings["climb_forward_speed"] * aligned * lane * braking
+    speed = torch.lerp(approach_speed, climb_speed, gate) * (1 - dual_support)
+    world = speed[:, None] * axis + (gain * across * (1 - dual_support))[:, None] * side_axis
+    forward = world[:, 0] * c + world[:, 1] * s
+    lateral = -world[:, 0] * s + world[:, 1] * c
     cue = torch.stack(
         (
-            (gain * forward).clamp(-settings["max_backward_speed"], settings["max_forward_speed"]),
-            (gain * lateral).clamp(-side, side),
-            (error * settings["yaw_gain"]).clamp(-turn, turn),
+            forward.clamp(-settings["max_backward_speed"], settings["max_forward_speed"]),
+            lateral.clamp(-side, side),
+            (error * settings["yaw_gain"]).clamp(-turn, turn) * (1 - dual_support),
         ),
         -1,
     )
-    fade = torch.maximum(retained, _smoothstep((entry - 0.8) / 0.2))
-    return Approach(distance, error, cue * (1.0 - fade[:, None]), gate, retained)
+    return Approach(distance, error, cue, gate, retained, dual_support, remaining)

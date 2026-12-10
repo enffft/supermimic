@@ -1,5 +1,6 @@
 """Fixed command tests and closed-loop MuJoCo policy playback."""
 
+import math
 import time
 from contextlib import nullcontext
 from pathlib import Path
@@ -9,6 +10,9 @@ import numpy as np
 import torch
 
 from ..configuration_bank import TaskKey
+from ..scene import load_config
+from ..teacher import approach_goal
+from ..terrain import terrain_table
 from .env import RslGo2Env, make_env
 from .train import CheckpointRunner, ppo_config
 
@@ -33,6 +37,8 @@ def load_policy(vector, checkpoint):
 
 
 class PlaybackView:
+    BRACE_GOAL_RGBA = (0.25, 0.8, 1.0, 0.35)
+
     def __init__(self, env):
         self.env = env
         self.model = env.render_model
@@ -40,9 +46,116 @@ class PlaybackView:
         self.option = mujoco.MjvOption()
         self.option.geomgroup[3] = 0
         self.camera = mujoco.MjvCamera()
-        self.camera.azimuth = 133 if env.phase == "loco" else 55
+        self.camera.azimuth = 133 if env.phase == "loco" else 72
         self.camera.elevation = -16
         self.camera.distance = 2.3
+        self.brace_pose = mujoco.MjData(self.model) if env.task.bank is not None else None
+        self.brace_key = None
+        self.brace_option = mujoco.MjvOption()
+        self.brace_option.geomgroup[:] = 0
+        self.brace_option.geomgroup[1] = 1  # Native Go2 visual meshes in flat.xml.
+        self.brace_perturb = mujoco.MjvPerturb()
+        self.approach_goals = None
+        if self.brace_pose is not None:
+            task = env.task
+            self.approach_goals = approach_goal(terrain_table(env), task.cfg["approach"])[1:]
+
+    def reference_info(self, row=0):
+        task = self.env.task
+        if task.bank is None or not task.mode[row]:
+            return None
+        index = int(task.key_index[row])
+        key = task.bank.keys[index]
+        qpos = task.bank.qpos[index].tolist()
+        goal = self.approach_goals[index].tolist()
+        support = task.bank.support[index].tolist()
+        return {
+            "Slope": key.slope,
+            "Button surface distance": key.distance,
+            "Lateral offset": key.lateral,
+            "Approach goal XY": goal[:2],
+            "Approach goal yaw": goal[2],
+            "Reference root position": qpos[:3],
+            "Reference root orientation": qpos[3:7],
+            "Reference joint positions": qpos[7:],
+            "Left front support target": support[0],
+            "Right front support target": support[1],
+            "Button target": task.bank.caps[index, 0].tolist(),
+        }
+
+    def print_reference(self):
+        reference = self.reference_info()
+        if reference:
+            for label, value in reference.items():
+                if label == "Slope":
+                    value = f"{value} deg"
+                elif label in ("Button surface distance", "Lateral offset"):
+                    value = f"{value:.2f} m"
+                elif isinstance(value, list):
+                    value = np.round(value, 5).tolist()
+                print(f"{label}: {value}", flush=True)
+
+    def draw_goal_markers(self, scene, row=0):
+        reference = self.reference_info(row)
+        if reference is None:
+            return
+
+        def marker(kind, pos, radius, color, label=""):
+            if scene.ngeom >= scene.maxgeom:
+                return None
+            geom = scene.geoms[scene.ngeom]
+            scene.ngeom += 1
+            mujoco.mjv_initGeom(geom, kind, np.full(3, radius), pos, np.eye(3).ravel(), color)
+            geom.label = label
+            return geom
+
+        def arrow(start, end, color):
+            kind = mujoco.mjtGeom.mjGEOM_ARROW
+            geom = marker(kind, start, 0.008, color)
+            if geom is not None:
+                mujoco.mjv_connector(geom, kind, 0.008, start, end)
+
+        sphere = mujoco.mjtGeom.mjGEOM_SPHERE
+        gold = (1.0, 0.73, 0.16, 1.0)
+        cyan = (0.25, 0.88, 1.0, 1.0)
+        start = np.array([*reference["Approach goal XY"], 0.025])
+        yaw = reference["Approach goal yaw"]
+        marker(sphere, start, 0.020, gold, "A")
+        arrow(start, start + 0.16 * np.array([math.cos(yaw), math.sin(yaw), 0.0]), gold)
+        base = np.array(reference["Reference root position"])
+        rotation = np.empty(9)
+        mujoco.mju_quat2Mat(rotation, reference["Reference root orientation"])
+        marker(sphere, base, 0.018, cyan, "B")
+        axes = ((1.0, 0.26, 0.23, 1.0), (0.22, 0.95, 0.37, 1.0), (0.28, 0.55, 1.0, 1.0))
+        for axis, color in zip(rotation.reshape(3, 3).T, axes, strict=True):
+            arrow(base, base + 0.13 * axis, color)
+        marker(sphere, reference["Left front support target"], 0.017, cyan, "FL")
+        marker(sphere, reference["Right front support target"], 0.017, cyan, "FR")
+        marker(sphere, reference["Button target"], 0.013, gold, "Button")
+
+    def draw_brace_goal(self, scene, row=0):
+        """Append the current bank pose using display-only kinematics."""
+        if self.brace_pose is None or not self.env.task.mode[row]:
+            return
+        task = self.env.task
+        key = int(task.key_index[row])
+        if key != self.brace_key:
+            self.brace_pose.qpos[:19] = task.bank.qpos[key].detach().cpu().numpy()
+            mujoco.mj_kinematics(self.model, self.brace_pose)
+            self.brace_key = key
+        start = scene.ngeom
+        mujoco.mjv_addGeoms(
+            self.model,
+            self.brace_pose,
+            self.brace_option,
+            self.brace_perturb,
+            mujoco.mjtCatBit.mjCAT_DYNAMIC,
+            scene,
+        )
+        for geom in scene.geoms[start : scene.ngeom]:
+            geom.rgba[:] = self.BRACE_GOAL_RGBA
+            geom.transparent = 1
+            geom.category = mujoco.mjtCatBit.mjCAT_DECOR
 
     def snapshot(self, p, v, row):
         # Detached display packet. The authoritative UniLab world evolves by
@@ -51,6 +164,12 @@ class PlaybackView:
         self.data.qvel[:] = v[row]
         mujoco.mj_forward(self.model, self.data)
         self.camera.lookat[:] = p[row, :3] + np.array((0.23, 0.0, 0.18))
+        if self.brace_pose is not None and self.env.task.mode[row]:
+            index = int(self.env.task.key_index[row])
+            goal = self.env.task.bank.qpos[index, :3].cpu().numpy()
+            button = self.env.task.bank.caps[index, 0].cpu().numpy()
+            self.camera.lookat[:] = (p[row, :3] + goal) / 2
+            self.camera.lookat[2] = max(self.camera.lookat[2], button[2] * 0.5)
 
 
 def run_case(policy, vector, seconds, *, video=None, comparisons=1, video_world=0):
@@ -134,6 +253,8 @@ def run_case(policy, vector, seconds, *, video=None, comparisons=1, video_world=
                 for row in range(video_rows.start, video_rows.stop):
                     view.snapshot(p, v, row)
                     visual.update_scene(view.data, camera=view.camera, scene_option=view.option)
+                    view.draw_brace_goal(visual.scene, row)
+                    view.draw_goal_markers(visual.scene, row)
                     tiles.append(visual.render().copy())
                 frames.append(np.concatenate(tiles, axis=1))
     if frames:
@@ -220,8 +341,14 @@ def evaluate(
             if selected is None or name == selected
         ]
     else:
-        keys = [TaskKey(slope, 1.0, 0.0, "FL") for slope in (30, 40, 50, 60, 70, 80, 90)]
-        keys += [TaskKey(90, distance, 0.0, "FL") for distance in (0.90, 0.95, 1.05, 1.10)]
+        course = load_config()["curriculum"]
+        nominal = course["nominal_surface_distance"]
+        keys = [TaskKey(slope, nominal, 0.0, "FL") for slope in course["slopes"]]
+        keys += [
+            TaskKey(course["slopes"][-1], distance, 0.0, "FL")
+            for distance in course["button_surface_distances"]
+            if distance != nominal
+        ]
         cases = [(f"{k.slope}deg_{k.distance:.2f}m", None, k) for k in keys]
         if isinstance(selected, TaskKey):
             cases = [(f"{selected.slope}deg_{selected.distance:.2f}m", None, selected)]
@@ -303,15 +430,25 @@ def play(checkpoint, phase, key, command, bank_path, *, max_frames=0):
     reopen = False
     scenes = {}
     policy = None
+    show_brace_goal = show_markers = True
+    course = load_config()["curriculum"]
 
     def keyboard(code):
-        nonlocal changed, reopen
+        nonlocal changed, reopen, show_brace_goal, show_markers
         phase = requested["phase"]
+        if code == ord("G"):
+            show_brace_goal = not show_brace_goal
+            return
+        if code == ord("M"):
+            show_markers = not show_markers
+            return
         if code in (49, 50, 51):
             requested["phase"] = ("loco", "brace", "button")[code - 49]
         elif code in (91, 93):
-            slope = int(np.clip(requested["key"].slope + (10 if code == 93 else -10), 30, 90))
             k = requested["key"]
+            slopes = course["slopes"]
+            level = slopes.index(k.slope) + (1 if code == 93 else -1)
+            slope = slopes[max(0, min(level, len(slopes) - 1))]
             requested["key"] = TaskKey(slope, k.distance, k.lateral, k.leg)
         elif code in (44, 46):
             k = requested["key"]
@@ -364,7 +501,7 @@ def play(checkpoint, phase, key, command, bank_path, *, max_frames=0):
             reopen = False
             print(
                 "1/2/3 Loco/Brace/Button, [ ] slope, , . along-surface distance, "
-                "W/S A/D Q/E commands, Space zero",
+                "W/S A/D Q/E commands, Space zero, G toggles Ghost, M toggles markers",
                 flush=True,
             )
             with (
@@ -388,6 +525,11 @@ def play(checkpoint, phase, key, command, bank_path, *, max_frames=0):
                     with window.lock():
                         view.snapshot(*(x.detach().cpu().numpy() for x in env.task.qstate()), 0)
                         window.cam.lookat[:] = view.camera.lookat
+                        window.user_scn.ngeom = 0
+                        if show_brace_goal:
+                            view.draw_brace_goal(window.user_scn)
+                        if show_markers:
+                            view.draw_goal_markers(window.user_scn)
                         if phase != "loco":
                             geom = view.model.geom("cap_0")
                             geom.rgba[:] = (

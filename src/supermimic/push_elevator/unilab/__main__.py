@@ -7,6 +7,7 @@ from pathlib import Path
 import torch
 
 from ..configuration_bank import TaskKey
+from ..scene import load_config
 from .benchmark import benchmark
 from .env import DEFAULT_BANK, RslGo2Env, make_env, read_settings
 from .evaluate import VELOCITIES, evaluate, play
@@ -14,6 +15,8 @@ from .train import smoke, train, write_json
 
 
 def main():
+    course = load_config()["curriculum"]
+    slopes = course["slopes"]
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="operation", required=True)
 
@@ -24,7 +27,7 @@ def main():
         item.add_argument("--backend", choices=("mujoco", "mjwarp"), default=default_backend)
         item.add_argument("--envs", type=int, default=32)
         item.add_argument("--bank", type=Path, default=DEFAULT_BANK)
-        item.add_argument("--slope", type=int, default=30)
+        item.add_argument("--slope", type=int, choices=slopes)
         item.add_argument("--distance", type=float)
         item.add_argument("--lateral", type=float, default=0.0)
         item.add_argument("--leg", choices=("FL", "FR"), default="FL")
@@ -61,7 +64,7 @@ def main():
     viewer = sub.add_parser("play")
     viewer.add_argument("checkpoint", type=Path)
     viewer.add_argument("--phase", choices=("loco", "brace", "button"), default="loco")
-    viewer.add_argument("--slope", type=int, default=90)
+    viewer.add_argument("--slope", type=int, choices=slopes, default=slopes[-1])
     viewer.add_argument("--distance", type=float, default=1.0)
     viewer.add_argument("--lateral", type=float, default=0.0)
     viewer.add_argument("--leg", choices=("FL", "FR"), default="FL")
@@ -113,8 +116,13 @@ def main():
     if args.envs <= 0:
         parser.error("--envs must be positive")
     fixed_key = (
-        TaskKey(args.slope, args.distance, args.lateral, args.leg)
-        if args.distance is not None
+        TaskKey(
+            args.slope or slopes[0],
+            args.distance or course["nominal_surface_distance"],
+            args.lateral,
+            args.leg,
+        )
+        if args.distance is not None or args.slope is not None
         else None
     )
 
@@ -133,9 +141,9 @@ def main():
         )
 
     if args.operation == "train":
-        if fixed_key is not None or args.slope != 30 or args.leg != "FL" or args.lateral != 0:
+        if fixed_key is not None or args.leg != "FL" or args.lateral != 0:
             parser.error(
-                "Teacher training starts the FL full task at 30 degrees with the configured grid"
+                "Teacher training uses the complete configured slope course and FL task grid"
             )
         try:
             train(args, build, read_settings(args.settings)["teacher"])

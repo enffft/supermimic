@@ -162,6 +162,8 @@ class Collector:
             terminated=self.env.reset_terminated.clone(),
             truncated=self.env.reset_time_outs.clone() & ~self.env.reset_terminated,
         )
+        if task.guided:
+            self.transition["next_front_load"] = task.preferred_support_force.clone()
 
     @torch.no_grad()
     def step(self, *, noise=True, override_action=None):
@@ -183,6 +185,8 @@ class Collector:
             "loading": task.prev_load.clone(),
             "alpha": state.new_full((task.n, 1), task.mani_action_alpha),
         }
+        if task.guided:
+            self.start["front_load"] = task.preferred_support_force.clone()
         self.force.zero_()
         self.found.zero_()
         self.peak.copy_(self.start["button"][..., 0])

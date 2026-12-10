@@ -168,7 +168,11 @@ class ConfigurationBank:
 def compile_bank(config, source, *, representative=False, brace_only=False):
     c = config["curriculum"]
     if representative:
-        keys = [TaskKey(s, h, 0.0, "FL") for s, h in product((30, 60, 90), (0.90, 1.00, 1.10))]
+        slopes = c["slopes"]
+        distances = c["button_surface_distances"]
+        demo_slopes = dict.fromkeys((slopes[0], slopes[len(slopes) // 2], slopes[-1]))
+        demo_distances = dict.fromkeys((distances[0], c["nominal_surface_distance"], distances[-1]))
+        keys = [TaskKey(s, h, 0.0, "FL") for s, h in product(demo_slopes, demo_distances)]
     else:
         keys = [
             TaskKey(*key)

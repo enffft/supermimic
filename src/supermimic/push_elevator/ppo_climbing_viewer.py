@@ -41,8 +41,8 @@ class ClimbingView(PlaybackView):
         geom.transparent = int(color[-1] < 1)
         return geom
 
-    def draw_regions(self, scene):
-        self.draw_goal_markers(scene, button=False)
+    def draw_regions(self, scene, row=0):
+        self.draw_goal_markers(scene, row, button=False)
         normal = self.basis[:, 2]
         rotation = self.basis.ravel()
         for lower, upper in zip(self.lower, self.upper, strict=True):
@@ -56,7 +56,7 @@ class ClimbingView(PlaybackView):
                 (0.10, 0.87, 0.27, 0.46),
             )
         task = self.env.task
-        button = task.bank.caps[task.key_index[0], 0].numpy().copy()
+        button = task.bank.caps[task.key_index[row], 0].numpy().copy()
         button += (0.003 - float(self.data.qpos[19])) * normal
         radius = task.config["scene"]["button_diameter"] / 2
         phi = np.linspace(0, 2 * np.pi, 25)
@@ -87,30 +87,30 @@ class ClimbingView(PlaybackView):
             )
 
 
-def report(env, step, actor=None):
+def report(env, step, actor=None, row=0):
     task = env.task
     state = task.pose_state()
     key = task.key_index
     goal = task.bank.qpos[key, :7]
     feet, _ = go2_feet_world(state)
     sole = feet[:, :2] - GO2_FOOT_RADIUS * task.bank.normals[key, None]
-    slope = task.bank.keys[int(key[0])].slope
+    slope = task.bank.keys[int(key[row])].slope
     slopes = task.config["curriculum"]["slopes"]
     return {
         "time_s": round(step * task.dt, 3),
         "slope_deg": slope,
         "curriculum_level": slopes.index(slope) + 1,
-        "velocity_command": task.guidance(state).velocity[0].tolist(),
-        "front_region_distance_m": task.region.rows(key).distance(sole)[0].tolist(),
-        "front_normal_force_n": task.preferred_support_force[0].tolist(),
-        "rear_ground": (task.contact_force[0, 0, 2:, 2] > 0.1).tolist(),
-        "brace_hold_s": float(task.hold[0]) * task.dt,
-        "root_position_error_m": float((state[:, :3] - goal[:, :3]).norm(dim=-1)[0]),
-        "root_orientation_error_deg": float(root_angle_sq(state, goal).sqrt().rad2deg()[0]),
+        "velocity_command": task.guidance(state).velocity[row].tolist(),
+        "front_region_distance_m": task.region.rows(key).distance(sole)[row].tolist(),
+        "front_normal_force_n": task.preferred_support_force[row].tolist(),
+        "rear_ground": (task.contact_force[row, 0, 2:, 2] > 0.1).tolist(),
+        "brace_hold_s": float(task.hold[row]) * task.dt,
+        "root_position_error_m": float((state[:, :3] - goal[:, :3]).norm(dim=-1)[row]),
+        "root_orientation_error_deg": float(root_angle_sq(state, goal).sqrt().rad2deg()[row]),
         "brace_success": bool(
-            task.braced[0] and not task.wrong[0] and not task.collision_latched[0]
+            task.braced[row] and not task.wrong[row] and not task.collision_latched[row]
         ),
-        "manipulation_ready": bool(task.ready[0]),
+        "manipulation_ready": bool(task.ready[row]),
     }
 
 
@@ -126,9 +126,11 @@ def play_policy(
     load=load_policy,
     vector_cls=ClimbingVector,
 ):
+    row = getattr(args, "world", 0)
+    until_done = getattr(args, "until_done", False)
     env = build(
         cfg,
-        num_envs=1,
+        num_envs=getattr(args, "envs", 1),
         backend="mujoco",
         key=TaskKey(args.slope, args.distance, args.lateral, "FL"),
         reset=0 if args.reset == "standing" else 1,
@@ -153,11 +155,12 @@ def play_policy(
 
         def overlays(scene):
             if show_ghost:
-                view.draw_brace_goal(scene)
+                view.draw_brace_goal(scene, row)
             if show_markers:
-                view.draw_regions(scene)
+                view.draw_regions(scene, row)
 
         trace = []
+        outcomes = None
         with ExitStack() as stack:
             display = renderer = video = None
             if not args.headless:
@@ -191,7 +194,7 @@ def play_policy(
                 started = time.monotonic()
                 if display is not None:
                     with display.lock():
-                        view.snapshot(*(x.numpy() for x in env.task.qstate()), 0)
+                        view.snapshot(*(x.numpy() for x in env.task.qstate()), row)
                         display.cam.lookat[:] = view.camera.lookat
                         display.user_scn.ngeom = 0
                         overlays(display.user_scn)
@@ -200,7 +203,7 @@ def play_policy(
                     if renderer and (
                         video is not None and step % 2 == 0 or args.screenshot and step == 0
                     ):
-                        view.snapshot(*(x.numpy() for x in env.task.qstate()), 0)
+                        view.snapshot(*(x.numpy() for x in env.task.qstate()), row)
                         renderer.update_scene(
                             view.data, camera=view.camera, scene_option=view.option
                         )
@@ -214,16 +217,23 @@ def play_policy(
 
                             args.screenshot.parent.mkdir(parents=True, exist_ok=True)
                             Image.fromarray(rgb).save(args.screenshot)
-                    item = report_step(env, step, actor)
+                    item = report_step(env, step, actor, row)
                     trace.append(item)
                     if step % 50 == 0 or (
                         step and item.get("active_head") != trace[-2].get("active_head")
                     ):
                         print(json.dumps(item), flush=True)
-                    obs, _, _, _ = vector.step(actor(obs))
+                    obs, _, done, _ = vector.step(actor(obs))
                     step += 1
+                    if until_done and done[row]:
+                        values = env.task.last_stats["climb_outcomes"][row].tolist()
+                        outcomes = dict(zip(env.task.OUTCOMES, values, strict=True))
+                        break
                 if display is not None:
                     time.sleep(max(0, env.step_dt - (time.monotonic() - started)))
-        return {"reference": view.reference_info(), "trace": trace}
+        result = {"reference": view.reference_info(row), "trace": trace}
+        if until_done:
+            result.update(world=row, terminal_outcomes=outcomes)
+        return result
     finally:
         env.close()

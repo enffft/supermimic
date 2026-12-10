@@ -17,6 +17,11 @@ def main():
     train.add_argument("--resume", type=Path)
     add_train_options(train)
     add_inference_commands(commands)
+    playback = commands.choices["play"]
+    playback.add_argument("--envs", type=int, default=1)
+    playback.add_argument("--world", type=int, default=0)
+    playback.add_argument("--until-done", action="store_true")
+    commands.choices["evaluate"].add_argument("--include-worlds", action="store_true")
     args = parser.parse_args()
     if args.command == "train":
         cfg = ppo.read_checkpoint(args.resume)["run_config"] if args.resume else ppo.settings()
@@ -34,6 +39,8 @@ def main():
             parser.error("Training requires an even number of worlds and a positive budget")
         ppo.train(args, cfg)
     else:
+        if args.command == "play" and not 0 <= args.world < args.envs <= 64:
+            parser.error("Playback needs an existing world index and at most 64 worlds")
         from .ppo_dual_head_viewer import play
 
         payload = ppo.read_checkpoint(args.checkpoint)

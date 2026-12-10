@@ -29,16 +29,27 @@ from supermimic.push_elevator.dual_head_task import DualHeadTask
 from supermimic.push_elevator.unilab.curriculum import advance_terrain
 from supermimic.push_elevator.unilab.feet import go2_feet_world
 
+BACKENDS = [
+    "mujoco",
+    pytest.param(
+        "mjwarp",
+        marks=pytest.mark.skipif(
+            not torch.cuda.is_available(), reason="requires mjwarp GPU worlds"
+        ),
+    ),
+]
 
+
+@pytest.mark.parametrize("backend", BACKENDS)
 @pytest.mark.parametrize("slope", [15, 30, 60, 90])
-def test_physical_handoff_and_action_contract(slope):
+def test_physical_handoff_and_action_contract(slope, backend):
     cfg = ppo.settings()
     key = TaskKey(slope, 0.75, 0.0, "FL")
-    env = ppo.build_env(cfg, num_envs=4, backend="mujoco", key=key, reset=0)
+    env = ppo.build_env(cfg, num_envs=4, backend=backend, key=key, reset=0)
     reference_cfg = deepcopy(cfg)
     reference_cfg["head_switch"]["confirmation_steps"] = 4
-    reference_env = ppo.build_env(reference_cfg, num_envs=4, backend="mujoco", key=key, reset=0)
-    wall = ppo.build_env(cfg, num_envs=4, backend="mujoco", key=key, reset=1)
+    reference_env = ppo.build_env(reference_cfg, num_envs=4, backend=backend, key=key, reset=0)
+    wall = ppo.build_env(cfg, num_envs=4, backend=backend, key=key, reset=1)
     try:
         task = env.task
         assert not task.active_head.any()
@@ -54,7 +65,9 @@ def test_physical_handoff_and_action_contract(slope):
         obs = vector.get_observations()
         torch.testing.assert_close(obs["proprio"][:, -12:], task.previous_action)
         assert obs["task_mode"].all() and not obs["task"][:, 3:].any()
-        actor = DualHeadActor(obs, ppo.GROUPS, "actor", 12, **ppo.actor_options(task, cfg))
+        actor = DualHeadActor(obs, ppo.GROUPS, "actor", 12, **ppo.actor_options(task, cfg)).to(
+            task.device
+        )
         with torch.no_grad():
             means = actor(obs)
             obs["active_head"].fill_(True)
@@ -65,7 +78,7 @@ def test_physical_handoff_and_action_contract(slope):
             )
         torch.testing.assert_close(
             actor.exploration_std() * task.targets.scale,
-            torch.tensor([0.075, 0.15])[:, None].expand(2, 12),
+            task.default.new_tensor([0.075, 0.15])[:, None].expand(2, 12),
         )
 
         # Put one ordinary stand just past the line. Two other stands at the same
@@ -76,7 +89,7 @@ def test_physical_handoff_and_action_contract(slope):
         side = torch.stack((-direction[:, 1], direction[:, 0]), -1)
         position[:3, :2] = (goal[:, :2] - 0.12 * direction)[:3]
         bad_yaw = (float(goal[1, 2]) + radians(35)) / 2
-        position[1, 3:7] = torch.tensor([cos(bad_yaw), 0, 0, sin(bad_yaw)])
+        position[1, 3:7] = position.new_tensor([cos(bad_yaw), 0, 0, sin(bad_yaw)])
         position[2, :2] += 0.24 * side[2]
         for e in (env, reference_env):
             e.backend.set_state_tensor(e.task.rows, position, velocity)
@@ -155,11 +168,10 @@ def ppo_with_observations(head=(0, 0, 1, 1), task=(0, 1, 1, 1), horizon=2):
     return alg, obs
 
 
-def test_mujoco_timeout_at_handoff_keeps_terminal_head():
+@pytest.mark.parametrize("backend", BACKENDS)
+def test_timeout_at_handoff_keeps_terminal_head(backend):
     cfg = ppo.settings()
-    env = ppo.build_env(
-        cfg, num_envs=1, backend="mujoco", key=TaskKey(15, 0.75, 0.0, "FL"), reset=0
-    )
+    env = ppo.build_env(cfg, num_envs=1, backend=backend, key=TaskKey(15, 0.75, 0.0, "FL"), reset=0)
     try:
         task = env.task
         vector = ppo.DualHeadVector(env)
@@ -334,6 +346,27 @@ def test_independent_credit_rules():
         level, credit, torch.tensor([True, False]), max_level=8, required=2
     )
     assert level.tolist() == [8, 0] and not credit.any() and not promoted.any()
+
+
+def test_timed_checkpoint_preserves_closest_update_and_latest(tmp_path):
+    for update, elapsed, previous in (
+        (1, 1700, 0),
+        (2, 1810, 1700),
+        (3, 3598, 1810),
+        (4, 3615, 3598),
+    ):
+        ppo_climbing.save_timed_checkpoint(
+            tmp_path,
+            {"update": update, "elapsed": elapsed},
+            previous,
+            (30, 60),
+            numbered=update in (1, 4),
+        )
+    for label, expected in (("030min", 2), ("060min", 3), ("000001", 1), ("000004", 4)):
+        assert (
+            torch.load(tmp_path / f"checkpoint_{label}.pt", weights_only=True)["update"] == expected
+        )
+    assert torch.load(tmp_path / "checkpoint.pt", weights_only=True)["update"] == 4
 
 
 def test_mixed_mujoco_update_and_strict_resume(tmp_path):

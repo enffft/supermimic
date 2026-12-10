@@ -127,6 +127,8 @@ def evaluate(
             try:
                 actor = load_policy(env, cfg, payload)
                 results[name] = run_case(actor, vector_cls(env), args.seconds)
+                if getattr(args, "include_worlds", False):
+                    results[name]["command"] = list(command)
                 if int(env.overflow):
                     raise RuntimeError(f"MJWarp buffer overflow mask {int(env.overflow):#x}")
             finally:
@@ -156,6 +158,10 @@ def evaluate(
                 else summarize(result.sum(0).tolist())
             )
             results[start].update(worlds=args.envs, completed=int(finished.sum()))
+            if getattr(args, "include_worlds", False):
+                results[start]["per_world"] = [
+                    dict(zip(task.OUTCOMES, row, strict=True)) for row in result.tolist()
+                ]
             if int(env.overflow):
                 raise RuntimeError(f"MJWarp buffer overflow mask {int(env.overflow):#x}")
         finally:

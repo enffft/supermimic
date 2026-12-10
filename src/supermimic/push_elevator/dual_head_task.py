@@ -286,6 +286,10 @@ class DualHeadTask(ClimbingTask):
         }
         metrics["loco/yaw_rmse"] = math.sqrt(yaw / max(1, steps))
         metrics["loco/command_scale"] = self.command_scale
+        for slope in self.slopes:
+            metrics[f"curriculum/level_distribution/{slope}deg"] = metrics[
+                f"curriculum/envs_{slope}deg"
+            ]
         rows = (
             ("mani/", [a + b for a, b in zip(*starts, strict=True)]),
             ("mani/standing/", starts[0]),

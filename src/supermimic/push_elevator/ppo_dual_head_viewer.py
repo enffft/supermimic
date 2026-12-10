@@ -15,10 +15,10 @@ class DualHeadView(ClimbingView):
         if env.task.reset_kind[0] == 0:
             self.camera.distance = 2.15
 
-    def draw_regions(self, scene):
-        super().draw_regions(scene)
+    def draw_regions(self, scene, row=0):
+        super().draw_regions(scene, row)
         task = self.env.task
-        goal = task.approach_goals[task.key_index[0]].numpy()
+        goal = task.approach_goals[task.key_index[row]].numpy()
         cfg = task.head_switch
         axis = np.array([np.cos(goal[2]), np.sin(goal[2])])
         side = np.array([-axis[1], axis[0]]) * cfg["lateral_tolerance"]
@@ -38,7 +38,7 @@ class DualHeadView(ClimbingView):
             )
             if geom is not None:
                 mujoco.mjv_connector(geom, kind, 0.004, start, stop)
-        head = int(task.active_head[0])
+        head = int(task.active_head[row])
         color = (0.89, 0.29, 0.99, 1.0) if head == MANI_HEAD else (0.08, 0.72, 1.0, 1.0)
         base = self.data.qpos[:3] + np.r_[-0.12 * axis, 0.22]
         marker = self.geometry(
@@ -53,28 +53,28 @@ class DualHeadView(ClimbingView):
             marker.label = "MANI" if head == MANI_HEAD else "LOCO"
 
 
-def report_step(env, step, actor):
+def report_step(env, step, actor, row=0):
     task = env.task
     state = task.pose_state()
     feet, _ = go2_feet_world(state)
     geo = task.switch_geometry(state, feet)
-    active = int(task.active_head[0])
+    active = int(task.active_head[row])
     std = actor.exploration_std()
     std_rad = (std * task.targets.scale).mean(-1).tolist()
-    switched = bool(task.head_switched[0])
+    switched = bool(task.head_switched[row])
     return {
-        **report(env, step, actor),
-        "task": "MANI" if int(task.task_mode[0]) == MANI_TASK else "LOCO",
+        **report(env, step, actor, row),
+        "task": "MANI" if int(task.task_mode[row]) == MANI_TASK else "LOCO",
         "active_head": "MANI" if active == MANI_HEAD else "LOCO",
         "distance_to_switch_m": max(
-            0.0, float(geo.remaining[0]) - task.head_switch["approach_distance"]
+            0.0, float(geo.remaining[row]) - task.head_switch["approach_distance"]
         ),
-        "yaw_error_deg": float(geo.yaw_error[0].rad2deg()),
-        "lateral_error_m": float(geo.lateral_error[0]),
-        "front_clearance_m": geo.front_clearance[0].tolist(),
+        "yaw_error_deg": float(geo.yaw_error[row].rad2deg()),
+        "lateral_error_m": float(geo.lateral_error[row]),
+        "front_clearance_m": geo.front_clearance[row].tolist(),
         "head_switch_count": int(switched),
-        "direct_mani": bool(task.direct_mani[0]),
-        "time_since_switch_s": float(task.time_since_switch[0]) if switched else None,
+        "direct_mani": bool(task.direct_mani[row]),
+        "time_since_switch_s": float(task.time_since_switch[row]) if switched else None,
         "loco_action_std_rad": std_rad[0],
         "mani_action_std_rad": std_rad[1],
     }

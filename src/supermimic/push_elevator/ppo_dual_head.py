@@ -1,6 +1,7 @@
 """Training and checkpoint contract for Go2 dual-head PPO."""
 
 import math
+import time
 from functools import partial
 
 import torch
@@ -120,7 +121,24 @@ def load_policy(env, cfg, payload):
 
 
 def train_from_scratch(args, runner, device):
-    return {"initialization": "from_scratch"}
+    task = runner.env.unilab.task
+    alg = runner.alg
+    std_rad = alg.actor.exploration_std().detach() * task.targets.scale
+    expected = std_rad.new_tensor([0.075, 0.15])[:, None].expand_as(std_rad)
+    torch.testing.assert_close(std_rad, expected)
+    if int(task.mode.sum()) * 2 != task.n or alg.optimizer.state:
+        raise RuntimeError("Expected equal task allocation and an unused PPO optimizer")
+    if (task.mode & (task.reset_kind == 2)).any():
+        raise RuntimeError("Fresh dual-head runs must start from a four-foot standing reset")
+    return {
+        "initialization": "from_scratch",
+        "initial_loco_worlds": task.n // 2,
+        "initial_mani_worlds": task.n // 2,
+        "initial_ordinary_mani_worlds": int((task.mode & (task.reset_kind == 0)).sum()),
+        "initial_wall_front_mani_worlds": int((task.mode & (task.reset_kind == 1)).sum()),
+        "initial_direct_mani_worlds": int(task.direct_mani.sum()),
+        "initial_std_rad": std_rad.tolist(),
+    }
 
 
 def ppo_update(vector, runner, rollout_steps):
@@ -129,6 +147,7 @@ def ppo_update(vector, runner, rollout_steps):
     obs = vector.get_observations()
     task = vector.unilab.task
     sums = torch.zeros(2, device=vector.device)
+    phase_start = time.monotonic()
     with torch.inference_mode():
         for _ in range(rollout_steps):
             raw_action = alg.act(obs)
@@ -142,6 +161,9 @@ def ppo_update(vector, runner, rollout_steps):
                 )
             )
             alg.process_env_step(obs, reward, done, extra)
+        if task.device.type == "cuda":
+            torch.cuda.synchronize(task.device)
+        collection_seconds = time.monotonic() - phase_start
         alg.compute_returns(obs)
         st = alg.storage
         valid = torch.stack(
@@ -162,6 +184,15 @@ def ppo_update(vector, runner, rollout_steps):
         ).all()
         if not valid:
             raise RuntimeError("Non-finite PPO rollout, action distribution, or GAE")
+        head = st.observations["active_head"].squeeze(-1)
+        mode = st.observations["task_mode"].squeeze(-1)
+        flags = alg.transition_outcomes
+        if (
+            (head & ~mode)
+            | (head & ~flags["next_active_head"])
+            | (st.dones.squeeze(-1).bool() != (flags["terminated"] | flags["truncated"]))
+        ).any():
+            raise RuntimeError("PPO rollout contains an invalid head route or done flag")
         if overflow := int(vector.unilab.overflow):
             raise RuntimeError(f"MJWarp buffer overflow mask {overflow:#x}")
 
@@ -176,7 +207,11 @@ def ppo_update(vector, runner, rollout_steps):
         "mani_log_std": alg.actor.log_std_mani,
     }
     before = {key: value.detach().clone() for key, value in probes.items()}
+    optimization_start = time.monotonic()
     stats = alg.update()
+    if task.device.type == "cuda":
+        torch.cuda.synchronize(task.device)
+    optimization_seconds = time.monotonic() - optimization_start
     transitions = vector.num_envs * rollout_steps
     with torch.inference_mode():
         if not torch.stack(
@@ -209,6 +244,10 @@ def ppo_update(vector, runner, rollout_steps):
                 "ppo/action_saturation": float(sums[1] / transitions),
                 "ppo/learning_rate": alg.learning_rate,
                 "ppo/minibatches_per_epoch": alg.num_mini_batches,
+                "performance/collection_seconds": collection_seconds,
+                "performance/collection_transitions_per_second": transitions / collection_seconds,
+                "performance/ppo_optimization_seconds": optimization_seconds,
+                "performance/ppo_update_seconds": time.monotonic() - phase_start,
             }
         )
     if not all(math.isfinite(value) for value in stats.values()):
@@ -226,5 +265,6 @@ def train(args, cfg):
         contract=resume_contract,
         initialize=train_from_scratch,
         update=ppo_update,
+        checkpoint_minutes=(30, 60, 120, 180, 240),
     )
     climbing.train(args, cfg, recipe)

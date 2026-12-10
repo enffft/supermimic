@@ -243,7 +243,9 @@ class ClimbingVector(RslGo2Env):
         step = self.unilab.step(actions.contiguous())
         timeout = step.truncated & ~step.terminated
         terminal = None
-        if step.final_observation is not None and timeout.any():
+        if timeout.any():
+            if step.final_observation is None:
+                raise RuntimeError("Timeout is missing the pre-reset terminal observation")
             terminal = self._split_observations(step.final_observation["obs"][timeout])
         obs = self._observations(step.obs["obs"])
         return (
@@ -316,6 +318,23 @@ def save_checkpoint(directory, payload):
     temp.replace(path)
     os.link(path, temp)
     temp.replace(directory / "checkpoint.pt")
+
+
+def save_timed_checkpoint(directory, payload, previous_elapsed, minutes, *, numbered=False):
+    """Keep the last healthy update and retain the closer checkpoint at each milestone."""
+    latest = directory / "checkpoint.pt"
+    pending = directory / "checkpoint.tmp"
+    torch.save(payload, pending)
+    elapsed = payload["elapsed"]
+    for minute in minutes:
+        mark = 60 * minute
+        milestone = directory / f"checkpoint_{minute:03d}min.pt"
+        if previous_elapsed < mark <= elapsed and not milestone.exists():
+            pick_previous = latest.exists() and mark - previous_elapsed < elapsed - mark
+            os.link(latest if pick_previous else pending, milestone)
+    if numbered:
+        os.link(pending, directory / f"checkpoint_{payload['update']:06d}.pt")
+    pending.replace(latest)
 
 
 def load_policy(env, cfg, payload):
@@ -432,6 +451,7 @@ class TrainingRecipe:
     contract: Callable = resume_contract
     initialize: Callable = initialize_from_loco
     update: Callable = ppo_update
+    checkpoint_minutes: tuple[int, ...] = ()
 
 
 SINGLE_HEAD_TRAINING = TrainingRecipe()
@@ -471,6 +491,8 @@ def train_in_directory(args, cfg, out, recipe):
 
     handlers = {sig: signal.signal(sig, request_stop) for sig in (signal.SIGINT, signal.SIGTERM)}
     env = None
+    update, elapsed = 0, 0.0
+    last_saved_update = saved["update"] if saved else None
     try:
         env = recipe.build(cfg, num_envs=cfg["num_envs"])
         task = env.task
@@ -493,7 +515,6 @@ def train_in_directory(args, cfg, out, recipe):
         run_config = recipe.configure(vector, cfg)
         contract = recipe.contract(env, cfg, run_config)
         runner = OnPolicyRunner(vector, deepcopy(run_config), device=str(vector.device))
-        update, elapsed = 0, 0.0
         if saved:
             update, elapsed, origin = saved["update"], saved["elapsed"], saved["origin"]
             task.set_training_update(update)
@@ -501,6 +522,15 @@ def train_in_directory(args, cfg, out, recipe):
         else:
             origin = recipe.initialize(args, runner, vector.device)
         write_json(out / "resolved.json", {**contract, "run_config": cfg, "origin": origin})
+
+        def payload():
+            return checkpoint_payload(
+                env, runner, contract, cfg, update, elapsed, origin, schema=recipe.schema
+            )
+
+        if recipe.checkpoint_minutes and not has_latest:
+            save_timed_checkpoint(out, payload(), elapsed, recipe.checkpoint_minutes)
+            last_saved_update = update
         starting_update = update
         with (
             SummaryWriter(str(out), purge_step=update + 1 if saved else None) as writer,
@@ -517,6 +547,7 @@ def train_in_directory(args, cfg, out, recipe):
                 update += 1
                 stats.update(task.climbing_metrics())
                 elapsed_update = time.monotonic() - since
+                previous_elapsed = elapsed
                 elapsed += elapsed_update
                 stats.update(
                     {
@@ -529,41 +560,38 @@ def train_in_directory(args, cfg, out, recipe):
                         ),
                     }
                 )
+                boundary = (
+                    stop
+                    or elapsed >= 60 * cfg["training_minutes"]
+                    or (args.updates is not None and update - starting_update >= args.updates)
+                )
+                numbered = update == 1 or update % ppo["save_interval"] == 0 or boundary
+                if recipe.checkpoint_minutes:
+                    save_timed_checkpoint(
+                        out,
+                        payload(),
+                        previous_elapsed,
+                        recipe.checkpoint_minutes,
+                        numbered=numbered,
+                    )
+                    last_saved_update = update
+                elif numbered:
+                    save_checkpoint(out, payload())
+                    last_saved_update = update
                 record = {"update": update, "elapsed_seconds": elapsed, **stats}
                 for key, value in stats.items():
                     writer.add_scalar(key, value, update)
                 log.write(json.dumps(record, allow_nan=False) + "\n")
                 log.flush()
                 print(json.dumps(record, allow_nan=False), flush=True)
-                boundary = (
-                    stop
-                    or elapsed >= 60 * cfg["training_minutes"]
-                    or (args.updates is not None and update - starting_update >= args.updates)
-                )
-                if update == 1 or update % ppo["save_interval"] == 0 or boundary:
-                    save_checkpoint(
-                        out,
-                        checkpoint_payload(
-                            env,
-                            runner,
-                            contract,
-                            cfg,
-                            update,
-                            elapsed,
-                            origin,
-                            schema=recipe.schema,
-                        ),
-                    )
             # A signal arriving during a periodic save or between updates still leaves the latest state.
             if (update > starting_update or (stop and not saved)) and not (
                 out / f"checkpoint_{update:06d}.pt"
             ).exists():
-                save_checkpoint(
-                    out,
-                    checkpoint_payload(
-                        env, runner, contract, cfg, update, elapsed, origin, schema=recipe.schema
-                    ),
-                )
+                if recipe.checkpoint_minutes:
+                    os.link(out / "checkpoint.pt", out / f"checkpoint_{update:06d}.pt")
+                else:
+                    save_checkpoint(out, payload())
         write_json(
             out / "status.json",
             {
@@ -572,6 +600,19 @@ def train_in_directory(args, cfg, out, recipe):
                 "elapsed_seconds": elapsed,
             },
         )
+    except Exception as error:
+        write_json(
+            out / "status.json",
+            {
+                "state": "failed",
+                "update": update,
+                "elapsed_seconds": elapsed,
+                "last_saved_update": last_saved_update,
+                "error_type": type(error).__name__,
+                "error": str(error),
+            },
+        )
+        raise
     finally:
         if env is not None:
             env.close()

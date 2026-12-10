@@ -1,0 +1,329 @@
+{
+  "before": {
+    "iteration": 382,
+    "cumulative_steps": 18776064,
+    "policy_contract": {
+      "velocity_command": "nominal",
+      "jaw_mode": "direct",
+      "reference_clock": "safe_lift_wait_v1"
+    },
+    "assist_hold": true,
+    "termination": {
+      "safe_lift_timeout": 20
+    },
+    "grasp_scenes": 0,
+    "placement_scenes": 0,
+    "assisted_scenes": 0,
+    "fall_scenes": 0,
+    "single_or_dual_contact_scenes": 5,
+    "bilateral_contact_scenes": 0,
+    "grasps": 0,
+    "placements": 0,
+    "retained_placements": 0,
+    "successes": 0,
+    "steps": 10832,
+    "assist_engaged": 0,
+    "assist_releases": 0,
+    "assist_drops": 0,
+    "grasp_wait_entries": 0,
+    "grasp_wait_contact_successes": 0,
+    "grasp_wait_timeouts": 0,
+    "grasp_wait_released_then_lift_successes": 0,
+    "grasp_wait_frames": 0,
+    "elapsed_seconds_min": 7.7,
+    "elapsed_seconds_max": 12.68,
+    "grasp_wait_duration_mean_s": null,
+    "grasp_wait_duration_median_s": null,
+    "tracking": {
+      "base_xy_rmse_m": 0.05874025449156761,
+      "base_yaw_rmse_rad": 0.11736732721328735,
+      "base_velocity_rmse_m_s": 0.06152896583080292,
+      "base_planar_velocity_rmse_m_s": 0.05418344959616661,
+      "base_yaw_rate_rmse_rad_s": 0.27832481265068054,
+      "wheel_position_rmse_m": 0.04860428348183632,
+      "tcp_rmse_m": 0.02219192124903202,
+      "median_min_tcp_ball_m": 0.007510276976972818,
+      "normal_tracking": {
+        "base_xy_rmse_m": 0.05874025449156761,
+        "base_yaw_rmse_rad": 0.11736732721328735,
+        "base_velocity_rmse_m_s": 0.06152896583080292,
+        "base_planar_velocity_rmse_m_s": 0.05418344959616661,
+        "base_yaw_rate_rmse_rad_s": 0.27832481265068054,
+        "wheel_position_rmse_m": 0.04860428348183632,
+        "tcp_rmse_m": 0.02219192124903202
+      },
+      "grasp_wait_tracking": null,
+      "event_names": [
+        "grasp_start",
+        "grasp_end",
+        "safe_lift",
+        "release",
+        "settled",
+        "retract_end"
+      ]
+    }
+  },
+  "after": {
+    "iteration": 483,
+    "cumulative_steps": 23740416,
+    "policy_contract": {
+      "velocity_command": "heading_trajectory",
+      "jaw_mode": "reference_residual",
+      "reference_clock": "grasp_end_wait_v1"
+    },
+    "assist_hold": true,
+    "termination": {
+      "grasp_end_timeout": 19,
+      "safe_lift_timeout": 1
+    },
+    "grasp_scenes": 0,
+    "placement_scenes": 0,
+    "assisted_scenes": 0,
+    "fall_scenes": 0,
+    "single_or_dual_contact_scenes": 20,
+    "bilateral_contact_scenes": 11,
+    "grasps": 0,
+    "placements": 0,
+    "retained_placements": 0,
+    "successes": 0,
+    "steps": 12527,
+    "assist_engaged": 0,
+    "assist_releases": 0,
+    "assist_drops": 0,
+    "grasp_wait_entries": 20,
+    "grasp_wait_contact_successes": 1,
+    "grasp_wait_timeouts": 19,
+    "grasp_wait_released_then_lift_successes": 0,
+    "grasp_wait_frames": 2874,
+    "elapsed_seconds_min": 9.48,
+    "elapsed_seconds_max": 14.46,
+    "grasp_wait_duration_mean_s": 2.855,
+    "grasp_wait_duration_median_s": 3.0,
+    "tracking": {
+      "base_xy_rmse_m": 0.07997257262468338,
+      "base_yaw_rmse_rad": 0.0724780261516571,
+      "base_velocity_rmse_m_s": 0.07669702172279358,
+      "base_planar_velocity_rmse_m_s": 0.05140276625752449,
+      "base_yaw_rate_rmse_rad_s": 0.18071478605270386,
+      "wheel_position_rmse_m": 0.08440093696117401,
+      "tcp_rmse_m": 0.031644951552152634,
+      "median_min_tcp_ball_m": 0.017658334225416183,
+      "normal_tracking": {
+        "base_xy_rmse_m": 0.06456264108419418,
+        "base_yaw_rmse_rad": 0.07769735157489777,
+        "base_velocity_rmse_m_s": 0.06748082488775253,
+        "base_planar_velocity_rmse_m_s": 0.053718503564596176,
+        "base_yaw_rate_rmse_rad_s": 0.19938795268535614,
+        "wheel_position_rmse_m": 0.049114733934402466,
+        "tcp_rmse_m": 0.026395099237561226
+      },
+      "grasp_wait_tracking": {
+        "base_xy_rmse_m": 0.1177983283996582,
+        "base_yaw_rmse_rad": 0.051190245896577835,
+        "base_velocity_rmse_m_s": 0.10171244293451309,
+        "base_planar_velocity_rmse_m_s": 0.04271553456783295,
+        "base_yaw_rate_rmse_rad_s": 0.09390674531459808,
+        "wheel_position_rmse_m": 0.151483952999115,
+        "tcp_rmse_m": 0.04499794542789459
+      },
+      "event_names": [
+        "grasp_start",
+        "grasp_end",
+        "safe_lift",
+        "release",
+        "settled",
+        "retract_end"
+      ]
+    }
+  },
+  "paired_normal_tracking": {
+    "frames": 9604,
+    "frames_by_scene": [
+      {
+        "reference": "e7eaee7d9066-31e0539b3332-1-00000000000163dc",
+        "frames": 323
+      },
+      {
+        "reference": "e7eaee7d9066-31e0539b3332-1-00000000000163de",
+        "frames": 327
+      },
+      {
+        "reference": "e7eaee7d9066-31e0539b3332-1-00000000000163df",
+        "frames": 381
+      },
+      {
+        "reference": "e7eaee7d9066-31e0539b3332-1-00000000000163e0",
+        "frames": 367
+      },
+      {
+        "reference": "e7eaee7d9066-31e0539b3332-1-00000000000163e1",
+        "frames": 380
+      },
+      {
+        "reference": "e7eaee7d9066-31e0539b3332-2-0000000000016440",
+        "frames": 485
+      },
+      {
+        "reference": "e7eaee7d9066-31e0539b3332-2-0000000000016441",
+        "frames": 572
+      },
+      {
+        "reference": "e7eaee7d9066-31e0539b3332-2-0000000000016442",
+        "frames": 447
+      },
+      {
+        "reference": "e7eaee7d9066-31e0539b3332-2-0000000000016444",
+        "frames": 524
+      },
+      {
+        "reference": "e7eaee7d9066-31e0539b3332-2-0000000000016445",
+        "frames": 543
+      },
+      {
+        "reference": "e7eaee7d9066-31e0539b3332-3-00000000000164a4",
+        "frames": 533
+      },
+      {
+        "reference": "e7eaee7d9066-31e0539b3332-3-00000000000164a5",
+        "frames": 527
+      },
+      {
+        "reference": "e7eaee7d9066-31e0539b3332-3-00000000000164a6",
+        "frames": 548
+      },
+      {
+        "reference": "e7eaee7d9066-31e0539b3332-3-00000000000164a8",
+        "frames": 546
+      },
+      {
+        "reference": "e7eaee7d9066-31e0539b3332-3-00000000000164a9",
+        "frames": 481
+      },
+      {
+        "reference": "e7eaee7d9066-6e7213b7f572-4-0000000000016508",
+        "frames": 507
+      },
+      {
+        "reference": "e7eaee7d9066-6e7213b7f572-4-0000000000016509",
+        "frames": 528
+      },
+      {
+        "reference": "e7eaee7d9066-6e7213b7f572-4-000000000001650a",
+        "frames": 560
+      },
+      {
+        "reference": "e7eaee7d9066-6e7213b7f572-4-000000000001650b",
+        "frames": 461
+      },
+      {
+        "reference": "e7eaee7d9066-6e7213b7f572-4-000000000001650c",
+        "frames": 564
+      }
+    ],
+    "before": {
+      "base_xy_rmse_m": 0.05896058306097984,
+      "base_yaw_rmse_rad": 0.12372472137212753,
+      "base_planar_velocity_rmse_m_s": 0.048052169382572174,
+      "base_yaw_rate_rmse_rad_s": 0.29532328248023987,
+      "wheel_position_rmse_m": 0.04118255153298378,
+      "tcp_rmse_m": 0.018287580460309982
+    },
+    "after": {
+      "base_xy_rmse_m": 0.06428493559360504,
+      "base_yaw_rmse_rad": 0.0778907760977745,
+      "base_planar_velocity_rmse_m_s": 0.05349615961313248,
+      "base_yaw_rate_rmse_rad_s": 0.19975519180297852,
+      "wheel_position_rmse_m": 0.0482131689786911,
+      "tcp_rmse_m": 0.026202363893389702
+    }
+  },
+  "plotted_grasps": [
+    {
+      "reference": "e7eaee7d9066-6e7213b7f572-4-000000000001650b",
+      "seed": 91403,
+      "ball_count": 4,
+      "before": {
+        "seconds_from_spawn": {
+          "grasp_start": 8.64,
+          "grasp_end": 9.0,
+          "wait_entry": null,
+          "wait_resume": null,
+          "true_grasp": null,
+          "safe_lift": 9.24,
+          "termination": 10.22
+        },
+        "alignment_seconds_from_spawn": 8.64
+      },
+      "after": {
+        "seconds_from_spawn": {
+          "grasp_start": 8.64,
+          "grasp_end": 9.0,
+          "wait_entry": 9.0,
+          "wait_resume": 9.1,
+          "true_grasp": null,
+          "safe_lift": 9.32,
+          "termination": 10.3
+        },
+        "alignment_seconds_from_spawn": 8.64
+      }
+    },
+    {
+      "reference": "e7eaee7d9066-31e0539b3332-3-00000000000164a5",
+      "seed": 91301,
+      "ball_count": 3,
+      "before": {
+        "seconds_from_spawn": {
+          "grasp_start": 10.200000000000001,
+          "grasp_end": 10.56,
+          "wait_entry": null,
+          "wait_resume": null,
+          "true_grasp": null,
+          "safe_lift": 10.8,
+          "termination": 11.78
+        },
+        "alignment_seconds_from_spawn": 10.200000000000001
+      },
+      "after": {
+        "seconds_from_spawn": {
+          "grasp_start": 10.200000000000001,
+          "grasp_end": 10.56,
+          "wait_entry": 10.56,
+          "wait_resume": null,
+          "true_grasp": null,
+          "safe_lift": null,
+          "termination": 13.56
+        },
+        "alignment_seconds_from_spawn": 10.200000000000001
+      }
+    },
+    {
+      "reference": "e7eaee7d9066-31e0539b3332-2-0000000000016440",
+      "seed": 91200,
+      "ball_count": 2,
+      "before": {
+        "seconds_from_spawn": {
+          "grasp_start": 9.36,
+          "grasp_end": 9.72,
+          "wait_entry": null,
+          "wait_resume": null,
+          "true_grasp": null,
+          "safe_lift": 9.96,
+          "termination": 10.94
+        },
+        "alignment_seconds_from_spawn": 9.36
+      },
+      "after": {
+        "seconds_from_spawn": {
+          "grasp_start": 9.36,
+          "grasp_end": 9.72,
+          "wait_entry": 9.72,
+          "wait_resume": null,
+          "true_grasp": null,
+          "safe_lift": null,
+          "termination": 12.72
+        },
+        "alignment_seconds_from_spawn": 9.36
+      }
+    }
+  ]
+}

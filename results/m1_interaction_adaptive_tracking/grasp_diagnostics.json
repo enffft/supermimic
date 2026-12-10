@@ -1,0 +1,101 @@
+{
+  "physical_trajectory_equal_with_and_without_assist": true,
+  "final_checkpoint_max_first_ball_lift_mm": 1.007331386208534,
+  "final_checkpoint_max_first_ball_lift_mm_by_scene": {
+    "91100": -0.3671815246343614,
+    "91102": -0.3338196873664857,
+    "91103": -0.3671815246343614,
+    "91104": -0.3671815246343614,
+    "91105": -0.35122983157634746,
+    "91200": -0.3671815246343614,
+    "91201": -0.3671815246343614,
+    "91202": -0.3671815246343614,
+    "91204": -0.3671815246343614,
+    "91205": -0.3671815246343614,
+    "91300": 0.01881442964076982,
+    "91301": 0.3911069035530089,
+    "91302": -0.3671815246343614,
+    "91304": 1.007331386208534,
+    "91305": -0.3671815246343614,
+    "91400": -0.3671815246343614,
+    "91401": -0.34720279276371013,
+    "91402": -0.3671815246343614,
+    "91403": -0.3671815246343614,
+    "91404": 0.06674028933048234
+  },
+  "phase_means_mm": {
+    "grasp_wait": {
+      "jaw_reference_m": 27.500246047973633,
+      "jaw_residual_m": -14.85738754272461,
+      "jaw_command_m": 12.64285659790039,
+      "jaw_actual_m": 12.538128852844238,
+      "tcp_ball_distance_m": 193.86256408691406
+    },
+    "dual_contact": {
+      "jaw_reference_m": 28.786357879638672,
+      "jaw_residual_m": -14.721146583557129,
+      "jaw_command_m": 14.065216064453125,
+      "jaw_actual_m": 17.294408798217773,
+      "tcp_ball_distance_m": 28.559772491455078
+    }
+  },
+  "clock_resume_case": {
+    "seed": 91403,
+    "bilateral_contact_steps": 13,
+    "max_height_mm": 27.1328182220459,
+    "min_height_during_dual_contact_mm": 20.794273376464844,
+    "max_lift_from_spawn_mm": -0.3671815246343614,
+    "qualification_lift_m": 0.035
+  },
+  "intermediate": {
+    "criterion": "Highest number of true grasps in ten preceding training blocks among saved periodic checkpoints",
+    "true_training_grasps": 223,
+    "iteration": 412,
+    "checkpoint": "logs/m1_multiball/teacher_aligned_interaction_residual_60min/teacher_000412.pt",
+    "elapsed_s": 1078.7606313299984,
+    "result": {
+      "grasps": 0,
+      "placements": 0,
+      "assist_engaged": 0,
+      "falls": 0,
+      "grasp_wait_contact_successes": 15,
+      "bilateral_contact_scenes": 17,
+      "tracking": {
+        "base_xy_rmse_m": 0.062497954815626144,
+        "base_yaw_rmse_rad": 0.09173405915498734,
+        "base_velocity_rmse_m_s": 0.06602593511343002,
+        "base_planar_velocity_rmse_m_s": 0.052956901490688324,
+        "base_yaw_rate_rmse_rad_s": 0.17700806260108948,
+        "wheel_position_rmse_m": 0.06120782345533371,
+        "tcp_rmse_m": 0.024174200370907784,
+        "median_min_tcp_ball_m": 0.014648044481873512,
+        "normal_tracking": {
+          "base_xy_rmse_m": 0.06281249225139618,
+          "base_yaw_rmse_rad": 0.09441661089658737,
+          "base_velocity_rmse_m_s": 0.06292920559644699,
+          "base_planar_velocity_rmse_m_s": 0.05486082285642624,
+          "base_yaw_rate_rmse_rad_s": 0.1826699674129486,
+          "wheel_position_rmse_m": 0.05551886558532715,
+          "tcp_rmse_m": 0.02394048124551773
+        },
+        "grasp_wait_tracking": {
+          "base_xy_rmse_m": 0.05826970189809799,
+          "base_yaw_rmse_rad": 0.04410931095480919,
+          "base_velocity_rmse_m_s": 0.09763766080141068,
+          "base_planar_velocity_rmse_m_s": 0.012039439752697945,
+          "base_yaw_rate_rmse_rad_s": 0.07034371048212051,
+          "wheel_position_rmse_m": 0.11112882941961288,
+          "tcp_rmse_m": 0.027020011097192764
+        },
+        "event_names": [
+          "grasp_start",
+          "grasp_end",
+          "safe_lift",
+          "release",
+          "settled",
+          "retract_end"
+        ]
+      }
+    }
+  }
+}

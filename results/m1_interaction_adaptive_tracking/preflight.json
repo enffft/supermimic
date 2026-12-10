@@ -1,0 +1,271 @@
+{
+  "source_checkpoint": {
+    "path": "logs/m1_multiball/teacher_aligned_wheelpos_ar1_60min/teacher.pt",
+    "sha256": "30a5cb8cdd1c7dab322ec16606dd664a1a8a480fa8daefad8d5c494b8eea499b",
+    "schema": "m1_dynamic_command_latent_aligned_v3",
+    "iteration": 382,
+    "control_steps": 18776064,
+    "learning_cycles": 1829,
+    "replay_credit": 4.6,
+    "references": 500,
+    "next_seed": 410510,
+    "assist_hold": true,
+    "optimizer_slots": {
+      "actor_opt": 14,
+      "model_opt": 8,
+      "critic_opt": 8
+    }
+  },
+  "migration": {
+    "immutable_checkpoint_keys": [
+      "model",
+      "critic",
+      "model_opt",
+      "critic_opt",
+      "iteration",
+      "steps",
+      "learning_cycles",
+      "replay_credit",
+      "actor_ready",
+      "learning_totals"
+    ],
+    "verified_head_rows": 2,
+    "other_action_max_abs_diff": 0.0,
+    "new_jaw_max_abs_raw_output": 0.0,
+    "explicit_flag_required": true,
+    "old_physics_trace_equal": true,
+    "new_reward_value_limit": 2679.9999999999977,
+    "metadata": {
+      "before": {
+        "reward_version": "m1_tracking_with_wheel_position_v2",
+        "policy_contract": {
+          "velocity_command": "nominal",
+          "jaw_mode": "direct",
+          "reference_clock": "safe_lift_wait_v1"
+        },
+        "action": {
+          "jaw_mode": "direct",
+          "jaw_residual_scale_m": 0.015
+        },
+        "task": {
+          "velocity_command": "nominal",
+          "grasp_wait_seconds": 0.0
+        },
+        "reward": {
+          "interaction_tracking": false,
+          "linear_velocity_weight": 0.7,
+          "linear_velocity_sigma_m_s": 0.2,
+          "yaw_rate_weight": 0.0,
+          "yaw_rate_sigma_rad_s": 0.25,
+          "relative_position_weight": 0.0,
+          "relative_position_sigma_m": 0.1,
+          "grasp_alignment_weight": 1.0,
+          "grasp_alignment_sigma_m": 0.045,
+          "bilateral_contact_weight": 1.4
+        }
+      },
+      "after": {
+        "reward_version": "m1_interaction_tracking_v3",
+        "policy_contract": {
+          "velocity_command": "heading_trajectory",
+          "jaw_mode": "reference_residual",
+          "reference_clock": "grasp_end_wait_v1"
+        },
+        "action": {
+          "jaw_mode": "reference_residual",
+          "jaw_residual_scale_m": 0.015
+        },
+        "task": {
+          "velocity_command": "heading_trajectory",
+          "grasp_wait_seconds": 3.0
+        },
+        "reward": {
+          "interaction_tracking": true,
+          "linear_velocity_weight": 0.7,
+          "linear_velocity_sigma_m_s": 0.2,
+          "yaw_rate_weight": 0.5,
+          "yaw_rate_sigma_rad_s": 0.25,
+          "relative_position_weight": 1.0,
+          "relative_position_sigma_m": 0.1,
+          "grasp_alignment_weight": 2.0,
+          "grasp_alignment_sigma_m": 0.045,
+          "bilateral_contact_weight": 3.0
+        }
+      },
+      "reset_jaw_output": true
+    }
+  },
+  "smoke": {
+    "cpu": {
+      "envs": 32,
+      "elapsed_s": 16.441703606004012,
+      "steps": 3072,
+      "bank": 500,
+      "assist_hold": true,
+      "gpu_peak_mib": 0.0,
+      "interaction": {
+        "reward_linear_velocity": 0.36117105931043625,
+        "reward_yaw_rate": 0.2738475427031517,
+        "reward_relative_position": 0.03169625316513702,
+        "reward_grasp_alignment": 5.359981150832027e-05,
+        "reward_bilateral_contact": 0.0,
+        "tcp_ball_distance": 1.3916612565517426,
+        "relative_position_error": 0.6239840686321259,
+        "vx_tracking_mae": 0.11865082941949368,
+        "vy_tracking_mae": 0.10045149363577366,
+        "yaw_rate_tracking_mae": 0.21788734942674637,
+        "jaw_reference_m": 0.04965943098068237,
+        "jaw_residual_m": 0.0001989152087844559,
+        "jaw_command_m": 0.04899848252534866,
+        "jaw_actual_m": 0.04898617323487997,
+        "jaw_raw_output": -0.0005803173553431407,
+        "grasp_wait_entries": 1,
+        "grasp_wait_contact_successes": 0,
+        "grasp_wait_timeouts": 0,
+        "grasp_wait_released_then_lift_successes": 0,
+        "grasp_wait_duration_mean": null,
+        "grasp_wait_duration_median": null
+      },
+      "reset_check": {
+        "basket_m": 2.3841857821338408e-08,
+        "ball_m": 0.0,
+        "root_m": 0.0,
+        "tcp_m": 5.506503271135443e-07,
+        "pick_goal_m": 6.556510925292969e-07,
+        "place_goal_m": 8.344650268554688e-07,
+        "command": 0.0,
+        "reference_ids": 32,
+        "rsi_frames": 31,
+        "counts": [
+          32,
+          0,
+          0,
+          0
+        ],
+        "shapes": [
+          [
+            32,
+            93
+          ],
+          [
+            32,
+            4
+          ],
+          [
+            32,
+            3
+          ],
+          [
+            32,
+            252
+          ]
+        ]
+      },
+      "handoff_check": {
+        "counts": [
+          2,
+          3,
+          4
+        ],
+        "switched": 3,
+        "physics_state_change": 0.0
+      },
+      "actor_optimizer_steps": 2,
+      "world_model_optimizer_steps": 6,
+      "critic_optimizer_steps": 4
+    },
+    "cuda": {
+      "envs": 512,
+      "elapsed_s": 56.86725121500058,
+      "steps": 36864,
+      "bank": 500,
+      "assist_hold": true,
+      "gpu_peak_mib": 2934.0,
+      "interaction": {
+        "reward_linear_velocity": 0.5565463503201803,
+        "reward_yaw_rate": 0.22997181117534637,
+        "reward_relative_position": 0.2955153286457062,
+        "reward_grasp_alignment": 0.04828054644167423,
+        "reward_bilateral_contact": 0.000244140625,
+        "tcp_ball_distance": 1.3265881141026814,
+        "relative_position_error": 0.16123362878958383,
+        "vx_tracking_mae": 0.05962298189600309,
+        "vy_tracking_mae": 0.05412021279335022,
+        "yaw_rate_tracking_mae": 0.2911415497461955,
+        "jaw_reference_m": 0.04941770310203234,
+        "jaw_residual_m": -8.604760326610024e-05,
+        "jaw_command_m": 0.04868595550457636,
+        "jaw_actual_m": 0.04866539314389229,
+        "jaw_raw_output": -0.008370586981376013,
+        "grasp_wait_entries": 24,
+        "grasp_wait_contact_successes": 0,
+        "grasp_wait_timeouts": 0,
+        "grasp_wait_released_then_lift_successes": 0,
+        "grasp_wait_duration_mean": null,
+        "grasp_wait_duration_median": null
+      },
+      "reset_check": {
+        "basket_m": 2.3841857821338408e-08,
+        "ball_m": 0.0,
+        "root_m": 0.0,
+        "tcp_m": 5.724839411413996e-07,
+        "pick_goal_m": 6.556510925292969e-07,
+        "place_goal_m": 8.344650268554688e-07,
+        "command": 0.0,
+        "reference_ids": 500,
+        "rsi_frames": 315,
+        "counts": [
+          141,
+          133,
+          142,
+          96
+        ],
+        "shapes": [
+          [
+            512,
+            93
+          ],
+          [
+            512,
+            4
+          ],
+          [
+            512,
+            3
+          ],
+          [
+            512,
+            252
+          ]
+        ]
+      },
+      "handoff_check": {
+        "counts": [
+          2,
+          3,
+          4
+        ],
+        "switched": 3,
+        "physics_state_change": 0.0
+      },
+      "actor_optimizer_steps": 8,
+      "world_model_optimizer_steps": 80,
+      "critic_optimizer_steps": 160
+    }
+  },
+  "reference_geometry": {
+    "mujoco_tool_body": "piper_x_gripper_base",
+    "checked_reference_frames": 60,
+    "tool_orientation_max_error_rad": 9.072331196203733e-07,
+    "current_vs_nominal_command_norm_median": 1.8656937328387357e-08,
+    "current_vs_nominal_command_norm_p95": 3.6954879760742188e-06
+  },
+  "physical_replay_probe": {
+    "frames": 174,
+    "frozen_reference_frames": 151,
+    "wait_entries": 1,
+    "wait_timeouts": 1,
+    "physical_executed_command_max_error_m": 1.862645149230957e-09,
+    "all_frozen_target_twists_zero": true
+  }
+}

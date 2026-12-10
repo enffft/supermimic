@@ -247,21 +247,28 @@ class UnifiedCurriculum:
         self.steps += 1
         prior_fall = self.episode_fall.clone()
         self.episode_fall |= fallen
-        axis = command.abs().argmax(-1)
-        signed = 1 + axis * 2 + (command.gather(1, axis[:, None])[:, 0] < 0).long()
-        signed[command.norm(dim=-1) < 0.05] = 0
+        classifier = getattr(self, "flat_skill_index", None)
+        if classifier is None:
+            axis = command.abs().argmax(-1)
+            signed = 1 + axis * 2 + (command.gather(1, axis[:, None])[:, 0] < 0).long()
+            signed[command.norm(dim=-1) < 0.05] = 0
+        else:
+            signed = classifier(command)
         self.skill.copy_(torch.where(self.fixed_domain == 0, signed, self.fixed_domain + 6))
         ids = torch.arange(len(goal), device=goal.device)
-        self.skill_expected[ids, signed] += torch.stack((speed, command[:, 2].abs()), -1) * 0.02
-        self.skill_progress[ids, signed] += (
-            torch.stack((actual, w[:, 2] * command[:, 2].sign()), -1) * 0.02
+        skill = signed.clamp_min(0)
+        active = signed >= 0
+        self.skill_expected[ids, skill] += torch.stack((speed, command[:, 2].abs()), -1) * (0.02 * active[:, None])
+        self.skill_progress[ids, skill] += (
+            torch.stack((actual, w[:, 2] * command[:, 2].sign()), -1) * (0.02 * active[:, None])
         )
-        self.skill_energy[ids, signed] += torch.stack(
+        self.skill_energy[ids, skill] += torch.stack(
             (v[:, :2].square().sum(-1), w[:, 2].square()), -1
-        )
-        self.skill_steps[ids, signed] += 1
-        self.skill_episode_level[ids, signed] = torch.maximum(
-            self.skill_episode_level[ids, signed], self.terrain_level
+        ) * active[:, None]
+        self.skill_steps[ids, skill] += active
+        previous_level = self.skill_episode_level[ids, skill]
+        self.skill_episode_level[ids, skill] = torch.where(
+            active, torch.maximum(previous_level, self.terrain_level), previous_level
         )
         slope = (self.fixed_domain == 2) | (self.fixed_domain == 3)
         forward = (
@@ -376,6 +383,9 @@ class UnifiedCurriculum:
         fd[:, 0] = (ss * 0.02 >= self.cfg.stop_seconds) & (
             (rms[:, 0] > 2 * self.cfg.stop_linear_rms) | (rms[:, 1] > 2 * self.cfg.stop_angular_rms)
         )
+        flat_outcomes = getattr(self, "flat_skill_outcomes", None)
+        if flat_outcomes is not None:
+            fu, fd = flat_outcomes(ids, fu, fd)
         flat = domain == 0
         old_flat = self.flat_levels[ids].clone()
         at_frontier = self.skill_episode_level[ids] >= old_flat

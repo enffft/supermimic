@@ -857,19 +857,29 @@ class SuperMimicLearner:
     def _sample_valid_starts(
         self, batch_size: int
     ) -> tuple[dict[str, torch.Tensor], dict[str, torch.Tensor]]:
-        if getattr(self, "grounded", False) and self.buffer.history is not None and self.buffer.history.size:
+        if getattr(self, "grounded", False):
+            def valid_frames(frames):
+                return self.mdp.valid_imagination_start(frames, self.cfg.horizon)
+
+            old = None
             historical = int(batch_size * self.cfg.successful_actor_fraction)
-            if historical:
-                live = self.buffer.sample_starts(
-                    batch_size - historical, self.cfg.hist, self.cfg.command_start_weights,
-                    self.actor_domain_weights,
-                )
-                old = self.buffer.successful_actor_starts(historical, self.cfg.hist)
-                self.extra_state["tgi_actor_historical_fraction"] = historical / batch_size
-                return tuple(
-                    {key: torch.cat((part[key], past[key]), 0) for key in part}
-                    for part, past in zip(live, old)
-                )
+            if historical and self.buffer.history is not None and self.buffer.history.size:
+                old = self.buffer.successful_actor_starts(historical, self.cfg.hist, valid_frames)
+            historical = 0 if old is None else len(old[0]["s"])
+            weights = self.actor_domain_weights
+            if weights is None:
+                weights = [1.0] * self.buffer.domain_count
+            live = self.buffer.sample_starts(
+                batch_size - historical, self.cfg.hist, self.cfg.command_start_weights,
+                weights, valid_frames,
+            )
+            self.extra_state["tgi_actor_historical_fraction"] = historical / batch_size
+            if old is None:
+                return live
+            return tuple(
+                {key: torch.cat((part[key], past[key]), 0) for key in part}
+                for part, past in zip(live, old)
+            )
         if self.actor_domain_weights is not None:
             # Validate frames BEFORE domain allocation; oversampling then truncating
             # would destroy the requested domain ratios.
@@ -1064,7 +1074,11 @@ class SuperMimicLearner:
                 dones = self.mdp.soft_termination(all_states, flat_frames)
                 if getattr(self, "grounded", False):
                     # Fall and collision overlap on the same physical transition.
+                    from unisupermimic.tasks.velocity.go2w.tgi_atlas import flat_atlas_boundary
+
                     dones = torch.maximum(dones, collision[:, 1])
+                    flat = (start["command_domain"] == 0).repeat(self.cfg.horizon)
+                    dones = torch.where(flat & flat_atlas_boundary(all_states[0]), 1.0, dones)
             else:
                 rewards, dones = self._batched_reward_term(
                     all_states, flat_frames, flatten(actions), flatten(previous_actions)
@@ -1608,6 +1622,7 @@ class SuperMimicLearner:
                 self.collect(required_steps - self.buffer.size)
             logger.log_buffer_fill(self.buffer.size, self.cfg.buffer_steps)
             logger.start_training_timer()
+            warm_start_steps = self.sim_steps
 
             log_path = self.log_dir / "train_log.csv"
             with log_path.open("a", encoding="utf-8", newline="") as log_file:
@@ -1758,7 +1773,8 @@ class SuperMimicLearner:
                         or self.iteration == self.cfg.iterations
                         or self.stop_requested
                     ):
-                        self.save()
+                        with self.profile_section("checkpoint"):
+                            self.save()
                         cadence = self.cfg.numbered_ckpt_every
                         if cadence is not None and (
                             cadence == 0
@@ -1780,6 +1796,7 @@ class SuperMimicLearner:
                 "completed": self.iteration >= self.cfg.iterations,
                 "iteration": self.iteration,
                 "sim_steps": self.sim_steps,
+                "timed_sim_steps": self.sim_steps - warm_start_steps,
                 "wall_time": self.wall_time,
             }
         finally:

@@ -1,4 +1,4 @@
-"""Native MuJoCo contact sensors, read at the last solved physics substep."""
+"""Native target-aligned wheel forces and maximum non-wheel contact per interval."""
 
 from xml.etree import ElementTree as ET
 
@@ -44,17 +44,27 @@ def write_contact_sensors(path):
     ET.ElementTree(root).write(path, encoding="unicode")
 
 
-def contact_labels(sensors, rotation, previous_contact, fresh, vertical_speed, cfg):
-    valid = torch.isfinite(sensors).all((-1, -2))
-    sensors = torch.where(valid[:, None, None], sensors, 0.0)
+def nonwheel_peak(sensors):
+    valid = torch.isfinite(sensors).all(-1)
+    forces = torch.where(valid[..., None], sensors[..., 1:], 0.0)
+    active = valid & (sensors[..., 0] > 0)
+    return torch.where(active, forces.norm(dim=-1), 0.0).amax(-1), valid.all(-1)
+
+
+def contact_labels(sensors, rotation, previous_contact, fresh, vertical_speed, cfg, earlier=None):
     wheel = sensors[:, :4]
+    wheel_valid = torch.isfinite(wheel).all((-1, -2))
+    wheel = torch.where(wheel_valid[:, None, None], wheel, 0.0)
     force_world = wheel[..., 1:]
     force = matvec(rotation.transpose(-1, -2).unsqueeze(-3), force_world)
     force_norm = force_world.norm(dim=-1)
     contact = (wheel[..., 0] > 0) & (force_norm >= cfg.contact_n)
-    nonwheel = sensors[:, 4:]
-    magnitude = torch.where(nonwheel[..., 0] > 0, nonwheel[..., 1:].norm(dim=-1), 0.0)
-    peak = magnitude.amax(-1)
+    last_peak, body_valid = nonwheel_peak(sensors[:, 4:])
+    peak = last_peak
+    if earlier is not None:
+        peak = torch.maximum(peak, earlier[0])
+        body_valid &= earlier[1]
+    valid = wheel_valid & body_valid
     severe = peak >= cfg.collision_severe_n
     light = (peak >= cfg.collision_light_n) & ~severe
     switched = (contact != previous_contact).any(-1) & ~fresh
@@ -64,5 +74,7 @@ def contact_labels(sensors, rotation, previous_contact, fresh, vertical_speed, c
         "wheel_force": torch.asinh(force / cfg.force_scale_n).flatten(-2),
         "nonwheel_collision": torch.stack((light, severe), -1),
         "contact_valid": valid,
+        "nonwheel_peak_n": peak,
+        "nonwheel_last_n": last_peak,
         "contact_event": event & valid,
     }

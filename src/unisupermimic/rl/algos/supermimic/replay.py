@@ -382,15 +382,57 @@ class ReplayBuffer:
         self.sampling_counts["wm_modes"].add_(torch.bincount(result["command_mode"].flatten(), minlength=6))
         return result
 
-    def successful_actor_starts(self, count, hist):
-        # Start inside real approach, crossing, or landing windows.
-        windows = self.history.sample(count, self.device)
+    def _actor_start_validity(self, fields, valid_start_fn):
+        domain, level, modes = (fields[key] for key in ("command_domain", "terrain_level", "command_mode"))
+        valid = (
+            (domain >= 0) & (domain < self.domain_count)
+            & (level >= 0) & (level < self.level_count)
+            & (modes >= 0) & (modes < 6)
+        )
+        valid &= ~fields["done"] & ~fields["term"]
+        valid &= torch.isfinite(fields["s"]).all(-1) & torch.isfinite(fields["a_prev"]).all(-1)
+        goal = fields["g"]
+        valid &= torch.isfinite(goal).all(-1)
+        if self.start_scope_mask is not None:
+            ni, nl = self.start_scope_mask.shape
+            valid &= (domain < ni) & (level < nl) & self.start_scope_mask[
+                domain.clamp(0, ni - 1), level.clamp(0, nl - 1)
+            ]
+        if goal.shape[-1] == 7 and self.domain_count == 8:
+            mapping = domain.new_tensor([0, 1, 2, 2, 3, 3, 3, 3])[domain.clamp(0, 7)]
+            valid &= (goal[..., 3:] == torch.nn.functional.one_hot(mapping, 4)).all(-1)
+        if self.contact_sampling is not None:
+            from unisupermimic.tasks.velocity.go2.command_sampler import command_modes
+
+            valid &= modes == command_modes(goal)
+            valid &= torch.isfinite(fields["traversal"]).all(-1)
+            valid &= (fields["traversal"][..., 8] > 0)
+        if valid_start_fn is not None:
+            valid &= valid_start_fn(fields["f"])
+        return valid
+
+    def successful_actor_starts(self, count, hist, valid_start_fn=None):
+        # Draw candidates from the real archived windows before choosing any start.
+        windows = self.history.sample(max(16, 2 * count), self.device)
         keys = ("s", "a_prev", "xi", "f")
         start_keys = (*keys, "g", "command_mode", "command_domain", "terrain_level",
                       "command_speed_level", "traversal", "target_id", "success_peak")
-        last = torch.randint(max(1, self.history.k - 1), (count,), device=self.device)
+        continuous = ~windows["done"][:, :-1].any(-1)
+        continuous &= (windows["ep_step"].diff(dim=1) == 1).all(-1)
+        continuous &= windows["mask"].bool().all(-1)
+        for key in ("target_id", "command_domain", "terrain_level", "command_mode"):
+            values = windows[key]
+            continuous &= (values == values[:, :1]).all(-1)
+        continuous &= (windows["g"] == windows["g"][:, :1]).all((-1, -2))
+        continuous &= torch.isfinite(windows["s"]).all((-1, -2))
+        continuous &= torch.isfinite(windows["a_prev"]).all((-1, -2))
+        valid = self._actor_start_validity(windows, valid_start_fn) & continuous[:, None]
+        rows, last = valid.nonzero(as_tuple=True)
+        if rows.numel() == 0:
+            return None
+        sample = torch.randint(len(rows), (count,), device=self.device)
+        rows, last = rows[sample], last[sample]
         indices = (last[:, None] - torch.arange(hist - 1, -1, -1, device=self.device)).clamp_min(0)
-        rows = torch.arange(count, device=self.device)
         return (
             {key: windows[key][rows, last] for key in start_keys},
             {key: windows[key][rows[:, None], indices] for key in keys},
@@ -550,25 +592,14 @@ class ReplayBuffer:
         rows, envs = ids // self.N, ids % self.N
         ages = (rows - (self.ptr - self.size)) % self.T
         domain = self.data["command_domain"][rows, envs]
-        level = self.data["terrain_level"][rows, envs]
         modes = self.data["command_mode"][rows, envs]
-        valid = (
-            (domain >= 0)
-            & (domain < self.domain_count)
-            & (level >= 0)
-            & (level < self.level_count)
-            & (modes >= 0)
-            & (modes < 6)
-        )
-        valid &= ~self.data["done"][rows, envs] & ~self.data["term"][rows, envs]
-        valid &= torch.isfinite(self.data["s"][rows, envs]).all(-1)
         goal = self.data["g"][rows, envs]
-        valid &= torch.isfinite(goal).all(-1)
-        if goal.shape[-1] == 7 and self.domain_count == 8:
-            mapping = domain.new_tensor([0, 1, 2, 2, 3, 3, 3, 3])[domain.clamp(0, 7)]
-            valid &= (goal[:, 3:] == torch.nn.functional.one_hot(mapping, 4)).all(-1)
-        if valid_start_fn is not None:
-            valid &= valid_start_fn(self.data["f"][rows, envs])
+        validity_keys = ("command_domain", "terrain_level", "command_mode", "done", "term",
+                         "s", "a_prev", "f", "g")
+        if self.contact_sampling is not None:
+            validity_keys += ("traversal",)
+        validity_fields = {key: self.data[key][rows, envs] for key in validity_keys}
+        valid = self._actor_start_validity(validity_fields, valid_start_fn)
         ages, envs, domain, modes = ages[valid], envs[valid], domain[valid], modes[valid]
         valid_goals = goal[valid]
         counts = torch.bincount(domain, minlength=self.domain_count)
@@ -668,6 +699,15 @@ class ReplayBuffer:
         done = self.data["done"][history_rows, history_envs]
         boundaries = torch.where(done[:, :-1], torch.arange(1, hist, device=self.device), 0)
         earliest = boundaries.amax(-1) if hist > 1 else torch.zeros_like(age)
+        if self.contact_sampling is not None:
+            actual_step = self.data["ep_step"][history_rows, history_envs]
+            expected_step = ep_step[:, None] - back
+            wrong_episode = actual_step != expected_step
+            earliest = torch.maximum(
+                earliest,
+                torch.where(wrong_episode, torch.arange(1, hist + 1, device=self.device), 0)
+                .amax(-1).clamp_max(hist - 1),
+            )
         if "target_id" in self.fields:
             targets = self.data["target_id"][history_rows, history_envs]
             mismatch = targets != self.data["target_id"][row, env, None]

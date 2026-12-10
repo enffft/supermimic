@@ -407,7 +407,7 @@ def reward(env):
         c.curriculum.observe(
             env.velocity_next_state,
             pre["goal"],
-            c.mdp.hard_termination(env.velocity_next_state),
+            fallen(env),
             0.0,
             **(
                 {"traversal": env.velocity_terrain_tags["traversal"]}
@@ -480,7 +480,14 @@ def reward(env):
 
 def fallen(env):
     c = env.command_manager.get_term("velocity")
-    return c.mdp.hard_termination(c.state())
+    state = c.state()
+    result = c.mdp.hard_termination(state)
+    if c.mdp.grounding:
+        from .tgi_atlas import flat_atlas_boundary
+
+        # Spatial exits use the timeout carrier, including a jump past the atlas margin.
+        result &= ~((c.command_domain == 0) & flat_atlas_boundary(state[0]))
+    return result
 
 
 def traversal_finished(env):
@@ -514,9 +521,15 @@ def tgi_timeout(env):
 
 def tgi_terrain_boundary(env):
     command = env.command_manager.get_term("velocity")
-    delta = command.state()[0][:, :2] - command._origins[:, :2]
+    from .tgi_atlas import flat_atlas_boundary
+
+    position = command.state()[0]
+    delta = position[:, :2] - command._origins[:, :2]
     x, y = delta.unbind(-1)
     approach = command.command_domain >= 2
     left = torch.where(approach, -0.4, -3.55)
     right = torch.where(approach, 6.95, 3.55)
-    return (command.command_domain > 0) & ((x < left) | (x > right) | (y.abs() > 3.55))
+    return torch.where(
+        command.command_domain == 0, flat_atlas_boundary(position),
+        (x < left) | (x > right) | (y.abs() > 3.55),
+    )

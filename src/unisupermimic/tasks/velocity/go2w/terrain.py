@@ -163,7 +163,7 @@ class TraversalTerrainCfg(ApproachTerrainCfg):
             profile = np.zeros((nx, ny))
         elif self.kind == "rough":
             profile = rng.uniform(-0.005 * (level + 1), 0.005 * (level + 1), size=(nx, ny))
-            profile[:24] = 0
+            profile[x < 1.2] = 0
             if self.grounded:
                 profile[(x >= 3.45) & (x <= 4.55)] = 0
             if level == 0 and not self.grounded:
@@ -214,7 +214,9 @@ def unified_terrain(seed=2026, grounded=False):
             num_rows=levels,
             num_cols=len(names),
             curriculum=True,
-            horizontal_scale=0.05,
+            # The 5 cm mesh can exceed Warp's per-geom hfield contact cap
+            # during body impacts. Both backends use this collision resolution.
+            horizontal_scale=0.125 if grounded else 0.05,
             vertical_scale=0.005,
             border_width=2.0,
             difficulty_range=(0.0, 1.0),

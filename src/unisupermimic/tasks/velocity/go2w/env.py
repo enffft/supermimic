@@ -66,9 +66,25 @@ class Go2WVelocityEnv(Go2VelocityEnv):
             if assets is not None:
                 assets.cleanup()
 
+    def apply_substep_action(self):
+        ctrl = super().apply_substep_action()
+        c = self.command_manager.get_term("velocity")
+        if c.mdp.grounding:
+            from .tgi_contacts import CONTACT_NAMES, nonwheel_peak
+
+            # Parent refreshed the packet after the previous substep. The physics
+            # receipt has ordered device reads without a host synchronization.
+            names = CONTACT_NAMES[4:]
+            values = self.scene.read_plan.sensor_tensor_views(c.robot, names).values
+            peak, valid = nonwheel_peak(torch.stack([values[name] for name in names], -2))
+            self.tgi_earlier_peak.copy_(torch.maximum(self.tgi_earlier_peak, peak))
+            self.tgi_earlier_valid.logical_and_(valid)
+        return ctrl
+
     def _compute_termination_and_reset_flags(self):
         c = self.command_manager.get_term("velocity")
         if c.mdp.grounding:
+            from .manager_terms import fallen as physical_fallen
             from .tgi_contacts import CONTACT_NAMES, contact_labels
             from .tgi_curriculum import physical_success
 
@@ -77,10 +93,10 @@ class Go2WVelocityEnv(Go2VelocityEnv):
             state = c.state()
             contacts = contact_labels(
                 sensors, state[1], self.tgi_previous_contact, c.ep_step == 0, state[2][:, 2],
-                c.mdp.grounding,
+                c.mdp.grounding, earlier=(self.tgi_earlier_peak, self.tgi_earlier_valid),
             )
             self.tgi_previous_contact.copy_(contacts["wheel_contact"])
-            fallen = c.mdp.hard_termination(state)
+            fallen = physical_fallen(self)
             c.success_event.copy_(physical_success(c, state, contacts, fallen))
             c.curriculum.traversal_success |= c.success_event
             c.curriculum.episode_collision |= contacts["nonwheel_collision"][:, 1]
@@ -118,12 +134,14 @@ class Go2WVelocityEnv(Go2VelocityEnv):
                 success_peak=c.success_peak.clone(),
             )
         if c.mdp.grounding:
-            dominant = c.g[:, :3].abs().argmax(-1)
-            negative = c.g[:, :3].gather(1, dominant[:, None])[:, 0] < 0
-            skill = torch.where(c.command_mode == 0, 0, 1 + 2 * dominant + negative.long())
-            speed_level = c.curriculum.flat_levels.gather(1, skill[:, None])[:, 0]
+            from .tgi_curriculum import pure_skill
+
+            self.tgi_earlier_peak.zero_()
+            self.tgi_earlier_valid.fill_(True)
+            skill = pure_skill(c.g[:, :3])
+            speed_level = c.curriculum.flat_levels.gather(1, skill.clamp_min(0)[:, None])[:, 0]
             self.velocity_terrain_tags["command_speed_level"] = torch.where(
-                c.command_domain == 0, speed_level.div(3, rounding_mode="floor"), 0
+                (c.command_domain == 0) & (skill >= 0), speed_level.div(3, rounding_mode="floor"), -1
             )
         if c.reference_collection is not None:
             self.velocity_terrain_tags.update(c.reference_collection.tags(c))
@@ -254,9 +272,10 @@ class Go2WVelocityEnv(Go2VelocityEnv):
             contract.update(
                 schema="go2w_tgi_blind_v1",
                 terrain_sensor="compiled_heightfield_triangles_and_vertical_boxes;predicted_pose_each_step",
+                collision_geometry="shared_zero_margin_single_ccd;0.125m_physical_heightfield",
                 reward_protocol="adaptive_terrain_and_command_rates_at_control_dt",
                 curriculum_protocol="fixed_eight_domains;physical_six_levels;independent_signed_speed",
-                contact_protocol="native_last_solved_substep;body_frame_newtons_asinh;light_and_severe",
+                contact_protocol="native_last_wheel_force;max_nonwheel_all_substeps;body_frame_newtons_asinh",
             )
         else:
             from .curriculum import curriculum_config
@@ -327,9 +346,10 @@ def make_go2w_env(cfg, num_envs=1, backend_type="mujoco"):
         cfg.terminations["traversal_finished"] = TerminationTermCfg(func=traversal_finished)
     else:
         cfg.scene.terrain = mixed_terrain(c.terrain_seed)
-    cfg.terminations["flat_domain_boundary"] = TerminationTermCfg(
-        func=flat_domain_boundary, time_out=True
-    )
+    if not grounded:
+        cfg.terminations["flat_domain_boundary"] = TerminationTermCfg(
+            func=flat_domain_boundary, time_out=True
+        )
     validate_model(cfg.scene.model_file)
     cfg.validate()
 
@@ -390,6 +410,8 @@ def make_go2w_env(cfg, num_envs=1, backend_type="mujoco"):
                 num_envs, origins, c.curriculum, command.command_domain, env.device
             )
             env.tgi_previous_contact = torch.zeros((num_envs, 4), dtype=torch.bool, device=env.device)
+            env.tgi_earlier_peak = torch.zeros(num_envs, device=env.device)
+            env.tgi_earlier_valid = torch.ones(num_envs, dtype=torch.bool, device=env.device)
         elif unified:
             from .heightfield import TraversalHeightField
 

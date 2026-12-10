@@ -43,6 +43,7 @@ def write_stairs(path, cfg):
 
 
 def materialize_grounded_scene(scene, cfg, directory):
+    import mujoco
     from unisim.backend.mujoco.xml import materialize_hfield_attached_scene
 
     from .tgi_contacts import write_contact_sensors
@@ -52,7 +53,7 @@ def materialize_grounded_scene(scene, cfg, directory):
     contacts = directory / "contacts.xml"
     write_stairs(stairs, cfg)
     write_contact_sensors(contacts)
-    return materialize_hfield_attached_scene(
+    _, origins = materialize_hfield_attached_scene(
         model_file=scene.model_file,
         terrain_cfg=scene.terrain.generator,
         output_dir=directory,
@@ -60,6 +61,27 @@ def materialize_grounded_scene(scene, cfg, directory):
         hfield_name=scene.terrain.hfield_name,
         geom_name=scene.terrain.geom_name,
     )
+
+    # Warp's native box CCD rejects positive collision margins. Use the same
+    # zero-margin single-contact CCD settings on both V1 backends.
+    scene_file = directory / "scene.xml"
+    tree = ET.parse(scene_file)
+    option = tree.getroot().find("option")
+    flag = option.find("flag")
+    if flag is None:
+        flag = ET.SubElement(option, "flag")
+    flag.set("multiccd", "disable")
+    for geom in tree.getroot().iter("geom"):
+        if "margin" in geom.attrib:
+            geom.set("margin", "0")
+    tree.write(scene_file, encoding="unicode")
+    return mujoco.MjModel.from_xml_path(str(scene_file)), origins
+
+
+def flat_atlas_boundary(position):
+    """Leave clearance for the full wheel footprint before the adjacent rough column."""
+    x, y = position[..., :2].unbind(-1)
+    return (x.abs() >= 23.55) | ((y + 28.0).abs() >= 3.55)
 
 
 @dataclass(frozen=True)

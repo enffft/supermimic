@@ -171,7 +171,7 @@ def test_contact_force_labels_and_noise():
         torch.zeros(3),
         cfg,
     )
-    assert labels["wheel_contact"][:, 0].tolist() == [True, True, False]
+    assert labels["wheel_contact"][:, 0].tolist() == [True, True, True]
     assert labels["nonwheel_collision"].tolist() == [[True, False], [False, True], [False, False]]
     assert labels["contact_valid"].tolist() == [True, True, False]
     assert labels["wheel_force"].isfinite().all()
@@ -248,6 +248,7 @@ def test_replay_fallback_history_proportions_and_reset():
         row["ep_step"][:] = step % 8
         row["target_id"][:] = step // 8
         row["command_domain"][:] = 4
+        row["traversal"][:, 8] = 1
         row["done"][:] = step % 8 == 7
         row["contact_event"][:] = step >= 8
         row["nonwheel_collision"][:, 1] = step == 15
@@ -392,3 +393,47 @@ def test_native_contact_sensor_world_force_orientation():
     mujoco.mj_forward(model, data)
     found, fx, fy, fz = data.sensor("load").data
     assert found == 1 and abs(fx) < 1e-8 and abs(fy) < 1e-8 and fz > 0.0
+
+
+def test_contact_peak_preserves_prior_impact_and_final_wheel_state():
+    cfg = TerrainGroundingCfg()
+    final = torch.zeros(2, 5, 4)
+    final[0, 0] = torch.tensor([1, 0, 0, 9])
+    labels = contact_labels(
+        final,
+        pose(2)[1],
+        torch.zeros(2, 4, dtype=torch.bool),
+        torch.zeros(2, dtype=torch.bool),
+        torch.zeros(2),
+        cfg,
+        earlier=(torch.tensor([18.0, 80.0]), torch.ones(2, dtype=torch.bool)),
+    )
+    assert labels["nonwheel_collision"].tolist() == [[True, False], [False, True]]
+    assert labels["wheel_contact"][:, 0].tolist() == [True, False]
+    torch.testing.assert_close(labels["wheel_force"][0, 2].sinh() * 100, torch.tensor(9.0))
+
+
+def test_flat_strip_boundary_and_signed_tracking_mastery():
+    from unisupermimic.tasks.velocity.go2w.tgi_atlas import flat_atlas_boundary
+    from unisupermimic.tasks.velocity.go2w.tgi_curriculum import pure_skill
+
+    points = torch.tensor([[7.5, -28.0, 0.4], [0.0, -24.44, 0.4], [23.6, -28.0, 0.4]])
+    assert flat_atlas_boundary(points).tolist() == [False, True, True]
+    c = load_config("go2w_tgi_blind_v1").commands["velocity"]
+    cur = GroundedCurriculum(
+        20, np.zeros((6, 8, 3)), c.curriculum, torch.zeros(20, dtype=torch.long), "cpu"
+    )
+    cur.fixed_domain.zero_()
+    cur.coverage_level.fill_(-1)
+    command = torch.tensor([[0.0, 0.2, 0.0], [0.0, -0.2, 0.0], [0.0, 0.2, 0.0], [0.2, 0.2, 0.0]])
+    assert pure_skill(command).tolist() == [3, 4, 3, -1]
+    command = command.repeat(5, 1)
+    state = pose(20)
+    state[2][:, :2] = command[:, :2]
+    state[2][1, 1] = -0.6
+    state[2][2, 0] = 0.25
+    for _ in range(55):
+        cur.observe(state, command, torch.zeros(20, dtype=torch.bool))
+    cur.episode_ended[:] = True
+    cur._mastery(torch.arange(20))
+    assert cur.flat_levels[:4].amax(1).tolist() == [1, 0, 0, 0]

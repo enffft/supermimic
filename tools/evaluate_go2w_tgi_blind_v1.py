@@ -117,7 +117,7 @@ def rollout(actor, env, batch):
         squared_error[:, phase] += (current - actual).square() * active[:, None]
         velocity_sum[:, phase] += actual * active[:, None]
         counts[:, phase] += active
-        falls |= active & command.mdp.hard_termination(post)
+        falls |= active & env.termination_manager.get_term("fallen")
         tags = env.velocity_terrain_tags
         success |= active & tags["traversal_success"]
         illegal |= active & tags["nonwheel_collision"][:, 1]

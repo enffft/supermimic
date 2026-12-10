@@ -104,7 +104,7 @@ def run(args):
         signal.signal(signal.SIGINT, stop)
         signal.signal(signal.SIGTERM, stop)
         summary = learner.train()
-        summary["transitions_per_active_second"] = learner.sim_steps / max(learner.wall_time, 1e-9)
+        summary["transitions_per_active_second"] = summary["timed_sim_steps"] / max(learner.wall_time, 1e-9)
         if learner.device.type == "cuda":
             summary["torch_peak_allocated_mib"] = (
                 torch.cuda.max_memory_allocated(learner.device) / 2**20
@@ -112,6 +112,9 @@ def run(args):
             summary["torch_peak_reserved_mib"] = (
                 torch.cuda.max_memory_reserved(learner.device) / 2**20
             )
+        summary["updates"] = learner.update_counts.copy()
+        summary["checkpoint_bytes"] = (args.output / "last.pt").stat().st_size
+        summary["budget_reached"] = args.seconds is not None and learner.wall_time >= args.seconds
         if cfg.profile:
             summary["profiler_mean_ms"] = {
                 section: mean(samples) for section, samples in learner.profile_ms.items() if samples

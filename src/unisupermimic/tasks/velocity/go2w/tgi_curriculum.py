@@ -3,10 +3,20 @@
 import numpy as np
 import torch
 
+from unisupermimic.rl.algos.supermimic.geometry import matvec
 from unisupermimic.tasks.velocity.go2.command_sampler import command_modes
 
 from .curriculum import UnifiedCurriculum, UnifiedSampler
 from .traversal import wheel_centers
+
+
+def pure_skill(goal):
+    """Standing is zero. Pure signed x/y/yaw are 1–6. Coupled commands are -1."""
+    active = goal != 0
+    count = active.sum(-1)
+    axis = active.long().argmax(-1)
+    signed = 1 + 2 * axis + (goal.gather(-1, axis[..., None]).squeeze(-1) < 0).long()
+    return torch.where(count == 0, 0, torch.where(count == 1, signed, -1))
 
 
 class GroundedSampler(UnifiedSampler):
@@ -89,10 +99,14 @@ class GroundedCurriculum(UnifiedCurriculum):
         self.flat_origin = torch.as_tensor(
             origins[0, 0], device=device, dtype=torch.float32
         ).clone()
+        # The entire flat column shares one continuous surface across six atlas rows.
+        self.flat_origin[0] = float(origins[:, 0, 0].mean())
         self.coverage_level.clamp_(max=5)
         self.episode_timeout = torch.zeros_like(self.episode_fall)
         self.episode_collision = torch.zeros_like(self.episode_fall)
         self.support_steps = torch.zeros_like(self.steps)
+        self.flat_tracking = torch.zeros((n, 7, 4), device=device)
+        self.flat_tracking_count = torch.zeros((n, 7), device=device)
         self.statistics.update(
             {
                 key: torch.zeros((8, 6), dtype=torch.long, device=device)
@@ -109,11 +123,62 @@ class GroundedCurriculum(UnifiedCurriculum):
             }
         )
 
+    flat_skill_index = staticmethod(pure_skill)
+
     def observe(self, state, goal, fallen, heading=0.0, traversal=None):
         super().observe(state, goal, fallen, heading, traversal)
+        skill = self.skill.clamp(0, 6)
         ids = torch.arange(len(goal), device=goal.device)
-        skill = self.skill.clamp_max(6)
-        self.skill_episode_level[ids, skill] = self.flat_levels[ids, skill]
+        eligible = (self.fixed_domain == 0) & (self.skill > 0)
+        axis = ((skill - 1).clamp_min(0) // 2)[:, None]
+        rotation = state[1].transpose(-1, -2)
+        velocity = torch.cat(
+            (matvec(rotation, state[2])[:, :2], matvec(rotation, state[3])[:, 2:3]), -1
+        )
+        command = goal.gather(1, axis).squeeze(-1)
+        measured = velocity.gather(1, axis).squeeze(-1)
+        scale = torch.where(axis.squeeze(-1) == 2, 0.09, 0.045)
+        tolerance = torch.maximum(scale, command.abs() * 0.45)
+        tracking_error = ((measured - command) / tolerance).square()
+        # Measure off-axis motion in units specific to each axis.
+        drift = (velocity / velocity.new_tensor([0.10, 0.10, 0.24])).square()
+        drift.scatter_(1, axis, 0.0)
+        observation = torch.stack(
+            (
+                tracking_error,
+                drift.sum(-1),
+                measured * command.sign(),
+                command.abs(),
+            ),
+            -1,
+        )
+        self.flat_tracking[ids, skill] += torch.where(eligible[:, None], observation, 0.0)
+        self.flat_tracking_count[ids, skill] += eligible
+        self.skill_episode_level[ids, skill] = torch.where(
+            eligible | ((self.fixed_domain == 0) & (self.skill == 0)),
+            self.flat_levels[ids, skill],
+            self.skill_episode_level[ids, skill],
+        )
+
+    def flat_skill_outcomes(self, ids, promote, demote):
+        count = self.flat_tracking_count[ids, 1:]
+        error, drift, directed, target = self.flat_tracking[ids, 1:].unbind(-1)
+        enough = count >= max(50, self.cfg.min_steps)
+        ratio = directed / target.clamp_min(1e-6)
+        survives = (~self.episode_fall[ids] & ~self.episode_collision[ids])[:, None]
+        promote[:, 1:] = (
+            enough
+            & survives
+            & (error <= count)
+            & (drift <= count)
+            & (ratio >= self.cfg.flat_promote)
+            & (ratio <= 1.35)
+        )
+        demote[:, 1:] = enough & (
+            ~survives | (ratio < self.cfg.flat_demote) | (ratio > 1.7) | (error > 2.25 * count)
+        )
+        promote[:, :1] &= survives
+        return promote, demote
 
     def terrain_promotion_override(self, ids):
         domain = self.fixed_domain[ids]
@@ -174,6 +239,8 @@ class GroundedCurriculum(UnifiedCurriculum):
         self.episode_timeout[ids] = False
         self.episode_collision[ids] = False
         self.support_steps[ids] = 0
+        self.flat_tracking[ids] = 0
+        self.flat_tracking_count[ids] = 0
         return positions
 
     def summary(self):

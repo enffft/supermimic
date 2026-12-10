@@ -247,5 +247,22 @@
       "passed": 96,
       "additional_cuda_handoff_and_timeout_cases": 5
     }
+  },
+  "formal_run_interrupted": {
+    "training_commit": "bfee8276bd837a10b4d9b5a7ff4644718598c503",
+    "started_at": "2026-12-10T22:26:54+08:00",
+    "pid": 162106,
+    "tmux_session": "go2-ppo-dual-head-240m",
+    "run_directory": "logs/go2_ppo_dual_head_240min",
+    "configured_minutes": 240,
+    "num_envs": 4096,
+    "status": {
+      "state": "stopped",
+      "update": 37,
+      "elapsed_seconds": 463.65453685698594
+    },
+    "saved_checkpoint": "checkpoint_000037.pt",
+    "contact_overflow": 0,
+    "reason": "Stopped at user request; awaiting explicit start"
   }
 }

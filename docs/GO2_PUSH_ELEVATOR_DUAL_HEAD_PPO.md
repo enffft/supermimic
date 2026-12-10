@@ -77,7 +77,7 @@ Mani 阶段在合理区域保持约 0.15 m/s 的向坡推进并修正横向和�
 
 RTX 4070 SUPER 上前三次更新的物理采集速度为 12,439–12,645 transitions/s，PPO 优化 2.13–2.20 秒，完整更新 12.51–12.75 秒，端到端 10,282–10,476 transitions/s（训练更新本身）。进程显存以 NVML 约 0.3 秒间隔采样，包含 Warp 的观测峰值为 2,414 MiB，设备总量观测峰值为 2,858 MiB。前三轮实际 Mani Head 样本占 24.75–25.12%；Loco KL 为 0.0057–0.0100，Mani KL 为 0.0094–0.0136。CUDA 12.2 驱动使用 mjwarp eager 执行。 [逐轮日志摘要](../results/push_elevator_dual_head_ppo/validation.json)
 
-240 分钟正式训练于 2026-12-10 22:26:54（UTC+8）启动，使用提交 `bfee8276bd837a10b4d9b5a7ff4644718598c503`、tmux 会话 `go2-ppo-dual-head-240m`、原始 PID `162106`。首轮已按 4,096 世界运行并保存 checkpoint。独立日志目录为 `logs/go2_ppo_dual_head_240min`，`resolved.json` 记录实际配置和从零初始化。启动记录及控制台在 `logs/go2_ppo_dual_head_240min_launch`。
+原定 240 分钟的训练于 2026-12-10 22:26:54（UTC+8）启动，使用提交 `bfee8276bd837a10b4d9b5a7ff4644718598c503`、tmux 会话 `go2-ppo-dual-head-240m`、原始 PID `162106`。首轮已按 4,096 世界运行并保存 checkpoint。独立日志目录为 `logs/go2_ppo_dual_head_240min`，`resolved.json` 记录实际配置和从零初始化。启动记录及控制台在 `logs/go2_ppo_dual_head_240min_launch`。收到用户要求后，该进程在第 37 次更新平稳退出，累计 463.65 秒。保留 `checkpoint_000037.pt` 和最新 checkpoint，确认训练及后台评估进程均已退出。正式训练完成后的评估和完整复盘等待用户明确启动后执行。
 
 32 世界短测权重的 15° 确定性回放中，普通和墙前各检查 8 个世界、2 秒。普通组尚未走到切换线，墙前组全部使用合格的直接 Mani 起步，双足区内承载与稳定成功均为零。工作重点仍是从零学习全向行走、动态交接和区域承载。确定性短测还无法估计学习后的切换跳变、切换后 0.5 秒内跌倒率或实际高坡度晋级能力。 [短测日志摘要](../results/push_elevator_dual_head_ppo/validation.json)
 
@@ -87,7 +87,7 @@ Play 使用白色实机、透明度 0.35 的青色 Ghost、绿色支撑区域、
 
 ## 命令
 
-以下命令可以从任意目录执行。正式 `--minutes 240` 是累计训练预算。Fresh Train 用于尚未存在的目录，当前训练用 Resume 恢复。
+以下命令可以从任意目录执行。正式 `--minutes 240` 是累计训练预算。收到明确启动指令后运行。Fresh Train 使用独立的新目录，Resume 使用已有的第 37 次 checkpoint。
 
 ```bash
 ROOT=/home/yifeiy/ws_supermimic_push_elevator
@@ -100,7 +100,7 @@ go2_dual() {
 }
 
 # Fresh Train
-go2_dual train --backend mjwarp --envs 4096 --minutes 240 --log-dir "$RUN"
+go2_dual train --backend mjwarp --envs 4096 --minutes 240 --log-dir "${RUN}_fresh"
 
 # Resume
 go2_dual train --resume "$RUN/checkpoint.pt" --minutes 240 --log-dir "$RUN"

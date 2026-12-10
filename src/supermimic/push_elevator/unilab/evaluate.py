@@ -95,7 +95,7 @@ class PlaybackView:
                     value = np.round(value, 5).tolist()
                 print(f"{label}: {value}", flush=True)
 
-    def draw_goal_markers(self, scene, row=0):
+    def draw_goal_markers(self, scene, row=0, *, button=True):
         reference = self.reference_info(row)
         if reference is None:
             return
@@ -131,7 +131,8 @@ class PlaybackView:
             arrow(base, base + 0.13 * axis, color)
         marker(sphere, reference["Left front support target"], 0.017, cyan, "FL")
         marker(sphere, reference["Right front support target"], 0.017, cyan, "FR")
-        marker(sphere, reference["Button target"], 0.013, gold, "Button")
+        if button:
+            marker(sphere, reference["Button target"], 0.013, gold, "Button")
 
     def draw_brace_goal(self, scene, row=0):
         """Append the current bank pose using display-only kinematics."""

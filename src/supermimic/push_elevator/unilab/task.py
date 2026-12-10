@@ -39,6 +39,7 @@ def rotate_inverse(quat, vectors):
 
 
 class TaskState:
+    allow_foot_cap_contact = True
     GUIDE_EVENTS = (
         "episodes", "approach_success", "fall_before_approach", "fall_during_bracing",
         "lift_success", "dual_front_contact", "brace_success", "time_to_approach",
@@ -256,6 +257,8 @@ class TaskState:
             | (contact_count[:, 1, 2:] > 0.5).any(-1)
             | (data[:, self.self_contact] > 0.5)
         )
+        if not self.allow_foot_cap_contact:
+            unexpected |= (contact_count[:, 2:] > 0.5).any(dim=(1, 2))
         displacement = self.qstate()[0][:, 19:]
         normal = self.bank.normals[self.key_index]
         load = (pair[:, 1:, :, 1:] * normal[:, None, None, :]).sum(-1).clamp_min(0)
@@ -304,6 +307,9 @@ class TaskState:
         self.bad_press_candidate.zero_()
         self.supported_press.zero_()
         self.substep_collision.zero_()
+        self._update_targets()
+
+    def _update_targets(self):
         self.previous_target.copy_(joint_targets(
             self.executed_action, self.previous_target, self.mode, self.mani_action_alpha,
             self.velocity_params, self.limits, self.cfg["mani"]["target_slew_rad_per_control_step"],
@@ -646,8 +652,7 @@ class TaskState:
         normal_body = quat_apply_inverse(quat, normal)
         return torch.cat((relative, normal_body, (pos * normal).sum(-1, keepdim=True)), -1)
 
-    def observation_parts(self, *, student=False):
-        state = self.pose_state()
+    def actor_observation(self, state, *, student=False):
         mani = self.mode[:, None]
         geom = self.initial_goal if student else self.geometry(state)
         leg = (
@@ -659,7 +664,11 @@ class TaskState:
         if self.guided and not student:
             command = torch.where(mani, self.guidance(state).velocity, command)
         task = torch.cat((command, mani, geom * mani, leg * mani), -1)
-        proprio = flatten_history(self.history)
+        return flatten_history(self.history), task
+
+    def observation_parts(self, *, student=False):
+        state = self.pose_state()
+        proprio, task = self.actor_observation(state, student=student)
         if student:
             return proprio, task
         quat = state[:, 3:7]
@@ -696,12 +705,13 @@ class TaskState:
         feet, foot_velocity = go2_feet_world(state)
         guide = self.step_guide
         command = self.command if guide is None else torch.where(self.mode[:, None], guide.velocity, self.command)
+        reward_action, reward_previous = self._reward_actions()
         loco = velocity_reward_terms(
             self.prev_state,
             state,
             command,
-            self.action,
-            self.previous_action,
+            reward_action,
+            reward_previous,
             self.velocity_params,
             executed_action=self.executed_action,
             measured_torque=self.torque,
@@ -724,12 +734,15 @@ class TaskState:
             self.last_terms.update(self._manipulation(state, gravity, feet, foot_velocity, guide, loco))
         self.previous_action.copy_(self.action)
         frame = torch.cat(
-            (state[:, 7:19] - self.default, state[:, 25:], ang, gravity, self.action), -1
+            (state[:, 7:19] - self.default, state[:, 25:], ang, gravity, reward_action), -1
         )
         if self.collector is not None:
             frame = proprio_frame(state, self.default, self.action, self.collector.physical[:, 1:13])
         self.history.copy_(torch.cat((self.history[:, 1:], frame[:, None]), dim=1))
         return torch.stack(tuple(self.last_terms.values())).sum(0)
+
+    def _reward_actions(self):
+        return self.action, self.previous_action
 
     def _accumulate_loco(self, linear, ang, velocity):
         active = ~self.mode

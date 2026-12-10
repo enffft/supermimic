@@ -216,7 +216,9 @@ def dual_front_support(front_load, minimum):
     return _smoothstep(front_load / minimum).prod(-1)
 
 
-def approach_guidance(state, goal, memory, settings, *, base_goal, dual_support):
+def approach_guidance(
+    state, goal, memory, settings, *, base_goal, dual_support, continue_past_approach=False
+):
     """Align to Goal A, then drive up the fixture toward the brace region."""
     offset = goal[:, :2] - state[:, :2]
     distance = offset.norm(dim=-1)
@@ -246,14 +248,20 @@ def approach_guidance(state, goal, memory, settings, *, base_goal, dual_support)
         / (settings["transition_start_distance"] - settings["transition_end_distance"])
     )
     gate = torch.maximum(retained * corridor, entry)
+    if continue_past_approach:
+        gate = corridor
     gain = settings["position_gain"]
     side = settings["max_lateral_speed"]
     turn = settings["max_yaw_rate"]
     # Stay aligned during the climb, including after crossing Goal A.
     lane = _smoothstep(2.0 - across.abs() / settings["transition_end_distance"])
-    approach_speed = gain * along
+    approach_speed = gain * (along.clamp_min(0) if continue_past_approach else along)
     approach_speed = approach_speed.clamp_max(0) + approach_speed.clamp_min(0) * aligned
-    braking = _smoothstep(remaining / settings["climb_braking_distance"])
+    braking = (
+        1.0
+        if continue_past_approach
+        else _smoothstep(remaining / settings["climb_braking_distance"])
+    )
     climb_speed = settings["climb_forward_speed"] * aligned * lane * braking
     speed = torch.lerp(approach_speed, climb_speed, gate) * (1 - dual_support)
     world = speed[:, None] * axis + (gain * across * (1 - dual_support))[:, None] * side_axis

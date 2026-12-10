@@ -1,0 +1,51 @@
+seed: 2026
+num_envs: 3072
+training_minutes: 120
+ppo:
+  rollout_steps: 32
+  learning_epochs: 5
+  minibatch_size: 1024
+  learning_rate: 0.0002
+  gamma: 0.99
+  gae_lambda: 0.95
+  clip_param: 0.20
+  desired_kl: 0.01
+  schedule: adaptive
+  entropy_coef: 0.01
+  value_loss_coef: 1.0
+  max_grad_norm: 1.0
+  exploration_rad: 0.075
+  save_interval: 25
+climbing:
+  climb_forward_speed: 0.15
+  joint_margin_rad: 0.03
+  region_half_u: 0.18
+  region_half_v: 0.10
+  region_min_u: 0.25
+  region_edge_clearance: 0.02
+  button_clearance: 0.01
+  normal_tolerance: 0.035
+  region_sigma: 0.20
+  force_reference: 5.0
+  air_target_seconds: 0.20
+  air_max_seconds: 0.45
+  ready_root_position: 0.32
+  ready_root_angle_rad: 0.65
+  ready_min_button_distance: 0.065
+  ready_max_button_distance: 0.42
+  rewards:
+    linear: 1.5
+    yaw: 0.5
+    region: 1.5
+    feet_air: 0.35
+    single_support: 0.8
+    dual_support: 1.4
+    stability: 1.1
+    root_regularization: 0.15
+    target_rate: -0.12
+    hip_position: -0.10
+    work: -0.003
+    slip: -0.40
+    collision: -2.0
+    fall: -2.0
+    brace_event: 3.0

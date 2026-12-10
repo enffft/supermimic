@@ -111,7 +111,7 @@ class JointTargets(ActionTerm):
 
 def observation(env):
     if env.task is None:
-        return torch.zeros(env.num_envs, sum(OBS_WIDTHS.values()), device=env.device)
+        return torch.zeros(env.num_envs, sum(env.obs_widths.values()), device=env.device)
     return torch.cat(env.task.observation_parts(), -1)
 
 
@@ -145,10 +145,13 @@ class Go2LocoMani(ManagerBasedRlEnv):
         reset_kind,
         full_start,
         force_mani,
+        task_type,
+        task_kwargs,
     ):
         self.task = None
         self.bank_path = bank_path
         self.phase = phase
+        self.obs_widths = getattr(task_type, "OBS_WIDTHS", OBS_WIDTHS)
         super().__init__(cfg, backend, count)
         velocity = VelocitySampler(settings["loco"], self.device)
         slopes = [fixed_key.slope] if fixed_key else config["curriculum"]["slopes"]
@@ -164,7 +167,7 @@ class Go2LocoMani(ManagerBasedRlEnv):
             )
             if self.device.type == "cuda":
                 rows = WarpFixtureRows(backend, model)
-        self.task = TaskState(
+        self.task = task_type(
             self,
             model,
             terrains,
@@ -179,6 +182,7 @@ class Go2LocoMani(ManagerBasedRlEnv):
             reset_kind,
             full_start,
             force_mani,
+            **(task_kwargs or {}),
         )
         self.render_model = model
         if phase == "approach_brace":
@@ -220,8 +224,8 @@ class Go2LocoMani(ManagerBasedRlEnv):
             self.overflow.bitwise_or_(self.backend_overflow.amax())
 
     def get_teacher_observation(self):
-        parts = self.get_observations()["obs"].split(tuple(OBS_WIDTHS.values()), -1)
-        return dict(zip(OBS_WIDTHS, parts, strict=True))
+        parts = self.get_observations()["obs"].split(tuple(self.obs_widths.values()), -1)
+        return dict(zip(self.obs_widths, parts, strict=True))
 
     def get_student_observation(self):
         return dict(
@@ -257,6 +261,8 @@ def make_env(
     settings_path=None,
     impulse_sensors=False,
     config=None,
+    task_type=TaskState,
+    task_kwargs=None,
 ):
     config = load_config() if config is None else config
     settings = read_settings(settings_path)
@@ -346,6 +352,8 @@ def make_env(
             reset_kind=reset_kind,
             full_start=full_start,
             force_mani=force_mani,
+            task_type=task_type,
+            task_kwargs=task_kwargs,
         )
         env.model_directory = model_directory
         return env
@@ -390,8 +398,9 @@ class RslGo2Env(VecEnv):
         self.last_timing = {}
 
     def _observations(self, flat):
+        widths = self.unilab.obs_widths
         return TensorDict(
-            dict(zip(OBS_WIDTHS, flat.split(tuple(OBS_WIDTHS.values()), -1), strict=True)),
+            dict(zip(widths, flat.split(tuple(widths.values()), -1), strict=True)),
             batch_size=[self.num_envs],
         )
 

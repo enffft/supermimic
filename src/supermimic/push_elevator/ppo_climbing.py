@@ -1,0 +1,525 @@
+"""RSL-RL PPO for mixed Go2 locomotion and climbing on real physics."""
+
+import fcntl
+import hashlib
+import json
+import math
+import os
+import signal
+import time
+from copy import deepcopy
+from importlib.metadata import version
+
+import torch
+import yaml
+from rsl_rl.models import MLPModel
+from rsl_rl.runners import OnPolicyRunner
+from tensordict import TensorDict
+from torch import nn
+
+from .climbing import ClimbingTask
+from .ppo import FixedScale
+from .scene import CONFIGS, load_config
+from .teacher import make_actor
+from .unilab.env import DEFAULT_BANK, RslGo2Env, make_env, read_settings
+from .unilab.model import ASSET, JOINTS
+from .unilab.train import write_json
+
+SETTINGS = CONFIGS / "ppo_climbing.yaml"
+BANK = DEFAULT_BANK.parent / "low_button_preview" / DEFAULT_BANK.name
+SCHEMA = "go2-ppo-climbing/1"
+GROUPS = ["proprio", "task", "teacher"]
+
+
+def settings():
+    return yaml.safe_load(SETTINGS.read_text())
+
+
+def build_env(
+    cfg,
+    *,
+    num_envs,
+    backend="mjwarp",
+    key=None,
+    command=None,
+    reset=None,
+    visual=False,
+    sim_dt=None,
+):
+    scene = load_config(CONFIGS / "low_button_preview.yaml")
+    env = make_env(
+        backend_type=backend,
+        num_envs=num_envs,
+        phase="loco" if command is not None else "approach_brace",
+        fixed_key=key,
+        force_mani=key is not None,
+        fixed_command=command,
+        reset_kind=reset,
+        full_start=command is not None or key is not None,
+        visual=visual,
+        bank_path=BANK,
+        config=scene,
+        seed=cfg["seed"],
+        sim_dt=sim_dt,
+        task_type=ClimbingTask,
+        task_kwargs={"climbing": cfg["climbing"]},
+    )
+    try:
+        env.task.cfg["approach"]["climb_forward_speed"] = cfg["climbing"]["climb_forward_speed"]
+        env.task.init_regions()
+        env.reset()
+        return env
+    except BaseException:
+        env.close()
+        raise
+
+
+class ClimbingActor(MLPModel):
+    """Historical 222-D Actor with seven optional inputs and a trainable output adapter."""
+
+    def __init__(
+        self,
+        obs,
+        obs_groups,
+        obs_set,
+        output_dim,
+        *,
+        initial_gain,
+        initial_bias,
+        initial_std,
+        **kwargs,
+    ):
+        super().__init__(obs, obs_groups, obs_set, output_dim, **kwargs)
+        source = make_actor().decoder
+        inputs = source.mlp.net[0].in_features
+        extra = self.obs_dim - inputs
+        if extra != 7:
+            raise ValueError("Expected 222 historical observations and seven Teacher inputs")
+        scale = torch.cat((source.scale, source.goal_scale, torch.ones(extra)))
+        layers = source.mlp.net
+        layers[0] = nn.Linear(self.obs_dim, layers[0].out_features)
+        adapter = nn.Linear(output_dim, output_dim)
+        with torch.no_grad():
+            layers[0].weight[:, inputs:] = 0
+            adapter.weight.copy_(torch.diag(torch.tensor(initial_gain)))
+            adapter.bias.copy_(torch.tensor(initial_bias))
+            self.distribution.log_std_param.copy_(torch.tensor(initial_std).log())
+        self.mlp = nn.Sequential(FixedScale(scale), layers, nn.Tanh(), adapter)
+
+    @torch.no_grad()
+    def inherit(self, source):
+        layers = deepcopy(source.decoder.mlp.net.state_dict())
+        weight = layers["0.weight"]
+        layers["0.weight"] = torch.nn.functional.pad(weight, (0, 7))
+        self.mlp[1].load_state_dict(layers, strict=True)
+        torch.testing.assert_close(
+            self.mlp[0].scale[:222], torch.cat((source.decoder.scale, source.decoder.goal_scale))
+        )
+
+
+def digest(path):
+    with path.open("rb") as handle:
+        return hashlib.file_digest(handle, "sha256").hexdigest()
+
+
+def load_locomotion(path, device):
+    checkpoint = torch.load(path, map_location="cpu", weights_only=True, mmap=True)
+    source = checkpoint.get("resolved", {})
+    if (
+        checkpoint.get("schema") != 1
+        or checkpoint.get("algorithm") != "go2_terrain_grounded_impulse_bptt"
+        or checkpoint.get("phase") != "loco"
+        or checkpoint.get("alpha") != 0.0
+        or checkpoint.get("mixed_elapsed") != 0.0
+        or source.get("robot_sha256") != digest(ASSET)
+        or any(
+            source["environment"][key] != read_settings()[key]
+            for key in ("sim_dt", "mani_sim_dt", "control_dt")
+        )
+    ):
+        raise ValueError("Expected a compatible pure Locomotion Terrain-Grounded checkpoint")
+    actor = make_actor().to(device)
+    actor.load_state_dict(checkpoint["actor"], strict=True)
+    if not all(torch.isfinite(value).all() for value in actor.state_dict().values()):
+        raise ValueError("Inherited Actor contains non-finite values")
+    return actor.eval(), {
+        "path": str(path.resolve()),
+        "sha256": digest(path),
+        "update": checkpoint["updates"],
+    }
+
+
+def actor_kwargs(task, exploration_rad):
+    return {
+        "initial_gain": (task.velocity_params.action_scales / task.targets.scale).tolist(),
+        "initial_bias": ((task.default - task.targets.midpoint) / task.targets.scale).tolist(),
+        "initial_std": (exploration_rad / task.targets.scale).tolist(),
+        "distribution_cfg": {
+            "class_name": "GaussianDistribution",
+            "init_std": 0.3,
+            "std_type": "log",
+            "std_range": [0.005, 1.0],
+        },
+    }
+
+
+def runner_config(vector, cfg):
+    ppo = cfg["ppo"]
+    count = vector.num_envs * ppo["rollout_steps"]
+    size = min(ppo["minibatch_size"], count)
+    if count % size:
+        raise ValueError(f"{count} transitions must be divisible by minibatch size {size}")
+    algo = {
+        name: ppo[name]
+        for name in (
+            "learning_rate",
+            "gamma",
+            "clip_param",
+            "desired_kl",
+            "schedule",
+            "entropy_coef",
+            "value_loss_coef",
+            "max_grad_norm",
+        )
+    }
+    return {
+        "num_steps_per_env": ppo["rollout_steps"],
+        "obs_groups": {"actor": GROUPS.copy(), "critic": [*GROUPS, "privileged"]},
+        "actor": {
+            "class_name": "supermimic.push_elevator.ppo_climbing:ClimbingActor",
+            **actor_kwargs(vector.unilab.task, ppo["exploration_rad"]),
+        },
+        "critic": {"class_name": "MLPModel", "hidden_dims": [512, 256, 128], "activation": "swish"},
+        "algorithm": {
+            "class_name": "PPO",
+            **algo,
+            "num_learning_epochs": ppo["learning_epochs"],
+            "num_mini_batches": count // size,
+            "lam": ppo["gae_lambda"],
+        },
+        "logger": "tensorboard",
+        "save_interval": ppo["save_interval"],
+    }
+
+
+def build_actor(env, cfg):
+    obs = ClimbingVector(env).get_observations()
+    return ClimbingActor(
+        obs,
+        {"actor": GROUPS},
+        "actor",
+        12,
+        **actor_kwargs(env.task, cfg["ppo"]["exploration_rad"]),
+    ).to(env.device)
+
+
+class ClimbingVector(RslGo2Env):
+    def _observations(self, flat):
+        # UniLab reuses its observation buffer. Storage must see the pre-step rows.
+        return super()._observations(flat.clone())
+
+    def step(self, actions):
+        step = self.unilab.step(actions.contiguous())
+        timeout = step.truncated & ~step.terminated
+        terminal = None
+        if step.final_observation is not None and timeout.any():
+            widths = self.unilab.obs_widths
+            flat = step.final_observation["obs"][timeout]
+            terminal = TensorDict(
+                dict(zip(widths, flat.split(tuple(widths.values()), -1), strict=True)),
+                batch_size=[flat.shape[0]],
+            )
+        return (
+            self._observations(step.obs["obs"]),
+            step.reward,
+            step.terminated | step.truncated,
+            {
+                "timeout": timeout,
+                "terminal": terminal,
+            },
+        )
+
+
+def read_checkpoint(path):
+    payload = torch.load(path, map_location="cpu", weights_only=True, mmap=True)
+    if payload.get("schema") != SCHEMA:
+        raise ValueError("Expected a Go2 PPO climbing checkpoint")
+    return payload
+
+
+def actor_contract(task):
+    return {
+        "robot": digest(ASSET),
+        "joints": list(JOINTS),
+        "obs": dict(task.OBS_WIDTHS),
+        "default": task.default.tolist(),
+        "command_range": [task.targets.lower.tolist(), task.targets.upper.tolist()],
+        "control_dt": task.dt,
+    }
+
+
+def resume_contract(env, cfg, runner_cfg):
+    task = env.task
+    return {
+        "actor": actor_contract(task),
+        "scene": task.config,
+        "bank": digest(BANK),
+        "backend": env.backend.backend_type,
+        "envs": env.num_envs,
+        "settings": task.cfg,
+        "physics_dt": env.physics_dt,
+        "climbing": cfg["climbing"],
+        "ppo": runner_cfg,
+        "rsl_rl": version("rsl-rl-lib"),
+    }
+
+
+def checkpoint_payload(env, runner, contract, cfg, update, elapsed, origin):
+    return {
+        "schema": SCHEMA,
+        "contract": contract,
+        "run_config": cfg,
+        "update": update,
+        "elapsed": elapsed,
+        "origin": origin,
+        "rsl": runner.alg.save(),
+        "curriculum": env.task.curriculum_state(),
+        "task_rng": env.task.generator.get_state(),
+        "torch_rng": torch.get_rng_state(),
+        "cuda_rng": torch.cuda.get_rng_state(env.device),
+    }
+
+
+def save_checkpoint(directory, payload):
+    path = directory / f"checkpoint_{payload['update']:06d}.pt"
+    if path.exists():
+        raise FileExistsError(path)
+    temp = directory / "checkpoint.tmp"
+    torch.save(payload, temp)
+    temp.replace(path)
+    os.link(path, temp)
+    temp.replace(directory / "checkpoint.pt")
+
+
+def load_policy(env, cfg, payload):
+    if payload["contract"]["actor"] != actor_contract(env.task) or payload["contract"][
+        "bank"
+    ] != digest(BANK):
+        raise ValueError("PPO checkpoint Actor or bank contract differs")
+    actor = build_actor(env, cfg)
+    actor.load_state_dict(payload["rsl"]["actor_state_dict"], strict=True)
+    return actor.eval()
+
+
+def restore_training(env, runner, payload, contract):
+    if payload["contract"] != contract:
+        raise ValueError("Resume requires the original environment, bank, action and PPO settings")
+    runner.alg.load(payload["rsl"], None, strict=True)
+    env.task.restore_curriculum(payload["curriculum"])
+    env.task.generator.set_state(payload["task_rng"])
+    torch.set_rng_state(payload["torch_rng"])
+    torch.cuda.set_rng_state(payload["cuda_rng"], env.device)
+    env.reset()  # Restart episodes at each world's saved level and credit.
+
+
+def ppo_update(vector, runner, rollout_steps):
+    alg = runner.alg
+    obs = vector.get_observations()
+    alg.train_mode()
+    sums = torch.zeros(2, device=vector.device)
+    with torch.inference_mode():
+        probe = obs[: min(vector.num_envs, 1024)]
+        for i in range(rollout_steps):
+            action = alg.act(obs)
+            if i == 0:
+                old_params = tuple(
+                    p[: len(probe)].clone() for p in alg.actor.output_distribution_params
+                )
+                old_critic = alg.transition.values[: len(probe)].clone()
+                old_actor = alg.actor.output_mean[: len(probe)].clone()
+            obs, reward, done, extra = vector.step(action)
+            sums.add_(torch.stack((reward.sum(), (action.abs() >= 0.98).float().mean(-1).sum())))
+            if extra["terminal"] is not None:
+                reward = reward.clone()
+                reward[extra["timeout"]] += alg.gamma * alg.critic(extra["terminal"]).flatten()
+            alg.process_env_step(obs, reward, done, {})
+        alg.compute_returns(obs)
+        valid = torch.stack(
+            [
+                torch.isfinite(tensor).all()
+                for tensor in (
+                    alg.storage.actions,
+                    alg.storage.actions_log_prob,
+                    alg.storage.returns,
+                    alg.storage.advantages,
+                    *alg.storage.observations.values(),
+                    *obs.values(),
+                )
+            ]
+        ).all()
+        if not valid:
+            raise RuntimeError("Non-finite PPO rollout, old log probability, or GAE")
+        if overflow := int(vector.unilab.overflow):
+            raise RuntimeError(f"MJWarp buffer overflow mask {overflow:#x}")
+    losses = alg.update()
+    with torch.inference_mode():
+        # Probe the policy before/after on the same rows, independently of adaptive-KL minibatches.
+        alg.actor.distribution.update(alg.actor(probe))
+        kl = alg.actor.get_kl_divergence(old_params, alg.actor.output_distribution_params).mean()
+        std = alg.actor.output_std[0]
+        if not torch.stack(
+            [
+                torch.isfinite(param).all()
+                for model in (alg.actor, alg.critic)
+                for param in model.parameters()
+            ]
+        ).all():
+            raise RuntimeError("Non-finite PPO Actor or Critic weights")
+        actor_change = (alg.actor.output_mean - old_actor).abs().max()
+        critic_change = (alg.critic(probe) - old_critic).abs().max()
+        transitions = vector.num_envs * rollout_steps
+        result = {
+            "ppo/value_loss": losses["value"],
+            "ppo/policy_loss": losses["surrogate"],
+            "ppo/entropy": losses["entropy"],
+            "ppo/kl": float(kl),
+            "ppo/action_std": float(std.mean()),
+            "ppo/action_std_rad": float((std * vector.unilab.task.targets.scale).mean()),
+            "ppo/mean_reward": float(sums[0] / transitions),
+            "ppo/action_saturation": float(sums[1] / transitions),
+            "ppo/actor_output_change": float(actor_change),
+            "ppo/critic_output_change": float(critic_change),
+            "ppo/learning_rate": alg.learning_rate,
+        }
+        if not all(math.isfinite(value) for value in result.values()):
+            raise RuntimeError("Non-finite PPO metrics")
+        return result
+
+
+def train(args, cfg):
+    out = args.log_dir.resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    with (out / ".run.lock").open("a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise RuntimeError(f"A training process already owns {out}") from exc
+        train_in_directory(args, cfg, out)
+
+
+def train_in_directory(args, cfg, out):
+    from torch.utils.tensorboard import SummaryWriter
+
+    ppo = cfg["ppo"]
+    has_latest = (out / "checkpoint.pt").exists()
+    has_run_data = any(p.name != ".run.lock" for p in out.iterdir())
+    if has_run_data and (not args.resume or not has_latest):
+        raise FileExistsError("Choose an empty PPO run directory or explicitly resume")
+    saved = read_checkpoint(args.resume) if args.resume else None
+    if saved and has_latest and not os.path.samefile(out / "checkpoint.pt", args.resume):
+        raise ValueError(
+            "Resume the latest checkpoint here or use an empty directory for an earlier file"
+        )
+
+    torch.manual_seed(cfg["seed"])
+    stop = False
+
+    def request_stop(*_):
+        nonlocal stop
+        stop = True
+
+    handlers = {sig: signal.signal(sig, request_stop) for sig in (signal.SIGINT, signal.SIGTERM)}
+    env = None
+    try:
+        env = build_env(cfg, num_envs=cfg["num_envs"])
+        task = env.task
+        if not (
+            task.slopes == (15, 20, 30, 40, 50, 60, 70, 80, 90)
+            and task.successes_per_level == 2
+            and task.cfg["approach"]["slope_promotion"]
+            and task.cfg["approach"]["reset_probabilities"] == [0.5, 0.5, 0.0]
+            and task.config["curriculum"]["nominal_surface_distance"] == 0.75
+        ):
+            raise ValueError("Formal PPO requires the full 75 cm course and autonomous resets")
+        print(
+            "Algorithm: PPO\nFull terrain curriculum: ENABLED\n"
+            f"Slope levels: {list(task.slopes)}\nInitial slope: {task.slopes[0]}\n"
+            f"Successes per level: {task.successes_per_level}\nDemotion: disabled\n"
+            "Nominal button surface distance: 0.75 m",
+            flush=True,
+        )
+        vector = ClimbingVector(env)
+        run_config = runner_config(vector, cfg)
+        contract = resume_contract(env, cfg, run_config)
+        runner = OnPolicyRunner(vector, deepcopy(run_config), device=str(vector.device))
+        update, elapsed = 0, 0.0
+        if saved:
+            restore_training(env, runner, saved, contract)
+            update, elapsed, origin = saved["update"], saved["elapsed"], saved["origin"]
+        else:
+            source, origin = load_locomotion(args.init_loco, vector.device)
+            runner.alg.actor.inherit(source)
+            del source
+        write_json(out / "resolved.json", {**contract, "run_config": cfg, "origin": origin})
+        starting_update = update
+        with (
+            SummaryWriter(str(out), purge_step=update + 1 if saved else None) as writer,
+            (out / "metrics.jsonl").open("a") as log,
+        ):
+            while (
+                not stop
+                and elapsed < 60 * cfg["training_minutes"]
+                and (args.updates is None or update - starting_update < args.updates)
+            ):
+                since = time.monotonic()
+                stats = ppo_update(vector, runner, ppo["rollout_steps"])
+                update += 1
+                stats.update(task.climbing_metrics())
+                elapsed_update = time.monotonic() - since
+                elapsed += elapsed_update
+                stats.update(
+                    {
+                        "performance/transitions_per_second": vector.num_envs
+                        * ppo["rollout_steps"]
+                        / elapsed_update,
+                        "performance/contact_overflow": int(env.overflow),
+                        "performance/gpu_peak_allocated_bytes": torch.cuda.max_memory_allocated(
+                            env.device
+                        ),
+                    }
+                )
+                record = {"update": update, "elapsed_seconds": elapsed, **stats}
+                for key, value in stats.items():
+                    writer.add_scalar(key, value, update)
+                log.write(json.dumps(record, allow_nan=False) + "\n")
+                log.flush()
+                print(json.dumps(record, allow_nan=False), flush=True)
+                boundary = (
+                    stop
+                    or elapsed >= 60 * cfg["training_minutes"]
+                    or (args.updates is not None and update - starting_update >= args.updates)
+                )
+                if update == 1 or update % ppo["save_interval"] == 0 or boundary:
+                    save_checkpoint(
+                        out, checkpoint_payload(env, runner, contract, cfg, update, elapsed, origin)
+                    )
+            # A signal arriving during a periodic save or between updates still leaves the latest state.
+            if (update > starting_update or (stop and not saved)) and not (
+                out / f"checkpoint_{update:06d}.pt"
+            ).exists():
+                save_checkpoint(
+                    out, checkpoint_payload(env, runner, contract, cfg, update, elapsed, origin)
+                )
+        write_json(
+            out / "status.json",
+            {
+                "state": "stopped" if stop else "finished",
+                "update": update,
+                "elapsed_seconds": elapsed,
+            },
+        )
+    finally:
+        if env is not None:
+            env.close()
+        for sig, handler in handlers.items():
+            signal.signal(sig, handler)

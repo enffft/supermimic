@@ -12,7 +12,7 @@ import torch
 
 from .configuration_bank import TaskKey
 from .replay import Replay
-from .scene import load_config
+from .scene import CONFIGS, load_config
 from .teacher import load_historical_actor, make_actor
 from .trainer import Learner, synchronize, validate_model
 from .unilab.collector import Collector
@@ -22,6 +22,8 @@ from .world_model import ImpulseWorldModel
 
 SCHEMA = 1
 ALGORITHM = "go2_terrain_grounded_impulse_bptt"
+LOW_BUTTON_CONFIG = CONFIGS / "low_button_preview.yaml"
+LOW_BUTTON_BANK = DEFAULT_BANK.parent / "low_button_preview" / DEFAULT_BANK.name
 
 
 def source_revision():
@@ -56,8 +58,8 @@ def restore_actor(path, device, joint_names, legacy=False):
     return actor, checkpoint["provenance"], checkpoint["alpha"]
 
 
-def _resolved(cfg, args):
-    with (args.bank or DEFAULT_BANK).open("rb") as handle:
+def _resolved(cfg, args, bank_path):
+    with bank_path.open("rb") as handle:
         bank = hashlib.file_digest(handle, "sha256").hexdigest()
     environment = read_settings()
     guided = args.phase == "approach_brace"
@@ -65,7 +67,7 @@ def _resolved(cfg, args):
     if not guided:
         environment.pop("approach", None)
         training.pop("approach_brace", None)
-    scene = load_config()
+    scene = load_config(LOW_BUTTON_CONFIG if getattr(args, "low_buttons", False) else None)
     result = {
         "training": training,
         "environment": environment,
@@ -92,7 +94,9 @@ def _write(path, checkpoint):
 class OnlineTraining:
     def __init__(self, args, cfg):
         self.cfg, self.args = cfg, args
-        self.resolved = _resolved(cfg, args)
+        self.low_buttons = getattr(args, "low_buttons", False)
+        self.bank_path = args.bank or (LOW_BUTTON_BANK if self.low_buttons else DEFAULT_BANK)
+        self.resolved = _resolved(cfg, args, self.bank_path)
         self.env = self.collector = self.replay = self.learner = None
         self.phase = args.phase
         self.elapsed = self.loco_elapsed = self.mixed_elapsed = 0.0
@@ -147,6 +151,13 @@ class OnlineTraining:
         new_course.pop("successes_per_level")
         original["training"].pop("approach_brace_reward", None)
         current["training"].pop("approach_brace_reward")
+        # Button placement is unused by pure locomotion and may change when
+        # initializing the low-button course. Resume compares the full scene.
+        if self.low_buttons:
+            for scene in (original, current):
+                scene["scene"].pop("button_surface_distance")
+                for key in ("nominal_surface_distance", "button_surface_distances", "auxiliary_distances"):
+                    scene["curriculum"].pop(key)
         if original != current or [s for s in new_slopes if s in old_slopes] != old_slopes:
             raise ValueError("Incompatible bracing initialization scene or terrain levels")
         for k in ("wm_widths", "response_rank"):
@@ -173,7 +184,7 @@ class OnlineTraining:
 
     def open(self):
         args, cfg = self.args, self.cfg
-        env_kwargs = {"bank_path": args.bank} if args.bank else {}
+        env_kwargs = {}
         if args.diagnostic_brace_reset or (self.phase != "loco" and args.slope is not None):
             env_kwargs["fixed_key"] = TaskKey(
                 self.resolved["initial_slope"],
@@ -190,6 +201,8 @@ class OnlineTraining:
             phase="button" if self.phase == "mixed" else self.phase,
             slope=args.slope,
             impulse_sensors=True,
+            config=self.resolved["scene"],
+            bank_path=self.bank_path,
             **env_kwargs,
         )
         try:
@@ -507,6 +520,7 @@ class OnlineTraining:
                 f"Full terrain curriculum: {'ENABLED' if full else 'DISABLED'}\n"
                 f"Slope levels: {list(task.slopes)}\n"
                 f"Initial slope: {self.resolved['initial_slope']}\n"
+                f"Button surface distance: {task.config['curriculum']['nominal_surface_distance']:.2f} m\n"
                 f"Successes per level: {task.successes_per_level}\n"
                 "Demotion: disabled",
                 flush=True,

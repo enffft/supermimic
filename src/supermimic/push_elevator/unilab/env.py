@@ -256,8 +256,9 @@ def make_env(
     sim_dt=None,
     settings_path=None,
     impulse_sensors=False,
+    config=None,
 ):
-    config = load_config()
+    config = load_config() if config is None else config
     settings = read_settings(settings_path)
     slopes = config["curriculum"]["slopes"]
     slope = slopes[0] if slope is None else slope

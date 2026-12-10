@@ -39,6 +39,9 @@ def main():
         "--slope", type=int, choices=slopes, help="fixed slope for collection or WM diagnostics"
     )
     run.add_argument("--bank", type=Path)
+    run.add_argument(
+        "--low-buttons", action="store_true", help="train with 0.75 m along-surface button placement"
+    )
     run.add_argument("--log-dir", type=Path, required=True)
     run.add_argument("--loco-pretrain-minutes", type=float)
     run.add_argument("--total-training-minutes", type=float)
@@ -163,6 +166,8 @@ def main():
             parser.error("Invalid approach-brace action range schedule")
     elif args.brace_from_loco:
         parser.error("Bracing checkpoint initialization requires --phase approach_brace")
+    if args.low_buttons and args.phase != "approach_brace":
+        parser.error("--low-buttons requires --phase approach_brace")
     if args.slope is not None and not (args.collect_only or args.wm_only):
         parser.error("--slope is only available for fixed-slope diagnostics and evaluation")
     args.envs = cfg["num_envs"] if args.envs is None else args.envs

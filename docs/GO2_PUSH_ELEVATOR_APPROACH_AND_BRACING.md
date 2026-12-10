@@ -86,9 +86,24 @@ go2_brace play "$GO2_BRACE_CHECKPOINT" --slope 90 --distance 1.0 --reset standin
 
 正式训练保存首个 checkpoint 前，可将 Play 命令中的 `GO2_BRACE_CHECKPOINT` 设为 `$GO2_BRACE_ROOT/logs/go2_terrain_continuous_climb_checks/smoke/approach_brace_checkpoint.pt` 来查看本机短测结果。将 `play` 换为 `compare` 并传入 `--video <path.mp4>` 或 `--screenshot <path.png>` 可后台录制，两种输出均包含 Ghost 和目标标记。正式训练启动时打印完整课程状态，并写入配置、TensorBoard 和逐更新指标。正式 120 分钟训练等待确认后执行。 [正式 Resolved 配置](../results/push_elevator_approach_brace/continuous_climb/resolved.json) · [短测 Resolved 配置](../results/push_elevator_approach_brace/continuous_climb/smoke_resolved.json)
 
-## 低按钮预览
+## 低按钮训练和预览
 
-预览库覆盖全部九个坡度，每个坡度使用沿面 0.70、0.75、0.80 m 三档。名义距离为 0.75 m，对应 90° 时按钮帽中心高 0.750 m，15° 时高约 0.198 m。使用原构型求解器重新生成了 162 条有效记录，并在 MuJoCo 中核对全部 27 组名义横向配置的按钮高度和前足目标 FK。低按钮构型通过 `--bank` 在 Play 中选择，既有训练 run 可继续按其 checkpoint 中的配置严格恢复。 [预览配置](../configs/push_elevator/low_button_preview.yaml) · [构型覆盖](../results/push_elevator_configuration/low_button_preview/brace_bank_summary.json)
+低按钮库覆盖全部九个坡度，每个坡度使用沿面 0.70、0.75、0.80 m 三档。名义距离为 0.75 m，对应 90° 时按钮帽中心高 0.750 m，15° 时高约 0.198 m。使用原构型求解器重新生成了 162 条有效记录，并在 MuJoCo 中核对全部 27 组名义横向配置的按钮高度和前足目标 FK。 [低按钮配置](../configs/push_elevator/low_button_preview.yaml) · [构型覆盖](../results/push_elevator_configuration/low_button_preview/brace_bank_summary.json)
+
+训练时用 `--low-buttons` 选取 0.75 m 名义构型，从 15° 到 90° 的九级课程保持启用。首次运行使用新目录和 `--brace-from-loco`，保存后用同一几何设置及 `--resume` 续训。1.00 m 的历史 checkpoint 按其原设置严格恢复。
+
+使用正式的 3,072 环境设置验证了 0.75 m 冷启动和一次恢复更新。2,150 个 Mani 环境从 15° 开始，记录从第 1 次更新续至第 2 次，接触容量零溢出。遗漏 `--low-buttons` 时，Resume 会拒绝不同的场景和构型库。
+
+```bash
+GO2_BRACE_LOW_RUN="$GO2_BRACE_ROOT/logs/go2_terrain_continuous_climb_low_buttons"
+go2_brace train --phase approach_brace --backend mjwarp --envs 3072 --low-buttons \
+  --brace-from-loco "$GO2_BRACE_SOURCE" --total-training-minutes 120 \
+  --log-dir "$GO2_BRACE_LOW_RUN"
+
+go2_brace train --phase approach_brace --backend mjwarp --envs 3072 --low-buttons \
+  --resume "$GO2_BRACE_LOW_RUN/checkpoint.pt" --total-training-minutes 120 \
+  --log-dir "$GO2_BRACE_LOW_RUN"
+```
 
 使用上面定义的 `go2_brace` 在 90° 观察真实机器人、半透明支撑构型与降低后的按钮。`--slope` 可替换为课程中的任意一档，`--distance` 可设为三个沿面距离之一。
 

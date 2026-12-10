@@ -68,6 +68,19 @@ class LearningConfig:
 class RewardConfig:
     jaw_tracking_weight: float = .35
     tcp_kernel: str = "exponential"
+    wheel_position_weight: float = 0.
+    wheel_position_sigma_m: float = .04
+
+    def dense_kwargs(self):
+        return dict(jaw_weight=self.jaw_tracking_weight, tcp_kernel=self.tcp_kernel,
+                    wheel_position_weight=self.wheel_position_weight, wheel_position_sigma_m=self.wheel_position_sigma_m)
+
+
+@dataclass(frozen=True)
+class ExplorationConfig:
+    mode: str = "ar1"
+    std: float = .12
+    rho: float = .95
 
 
 @dataclass(frozen=True)
@@ -77,13 +90,14 @@ class TrainingConfig:
     critic: CriticConfig = field(default_factory=CriticConfig)
     learning: LearningConfig = field(default_factory=LearningConfig)
     reward: RewardConfig = field(default_factory=RewardConfig)
+    exploration: ExplorationConfig = field(default_factory=ExplorationConfig)
 
     @classmethod
     def from_dict(cls, raw):
         if not isinstance(raw, Mapping):
             raise ValueError("Learning configuration must be a mapping")
         sections = dict(world_model=WorldModelConfig, actor=ActorConfig, critic=CriticConfig,
-                        learning=LearningConfig, reward=RewardConfig)
+                        learning=LearningConfig, reward=RewardConfig, exploration=ExplorationConfig)
         if extra := raw.keys() - sections.keys():
             raise ValueError(f"Unknown learning configuration sections: {sorted(extra)}")
         options = {key: section(**raw.get(key, {})) for key, section in sections.items()}
@@ -106,6 +120,9 @@ class TrainingConfig:
             raise ValueError("32-step validation requires at least 32 replay frames")
         if self.reward.tcp_kernel not in ("exponential", "cauchy"):
             raise ValueError("TCP reward kernel must be exponential or cauchy")
+        noise = self.exploration
+        if noise.mode not in ("ar1", "iid") or not 0 <= noise.rho < 1 or not isfinite(noise.std) or noise.std < 0:
+            raise ValueError("Exploration requires ar1 or iid, 0 <= rho < 1 and a finite non-negative std")
         if c.training_mode not in ("imagined_gae", "real_gae"):
             raise ValueError("Critic training_mode must be imagined_gae or real_gae")
         if learn.precision not in ("fp32", "bf16"):
@@ -114,8 +131,9 @@ class TrainingConfig:
             raise ValueError("BF16 requires a compatible CUDA device")
         if not 0 < learn.gamma < 1 or not 0 <= learn.gae_lambda <= 1 or not 0 <= a.beta2 < 1:
             raise ValueError("Invalid discount, GAE lambda or beta2")
-        positive = (w.learning_rate, a.learning_rate, c.learning_rate, learn.height_softness_m, learn.tilt_softness)
-        nonnegative = (learn.replay_ratio, a.clip_value, self.reward.jaw_tracking_weight)
+        positive = (w.learning_rate, a.learning_rate, c.learning_rate, learn.height_softness_m, learn.tilt_softness,
+                    self.reward.wheel_position_sigma_m)
+        nonnegative = (learn.replay_ratio, a.clip_value, self.reward.jaw_tracking_weight, self.reward.wheel_position_weight)
         if any(not isfinite(x) or x <= 0 for x in positive) or any(not isfinite(x) or x < 0 for x in nonnegative):
             raise ValueError("Invalid learning rate, softness, replay ratio, clipping or reward weight")
         if type(learn.warmup_cycles) is not int or learn.warmup_cycles < 0:
@@ -263,7 +281,7 @@ def model_update(bank, model, optimizer, batch, micro_size):
 
 
 def value_limit(config):
-    return (IMAGINED_REWARD_MAX + config.reward.jaw_tracking_weight) / (1. - config.learning.gamma)
+    return (IMAGINED_REWARD_MAX + config.reward.jaw_tracking_weight + config.reward.wheel_position_weight) / (1. - config.learning.gamma)
 
 
 def value_of(critic, features):
@@ -293,6 +311,7 @@ def imagine_rollout(bank, actor, critic, model, starts, config):
     total = torch.zeros_like(survival)
     trace, valid, observations, rewards, continuation, successor = [], [], [], [], [], []
     boundary_value = torch.zeros_like(survival)
+    reward_kwargs = config.reward.dense_kwargs()
     for t in range(config.actor.horizon):
         condition = bank.condition(state, last, clip, frame, gate)
         with torch.autocast(state.device.type, dtype=torch.bfloat16, enabled=cfg.precision == "bf16"):
@@ -307,8 +326,7 @@ def imagine_rollout(bank, actor, critic, model, starts, config):
         frame, following_gate, done, switch, events = bank.interaction(
             state, action, clip, frame, gate, physical=False, assist_drop=assist_drop)
         risk = soft_fall(state, bank.signature[1], cfg.height_softness_m, cfg.tilt_softness)
-        reward = bank.dense_reward(state, clip, frame, gate, action, last, events, fall_cost=risk,
-                                   jaw_weight=config.reward.jaw_tracking_weight, tcp_kernel=config.reward.tcp_kernel)
+        reward = bank.dense_reward(state, clip, frame, gate, action, last, events, fall_cost=risk, **reward_kwargs)
         total = total + gamma**t * alive * survival * reward
         observations.append(torch.cat(condition, dim=-1).detach())
         rewards.append(reward.detach())

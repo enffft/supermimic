@@ -1,7 +1,7 @@
 """Physical scene and reference contracts for AMP-LOCO-M1 interaction archives."""
 
-from dataclasses import dataclass
 import json
+from dataclasses import dataclass
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
@@ -161,7 +161,7 @@ def _numbers(values):
     return " ".join(str(x) for x in values)
 
 
-def build_scene(clip, robot_xml: Path, output: Path, *, assist_constraints=True):
+def build_scene(clip, robot_xml: Path, output: Path, *, assist_constraints=True, contact_sensors=()):
     # Reuse the archive's actual collision geometry and the tested original
     # UniLab robot. The AMP functions only instantiate the scene geometry.
     from tools.ball_collection.scene import add_ball_scene
@@ -224,6 +224,8 @@ def build_scene(clip, robot_xml: Path, output: Path, *, assist_constraints=True)
             for geom in geoms:
                 geom.attrib.update(mass=str(mass / len(geoms)), friction=f"{entity.get('friction', .8)} .01 .001")
     sensors = ET.SubElement(root, "sensor")
+    for name, geom1, geom2 in contact_sensors:
+        ET.SubElement(sensors, "contact", name=name, geom1=geom1, geom2=geom2, data="found", reduce="mindist", num="1")
     equality = ET.SubElement(root, "equality")
     for i, target in enumerate(clip.targets):
         for j, pad in enumerate(("piper_x_link7_pad", "piper_x_link8_pad")):

@@ -1,7 +1,6 @@
 """Batched native MuJoCo lanes for the shared M1 interaction teacher."""
 
 from math import cos, pi
-from types import SimpleNamespace
 
 import mujoco
 import numpy as np
@@ -21,7 +20,7 @@ class Lane:
     """A physical scene replicated across one task's lane allocation."""
 
     def __init__(self, clip, xml, count, cpu_ids, center, scale, rng, *, assist=True, evaluation=False,
-                 offset=(0., 0., 0.), tcp_offset=TCP_OFFSET, independent_references=False):
+                 offset=(0., 0., 0.), tcp_offset=TCP_OFFSET, independent_references=False, extra_sensors=()):
         self.clip, self.count = clip, count
         self.rng, self.assist, self.evaluation = rng, assist, evaluation
         self.offset = torch.tensor(offset)
@@ -76,6 +75,7 @@ class Lane:
                          for i, target in enumerate(clip.targets)]
         self.grip_sensors = tuple(tuple(f"grip_{i}_{j}" for j in range(2)) for i in range(len(clip.targets)))
         self.basket_sensors = tuple(f"floor_{i}" for i, x in enumerate(clip.targets) if x.radius)
+        self.extra_sensors = extra_sensors
         self.body_names = (f"robot/{TCP_BODY}", *(x.body for x in clip.targets))
         self.backend = create_backend("mujoco", SceneCfg(model_file=str(xml)), count, model.opt.timestep,
                                       base_name="robot/BASE_LINK", cpu_ids=cpu_ids,
@@ -84,7 +84,7 @@ class Lane:
             self.backend.materialize()
             self.io = self.backend.bind_host_bridge_io(TensorIOSpec(
                 state_fields=("qpos", "qvel"), sensor_names=(
-                    *(name for pair in self.grip_sensors for name in pair), *self.basket_sensors,
+                    *(name for pair in self.grip_sensors for name in pair), *self.basket_sensors, *extra_sensors,
                 ), body_names=self.body_names, body_fields=("pos_w", "quat_w"), device="cpu",
             ))
             if model.neq:
@@ -130,6 +130,8 @@ class Lane:
         self.progress = torch.where(self.jointed, self.progress, 0.)
         if self.basket_sensors:
             self.basket_support = torch.cat([p[name][:, :1] for name in self.basket_sensors], dim=1) > 0.
+        if self.extra_sensors:
+            self.extra_sensor_values = torch.cat([p[name] for name in self.extra_sensors], dim=1)
 
     def reset(self, ids):
         if not ids.numel():

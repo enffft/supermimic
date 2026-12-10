@@ -29,12 +29,13 @@ from supermimic.sugarv2.dynamic_reference import (
     TCP,
     VELOCITIES,
 )
+from supermimic.sugarv2.dynamic_wheels import WHEEL_LINKS
 from supermimic.sugarv2.interaction_reference import DT, build_scene, load_clip
 from supermimic.sugarv2.interaction_unilab import Lane
 
 
 class BallCollectionLane(Lane):
-    def __init__(self, bank, source, output, count, cpu_ids, center, scale, rng, evaluation=False):
+    def __init__(self, bank, source, output, count, cpu_ids, center, scale, rng, evaluation=False, wheel_contacts=False):
         self.bank = bank
         clip = load_clip(bank.paths[0])
         # Park unused balls at rest on the infinite physical ground plane, beyond the task workspace.
@@ -44,9 +45,12 @@ class BallCollectionLane(Lane):
         balls = [dict(id=i, position=p.tolist(), radius=bank.radius) for i, p in enumerate(self.parking)]
         targets = tuple(replace(clip.targets[0], body=f"ball_{i}", geom=f"ball_{i}") for i in range(MAX_BALLS))
         clip = replace(clip, targets=targets, scene={**clip.scene, "balls": balls})
-        build_scene(clip, source, output, assist_constraints=bank.assist_hold)
+        sensors = tuple((f"wheel_ground_{i}", f"robot/{link}_collision", "terrain")
+                        for i, link in enumerate(WHEEL_LINKS)) if wheel_contacts else ()
+        build_scene(clip, source, output, assist_constraints=bank.assist_hold, contact_sensors=sensors)
         super().__init__(clip, output, count, cpu_ids, center, scale, rng, assist=bank.assist_hold,
-                         evaluation=evaluation, tcp_offset=bank.signature[-1], independent_references=True)
+                         evaluation=evaluation, tcp_offset=bank.signature[-1], independent_references=True,
+                         extra_sensors=tuple(name for name, _, _ in sensors))
         joints = [self.model.joint(f"ball_{i}") for i in range(MAX_BALLS)]
         self.ball_q = torch.tensor([int(j.qposadr[0]) for j in joints])[:, None] + torch.arange(3)
         self.ball_v = torch.tensor([int(j.dofadr[0]) for j in joints])[:, None] + torch.arange(3)

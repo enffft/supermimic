@@ -33,3 +33,9 @@ learning:
 reward:
   jaw_tracking_weight: 0.35
   tcp_kernel: exponential
+  wheel_position_weight: 1.0
+  wheel_position_sigma_m: 0.04
+exploration:
+  mode: ar1
+  std: 0.12
+  rho: 0.95

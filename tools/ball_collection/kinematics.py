@@ -13,20 +13,27 @@ from .robot_description import robot_description
 from .scene import UP, load_mesh, mesh_path, origin
 
 
+def leg_chain_offsets(urdf, spec):
+    joints = [[urdf.joints[name] for name in spec.leg_joints[i:i + 3]] + [urdf.joints[wheel]]
+              for i, wheel in zip(range(0, 12, 3), spec.wheel_joints, strict=True)]
+    offsets = np.array([[j.origin_xyz for j in chain] for chain in joints])
+    axes = np.array([[j.axis for j in chain] for chain in joints])
+    rotations = np.array([[j.origin_rotation for j in chain] for chain in joints])
+    direct = all([joint.parent for joint in chain] == [spec.base_link, *(j.child for j in chain[:-1])]
+                 and chain[-1].child == link for chain, link in zip(joints, spec.wheel_links, strict=True))
+    if not (direct and np.allclose(axes, [[1, 0, 0], [0, 1, 0], [0, 1, 0], [0, 1, 0]])
+            and np.allclose(rotations, np.eye(3))
+            and np.allclose(offsets[:, 1, 2], 0) and np.allclose(offsets[:, 2:, 0], 0)):
+        raise ValueError(f"{spec.name} URDF does not match the analytical leg chain")
+    return offsets
+
+
 class LegIK:
     """Wheel-leg X/Y/Y chain with an optional hip-x offset and signed knee branch."""
 
     def __init__(self, urdf, spec=None):
         spec = self.spec = spec or robot_description()
-        joints = [[urdf.joints[name] for name in spec.leg_joints[i:i + 3]]
-                  + [urdf.joints[wheel]] for i, wheel in zip(range(0, 12, 3), spec.wheel_joints)]
-        offsets = np.array([[j.origin_xyz for j in chain] for chain in joints])
-        axes = np.array([[j.axis for j in chain] for chain in joints])
-        rotations = np.array([[j.origin_rotation for j in chain] for chain in joints])
-        if not (np.allclose(axes, np.array([[1, 0, 0], [0, 1, 0], [0, 1, 0], [0, 1, 0]]))
-                and np.allclose(rotations, np.eye(3))
-                and np.allclose(offsets[:, 1, 2], 0) and np.allclose(offsets[:, 2:, 0], 0)):
-            raise ValueError(f"{spec.name} URDF does not match the analytical leg chain")
+        offsets = leg_chain_offsets(urdf, spec)
         self.abad_origin = offsets[:, 0]
         self.hip_x = offsets[:, 1, 0]
         self.lateral = offsets[:, 1:, 1].sum(axis=1)

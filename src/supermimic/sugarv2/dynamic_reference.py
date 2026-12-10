@@ -36,6 +36,7 @@ from supermimic.sugarv2.ball_teacher import (
     assisted_release,
     regularize,
 )
+from supermimic.sugarv2.dynamic_wheels import LEG_INDICES, wheel_position_fk
 from supermimic.sugarv2.interaction_reference import DT
 from supermimic.world_model.dynamics import MLP, DynamicsMLP
 
@@ -151,6 +152,7 @@ class MotionBank:
         self.half = torch.tensor(self.signature[2], device=device) / 2
         self.radius, self.rim = self.signature[5], self.signature[3] + self.signature[0][2]
         self.positions = torch.tensor(POSITION_JOINTS, device=device)
+        self.legs = torch.tensor(LEG_INDICES, device=device)
         self.wheels = torch.tensor(WHEELS, device=device)
         self.future = torch.tensor(FUTURE, device=device)
         self.q_center = torch.tensor((*observation_center, .025, .025), device=device)
@@ -381,7 +383,9 @@ class MotionBank:
                             (scored.bool() | placed).long(), assist_open, assist_active.long()), dim=-1)
         return following, gate, done, switch, (fall, grasp, stable, placed, success)
 
-    def dense_reward(self, state, clip, frame, gate, action, last, events, *, fall_cost=None, jaw_weight=0., tcp_kernel="exponential"):
+    def dense_reward(self, state, clip, frame, gate, action, last, events, *, fall_cost=None, jaw_weight=0.,
+                     tcp_kernel="exponential", wheel_position_weight=0., wheel_position_sigma_m=.04,
+                     wheel_metrics=None):
         ref = self.at(clip, frame)
         root = ref[:, ROOT]
         position = state[:, :3] - root[:, :3]
@@ -404,7 +408,7 @@ class MotionBank:
         fall_cost = fall if fall_cost is None else fall_cost
         jaw_error = (state[:, Q.stop - 2:Q.stop] - ref[:, JOINTS.stop - 2:JOINTS.stop]) / .025
         jaw_tracking = 1. / (1. + jaw_error.square().mean(-1))
-        return (
+        reward = (
             torch.exp(-position.square().sum(-1) / .24**2) + .6 * torch.exp(-(1. - orientation) / .045)
             + .5 * torch.exp(-q.square().mean(-1) / .32**2) + 1.2 * tcp_tracking
             + .7 * torch.exp(-velocity.square().sum(-1) / .20**2) + .35 * torch.exp(-wheel.square().mean(-1) / 3.**2)
@@ -413,6 +417,17 @@ class MotionBank:
             + 1.6 * near * (.7 + .3 * before) * torch.exp(-ball.square().sum(-1) / .09**2)
             + 3. * grasp + 10. * placed - 7. * fall_cost - regularize(action, last) + jaw_weight * jaw_tracking
         )
+        if wheel_position_weight or wheel_metrics is not None:
+            # The packed reference and successor state's legs use the same actuator order.
+            actual = wheel_position_fk(state[:, Q].index_select(-1, self.legs))
+            target = wheel_position_fk(ref[:, JOINTS].index_select(-1, self.legs))
+            squared = (actual - target).square()
+            wheel_position = wheel_position_weight * (-squared.sum(-1) / wheel_position_sigma_m**2).exp().mean(-1)
+            if wheel_position_weight:
+                reward = reward + wheel_position
+            if wheel_metrics is not None:
+                wheel_metrics.append((wheel_position, squared))
+        return reward
 
 
 class CommandTeacher(nn.Module):

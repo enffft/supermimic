@@ -6,7 +6,7 @@ import os
 import signal
 from contextlib import nullcontext
 from copy import deepcopy
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 from time import perf_counter, process_time, sleep
 
@@ -40,6 +40,7 @@ from supermimic.sugarv2.dynamic_actions import (
     motor_coordinates,
     observation_coordinates,
 )
+from supermimic.sugarv2.dynamic_exploration import ExplorationNoise, exploration_metrics
 from supermimic.sugarv2.dynamic_learning import (
     Replay,
     ReplaySchedule,
@@ -52,6 +53,7 @@ from supermimic.sugarv2.dynamic_learning import (
     validate_model,
     value_limit,
 )
+from supermimic.sugarv2.dynamic_policy_trace import PolicyTrace, tracking_metrics
 from supermimic.sugarv2.dynamic_reference import (
     ASSIST_ACTIVE,
     COMMAND,
@@ -80,8 +82,10 @@ LEARNING_COUNTS = ("world_model_optimizer_steps", "world_model_sampled_windows",
                    "world_model_valid_transitions", "actor_optimizer_steps", "actor_imagination_start_states",
                    "actor_imagined_transitions", "actor_valid_imagined_transitions", "critic_optimizer_steps")
 LEARNING_TIMES = ("physical_collection_time", "world_model_learning_time", "actor_learning_time", "critic_learning_time")
-REWARD_VERSION = "m1_tracking_with_configurable_jaw_v1"
+LEGACY_REWARD_VERSION = "m1_tracking_with_configurable_jaw_v1"
+REWARD_VERSION = "m1_tracking_with_wheel_position_v2"
 WM_REPRESENTATION = "m1_heading_integrated_root_twist_v2"
+WM_ACTION_NORMALIZATION = "clipped_normalized_actuator_command_v1"
 
 EPISODE_FIELDS = ("steps", "episodes", "falls", "targets", "grasps", "hold_2s", "placements",
                   "retained_placements", "required_balls", "successes", "switches",
@@ -127,7 +131,7 @@ def summarize_episodes(metrics):
 
 
 @torch.no_grad()
-def collect(lane, actor, critic, steps, std, reward_config):
+def collect(lane, actor, critic, steps, exploration, reward_config):
     start = perf_counter()
     block = {key: [] for key in ("state", "next", "clip", "frame", "gate", "last", "action", "done", "value", "reward",
                                 "ball_id", "mode", "target_switch", "model_valid")}
@@ -137,6 +141,9 @@ def collect(lane, actor, critic, steps, std, reward_config):
     metrics = torch.zeros(MAX_BALLS, len(EPISODE_FIELDS), dtype=torch.long)
     tracking = torch.zeros(len(TRACKING_FIELDS) + 4, dtype=torch.float64)
     bank = lane.bank
+    previous, previous_valid = exploration.state, exploration.valid
+    noise_samples, wheel_metrics = [], []
+    reward_kwargs = reward_config.dense_kwargs()
     state = lane.state()
     for _ in range(steps):
         clip, frame, gate, last = lane.reference.clone(), lane.frame, lane.gate, lane.last.clone()
@@ -147,7 +154,11 @@ def collect(lane, actor, critic, steps, std, reward_config):
         tick = perf_counter()
         mean = actor(*condition)
         timing["forward_s"] += perf_counter() - tick
-        action = (mean + std * torch.randn_like(mean)).tanh()
+        if exploration.std:
+            noise = exploration.sample(mean)
+            noise_samples.append(noise)
+            mean = mean + noise
+        action = mean.tanh()
         tick = perf_counter()
         value = critic(torch.cat(condition, dim=-1)).squeeze(-1) if critic is not None else mean[:, 0].new_zeros(len(mean))
         timing["critic_forward_s"] += perf_counter() - tick
@@ -160,7 +171,7 @@ def collect(lane, actor, critic, steps, std, reward_config):
             reward_gate = gate.clone()
             reward_gate[:, ASSIST_ACTIVE] = lane.assist_step[:, 1]
         reward = bank.dense_reward(following, clip, reward_frame, reward_gate, action, last, events,
-                                   jaw_weight=reward_config.jaw_tracking_weight, tcp_kernel=reward_config.tcp_kernel)
+                                   **reward_kwargs, wheel_metrics=wheel_metrics)
         for key, value_at_step in zip(block, (
             state, following, clip, frame, gate, last, action, done, value, reward, ball, gate[:, PLACE], switch, ~switch,
         ), strict=True):
@@ -187,6 +198,7 @@ def collect(lane, actor, critic, steps, std, reward_config):
         if ids.numel():
             tick = perf_counter()
             lane.reset(ids)
+            exploration.reset(ids)
             resets.append(perf_counter() - tick)
             samples.append(lane.reference[ids])
         state = lane.state() if ids.numel() or switch.any() else following
@@ -196,10 +208,16 @@ def collect(lane, actor, critic, steps, std, reward_config):
     if critic is not None:
         features = features_at(bank, state, lane.last, lane.reference, lane.frame, lane.gate)
         bootstrap = critic(features).squeeze(-1)
-    timing["collect_s"] = perf_counter() - start
     data = {key: torch.stack(values) for key, values in block.items()}
     if assisted:
         data["assist_active"] = torch.stack(assisted)
+    wheel_reward, squared = zip(*wheel_metrics, strict=True)
+    mse = torch.stack(squared).mean((0, 1, 2))
+    timing.update(reward_wheel_position=float(torch.stack(wheel_reward).mean()),
+                  wheel_position_rmse_m=float(mse.sum().sqrt()),
+                  **dict(zip((f"wheel_position_{axis}_rmse_m" for axis in "xyz"), mse.sqrt().tolist(), strict=True)))
+    timing.update(exploration_metrics(noise_samples, data["done"], previous, previous_valid))
+    timing["collect_s"] = perf_counter() - start
     return data, bootstrap, metrics, tracking, timing, resets, samples
 
 
@@ -235,6 +253,48 @@ def make_model(config, device):
                                 canonical=True).to(device)
 
 
+def resolve_training_config(raw, metadata, std_override, allow_migration):
+    previous = None
+    if metadata is not None:
+        version = metadata["reward_version"]
+        if (version not in (LEGACY_REWARD_VERSION, REWARD_VERSION)
+                or metadata["wm_state_normalization"] != WM_REPRESENTATION
+                or metadata["wm_action_normalization"] != WM_ACTION_NORMALIZATION):
+            raise ValueError("Resume requires compatible reward and model representations")
+        stored = deepcopy(metadata["learning_config"])
+        if version == LEGACY_REWARD_VERSION:
+            stored["reward"].setdefault("wheel_position_weight", 0.)
+            stored["reward"].setdefault("wheel_position_sigma_m", .04)
+            stored.setdefault("exploration", dict(mode="iid", std=metadata["configuration"].get("std", .12), rho=.95))
+        previous = TrainingConfig.from_dict(stored)
+        if asdict(previous) != stored:
+            raise ValueError("Checkpoint learning configuration is incomplete")
+    cfg = previous if raw is None and previous is not None else TrainingConfig.from_dict({} if raw is None else raw)
+    std_source = "checkpoint" if raw is None and previous is not None else "configuration"
+    if std_override is not None:
+        cfg = replace(cfg, exploration=replace(cfg.exploration, std=std_override))
+        std_source = "cli"
+    if previous is None:
+        return cfg, REWARD_VERSION, std_source, None
+
+    def migratable(config):
+        return dict(wheel_position_weight=config.reward.wheel_position_weight,
+                    wheel_position_sigma_m=config.reward.wheel_position_sigma_m, exploration=asdict(config.exploration))
+
+    if replace(cfg, exploration=previous.exploration, reward=replace(
+        cfg.reward, wheel_position_weight=previous.reward.wheel_position_weight,
+        wheel_position_sigma_m=previous.reward.wheel_position_sigma_m,
+    )) != previous:
+        raise ValueError("Resume requires compatible learning and existing reward settings")
+    if cfg != previous and not allow_migration:
+        raise ValueError("Wheel reward or exploration changed. Use --allow-reward-exploration-migration to resume")
+    if allow_migration and (cfg != previous or version != REWARD_VERSION):
+        migration = dict(before=dict(reward_version=version, **migratable(previous)),
+                         after=dict(reward_version=REWARD_VERSION, **migratable(cfg)))
+        return cfg, REWARD_VERSION, std_source, migration
+    return cfg, version, std_source, None
+
+
 def train(args):
     from concurrent.futures.process import BrokenProcessPool
 
@@ -253,12 +313,8 @@ def train(args):
     metadata = saved["metadata"] if saved else None
     old_bank = checkpoint(args.bank_from_checkpoint, metadata_only=True) if args.bank_from_checkpoint else None
     raw = yaml.safe_load(args.learning_config.read_text()) if args.learning_config else None
-    if raw is None:
-        raw = metadata["learning_config"] if saved else {}
-    cfg = TrainingConfig.from_dict(raw)
-    if saved and (asdict(cfg) != metadata["learning_config"] or metadata["reward_version"] != REWARD_VERSION
-                  or metadata["wm_state_normalization"] != WM_REPRESENTATION):
-        raise ValueError("Resume requires compatible learning, reward and model state definitions")
+    cfg, reward_version, std_source, migration = resolve_training_config(
+        raw, metadata, args.std, args.allow_reward_exploration_migration)
     cfg.validate(args.envs, args.steps, device)
     learn = cfg.learning
     previous_assist = bool(metadata and metadata.get("assist_hold", False))
@@ -373,10 +429,11 @@ def train(args):
     old_signals = {name: signal.signal(name, request_stop) for name in (signal.SIGINT, signal.SIGTERM)}
 
     def save(iterations):
-        metadata = dict(action_definition=action_meta, learning_config=asdict(cfg), reward_version=REWARD_VERSION,
+        metadata = dict(action_definition=action_meta, learning_config=asdict(cfg), reward_version=reward_version,
+                        exploration_std_source=std_source, reward_exploration_migration=migration,
                         assist_hold=args.assist_hold,
                         wm_state_normalization=WM_REPRESENTATION,
-                        wm_action_normalization="clipped_normalized_actuator_command_v1", references=[str(path) for path in cpu_bank.paths],
+                        wm_action_normalization=WM_ACTION_NORMALIZATION, references=[str(path) for path in cpu_bank.paths],
                         reference_ids=list(cpu_bank.ids), initial_bank=base_count, next_seed=online_seed,
                         source_scene=str(scene.resolve()), online_attempted=prior_attempts + attempts,
                         configuration={key: str(value) if isinstance(value, Path) else value
@@ -404,6 +461,11 @@ def train(args):
         handoff = lane.verify_handoff()
         print(json.dumps(dict(contract=contract, reset_check=diagnostics, handoff_check=handoff, assist_hold=args.assist_hold)), flush=True)
         lane.reset(lane.rows)
+        exploration = ExplorationNoise(cfg.exploration)
+        print(json.dumps(dict(exploration=asdict(cfg.exploration), exploration_std_source=std_source,
+                              reward=asdict(cfg.reward), reward_exploration_migration=migration,
+                              resumed_iteration=iteration, resumed_steps=prior_steps, resumed_cycles=cycles,
+                              replay_credit=schedule.credit, bank=initial)), flush=True)
         counts[:, EPISODE_FIELDS.index("targets")] = (cpu_bank.ball_count[lane.reference] - 1).bincount(minlength=MAX_BALLS)
         if args.online_workers:
             pool = WorkerPool(args.output / "online", args.config, args.online_workers, online_seed,
@@ -455,7 +517,8 @@ def train(args):
             for dest, source in zip(actors, (actor, critic), strict=True):
                 if dest is not None:
                     dest.load_state_dict(source.state_dict())
-            block, bootstrap, metrics, tracking, row, resets, samples = collect(lane, *actors, args.steps, args.std, cfg.reward)
+            block, bootstrap, metrics, tracking, row, resets, samples = collect(
+                lane, *actors, args.steps, exploration, cfg.reward)
             counts += metrics
             tracking_totals += tracking
             reset_times.extend(resets)
@@ -542,6 +605,8 @@ def train(args):
                 jaw_action_saturation=float(saturated[..., -1].float().mean()),
             )
             row.update(available_mib=available, reward=float(block["reward"].mean()),
+                       gpu_peak_mib=torch.cuda.max_memory_reserved(device) / 2**20 if device.type == "cuda" else 0.,
+                       **dict(zip(TRACKING_FIELDS, (tracking[:-4] / (args.envs * args.steps)).tolist(), strict=True)),
                        update_bank_s=update_bank_s, bank=len(cpu_bank.records), iteration=iteration + index + 1,
                        resets=reset_count, new_samples=new_samples, **process_resources())
             if not np.isfinite(list(row.values())).all():
@@ -601,7 +666,8 @@ def train(args):
                        online_attempted=attempts, online_qualified=accepted, online_qualified_s=accepted / elapsed,
                        online_added=added, online_action_rejected=rejected_actions,
                        unique_new_sampled=len(sampled), new_sampled=new_samples,
-                       learning_config=asdict(cfg), learning_cycles=cycles, learning_totals=totals,
+                       learning_config=asdict(cfg), reward_version=reward_version, exploration_std_source=std_source,
+                       reward_exploration_migration=migration, learning_cycles=cycles, learning_totals=totals,
                        configured_replay_ratio=learn.replay_ratio,
                        actual_replay_ratio=totals["world_model_predicted_transitions"] / (prior_steps + total),
                        actual_valid_replay_ratio=totals["world_model_valid_transitions"] / (prior_steps + total),
@@ -667,10 +733,12 @@ def run_policy(args):
     torch.set_num_threads(1)
     lane = BallCollectionLane(bank, Path(meta["source_scene"]), args.output.with_suffix(".xml"), len(refs),
                               [min(os.sched_getaffinity(0))], center, scale, torch.Generator().manual_seed(0),
-                              evaluation=True)
+                              evaluation=True, wheel_contacts=True)
     install_limits(lane, drives)
     try:
-        lane.reset(lane.rows, reference=lane.rows, frame=torch.full_like(lane.rows, getattr(args, "frame", 0)))
+        initial_frame = getattr(args, "frame", 0)
+        lane.reset(lane.rows, reference=lane.rows, frame=torch.full_like(lane.rows, initial_frame), jitter=False)
+        trace = PolicyTrace(lane, refs)
         display = mujoco.MjData(lane.model)
         if getattr(args, "viewer", False):
             from mujoco import viewer
@@ -692,6 +760,7 @@ def run_policy(args):
                 if view is not None and not view.is_running():
                     break
                 state = lane.state()
+                task = lane.gate[:, TASK]
                 inputs = bank.condition(state, lane.last, lane.reference, lane.frame, lane.gate)
                 action = model(*inputs).tanh()
                 if not is_eval:
@@ -701,7 +770,8 @@ def run_policy(args):
                     frames.append(int(lane.frame[0]))
                     balls.append(int(bank.target(lane.reference, lane.gate)[0]))
                     qpos.append(lane.qpos[0].numpy().copy())
-                _, _, done, switch, events, long_hold = lane.step(action)
+                next_state, reward_frame, done, switch, events, long_hold = lane.step(action)
+                trace.append(next_state, reward_frame, alive, task)
                 if not is_eval:
                     assist_steps.append(lane.assist_step[0].numpy().copy())
                 done &= alive
@@ -725,15 +795,24 @@ def run_policy(args):
         rows = [dict(reference=ref.record["id"], seed=ref.record["seed"], ball_count=len(ref.order),
                      **dict(zip(EPISODE_FIELDS, result, strict=True)))
                 for ref, result in zip(refs, stats.tolist(), strict=True)]
+        trajectory = trace.arrays()
         if is_eval:
             counts = torch.zeros(MAX_BALLS, len(EPISODE_FIELDS), dtype=torch.long)
             counts.index_add_(0, bank.ball_count - 1, stats)
-            output = dict(iteration=saved["iteration"], assist_hold=args.assist_hold,
+            per_scene, tracking = tracking_metrics(trajectory)
+            for row, metrics in zip(rows, per_scene, strict=True):
+                row.update(metrics)
+            output = dict(iteration=saved["iteration"], cumulative_steps=saved.get("steps"), assist_hold=args.assist_hold,
+                          initial_frame=initial_frame, max_steps=steps, tracking=tracking,
                           ball_counts=summarize_episodes(counts), episodes=rows)
             args.output.write_text(json.dumps(output, indent=2) + "\n")
+            if args.trajectory is not None:
+                np.savez_compressed(args.trajectory, **trajectory, initial_frame=initial_frame,
+                                    reference_ids=[ref.record["id"] for ref in refs], dt=DT)
         else:
             np.savez(args.output, state=states, action=actions, mode=modes, frame=frames, ball_id=balls, qpos=qpos,
-                     assist_step=assist_steps)
+                     assist_step=assist_steps, **{key: value[:, 0] for key, value in trajectory.items()},
+                     initial_frame=initial_frame, reference_id=refs[0].record["id"], dt=DT)
             output = dict(assist_hold=args.assist_hold, **rows[0])
         print(json.dumps(output), flush=True)
     finally:
@@ -911,6 +990,7 @@ def main():
     source.add_argument("--resume", type=Path)
     source.add_argument("--bank-from-checkpoint", type=Path)
     learning.add_argument("--learning-config", type=Path)
+    learning.add_argument("--allow-reward-exploration-migration", action="store_true")
     learning.add_argument("--birth-reference", type=Path)
     learning.add_argument("--config", type=Path)
     learning.add_argument("--allow-missing-counts", action="store_true")
@@ -929,7 +1009,7 @@ def main():
     learning.add_argument("--assist-hold", action=argparse.BooleanOptionalAction, default=None,
                           help="Simulated carry assistance after a physical grasp. Inherit the checkpoint setting on resume.")
     learning.add_argument("--steps", type=int, default=32)
-    learning.add_argument("--std", type=float, default=.12)
+    learning.add_argument("--std", type=float, help="Override exploration.std from the learning configuration or checkpoint")
     learning.add_argument("--device", default="cuda:0")
     learning.add_argument("--torch-threads", type=int, default=1)
     learning.add_argument("--cpu-ids", type=int, nargs="+", default=CPU_IDS)
@@ -961,6 +1041,7 @@ def main():
     evaluation.add_argument("--bank", type=Path, action="append", required=True)
     evaluation.add_argument("--output", type=Path, required=True)
     evaluation.add_argument("--steps", type=int)
+    evaluation.add_argument("--trajectory", type=Path, help="Save post-step state and wheel diagnostics to an NPZ")
     evaluation.add_argument("--assist-hold", action="store_true")
     diagnostic = sub.add_parser("validate-wm")
     diagnostic.add_argument("--checkpoint", required=True, type=Path)
@@ -982,6 +1063,8 @@ def main():
         suffix = ".npz" if args.command == "replay" else ".json"
         if (args.steps is not None and args.steps < 1) or args.output.suffix != suffix:
             parser.error(f"Expected positive --steps (if specified) and an {suffix} output")
+        if args.command == "evaluate" and args.trajectory is not None and args.trajectory.suffix != ".npz":
+            parser.error("Evaluation trajectory output must end in .npz")
         run_policy(args)
     else:
         if args.resume is None and args.bank_from_checkpoint is None and (not args.bank or args.scene is None):
@@ -998,8 +1081,8 @@ def main():
             parser.error("--iterations must be positive")
         if min(args.envs, args.torch_threads, args.checkpoint_every, args.bank_capacity, args.attempt_timeout, args.steps) < 1:
             parser.error("Expected positive training sizes")
-        if min(args.online_workers, args.online_attempts, args.online_seed, args.seed, args.std) < 0:
-            parser.error("Expected non-negative worker counts, seeds and action noise")
+        if min(args.online_workers, args.online_attempts, args.online_seed, args.seed) < 0:
+            parser.error("Expected non-negative worker counts and seeds")
         train(args)
 
 

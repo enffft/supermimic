@@ -1,7 +1,7 @@
 """CPU checks for effective batches, BPTT and the M1 actuator/replay contracts."""
 
 from copy import deepcopy
-from dataclasses import replace
+from dataclasses import asdict, replace
 from pathlib import Path
 
 import mujoco
@@ -14,8 +14,10 @@ from supermimic.kinematics.rotations import quat_apply, quat_from_yaw, quat_mul
 from supermimic.robots.spec import M1_JOINTS
 from supermimic.sugarv2.ball_teacher import BALL, BALL_VEL, CONTACT, TCP, WHEELS, Q
 from supermimic.sugarv2.dynamic_actions import action_definition, action_report, incompatibility
+from supermimic.sugarv2.dynamic_exploration import ExplorationNoise, exploration_metrics
 from supermimic.sugarv2.dynamic_learning import (
     ActorConfig,
+    ExplorationConfig,
     Replay,
     ReplaySchedule,
     TrainingConfig,
@@ -26,6 +28,7 @@ from supermimic.sugarv2.dynamic_learning import (
     model_update,
     rollout_model,
     validate_model,
+    value_limit,
 )
 from supermimic.sugarv2.dynamic_reference import (
     ASSIST_ACTIVE,
@@ -48,7 +51,19 @@ from supermimic.sugarv2.dynamic_reference import (
     SingleBallWorldModel,
     soft_fall,
 )
-from supermimic.sugarv2.dynamic_train import LEGACY, SCHEMA, checkpoint
+from supermimic.sugarv2.dynamic_train import (
+    LEGACY,
+    LEGACY_REWARD_VERSION,
+    REWARD_VERSION,
+    SCHEMA,
+    WM_ACTION_NORMALIZATION,
+    WM_REPRESENTATION,
+    checkpoint,
+    resolve_training_config,
+)
+from supermimic.sugarv2.dynamic_wheels import LEG_INDICES, WHEEL_LINKS, wheel_position_fk
+from tools.ball_collection.robot_description import robot_description
+from tools.motion_generation.m1_kinematics import URDFModel
 
 
 @pytest.fixture
@@ -420,3 +435,190 @@ def test_assisted_model_retains_tool_offset_through_autoregression(bank):
     assert torch.equal(predicted[0, :, CONTACT], state[:, CONTACT])
     derivative = torch.autograd.grad(predicted[-1, 0, BALL.stop - 1], actions)[0]
     assert derivative[:, 0, 2].tolist() == pytest.approx([1., 1., 0.])
+
+
+def test_wheel_fk_matches_urdf_and_gradients():
+    spec = robot_description()
+    urdf = URDFModel(spec.urdf)
+    low, high = urdf.joint_limits(spec.leg_joints)
+    rng = np.random.default_rng(47)
+    poses = np.vstack((spec.home_leg, rng.uniform(low, high, (23, 12)))).reshape(2, 12, 12)
+    expected = []
+    for q in poses.reshape(-1, 12):
+        joints = dict(zip(spec.leg_joints, q, strict=True))
+        expected.append([urdf.link_position(link, joints) for link in spec.wheel_links])
+    q = torch.tensor(poses, requires_grad=True)
+    actual = wheel_position_fk(q)
+    np.testing.assert_allclose(actual.detach().numpy(), np.asarray(expected).reshape(2, 12, 4, 3), atol=1e-6)
+    assert torch.autograd.gradcheck(wheel_position_fk, q[0, :1])
+    if torch.cuda.is_available():
+        gpu = q.detach().float().cuda().requires_grad_()
+        torch.testing.assert_close(wheel_position_fk(gpu).cpu(), actual.float(), atol=1e-6, rtol=0)
+        gpu_grad = torch.autograd.grad(wheel_position_fk(gpu).square().sum(), gpu)[0]
+        cpu_grad = torch.autograd.grad(actual.square().sum(), q)[0]
+        torch.testing.assert_close(gpu_grad.cpu(), cpu_grad.float(), atol=1e-6, rtol=0)
+
+
+def test_wheel_fk_matches_runtime_model_and_exported_reference():
+    root = Path("logs/m1_multiball")
+    xml = root / "teacher_aligned_2048_assist_resume_20261210_140123/scene.xml"
+    index = root / "eval_1/index.json"
+    if not xml.is_file() or not index.is_file():
+        pytest.skip("The previously trained MuJoCo scene and audited reference bank are local assets")
+    from json import loads
+
+    ref_path = index.parent / loads(index.read_text())[0] / "episode.npz"
+    m = mujoco.MjModel.from_xml_path(str(xml))
+    data = mujoco.MjData(m)
+    wheels = [m.body(f"robot/{link}").id for link in WHEEL_LINKS]
+    base = m.body("robot/BASE_LINK").id
+    leg = [m.joint(f"robot/{M1_JOINTS[i]}").qposadr.item() for i in LEG_INDICES]
+    wheel = [m.joint(f"robot/{M1_JOINTS[i]}").qposadr.item() for i in WHEELS]
+    rng = np.random.default_rng(13)
+    with np.load(ref_path) as ref:
+        command = ref["base_command_body"]
+        rolling = np.argmax(np.linalg.norm(command[:, :2], axis=-1) * ref["contact_mask"].all(axis=-1))
+        turning = np.argmax(np.abs(command[:, 2]) * ref["wheel_clearance"].max(axis=-1))
+        squat = int(ref["base_pos"][:, 2].argmin())
+        frames = np.r_[0, rolling, turning, squat, rng.integers(ref["leg_q"].shape[0], size=24)]
+        poses = ref["leg_q"][frames]
+        actual, packed, geom_clearance = [], [], []
+        for i, frame in enumerate(frames):
+            data.qpos[:7] = np.r_[ref["base_pos"][frame], ref["base_quat"][frame]]
+            data.qpos[leg] = poses[i]
+            data.qpos[wheel] = rng.uniform(-40., 40., 4)
+            mujoco.mj_kinematics(m, data)
+            rotation = data.xmat[base].reshape(3, 3)
+            actual.append((data.xpos[wheels] - data.xpos[base]) @ rotation)
+            packed.append((ref["wheel_center_fk"][frame] - data.xpos[base]) @ rotation)
+            geom_ids = [m.geom(f"robot/{link}_collision").id for link in WHEEL_LINKS]
+            vertical = data.geom_xmat[geom_ids].reshape(-1, 3, 3)[:, 2, 2]
+            radius, half_width = m.geom_size[geom_ids, :2].T
+            geom_clearance.append(data.geom_xpos[geom_ids, 2] - radius * np.sqrt(1 - vertical**2)
+                                  - half_width * np.abs(vertical) - m.geom("terrain").pos[2])
+        from types import SimpleNamespace
+
+        from supermimic.sugarv2.dynamic_policy_trace import PolicyTrace
+
+        trace = PolicyTrace(SimpleNamespace(model=m, floor=m.geom("terrain").pos[2]), [])
+        roots = torch.tensor(np.c_[ref["base_pos"][frames], ref["base_quat"][frames]])
+        _, clearance = trace._wheel_geometry(roots, torch.tensor(poses))
+    measured = wheel_position_fk(torch.tensor(poses, dtype=torch.float32)).numpy()
+    np.testing.assert_allclose(measured, actual, atol=.001)
+    np.testing.assert_allclose(measured, packed, atol=.001)
+    np.testing.assert_allclose(clearance.numpy(), geom_clearance, atol=1e-6)
+
+
+def test_wheel_reward_per_foot_and_world_model_bptt(bank):
+    torch.manual_seed(17)
+    state, action, clip, frame, gate = starting_batch(3)
+    ref_legs = state.new_tensor(robot_description().home_leg)
+    bank.frames[:, JOINTS.start + bank.legs] = ref_legs
+    state[:, Q.start + bank.legs] = ref_legs
+    # Relative wheel position stays valid with a different root pose or wheel spin.
+    state[0, Q.start + bank.wheels] = 50.
+    state[1, Q.start + bank.legs[2]] -= .27
+    state[2, Q.start + bank.legs[5]] -= .27
+    state.requires_grad_()
+    events = [torch.zeros(3, dtype=torch.bool)] * 5
+    cfg = TrainingConfig()
+    enabled = replace(cfg, reward=replace(cfg.reward, wheel_position_weight=1.))
+    assert value_limit(cfg) == pytest.approx(2170.)
+    assert value_limit(enabled) == pytest.approx(2270.)
+
+    def score(config, **kwargs):
+        return bank.dense_reward(state, clip, frame, gate, action, action, events,
+                                 **config.reward.dense_kwargs(), **kwargs)
+
+    legacy = bank.dense_reward(state, clip, frame, gate, action, action, events, jaw_weight=.35)
+    diagnostics = []
+    torch.testing.assert_close(score(cfg, wheel_metrics=diagnostics), legacy, atol=0, rtol=0)
+    wheel = score(enabled) - legacy
+    assert wheel[0].item() == pytest.approx(1.)
+    assert ((wheel[1:] > .75) & (wheel[1:] < .9)).all()
+    legs_gradient = torch.autograd.grad(wheel.sum(), state)[0][:, Q.start + bank.legs]
+    assert legs_gradient[0].abs().max() < 1e-6
+    assert legs_gradient[1, :3].norm() > .01 and legs_gradient[1, 3:].abs().sum() == 0
+
+    # Simulate a reference lift of one wheel and score the corresponding frame.
+    bank.frames[1, JOINTS.start + bank.legs[2]] -= .27
+    frame[0] = 1
+    assert (score(enabled) - score(cfg))[0].item() < .9
+    frame[0] = 0
+    actor = CommandTeacher()
+    wm = SingleBallWorldModel((16,), canonical=True)
+    with torch.no_grad():
+        wm.dynamics.mlp.net[-1].weight.normal_(std=.003)
+    wm.requires_grad_(False)
+    critic = nn.Linear(352, 1).requires_grad_(False)
+    imagined_state = state.detach().clone()
+    imagined_state[:, Q.start + bank.wheels] = 0.
+    start = (imagined_state, action, clip, frame, gate)
+    before, data_before = imagine_rollout(bank, actor, critic, wm, start, replace(cfg, actor=ActorConfig(horizon=4)))
+    after, data_after = imagine_rollout(bank, actor, critic, wm, start, replace(enabled, actor=ActorConfig(horizon=4)))
+    assert (data_after[1] - data_before[1]).min() > 0.
+    grad = torch.autograd.grad((after - before).sum(), actor.actor.net[-1].weight)[0]
+    assert grad.isfinite().all() and grad.norm() > 1e-4
+
+
+def test_ar1_statistics_resets_iid_and_no_rng_for_zero():
+    with torch.random.fork_rng():
+        torch.manual_seed(53)
+        mean = torch.zeros(16, 23)
+        noise = ExplorationNoise(ExplorationConfig())
+        # Collection block boundaries carry the last noise, including handoff
+        # (only true done rows are assigned fresh noise).
+        seq = torch.stack([noise.sample(mean) for _ in range(4096)])
+        assert seq.mean().item() == pytest.approx(0., abs=.002)
+        assert seq.std().item() == pytest.approx(.12, abs=.002)
+        samples = seq.flatten(1)
+        assert torch.corrcoef(torch.stack((samples[:-1].flatten(), samples[1:].flatten())))[0, 1].item() == pytest.approx(.95, abs=.003)
+        assert abs(torch.corrcoef(torch.stack((seq[:, 0, 0], seq[:, 1, 0])))[0, 1]) < .12
+        assert abs(torch.corrcoef(seq[:, 0, :2].T)[0, 1]) < .12
+        previous = noise.state
+        noise.reset(torch.tensor([1, 9]))
+        assert torch.equal(previous[noise.valid], noise.state[noise.valid])
+        assert not torch.equal(previous[~noise.valid], noise.state[~noise.valid])
+        previous, valid = noise.state, noise.valid.clone()
+        rng = torch.get_rng_state()
+        sampled = noise.sample(mean)
+        torch.set_rng_state(rng)
+        torch.testing.assert_close(sampled, .95 * previous + .12 * (1 - .95**2)**.5 * torch.randn_like(mean))
+        stats = exploration_metrics([sampled], torch.zeros(1, 16, dtype=torch.bool), previous, valid)
+        assert stats["exploration_noise_lag1_pairs"] == 14 * 23
+        iid = ExplorationNoise(ExplorationConfig(mode="iid"))
+        rng = torch.get_rng_state()
+        independent = iid.sample(mean)
+        torch.set_rng_state(rng)
+        assert torch.equal(independent, .12 * torch.randn_like(mean))
+        rng = torch.get_rng_state()
+        assert ExplorationNoise(ExplorationConfig(std=0.)).sample(mean).eq(0).all()
+        assert torch.equal(rng, torch.get_rng_state())
+
+
+def test_reward_exploration_migration_is_explicit_and_bounded():
+    raw = asdict(TrainingConfig())
+    del raw["exploration"]
+    del raw["reward"]["wheel_position_weight"], raw["reward"]["wheel_position_sigma_m"]
+    meta = dict(learning_config=raw, configuration=dict(std=.10), reward_version=LEGACY_REWARD_VERSION,
+                wm_state_normalization=WM_REPRESENTATION, wm_action_normalization=WM_ACTION_NORMALIZATION)
+    old, version, source, movement = resolve_training_config(None, meta, None, False)
+    assert old.exploration.mode == "iid" and old.exploration.std == .10
+    assert not old.reward.wheel_position_weight and version == LEGACY_REWARD_VERSION and source == "checkpoint"
+    assert movement is None
+    wanted = asdict(replace(TrainingConfig(), reward=replace(old.reward, wheel_position_weight=1.)))
+    with pytest.raises(ValueError, match="allow-reward-exploration-migration"):
+        resolve_training_config(wanted, meta, None, False)
+    updated, version, source, movement = resolve_training_config(wanted, meta, .07, True)
+    assert updated.exploration == ExplorationConfig(std=.07)
+    assert version == REWARD_VERSION and source == "cli"
+    assert movement["before"]["exploration"]["mode"] == "iid"
+    assert movement["after"]["wheel_position_weight"] == 1.
+    new_meta = {**meta, "learning_config": asdict(updated), "reward_version": version}
+    assert resolve_training_config(None, new_meta, None, False) == (updated, version, "checkpoint", None)
+    for section, key, value in (("world_model", "horizon", 9), ("actor", "learning_rate", .0001),
+                                ("reward", "jaw_tracking_weight", .1)):
+        invalid = deepcopy(wanted)
+        invalid[section][key] = value
+        with pytest.raises(ValueError, match="compatible learning"):
+            resolve_training_config(invalid, meta, None, True)

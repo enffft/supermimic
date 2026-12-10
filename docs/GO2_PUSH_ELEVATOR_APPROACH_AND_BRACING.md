@@ -55,13 +55,17 @@ Mani 接近时保留运控跟踪、步态与站姿奖励。进入攀爬区后，
 
 `--brace-from-loco` 校验机器人、Actor/WM/Critic 张量契约、仿真时步以及兼容场景，允许向纯运控源的坡度序列加入有效低坡度记录。保留 Actor、WM、WM 归一化、Critic 及 Actor/WM 优化器，重新初始化 Critic 优化器、Replay、课程、累计训练时间和扩幅。严格 `--resume` 仍匹配整个 resolved 配置和 bank hash，恢复逐环境坡度、成功信用及训练计数。旧 30° 搭墙运行继续存放在历史目录，正式命令使用独立目录和纯运控权重。
 
+下面用绝对路径定位源码和 checkpoint，可以从 `~` 或其他目录执行。首次训练使用 `--brace-from-loco`。训练保存 `checkpoint.pt` 后，可用 `--resume` 继续同一次运行。
+
 ```bash
-cd /home/yifeiy/ws_supermimic_push_elevator
-export PYTHONPATH="$PWD/src" OMP_NUM_THREADS=2
+GO2_BRACE_ROOT=/home/yifeiy/ws_supermimic_push_elevator
 GO2_BRACE_PY=/home/yifeiy/miniconda3/envs/go2_unilab/bin/python
-GO2_BRACE_RUN=logs/go2_terrain_continuous_climb
-GO2_BRACE_SOURCE=logs/go2_terrain_teacher_150m_120m/loco_checkpoint.pt
-go2_brace() { "$GO2_BRACE_PY" -m supermimic.push_elevator.terrain_cli "$@"; }
+GO2_BRACE_RUN="$GO2_BRACE_ROOT/logs/go2_terrain_continuous_climb"
+GO2_BRACE_SOURCE="$GO2_BRACE_ROOT/logs/go2_terrain_teacher_150m_120m/loco_checkpoint.pt"
+go2_brace() {
+  PYTHONPATH="$GO2_BRACE_ROOT/src${PYTHONPATH:+:$PYTHONPATH}" OMP_NUM_THREADS=2 \
+    "$GO2_BRACE_PY" -m supermimic.push_elevator.terrain_cli "$@"
+}
 
 go2_brace train --phase approach_brace --backend mjwarp --envs 3072 \
   --brace-from-loco "$GO2_BRACE_SOURCE" --total-training-minutes 120 \
@@ -80,4 +84,4 @@ go2_brace play "$GO2_BRACE_CHECKPOINT" --slope 90 --distance 1.0 --reset standin
   --output "$GO2_BRACE_RUN/evaluation/play_90deg.json"
 ```
 
-将 `play` 换为 `compare` 并传入 `--video <path.mp4>` 或 `--screenshot <path.png>` 可后台录制，两种输出均包含 Ghost 和目标标记。正式训练启动时打印完整课程状态，并写入配置、TensorBoard 和逐更新指标。正式 120 分钟训练等待确认后执行。 [正式 Resolved 配置](../results/push_elevator_approach_brace/continuous_climb/resolved.json) · [短测 Resolved 配置](../results/push_elevator_approach_brace/continuous_climb/smoke_resolved.json)
+正式训练保存首个 checkpoint 前，可将 Play 命令中的 `GO2_BRACE_CHECKPOINT` 设为 `$GO2_BRACE_ROOT/logs/go2_terrain_continuous_climb_checks/smoke/approach_brace_checkpoint.pt` 来查看本机短测结果。将 `play` 换为 `compare` 并传入 `--video <path.mp4>` 或 `--screenshot <path.png>` 可后台录制，两种输出均包含 Ghost 和目标标记。正式训练启动时打印完整课程状态，并写入配置、TensorBoard 和逐更新指标。正式 120 分钟训练等待确认后执行。 [正式 Resolved 配置](../results/push_elevator_approach_brace/continuous_climb/resolved.json) · [短测 Resolved 配置](../results/push_elevator_approach_brace/continuous_climb/smoke_resolved.json)

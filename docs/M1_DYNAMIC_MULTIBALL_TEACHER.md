@@ -66,6 +66,10 @@
 
 从仓库根运行，场景 XML 需保留导出时引用的机器人网格。输出路径应为新目录。回放加 `--viewer` 可打开交互窗口。
 
+一轮训练先让每个环境前进 `--steps` 个控制帧，再用这一批数据更新 World Model、Critic 和 Actor。2048 环境、每轮 24 帧时，每轮产生 49,152 个环境步，每个环境推进 0.48 秒仿真时间。主训练实测每轮约 2.24 秒墙钟时间。
+
+日常训练可用 `--minutes` 指定本次运行的墙钟预算，续训时也按新增时间计算。计时从初始化完成后开始，到点完成当前批次并保存 checkpoint。在线 Worker 已在生成的参考可能在 checkpoint 保存后继续收尾。终端约每 10 秒显示已训练时间和剩余时间，逐轮指标保存在 `progress.jsonl`。性能复现实验可继续按 `--iterations` 指定轮数。
+
 ```bash
 conda activate go2_unilab
 export PYTHONPATH="$PWD/src:$PWD:$PWD/logs/m1_dynamic_deps"
@@ -98,9 +102,9 @@ python -m supermimic.sugarv2.dynamic_train train "${common[@]}" \
   --iterations 200 --output "$run/repro_teacher" --online-workers 2 --worker-cpus 18 19 \
   --online-attempts 420 --online-seed 200000 --checkpoint-every 25
 
-# 从周期性或最终权重续跑，iterations 是追加轮数。
+# 从 checkpoint 追加 30 分钟训练。
 python -m supermimic.sugarv2.dynamic_train train --resume "$run/teacher_2048/teacher.pt" \
-  --envs 2048 --steps 24 --iterations 25 --output "$run/repro_resume" \
+  --envs 2048 --steps 24 --minutes 30 --output "$run/repro_resume" \
   --online-workers 2 --worker-cpus 18 19
 
 # 独立集无 RSI、无动作噪声的物理评估。

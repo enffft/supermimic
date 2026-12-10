@@ -310,8 +310,6 @@ def train(args):
             if not archive.exists():
                 os.link(latest, archive)
 
-    start = perf_counter()
-    start_cpu = process_time()
     if device.type == "cuda":
         torch.cuda.reset_peak_memory_stats(device)
     contract = dict(observation=OBS_SIZE, goal=4, command=3, offsets=FUTURE, reference_frames=len(FUTURE),
@@ -327,10 +325,17 @@ def train(args):
             pool = WorkerPool(args.output / "online", args.config, args.online_workers, online_seed,
                               attempts=args.online_attempts or None, cpu_ids=args.worker_cpus, budget=args.attempt_timeout)
             atomic_json(pool.directory / "index.json", online_ids)
-        for index in range(args.iterations):
-            if stopping:
+        start = perf_counter()
+        start_cpu = process_time()
+        budget_s = args.minutes * 60. if args.minutes is not None else None
+        last_report_s = -10.
+        while not stopping:
+            index = len(timings)
+            if args.iterations is not None and index >= args.iterations:
                 break
             tick = perf_counter()
+            if budget_s is not None and tick - start >= budget_s:
+                break
             if pool is not None and pool.active:
                 try:
                     incoming = []
@@ -388,19 +393,30 @@ def train(args):
             if not np.isfinite(list(row.values())).all():
                 raise FloatingPointError(row)
             timings.append(row)
+            elapsed = perf_counter() - start
+            steps = len(timings) * args.steps * args.envs
+            remaining = max(0., budget_s - elapsed) if budget_s is not None else None
             row.update(ball_counts=summarize_episodes(counts), bank_frames=cpu_bank.used,
-                       cpu_bank_bytes=cpu_bank.frames.nbytes, gpu_bank_bytes=bank.frames.nbytes if device.type == "cuda" else 0)
+                       cpu_bank_bytes=cpu_bank.frames.nbytes, gpu_bank_bytes=bank.frames.nbytes if device.type == "cuda" else 0,
+                       elapsed_s=elapsed, remaining_s=remaining, cumulative_steps=prior_steps + steps)
             with (args.output / "progress.jsonl").open("a") as stream:
                 stream.write(json.dumps(row) + "\n")
-            print(json.dumps(row), flush=True)
+            if elapsed - last_report_s >= 10.:
+                remaining_text = f" | {remaining / 60.:.2f} min remaining" if remaining is not None else ""
+                print(f"Training {elapsed / 60.:.2f} min{remaining_text} | {steps:,} env steps | "
+                      f"reward {row['reward']:.3f} | bank {row['bank']}", flush=True)
+                last_report_s = elapsed
             if len(timings) % args.checkpoint_every == 0:
                 save(len(timings))
         elapsed = perf_counter() - start
+        stop_reason = "signal" if stopping else "time_budget" if budget_s is not None else "iteration_budget"
         save(len(timings))
+        total = len(timings) * args.steps * args.envs
+        print(f"Training ended after {elapsed / 60.:.2f} min | {total:,} env steps | "
+              f"checkpoint {args.output / 'teacher.pt'}", flush=True)
         if not timings:
             return
         iterations = len(timings)
-        total = iterations * args.steps * args.envs
         sum_per_run = {key: sum(row[key] for row in timings) for key in (
             "collect_s", "physics_s", "gather_s", "forward_s", "model_s", "update_bank_s",
         )}
@@ -408,7 +424,7 @@ def train(args):
         unique_by_count = (cpu_bank.ball_count[sorted(sampled)] - 1).bincount(minlength=MAX_BALLS)
         summary = dict(contract=contract, reset_check=diagnostics, handoff_check=handoff,
                        iterations=iterations, steps=total, cumulative_steps=prior_steps + total,
-                       elapsed_s=elapsed, envs=args.envs,
+                       elapsed_s=elapsed, budget_minutes=args.minutes, stop_reason=stop_reason, envs=args.envs,
                        physics_steps_s=total / sum_per_run["physics_s"], collection_steps_s=total / sum_per_run["collect_s"],
                        train_steps_s=total / elapsed, gather_ms=1000 * sum_per_run["gather_s"] / frames,
                        teacher_forward_ms=1000 * sum_per_run["forward_s"] / frames,
@@ -571,7 +587,9 @@ def main():
     learning.add_argument("--worker-cpus", type=int, nargs="+")
     learning.add_argument("--seed", type=int, default=42)
     learning.add_argument("--envs", type=int, default=128)
-    learning.add_argument("--iterations", type=int, required=True)
+    budget = learning.add_mutually_exclusive_group(required=True)
+    budget.add_argument("--minutes", type=float, help="Wall-clock training minutes for this invocation, including on resume")
+    budget.add_argument("--iterations", type=int, help="Rollout and update cycles for reproducible benchmarks")
     learning.add_argument("--steps", type=int, default=32)
     learning.add_argument("--batch-size", type=int, default=256)
     learning.add_argument("--horizon", type=int, default=5)
@@ -602,7 +620,13 @@ def main():
     else:
         if args.resume is None and (not args.bank or args.scene is None):
             parser.error("Fresh training requires --bank and --scene")
-        if min(args.envs, args.iterations, args.batch_size, args.horizon, args.torch_threads, args.checkpoint_every, args.bank_capacity, args.attempt_timeout) < 1 or args.steps < 5:
+        if args.output.exists():
+            parser.error(f"Output already exists: {args.output}. Use a new --output directory for this run.")
+        if args.minutes is not None and (not np.isfinite(args.minutes * 60.) or args.minutes <= 0.):
+            parser.error("--minutes must be positive and finite")
+        if args.iterations is not None and args.iterations < 1:
+            parser.error("--iterations must be positive")
+        if min(args.envs, args.batch_size, args.horizon, args.torch_threads, args.checkpoint_every, args.bank_capacity, args.attempt_timeout) < 1 or args.steps < 5:
             parser.error("Expected positive training sizes and at least five collection steps")
         if min(args.online_workers, args.online_attempts, args.online_seed, args.seed, args.std) < 0:
             parser.error("Expected non-negative worker counts, seeds and action noise")

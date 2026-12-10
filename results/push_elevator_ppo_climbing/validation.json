@@ -1,0 +1,1978 @@
+{
+  "implementation_commit": "d17af9a58f489b2cf0e7c4f9104b4897bf18d6e9",
+  "resolved_short_run_config": {
+    "seed": 2026,
+    "num_envs": 3072,
+    "training_minutes": 120,
+    "ppo": {
+      "rollout_steps": 32,
+      "learning_epochs": 5,
+      "minibatch_size": 1024,
+      "learning_rate": 0.0002,
+      "gamma": 0.99,
+      "gae_lambda": 0.95,
+      "clip_param": 0.2,
+      "desired_kl": 0.01,
+      "schedule": "adaptive",
+      "entropy_coef": 0.01,
+      "value_loss_coef": 1.0,
+      "max_grad_norm": 1.0,
+      "exploration_rad": 0.075,
+      "save_interval": 25
+    },
+    "climbing": {
+      "climb_forward_speed": 0.15,
+      "joint_margin_rad": 0.03,
+      "region_half_u": 0.18,
+      "region_half_v": 0.1,
+      "region_min_u": 0.25,
+      "region_edge_clearance": 0.02,
+      "button_clearance": 0.01,
+      "normal_tolerance": 0.035,
+      "region_sigma": 0.2,
+      "force_reference": 5.0,
+      "air_target_seconds": 0.2,
+      "air_max_seconds": 0.45,
+      "ready_root_position": 0.32,
+      "ready_root_angle_rad": 0.65,
+      "ready_min_button_distance": 0.065,
+      "ready_max_button_distance": 0.42,
+      "rewards": {
+        "linear": 1.5,
+        "yaw": 0.5,
+        "region": 1.5,
+        "feet_air": 0.35,
+        "single_support": 0.8,
+        "dual_support": 1.4,
+        "stability": 1.1,
+        "root_regularization": 0.15,
+        "target_rate": -0.12,
+        "hip_position": -0.1,
+        "work": -0.003,
+        "slip": -0.4,
+        "collision": -2.0,
+        "fall": -2.0,
+        "brace_event": 3.0
+      }
+    }
+  },
+  "migration": {
+    "flat": {
+      "source": {
+        "path": "logs/go2_terrain_teacher_150m_120m/loco_checkpoint.pt",
+        "sha256": "a5f22b5cfc184b0902476a69c161b29b31d49b8c4228ae2f9721230227e91a5c",
+        "update": 403
+      },
+      "envs_per_case": 8,
+      "seconds": 5,
+      "physics_dt": 0.005,
+      "passed": true,
+      "cases": {
+        "standing": {
+          "command": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "same_input_target_error_rad": 1.1920928955078125e-07,
+          "closed_loop_history_max_error": 1.3113021850585938e-05,
+          "closed_loop_root_max_error_m": 7.639116006430413e-08,
+          "closed_loop_target_max_error_rad": 8.344650268554688e-07,
+          "baseline_rmse_xy_yaw": [
+            0.024639058858156204,
+            0.051348838955163956
+          ],
+          "migrated_rmse_xy_yaw": [
+            0.024639062583446503,
+            0.05134884640574455
+          ],
+          "baseline_falls": 0,
+          "migrated_falls": 0
+        },
+        "forward_02": {
+          "command": [
+            0.2,
+            0.0,
+            0.0
+          ],
+          "same_input_target_error_rad": 1.1920928955078125e-07,
+          "closed_loop_history_max_error": 4.00543212890625e-05,
+          "closed_loop_root_max_error_m": 1.6858739115832577e-07,
+          "closed_loop_target_max_error_rad": 2.2649765014648438e-06,
+          "baseline_rmse_xy_yaw": [
+            0.06804965436458588,
+            0.09291018545627594
+          ],
+          "migrated_rmse_xy_yaw": [
+            0.06804961711168289,
+            0.09291017800569534
+          ],
+          "baseline_falls": 0,
+          "migrated_falls": 0
+        },
+        "forward_05": {
+          "command": [
+            0.5,
+            0.0,
+            0.0
+          ],
+          "same_input_target_error_rad": 1.1920928955078125e-07,
+          "closed_loop_history_max_error": 1.2293457984924316e-05,
+          "closed_loop_root_max_error_m": 3.182017280778382e-07,
+          "closed_loop_target_max_error_rad": 5.960464477539062e-07,
+          "baseline_rmse_xy_yaw": [
+            0.10730955749750137,
+            0.12639060616493225
+          ],
+          "migrated_rmse_xy_yaw": [
+            0.10730956494808197,
+            0.12639060616493225
+          ],
+          "baseline_falls": 0,
+          "migrated_falls": 0
+        },
+        "forward_08": {
+          "command": [
+            0.8,
+            0.0,
+            0.0
+          ],
+          "same_input_target_error_rad": 1.1920928955078125e-07,
+          "closed_loop_history_max_error": 4.267692565917969e-05,
+          "closed_loop_root_max_error_m": 2.9191281214480114e-07,
+          "closed_loop_target_max_error_rad": 2.6226043701171875e-06,
+          "baseline_rmse_xy_yaw": [
+            0.1538006067276001,
+            0.10696977376937866
+          ],
+          "migrated_rmse_xy_yaw": [
+            0.1538006067276001,
+            0.10696978121995926
+          ],
+          "baseline_falls": 0,
+          "migrated_falls": 0
+        },
+        "backward": {
+          "command": [
+            -0.3,
+            0.0,
+            0.0
+          ],
+          "same_input_target_error_rad": 1.1920928955078125e-07,
+          "closed_loop_history_max_error": 3.057718276977539e-05,
+          "closed_loop_root_max_error_m": 1.8192999107213836e-07,
+          "closed_loop_target_max_error_rad": 1.3709068298339844e-06,
+          "baseline_rmse_xy_yaw": [
+            0.09949237108230591,
+            0.08630383014678955
+          ],
+          "migrated_rmse_xy_yaw": [
+            0.0994923934340477,
+            0.08630384504795074
+          ],
+          "baseline_falls": 0,
+          "migrated_falls": 0
+        },
+        "left": {
+          "command": [
+            0.0,
+            0.25,
+            0.0
+          ],
+          "same_input_target_error_rad": 1.1920928955078125e-07,
+          "closed_loop_history_max_error": 1.1563301086425781e-05,
+          "closed_loop_root_max_error_m": 2.9502794518521114e-07,
+          "closed_loop_target_max_error_rad": 7.152557373046875e-07,
+          "baseline_rmse_xy_yaw": [
+            0.12276385724544525,
+            0.07920654118061066
+          ],
+          "migrated_rmse_xy_yaw": [
+            0.12276388704776764,
+            0.07920653373003006
+          ],
+          "baseline_falls": 0,
+          "migrated_falls": 0
+        },
+        "right": {
+          "command": [
+            0.0,
+            -0.25,
+            0.0
+          ],
+          "same_input_target_error_rad": 1.7881393432617188e-07,
+          "closed_loop_history_max_error": 0.0005862712860107422,
+          "closed_loop_root_max_error_m": 2.18453260458773e-06,
+          "closed_loop_target_max_error_rad": 2.4199485778808594e-05,
+          "baseline_rmse_xy_yaw": [
+            0.11800263077020645,
+            0.12146303802728653
+          ],
+          "migrated_rmse_xy_yaw": [
+            0.11800272017717361,
+            0.12146302312612534
+          ],
+          "baseline_falls": 0,
+          "migrated_falls": 0
+        },
+        "yaw_left": {
+          "command": [
+            0.0,
+            0.0,
+            0.5
+          ],
+          "same_input_target_error_rad": 1.1920928955078125e-07,
+          "closed_loop_history_max_error": 1.0251998901367188e-05,
+          "closed_loop_root_max_error_m": 7.311039951218845e-08,
+          "closed_loop_target_max_error_rad": 4.76837158203125e-07,
+          "baseline_rmse_xy_yaw": [
+            0.031065642833709717,
+            0.09579608589410782
+          ],
+          "migrated_rmse_xy_yaw": [
+            0.031065644696354866,
+            0.09579609334468842
+          ],
+          "baseline_falls": 0,
+          "migrated_falls": 0
+        },
+        "yaw_right": {
+          "command": [
+            0.0,
+            0.0,
+            -0.5
+          ],
+          "same_input_target_error_rad": 1.1920928955078125e-07,
+          "closed_loop_history_max_error": 0.00025409460067749023,
+          "closed_loop_root_max_error_m": 1.5708008049841737e-06,
+          "closed_loop_target_max_error_rad": 1.8596649169921875e-05,
+          "baseline_rmse_xy_yaw": [
+            0.057456497102975845,
+            0.16945213079452515
+          ],
+          "migrated_rmse_xy_yaw": [
+            0.0574566014111042,
+            0.16945165395736694
+          ],
+          "baseline_falls": 0,
+          "migrated_falls": 0
+        },
+        "mixed": {
+          "command": [
+            0.45,
+            -0.15,
+            0.4
+          ],
+          "same_input_target_error_rad": 1.1920928955078125e-07,
+          "closed_loop_history_max_error": 3.7997961044311523e-05,
+          "closed_loop_root_max_error_m": 1.6858739115832577e-07,
+          "closed_loop_target_max_error_rad": 1.5497207641601562e-06,
+          "baseline_rmse_xy_yaw": [
+            0.0993427038192749,
+            0.09171915054321289
+          ],
+          "migrated_rmse_xy_yaw": [
+            0.0993426963686943,
+            0.09171915799379349
+          ],
+          "baseline_falls": 0,
+          "migrated_falls": 0
+        }
+      }
+    },
+    "mixed": {
+      "source": {
+        "path": "logs/go2_terrain_teacher_150m_120m/loco_checkpoint.pt",
+        "sha256": "a5f22b5cfc184b0902476a69c161b29b31d49b8c4228ae2f9721230227e91a5c",
+        "update": 403
+      },
+      "envs_per_case": 8,
+      "seconds": 5,
+      "physics_dt": 0.002,
+      "passed": true,
+      "cases": {
+        "standing": {
+          "command": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "same_input_target_error_rad": 1.1920928955078125e-07,
+          "closed_loop_history_max_error": 1.8835067749023438e-05,
+          "closed_loop_root_max_error_m": 7.821030578725185e-08,
+          "closed_loop_target_max_error_rad": 9.5367431640625e-07,
+          "baseline_rmse_xy_yaw": [
+            0.02685423567891121,
+            0.05281022936105728
+          ],
+          "migrated_rmse_xy_yaw": [
+            0.02685423009097576,
+            0.05281023308634758
+          ],
+          "baseline_falls": 0,
+          "migrated_falls": 0
+        },
+        "forward_02": {
+          "command": [
+            0.2,
+            0.0,
+            0.0
+          ],
+          "same_input_target_error_rad": 1.1920928955078125e-07,
+          "closed_loop_history_max_error": 5.3316354751586914e-05,
+          "closed_loop_root_max_error_m": 1.519626238177807e-07,
+          "closed_loop_target_max_error_rad": 2.2649765014648438e-06,
+          "baseline_rmse_xy_yaw": [
+            0.06665771454572678,
+            0.09164591133594513
+          ],
+          "migrated_rmse_xy_yaw": [
+            0.06665769219398499,
+            0.09164590388536453
+          ],
+          "baseline_falls": 0,
+          "migrated_falls": 0
+        },
+        "forward_05": {
+          "command": [
+            0.5,
+            0.0,
+            0.0
+          ],
+          "same_input_target_error_rad": 1.1920928955078125e-07,
+          "closed_loop_history_max_error": 1.6689300537109375e-05,
+          "closed_loop_root_max_error_m": 2.5463114639023843e-07,
+          "closed_loop_target_max_error_rad": 7.152557373046875e-07,
+          "baseline_rmse_xy_yaw": [
+            0.1100359633564949,
+            0.11314605921506882
+          ],
+          "migrated_rmse_xy_yaw": [
+            0.1100359708070755,
+            0.11314599215984344
+          ],
+          "baseline_falls": 0,
+          "migrated_falls": 0
+        },
+        "forward_08": {
+          "command": [
+            0.8,
+            0.0,
+            0.0
+          ],
+          "same_input_target_error_rad": 1.1920928955078125e-07,
+          "closed_loop_history_max_error": 3.802776336669922e-05,
+          "closed_loop_root_max_error_m": 4.6861723035362957e-07,
+          "closed_loop_target_max_error_rad": 1.430511474609375e-06,
+          "baseline_rmse_xy_yaw": [
+            0.15624041855335236,
+            0.10224295407533646
+          ],
+          "migrated_rmse_xy_yaw": [
+            0.15624040365219116,
+            0.10224293917417526
+          ],
+          "baseline_falls": 0,
+          "migrated_falls": 0
+        },
+        "backward": {
+          "command": [
+            -0.3,
+            0.0,
+            0.0
+          ],
+          "same_input_target_error_rad": 1.1920928955078125e-07,
+          "closed_loop_history_max_error": 1.7642974853515625e-05,
+          "closed_loop_root_max_error_m": 1.6361617838356324e-07,
+          "closed_loop_target_max_error_rad": 8.344650268554688e-07,
+          "baseline_rmse_xy_yaw": [
+            0.09873221069574356,
+            0.07314645498991013
+          ],
+          "migrated_rmse_xy_yaw": [
+            0.09873217344284058,
+            0.07314644753932953
+          ],
+          "baseline_falls": 0,
+          "migrated_falls": 0
+        },
+        "left": {
+          "command": [
+            0.0,
+            0.25,
+            0.0
+          ],
+          "same_input_target_error_rad": 1.1920928955078125e-07,
+          "closed_loop_history_max_error": 1.0013580322265625e-05,
+          "closed_loop_root_max_error_m": 2.294004559644236e-07,
+          "closed_loop_target_max_error_rad": 5.960464477539062e-07,
+          "baseline_rmse_xy_yaw": [
+            0.12450757622718811,
+            0.07755421847105026
+          ],
+          "migrated_rmse_xy_yaw": [
+            0.12450758367776871,
+            0.07755418866872787
+          ],
+          "baseline_falls": 0,
+          "migrated_falls": 0
+        },
+        "right": {
+          "command": [
+            0.0,
+            -0.25,
+            0.0
+          ],
+          "same_input_target_error_rad": 1.7881393432617188e-07,
+          "closed_loop_history_max_error": 0.00014972686767578125,
+          "closed_loop_root_max_error_m": 7.456538924088818e-07,
+          "closed_loop_target_max_error_rad": 7.152557373046875e-06,
+          "baseline_rmse_xy_yaw": [
+            0.13105185329914093,
+            0.11787957698106766
+          ],
+          "migrated_rmse_xy_yaw": [
+            0.1310519129037857,
+            0.11787958443164825
+          ],
+          "baseline_falls": 0,
+          "migrated_falls": 0
+        },
+        "yaw_left": {
+          "command": [
+            0.0,
+            0.0,
+            0.5
+          ],
+          "same_input_target_error_rad": 1.1920928955078125e-07,
+          "closed_loop_history_max_error": 2.0503997802734375e-05,
+          "closed_loop_root_max_error_m": 7.9288319909665e-08,
+          "closed_loop_target_max_error_rad": 1.0728836059570312e-06,
+          "baseline_rmse_xy_yaw": [
+            0.02824869379401207,
+            0.08938851952552795
+          ],
+          "migrated_rmse_xy_yaw": [
+            0.02824869379401207,
+            0.08938848972320557
+          ],
+          "baseline_falls": 0,
+          "migrated_falls": 0
+        },
+        "yaw_right": {
+          "command": [
+            0.0,
+            0.0,
+            -0.5
+          ],
+          "same_input_target_error_rad": 1.1920928955078125e-07,
+          "closed_loop_history_max_error": 6.866455078125e-05,
+          "closed_loop_root_max_error_m": 8.08551078534947e-07,
+          "closed_loop_target_max_error_rad": 5.125999450683594e-06,
+          "baseline_rmse_xy_yaw": [
+            0.059174831956624985,
+            0.16015738248825073
+          ],
+          "migrated_rmse_xy_yaw": [
+            0.059174858033657074,
+            0.16015732288360596
+          ],
+          "baseline_falls": 0,
+          "migrated_falls": 0
+        },
+        "mixed": {
+          "command": [
+            0.45,
+            -0.15,
+            0.4
+          ],
+          "same_input_target_error_rad": 1.1920928955078125e-07,
+          "closed_loop_history_max_error": 2.0503997802734375e-05,
+          "closed_loop_root_max_error_m": 1.712013073529306e-07,
+          "closed_loop_target_max_error_rad": 9.5367431640625e-07,
+          "baseline_rmse_xy_yaw": [
+            0.10036642104387283,
+            0.089201420545578
+          ],
+          "migrated_rmse_xy_yaw": [
+            0.10036642104387283,
+            0.08920140564441681
+          ],
+          "baseline_falls": 0,
+          "migrated_falls": 0
+        }
+      }
+    }
+  },
+  "action_and_region_audit": {
+    "urdf_commit": "276801e46c5d433564f24658bac64f254b7d2d4b",
+    "urdf_asset": "resources/robots/go2/urdf/go2.urdf",
+    "action": [
+      {
+        "joint": "FL_hip_joint",
+        "urdf_rad": [
+          -1.0472,
+          1.0472
+        ],
+        "mjcf_rad": [
+          -1.0472,
+          1.0472
+        ],
+        "unilab_rad": [
+          -1.0471999645233154,
+          1.0471999645233154
+        ],
+        "actuator_metadata_ctrlrange": [
+          -1.6397,
+          1.6397
+        ],
+        "actuator_ctrlrange_active": false,
+        "effort_nm": 23.7,
+        "default_rad": 0.10000000149011612,
+        "midpoint_rad": 0.0,
+        "scale_rad": 1.017199993133545,
+        "command_rad": [
+          -1.017199993133545,
+          1.017199993133545
+        ],
+        "initial_std_normalized": 0.07373181730508804,
+        "fraction_of_range": 0.971352219581604
+      },
+      {
+        "joint": "FL_thigh_joint",
+        "urdf_rad": [
+          -1.5708,
+          3.4907
+        ],
+        "mjcf_rad": [
+          -1.5708,
+          3.4907
+        ],
+        "unilab_rad": [
+          -1.5707999467849731,
+          3.4907000064849854
+        ],
+        "actuator_metadata_ctrlrange": [
+          -2.1633,
+          4.0832
+        ],
+        "actuator_ctrlrange_active": false,
+        "effort_nm": 23.7,
+        "default_rad": 0.800000011920929,
+        "midpoint_rad": 0.9599500298500061,
+        "scale_rad": 2.5007500648498535,
+        "command_rad": [
+          -1.5407999753952026,
+          3.460700035095215
+        ],
+        "initial_std_normalized": 0.02999100275337696,
+        "fraction_of_range": 0.9881458282470703
+      },
+      {
+        "joint": "FL_calf_joint",
+        "urdf_rad": [
+          -2.7227,
+          -0.83776
+        ],
+        "mjcf_rad": [
+          -2.7227,
+          -0.83776
+        ],
+        "unilab_rad": [
+          -2.7227001190185547,
+          -0.8377599716186523
+        ],
+        "actuator_metadata_ctrlrange": [
+          -3.61145,
+          0.05099
+        ],
+        "actuator_ctrlrange_active": false,
+        "effort_nm": 35.55,
+        "default_rad": -1.5,
+        "midpoint_rad": -1.7802300453186035,
+        "scale_rad": 0.9124701023101807,
+        "command_rad": [
+          -2.692700147628784,
+          -0.8677599430084229
+        ],
+        "initial_std_normalized": 0.08219447731971741,
+        "fraction_of_range": 0.9681687951087952
+      },
+      {
+        "joint": "FR_hip_joint",
+        "urdf_rad": [
+          -1.0472,
+          1.0472
+        ],
+        "mjcf_rad": [
+          -1.0472,
+          1.0472
+        ],
+        "unilab_rad": [
+          -1.0471999645233154,
+          1.0471999645233154
+        ],
+        "actuator_metadata_ctrlrange": [
+          -1.6397,
+          1.6397
+        ],
+        "actuator_ctrlrange_active": false,
+        "effort_nm": 23.7,
+        "default_rad": -0.10000000149011612,
+        "midpoint_rad": 0.0,
+        "scale_rad": 1.017199993133545,
+        "command_rad": [
+          -1.017199993133545,
+          1.017199993133545
+        ],
+        "initial_std_normalized": 0.07373181730508804,
+        "fraction_of_range": 0.971352219581604
+      },
+      {
+        "joint": "FR_thigh_joint",
+        "urdf_rad": [
+          -1.5708,
+          3.4907
+        ],
+        "mjcf_rad": [
+          -1.5708,
+          3.4907
+        ],
+        "unilab_rad": [
+          -1.5707999467849731,
+          3.4907000064849854
+        ],
+        "actuator_metadata_ctrlrange": [
+          -2.1633,
+          4.0832
+        ],
+        "actuator_ctrlrange_active": false,
+        "effort_nm": 23.7,
+        "default_rad": 0.800000011920929,
+        "midpoint_rad": 0.9599500298500061,
+        "scale_rad": 2.5007500648498535,
+        "command_rad": [
+          -1.5407999753952026,
+          3.460700035095215
+        ],
+        "initial_std_normalized": 0.02999100275337696,
+        "fraction_of_range": 0.9881458282470703
+      },
+      {
+        "joint": "FR_calf_joint",
+        "urdf_rad": [
+          -2.7227,
+          -0.83776
+        ],
+        "mjcf_rad": [
+          -2.7227,
+          -0.83776
+        ],
+        "unilab_rad": [
+          -2.7227001190185547,
+          -0.8377599716186523
+        ],
+        "actuator_metadata_ctrlrange": [
+          -3.61145,
+          0.05099
+        ],
+        "actuator_ctrlrange_active": false,
+        "effort_nm": 35.55,
+        "default_rad": -1.5,
+        "midpoint_rad": -1.7802300453186035,
+        "scale_rad": 0.9124701023101807,
+        "command_rad": [
+          -2.692700147628784,
+          -0.8677599430084229
+        ],
+        "initial_std_normalized": 0.08219447731971741,
+        "fraction_of_range": 0.9681687951087952
+      },
+      {
+        "joint": "RL_hip_joint",
+        "urdf_rad": [
+          -1.0472,
+          1.0472
+        ],
+        "mjcf_rad": [
+          -1.0472,
+          1.0472
+        ],
+        "unilab_rad": [
+          -1.0471999645233154,
+          1.0471999645233154
+        ],
+        "actuator_metadata_ctrlrange": [
+          -1.6397,
+          1.6397
+        ],
+        "actuator_ctrlrange_active": false,
+        "effort_nm": 23.7,
+        "default_rad": 0.10000000149011612,
+        "midpoint_rad": 0.0,
+        "scale_rad": 1.017199993133545,
+        "command_rad": [
+          -1.017199993133545,
+          1.017199993133545
+        ],
+        "initial_std_normalized": 0.07373181730508804,
+        "fraction_of_range": 0.971352219581604
+      },
+      {
+        "joint": "RL_thigh_joint",
+        "urdf_rad": [
+          -0.5236,
+          4.5379
+        ],
+        "mjcf_rad": [
+          -0.5236,
+          4.5379
+        ],
+        "unilab_rad": [
+          -0.5235999822616577,
+          4.537899971008301
+        ],
+        "actuator_metadata_ctrlrange": [
+          -1.1161,
+          5.1304
+        ],
+        "actuator_ctrlrange_active": false,
+        "effort_nm": 23.7,
+        "default_rad": 1.0,
+        "midpoint_rad": 2.0071499347686768,
+        "scale_rad": 2.5007498264312744,
+        "command_rad": [
+          -0.4935999810695648,
+          4.507899761199951
+        ],
+        "initial_std_normalized": 0.02999100461602211,
+        "fraction_of_range": 0.9881457090377808
+      },
+      {
+        "joint": "RL_calf_joint",
+        "urdf_rad": [
+          -2.7227,
+          -0.83776
+        ],
+        "mjcf_rad": [
+          -2.7227,
+          -0.83776
+        ],
+        "unilab_rad": [
+          -2.7227001190185547,
+          -0.8377599716186523
+        ],
+        "actuator_metadata_ctrlrange": [
+          -3.61145,
+          0.05099
+        ],
+        "actuator_ctrlrange_active": false,
+        "effort_nm": 35.55,
+        "default_rad": -1.5,
+        "midpoint_rad": -1.7802300453186035,
+        "scale_rad": 0.9124701023101807,
+        "command_rad": [
+          -2.692700147628784,
+          -0.8677599430084229
+        ],
+        "initial_std_normalized": 0.08219447731971741,
+        "fraction_of_range": 0.9681687951087952
+      },
+      {
+        "joint": "RR_hip_joint",
+        "urdf_rad": [
+          -1.0472,
+          1.0472
+        ],
+        "mjcf_rad": [
+          -1.0472,
+          1.0472
+        ],
+        "unilab_rad": [
+          -1.0471999645233154,
+          1.0471999645233154
+        ],
+        "actuator_metadata_ctrlrange": [
+          -1.6397,
+          1.6397
+        ],
+        "actuator_ctrlrange_active": false,
+        "effort_nm": 23.7,
+        "default_rad": -0.10000000149011612,
+        "midpoint_rad": 0.0,
+        "scale_rad": 1.017199993133545,
+        "command_rad": [
+          -1.017199993133545,
+          1.017199993133545
+        ],
+        "initial_std_normalized": 0.07373181730508804,
+        "fraction_of_range": 0.971352219581604
+      },
+      {
+        "joint": "RR_thigh_joint",
+        "urdf_rad": [
+          -0.5236,
+          4.5379
+        ],
+        "mjcf_rad": [
+          -0.5236,
+          4.5379
+        ],
+        "unilab_rad": [
+          -0.5235999822616577,
+          4.537899971008301
+        ],
+        "actuator_metadata_ctrlrange": [
+          -1.1161,
+          5.1304
+        ],
+        "actuator_ctrlrange_active": false,
+        "effort_nm": 23.7,
+        "default_rad": 1.0,
+        "midpoint_rad": 2.0071499347686768,
+        "scale_rad": 2.5007498264312744,
+        "command_rad": [
+          -0.4935999810695648,
+          4.507899761199951
+        ],
+        "initial_std_normalized": 0.02999100461602211,
+        "fraction_of_range": 0.9881457090377808
+      },
+      {
+        "joint": "RR_calf_joint",
+        "urdf_rad": [
+          -2.7227,
+          -0.83776
+        ],
+        "mjcf_rad": [
+          -2.7227,
+          -0.83776
+        ],
+        "unilab_rad": [
+          -2.7227001190185547,
+          -0.8377599716186523
+        ],
+        "actuator_metadata_ctrlrange": [
+          -3.61145,
+          0.05099
+        ],
+        "actuator_ctrlrange_active": false,
+        "effort_nm": 35.55,
+        "default_rad": -1.5,
+        "midpoint_rad": -1.7802300453186035,
+        "scale_rad": 0.9124701023101807,
+        "command_rad": [
+          -2.692700147628784,
+          -0.8677599430084229
+        ],
+        "initial_std_normalized": 0.08219447731971741,
+        "fraction_of_range": 0.9681687951087952
+      }
+    ],
+    "nominal_region_examples": {
+      "15": {
+        "support_region_lower_uv": [
+          [
+            0.2844640016555786,
+            0.004750467836856842
+          ],
+          [
+            0.2844640016555786,
+            -0.3646302819252014
+          ]
+        ],
+        "support_region_upper_uv": [
+          [
+            0.6304999589920044,
+            0.20475047826766968
+          ],
+          [
+            0.6444640159606934,
+            -0.16463029384613037
+          ]
+        ],
+        "reference_command_clearance_rad": 0.32929182052612305
+      },
+      "30": {
+        "support_region_lower_uv": [
+          [
+            0.34351277351379395,
+            -0.014942795038223267
+          ],
+          [
+            0.34351277351379395,
+            -0.34048905968666077
+          ]
+        ],
+        "support_region_upper_uv": [
+          [
+            0.6305000185966492,
+            0.18505720794200897
+          ],
+          [
+            0.7035127878189087,
+            -0.14048907160758972
+          ]
+        ],
+        "reference_command_clearance_rad": 0.2402787208557129
+      },
+      "60": {
+        "support_region_lower_uv": [
+          [
+            0.34628069400787354,
+            -0.05271587520837784
+          ],
+          [
+            0.34628069400787354,
+            -0.3889267146587372
+          ]
+        ],
+        "support_region_upper_uv": [
+          [
+            0.6304998993873596,
+            0.1472841203212738
+          ],
+          [
+            0.7062807083129883,
+            -0.18892672657966614
+          ]
+        ],
+        "reference_command_clearance_rad": 0.6371159553527832
+      },
+      "90": {
+        "support_region_lower_uv": [
+          [
+            0.4330343008041382,
+            -0.008031867444515228
+          ],
+          [
+            0.4330343008041382,
+            -0.30784642696380615
+          ]
+        ],
+        "support_region_upper_uv": [
+          [
+            0.6305000185966492,
+            0.1919681429862976
+          ],
+          [
+            0.7930343151092529,
+            -0.10784643143415451
+          ]
+        ],
+        "reference_command_clearance_rad": 0.7277017831802368
+      }
+    },
+    "all_fl_variant_count": 81,
+    "all_fl_variant_min_u_m": 0.25,
+    "all_fl_variant_max_u_m": 0.828544557094574,
+    "all_fl_variant_min_lateral_gap_m": 0.044001996517181396,
+    "library": {
+      "rsl-rl-lib": "5.5.1",
+      "mujoco": "3.11.0",
+      "unisim-core": "2.7.1",
+      "mujoco-warp": "3.11.0",
+      "torch": "2.11.0+cu126"
+    }
+  },
+  "gpu": {
+    "model": "NVIDIA GeForce RTX 4070 SUPER",
+    "driver": "535.230.02",
+    "cuda_driver_api": "12.2",
+    "execution": "eager",
+    "runs": {
+      "128": [
+        {
+          "update": 1,
+          "elapsed_seconds": 2.2411575190017174,
+          "ppo/value_loss": 0.025211869552731515,
+          "ppo/policy_loss": 0.03927019787952304,
+          "ppo/entropy": -17.424323749542236,
+          "ppo/kl": 0.024799199774861336,
+          "ppo/action_std": 0.06197073310613632,
+          "ppo/action_std_rad": 0.0749993771314621,
+          "ppo/mean_reward": 0.014738775789737701,
+          "ppo/action_saturation": 0.0,
+          "ppo/actor_output_change": 0.041375696659088135,
+          "ppo/critic_output_change": 0.021794334053993225,
+          "ppo/learning_rate": 1e-05,
+          "loco/episodes": 2.0,
+          "loco/fall_rate": 0.0,
+          "loco/velocity_rmse": 0.193206393997491,
+          "climb/episodes": 3.0,
+          "climb/approach_success_rate": 0.6666666666666666,
+          "climb/front_region_reach_rate": 0.0,
+          "climb/single_front_support_rate": 0.0,
+          "climb/dual_front_support_rate": 0.0,
+          "climb/dual_region_support_rate": 0.0,
+          "climb/brace_success_rate": 0.0,
+          "climb/fall_rate": 0.0,
+          "climb/hold_duration": 0.0,
+          "climb/manipulation_ready_rate": 0.0,
+          "curriculum/envs_15deg": 90,
+          "climb/15deg/episodes": 3.0,
+          "climb/15deg/brace_success_rate": 0.0,
+          "curriculum/envs_20deg": 0,
+          "climb/20deg/episodes": 0.0,
+          "climb/20deg/brace_success_rate": 0.0,
+          "curriculum/envs_30deg": 0,
+          "climb/30deg/episodes": 0.0,
+          "climb/30deg/brace_success_rate": 0.0,
+          "curriculum/envs_40deg": 0,
+          "climb/40deg/episodes": 0.0,
+          "climb/40deg/brace_success_rate": 0.0,
+          "curriculum/envs_50deg": 0,
+          "climb/50deg/episodes": 0.0,
+          "climb/50deg/brace_success_rate": 0.0,
+          "curriculum/envs_60deg": 0,
+          "climb/60deg/episodes": 0.0,
+          "climb/60deg/brace_success_rate": 0.0,
+          "curriculum/envs_70deg": 0,
+          "climb/70deg/episodes": 0.0,
+          "climb/70deg/brace_success_rate": 0.0,
+          "curriculum/envs_80deg": 0,
+          "climb/80deg/episodes": 0.0,
+          "climb/80deg/brace_success_rate": 0.0,
+          "curriculum/envs_90deg": 0,
+          "climb/90deg/episodes": 0.0,
+          "climb/90deg/brace_success_rate": 0.0,
+          "curriculum/mean_slope": 15.0,
+          "curriculum/max_slope": 15,
+          "curriculum/promotion_count": 0,
+          "performance/transitions_per_second": 1827.6270031320637,
+          "performance/contact_overflow": 0,
+          "performance/gpu_peak_allocated_bytes": 126366208
+        },
+        {
+          "update": 2,
+          "elapsed_seconds": 4.329618354004197,
+          "ppo/value_loss": 0.03572634756565094,
+          "ppo/policy_loss": -0.02510608690790832,
+          "ppo/entropy": -17.424038887023926,
+          "ppo/kl": 0.017208188772201538,
+          "ppo/action_std": 0.06197148188948631,
+          "ppo/action_std_rad": 0.07500119507312775,
+          "ppo/mean_reward": 0.01791614666581154,
+          "ppo/action_saturation": 0.0,
+          "ppo/actor_output_change": 0.016593515872955322,
+          "ppo/critic_output_change": 0.12824971973896027,
+          "ppo/learning_rate": 2.2500000000000005e-05,
+          "loco/episodes": 3.0,
+          "loco/fall_rate": 0.0,
+          "loco/velocity_rmse": 0.10740764833999301,
+          "climb/episodes": 7.0,
+          "climb/approach_success_rate": 0.42857142857142855,
+          "climb/front_region_reach_rate": 0.0,
+          "climb/single_front_support_rate": 0.0,
+          "climb/dual_front_support_rate": 0.0,
+          "climb/dual_region_support_rate": 0.0,
+          "climb/brace_success_rate": 0.0,
+          "climb/fall_rate": 0.0,
+          "climb/hold_duration": 0.0,
+          "climb/manipulation_ready_rate": 0.0,
+          "curriculum/envs_15deg": 90,
+          "climb/15deg/episodes": 10.0,
+          "climb/15deg/brace_success_rate": 0.0,
+          "curriculum/envs_20deg": 0,
+          "climb/20deg/episodes": 0.0,
+          "climb/20deg/brace_success_rate": 0.0,
+          "curriculum/envs_30deg": 0,
+          "climb/30deg/episodes": 0.0,
+          "climb/30deg/brace_success_rate": 0.0,
+          "curriculum/envs_40deg": 0,
+          "climb/40deg/episodes": 0.0,
+          "climb/40deg/brace_success_rate": 0.0,
+          "curriculum/envs_50deg": 0,
+          "climb/50deg/episodes": 0.0,
+          "climb/50deg/brace_success_rate": 0.0,
+          "curriculum/envs_60deg": 0,
+          "climb/60deg/episodes": 0.0,
+          "climb/60deg/brace_success_rate": 0.0,
+          "curriculum/envs_70deg": 0,
+          "climb/70deg/episodes": 0.0,
+          "climb/70deg/brace_success_rate": 0.0,
+          "curriculum/envs_80deg": 0,
+          "climb/80deg/episodes": 0.0,
+          "climb/80deg/brace_success_rate": 0.0,
+          "curriculum/envs_90deg": 0,
+          "climb/90deg/episodes": 0.0,
+          "climb/90deg/brace_success_rate": 0.0,
+          "curriculum/mean_slope": 15.0,
+          "curriculum/max_slope": 15,
+          "curriculum/promotion_count": 0,
+          "performance/transitions_per_second": 1961.2529626370215,
+          "performance/contact_overflow": 0,
+          "performance/gpu_peak_allocated_bytes": 126366208
+        },
+        {
+          "update": 3,
+          "elapsed_seconds": 6.3910845600039465,
+          "ppo/value_loss": 0.02604495780542493,
+          "ppo/policy_loss": -0.0313415720127523,
+          "ppo/entropy": -17.423930644989014,
+          "ppo/kl": 0.01870165392756462,
+          "ppo/action_std": 0.06197090074419975,
+          "ppo/action_std_rad": 0.07500153034925461,
+          "ppo/mean_reward": 0.018839141353964806,
+          "ppo/action_saturation": 0.0,
+          "ppo/actor_output_change": 0.030065208673477173,
+          "ppo/critic_output_change": 0.25360623002052307,
+          "ppo/learning_rate": 1e-05,
+          "loco/episodes": 2.0,
+          "loco/fall_rate": 0.0,
+          "loco/velocity_rmse": 0.1019437752936865,
+          "climb/episodes": 4.0,
+          "climb/approach_success_rate": 0.75,
+          "climb/front_region_reach_rate": 0.0,
+          "climb/single_front_support_rate": 0.0,
+          "climb/dual_front_support_rate": 0.0,
+          "climb/dual_region_support_rate": 0.0,
+          "climb/brace_success_rate": 0.0,
+          "climb/fall_rate": 0.0,
+          "climb/hold_duration": 0.0,
+          "climb/manipulation_ready_rate": 0.0,
+          "curriculum/envs_15deg": 90,
+          "climb/15deg/episodes": 14.0,
+          "climb/15deg/brace_success_rate": 0.0,
+          "curriculum/envs_20deg": 0,
+          "climb/20deg/episodes": 0.0,
+          "climb/20deg/brace_success_rate": 0.0,
+          "curriculum/envs_30deg": 0,
+          "climb/30deg/episodes": 0.0,
+          "climb/30deg/brace_success_rate": 0.0,
+          "curriculum/envs_40deg": 0,
+          "climb/40deg/episodes": 0.0,
+          "climb/40deg/brace_success_rate": 0.0,
+          "curriculum/envs_50deg": 0,
+          "climb/50deg/episodes": 0.0,
+          "climb/50deg/brace_success_rate": 0.0,
+          "curriculum/envs_60deg": 0,
+          "climb/60deg/episodes": 0.0,
+          "climb/60deg/brace_success_rate": 0.0,
+          "curriculum/envs_70deg": 0,
+          "climb/70deg/episodes": 0.0,
+          "climb/70deg/brace_success_rate": 0.0,
+          "curriculum/envs_80deg": 0,
+          "climb/80deg/episodes": 0.0,
+          "climb/80deg/brace_success_rate": 0.0,
+          "curriculum/envs_90deg": 0,
+          "climb/90deg/episodes": 0.0,
+          "climb/90deg/brace_success_rate": 0.0,
+          "curriculum/mean_slope": 15.0,
+          "curriculum/max_slope": 15,
+          "curriculum/promotion_count": 0,
+          "performance/transitions_per_second": 1986.9353123902226,
+          "performance/contact_overflow": 0,
+          "performance/gpu_peak_allocated_bytes": 126366208
+        }
+      ],
+      "3072": [
+        {
+          "update": 1,
+          "elapsed_seconds": 10.14483933700103,
+          "ppo/value_loss": 0.015522450781039273,
+          "ppo/policy_loss": 0.004401497062159857,
+          "ppo/entropy": -17.421164834499358,
+          "ppo/kl": 0.005969267338514328,
+          "ppo/action_std": 0.06198927015066147,
+          "ppo/action_std_rad": 0.07502482831478119,
+          "ppo/mean_reward": 0.013872436247766018,
+          "ppo/action_saturation": 0.0,
+          "ppo/actor_output_change": 0.01944097876548767,
+          "ppo/critic_output_change": 0.1033463329076767,
+          "ppo/learning_rate": 1e-05,
+          "loco/episodes": 61.0,
+          "loco/fall_rate": 0.0,
+          "loco/velocity_rmse": 0.21434826307913749,
+          "climb/episodes": 168.0,
+          "climb/approach_success_rate": 0.5178571428571429,
+          "climb/front_region_reach_rate": 0.0,
+          "climb/single_front_support_rate": 0.0,
+          "climb/dual_front_support_rate": 0.0,
+          "climb/dual_region_support_rate": 0.0,
+          "climb/brace_success_rate": 0.0,
+          "climb/fall_rate": 0.0,
+          "climb/hold_duration": 0.0,
+          "climb/manipulation_ready_rate": 0.0,
+          "curriculum/envs_15deg": 2150,
+          "climb/15deg/episodes": 168.0,
+          "climb/15deg/brace_success_rate": 0.0,
+          "curriculum/envs_20deg": 0,
+          "climb/20deg/episodes": 0.0,
+          "climb/20deg/brace_success_rate": 0.0,
+          "curriculum/envs_30deg": 0,
+          "climb/30deg/episodes": 0.0,
+          "climb/30deg/brace_success_rate": 0.0,
+          "curriculum/envs_40deg": 0,
+          "climb/40deg/episodes": 0.0,
+          "climb/40deg/brace_success_rate": 0.0,
+          "curriculum/envs_50deg": 0,
+          "climb/50deg/episodes": 0.0,
+          "climb/50deg/brace_success_rate": 0.0,
+          "curriculum/envs_60deg": 0,
+          "climb/60deg/episodes": 0.0,
+          "climb/60deg/brace_success_rate": 0.0,
+          "curriculum/envs_70deg": 0,
+          "climb/70deg/episodes": 0.0,
+          "climb/70deg/brace_success_rate": 0.0,
+          "curriculum/envs_80deg": 0,
+          "climb/80deg/episodes": 0.0,
+          "climb/80deg/brace_success_rate": 0.0,
+          "curriculum/envs_90deg": 0,
+          "climb/90deg/episodes": 0.0,
+          "climb/90deg/brace_success_rate": 0.0,
+          "curriculum/mean_slope": 15.0,
+          "curriculum/max_slope": 15,
+          "curriculum/promotion_count": 0,
+          "performance/transitions_per_second": 9690.049958845397,
+          "performance/contact_overflow": 0,
+          "performance/gpu_peak_allocated_bytes": 327280128
+        },
+        {
+          "update": 2,
+          "elapsed_seconds": 19.87014662400179,
+          "ppo/value_loss": 0.01970206803137747,
+          "ppo/policy_loss": -0.008692350843921304,
+          "ppo/entropy": -17.420363064606985,
+          "ppo/kl": 0.009928258135914803,
+          "ppo/action_std": 0.06197923421859741,
+          "ppo/action_std_rad": 0.075018510222435,
+          "ppo/mean_reward": 0.018062900751829147,
+          "ppo/action_saturation": 0.0,
+          "ppo/actor_output_change": 0.026158034801483154,
+          "ppo/critic_output_change": 0.328630268573761,
+          "ppo/learning_rate": 1.0000000000000003e-05,
+          "loco/episodes": 50.0,
+          "loco/fall_rate": 0.04,
+          "loco/velocity_rmse": 0.1165522749160754,
+          "climb/episodes": 142.0,
+          "climb/approach_success_rate": 0.5985915492957746,
+          "climb/front_region_reach_rate": 0.0,
+          "climb/single_front_support_rate": 0.0,
+          "climb/dual_front_support_rate": 0.0,
+          "climb/dual_region_support_rate": 0.0,
+          "climb/brace_success_rate": 0.0,
+          "climb/fall_rate": 0.0,
+          "climb/hold_duration": 0.0,
+          "climb/manipulation_ready_rate": 0.0,
+          "curriculum/envs_15deg": 2150,
+          "climb/15deg/episodes": 310.0,
+          "climb/15deg/brace_success_rate": 0.0,
+          "curriculum/envs_20deg": 0,
+          "climb/20deg/episodes": 0.0,
+          "climb/20deg/brace_success_rate": 0.0,
+          "curriculum/envs_30deg": 0,
+          "climb/30deg/episodes": 0.0,
+          "climb/30deg/brace_success_rate": 0.0,
+          "curriculum/envs_40deg": 0,
+          "climb/40deg/episodes": 0.0,
+          "climb/40deg/brace_success_rate": 0.0,
+          "curriculum/envs_50deg": 0,
+          "climb/50deg/episodes": 0.0,
+          "climb/50deg/brace_success_rate": 0.0,
+          "curriculum/envs_60deg": 0,
+          "climb/60deg/episodes": 0.0,
+          "climb/60deg/brace_success_rate": 0.0,
+          "curriculum/envs_70deg": 0,
+          "climb/70deg/episodes": 0.0,
+          "climb/70deg/brace_success_rate": 0.0,
+          "curriculum/envs_80deg": 0,
+          "climb/80deg/episodes": 0.0,
+          "climb/80deg/brace_success_rate": 0.0,
+          "curriculum/envs_90deg": 0,
+          "climb/90deg/episodes": 0.0,
+          "climb/90deg/brace_success_rate": 0.0,
+          "curriculum/mean_slope": 15.0,
+          "curriculum/max_slope": 15,
+          "curriculum/promotion_count": 0,
+          "performance/transitions_per_second": 10108.061071900229,
+          "performance/contact_overflow": 0,
+          "performance/gpu_peak_allocated_bytes": 380756992
+        },
+        {
+          "update": 3,
+          "elapsed_seconds": 29.76098777000152,
+          "ppo/value_loss": 0.019923994294367732,
+          "ppo/policy_loss": -0.008940930738269041,
+          "ppo/entropy": -17.41889965136846,
+          "ppo/kl": 0.009444346651434898,
+          "ppo/action_std": 0.06199426203966141,
+          "ppo/action_std_rad": 0.07503887265920639,
+          "ppo/mean_reward": 0.01850121095776558,
+          "ppo/action_saturation": 0.0,
+          "ppo/actor_output_change": 0.025319799780845642,
+          "ppo/critic_output_change": 0.3156505227088928,
+          "ppo/learning_rate": 1e-05,
+          "loco/episodes": 65.0,
+          "loco/fall_rate": 0.09230769230769231,
+          "loco/velocity_rmse": 0.12067479070836866,
+          "climb/episodes": 137.0,
+          "climb/approach_success_rate": 0.8029197080291971,
+          "climb/front_region_reach_rate": 0.0,
+          "climb/single_front_support_rate": 0.014598540145985401,
+          "climb/dual_front_support_rate": 0.0,
+          "climb/dual_region_support_rate": 0.0,
+          "climb/brace_success_rate": 0.0,
+          "climb/fall_rate": 0.0,
+          "climb/hold_duration": 0.0,
+          "climb/manipulation_ready_rate": 0.0,
+          "curriculum/envs_15deg": 2150,
+          "climb/15deg/episodes": 447.0,
+          "climb/15deg/brace_success_rate": 0.0,
+          "curriculum/envs_20deg": 0,
+          "climb/20deg/episodes": 0.0,
+          "climb/20deg/brace_success_rate": 0.0,
+          "curriculum/envs_30deg": 0,
+          "climb/30deg/episodes": 0.0,
+          "climb/30deg/brace_success_rate": 0.0,
+          "curriculum/envs_40deg": 0,
+          "climb/40deg/episodes": 0.0,
+          "climb/40deg/brace_success_rate": 0.0,
+          "curriculum/envs_50deg": 0,
+          "climb/50deg/episodes": 0.0,
+          "climb/50deg/brace_success_rate": 0.0,
+          "curriculum/envs_60deg": 0,
+          "climb/60deg/episodes": 0.0,
+          "climb/60deg/brace_success_rate": 0.0,
+          "curriculum/envs_70deg": 0,
+          "climb/70deg/episodes": 0.0,
+          "climb/70deg/brace_success_rate": 0.0,
+          "curriculum/envs_80deg": 0,
+          "climb/80deg/episodes": 0.0,
+          "climb/80deg/brace_success_rate": 0.0,
+          "curriculum/envs_90deg": 0,
+          "climb/90deg/episodes": 0.0,
+          "climb/90deg/brace_success_rate": 0.0,
+          "curriculum/mean_slope": 15.0,
+          "curriculum/max_slope": 15,
+          "curriculum/promotion_count": 0,
+          "performance/transitions_per_second": 9938.891803935023,
+          "performance/contact_overflow": 0,
+          "performance/gpu_peak_allocated_bytes": 380756992
+        },
+        {
+          "update": 4,
+          "elapsed_seconds": 39.182001221000974,
+          "ppo/value_loss": 0.015048860096915936,
+          "ppo/policy_loss": -0.010453073579507569,
+          "ppo/entropy": -17.41359959046046,
+          "ppo/kl": 0.00534907728433609,
+          "ppo/action_std": 0.062041960656642914,
+          "ppo/action_std_rad": 0.07508671283721924,
+          "ppo/mean_reward": 0.01454989891499281,
+          "ppo/action_saturation": 0.0,
+          "ppo/actor_output_change": 0.015223562717437744,
+          "ppo/critic_output_change": 0.22572451829910278,
+          "ppo/learning_rate": 1.5000000000000004e-05,
+          "loco/episodes": 0.0,
+          "loco/fall_rate": 0.0,
+          "loco/velocity_rmse": 0.20538907587824107,
+          "climb/episodes": 0.0,
+          "climb/approach_success_rate": 0.0,
+          "climb/front_region_reach_rate": 0.0,
+          "climb/single_front_support_rate": 0.0,
+          "climb/dual_front_support_rate": 0.0,
+          "climb/dual_region_support_rate": 0.0,
+          "climb/brace_success_rate": 0.0,
+          "climb/fall_rate": 0.0,
+          "climb/hold_duration": 0.0,
+          "climb/manipulation_ready_rate": 0.0,
+          "curriculum/envs_15deg": 2150,
+          "climb/15deg/episodes": 447.0,
+          "climb/15deg/brace_success_rate": 0.0,
+          "curriculum/envs_20deg": 0,
+          "climb/20deg/episodes": 0.0,
+          "climb/20deg/brace_success_rate": 0.0,
+          "curriculum/envs_30deg": 0,
+          "climb/30deg/episodes": 0.0,
+          "climb/30deg/brace_success_rate": 0.0,
+          "curriculum/envs_40deg": 0,
+          "climb/40deg/episodes": 0.0,
+          "climb/40deg/brace_success_rate": 0.0,
+          "curriculum/envs_50deg": 0,
+          "climb/50deg/episodes": 0.0,
+          "climb/50deg/brace_success_rate": 0.0,
+          "curriculum/envs_60deg": 0,
+          "climb/60deg/episodes": 0.0,
+          "climb/60deg/brace_success_rate": 0.0,
+          "curriculum/envs_70deg": 0,
+          "climb/70deg/episodes": 0.0,
+          "climb/70deg/brace_success_rate": 0.0,
+          "curriculum/envs_80deg": 0,
+          "climb/80deg/episodes": 0.0,
+          "climb/80deg/brace_success_rate": 0.0,
+          "curriculum/envs_90deg": 0,
+          "climb/90deg/episodes": 0.0,
+          "climb/90deg/brace_success_rate": 0.0,
+          "curriculum/mean_slope": 15.0,
+          "curriculum/max_slope": 15,
+          "curriculum/promotion_count": 0,
+          "performance/transitions_per_second": 10434.546188825489,
+          "performance/contact_overflow": 0,
+          "performance/gpu_peak_allocated_bytes": 355397632
+        }
+      ],
+      "4096": [
+        {
+          "update": 1,
+          "elapsed_seconds": 12.289426161001757,
+          "ppo/value_loss": 0.015327104096650146,
+          "ppo/policy_loss": 0.0024069441737083253,
+          "ppo/entropy": -17.41953866481781,
+          "ppo/kl": 0.005193755961954594,
+          "ppo/action_std": 0.06199688836932182,
+          "ppo/action_std_rad": 0.07502846419811249,
+          "ppo/mean_reward": 0.013957575894892216,
+          "ppo/action_saturation": 0.0,
+          "ppo/actor_output_change": 0.023240268230438232,
+          "ppo/critic_output_change": 0.12317216396331787,
+          "ppo/learning_rate": 1e-05,
+          "loco/episodes": 90.0,
+          "loco/fall_rate": 0.0,
+          "loco/velocity_rmse": 0.21423942358282633,
+          "climb/episodes": 213.0,
+          "climb/approach_success_rate": 0.5023474178403756,
+          "climb/front_region_reach_rate": 0.0,
+          "climb/single_front_support_rate": 0.0,
+          "climb/dual_front_support_rate": 0.0,
+          "climb/dual_region_support_rate": 0.0,
+          "climb/brace_success_rate": 0.0,
+          "climb/fall_rate": 0.0,
+          "climb/hold_duration": 0.0,
+          "climb/manipulation_ready_rate": 0.0,
+          "curriculum/envs_15deg": 2867,
+          "climb/15deg/episodes": 213.0,
+          "climb/15deg/brace_success_rate": 0.0,
+          "curriculum/envs_20deg": 0,
+          "climb/20deg/episodes": 0.0,
+          "climb/20deg/brace_success_rate": 0.0,
+          "curriculum/envs_30deg": 0,
+          "climb/30deg/episodes": 0.0,
+          "climb/30deg/brace_success_rate": 0.0,
+          "curriculum/envs_40deg": 0,
+          "climb/40deg/episodes": 0.0,
+          "climb/40deg/brace_success_rate": 0.0,
+          "curriculum/envs_50deg": 0,
+          "climb/50deg/episodes": 0.0,
+          "climb/50deg/brace_success_rate": 0.0,
+          "curriculum/envs_60deg": 0,
+          "climb/60deg/episodes": 0.0,
+          "climb/60deg/brace_success_rate": 0.0,
+          "curriculum/envs_70deg": 0,
+          "climb/70deg/episodes": 0.0,
+          "climb/70deg/brace_success_rate": 0.0,
+          "curriculum/envs_80deg": 0,
+          "climb/80deg/episodes": 0.0,
+          "climb/80deg/brace_success_rate": 0.0,
+          "curriculum/envs_90deg": 0,
+          "climb/90deg/episodes": 0.0,
+          "climb/90deg/brace_success_rate": 0.0,
+          "curriculum/mean_slope": 15.0,
+          "curriculum/max_slope": 15,
+          "curriculum/promotion_count": 0,
+          "performance/transitions_per_second": 10665.428823351655,
+          "performance/contact_overflow": 0,
+          "performance/gpu_peak_allocated_bytes": 427932160
+        },
+        {
+          "update": 2,
+          "elapsed_seconds": 24.37896037000246,
+          "ppo/value_loss": 0.020575821958482267,
+          "ppo/policy_loss": -0.007855732226744294,
+          "ppo/entropy": -17.41859549880028,
+          "ppo/kl": 0.009645380079746246,
+          "ppo/action_std": 0.06200702115893364,
+          "ppo/action_std_rad": 0.07503543794155121,
+          "ppo/mean_reward": 0.018360864371061325,
+          "ppo/action_saturation": 0.0,
+          "ppo/actor_output_change": 0.029215216636657715,
+          "ppo/critic_output_change": 0.3195626139640808,
+          "ppo/learning_rate": 1.0000000000000003e-05,
+          "loco/episodes": 83.0,
+          "loco/fall_rate": 0.012048192771084338,
+          "loco/velocity_rmse": 0.11694407994492388,
+          "climb/episodes": 178.0,
+          "climb/approach_success_rate": 0.6067415730337079,
+          "climb/front_region_reach_rate": 0.0,
+          "climb/single_front_support_rate": 0.0,
+          "climb/dual_front_support_rate": 0.0,
+          "climb/dual_region_support_rate": 0.0,
+          "climb/brace_success_rate": 0.0,
+          "climb/fall_rate": 0.0,
+          "climb/hold_duration": 0.0,
+          "climb/manipulation_ready_rate": 0.0,
+          "curriculum/envs_15deg": 2867,
+          "climb/15deg/episodes": 391.0,
+          "climb/15deg/brace_success_rate": 0.0,
+          "curriculum/envs_20deg": 0,
+          "climb/20deg/episodes": 0.0,
+          "climb/20deg/brace_success_rate": 0.0,
+          "curriculum/envs_30deg": 0,
+          "climb/30deg/episodes": 0.0,
+          "climb/30deg/brace_success_rate": 0.0,
+          "curriculum/envs_40deg": 0,
+          "climb/40deg/episodes": 0.0,
+          "climb/40deg/brace_success_rate": 0.0,
+          "curriculum/envs_50deg": 0,
+          "climb/50deg/episodes": 0.0,
+          "climb/50deg/brace_success_rate": 0.0,
+          "curriculum/envs_60deg": 0,
+          "climb/60deg/episodes": 0.0,
+          "climb/60deg/brace_success_rate": 0.0,
+          "curriculum/envs_70deg": 0,
+          "climb/70deg/episodes": 0.0,
+          "climb/70deg/brace_success_rate": 0.0,
+          "curriculum/envs_80deg": 0,
+          "climb/80deg/episodes": 0.0,
+          "climb/80deg/brace_success_rate": 0.0,
+          "curriculum/envs_90deg": 0,
+          "climb/90deg/episodes": 0.0,
+          "climb/90deg/brace_success_rate": 0.0,
+          "curriculum/mean_slope": 15.0,
+          "curriculum/max_slope": 15,
+          "curriculum/promotion_count": 0,
+          "performance/transitions_per_second": 10841.774193617519,
+          "performance/contact_overflow": 0,
+          "performance/gpu_peak_allocated_bytes": 479041536
+        },
+        {
+          "update": 3,
+          "elapsed_seconds": 37.12357700100256,
+          "ppo/value_loss": 0.019261991897656115,
+          "ppo/policy_loss": -0.00968692572805594,
+          "ppo/entropy": -17.415833002328874,
+          "ppo/kl": 0.009870965033769608,
+          "ppo/action_std": 0.0620235800743103,
+          "ppo/action_std_rad": 0.07505278289318085,
+          "ppo/mean_reward": 0.01912710815668106,
+          "ppo/action_saturation": 6.35782896551973e-07,
+          "ppo/actor_output_change": 0.02855449914932251,
+          "ppo/critic_output_change": 0.34496986865997314,
+          "ppo/learning_rate": 1.0000000000000003e-05,
+          "loco/episodes": 83.0,
+          "loco/fall_rate": 0.060240963855421686,
+          "loco/velocity_rmse": 0.11495859514437383,
+          "climb/episodes": 178.0,
+          "climb/approach_success_rate": 0.7921348314606742,
+          "climb/front_region_reach_rate": 0.0,
+          "climb/single_front_support_rate": 0.0056179775280898875,
+          "climb/dual_front_support_rate": 0.0,
+          "climb/dual_region_support_rate": 0.0,
+          "climb/brace_success_rate": 0.0,
+          "climb/fall_rate": 0.0,
+          "climb/hold_duration": 0.0,
+          "climb/manipulation_ready_rate": 0.0,
+          "curriculum/envs_15deg": 2867,
+          "climb/15deg/episodes": 569.0,
+          "climb/15deg/brace_success_rate": 0.0,
+          "curriculum/envs_20deg": 0,
+          "climb/20deg/episodes": 0.0,
+          "climb/20deg/brace_success_rate": 0.0,
+          "curriculum/envs_30deg": 0,
+          "climb/30deg/episodes": 0.0,
+          "climb/30deg/brace_success_rate": 0.0,
+          "curriculum/envs_40deg": 0,
+          "climb/40deg/episodes": 0.0,
+          "climb/40deg/brace_success_rate": 0.0,
+          "curriculum/envs_50deg": 0,
+          "climb/50deg/episodes": 0.0,
+          "climb/50deg/brace_success_rate": 0.0,
+          "curriculum/envs_60deg": 0,
+          "climb/60deg/episodes": 0.0,
+          "climb/60deg/brace_success_rate": 0.0,
+          "curriculum/envs_70deg": 0,
+          "climb/70deg/episodes": 0.0,
+          "climb/70deg/brace_success_rate": 0.0,
+          "curriculum/envs_80deg": 0,
+          "climb/80deg/episodes": 0.0,
+          "climb/80deg/brace_success_rate": 0.0,
+          "curriculum/envs_90deg": 0,
+          "climb/90deg/episodes": 0.0,
+          "climb/90deg/brace_success_rate": 0.0,
+          "curriculum/mean_slope": 15.0,
+          "curriculum/max_slope": 15,
+          "curriculum/promotion_count": 0,
+          "performance/transitions_per_second": 10284.499235636442,
+          "performance/contact_overflow": 0,
+          "performance/gpu_peak_allocated_bytes": 479655936
+        }
+      ]
+    },
+    "resumed_3072_from_update": 3,
+    "resume_mismatch_rejected": true,
+    "safe_stop_128": {
+      "state": "stopped",
+      "update": 2,
+      "elapsed_seconds": 3.976335981999
+    }
+  },
+  "deterministic_evaluation_update4": {
+    "climbing": {
+      "evaluation": "climbing",
+      "slope": 15,
+      "distance": 0.75,
+      "cases": {
+        "standing": {
+          "approach_success": 1.0,
+          "front_region_reach": 0.0,
+          "single_front_support": 1.0,
+          "dual_front_support": 1.0,
+          "dual_region_support": 0.0,
+          "brace_success": 0.0,
+          "fall": 0.0,
+          "hold_duration": 0.0,
+          "manipulation_ready": 0.0,
+          "worlds": 16,
+          "completed": 16
+        },
+        "wall_front": {
+          "approach_success": 0.875,
+          "front_region_reach": 0.0,
+          "single_front_support": 1.0,
+          "dual_front_support": 1.0,
+          "dual_region_support": 0.0,
+          "brace_success": 0.0,
+          "fall": 0.0,
+          "hold_duration": 0.0,
+          "manipulation_ready": 0.0,
+          "worlds": 16,
+          "completed": 16
+        }
+      }
+    },
+    "locomotion": {
+      "evaluation": "locomotion",
+      "cases": {
+        "standing": {
+          "slip": 0.03427361324429512,
+          "speed": 0.02246106043457985,
+          "saturation": 0.0,
+          "body_vy": -0.002995468210428953,
+          "body_vx": -0.01053574588149786,
+          "body_yaw_rate": -0.019934484735131264,
+          "torque_abs": 2.846849203109741,
+          "fall": 0.0,
+          "torque_peak": 17.376956939697266,
+          "xy_velocity_rmse": 0.02677385761041582,
+          "yaw_rmse": 0.053989556891251296,
+          "number_of_worlds": 8,
+          "mean_scored_steps": 250.0
+        },
+        "forward_02": {
+          "slip": 0.0698680430650711,
+          "speed": 0.21542061865329742,
+          "saturation": 0.0,
+          "body_vy": 0.032994091510772705,
+          "body_vx": 0.21094508469104767,
+          "body_yaw_rate": 0.008663239888846874,
+          "torque_abs": 2.9621243476867676,
+          "fall": 0.0,
+          "torque_peak": 19.194204330444336,
+          "xy_velocity_rmse": 0.059881412240271346,
+          "yaw_rmse": 0.08234563539887255,
+          "number_of_worlds": 8,
+          "mean_scored_steps": 250.0
+        },
+        "forward_05": {
+          "slip": 0.09054622054100037,
+          "speed": 0.5143711566925049,
+          "saturation": 0.0,
+          "body_vy": 0.040583524852991104,
+          "body_vx": 0.511361837387085,
+          "body_yaw_rate": 0.01671546697616577,
+          "torque_abs": 3.2007462978363037,
+          "fall": 0.0,
+          "torque_peak": 17.320629119873047,
+          "xy_velocity_rmse": 0.10337118201747011,
+          "yaw_rmse": 0.11748150264573606,
+          "number_of_worlds": 8,
+          "mean_scored_steps": 250.0
+        },
+        "forward_08": {
+          "slip": 0.08452142775058746,
+          "speed": 0.7826624512672424,
+          "saturation": 0.0,
+          "body_vy": 0.04116419330239296,
+          "body_vx": 0.7802431583404541,
+          "body_yaw_rate": -0.01971214823424816,
+          "torque_abs": 3.423255443572998,
+          "fall": 0.0,
+          "torque_peak": 21.3841609954834,
+          "xy_velocity_rmse": 0.15309471492615084,
+          "yaw_rmse": 0.10510960111030902,
+          "number_of_worlds": 8,
+          "mean_scored_steps": 250.0
+        },
+        "backward": {
+          "slip": 0.14013473689556122,
+          "speed": 0.3646056354045868,
+          "saturation": 0.0,
+          "body_vy": -0.0055118948221206665,
+          "body_vx": -0.36267346143722534,
+          "body_yaw_rate": -0.01391960121691227,
+          "torque_abs": 3.1529812812805176,
+          "fall": 0.0,
+          "torque_peak": 19.152545928955078,
+          "xy_velocity_rmse": 0.09787904121318676,
+          "yaw_rmse": 0.08389725435774151,
+          "number_of_worlds": 8,
+          "mean_scored_steps": 250.0
+        },
+        "left": {
+          "slip": 0.11892840266227722,
+          "speed": 0.3388163447380066,
+          "saturation": 0.0,
+          "body_vy": 0.33775731921195984,
+          "body_vx": -0.012482590042054653,
+          "body_yaw_rate": 0.022144967690110207,
+          "torque_abs": 3.359081268310547,
+          "fall": 0.0,
+          "torque_peak": 15.007640838623047,
+          "xy_velocity_rmse": 0.11198556173900537,
+          "yaw_rmse": 0.07323231948497434,
+          "number_of_worlds": 8,
+          "mean_scored_steps": 250.0
+        },
+        "right": {
+          "slip": 0.10971957445144653,
+          "speed": 0.32409557700157166,
+          "saturation": 0.0,
+          "body_vy": -0.3197005093097687,
+          "body_vx": -0.01922270655632019,
+          "body_yaw_rate": 0.04078730568289757,
+          "torque_abs": 3.5610132217407227,
+          "fall": 0.0,
+          "torque_peak": 22.06990623474121,
+          "xy_velocity_rmse": 0.1175823038252077,
+          "yaw_rmse": 0.1053655835072931,
+          "number_of_worlds": 8,
+          "mean_scored_steps": 250.0
+        },
+        "yaw_left": {
+          "slip": 0.06643138825893402,
+          "speed": 0.03759470954537392,
+          "saturation": 0.0,
+          "body_vy": -0.007815144956111908,
+          "body_vx": -0.02036214806139469,
+          "body_yaw_rate": 0.5301799178123474,
+          "torque_abs": 2.986219882965088,
+          "fall": 0.0,
+          "torque_peak": 23.40727996826172,
+          "xy_velocity_rmse": 0.04186251073537357,
+          "yaw_rmse": 0.09905281439974183,
+          "number_of_worlds": 8,
+          "mean_scored_steps": 250.0
+        },
+        "yaw_right": {
+          "slip": 0.11726456135511398,
+          "speed": 0.053566332906484604,
+          "saturation": 0.0,
+          "body_vy": 0.0193660669028759,
+          "body_vx": 0.018337305635213852,
+          "body_yaw_rate": -0.5098119974136353,
+          "torque_abs": 3.1668694019317627,
+          "fall": 0.0,
+          "torque_peak": 19.03840446472168,
+          "xy_velocity_rmse": 0.061265383428906306,
+          "yaw_rmse": 0.18176944840531203,
+          "number_of_worlds": 8,
+          "mean_scored_steps": 250.0
+        },
+        "mixed": {
+          "slip": 0.08292806148529053,
+          "speed": 0.4620223343372345,
+          "saturation": 0.0,
+          "body_vy": -0.14885693788528442,
+          "body_vx": 0.4351819157600403,
+          "body_yaw_rate": 0.4184998869895935,
+          "torque_abs": 3.2863519191741943,
+          "fall": 0.0,
+          "torque_peak": 21.71095848083496,
+          "xy_velocity_rmse": 0.0968505476655108,
+          "yaw_rmse": 0.08101304834622008,
+          "number_of_worlds": 8,
+          "mean_scored_steps": 250.0
+        }
+      }
+    }
+  },
+  "reference_screenshots": {
+    "15": {
+      "reference": {
+        "Slope": 15,
+        "Button surface distance": 0.75,
+        "Lateral offset": 0.0,
+        "Approach goal XY": [
+          -0.638961136341095,
+          -0.07993990927934647
+        ],
+        "Approach goal yaw": 0.0,
+        "Reference root position": [
+          0.1610388606786728,
+          -0.07993990927934647,
+          0.20901747047901154
+        ],
+        "Reference root orientation": [
+          0.997707188129425,
+          0.007674007210880518,
+          -0.06723987311124802,
+          0.000517185078933835
+        ],
+        "Reference joint positions": [
+          0.32191330194473267,
+          0.68794184923172,
+          -2.358757495880127,
+          -0.3559650778770447,
+          0.6873044371604919,
+          -2.363408327102661,
+          0.04189126938581467,
+          1.4657503366470337,
+          -2.3304076194763184,
+          -0.07300087064504623,
+          1.452831745147705,
+          -2.340080738067627
+        ],
+        "Left front support target": [
+          0.4486377537250519,
+          0.10475046932697296,
+          0.120212122797966
+        ],
+        "Right front support target": [
+          0.4486377537250519,
+          -0.2646302878856659,
+          0.120212122797966
+        ],
+        "Button target": [
+          0.723409116268158,
+          0.0,
+          0.19797798991203308
+        ]
+      },
+      "initial": {
+        "time_s": 0.0,
+        "slope_deg": 15,
+        "curriculum_level": 1,
+        "velocity_command": [
+          0.06182534620165825,
+          0.1263425201177597,
+          0.1825198233127594
+        ],
+        "front_region_distance_m": [
+          0.7164207696914673,
+          0.7655752301216125
+        ],
+        "front_normal_force_n": [
+          0.0,
+          0.0
+        ],
+        "rear_ground": [
+          false,
+          false
+        ],
+        "brace_hold_s": 0.0,
+        "root_position_error_m": 0.8209488391876221,
+        "root_orientation_error_deg": 11.70901870727539,
+        "brace_success": false,
+        "manipulation_ready": false
+      }
+    },
+    "90": {
+      "reference": {
+        "Slope": 90,
+        "Button surface distance": 0.75,
+        "Lateral offset": 0.0,
+        "Approach goal XY": [
+          -0.6499999761581421,
+          -0.05793914943933487
+        ],
+        "Approach goal yaw": -0.0,
+        "Reference root position": [
+          -0.3659553825855255,
+          -0.05793914943933487,
+          0.42913123965263367
+        ],
+        "Reference root orientation": [
+          0.8436743021011353,
+          -0.026523539796471596,
+          -0.5359349846839905,
+          -0.016848791390657425
+        ],
+        "Reference joint positions": [
+          0.09733272343873978,
+          0.43553078174591064,
+          -1.823995590209961,
+          0.029219144955277443,
+          0.42989954352378845,
+          -1.7931690216064453,
+          0.2894982397556305,
+          1.7055586576461792,
+          -1.8535010814666748,
+          -0.1832331269979477,
+          1.7707407474517822,
+          -1.8623589277267456
+        ],
+        "Left front support target": [
+          3.8163916471489756e-17,
+          0.09196813404560089,
+          0.6130343079566956
+        ],
+        "Right front support target": [
+          3.8163916471489756e-17,
+          -0.20784643292427063,
+          0.6130343079566956
+        ],
+        "Button target": [
+          -0.004000000189989805,
+          0.0,
+          0.75
+        ]
+      },
+      "initial": {
+        "time_s": 0.0,
+        "slope_deg": 90,
+        "curriculum_level": 9,
+        "velocity_command": [
+          0.06182534620165825,
+          0.1263425201177597,
+          0.1825198233127594
+        ],
+        "front_region_distance_m": [
+          0.5952268838882446,
+          0.6385290026664734
+        ],
+        "front_normal_force_n": [
+          0.0,
+          0.0
+        ],
+        "rear_ground": [
+          false,
+          false
+        ],
+        "brace_hold_s": 0.0,
+        "root_position_error_m": 0.33569157123565674,
+        "root_orientation_error_deg": 65.18649291992188,
+        "brace_success": false,
+        "manipulation_ready": false
+      }
+    }
+  },
+  "regression": {
+    "passed": 58,
+    "curriculum_degrees": [
+      15,
+      20,
+      30,
+      40,
+      50,
+      60,
+      70,
+      80,
+      90
+    ],
+    "promotion_successes": 2,
+    "nonzero_checkpoint_credit_restored": {
+      "slope": 20,
+      "credit": 1
+    }
+  }
+}

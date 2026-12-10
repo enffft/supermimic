@@ -36,6 +36,13 @@ from supermimic.sugarv2.ball_teacher import (
     assisted_release,
     regularize,
 )
+from supermimic.sugarv2.dynamic_control import (
+    ActionConfig,
+    TaskConfig,
+    execute_action,
+    heading_velocity,
+    jaw_slide,
+)
 from supermimic.sugarv2.dynamic_wheels import LEG_INDICES, wheel_position_fk
 from supermimic.sugarv2.interaction_reference import DT
 from supermimic.world_model.dynamics import MLP, DynamicsMLP
@@ -47,7 +54,8 @@ TOOL = slice(STATE_SIZE, STATE_SIZE + 4)
 TCP_VEL = slice(TOOL.stop, TOOL.stop + 3)
 DYNAMIC_SIZE = TCP_VEL.stop
 MIN_ROOT_HEIGHT, MAX_TILT_ERROR = .18, .293
-IMAGINED_REWARD_MAX = 1. + .6 + .5 + 1.2 + .7 + .35 + 1. + 1.4 + 1.6 + 3. + 10.
+# Upper bound of the fixed positive terms. The learner adds configurable weights.
+IMAGINED_REWARD_MAX = 1. + .6 + .5 + 1.2 + .35 + 1.6 + 3. + 10.
 
 
 def fall_metrics(state, floor):
@@ -75,6 +83,9 @@ GATE_WAIT_FRAMES = 50
 MAX_BALLS = 4
 IMPACT, GRASP_END, LIFT, RELEASE, SETTLED, RECOVER = range(6)
 EVENT_NAMES = "grasp_start", "grasp_end", "safe_lift", "release", "settled", "retract_end"
+INTERACTION_METRICS = ("reward_linear_velocity", "reward_yaw_rate", "reward_relative_position",
+                       "reward_grasp_alignment", "reward_bilateral_contact", "tcp_ball_distance",
+                       "relative_position_error", "vx_tracking_mae", "vy_tracking_mae", "yaw_rate_tracking_mae")
 
 
 @dataclass
@@ -132,9 +143,13 @@ class Reference:
 class MotionBank:
     """Append-only offsets into unpadded frame storage, with stable integer handles."""
 
-    def __init__(self, refs, observation_center, observation_scale, device, probabilities=None, *, assist_hold=False):
+    def __init__(self, refs, observation_center, observation_scale, device, probabilities=None, *, assist_hold=False,
+                 action=ActionConfig(), task=TaskConfig()):
         self.device = torch.device(device)
         self.assist_hold = assist_hold
+        self.action_config = action
+        self.final_velocity = task.velocity_command == "heading_trajectory"
+        self.grasp_wait_steps = round(task.grasp_wait_seconds / DT)
         self.records, self.paths, self.ids = [], [], {}
         self.used = 0
         self.frames = torch.empty((sum(len(ref.frames) for ref in refs), FRAME_SIZE), device=device)
@@ -154,6 +169,10 @@ class MotionBank:
         self.positions = torch.tensor(POSITION_JOINTS, device=device)
         self.legs = torch.tensor(LEG_INDICES, device=device)
         self.wheels = torch.tensor(WHEELS, device=device)
+        self.moving_features = torch.zeros(FRAME_SIZE, device=device, dtype=torch.bool)
+        self.moving_features[7:13] = True
+        self.moving_features[VELOCITIES.start + self.wheels] = True
+        self.moving_features[COMMAND] = True
         self.future = torch.tensor(FUTURE, device=device)
         self.q_center = torch.tensor((*observation_center, .025, .025), device=device)
         self.q_scale = torch.tensor((*observation_scale, .025, .025), device=device)
@@ -208,7 +227,12 @@ class MotionBank:
             frames = self.frames.new_empty((max(end, len(self.frames) + len(self.frames) // 2), FRAME_SIZE))
             frames[:self.used].copy_(self.frames[:self.used])
             self.frames = frames
-        self.frames[self.used:end].copy_(torch.from_numpy(np.concatenate([ref.frames for ref in refs])))
+        incoming = self.frames[self.used:end]
+        incoming.copy_(torch.from_numpy(np.concatenate([ref.frames for ref in refs])))
+        if self.final_velocity:
+            # Bound transient tensor storage when resuming a large reference library.
+            for frames in incoming.split(65536):
+                frames[:, COMMAND] = heading_velocity(frames[:, ROOT])
         self.offset = torch.cat((self.offset, self.offset.new_tensor(offsets)))
         self.length = torch.cat((self.length, self.length.new_tensor(lengths)))
         self.events = torch.cat((self.events, self.events.new_tensor(np.stack(events))))
@@ -246,16 +270,32 @@ class MotionBank:
     def target(self, clip, gate):
         return self.order[clip, gate[:, TASK]]
 
-    def at(self, clip, frame):
-        return self.frames[self.offset[clip] + frame]
+    def at(self, clip, frame, *, stationary=None):
+        ref = self.frames[self.offset[clip] + frame]
+        return ref if stationary is None else ref.masked_fill(stationary[..., None] & self.moving_features, 0.)
+
+    def grasp_waiting(self, clip, frame, gate):
+        if not self.grasp_wait_steps:
+            return None
+        end = self.events[clip, gate[:, TASK], GRASP_END]
+        return (frame == end) & ~gate[:, PLACE].bool() & (gate[:, HOLD] < GRASP_HOLD_FRAMES)
+
+    def execute(self, logits, clip, frame, diagnostics=None):
+        jaw = None
+        if self.action_config.jaw_mode == "reference_residual" or diagnostics is not None:
+            jaw = self.frames[self.offset[clip] + frame, JOINTS.stop - 2:JOINTS.stop].mean(-1)
+        return execute_action(logits, jaw, self.action_config, diagnostics)
 
     def get_future(self, clip, frame, gate):
         marks = self.events[clip, gate[:, TASK]]
         last = gate[:, TASK] + 1 == self.ball_count[clip]
         recover = torch.where(last, self.length[clip] - 1, marks[:, RECOVER])
         end = torch.where(gate[:, PLACE].bool(), recover, marks[:, LIFT])
+        waiting = self.grasp_waiting(clip, frame, gate)
+        if waiting is not None:
+            end = torch.where(waiting, marks[:, GRASP_END], end)
         index = (frame[:, None] + self.future).minimum(end[:, None])
-        return self.at(clip[:, None], index)
+        return self.at(clip[:, None], index, stationary=None if waiting is None else waiting[:, None])
 
     def normalize(self, state):
         return (state - self.model_state_origin) / self.model_state_scale
@@ -312,7 +352,7 @@ class MotionBank:
     def assist_control(self, state, action, gate):
         """Use the old three-frame jaw rule on the current target only."""
         held = gate[:, ASSIST_ACTIVE].bool()
-        jaw = (action[:, -1] + 1.) * (.5 * JAW_TRAVEL)
+        jaw = jaw_slide(action[:, -1])
         ball = state[:, BALL]
         over_opening = ((ball[:, :2] - self.basket[:2]).abs() + self.radius <= self.half).all(-1)
         over_rim = over_opening & (ball[:, 2] - self.radius > self.rim)
@@ -337,7 +377,7 @@ class MotionBank:
     def interaction(self, state, action, clip, frame, gate, support=None, *, physical=True, assist_drop=None):
         """Advance the current task, leaving target selection to the physical caller."""
         mode, hold, wait, lost, released, settle, task, scored, assist_open, assist_active = gate.unbind(-1)
-        impact, _, lift, release, _, recover = self.events[clip, task].unbind(-1)
+        impact, grasp_end, lift, release, _, recover = self.events[clip, task].unbind(-1)
         local = state[:, BALL] - state[:, TCP]
         contacts = state[:, CONTACT] > .5
         speed = (state[:, BALL_VEL] - state[:, TCP_VEL]).norm(dim=-1)
@@ -345,11 +385,14 @@ class MotionBank:
         held = contacts.all(-1) & (local.norm(dim=-1) < .045) & (speed < .35)
         held = held | assist_active.bool()
         hold = torch.where(held & (frame >= impact), hold + 1, 0).clamp_max(GRASP_HOLD_FRAMES)
-        stable = (hold >= GRASP_HOLD_FRAMES) & (raised >= .035)
+        contact_ready = hold >= GRASP_HOLD_FRAMES
+        stable = contact_ready & (raised >= .035)
+        if self.grasp_wait_steps:
+            stable &= frame > grasp_end
         place = mode.bool() | stable
         grasp = place & ~mode.bool()
         over_opening = ((state[:, BALL][:, :2] - self.basket[:2]).abs() + self.radius <= self.half).all(-1)
-        jaw = (action[:, -1] + 1.) * (.5 * JAW_TRAVEL)
+        jaw = jaw_slide(action[:, -1])
         open_command = jaw > .018
         released = released.bool() | (place & ~assist_active.bool() & (frame >= release - 10) & open_command & over_opening
                                       & ~contacts.any(-1) & (state[:, BALL_Z] + self.radius >= self.rim))
@@ -368,12 +411,27 @@ class MotionBank:
         withdraw = torch.where(last & ready, self.length[clip] - 1, recover)
         limit = torch.where(place, withdraw, lift)
         following = (frame + 1).minimum(limit).maximum(frame)
+        blocked = None
+        if self.grasp_wait_steps:
+            contact_qualified = contact_ready | ((frame == grasp_end) & (gate[:, HOLD] >= GRASP_HOLD_FRAMES))
+            blocked = (frame <= grasp_end) & ~place & ~contact_qualified & (following >= grasp_end)
+            following = torch.where(blocked, grasp_end, following)
         waiting = ((following >= lift) & ~place) | ((following >= recover) & place & ~ready)
-        wait = torch.where(waiting, wait + 1, 0)
+        ordinary_wait = torch.where(waiting, wait + 1, 0)
+        if blocked is not None:
+            # Count real steps spent at grasp_end, and start the safe_lift
+            # timeout independently if the two event frames are adjacent.
+            from_grasp_wait = (frame == grasp_end) & ~mode.bool()
+            ordinary_wait = torch.where(from_grasp_wait, waiting.long(), ordinary_wait)
+            wait = torch.where(blocked, torch.where(from_grasp_wait, wait + 1, 0), ordinary_wait)
+            timeout = torch.where(blocked, wait >= self.grasp_wait_steps, wait >= GATE_WAIT_FRAMES)
+        else:
+            wait = ordinary_wait
+            timeout = wait >= GATE_WAIT_FRAMES
         height, tilt = fall_metrics(state, self.signature[1])
         fall = ((height < 0.) | (tilt > 0.)) & physical
         success = last & ready & (following >= self.length[clip] - 1)
-        done = fall | (lost >= 3) | (wait >= GATE_WAIT_FRAMES) | success
+        done = fall | (lost >= 3) | timeout | success
         if assist_drop is not None:
             done |= assist_drop
         switch = ~last & ready & (following >= recover) & ~done
@@ -385,8 +443,12 @@ class MotionBank:
 
     def dense_reward(self, state, clip, frame, gate, action, last, events, *, fall_cost=None, jaw_weight=0.,
                      tcp_kernel="exponential", wheel_position_weight=0., wheel_position_sigma_m=.04,
-                     wheel_metrics=None):
-        ref = self.at(clip, frame)
+                     linear_velocity_weight=.7, linear_velocity_sigma_m_s=.20,
+                     yaw_rate_weight=0., yaw_rate_sigma_rad_s=.25,
+                     relative_position_weight=0., relative_position_sigma_m=.10,
+                     grasp_alignment_weight=1., grasp_alignment_sigma_m=.045, bilateral_contact_weight=1.4,
+                     interaction_tracking=False, stationary=None, released=None, wheel_metrics=None, interaction_metrics=None):
+        ref = self.at(clip, frame, stationary=stationary)
         root = ref[:, ROOT]
         position = state[:, :3] - root[:, :3]
         orientation = (state[:, 3:7] * root[:, 3:7]).sum(-1).square().clamp_max(1.)
@@ -394,16 +456,29 @@ class MotionBank:
         tcp = state[:, TCP] - ref[:, REF_TCP][:, :3]
         tcp_distance = tcp.square().sum(-1) / .09**2
         tcp_tracking = (1. + tcp_distance).reciprocal() if tcp_kernel == "cauchy" else (-tcp_distance).exp()
-        velocity = state[:, 7:10] - root[:, 7:10]
+        twist = None
+        if self.final_velocity or yaw_rate_weight or interaction_metrics is not None:
+            twist = heading_velocity(state) - (ref[:, COMMAND] if self.final_velocity else heading_velocity(root))
+        velocity = twist[:, :2] if self.final_velocity else state[:, 7:10] - root[:, 7:10]
+        linear_reward = linear_velocity_weight * torch.exp(-velocity.square().sum(-1) / linear_velocity_sigma_m_s**2)
         wheel = state[:, QD][:, self.wheels] - ref[:, VELOCITIES][:, self.wheels]
         ball = state[:, BALL] - ref[:, REF_BALL]
-        alignment = ball - tcp
         grip = state[:, CONTACT].clamp(0., 1.).prod(-1)
         if self.assist_hold:
             grip = torch.where(gate[:, ASSIST_ACTIVE].bool(), 1., grip)
-        impact, _, _, release, _, _ = self.events[clip, gate[:, TASK]].unbind(-1)
+        impact, grasp_end, _, release, _, _ = self.events[clip, gate[:, TASK]].unbind(-1)
         near = (frame >= impact - 50).float()
         before = (frame < release).float()
+        close = state[:, BALL] - state[:, TCP]
+        alignment = close if interaction_tracking else ball - tcp
+        align_reward = grasp_alignment_weight * near * before * torch.exp(
+            -alignment.square().sum(-1) / grasp_alignment_sigma_m**2)
+        contact_label = ref[:, ATTACHED].squeeze(-1)
+        if interaction_tracking:
+            closing = (frame >= impact) & (frame <= grasp_end)
+            released = gate[:, RELEASED].bool() if released is None else released
+            contact_label = (contact_label.bool() | closing) & before.bool() & ~released
+        contact_reward = bilateral_contact_weight * contact_label * grip
         fall, grasp, _, placed, _ = events
         fall_cost = fall if fall_cost is None else fall_cost
         jaw_error = (state[:, Q.stop - 2:Q.stop] - ref[:, JOINTS.stop - 2:JOINTS.stop]) / .025
@@ -411,12 +486,27 @@ class MotionBank:
         reward = (
             torch.exp(-position.square().sum(-1) / .24**2) + .6 * torch.exp(-(1. - orientation) / .045)
             + .5 * torch.exp(-q.square().mean(-1) / .32**2) + 1.2 * tcp_tracking
-            + .7 * torch.exp(-velocity.square().sum(-1) / .20**2) + .35 * torch.exp(-wheel.square().mean(-1) / 3.**2)
-            + near * before * torch.exp(-alignment.square().sum(-1) / .045**2)
-            + 1.4 * ref[:, ATTACHED].squeeze(-1) * grip
+            + linear_reward + .35 * torch.exp(-wheel.square().mean(-1) / 3.**2)
+            + align_reward + contact_reward
             + 1.6 * near * (.7 + .3 * before) * torch.exp(-ball.square().sum(-1) / .09**2)
             + 3. * grasp + 10. * placed - 7. * fall_cost - regularize(action, last) + jaw_weight * jaw_tracking
         )
+        if yaw_rate_weight or interaction_metrics is not None:
+            yaw_reward = yaw_rate_weight * torch.exp(-twist[:, 2].square() / yaw_rate_sigma_rad_s**2)
+            if yaw_rate_weight:
+                reward = reward + yaw_reward
+        if relative_position_weight or interaction_metrics is not None:
+            local = quat_apply_inverse(state[:, TOOL], close)
+            reference_local = quat_apply_inverse(ref[:, REF_TCP.start + 3:REF_TCP.stop],
+                                                 ref[:, REF_BALL] - ref[:, REF_TCP.start:REF_TCP.start + 3])
+            relative_sq = (local - reference_local).square().sum(-1)
+            relative_reward = relative_position_weight * torch.exp(-relative_sq / relative_position_sigma_m**2)
+            if relative_position_weight:
+                reward = reward + relative_reward
+        if interaction_metrics is not None:
+            interaction_metrics.append(torch.column_stack((linear_reward, yaw_reward, relative_reward, align_reward,
+                                                          contact_reward, close.norm(dim=-1), relative_sq.sqrt(),
+                                                          twist.abs())))
         if wheel_position_weight or wheel_metrics is not None:
             # The packed reference and successor state's legs use the same actuator order.
             actual = wheel_position_fk(state[:, Q].index_select(-1, self.legs))

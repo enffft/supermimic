@@ -85,7 +85,11 @@ def compare(before, after, turns, output):
         b, b_valid = turn_samples(after, turn["reference"], frames)
         common = a_valid & b_valid
         for key in ("reference_wheel_clearance_m", "reference_wheel_contact_planned", "reference_state"):
-            np.testing.assert_array_equal(a[key][common[a_valid]], b[key][common[b_valid]])
+            left, right = a[key][common[a_valid]], b[key][common[b_valid]]
+            if key == "reference_state":
+                # The final three columns are the policy's versioned velocity command.
+                left, right = left[..., :-3], right[..., :-3]
+            np.testing.assert_array_equal(left, right)
         row = dict(**turn, paired_frames=int(common.sum()), before_frames=int(a_valid.sum()), after_frames=int(b_valid.sum()))
         if common.any():
             row["before"] = summarize({key: vec[common[a_valid]] for key, vec in a.items()}, frames[common])

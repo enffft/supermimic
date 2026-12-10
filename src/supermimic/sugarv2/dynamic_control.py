@@ -1,0 +1,51 @@
+"""M1 heading velocity and jaw execution coordinates shared by collection and imagination."""
+
+from dataclasses import dataclass
+
+import torch
+
+from supermimic.sugarv2.ball_task import JAW_TRAVEL
+
+
+@dataclass(frozen=True)
+class ActionConfig:
+    jaw_mode: str = "direct"
+    jaw_residual_scale_m: float = .015
+
+
+@dataclass(frozen=True)
+class TaskConfig:
+    velocity_command: str = "nominal"
+    grasp_wait_seconds: float = 0.
+
+
+def heading_velocity(root):
+    """Heading-frame vx, vy and Euler yaw rate from the world root twist (wxyz)."""
+    w, x, y, z = root[..., 3:7].unbind(-1)
+    fx, fy, fz = 1. - 2. * (y.square() + z.square()), 2. * (x * y + w * z), 2. * (x * z - w * y)
+    planar_sq = (fx.square() + fy.square()).clamp_min(1e-8)
+    vx, vy = root[..., 7:9].unbind(-1)
+    wx, wy, wz = root[..., 10:13].unbind(-1)
+    rate = wz - fz * (fx * wx + fy * wy) / planar_sq
+    scale = planar_sq.rsqrt()
+    return torch.stack(((fx * vx + fy * vy) * scale, (fx * vy - fy * vx) * scale, rate), dim=-1)
+
+
+def jaw_slide(executed):
+    return (executed + 1.) * (.5 * JAW_TRAVEL)
+
+
+def execute_action(logits, reference_jaw, config, diagnostics=None):
+    """Map pre-tanh logits to the historical normalized actuator coordinates."""
+    bounded = logits.tanh()
+    if config.jaw_mode == "reference_residual":
+        residual = bounded[..., -1] * config.jaw_residual_scale_m
+        command = (reference_jaw + residual).clamp(0., JAW_TRAVEL)
+        executed = torch.cat((bounded[..., :-1], (command * (2. / JAW_TRAVEL) - 1.)[..., None]), dim=-1)
+    else:
+        command = jaw_slide(bounded[..., -1])
+        residual = torch.zeros_like(command)
+        executed = bounded
+    if diagnostics is not None:
+        diagnostics.append(torch.stack((reference_jaw, residual, command), dim=-1))
+    return executed

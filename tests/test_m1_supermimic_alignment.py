@@ -8,12 +8,20 @@ import mujoco
 import numpy as np
 import pytest
 import torch
+import yaml
+from scipy.spatial.transform import Rotation
 from torch import nn
 
 from supermimic.kinematics.rotations import quat_apply, quat_from_yaw, quat_mul
 from supermimic.robots.spec import M1_JOINTS
 from supermimic.sugarv2.ball_teacher import BALL, BALL_VEL, CONTACT, TCP, WHEELS, Q
-from supermimic.sugarv2.dynamic_actions import action_definition, action_report, incompatibility
+from supermimic.sugarv2.dynamic_actions import (
+    action_definition,
+    action_report,
+    incompatibility,
+    initialize_jaw_residual,
+)
+from supermimic.sugarv2.dynamic_control import TaskConfig, heading_velocity, jaw_slide
 from supermimic.sugarv2.dynamic_exploration import ExplorationNoise, exploration_metrics
 from supermimic.sugarv2.dynamic_learning import (
     ActorConfig,
@@ -33,18 +41,24 @@ from supermimic.sugarv2.dynamic_learning import (
 from supermimic.sugarv2.dynamic_reference import (
     ASSIST_ACTIVE,
     ASSIST_OPEN,
+    ATTACHED,
+    COMMAND,
     DYNAMIC_SIZE,
     FRAME_SIZE,
     GATE_SIZE,
+    GRASP_END,
     HOLD,
     JOINTS,
     PLACE,
     POSITION_JOINTS,
+    REF_BALL,
     REF_TCP,
     RELEASED,
     SETTLE,
     TCP_VEL,
     TOOL,
+    VELOCITIES,
+    WAIT,
     CommandTeacher,
     MotionBank,
     Reference,
@@ -52,6 +66,7 @@ from supermimic.sugarv2.dynamic_reference import (
     soft_fall,
 )
 from supermimic.sugarv2.dynamic_train import (
+    INTERACTION_REWARD_VERSION,
     LEGACY,
     LEGACY_REWARD_VERSION,
     REWARD_VERSION,
@@ -59,6 +74,7 @@ from supermimic.sugarv2.dynamic_train import (
     WM_ACTION_NORMALIZATION,
     WM_REPRESENTATION,
     checkpoint,
+    policy_contract,
     resolve_training_config,
 )
 from supermimic.sugarv2.dynamic_wheels import LEG_INDICES, WHEEL_LINKS, wheel_position_fk
@@ -622,3 +638,294 @@ def test_reward_exploration_migration_is_explicit_and_bounded():
         invalid[section][key] = value
         with pytest.raises(ValueError, match="compatible learning"):
             resolve_training_config(invalid, meta, None, True)
+
+
+@pytest.fixture
+def interaction_config():
+    path = Path(__file__).resolve().parents[1] / "configs/m1_supermimic_interaction_aligned.yaml"
+    return TrainingConfig.from_dict(yaml.safe_load(path.read_text()))
+
+
+@pytest.fixture
+def interaction_bank(reference, interaction_config):
+    return MotionBank([reference], [0.] * 22, [1.] * 22, "cpu", assist_hold=True,
+                      action=interaction_config.action, task=interaction_config.task)
+
+
+def test_heading_velocity_uses_euler_yaw_derivative(reference):
+    root = torch.zeros(2, 13, dtype=torch.float64)
+    local_v = np.array([.6, -.18])
+    euler_rate = np.array([.82, -.63, .35])
+    for i, yaw in enumerate((-.9, 2.3)):
+        angles = np.array([yaw, .31, -.18])
+        rotation = Rotation.from_euler("ZYX", angles)
+        prev = Rotation.from_euler("ZYX", angles - 1e-5 * euler_rate)
+        after = Rotation.from_euler("ZYX", angles + 1e-5 * euler_rate)
+        root[i, 3:7] = torch.as_tensor(np.roll(rotation.as_quat(), 1))
+        root[i, 7:10] = torch.as_tensor(Rotation.from_euler("z", yaw).apply([*local_v, .23]))
+        root[i, 10:13] = torch.as_tensor((after * prev.inv()).as_rotvec() / 2e-5)
+    assert not torch.allclose(root[:, 12], root.new_full((2,), euler_rate[0]))
+    expected = root.new_tensor([*local_v, euler_rate[0]]).expand(2, -1)
+    torch.testing.assert_close(heading_velocity(root), expected, rtol=0, atol=1e-9)
+    reference.frames[:2, :13] = root.numpy()
+    reference.frames[:2, COMMAND] = 9.
+    legacy = MotionBank([reference], [0.] * 22, [1.] * 22, "cpu")
+    final = MotionBank([reference], [0.] * 22, [1.] * 22, "cpu", task=TaskConfig("heading_trajectory"))
+    assert legacy.frames[:2, COMMAND].eq(9.).all()
+    torch.testing.assert_close(final.frames[:2, COMMAND], expected.float(), atol=2e-7, rtol=0)
+    incoming = replace(reference, record={**reference.record, "id": "online"})
+    assert final.add([incoming]) == 1
+    _, _, command, _ = final.condition(starting_batch(2)[0], torch.zeros(2, 23),
+                                        torch.tensor([1, 1]), torch.arange(2), torch.zeros(2, GATE_SIZE, dtype=torch.long))
+    torch.testing.assert_close(command, expected.float(), atol=2e-7, rtol=0)
+
+
+def test_interaction_rewards_use_own_tool_poses_and_contact_window(interaction_bank, interaction_config):
+    bank = interaction_bank
+    state, action, clip, _, gate = starting_batch(4)
+    frames = torch.tensor([2, 12, 13, 25])
+    local = torch.tensor([.03, 0., 0.]).expand(4, -1)
+    actual_rot = quat_from_yaw(torch.full((4,), .7))
+    ref_rot = quat_from_yaw(torch.full((4,), -.8))
+    state[:, TOOL] = actual_rot
+    state[:, BALL] = state[:, TCP] + quat_apply(actual_rot, local)
+    state[:, CONTACT] = 1.
+    bank.frames[frames, REF_TCP.start + 3:REF_TCP.stop] = ref_rot
+    bank.frames[frames, REF_BALL] = quat_apply(ref_rot, local)
+    bank.frames[frames, ATTACHED] = 0.  # An older reference can omit attachment at grasp_end.
+    released = torch.tensor([False, False, True, False])
+    diagnostics = []
+    state.requires_grad_()
+    terms = interaction_config.reward.dense_kwargs()
+    events = [torch.zeros(4, dtype=torch.bool)] * 5
+    bank.dense_reward(state, clip, frames, gate, action, action, events, **terms, released=released,
+                      interaction_metrics=diagnostics)
+    metrics = diagnostics[0]
+    torch.testing.assert_close(metrics[:, :3], torch.tensor([.7, .5, 1.]).expand(4, -1))
+    assert metrics[1, 3].item() == pytest.approx(2. * np.exp(-(.03 / .045)**2), abs=1e-6)
+    torch.testing.assert_close(metrics[:, 4], torch.tensor([0., 3., 0., 0.]))
+    assert metrics[:, 6].abs().max() < 1e-6
+    # Use a known tool-local error and check a gradient through the actual ball pose, not the reference.
+    changed = state.detach().clone()
+    changed[:, BALL] += changed.new_tensor([.04, .01, 0.])
+    changed.requires_grad_()
+    diagnostics.clear()
+    bank.dense_reward(changed, clip, frames, gate, action, action, events, **terms,
+                      interaction_metrics=diagnostics)
+    value = diagnostics[0][:, 2]
+    assert (value < .9).all()
+    assert torch.autograd.grad(value.sum(), changed)[0][:, BALL].norm() > .1
+    assert value_limit(interaction_config) == pytest.approx(2680.)
+
+
+def test_grasp_clock_freezes_and_resumes_without_early_grasp(interaction_bank):
+    bank = interaction_bank
+    state, action, clip, frame, gate = starting_batch(1)
+    state[:, TCP] = state[:, BALL]
+    end = bank.events[clip, 0, GRASP_END]
+    bank.frames[:, 7:13] = .3
+    bank.frames[:, COMMAND] = .4
+    bank.frames[:, VELOCITIES.start + bank.wheels] = 1.
+    frame = end - 2
+
+    def advance(frame, gate):
+        following, new_gate, done, switch, events = bank.interaction(state, action, clip, frame, gate)
+        assert not switch.item()
+        return following, new_gate, done.item(), events
+
+    first, gate, done, _ = advance(frame, gate)
+    assert first.item() == end.item() - 1 and not done
+    assert bank.get_future(clip, first, gate)[0, -1, COMMAND].eq(.4).all()
+    frame, gate, done, _ = advance(first, gate)
+    assert torch.equal(frame, end) and not done and gate[0, WAIT] == 0
+    future = bank.get_future(clip, frame, gate)
+    assert future[..., COMMAND].eq(0.).all() and future[..., 7:13].eq(0.).all()
+    assert future[..., VELOCITIES.start + bank.wheels].eq(0.).all()
+    assert torch.equal(future[0, 0, JOINTS], future[0, -1, JOINTS])
+    state[:, CONTACT.start] = 1.
+    frame, gate, _, events = advance(frame, gate)
+    assert frame.item() == end.item() and gate[0, HOLD] == 0 and gate[0, WAIT] == 1
+    state[:, CONTACT] = 1.
+    for n in range(1, 12):
+        frame, gate, done, events = advance(frame, gate)
+        assert frame.item() == end.item() and gate[0, HOLD] == n and not done
+        assert not events[1].item() and gate[0, ASSIST_ACTIVE] == 0
+    frame, gate, done, events = advance(frame, gate)
+    assert frame.item() == end.item() + 1 and gate[0, WAIT] == 0 and gate[0, HOLD] == 12
+    assert not events[1].item() and not done
+    assert bank.get_future(clip, frame, gate)[0, -1, COMMAND].eq(.4).all()
+
+    # The clock advances even if there is a subsequent contact dropout.
+    before_lift_gate = gate.clone()
+    state[:, CONTACT] = 0
+    stepped, _, done, _ = advance(frame, gate)
+    assert stepped.item() == end.item() + 2 and not done
+    state[:, CONTACT] = 1
+    state[:, BALL.stop - 1] += .036
+    state[:, TCP] = state[:, BALL]
+    action[:, -1] = -.2
+    _, gate, done, events = advance(frame, before_lift_gate)
+    assert events[1].item() and gate[0, PLACE] and gate[0, ASSIST_ACTIVE] and not done
+
+
+def test_grasp_clock_timeout_fall_and_safe_lift_handoff(interaction_bank):
+    bank = interaction_bank
+    state, action, clip, frame, gate = starting_batch(1)
+    end = bank.events[clip, 0, GRASP_END]
+    frame = end.clone()
+    for n in range(1, 151):
+        frame, gate, done, switched, events = bank.interaction(state, action, clip, frame, gate)
+        assert torch.equal(frame, end) and gate[0, WAIT] == n
+        assert done.item() == (n == 150) and not switched.item() and not events[1].item()
+    gate.zero_()
+    state[:, 2] = .1
+    _, _, done, _, events = bank.interaction(state, action, clip, end, gate)
+    assert done.item() and events[0].item()
+    state[:, 2] = .43
+    state[:, TCP] = state[:, BALL]
+    gate[0, HOLD] = 11
+    gate[0, WAIT] = 149
+    state[:, CONTACT] = 1.
+    following, new_gate, done, _, events = bank.interaction(state, action, clip, end, gate)
+    assert following.item() == end.item() + 1 and new_gate[0, WAIT] == 0 and not done.item()
+    assert not events[1].item()
+    # Later safe_lift keeps its separate 50-step deadline.
+    new_gate[0, HOLD] = 0
+    new_gate[0, WAIT] = 49
+    at_lift = bank.events[clip, 0, 2]
+    _, _, done, _, _ = bank.interaction(state, action, clip, at_lift, new_gate)
+    assert done.item()
+    gate.zero_()
+    gate[0, PLACE] = gate[0, RELEASED] = 1
+    gate[0, SETTLE] = 11
+    state[:, TCP] = torch.tensor([0., .35, .35])
+    state[:, BALL] = torch.tensor([0., 0., .0425])
+    state[:, CONTACT] = 0.
+    recover = bank.events[clip, 0, -1]
+    _, _, done, switched, _ = bank.interaction(state, action, clip, recover, gate, support=torch.tensor([True]))
+    assert switched.item() and not done.item()
+
+
+def test_imagination_does_not_cross_grasp_end_before_contact(interaction_bank, interaction_config):
+    state, action, clip, frame, gate = starting_batch(1)
+    bank = interaction_bank
+    frame[:] = bank.events[clip, 0, GRASP_END]
+    cfg = replace(interaction_config, actor=ActorConfig(horizon=2))
+    bank.frames[:, COMMAND] = .2
+    bank.frames[frame, JOINTS.stop - 2:JOINTS.stop] = .0275
+    records = []
+
+    class RecordModel(nn.Module):
+        def forward(self, task, state, action):
+            records.append((state.clone(), action.clone()))
+            following = state.clone()
+            following[:, CONTACT] = 1.
+            return following
+
+    state[:, TCP] = state[:, BALL]
+    gate[:, HOLD] = 11
+    actor = CommandTeacher()
+    with torch.no_grad():
+        actor.actor.net[-1].weight.zero_()
+        actor.actor.net[-1].bias.zero_()
+    result, data = imagine_rollout(bank, actor, nn.Linear(352, 1), RecordModel(), (state, action, clip, frame, gate), cfg)
+    assert result.isfinite().all()
+    assert data[0][0, 0, 97:100].eq(0.).all()
+    assert data[0][1, 0, 97:100].eq(.2).all()
+    assert jaw_slide(records[0][1][0, -1]).item() == pytest.approx(.0275)
+    assert jaw_slide(records[1][1][0, -1]).item() == pytest.approx(.05)
+
+
+def test_executed_jaw_and_interaction_rewards_backpropagate(interaction_bank, interaction_config):
+    bank = interaction_bank
+    bank.frames[:, JOINTS.stop - 2:JOINTS.stop] = .025
+    state, _, clip, frame, gate = starting_batch(3)
+    logits = torch.zeros(3, 23)
+    logits[:, -1] = torch.tensor([0., 1., -1.])
+    jaw = []
+    executed = bank.execute(logits, clip, frame, jaw)
+    assert torch.equal(executed[:, :-1], logits[:, :-1].tanh())
+    torch.testing.assert_close(jaw_slide(executed[:, -1]), .025 + .015 * logits[:, -1].tanh())
+    bank.frames[1, JOINTS.stop - 2:JOINTS.stop] = 0.
+    bank.frames[2, JOINTS.stop - 2:JOINTS.stop] = .05
+    frame[:] = torch.tensor([0, 2, 1])
+    assert torch.equal(jaw_slide(bank.execute(logits, clip, frame)[:, -1]), torch.tensor([.025, .05, 0.]))
+
+    # Isolate the gradients from each new reward through an actual canonical
+    # World Model with known command response and frozen parameters.
+    wm = SingleBallWorldModel((), canonical=True)
+    with torch.no_grad():
+        lin = wm.dynamics.mlp.net[-1]
+        for field, actuator in ((7, 0), (12, 1), (BALL.start, 2), (Q.stop - 2, 22), (Q.stop - 1, 22)):
+            lin.weight[field - wm.prediction_start, DYNAMIC_SIZE + actuator] = .2
+    wm.requires_grad_(False)
+    actor = CommandTeacher()
+    critic = nn.Linear(352, 1).requires_grad_(False)
+    with torch.no_grad():
+        actor.actor.net[-1].weight.zero_()
+        actor.actor.net[-1].bias.fill_(.2)
+        critic.weight.zero_()
+        critic.bias.zero_()
+    state[:, Q.stop - 2:Q.stop] = .015
+    state[:, 7] = .15
+    state[:, 12] = .12
+    state[:, BALL] = torch.tensor([.29, 0., .35])
+    frame.fill_(3)
+    start = (state, torch.zeros_like(logits), clip, frame, gate)
+    cfg = replace(interaction_config, actor=ActorConfig(horizon=3))
+    active, _ = imagine_rollout(bank, actor, critic, wm, start, cfg)
+    for field, index in (("linear_velocity_weight", 0), ("yaw_rate_weight", 1),
+                         ("relative_position_weight", 2), ("jaw_tracking_weight", 22)):
+        inactive = replace(cfg, reward=replace(cfg.reward, **{field: 0.}))
+        control, _ = imagine_rollout(bank, actor, critic, wm, start, inactive)
+        grad = torch.autograd.grad((active - control).sum(), actor.actor.net[-1].bias, retain_graph=True)[0]
+        assert grad.isfinite().all() and abs(grad[index].item()) > 1e-4
+
+
+def test_interaction_migration_only_changes_jaw_row_and_new_fields(interaction_config):
+    legacy = asdict(TrainingConfig())
+    legacy["reward"]["wheel_position_weight"] = 1.
+    legacy.pop("task")
+    legacy.pop("action")
+    legacy["reward"] = {k: v for k, v in legacy["reward"].items()
+                        if k in ("jaw_tracking_weight", "tcp_kernel", "wheel_position_weight", "wheel_position_sigma_m")}
+    meta = dict(learning_config=legacy, reward_version=REWARD_VERSION, wm_state_normalization=WM_REPRESENTATION,
+                wm_action_normalization=WM_ACTION_NORMALIZATION)
+    wanted = asdict(interaction_config)
+    with pytest.raises(ValueError, match="allow-interaction-migration"):
+        resolve_training_config(wanted, meta, None, True)
+    migrated, version, _, audit = resolve_training_config(wanted, meta, None, False, True)
+    assert migrated == interaction_config and version == INTERACTION_REWARD_VERSION and audit["reset_jaw_output"]
+    updated = dict(meta, learning_config=wanted, reward_version=version, policy_contract=policy_contract(migrated))
+    assert resolve_training_config(None, updated, None, False)[-1] is None
+    for section, key, value in (("actor", "learning_rate", .001), ("reward", "wheel_position_weight", 0.),
+                                ("exploration", "rho", .90)):
+        invalid = deepcopy(wanted)
+        invalid[section][key] = value
+        with pytest.raises(ValueError, match="Resume requires|--allow-reward-exploration-migration"):
+            resolve_training_config(invalid, meta, None, False, True)
+
+    actor = CommandTeacher()
+    optimizer = torch.optim.Adam(actor.parameters())
+    sum(param.sum() for param in actor.parameters()).backward()
+    optimizer.step()
+    before, original_opt = deepcopy(actor.state_dict()), deepcopy(optimizer.state_dict())
+    condition = tuple(torch.randn(4, width) for width in (93, 4, 3, 252))
+    with torch.no_grad():
+        output = actor(*condition)
+    initialize_jaw_residual(actor, optimizer)
+    with torch.no_grad():
+        after = actor(*condition)
+    assert torch.equal(output[:, :-1], after[:, :-1]) and after[:, -1].eq(0.).all()
+    for (name, tensor), original in zip(actor.state_dict().items(), before.values(), strict=True):
+        if name.startswith("actor.net.6."):
+            assert torch.equal(tensor[:-1], original[:-1]) and tensor[-1].eq(0.).all()
+        else:
+            assert torch.equal(tensor, original)
+    slots = optimizer.state_dict()["state"]
+    for i, (old, new) in enumerate(zip(original_opt["state"].values(), slots.values(), strict=True)):
+        for key in old:
+            if i >= len(slots) - 2 and key != "step":
+                assert torch.equal(old[key][:-1], new[key][:-1]) and new[key][-1].eq(0.).all()
+            else:
+                assert torch.equal(old[key], new[key])

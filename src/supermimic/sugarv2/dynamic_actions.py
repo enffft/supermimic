@@ -12,6 +12,19 @@ from supermimic.sugarv2.dynamic_reference import POSITION_JOINTS, VELOCITIES
 POSE_TOLERANCE = 1e-5
 
 
+@torch.no_grad()
+def initialize_jaw_residual(actor, optimizer):
+    """Retain the shared Adam step and clear only moments for the changed action row."""
+    head = actor.actor.net[-1]
+    if not isinstance(head, torch.nn.Linear) or head.out_features != 23 or head.bias is None:
+        raise ValueError("Expected a linear 23-action head with bias")
+    for param in (head.weight, head.bias):
+        param[-1].zero_()
+        for key in ("exp_avg", "exp_avg_sq", "max_exp_avg_sq"):
+            if key in optimizer.state.get(param, {}):
+                optimizer.state[param][key][-1].zero_()
+
+
 def actuator_limits(model):
     lower, upper = [], []
     for index, name in enumerate(M1_JOINTS):

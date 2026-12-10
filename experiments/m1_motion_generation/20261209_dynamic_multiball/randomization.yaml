@@ -1,0 +1,14 @@
+inherit: experiments/m1_motion_generation/20261209_dynamic_single_ball/randomization.yaml
+ball_count_distribution: {1: 0.25, 2: 0.25, 3: 0.25, 4: 0.25}
+multi_ball_layout:
+  # Verified four-ball geometry, in its original world frame.
+  ball_xy: [[0.863697, 1.569554], [1.638234, 1.408324], [2.767077, -0.201701], [3.004074, 0.651314]]
+  ball_xy_jitter_m: 0.09
+  robot_xy_jitter_m: 0.18
+  robot_yaw_jitter_rad: 0.18
+  basket_relative_yaw_rad: 0.18
+  min_ball_spacing_m: 0.68
+  min_robot_distance_m: 1.15
+  min_basket_distance_m: 1.25
+  # Preserve the verified slot pool, with its mirrored counterpart for mirrored layouts.
+  mirror_probability: 0.5

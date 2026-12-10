@@ -126,9 +126,10 @@ def add_ball_scene(world, scene):
                       diaginertia=numbers([inertia] * 3))
 
 
-def build_model(scene, *, lightweight_visuals=False, render_quality="standard"):
+def build_model(scene, *, lightweight_visuals=False, render_quality="standard", audit_model=False):
     """Preserve joint/link frames, visual origins, colors and separate collision geoms."""
     spec = robot_description(scene.get("robot_id", "m1"))
+    audited_visuals = set(spec.wheel_links) | set(spec.finger_links)
     urdf_xml, _ = visual_urdf_xml(spec.urdf)
     urdf = ET.fromstring(urdf_xml)
     root = ET.Element("mujoco", model=spec.name)
@@ -250,6 +251,10 @@ def build_model(scene, *, lightweight_visuals=False, render_quality="standard"):
                           mass=inertial.find("mass").get("value"),
                           diaginertia=numbers(np.maximum(principal, 1e-8)))
         for kind in ("visual", "collision"):
+            # The audit measures exact tires and fingers. Other visual-only meshes
+            # have no collision, inertial, FK or quality-check role.
+            if audit_model and kind == "visual" and name not in audited_visuals:
+                continue
             for index, node in enumerate(link.findall(kind)):
                 pos, rotation = origin(node)
                 color = node.find("./material/color")
@@ -268,14 +273,15 @@ def build_model(scene, *, lightweight_visuals=False, render_quality="standard"):
 
 
 class Robot:
-    def __init__(self, scene, *, lightweight_visuals=False, render_quality="standard", model=None):
+    def __init__(self, scene, *, lightweight_visuals=False, render_quality="standard", model=None, audit_model=False):
         spec = self.spec = robot_description(scene.get("robot_id", "m1"))
         if scene.get("robot_configuration_version", spec.version) != spec.version and (
                 spec.m1 or scene.get("robot_configuration_version") not in {"1", "2", "3"} or "urdf_sha256" not in scene):
             raise ValueError(f"Episode requires a different {spec.name} configuration version")
         if "urdf_sha256" in scene and scene["urdf_sha256"] != sha256(spec.urdf.read_bytes()).hexdigest():
             raise ValueError(f"Episode requires a different {spec.name} URDF")
-        self.model = m = (build_model(scene, lightweight_visuals=lightweight_visuals, render_quality=render_quality)
+        self.model = m = (build_model(scene, lightweight_visuals=lightweight_visuals, render_quality=render_quality,
+                                         audit_model=audit_model)
                           if model is None else model)
         self.data = mj.MjData(m)
         self.base = m.body(spec.base_link).id

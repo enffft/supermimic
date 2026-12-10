@@ -22,19 +22,20 @@ def main():
     attempts = [json.loads(line) for line in (args.bank / "attempts.jsonl").read_text().splitlines()]
     rows = []
     for index, attempt in enumerate(attempts[:args.samples]):
-        scene, params = generator.sample(attempt["seed"])
         start = perf_counter()
         try:
+            scene, params = generator.sample(attempt["seed"], count=attempt.get("ball_count"))
             clip, events, _, timing = generator.generate_ball_task(scene, params, check_collisions=False)
         except ValueError as error:
             rows.append(dict(seed=attempt["seed"], failure=str(error)))
             continue
         common_s = perf_counter() - start - timing["audit_s"]
+        count = len(scene["balls"])
         times, quality = {}, None
         for enabled in ([True, False] if index % 2 else [False, True]):
             start = perf_counter()
             result, _ = audit(generator.robot, generator.arm, clip, scene, events, .02,
-                              expected_picks=1, expected_places=1, dynamic=True, check_collisions=enabled)
+                              expected_picks=count, expected_places=count, dynamic=True, check_collisions=enabled)
             times["full_s" if enabled else "without_collision_s"] = perf_counter() - start
             if enabled:
                 quality = result

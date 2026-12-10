@@ -1,4 +1,4 @@
-"""Packed shared single-ball references and command–latent conditioning."""
+"""Packed shared ball collection references and command–latent conditioning."""
 
 from dataclasses import dataclass
 import json
@@ -34,8 +34,12 @@ CONDITION_SIZE = 4 + 3
 CONTEXT_SIZE = OBS_SIZE + CONDITION_SIZE
 
 # Per-environment bookkeeping, replicated in imagination.
-PLACE, HOLD, WAIT, LOST, RELEASED, SETTLE = range(6)
+PLACE, HOLD, WAIT, LOST, RELEASED, SETTLE, TASK, PLACED = range(8)
+GATE_SIZE = 8
 GATE_WAIT_FRAMES = 50
+MAX_BALLS = 4
+IMPACT, GRASP_END, LIFT, RELEASE, SETTLED, RECOVER = range(6)
+EVENT_NAMES = "grasp_start", "grasp_end", "safe_lift", "release", "settled", "retract_end"
 
 
 @dataclass
@@ -43,6 +47,9 @@ class Reference:
     path: Path
     record: dict
     frames: np.ndarray
+    events: np.ndarray
+    order: np.ndarray
+    release_points: np.ndarray
 
     @property
     def joints(self):
@@ -54,38 +61,56 @@ class Reference:
         if not record["accepted"] or not record["quality"]["geometric_checks_passed"]:
             raise ValueError(f"Unaudited reference {path}")
         scene = record["scene"]
-        if len(scene["balls"]) != 1 or scene["basket_pose"][3:] != [1., 0., 0., 0.]:
-            raise ValueError(f"Expected a single-ball scene in the canonical basket frame: {path}")
+        count = len(scene["balls"])
+        order = np.asarray(scene["task_order"], dtype=np.int64)
+        if (not 1 <= count <= MAX_BALLS or sorted(order) != list(range(count))
+                or [ball["id"] for ball in scene["balls"]] != list(range(count))
+                or scene["basket_pose"][3:] != [1., 0., 0., 0.]):
+            raise ValueError(f"Invalid ball order or basket frame at {path}")
         length = record["length"]
+        groups = record["events"]
+        if count == 1 and "grasp_start" in groups:
+            groups = {"0": groups}
+        events = np.array([[groups[str(ball)][key] for key in EVENT_NAMES] for ball in order])
+        if not (np.all((events > 0) & (events < length)) and np.all(np.diff(events, axis=1) > 0)
+                and np.all(events[1:, IMPACT] > events[:-1, RECOVER] + 1)):
+            raise ValueError(f"Out-of-order task events at {path}")
         with np.load(path / "episode.npz", allow_pickle=False) as data:
             root = np.column_stack([data[key] for key in ("base_pos", "base_quat", "base_lin_vel", "base_ang_vel")])
             joints, speeds = reference_joints(data, slice(None), length)
             speeds[:, -2:] = data["gripper_qd"]
+            ball_trace = data["ball_reference_positions"]
+            rows = np.arange(length)
+            task = np.searchsorted(events[:-1, RECOVER], rows, side="left")
+            links = order[task]
             frames = np.column_stack((root, joints, speeds, data["grasp_center_pose_actual_world"],
-                                      data["ball_reference_positions"][:, 0], data["object_attached_reference"][:, 0],
+                                      ball_trace[rows, links], data["object_attached_reference"][rows, links],
                                       data["base_command_body"])).astype(np.float32)
+            release_points = ball_trace[events[:, RELEASE], order]
             if not np.allclose(np.diff(data["time"]), DT):
                 raise ValueError(f"Expected a 50 Hz reference at {path}")
-        events = record["events"]
-        if not (0 < events["grasp_start"] < events["grasp_end"] < events["safe_lift"]
-                < events["release"] < length and frames.shape == (length, FRAME_SIZE)
-                and np.isfinite(frames).all()):
+        if frames.shape != (length, FRAME_SIZE) or not np.isfinite(frames).all():
             raise ValueError(f"Invalid frame data at {path}")
-        return cls(path, record, frames)
+        return cls(path, record, frames, events, order, release_points)
 
 
 class MotionBank:
     """Append-only offsets into unpadded frame storage, with stable integer handles."""
 
-    def __init__(self, refs, center, scale, device):
+    def __init__(self, refs, center, scale, device, probabilities=None):
         self.device = torch.device(device)
         self.records, self.paths, self.ids = [], [], {}
         self.used = 0
         self.frames = torch.empty((sum(len(ref.frames) for ref in refs), FRAME_SIZE), device=device)
         self.offset = torch.empty(0, dtype=torch.long, device=device)
         self.length = self.offset.clone()
-        self.events = torch.empty((0, 4), dtype=torch.long, device=device)
-        self.scene = torch.empty((0, 6), device=device)
+        self.events = torch.empty((0, MAX_BALLS, len(EVENT_NAMES)), dtype=torch.long, device=device)
+        self.scene = torch.empty((0, MAX_BALLS, 3), device=device)
+        self.release_points = self.scene.clone()
+        self.order = torch.empty((0, MAX_BALLS), dtype=torch.long, device=device)
+        self.ball_count = self.offset.clone()
+        self.classes = []
+        self.probabilities = probabilities
         self.signature = self.geometry(refs[0].record)
         self.basket = torch.tensor(self.signature[0][:3], device=device)
         self.half = torch.tensor(self.signature[2], device=device) / 2
@@ -118,15 +143,20 @@ class MotionBank:
             return 0
         if any(self.geometry(ref.record) != self.signature for ref in refs):
             raise ValueError("Every reference must share the canonical basket, sphere and tool geometry")
-        offsets, lengths, events, scenes = [], [], [], []
+        offsets, lengths = [], []
+        events, scenes, goals, orders, counts = [], [], [], [], []
         end = self.used
         for ref in refs:
             offsets.append(end)
             lengths.append(len(ref.frames))
             end += lengths[-1]
-            marks = ref.record["events"]
-            events.append([marks[name] for name in ("grasp_start", "safe_lift", "release", "grasp_end")])
-            scenes.append([*ref.record["scene"]["balls"][0]["position"], *ref.frames[marks["release"], REF_BALL]])
+            count = len(ref.order)
+            counts.append(count)
+            events.append(np.pad(ref.events, ((0, MAX_BALLS - count), (0, 0))))
+            initial = np.asarray([ball["position"] for ball in ref.record["scene"]["balls"]])
+            scenes.append(np.pad(initial, ((0, MAX_BALLS - count), (0, 0))))
+            goals.append(np.pad(ref.release_points, ((0, MAX_BALLS - count), (0, 0))))
+            orders.append(np.pad(ref.order, (0, MAX_BALLS - count)))
         if end > len(self.frames):
             frames = self.frames.new_empty((max(end, len(self.frames) + len(self.frames) // 2), FRAME_SIZE))
             frames[:self.used].copy_(self.frames[:self.used])
@@ -134,8 +164,18 @@ class MotionBank:
         self.frames[self.used:end].copy_(torch.from_numpy(np.concatenate([ref.frames for ref in refs])))
         self.offset = torch.cat((self.offset, self.offset.new_tensor(offsets)))
         self.length = torch.cat((self.length, self.length.new_tensor(lengths)))
-        self.events = torch.cat((self.events, self.events.new_tensor(events)))
-        self.scene = torch.cat((self.scene, self.scene.new_tensor(scenes)))
+        self.events = torch.cat((self.events, self.events.new_tensor(np.stack(events))))
+        self.scene = torch.cat((self.scene, self.scene.new_tensor(np.stack(scenes))))
+        self.release_points = torch.cat((self.release_points, self.release_points.new_tensor(np.stack(goals))))
+        self.order = torch.cat((self.order, self.order.new_tensor(np.stack(orders))))
+        self.ball_count = torch.cat((self.ball_count, self.ball_count.new_tensor(counts)))
+        self.classes = [(self.ball_count == n).nonzero(as_tuple=True)[0] for n in range(1, MAX_BALLS + 1)]
+        weights = self.ball_count.new_ones(MAX_BALLS, dtype=torch.float32)
+        if self.probabilities is not None:
+            weights = weights.new_tensor(self.probabilities)
+        self.class_weights = weights * weights.new_tensor([len(group) > 0 for group in self.classes])
+        if not self.class_weights.any():
+            raise ValueError("No references match the configured ball-count distribution")
         for ref in refs:
             self.ids[ref.record["id"]] = len(self.records)
             self.records.append(ref.record)
@@ -144,16 +184,29 @@ class MotionBank:
         return len(refs)
 
     def sample(self, count, rng):
-        return torch.randint(len(self.records), (count,), device=self.device, generator=rng)
+        category = torch.multinomial(self.class_weights, count, replacement=True, generator=rng)
+        draws = torch.rand(count, device=self.device, generator=rng)
+        sample = torch.empty_like(category)
+        for n, group in enumerate(self.classes):
+            if len(group):
+                rows = category == n
+                sample[rows] = group[(draws[rows] * len(group)).long()]
+        return sample
 
     def get_scene(self, clip):
         return self.scene[clip]
+
+    def target(self, clip, gate):
+        return self.order[clip, gate[:, TASK]]
 
     def at(self, clip, frame):
         return self.frames[self.offset[clip] + frame]
 
     def get_future(self, clip, frame, gate):
-        end = torch.where(gate[:, PLACE].bool(), self.length[clip] - 1, self.events[clip, 1])
+        marks = self.events[clip, gate[:, TASK]]
+        last = gate[:, TASK] + 1 == self.ball_count[clip]
+        recover = torch.where(last, self.length[clip] - 1, marks[:, RECOVER])
+        end = torch.where(gate[:, PLACE].bool(), recover, marks[:, LIFT])
         index = (frame[:, None] + self.future).minimum(end[:, None])
         return self.at(clip[:, None], index)
 
@@ -181,7 +234,7 @@ class MotionBank:
             future[..., ATTACHED],
         ), dim=-1).flatten(1)
         mode = gate[:, PLACE:PLACE + 1].bool()
-        target = torch.where(mode, self.get_scene(clip)[:, 3:], state[:, BALL])
+        target = torch.where(mode, self.release_points[clip, gate[:, TASK]], state[:, BALL])
         goal = torch.cat((quat_apply_inverse(heading, target - state[:, :3]), mode.to(state.dtype)), dim=1)
         return self.observation(state, last, gate), goal, future[:, 0, COMMAND], features
 
@@ -203,39 +256,56 @@ class MotionBank:
             (gate[:, HOLD:HOLD + 1] >= GRASP_HOLD_FRAMES).float(),
         ), dim=-1)
 
+    def inside_basket(self, position, velocity):
+        opening = ((position[..., :2] - self.basket[:2]).abs() + self.radius <= self.half).all(-1)
+        return (opening & (position[..., 2] + self.radius <= self.rim)
+                & (position[..., 2] >= self.basket[2] + self.signature[4])
+                & (velocity.norm(dim=-1) < .08))
+
     def interaction(self, state, action, clip, frame, gate, support=None):
-        """Shared reference progression for physics and the learned dynamics."""
-        impact, lift, release, _ = self.events[clip].unbind(-1)
-        mode, hold, wait, lost, released, settle = gate.unbind(-1)
+        """Advance the current task, leaving target selection to the physical caller."""
+        mode, hold, wait, lost, released, settle, task, scored = gate.unbind(-1)
+        impact, _, lift, release, _, recover = self.events[clip, task].unbind(-1)
         local = state[:, BALL] - state[:, TCP]
-        dual = (state[:, CONTACT] > .5).all(-1)
+        contacts = state[:, CONTACT] > .5
         speed = (state[:, BALL_VEL] - state[:, TCP_VEL]).norm(dim=-1)
-        raised = state[:, BALL_Z] - self.scene[clip, 2]
-        held = dual & (local.norm(dim=-1) < .045) & (speed < .35)
+        raised = state[:, BALL_Z] - self.scene[clip, self.order[clip, task], 2]
+        held = contacts.all(-1) & (local.norm(dim=-1) < .045) & (speed < .35)
         hold = torch.where(held & (frame >= impact), hold + 1, 0).clamp_max(GRASP_HOLD_FRAMES)
-        stable = hold >= GRASP_HOLD_FRAMES
-        place = mode.bool() | (stable & (raised >= .035))
+        stable = (hold >= GRASP_HOLD_FRAMES) & (raised >= .035)
+        place = mode.bool() | stable
         grasp = place & ~mode.bool()
-        following = (frame + 1).minimum(torch.where(place, self.length[clip] - 1, lift))
-        wait = torch.where((following == lift) & ~place, wait + 1, 0)
         over_opening = ((state[:, BALL][:, :2] - self.basket[:2]).abs() + self.radius <= self.half).all(-1)
         open_command = (action[:, -1] + 1.) * (.5 * JAW_TRAVEL) > .018
         released = released.bool() | (place & (frame >= release - 10) & open_command & over_opening
-                                      & (state[:, BALL_Z] >= self.rim))
-        lost = torch.where(place & ~held & ~released & ~grasp, lost + 1, 0)
-        inside = (released & ~dual & over_opening & (state[:, BALL_Z] + self.radius <= self.rim)
-                  & (state[:, BALL_VEL].norm(dim=-1) < .08))
+                                      & ~contacts.any(-1) & (state[:, BALL_Z] + self.radius >= self.rim))
+        lost = torch.where(place & ~held & ~released, lost + 1, 0)
+        inside = released & ~contacts.any(-1) & self.inside_basket(state[:, BALL], state[:, BALL_VEL])
         if support is not None:
-            inside &= support & ~(state[:, CONTACT] > .5).any(-1)
-        settle = torch.where(inside, settle + 1, 0)
-        placed = (settle == GRASP_HOLD_FRAMES)
-        gate = torch.stack((place.long(), hold, wait, lost, released.long(), settle), dim=-1)
+            inside &= support
+        settle = torch.where(inside, settle + 1, 0).clamp_max(GRASP_HOLD_FRAMES)
+        settled = settle >= GRASP_HOLD_FRAMES
+        tcp = state[:, TCP]
+        outside = ((tcp[:, :2] - self.basket[:2]).abs() >= self.half + .04).any(-1)
+        safe = (outside | (tcp[:, 2] > self.rim + .12)) & (local.norm(dim=-1) > .12)
+        ready = settled & safe
+        placed = settled & ~scored.bool()
+        last = task + 1 == self.ball_count[clip]
+        withdraw = torch.where(last & ready, self.length[clip] - 1, recover)
+        limit = torch.where(place, withdraw, lift)
+        following = (frame + 1).minimum(limit).maximum(frame)
+        waiting = ((following >= lift) & ~place) | ((following >= recover) & place & ~ready)
+        wait = torch.where(waiting, wait + 1, 0)
         tilt = 2. * state[:, 4:6].square().sum(-1)
         fall = (state[:, 2] < self.signature[1] + .18) | (tilt > .293)
-        done = fall | (lost >= 3) | (wait >= GATE_WAIT_FRAMES) | (following == self.length[clip] - 1)
-        return following, gate, done, (fall, grasp, stable & (raised >= .035), placed)
+        success = last & ready & (following >= self.length[clip] - 1)
+        done = fall | (lost >= 3) | (wait >= GATE_WAIT_FRAMES) | success
+        switch = ~last & ready & (following >= recover) & ~done
+        gate = torch.stack((place.long(), hold, wait, lost, released.long(), settle, task,
+                            (scored.bool() | placed).long()), dim=-1)
+        return following, gate, done, switch, (fall, grasp, stable, placed, success)
 
-    def dense_reward(self, state, clip, frame, action, last, events):
+    def dense_reward(self, state, clip, frame, gate, action, last, events):
         ref = self.at(clip, frame)
         root = ref[:, ROOT]
         position = state[:, :3] - root[:, :3]
@@ -247,10 +317,10 @@ class MotionBank:
         ball = state[:, BALL] - ref[:, REF_BALL]
         alignment = ball - tcp
         grip = state[:, CONTACT].clamp(0., 1.).prod(-1)
-        impact, _, release, _ = self.events[clip].unbind(-1)
+        impact, _, _, release, _, _ = self.events[clip, gate[:, TASK]].unbind(-1)
         near = (frame >= impact - 50).float()
         before = (frame < release).float()
-        fall, grasp, _, placed = events
+        fall, grasp, _, placed, _ = events
         return (
             torch.exp(-position.square().sum(-1) / .24**2) + .6 * torch.exp(-(1. - orientation) / .045)
             + .5 * torch.exp(-q.square().mean(-1) / .32**2) + 1.2 * torch.exp(-tcp.square().sum(-1) / .09**2)

@@ -587,6 +587,7 @@ def main():
     source.add_argument("--motion-bank", type=Path, help="Browse accepted episodes using Page Up / Page Down")
     source.add_argument("--playlist", type=Path, help="Play a JSONL list of episodes in order and exit after the last one")
     parser.add_argument("--task", help="Filter Motion Bank or playlist by task ID")
+    parser.add_argument("--ball-count", type=int, help="Filter a Dynamic Motion Bank by sphere count")
     parser.add_argument("--sample", help="Start at a specific Motion Bank episode ID")
     parser.add_argument("--episode-id", help="Dataset episode ID, for example ep_000")
     parser.add_argument("--screenshots", type=Path)
@@ -618,6 +619,8 @@ def main():
     args.height = args.height or (720 if args.render_quality == "high" else 520)
     if args.task and not (args.motion_bank or args.playlist):
         parser.error("--task requires --motion-bank or --playlist")
+    if args.ball_count is not None and not args.motion_bank:
+        parser.error("--ball-count requires --motion-bank")
     if args.sample and not args.motion_bank:
         parser.error("--sample requires --motion-bank")
     if args.playlist and (rendering or args.home):
@@ -647,7 +650,17 @@ def main():
         index_file = args.playlist or args.motion_bank / "index.jsonl"
         index_root = index_file.parent
         try:
-            rows = [json.loads(line) for line in index_file.read_text().splitlines() if line]
+            dynamic_index = index_root / "index.json"
+            if args.motion_bank and not index_file.exists() and dynamic_index.is_file():
+                rows = []
+                for key in json.loads(dynamic_index.read_text()):
+                    scene = read_json(index_root / key / "scene.json")
+                    if args.ball_count is None or len(scene["balls"]) == args.ball_count:
+                        rows.append(dict(episode_id=key, directory=key, task="ball_collection"))
+            else:
+                if args.ball_count is not None:
+                    parser.error("--ball-count requires a Dynamic Motion Bank index.json")
+                rows = [json.loads(line) for line in index_file.read_text().splitlines() if line]
             rows = [row for row in rows if not args.task or row["task"] == args.task]
             if not rows:
                 parser.error("No accepted episodes match the selected task")

@@ -50,6 +50,13 @@ class UnifiedCurriculumCfg:
     stop_seconds: float = 5.0
     stop_linear_rms: float = 0.15
     stop_angular_rms: float = 0.35
+    initial_command_ranges: tuple[tuple[float, float], ...] | None = None
+    target_command_ranges: tuple[tuple[float, float], ...] | None = None
+    target_command_coverage: float = 0.20
+    motion_mix: tuple[float, ...] = (0.40, 0.20, 0.20, 0.20)
+    stand_fraction: float = 0.08
+    stair_straight_fraction: float = 0.80
+    stair_forward_range: tuple[float, float] = (0.20, 0.60)
     lane_half_width: float = 0.5
     landing_height_tolerance: float = 0.16
     crossing_margins: tuple[float, ...] = (0.25, 0.15, 0.30, 0.20)
@@ -67,6 +74,15 @@ class UnifiedCurriculumCfg:
             raise ValueError("Invalid progress thresholds")
         if len(self.crossing_margins) != 4 or min(self.crossing_margins) <= 0 or self.min_steps < 1:
             raise ValueError("Invalid crossing protocol")
+
+
+def curriculum_config(cfg):
+    values = asdict(cfg)
+    if cfg.initial_command_ranges is None:
+        for key in ("initial_command_ranges", "target_command_ranges", "target_command_coverage",
+                    "motion_mix", "stand_fraction", "stair_straight_fraction", "stair_forward_range"):
+            values.pop(key)
+    return values
 
 
 class UnifiedSampler:
@@ -301,6 +317,9 @@ class UnifiedCurriculum:
             self.forward_only[ids] & self.in_channel[ids],
             torch.ones_like(up),
         )
+        terrain_pass = getattr(self, "terrain_promotion_override", None)
+        if terrain_pass is not None:
+            up = terrain_pass(ids)
         frontier = self.terrain_level[ids] >= self.mastery[ids]
         up = (
             torch.where(domain >= 4, self.curriculum_crossed_obstacle[ids], up)
@@ -436,7 +455,7 @@ class UnifiedCurriculum:
     def state_dict(self):
         return dict(
             schema=CURRICULUM_SCHEMA,
-            configuration=asdict(self.cfg),
+            configuration=curriculum_config(self.cfg),
             tensors={k: v.clone() for k, v in vars(self).items() if isinstance(v, torch.Tensor)},
             statistics=self.statistics,
             rng=self.rng.get_state(),
@@ -444,9 +463,7 @@ class UnifiedCurriculum:
         )
 
     def load_state_dict(self, values):
-        if values.get("schema") != CURRICULUM_SCHEMA or values.get("configuration") != asdict(
-            self.cfg
-        ):
+        if values.get("schema") != CURRICULUM_SCHEMA or values.get("configuration") != curriculum_config(self.cfg):
             raise ValueError("Incompatible curriculum: explicit distance migration required")
         keys = {k for k, v in vars(self).items() if isinstance(v, torch.Tensor)}
         if values["tensors"].keys() != keys:

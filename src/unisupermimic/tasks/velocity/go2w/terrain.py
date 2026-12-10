@@ -47,6 +47,8 @@ def terrain_contract(cfg):
     for sub in values["generator"]["sub_terrains"].values():
         # The Go2W override always uses .03*level, never the optional Go2 knob.
         sub.pop("stair_step_increment", None)
+        if not sub.get("grounded"):
+            sub.pop("grounded", None)
     return values
 
 
@@ -144,6 +146,7 @@ class TraversalTerrainCfg(ApproachTerrainCfg):
 
     kind: str = "single_step_up"
     generator_version: str = "go2w_unified_traversal"
+    grounded: bool = False
 
     def function(self, difficulty, rng):
         import numpy as np
@@ -151,14 +154,19 @@ class TraversalTerrainCfg(ApproachTerrainCfg):
 
         from .curriculum import LEVEL_COUNT, SINGLE_HEIGHTS, STAIR_HEIGHTS
 
-        level = min(LEVEL_COUNT - 1, max(0, int(difficulty * LEVEL_COUNT)))
+        levels = 6 if self.grounded else LEVEL_COUNT
+        level = min(levels - 1, max(0, int(difficulty * levels)))
         nx, ny = (int(s / self.horizontal_scale) for s in self.size)
         x = np.arange(nx) * self.horizontal_scale
         height = SINGLE_HEIGHTS[level] if self.kind.startswith("single") else STAIR_HEIGHTS[level]
-        if self.kind == "rough":
+        if self.kind == "flat":
+            profile = np.zeros((nx, ny))
+        elif self.kind == "rough":
             profile = rng.uniform(-0.005 * (level + 1), 0.005 * (level + 1), size=(nx, ny))
             profile[:24] = 0
-            if level == 0:
+            if self.grounded:
+                profile[(x >= 3.45) & (x <= 4.55)] = 0
+            if level == 0 and not self.grounded:
                 profile[:] = 0
         elif self.kind.startswith("slope"):
             profile = np.clip(x - 1.4, 0, 3.0) * (0.03 + 0.015 * level)
@@ -176,31 +184,35 @@ class TraversalTerrainCfg(ApproachTerrainCfg):
         if self.kind.startswith(("single", "multi")):
             profile[:] = 0
         noise = np.rint(profile / self.vertical_scale).astype(np.int16)
+        entry = 4.0 if self.grounded and self.kind in ("flat", "rough") else 0.6
+        entry_z = float(profile[round(entry / self.horizontal_scale), ny // 2])
         return _make_terrain_output(
             noise,
             size=self.size,
             horizontal_scale=self.horizontal_scale,
             vertical_scale=self.vertical_scale,
             base_thickness_ratio=1.0,
-            origin=np.array([0.6, self.size[1] / 2, float(profile[12, ny // 2])]),
+            origin=np.array([entry, self.size[1] / 2, entry_z]),
             flat_patch_sampling=None,
             rng=rng,
         )
 
 
-def unified_terrain(seed=2026):
+def unified_terrain(seed=2026, grounded=False):
     from unilab.terrains import TerrainGeneratorCfg
     from unilab.terrains.heightfield_terrains import HfFlatTerrainCfg
     from unisim.scene import TerrainSceneCfg
 
     from .curriculum import DOMAINS, LEVEL_COUNT
 
+    names = DOMAINS if grounded else DOMAINS[1:]
+    levels = 6 if grounded else LEVEL_COUNT
     return TerrainSceneCfg(
         generator=TerrainGeneratorCfg(
             seed=seed,
             size=(8.0, 8.0),
-            num_rows=LEVEL_COUNT,
-            num_cols=7,
+            num_rows=levels,
+            num_cols=len(names),
             curriculum=True,
             horizontal_scale=0.05,
             vertical_scale=0.005,
@@ -209,6 +221,8 @@ def unified_terrain(seed=2026):
             sub_terrains={
                 name: TraversalTerrainCfg(
                     kind=name,
+                    grounded=grounded,
+                    generator_version="go2w_tgi_v1" if grounded else "go2w_unified_traversal",
                     delegate=HfFlatTerrainCfg(),
                     size=(8.0, 8.0),
                     proportion=1.0,
@@ -216,7 +230,7 @@ def unified_terrain(seed=2026):
                     profile_max_level=9,
                     require_low_border=False,
                 )
-                for name in DOMAINS[1:]
+                for name in names
             },
         ),
         hfield_name="go2_heightfield",

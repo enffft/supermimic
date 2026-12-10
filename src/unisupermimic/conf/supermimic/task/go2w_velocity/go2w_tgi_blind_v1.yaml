@@ -1,0 +1,109 @@
+# @package _global_
+defaults:
+  - /task/go2w_velocity/train
+  - _self_
+
+training:
+  task_name: Go2WVelocitySuperMimic
+  sim_backend: mjwarp
+
+algo:
+  num_envs: 1024
+  iterations: 1000000
+  buffer_steps: 256
+  horizon: 8
+  wm_window: 8
+  policy_hidden: [256, 128, 64]
+  wm_hidden: [512, 512, 512]
+  critic_hidden: [256, 128, 64]
+  wm_batch: 512
+  pi_batch: 256
+  wm_batches: 6
+  critic_epochs: 2
+  warmup_steps: 64
+  wm_only_iters: 40
+  actor_ramp_iters: 250
+  actor_lr_scale: 0.1
+  wm_lr_scale: 0.5
+  action_noise: 1.0  # Collection enables per-actuator exploration configured below.
+  actor_domain_weights: [0.20, 0.10, 0.05, 0.05, 0.15, 0.10, 0.25, 0.10]
+  command_start_weights: [0.08, 0.184, 0.184, 0.184, 0.184, 0.184]
+  history_capacity: 2048
+  contact_sampling: [0.50, 0.25, 0.125, 0.125]
+  successful_actor_fraction: 0.05
+  ckpt_every: 1000
+  numbered_ckpt_every: null
+  log_every: 50
+  profile: false
+  compile: false
+  log_backend: none
+
+motion_prior:
+  enabled: false
+
+env:
+  max_episode_seconds: 35.0
+  terminations:
+    time_out:
+      func: unisupermimic.tasks.velocity.go2w.manager_terms.tgi_timeout
+      time_out: true
+  commands:
+    velocity:
+      terrain_mode_conditioning: false
+      terrain_max_level: 5
+      sampler:
+        terrain_hold_seconds: 35.02
+      grounding:
+        enabled: true
+        scan_resolution: [21, 13]
+        wheel_local_features: true
+        step_heights: [0.02, 0.04, 0.08, 0.12, 0.16, 0.20]
+        tread: 0.30
+        relief_mode: raw
+        flat_seconds: 10.0
+        terrain_seconds: 35.0
+        exploration: ou
+        rho: 0.95
+        leg_noise: 0.15
+        wheel_noise: 0.15
+        contact_n: 2.0
+        force_scale_n: 100.0
+        collision_light_n: 10.0
+        collision_severe_n: 60.0
+        contact_loss: 0.10
+        force_loss: 0.10
+        collision_loss: 0.10
+        track_xy: 6.0
+        sigma_xy: 0.25
+        rolling_gate: true
+        posture_min: 0.002
+        posture_max: 0.030
+        posture_joints: [1.0, 0.6, 0.5]
+        leg_motion: 0.12
+        wheel_lift: 0.20
+        clearance_tolerance: 0.005
+        clearance_scale: 0.05
+        obstacle_progress: 0.50
+        vertical_flat: 0.50
+        vertical_rough: 0.08
+        collision_cost: 0.20
+      curriculum:
+        domain_weights: [0.20, 0.10, 0.05, 0.05, 0.15, 0.10, 0.25, 0.10]
+        coverage_fraction: 0.03
+        initial_command_ranges: [[-0.30, 0.75], [-0.20, 0.20], [-0.80, 0.80]]
+        target_command_ranges: [[-0.35, 0.75], [-0.35, 0.35], [-0.80, 0.80]]
+        target_command_coverage: 0.20
+        motion_mix: [0.40, 0.20, 0.20, 0.20]
+        stand_fraction: 0.08
+        stair_straight_fraction: 0.80
+        stair_forward_range: [0.20, 0.60]
+      reward:
+        zero_speed_baseline: false
+        track_vx: 0.0
+        track_vy: 0.0
+        track_yaw: 2.5
+        sigma_yaw: 0.35
+        wheel_consistency: 0.0
+        side_drift: 0.0
+        stair_progress: 0.0
+        stair_success: 2.0

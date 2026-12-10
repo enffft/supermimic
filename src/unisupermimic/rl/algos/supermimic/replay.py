@@ -48,6 +48,7 @@ class ReplayBuffer:
         history_capacity: int = 0,
         history_fraction: float = 0.5,
         history_window: int = 8,
+        contact_sampling=None,
     ):
         self.T = T
         self.N = N
@@ -68,6 +69,18 @@ class ReplayBuffer:
             from .history import HistoricalWindowBank
 
             self.history = HistoricalWindowBank(history_capacity, history_window)
+        self.contact_sampling = contact_sampling
+        if contact_sampling is not None:
+            if len(contact_sampling) != 4 or min(contact_sampling) < 0 or abs(sum(contact_sampling) - 1) > 1e-6:
+                raise ValueError("Expected four contact replay fractions summing to one")
+            self.contact_history = (
+                HistoricalWindowBank(history_capacity, history_window, seed=2027, protocol="go2w_contact_v1")
+                if history_capacity else None
+            )
+            self.contact_mix_counts = [0, 0, 0, 0]
+            self.contact_mix_scopes = torch.zeros(
+                4, domain_count, level_count, dtype=torch.long, device=self.device
+            )
         self.fields = _make_fields(num_joints, context_dim, state_layout)
         if goal_dim:
             self.fields["g"] = (goal_dim, torch.float32)
@@ -141,10 +154,21 @@ class ReplayBuffer:
             )
             self.data["actor_skill_success"][row, env] |= valid
         if self.history is not None and self.size >= self.history.k and self.ptr % 16 == 0:
-            self.history.add(self._sample_recent_windows(256, self.history.k, record=False))
+            if self.contact_sampling is None:
+                self.history.add(self._sample_recent_windows(256, self.history.k, record=False))
+            else:
+                self._archive_contacts()
 
     def state_dict(self):
+        contact_state = {}
+        if self.contact_sampling is not None:
+            contact_state = {
+                "contact_history": None if self.contact_history is None else self.contact_history.state_dict(),
+                "contact_mix_counts": self.contact_mix_counts,
+                "contact_mix_scopes": self.contact_mix_scopes,
+            }
         return {
+            **contact_state,
             "history": None if self.history is None else self.history.state_dict(),
             "history_actual": self.history_actual,
             "protected_actual": self.protected_actual,
@@ -163,6 +187,11 @@ class ReplayBuffer:
         }
 
     def load_state_dict(self, values, *, infer_command_metadata=False):
+        if self.contact_sampling is not None:
+            if self.contact_history is not None:
+                self.contact_history.load_state_dict(values["contact_history"])
+            self.contact_mix_counts = list(values["contact_mix_counts"])
+            self.contact_mix_scopes.copy_(values["contact_mix_scopes"])
         self.protected_actual = int(values.get("protected_actual", 0))
         if self.history is not None:
             if values.get("history") is None:
@@ -280,7 +309,96 @@ class ReplayBuffer:
             )
         return out
 
+    def _window_at(self, end_age, env, k):
+        rows = self._row(end_age[:, None] - torch.arange(k - 1, -1, -1, device=self.device))
+        out = {key: values[rows, env[:, None]] for key, values in self.data.items()}
+        out["mask"] = torch.ones_like(out["done"], dtype=torch.float32)
+        return out
+
+    def _archive_contacts(self):
+        k = self.history.k
+        # Inspect recent terminal labels directly so brief successful crossings reach history.
+        width = min(16, self.size - k + 1)
+        ages = torch.arange(self.size - width, self.size, device=self.device)
+        rows = self._row(ages)
+        success = self.data["traversal_success"][rows]
+        end, env = success.nonzero(as_tuple=True)
+        if len(end):
+            sample = torch.randperm(len(end), device=self.device)[:64]
+            end_age, env = ages[end[sample]], env[sample]
+            offsets = torch.tensor([0, 16, 32, 64, 96, 128], device=self.device)
+            ends = end_age[:, None] - offsets
+            envs = env[:, None].expand_as(ends)
+            target = self.data["target_id"][self._row(end_age), env]
+            same_target = self.data["target_id"][self._row(ends.clamp_min(0)), envs] == target[:, None]
+            safe = (ends >= k - 1) & same_target
+            windows = self._window_at(ends[safe], envs[safe], k)
+            forward = windows["s1"][:, -1, 0] - windows["s"][:, 0, 0]
+            near_obstacle = windows["s1"][:, -1, 0] - windows["traversal"][:, 0, 3] > -1.5
+            keep = windows["traversal_success"].any(-1) | ((forward >= 0.01) & near_obstacle)
+            self.history.add({key: value[keep] for key, value in windows.items()})
+        recent = self._sample_recent_windows(256, k, record=False)
+        moved = (recent["s1"][:, -1, :2] - recent["s"][:, 0, :2]).norm(dim=-1) > 0.025
+        rare = recent["nonwheel_collision"][..., 1].any(-1) | (
+            recent["contact_event"].any(-1) & moved
+        )
+        self.contact_history.add({key: value[rare] for key, value in recent.items()})
+
+    def _sample_contact_windows(self, B, k):
+        pool = self._sample_recent_windows(max(B * 2, 256), k, record=False)
+        valid = (pool["mask"] == 1).all(-1)
+        valid &= (pool["ep_step"][:, 1:] - pool["ep_step"][:, :-1] == 1).all(-1)
+        ids = valid.nonzero().flatten()
+        if not len(ids):
+            raise ValueError("No episode-contiguous physical WM windows available")
+        event = (valid & pool["contact_event"].any(-1)).nonzero().flatten()
+        _, difficult, success, rare = [int(B * fraction) for fraction in self.contact_sampling]
+        difficult = difficult if len(event) else 0
+        success = success if self.history is not None and self.history.size else 0
+        rare = rare if self.contact_history is not None and self.contact_history.size else 0
+        regular = B - difficult - success - rare
+        selected = ids[torch.randint(len(ids), (regular,), device=self.device)]
+        if difficult:
+            selected = torch.cat((selected, event[torch.randint(len(event), (difficult,), device=self.device)]))
+        result = {key: value[selected] for key, value in pool.items()}
+        for count, bank in ((success, self.history), (rare, self.contact_history)):
+            if count:
+                old = bank.sample(count, self.device)
+                result = {key: torch.cat((value, old[key]), 0) for key, value in result.items()}
+        self.last_history_split = regular + difficult
+        self.history_actual[0] += regular + difficult
+        self.history_actual[1] += success + rare
+        self.protected_actual += success
+        scopes = result["command_domain"][:, 0] * self.level_count + result["terrain_level"][:, 0]
+        groups = torch.arange(4, device=self.device).repeat_interleave(
+            torch.tensor([regular, difficult, success, rare], device=self.device), output_size=B
+        )
+        self.contact_mix_scopes.view(-1).scatter_add_(
+            0, groups * self.domain_count * self.level_count + scopes, torch.ones_like(scopes)
+        )
+        for index, count in enumerate((regular, difficult, success, rare)):
+            self.contact_mix_counts[index] += count
+        self.wm_level_counts.add_(torch.bincount(result["terrain_level"][:, 0], minlength=self.level_count))
+        self.sampling_counts["wm_modes"].add_(torch.bincount(result["command_mode"].flatten(), minlength=6))
+        return result
+
+    def successful_actor_starts(self, count, hist):
+        # Start inside real approach, crossing, or landing windows.
+        windows = self.history.sample(count, self.device)
+        keys = ("s", "a_prev", "xi", "f")
+        start_keys = (*keys, "g", "command_mode", "command_domain", "terrain_level",
+                      "command_speed_level", "traversal", "target_id", "success_peak")
+        last = torch.randint(max(1, self.history.k - 1), (count,), device=self.device)
+        indices = (last[:, None] - torch.arange(hist - 1, -1, -1, device=self.device)).clamp_min(0)
+        rows = torch.arange(count, device=self.device)
+        return (
+            {key: windows[key][rows, last] for key in start_keys},
+            {key: windows[key][rows[:, None], indices] for key in keys},
+        )
+
     def sample_windows(self, B: int, k: int):
+        if self.contact_sampling is not None:
+            return self._sample_contact_windows(B, k)
         if self.history is None:
             return self._sample_recent_windows(B, k)
         # Reject full windows crossing reset rather than merely masking their suffix.

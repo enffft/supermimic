@@ -2,8 +2,9 @@
 
 import hashlib
 import json
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from xml.etree import ElementTree as ET
 
 import torch
@@ -57,9 +58,39 @@ class Go2WVelocityEnv(Go2VelocityEnv):
     owners are all Go2W-specific; no Go2 environment factory is invoked.
     """
 
+    def close(self):
+        try:
+            super().close()
+        finally:
+            assets = getattr(self, "_tgi_scene_assets", None)
+            if assets is not None:
+                assets.cleanup()
+
     def _compute_termination_and_reset_flags(self):
-        super()._compute_termination_and_reset_flags()
         c = self.command_manager.get_term("velocity")
+        if c.mdp.grounding:
+            from .tgi_contacts import CONTACT_NAMES, contact_labels
+            from .tgi_curriculum import physical_success
+
+            views = self.scene.read_plan.sensor_tensor_views(c.robot, CONTACT_NAMES)
+            sensors = torch.stack([views.values[name] for name in CONTACT_NAMES], -2)
+            state = c.state()
+            contacts = contact_labels(
+                sensors, state[1], self.tgi_previous_contact, c.ep_step == 0, state[2][:, 2],
+                c.mdp.grounding,
+            )
+            self.tgi_previous_contact.copy_(contacts["wheel_contact"])
+            fallen = c.mdp.hard_termination(state)
+            c.success_event.copy_(physical_success(c, state, contacts, fallen))
+            c.curriculum.traversal_success |= c.success_event
+            c.curriculum.episode_collision |= contacts["nonwheel_collision"][:, 1]
+            c.curriculum.support_steps += (
+                contacts["contact_valid"] & (contacts["wheel_contact"].sum(-1) >= 2)
+            )
+            self.velocity_terrain_tags.update(contacts, traversal_success=c.success_event.clone())
+        super()._compute_termination_and_reset_flags()
+        if c.mdp.grounding:
+            c.curriculum.episode_timeout |= self.termination_manager.get_term("time_out")
         if c.cfg.unified_curriculum and c.curriculum is not None:
             c.curriculum.episode_ended.copy_(self.reset_buf)
 
@@ -86,6 +117,14 @@ class Go2WVelocityEnv(Go2VelocityEnv):
                 target_id=c.target_id.clone(),
                 success_peak=c.success_peak.clone(),
             )
+        if c.mdp.grounding:
+            dominant = c.g[:, :3].abs().argmax(-1)
+            negative = c.g[:, :3].gather(1, dominant[:, None])[:, 0] < 0
+            skill = torch.where(c.command_mode == 0, 0, 1 + 2 * dominant + negative.long())
+            speed_level = c.curriculum.flat_levels.gather(1, skill[:, None])[:, 0]
+            self.velocity_terrain_tags["command_speed_level"] = torch.where(
+                c.command_domain == 0, speed_level.div(3, rounding_mode="floor"), 0
+            )
         if c.reference_collection is not None:
             self.velocity_terrain_tags.update(c.reference_collection.tags(c))
         return result
@@ -99,12 +138,22 @@ class Go2WVelocityEnv(Go2VelocityEnv):
     def prepare_supermimic_iteration(self, learner):
         from .diagnostics import begin_iteration
 
-        begin_iteration(self, learner)
+        if self.supermimic_mdp.grounding:
+            from .tgi_logging import begin_iteration as begin_tgi
+
+            begin_tgi(self, learner)
+        else:
+            begin_iteration(self, learner)
 
     def finish_supermimic_iteration(self, learner):
         from .diagnostics import finish_iteration
 
-        finish_iteration(self, learner)
+        if self.supermimic_mdp.grounding:
+            from .tgi_logging import finish_iteration as finish_tgi
+
+            finish_tgi(self, learner)
+        else:
+            finish_iteration(self, learner)
 
     def set_collection_exploration(self, standard_deviation):
         self.action_manager.get_term("mixed").collection_noise_std = float(standard_deviation)
@@ -200,6 +249,21 @@ class Go2WVelocityEnv(Go2VelocityEnv):
             contract["traversal_protocol"] = (
                 "target10;immutable_episode;success_hold10;no_actor_target"
             )
+        command = cfg.commands["velocity"]
+        if command.grounding.enabled:
+            contract.update(
+                schema="go2w_tgi_blind_v1",
+                terrain_sensor="compiled_heightfield_triangles_and_vertical_boxes;predicted_pose_each_step",
+                reward_protocol="adaptive_terrain_and_command_rates_at_control_dt",
+                curriculum_protocol="fixed_eight_domains;physical_six_levels;independent_signed_speed",
+                contact_protocol="native_last_solved_substep;body_frame_newtons_asinh;light_and_severe",
+            )
+        else:
+            from .curriculum import curriculum_config
+
+            contract["commands"].pop("grounding")
+            if command.unified_curriculum:
+                contract["commands"]["curriculum"] = curriculum_config(command.curriculum)
         control = contract["actions"]["mixed"]["control"]
         if not control["full_leg_target_range"] and control["leg_limit_fraction"] == 0.90:
             control.pop("full_leg_target_range")
@@ -220,8 +284,15 @@ def make_go2w_env(cfg, num_envs=1, backend_type="mujoco"):
     c = cfg.commands["velocity"]
     if c.actor_level_lookahead not in (0, 1):
         raise ValueError("Go2W actor starts admit at most one level beyond measured mastery")
-    if backend_type != "mujoco":
-        raise NotImplementedError("Go2W v2 supports only the MuJoCo torque-motor backend")
+    grounded = c.grounding.enabled
+    if backend_type not in (("mujoco", "mjwarp") if grounded else ("mujoco",)):
+        raise NotImplementedError("Go2W supports MuJoCo and V1 supports MuJoCo Warp")
+    if grounded:
+        c.grounding.validate()
+        if c.terrain_mode_conditioning or not c.unified_curriculum:
+            raise ValueError("TGI requires pure velocity goals and unified physical terrain")
+        if cfg.max_episode_seconds != c.grounding.terrain_seconds:
+            raise ValueError("TGI environment maximum must match the terrain timeout")
     if (
         set(cfg.actions) != {"mixed"}
         or set(cfg.rewards) != {"velocity"}
@@ -232,7 +303,7 @@ def make_go2w_env(cfg, num_envs=1, backend_type="mujoco"):
     if cfg.sim_dt != 0.005 or cfg.ctrl_dt != 0.02 or cfg.actions["mixed"].control.dt != cfg.ctrl_dt:
         raise ValueError("Go2W v2 requires sim_dt=.005 and control/reward dt=.02")
     unified = c.unified_curriculum
-    if c.terrain_profile != "mixed" or c.terrain_max_level != (9 if unified else 7):
+    if c.terrain_profile != "mixed" or c.terrain_max_level != (5 if grounded else 9 if unified else 7):
         raise ValueError("Go2W curriculum uses the same eight-level level0..7 mixed atlas")
     if c.sampler.terrain_level_count != (10 if unified else 8):
         raise ValueError("Go2W command sampler requires eight terrain levels")
@@ -243,8 +314,16 @@ def make_go2w_env(cfg, num_envs=1, backend_type="mujoco"):
         from .manager_terms import traversal_finished
         from .terrain import unified_terrain
 
-        cfg.scene.terrain = unified_terrain(c.terrain_seed)
-        cfg.scene.fragment_files.append(str(MODEL.parents[2] / "terrains/go2w_traversal.xml"))
+        cfg.scene.terrain = unified_terrain(c.terrain_seed, grounded=grounded)
+        if grounded:
+            from .manager_terms import tgi_illegal_collision, tgi_terrain_boundary
+
+            cfg.terminations["illegal_collision"] = TerminationTermCfg(func=tgi_illegal_collision)
+            cfg.terminations["terrain_domain_boundary"] = TerminationTermCfg(
+                func=tgi_terrain_boundary, time_out=True
+            )
+        else:
+            cfg.scene.fragment_files.append(str(MODEL.parents[2] / "terrains/go2w_traversal.xml"))
         cfg.terminations["traversal_finished"] = TerminationTermCfg(func=traversal_finished)
     else:
         cfg.scene.terrain = mixed_terrain(c.terrain_seed)
@@ -253,33 +332,69 @@ def make_go2w_env(cfg, num_envs=1, backend_type="mujoco"):
     )
     validate_model(cfg.scene.model_file)
     cfg.validate()
-    backend = create_backend(
-        backend_type,
-        cfg.scene,
-        num_envs,
-        cfg.sim_dt,
-        body_state_required=True,
-        base_name="robot/base",
-        **env_backend_kwargs(cfg),
-    )
+
+    temporary = None
+    backend = None
+    terrain_cfg = cfg.scene.terrain
     try:
-        env = Go2WVelocityEnv(cfg, backend, num_envs)
+        scene = cfg.scene
+        if grounded:
+            from .tgi_atlas import materialize_grounded_scene
+
+            temporary = TemporaryDirectory(prefix="go2w-tgi-scene-")
+            compiled_model, origins = materialize_grounded_scene(scene, c.grounding, temporary.name)
+            # UniSim MjWarp 2.7 accepts authored MJCF heightfields. Its internally
+            # generated terrain path is unsupported. Both V1 backends get the same MJCF.
+            scene = replace(
+                scene, model_file=str(Path(temporary.name) / "scene.xml"),
+                terrain=None, fragment_files=[],
+            )
+        backend = create_backend(
+            backend_type,
+            scene,
+            num_envs,
+            cfg.sim_dt,
+            body_state_required=True,
+            base_name="robot/base",
+            **env_backend_kwargs(cfg),
+        )
+        try:
+            if grounded:
+                # The Go2W command owns atlas resets. The Manager terrain object
+                # would otherwise require terrain metadata from the Warp adapter.
+                cfg.scene.terrain = None
+            env = Go2WVelocityEnv(cfg, backend, num_envs)
+        finally:
+            cfg.scene.terrain = terrain_cfg
+        if not grounded:
+            origins = backend.get_terrain_spawn_data().terrain_origins
+            compiled_model = env.get_playback_model(0)
         command = env.command_manager.get_term("velocity")
-        origins = backend.get_terrain_spawn_data().terrain_origins
         command.mdp.terrain = TerrainHeightField.from_mujoco(
-            env.get_playback_model(0),
+            compiled_model,
             device=env.device,
             metadata={
                 "seed": c.terrain_seed,
                 "origins": origins.tolist(),
-                "generator": terrain_contract(cfg.scene.terrain),
+                "generator": terrain_contract(terrain_cfg),
             },
         )
-        if unified:
+        if grounded:
+            from .tgi_atlas import GroundedHeightField
+            from .tgi_curriculum import GroundedCurriculum
+
+            command.mdp.terrain = GroundedHeightField.from_model(
+                command.mdp.terrain, compiled_model, len(c.grounding.step_heights)
+            )
+            command.curriculum = GroundedCurriculum(
+                num_envs, origins, c.curriculum, command.command_domain, env.device
+            )
+            env.tgi_previous_contact = torch.zeros((num_envs, 4), dtype=torch.bool, device=env.device)
+        elif unified:
             from .heightfield import TraversalHeightField
 
             command.mdp.terrain = TraversalHeightField.from_field(
-                command.mdp.terrain, env.get_playback_model(0)
+                command.mdp.terrain, compiled_model
             )
             from .curriculum import UnifiedCurriculum
 
@@ -309,8 +424,17 @@ def make_go2w_env(cfg, num_envs=1, backend_type="mujoco"):
         ground = command.mdp.terrain.ground_height(points[..., None, :2] + offsets)
         if not torch.isfinite(ground).all() or (ground.amax(-1) - ground.amin(-1)).max() > 0.008:
             raise ValueError("Go2W terrain entry footprint must be finite and planar")
-        command.curriculum.origins[..., 2] = command.mdp.terrain.ground_height(points[..., :2])
+        if grounded:
+            command.curriculum.origins[..., 2] = command.mdp.terrain.ground_height(
+                command.curriculum.origins[..., :2]
+            )
+        else:
+            command.curriculum.origins[..., 2] = command.mdp.terrain.ground_height(points[..., :2])
+        env._tgi_scene_assets = temporary
         return env
-    except Exception:
-        backend.cleanup_scene_assets()
+    except BaseException:
+        if backend is not None:
+            backend.close()
+        if temporary is not None:
+            temporary.cleanup()
         raise

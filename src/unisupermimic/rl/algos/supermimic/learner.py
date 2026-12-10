@@ -67,6 +67,8 @@ class SuperMimicConfig:
     wm_only_iters: int = 500
     lr_decay_iters: int = 250_000
     ckpt_every: int = 2000
+    successful_actor_fraction: float = 0.0
+    contact_sampling: tuple[float, ...] = (0.50, 0.25, 0.125, 0.125)
     numbered_ckpt_every: int | None = 0  # None disables numbered copies.
     log_every: int = 50
     log_backend: str = "tensorboard"
@@ -195,6 +197,12 @@ class SuperMimicLearner:
         ):
             raise ValueError("Terrain WM requires Go2 direct mode and a bound heightfield")
         self.profile_ms: dict[str, list[float]] = {}
+        self.grounded = bool(getattr(self.mdp, "grounding", None))
+        self.terrain_dim = getattr(self.mdp, "terrain_feature_dim", 77)
+        if self.grounded and (cfg.horizon not in (8, 16, 32) or cfg.wm_window != 8):
+            raise ValueError("Go2W V1 supports H8/H16/H32 and WM window 8")
+        if self.grounded and not 0 <= cfg.successful_actor_fraction < 1:
+            raise ValueError("Historical Actor start fraction must lie in [0, 1)")
 
         # TF32 only pays off for fp32 (amp="none") training: under bf16 autocast
         # the heavy GEMMs already run in bf16, while on ROCm a TF32 bmm over the
@@ -271,6 +279,11 @@ class SuperMimicLearner:
         self._v_ema = 0.01
         self._v_init = False
 
+        contact_fields = {}
+        if self.grounded:
+            from unisupermimic.tasks.velocity.go2w.tgi_contacts import REPLAY_FIELDS
+
+            contact_fields = REPLAY_FIELDS
         self.buffer = ReplayBuffer(
             cfg.buffer_steps,
             env.num_envs,
@@ -302,6 +315,7 @@ class SuperMimicLearner:
                     "traversal": (10, torch.float32),
                     "target_id": ((), torch.long),
                     "success_peak": ((), torch.float32),
+                    **contact_fields,
                     **(
                         {
                             "traversal_success": ((), torch.bool),
@@ -321,6 +335,7 @@ class SuperMimicLearner:
             history_capacity=cfg.history_capacity,
             history_fraction=cfg.history_fraction,
             history_window=cfg.wm_window,
+            contact_sampling=cfg.contact_sampling if self.grounded else None,
         )
         if self.buffer.history is not None:
             import hashlib
@@ -463,7 +478,8 @@ class SuperMimicLearner:
             state_layout=self.state_layout,
             context_dim=self.mdp.context_dim,
             structured=self.cfg.wm_structured,
-            terrain_dim=77 if self.cfg.terrain_conditioning else 0,
+            terrain_dim=self.terrain_dim if self.cfg.terrain_conditioning else 0,
+            auxiliary_dims=getattr(self.mdp, "auxiliary_dims", None),
         )
 
     def _make_policy(self) -> Policy:
@@ -515,7 +531,7 @@ class SuperMimicLearner:
         return int(
             features.shape[-1]
             + self.mdp.goal_frame_dim * self.cfg.goal_frames
-            + (77 if self.cfg.critic_terrain_conditioning else 0)
+            + (self.terrain_dim if self.cfg.critic_terrain_conditioning else 0)
         )
 
     def _unflatten_state(self, value):
@@ -524,34 +540,41 @@ class SuperMimicLearner:
     def _terrain_scan(self, state):
         if not self.cfg.terrain_conditioning:
             return None
-        return self.mdp.terrain.local_scan(
-            state[0], state[1], sensor_grad=self.cfg.terrain_sensor_grad
-        )
+        return self._query_terrain(state, self.cfg.terrain_sensor_grad)
+
+    def _query_terrain(self, state, sensor_grad):
+        query = getattr(self.mdp, "terrain_features", None)
+        if query is not None:
+            return query(state, sensor_grad=sensor_grad)
+        return self.mdp.terrain.local_scan(state[0], state[1], sensor_grad=sensor_grad)
 
     def _wm_step(self, state, action, normalized_context):
-        # Every autoregressive H8/H32 step queries its own predicted WORLD pose.
         return self.wm.step(state, action, normalized_context, self._terrain_scan(state))
 
-    def _wm_rollout(
-        self, states: torch.Tensor, actions: torch.Tensor, contexts: torch.Tensor
-    ) -> State:
+    def _wm_step_aux(self, state, action, normalized_context):
+        return self.wm.step_with_auxiliary(state, action, normalized_context, self._terrain_scan(state))
+
+    def _rollout_predictions(self, states, actions, contexts, *, auxiliary=False):
         state = self._unflatten_state(states[:, 0])
-        predictions = []
-        for index in range(self.cfg.wm_window):
-            state = self._wm_step(
-                state,
-                actions[:, index],
-                self.mdp.normalize_context(contexts[:, index]),
-            )
+        predictions, auxiliary_predictions = [], []
+        for index in range(actions.shape[1]):
+            args = (state, actions[:, index], self.mdp.normalize_context(contexts[:, index]))
+            if auxiliary:
+                state, heads = self._wm_step_aux(*args)
+                auxiliary_predictions.append(heads)
+            else:
+                state = self._wm_step(*args)
             predictions.append(state)
         return (
-            torch.stack([prediction[0] for prediction in predictions], 1),
-            torch.stack([prediction[1] for prediction in predictions], 1),
-            torch.stack([prediction[2] for prediction in predictions], 1),
-            torch.stack([prediction[3] for prediction in predictions], 1),
-            torch.stack([prediction[4] for prediction in predictions], 1),
-            torch.stack([prediction[5] for prediction in predictions], 1),
+            tuple(torch.stack(items, 1) for items in zip(*predictions)),
+            {
+                name: torch.stack([item[name] for item in auxiliary_predictions], 1)
+                for name in (auxiliary_predictions[0] if auxiliary_predictions else ())
+            },
         )
+
+    def _wm_rollout(self, states, actions, contexts):
+        return self._rollout_predictions(states, actions, contexts)[0]
 
     def _wm_err(
         self, predicted: State, next_states: torch.Tensor, mask: torch.Tensor
@@ -572,7 +595,10 @@ class SuperMimicLearner:
         goal: torch.Tensor,
     ) -> tuple[State, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
         action = self.pi(obs_hist, goal)
-        next_state = self._wm_step(state, action, normalized_context)
+        if getattr(self, "grounded", False):
+            next_state, auxiliary = self._wm_step_aux(state, action, normalized_context)
+        else:
+            next_state = self._wm_step(state, action, normalized_context)
         next_frames = frames + 1
         obs = self.mdp.add_noise(self.mdp.obs(next_state, action, context, next_frames))
         next_hist = torch.cat((obs_hist[:, 1:], obs.unsqueeze(1)), 1)
@@ -581,7 +607,8 @@ class SuperMimicLearner:
             if self.cfg.goal_mode == "direct"
             else self.mdp.goal(next_frames, self.cfg.goal_frames)
         )
-        return next_state, action, next_hist, next_frames, next_goal
+        step = (next_state, action, next_hist, next_frames, next_goal)
+        return (*step, auxiliary) if getattr(self, "grounded", False) else step
 
     def _reward_term(
         self,
@@ -605,7 +632,7 @@ class SuperMimicLearner:
         if self.cfg.critic_terrain_conditioning:
             # Keep pose derivatives for Actor BPTT through the frozen Critic.
             # Query this state's pose, never a scan cached at the rollout start.
-            parts += (self.mdp.terrain.local_scan(state[0], state[1], sensor_grad=True),)
+            parts += (self._query_terrain(state, True),)
         return torch.cat(parts, -1)
 
     def _batched_reward_term(
@@ -749,8 +776,29 @@ class SuperMimicLearner:
         timing.__enter__()
         with self.profile_section("replay_sampling"):
             window = self.buffer.sample_windows(self.cfg.wm_batch, self.cfg.wm_window)
-        predicted = self._wm_rollout_fn(window["s"], window["a"], window["xi"])
+        if getattr(self, "grounded", False):
+            predicted, auxiliary = self._rollout_predictions(
+                window["s"], window["a"], window["xi"], auxiliary=True
+            )
+        else:
+            predicted = self._wm_rollout_fn(window["s"], window["a"], window["xi"])
         loss, last_error = self._wm_err_fn(predicted, window["s1"], window["mask"])
+        if getattr(self, "grounded", False):
+            from unisupermimic.tasks.velocity.go2w.tgi_logging import wm_auxiliary_loss, wm_metrics
+
+            record = (self.iteration + 1) % self.cfg.log_every == 0
+            aux_loss, aux_metrics = wm_auxiliary_loss(auxiliary, window, self.mdp.grounding, metrics=record)
+            loss = loss + aux_loss * self.cfg.wm_window
+            if record:
+                self.extra_state["tgi_wm"] = aux_metrics | wm_metrics(
+                    predicted, self._unflatten_state(window["s1"]), window["mask"]
+                )
+                self.extra_state["tgi_wm"].update(
+                    dynamics_multi_step=(loss.detach() / self.cfg.wm_window - aux_loss.detach()),
+                    dynamics_single_step=self._wm_err(
+                        tuple(value[:, :1] for value in predicted), window["s1"][:, :1], window["mask"][:, :1]
+                    )[0].detach(),
+                )
         self.opt_wm.zero_grad(set_to_none=True)
         loss.backward()
         nn.utils.clip_grad_norm_(
@@ -809,6 +857,19 @@ class SuperMimicLearner:
     def _sample_valid_starts(
         self, batch_size: int
     ) -> tuple[dict[str, torch.Tensor], dict[str, torch.Tensor]]:
+        if getattr(self, "grounded", False) and self.buffer.history is not None and self.buffer.history.size:
+            historical = int(batch_size * self.cfg.successful_actor_fraction)
+            if historical:
+                live = self.buffer.sample_starts(
+                    batch_size - historical, self.cfg.hist, self.cfg.command_start_weights,
+                    self.actor_domain_weights,
+                )
+                old = self.buffer.successful_actor_starts(historical, self.cfg.hist)
+                self.extra_state["tgi_actor_historical_fraction"] = historical / batch_size
+                return tuple(
+                    {key: torch.cat((part[key], past[key]), 0) for key in part}
+                    for part, past in zip(live, old)
+                )
         if self.actor_domain_weights is not None:
             # Validate frames BEFORE domain allocation; oversampling then truncating
             # would destroy the requested domain ratios.
@@ -944,12 +1005,13 @@ class SuperMimicLearner:
                     else None,
                 )
         states, actions, previous_actions, all_frames, goals = [], [], [], [], []
+        collisions = []
         actor_timing = self.profile_section("actor_bptt")
         actor_timing.__enter__()
         try:
             for _ in range(self.cfg.horizon):
                 previous_actions.append(previous_action)
-                state, previous_action, obs_hist, frames, goal = self._imag_step_fn(
+                step = self._imag_step_fn(
                     state,
                     obs_hist,
                     previous_action,
@@ -958,6 +1020,11 @@ class SuperMimicLearner:
                     normalized_context,
                     goal,
                 )
+                state, previous_action, obs_hist, frames, goal = step[:5]
+                if getattr(self, "grounded", False):
+                    logits = step[5].get("nonwheel_collision")
+                    probability = logits.sigmoid() if logits is not None else state[0].new_zeros((batch_size, 2))
+                    collisions.append(probability)
                 states.append(state)
                 actions.append(previous_action)
                 all_frames.append(frames)
@@ -977,12 +1044,17 @@ class SuperMimicLearner:
                 previous_states = cast(
                     State, tuple(flatten([item[i] for item in predecessors]) for i in range(6))
                 )
+                reward_kwargs = {}
+                if getattr(self, "grounded", False):
+                    collision = flatten(collisions)
+                    reward_kwargs["collision"] = collision[:, 0] * (1 - collision[:, 1])
                 rewards = self.mdp.reward_transition(
                     previous_states,
                     all_states,
                     flatten(goals),
                     flatten(actions),
                     flatten(previous_actions),
+                    **reward_kwargs,
                     **(
                         self.mdp.imagination_reward_kwargs(start, self.cfg.horizon)
                         if hasattr(self.mdp, "imagination_reward_kwargs")
@@ -990,6 +1062,9 @@ class SuperMimicLearner:
                     ),
                 )
                 dones = self.mdp.soft_termination(all_states, flat_frames)
+                if getattr(self, "grounded", False):
+                    # Fall and collision overlap on the same physical transition.
+                    dones = torch.maximum(dones, collision[:, 1])
             else:
                 rewards, dones = self._batched_reward_term(
                     all_states, flat_frames, flatten(actions), flatten(previous_actions)

@@ -17,6 +17,7 @@ from .contract import JOINTS, LEG_JOINTS, MixedControlCfg, mixed_torque
 from .curriculum import UnifiedCurriculumCfg
 from .mdp import Go2WVelocityMdp
 from .reward_core import VelocityRewardCfg
+from .tgi import TerrainGroundingCfg, ou_noise
 
 
 @dataclass(kw_only=True)
@@ -48,6 +49,13 @@ class Go2WMixedAction(ActionTerm):
         self._target = torch.zeros_like(self._raw)
         self.collection_noise_std = 0.0
         self.reference_mask = None
+        grounding = env.cfg.commands["velocity"].grounding
+        self.grounding = grounding if grounding.enabled else None
+        if self.grounding:
+            self.noise_state = torch.zeros_like(self._raw)
+            self.noise_scale = self._raw.new_tensor(
+                [grounding.leg_noise] * 12 + [grounding.wheel_noise] * 4
+            )
         from .contract import DEFAULT_Q, soft_limits
 
         self.default = self._raw.new_tensor(DEFAULT_Q)
@@ -69,9 +77,13 @@ class Go2WMixedAction(ActionTerm):
         self._raw.copy_(actions.clamp(-1, 1))
         noise = (
             torch.randn_like(actions) * self.collection_noise_std
-            if self.collection_noise_std > 0
+            if self.collection_noise_std > 0 and self.grounding is None
             else 0.0
         )
+        if self.grounding and self.collection_noise_std > 0:
+            rho = self.grounding.rho if self.grounding.exploration == "ou" else 0.0
+            self.noise_state.copy_(ou_noise(self.noise_state, torch.randn_like(actions), rho))
+            noise = self.noise_state * self.noise_scale * self.collection_noise_std
         if self.reference_mask is not None and self.collection_noise_std > 0:
             noise = noise.masked_fill(self.reference_mask[:, None], 0.0)
         self.executed_raw.copy_((self._raw + noise).clamp(-1, 1))
@@ -99,6 +111,8 @@ class Go2WMixedAction(ActionTerm):
         self._raw[ids] = 0
         self.executed_raw[ids] = 0
         self._target[ids] = 0
+        if self.grounding:
+            self.noise_state[ids] = 0
 
 
 @dataclass(kw_only=True)
@@ -129,6 +143,7 @@ class VelocityCommandCfg(CommandTermCfg):
     terrain_mode_conditioning: bool = False
     unified_curriculum: bool = False
     curriculum: UnifiedCurriculumCfg = field(default_factory=UnifiedCurriculumCfg)
+    grounding: TerrainGroundingCfg = field(default_factory=TerrainGroundingCfg)
     spawn_height: float = 0.42
     spawn_heading: float = 0.0
 
@@ -154,6 +169,7 @@ class VelocityCommand(CommandTerm):
             reward=cfg.reward,
             terrain_modes=cfg.terrain_mode_conditioning,
             unified=cfg.unified_curriculum,
+            grounding=cfg.grounding,
         )
         self.g = torch.zeros(self.num_envs, self.mdp.goal_frame_dim, device=env.device)
         self.xi = torch.zeros(self.num_envs, self.mdp.context_dim, device=env.device)
@@ -166,7 +182,12 @@ class VelocityCommand(CommandTerm):
         if cfg.unified_curriculum:
             from .curriculum import UnifiedSampler
 
-            self.sampler = UnifiedSampler(cfg.curriculum, env.device)
+            if cfg.grounding.enabled:
+                from .tgi_curriculum import GroundedSampler
+
+                self.sampler = GroundedSampler(cfg, env.device)
+            else:
+                self.sampler = UnifiedSampler(cfg.curriculum, env.device)
             self.command_domain = torch.zeros(self.num_envs, dtype=torch.long, device=env.device)
         else:
             self.sampler = TerrainAwareVelocitySampler(cfg.sampler, env.device)
@@ -192,7 +213,12 @@ class VelocityCommand(CommandTerm):
 
     @property
     def tensor_sensor_names(self):
-        return tuple(joint + "_torque" for joint in JOINTS)
+        torque = tuple(joint + "_torque" for joint in JOINTS)
+        if self.mdp.grounding:
+            from .tgi_contacts import CONTACT_NAMES
+
+            return torque + CONTACT_NAMES
+        return torque
 
     @property
     def command(self):
@@ -242,10 +268,14 @@ class VelocityCommand(CommandTerm):
                         mask, (self.command_counter + 1) * self.num_envs + ids, self.target_id
                     )
                 )
+        elif self.mdp.grounding:
+            speed_levels = self.curriculum.flat_levels
+            goal, mode, crossing, hold = self.sampler.sample(self.command_domain, speed_levels)
         else:
             goal, mode, crossing, hold = self.sampler.sample(self.command_domain, level)
         if (
             collection is None
+            and not self.mdp.grounding
             and getattr(self.cfg, "unified_curriculum", False)
             and self.curriculum is not None
         ):
@@ -399,9 +429,11 @@ def reward(env):
             & collection.skill_quality(pre["goal"][:, :3])
         )
     views = env.scene.read_plan.sensor_tensor_views(c.robot, c.tensor_sensor_names)
-    torque = torch.cat([views.values[name] for name in c.tensor_sensor_names], -1)
+    torque = torch.cat([views.values[joint + "_torque"] for joint in JOINTS], -1)
     env.velocity_measured_torque = torque.detach().clone()
-    normal = c.mdp.terrain_normal(env.velocity_next_state)
+    grounded = c.mdp.grounding is not None
+    normal = None if grounded else c.mdp.terrain_normal(env.velocity_next_state)
+    raw = {}
     terms = c.mdp.terms(
         pre["state"],
         env.velocity_next_state,
@@ -411,6 +443,14 @@ def reward(env):
         measured_torque=None if c.cfg.unified_curriculum else torque,
         command_domain=env.velocity_terrain_tags["command_domain"],
         terrain_normal=normal,
+        **(
+            {
+                "collision": env.velocity_terrain_tags["nonwheel_collision"][:, 0].float(),
+                "reward_diagnostics": raw if getattr(env, "tgi_log", None) is not None else None,
+                "measured_success": env.velocity_terrain_tags["traversal_success"],
+            }
+            if grounded else {}
+        ),
         **(
             {
                 "traversal": env.velocity_terrain_tags["traversal"],
@@ -423,8 +463,15 @@ def reward(env):
     from .diagnostics import record_transition
     from .reward_core import velocity_reward_total
 
-    record_transition(env, terms, env.velocity_next_state, pre["goal"], normal)
-    if c.cfg.unified_curriculum:
+    if grounded:
+        from .tgi_logging import record_real
+        from .traversal import success_proxy
+
+        c.success_peak.copy_(torch.maximum(c.success_peak, success_proxy(env.velocity_next_state, c.traversal)))
+        record_real(env, terms, raw)
+    else:
+        record_transition(env, terms, env.velocity_next_state, pre["goal"], normal)
+    if c.cfg.unified_curriculum and not grounded:
         from .traversal import observe_success
 
         observe_success(c, env.velocity_next_state)
@@ -452,3 +499,24 @@ def motion_prior_timeout(env):
     finished = collection.finished(term)
     env.velocity_terrain_tags["reference_finished"] = finished
     return expired | finished
+
+
+def tgi_illegal_collision(env):
+    return env.velocity_terrain_tags["nonwheel_collision"][:, 1]
+
+
+def tgi_timeout(env):
+    command = env.command_manager.get_term("velocity")
+    flat_steps = round(command.cfg.grounding.flat_seconds / env.cfg.ctrl_dt)
+    limit = torch.where(command.command_domain == 0, flat_steps, env.max_episode_length)
+    return env.episode_length_buf >= limit
+
+
+def tgi_terrain_boundary(env):
+    command = env.command_manager.get_term("velocity")
+    delta = command.state()[0][:, :2] - command._origins[:, :2]
+    x, y = delta.unbind(-1)
+    approach = command.command_domain >= 2
+    left = torch.where(approach, -0.4, -3.55)
+    right = torch.where(approach, 6.95, 3.55)
+    return (command.command_domain > 0) & ((x < left) | (x > right) | (y.abs() > 3.55))

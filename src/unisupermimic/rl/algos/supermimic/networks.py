@@ -122,6 +122,7 @@ class WorldModel(nn.Module):
         dt: float = 0.02,
         terrain_dim: int = 0,
         state_layout: StateLayout | None = None,
+        auxiliary_dims: dict[str, int] | None = None,
     ):
         super().__init__()
         if dt <= 0:
@@ -131,8 +132,8 @@ class WorldModel(nn.Module):
         self.context_dim = context_dim
         self.structured = structured
         self.dt = dt
-        if terrain_dim not in (0, 77):
-            raise ValueError("terrain_dim must be 0 or the Go2 77-point scan")
+        if terrain_dim < 0:
+            raise ValueError("World Model terrain dimension must be nonnegative")
         self.terrain_dim = terrain_dim
         self.in_dim = self.state_layout.invariant_dim + self.state_layout.action_dim + context_dim + terrain_dim
         self.out_dim = self.state_layout.increment_dim
@@ -141,6 +142,14 @@ class WorldModel(nn.Module):
         assert isinstance(output, nn.Linear)
         nn.init.zeros_(output.weight)
         nn.init.zeros_(output.bias)
+        if auxiliary_dims:
+            self.auxiliary_heads = nn.ModuleDict({
+                key: nn.Linear(output.in_features, width) for key, width in auxiliary_dims.items()
+            })
+            if "nonwheel_collision" in self.auxiliary_heads:
+                with torch.no_grad():
+                    bias = self.auxiliary_heads["nonwheel_collision"].bias
+                    bias.copy_(bias.new_tensor([-3.0, -4.0]))
         self.in_norm = RunningNorm(self.in_dim)
         self.out_norm = RunningNorm(self.out_dim, eps=1e-4)
         # Plain state-increment statistics remain the error scale even when the
@@ -157,7 +166,7 @@ class WorldModel(nn.Module):
         parts = (invariant_features(state), action, normalized_context)
         if self.terrain_dim:
             if terrain_scan is None or terrain_scan.shape != (*action.shape[:-1], self.terrain_dim):
-                raise ValueError("terrain-conditioned WM requires aligned 77D terrain scan")
+                raise ValueError("terrain-conditioned WM requires aligned terrain features")
             parts += (terrain_scan,)
         elif terrain_scan is not None:
             raise ValueError("flat WM does not accept terrain features")
@@ -244,12 +253,25 @@ class WorldModel(nn.Module):
         normalized_context: torch.Tensor,
         terrain_scan: torch.Tensor | None = None,
     ) -> State:
-        prediction = run_mlp(
-            self.net,
-            self.in_norm(self.inputs(state, action, normalized_context, terrain_scan)),
-        )
+        next_state, _ = self.step_with_auxiliary(state, action, normalized_context, terrain_scan)
+        return next_state
+
+    def step_with_auxiliary(self, state, action, normalized_context, terrain_scan=None):
+        inputs = self.in_norm(self.inputs(state, action, normalized_context, terrain_scan))
+        heads = getattr(self, "auxiliary_heads", None)
+        if heads is None:
+            prediction = run_mlp(self.net, inputs)
+            aux = {}
+        else:
+            with torch.autocast(device_type=inputs.device.type, dtype=AMP_DTYPE,
+                                enabled=AMP_DTYPE is not None):
+                latent = inputs
+                for layer in list(self.net)[:-1]:
+                    latent = layer(latent)
+                prediction = self.net[-1](latent).float()
+                aux = {key: head(latent).float() for key, head in heads.items()}
         increment = prediction * self.out_norm.std() + self.out_norm.mean
-        return self.integrate(state, increment)
+        return self.integrate(state, increment), aux
 
     def integrate(self, state: State, increment: torch.Tensor) -> State:
         """Integrate a denormalized output in the layout of :meth:`targets`."""

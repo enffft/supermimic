@@ -30,12 +30,16 @@ class Go2WVelocityMdp(Go2VelocityMdp):
         reward=None,
         terrain_modes=False,
         unified=False,
+        grounding=None,
     ):
         self.device = torch.device(device)
         if not isinstance(terrain_modes, bool):
             raise ValueError("terrain_modes must be a boolean")
         self.terrain_modes = terrain_modes
         self.unified = unified
+        self.grounding = grounding if grounding is not None and grounding.enabled else None
+        self.terrain_feature_dim = self.grounding.terrain_dim if self.grounding else 77
+        self.auxiliary_dims = self.grounding.auxiliary_dims if self.grounding else {}
         self.goal_frame_dim = 7 if terrain_modes else 3
         self.policy_spec = replace(POLICY_SPEC, goal_dim=self.goal_frame_dim)
         self.terrain = terrain
@@ -51,6 +55,11 @@ class Go2WVelocityMdp(Go2VelocityMdp):
             max(0, x)
             for x in (c.track_vx, c.track_vy, c.track_yaw, c.stand_still, c.terrain_alignment)
         )
+        if self.grounding:
+            self.max_step_reward = self.control.dt * (
+                self.grounding.track_xy + self.grounding.obstacle_progress
+                + c.track_yaw + c.stand_still + c.terrain_alignment
+            ) + c.stair_success
 
     def to(self, device):
         return type(self)(
@@ -60,6 +69,7 @@ class Go2WVelocityMdp(Go2VelocityMdp):
             self.reward_cfg,
             self.terrain_modes,
             self.unified,
+            self.grounding,
         )
 
     @staticmethod
@@ -94,6 +104,14 @@ class Go2WVelocityMdp(Go2VelocityMdp):
             -1,
         )
 
+    def terrain_features(self, state, sensor_grad=True):
+        if self.grounding:
+            from .tgi import terrain_query
+
+            query_state = state if sensor_grad else tuple(value.detach() for value in state)
+            return terrain_query(query_state, self.terrain, self.grounding, features_only=True)
+        return self.terrain.local_scan(state[0], state[1], sensor_grad=sensor_grad)
+
     def terrain_normal(self, state):
         scan = (
             state[0].new_zeros((*state[0].shape[:-1], 77))
@@ -106,6 +124,15 @@ class Go2WVelocityMdp(Go2VelocityMdp):
         if goal.shape[-1] != self.goal_frame_dim:
             raise ValueError("Go2W goal width differs from task mode protocol")
         normal = measurements.pop("terrain_normal", None)
+        collision = measurements.pop("collision", torch.zeros_like(state[0][..., 0]))
+        diagnostics = measurements.pop("reward_diagnostics", None)
+        measured_success = measurements.pop("measured_success", None)
+        geometry = None
+        if self.grounding:
+            from .tgi import terrain_query
+
+            geometry = terrain_query(state, self.terrain, self.grounding)
+            normal = geometry[0]
         if normal is None:
             normal = self.terrain_normal(state)
         traversal = measurements.pop("traversal", None)
@@ -176,6 +203,36 @@ class Go2WVelocityMdp(Go2VelocityMdp):
                     horizon,
                 )
             )
+        if self.grounding:
+            if measured_success is not None:
+                terms["stair_success"] = (
+                    self.reward_cfg.stair_success / self.control.dt * measured_success.float()
+                )
+            from .tgi import adaptive_reward
+
+            updates, raw, rolling = adaptive_reward(
+                state, goal, self.default_q, geometry, collision, self.grounding,
+                self.reward_cfg.sigma_yaw, self.reward_cfg.track_yaw,
+            )
+            terms.pop("track_vx")
+            terms.pop("track_vy")
+            # Terrain geometry suppresses stand-up tilt over risers continuously.
+            alignment_error = (1 - (state[1][..., :, 2] * normal).sum(-1)).clamp_min(0)
+            terms["terrain_alignment"] = self.reward_cfg.terrain_alignment * torch.exp(
+                -alignment_error / self.reward_cfg.terrain_alignment_sigma
+            )
+            terms.update(updates)
+            if diagnostics is not None:
+                raw.update(rolling_gate=rolling, local_relief=geometry[1])
+                for key, weight in (
+                    ("leg_torque", self.reward_cfg.leg_torque),
+                    ("wheel_torque", self.reward_cfg.wheel_torque),
+                    ("leg_action_rate", self.reward_cfg.leg_action_rate),
+                    ("wheel_action_rate", self.reward_cfg.wheel_action_rate),
+                ):
+                    if weight:
+                        raw[key] = terms[key] / weight
+                diagnostics.update(raw)
         return terms
 
     def reward_transition(self, previous, state, goal, action, previous_action, **measurements):

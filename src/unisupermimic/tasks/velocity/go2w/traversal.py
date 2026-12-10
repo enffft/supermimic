@@ -24,7 +24,15 @@ def wheel_centers(state):
 def reset_targets(command, ids):
     origin = command._origins[ids]
     domain = command.command_domain[ids]
-    delta = torch.where(domain >= 6, 2.8, 1.8)
+    grounding = getattr(command.cfg, "grounding", None)
+    grounded = grounding is not None and grounding.enabled
+    if grounded:
+        from .tgi_atlas import FIRST_RISER, SPAWN_X
+
+        riser = FIRST_RISER - SPAWN_X + (domain >= 6).float() * 3 * grounding.tread
+        delta = riser + 0.8
+    else:
+        delta = torch.where(domain >= 6, 2.8, 1.8)
     target = origin.clone()
     target[:, 0] += delta
     target[:, 2] = command.mdp.terrain.ground_height(target[:, :2]) + 0.36
@@ -34,7 +42,10 @@ def reset_targets(command, ids):
     meta[:, :3] = target
     meta[:, 3:5] = origin[:, :2] + origin.new_tensor([0.8, 0])
     # Multi-stair pass requires all four wheels beyond the final riser.
-    meta[domain >= 6, 3] += 1.2
+    if grounded:
+        meta[:, 3] = origin[:, 0] + riser
+    else:
+        meta[domain >= 6, 3] += 1.2
     meta[:, 5:7] = origin.new_tensor([1.0, 0.0])
     meta[:, 7] = target[:, 2] - 0.36
     meta[:, 8] = (target - start).norm(dim=-1).clamp_min(0.1)

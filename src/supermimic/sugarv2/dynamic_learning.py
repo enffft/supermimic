@@ -13,10 +13,12 @@ from supermimic.sugarv2.dynamic_reference import (
     ASSIST_ACTIVE,
     CONTEXT_SIZE,
     IMAGINED_REWARD_MAX,
+    LEGACY_ROOT_REWARD_MAX,
     POSITION_JOINTS,
     RELEASED,
     TASK,
     TOOL,
+    WAIT,
     fall_metrics,
     soft_fall,
 )
@@ -83,6 +85,20 @@ class RewardConfig:
     grasp_alignment_weight: float = 1.
     grasp_alignment_sigma_m: float = .045
     bilateral_contact_weight: float = 1.4
+    root_tracking_split: bool = False
+    root_xy_weight: float = 1.
+    root_xy_sigma_m: float = .24
+    root_height_weight: float = 1.
+    root_height_sigma_m: float = .05
+    root_tilt_weight: float = 1.
+    root_tilt_sigma: float = .15
+    root_yaw_weight: float = .6
+    root_yaw_sigma_rad: float = .20
+    wheel_lateral_slip_weight: float = 0.
+    wheel_lateral_slip_scale_m_s: float = .15
+    wheel_contact_height_m: float = .003
+    wheel_contact_softness_m: float = .003
+    grasp_wait_penalty_per_second: float = 0.
 
     def dense_kwargs(self):
         kwargs = dict(vars(self))
@@ -156,8 +172,11 @@ class TrainingConfig:
         if not 0 < learn.gamma < 1 or not 0 <= learn.gae_lambda <= 1 or not 0 <= a.beta2 < 1:
             raise ValueError("Invalid discount, GAE lambda or beta2")
         positive = (w.learning_rate, a.learning_rate, c.learning_rate, learn.height_softness_m, learn.tilt_softness,
-                    *(v for k, v in vars(self.reward).items() if "_sigma_" in k))
-        nonnegative = (learn.replay_ratio, a.clip_value, *(v for k, v in vars(self.reward).items() if k.endswith("_weight")))
+                    self.reward.wheel_lateral_slip_scale_m_s, self.reward.wheel_contact_softness_m,
+                    *(v for k, v in vars(self.reward).items() if "_sigma" in k))
+        nonnegative = (learn.replay_ratio, a.clip_value, self.reward.wheel_contact_height_m,
+                       self.reward.grasp_wait_penalty_per_second,
+                       *(v for k, v in vars(self.reward).items() if k.endswith("_weight")))
         if any(not isfinite(x) or x <= 0 for x in positive) or any(not isfinite(x) or x < 0 for x in nonnegative):
             raise ValueError("Invalid learning rate, softness, replay ratio, clipping or reward weight")
         if type(learn.warmup_cycles) is not int or learn.warmup_cycles < 0:
@@ -305,8 +324,12 @@ def model_update(bank, model, optimizer, batch, micro_size):
 
 
 def value_limit(config):
-    weights = sum(value for key, value in vars(config.reward).items() if key.endswith("_weight"))
-    return (IMAGINED_REWARD_MAX + weights) / (1. - config.learning.gamma)
+    reward = config.reward
+    weights = sum(value for key, value in vars(reward).items()
+                  if key.endswith("_weight") and not key.startswith("root_") and key != "wheel_lateral_slip_weight")
+    root = (reward.root_xy_weight + reward.root_height_weight + reward.root_tilt_weight + reward.root_yaw_weight
+            if reward.root_tracking_split else LEGACY_ROOT_REWARD_MAX)
+    return (IMAGINED_REWARD_MAX + root + weights) / (1. - config.learning.gamma)
 
 
 def value_of(critic, features):
@@ -354,6 +377,7 @@ def imagine_rollout(bank, actor, critic, model, starts, config):
         risk = soft_fall(state, bank.signature[1], cfg.height_softness_m, cfg.tilt_softness)
         reward = bank.dense_reward(state, clip, frame, gate, action, last, events, fall_cost=risk,
                                    stationary=bank.grasp_waiting(clip, frame, following_gate),
+                                   wait_count=following_gate[:, WAIT],
                                    released=following_gate[:, RELEASED].bool(), **reward_kwargs)
         total = total + gamma**t * alive * survival * reward
         observations.append(torch.cat(condition, dim=-1).detach())

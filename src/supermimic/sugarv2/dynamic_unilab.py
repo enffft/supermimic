@@ -33,7 +33,7 @@ from supermimic.sugarv2.dynamic_reference import (
     VELOCITIES,
     WAIT,
 )
-from supermimic.sugarv2.dynamic_wheels import WHEEL_LINKS
+from supermimic.sugarv2.dynamic_wheels import WHEEL_LINKS, wheel_tread
 from supermimic.sugarv2.interaction_reference import DT, build_scene, load_clip
 from supermimic.sugarv2.interaction_unilab import Lane
 
@@ -68,6 +68,12 @@ class BallCollectionLane(Lane):
         super().__init__(clip, output, count, cpu_ids, center, scale, rng, assist=bank.assist_hold,
                          evaluation=evaluation, tcp_offset=bank.signature[-1], independent_references=True,
                          extra_sensors=tuple(name for name, _, _ in sensors))
+        if wheel_contacts:
+            try:
+                bank.tread = wheel_tread(self.model).to(dtype=bank.frames.dtype, device=bank.device)
+            except ValueError:
+                self.close()
+                raise
         joints = [self.model.joint(f"ball_{i}") for i in range(MAX_BALLS)]
         self.ball_q = torch.tensor([int(j.qposadr[0]) for j in joints])[:, None] + torch.arange(3)
         self.ball_v = torch.tensor([int(j.dofadr[0]) for j in joints])[:, None] + torch.arange(3)
@@ -79,6 +85,7 @@ class BallCollectionLane(Lane):
         self.held_2s = torch.zeros_like(self.completed_balls)
         self.assist_step = torch.zeros(count, 4, dtype=torch.bool)
         self.wait_released = torch.zeros(count, dtype=torch.bool)
+        self.seen_finger_contact = torch.zeros(count, 2, dtype=torch.bool)
         self.grasp_wait_step = None
         if self.model.neq != (MAX_BALLS if self.assist else 0):
             self.close()
@@ -108,7 +115,7 @@ class BallCollectionLane(Lane):
             qpos[:, :2] += perturbation[:, :2]
             qpos[:, 3:7] = quat_mul(quat_from_yaw(perturbation[:, 2]), qpos[:, 3:7])
         for value in (self.gate, self.elapsed, self.last, self.stable_frames, self.tool_velocity,
-                      self.completed_balls, self.held_2s, self.wait_released):
+                      self.completed_balls, self.held_2s, self.wait_released, self.seen_finger_contact):
             value[ids] = 0
         if self.assist:
             self.eq_active[ids] = False
@@ -148,7 +155,7 @@ class BallCollectionLane(Lane):
             state, action, self.reference, self.frame, self.gate, self.basket_support[self.rows, ball], assist_drop=assist_drop,
         )
         fall, grasp, stable, placed, success = events
-        if self.bank.grasp_wait_steps:
+        if self.bank.freeze_at_grasp_end:
             was_frozen = self.bank.grasp_waiting(self.reference, self.frame, self.gate)
             frozen = self.bank.grasp_waiting(self.reference, frame, gate)
             resumed = was_frozen & (frame > self.frame) & ~done

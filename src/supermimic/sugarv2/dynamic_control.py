@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 import torch
 
+from supermimic.kinematics.rotations import heading_yaw, projected_gravity, wrap_to_pi
 from supermimic.sugarv2.ball_task import JAW_TRAVEL
 
 
@@ -29,6 +30,20 @@ def heading_velocity(root):
     rate = wz - fz * (fx * wx + fy * wy) / planar_sq
     scale = planar_sq.rsqrt()
     return torch.stack(((fx * vx + fy * vy) * scale, (fx * vy - fy * vx) * scale, rate), dim=-1)
+
+
+def root_pose_errors(actual, reference):
+    """Component-wise squared XY, height, gravity chord and wrapped yaw errors."""
+    pos = (actual[..., :3] - reference[..., :3]).square()
+    q, target = actual[..., 3:7], reference[..., 3:7]
+    tilt = (projected_gravity(q) - projected_gravity(target)).square().sum(-1)
+    yaw = wrap_to_pi(heading_yaw(q) - heading_yaw(target)).square()
+    return pos[..., :2].sum(-1), pos[..., 2], tilt, yaw
+
+
+def roll_pitch(q):
+    x, y, z = projected_gravity(q).unbind(-1)
+    return torch.stack((torch.atan2(-y, -z), torch.atan2(x, torch.sqrt(y.square() + z.square()))), dim=-1)
 
 
 def jaw_slide(executed):

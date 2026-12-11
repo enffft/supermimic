@@ -25,6 +25,7 @@ from supermimic.robots.spec import M1_JOINTS
 from supermimic.sugarv2.ball_teacher import (
     ACTIONS,
     BALL,
+    CONTACT,
     FUTURE,
     GOAL_FRAME_SIZE,
     GOAL_SIZE,
@@ -41,7 +42,7 @@ from supermimic.sugarv2.dynamic_actions import (
     motor_coordinates,
     observation_coordinates,
 )
-from supermimic.sugarv2.dynamic_control import heading_velocity
+from supermimic.sugarv2.dynamic_control import heading_velocity, roll_pitch, root_pose_errors
 from supermimic.sugarv2.dynamic_exploration import ExplorationNoise, exploration_metrics
 from supermimic.sugarv2.dynamic_learning import (
     Replay,
@@ -56,20 +57,25 @@ from supermimic.sugarv2.dynamic_learning import (
     validate_model,
     value_limit,
 )
-from supermimic.sugarv2.dynamic_policy_trace import PolicyTrace, tracking_metrics
+from supermimic.sugarv2.dynamic_policy_trace import PolicyTrace, slip_statistics, tracking_metrics
 from supermimic.sugarv2.dynamic_reference import (
     ASSIST_ACTIVE,
     COMMAND,
     CONTEXT_SIZE,
     DYNAMIC_SIZE,
+    GRASP_END,
+    IMPACT,
     INTERACTION_METRICS,
     LATENT_SIZE,
+    LOST,
     MAX_BALLS,
     OBS_SIZE,
     PLACE,
     REF_TCP,
     RELEASED,
+    STABILITY_REWARD_METRICS,
     TASK,
+    WAIT,
     CommandTeacher,
     MotionBank,
     Reference,
@@ -89,6 +95,8 @@ LEARNING_TIMES = ("physical_collection_time", "world_model_learning_time", "acto
 LEGACY_REWARD_VERSION = "m1_tracking_with_configurable_jaw_v1"
 REWARD_VERSION = "m1_tracking_with_wheel_position_v2"
 INTERACTION_REWARD_VERSION = "m1_interaction_tracking_v3"
+STABILITY_REWARD_VERSION = "m1_stability_slip_wait_v4"
+VERSIONED_POLICY = (INTERACTION_REWARD_VERSION, STABILITY_REWARD_VERSION)
 WM_REPRESENTATION = "m1_heading_integrated_root_twist_v2"
 WM_ACTION_NORMALIZATION = "clipped_normalized_actuator_command_v1"
 
@@ -100,6 +108,8 @@ TRACKING_FIELDS = ("vx_mae", "vy_mae", "wz_mae", "root_position_m", "root_rotati
 JAW_METRICS = ("jaw_reference_m", "jaw_residual_m", "jaw_command_m", "jaw_actual_m", "jaw_raw_output")
 WAIT_METRICS = ("grasp_wait_entries", "grasp_wait_contact_successes", "grasp_wait_timeouts",
                 "grasp_wait_released_then_lift_successes")
+ROOT_TRACKING_METRICS = ("root_xy_rmse_m", "root_height_rmse_m", "root_roll_tracking_rmse_rad",
+                         "root_pitch_tracking_rmse_rad", "root_yaw_rmse_rad")
 
 
 
@@ -123,6 +133,27 @@ def tracking_error(state, ref, positions, final_velocity=False):
         (state[:, TCP] - ref[:, REF_TCP][:, :3]).norm(dim=-1, keepdim=True),
         error[:, -2:].mean(-1, keepdim=True),
     ), dim=-1)
+
+
+def collect_stability_metrics(rewards, poses, contacts):
+    terms, lateral, soft = (torch.stack(items) for items in zip(*rewards, strict=True))
+    state, ref, closing = (torch.stack(items) for items in zip(*poses, strict=True))
+    xy, z, _, yaw = root_pose_errors(state, ref)
+    rp = (roll_pitch(state[..., 3:7]) - roll_pitch(ref[..., 3:7])).square().mean((0, 1))
+    errors = torch.stack((xy.mean(), z.mean(), *rp, yaw.mean())).sqrt().tolist()
+    ground = torch.stack(contacts).numpy()
+    speed = lateral.numpy()
+    turning = ref[..., COMMAND.stop - 1].abs().numpy() >= .20
+    result = dict(zip(STABILITY_REWARD_METRICS, terms.mean((0, 2)).tolist(), strict=True))
+    result.update(zip(ROOT_TRACKING_METRICS, errors, strict=True))
+    result.update(wheel_ground_contact_rate=float(ground.mean()), wheel_soft_contact_weight=float(soft.mean()))
+    for name, mask in (("wheel_lateral_slip", None), ("wheel_ground_lateral_slip", ground),
+                       ("wheel_turn_ground_lateral_slip", ground & turning[..., None]),
+                       ("wheel_grasp_ground_lateral_slip", ground & closing.numpy()[..., None])):
+        result.update({f"{name}_{key}": value for key, value in slip_statistics(speed, mask).items()})
+    for i, wheel in enumerate(("far", "fbl", "rar", "rbl")):
+        result[f"wheel_{wheel}_ground_lateral_slip_rms_m_s"] = slip_statistics(speed[..., i], ground[..., i])["rms_m_s"]
+    return result
 
 
 def summarize_episodes(metrics):
@@ -154,6 +185,9 @@ def collect(lane, actor, critic, steps, exploration, reward_config):
     bank = lane.bank
     previous, previous_valid = exploration.state, exploration.valid
     noise_samples, wheel_metrics, interaction_metrics, jaw_metrics, wait_durations = [], [], [], [], []
+    stability_metrics = [] if bank.tread is not None else None
+    posture, ground_contacts = [], []
+    contact_counts = torch.zeros(3, dtype=torch.long)
     wait_counts = torch.zeros(len(WAIT_METRICS), dtype=torch.long)
     reward_kwargs = reward_config.dense_kwargs()
     state = lane.state()
@@ -191,7 +225,20 @@ def collect(lane, actor, critic, steps, exploration, reward_config):
         reward = bank.dense_reward(following, clip, reward_frame, reward_gate, action, last, events,
                                    **reward_kwargs, stationary=None if wait_step is None else wait_step.frozen,
                                    released=lane.gate[:, RELEASED].bool(), wheel_metrics=wheel_metrics,
-                                   interaction_metrics=interaction_metrics)
+                                   interaction_metrics=interaction_metrics, wait_count=lane.gate[:, WAIT],
+                                   stability_metrics=stability_metrics)
+        if stability_metrics is not None:
+            fingers = following[:, CONTACT] > .5
+            on_ball = torch.stack((fingers.any(-1), fingers.all(-1)), dim=-1)
+            new_contacts = (on_ball & ~lane.seen_finger_contact).sum(0)
+            lane.seen_finger_contact |= on_ball
+            contact_counts[:2] += new_contacts
+            contact_counts[2] += (done & (lane.gate[:, LOST] >= 3)).sum()
+            marks = bank.events[clip, gate[:, TASK]]
+            closing = (reward_frame >= marks[:, IMPACT]) & (reward_frame <= marks[:, GRASP_END])
+            ref = bank.at(clip, reward_frame, stationary=None if wait_step is None else wait_step.frozen)
+            posture.append((following[:, :13], ref, closing))
+            ground_contacts.append(lane.extra_sensor_values > 0)
         jaw_metrics.append(torch.column_stack((jaw[0], following[:, Q.stop - 2:Q.stop].mean(-1), jaw_raw)))
         for key, value_at_step in zip(block, (
             state, following, clip, frame, gate, last, action, done, value, reward, ball, gate[:, PLACE], switch, ~switch,
@@ -246,6 +293,10 @@ def collect(lane, actor, critic, steps, exploration, reward_config):
     timing.update(zip(WAIT_METRICS, wait_counts.tolist(), strict=True))
     timing.update(grasp_wait_duration_mean=float(seconds.mean()) if len(seconds) else 0.,
                   grasp_wait_duration_median=float(np.median(seconds)) if len(seconds) else 0.)
+    if stability_metrics is not None:
+        timing.update(collect_stability_metrics(stability_metrics, posture, ground_contacts))
+        timing.update(zip(("finger_contact_episodes", "bilateral_contact_episodes", "physical_drop_episodes"),
+                          contact_counts.tolist(), strict=True))
     timing["collect_s"] = perf_counter() - start
     return data, bootstrap, metrics, tracking, timing, resets, samples, seconds
 
@@ -283,7 +334,10 @@ def make_model(config, device):
 
 
 ORIGINAL_REWARD_KEYS = frozenset(("jaw_tracking_weight", "tcp_kernel", "wheel_position_weight", "wheel_position_sigma_m"))
-INTERACTION_REWARD_DEFAULTS = {k: v for k, v in vars(RewardConfig()).items() if k not in ORIGINAL_REWARD_KEYS}
+STABILITY_REWARD_DEFAULTS = {k: v for k, v in vars(RewardConfig()).items()
+                             if k.startswith(("root_", "wheel_lateral_", "wheel_contact_", "grasp_wait_"))}
+INTERACTION_REWARD_DEFAULTS = {k: v for k, v in vars(RewardConfig()).items()
+                               if k not in ORIGINAL_REWARD_KEYS and k not in STABILITY_REWARD_DEFAULTS}
 
 
 def policy_contract(config):
@@ -293,7 +347,7 @@ def policy_contract(config):
 
 def policy_config(metadata):
     cfg = TrainingConfig.from_dict(metadata.get("learning_config", {}))
-    if metadata.get("reward_version") == INTERACTION_REWARD_VERSION and metadata.get("policy_contract") != policy_contract(cfg):
+    if metadata.get("reward_version") in VERSIONED_POLICY and metadata.get("policy_contract") != policy_contract(cfg):
         raise ValueError("Checkpoint policy contract differs from its learning configuration")
     return cfg
 
@@ -303,11 +357,16 @@ def interaction_settings(config):
                 reward={k: getattr(config.reward, k) for k in INTERACTION_REWARD_DEFAULTS})
 
 
-def resolve_training_config(raw, metadata, std_override, allow_migration, allow_interaction=False):
+def stability_settings(config):
+    return dict(reward={k: getattr(config.reward, k) for k in STABILITY_REWARD_DEFAULTS},
+                grasp_wait_seconds=config.task.grasp_wait_seconds)
+
+
+def resolve_training_config(raw, metadata, std_override, allow_migration, allow_interaction=False, allow_stability=False):
     previous = None
     if metadata is not None:
         version = metadata["reward_version"]
-        if (version not in (LEGACY_REWARD_VERSION, REWARD_VERSION, INTERACTION_REWARD_VERSION)
+        if (version not in (LEGACY_REWARD_VERSION, REWARD_VERSION, *VERSIONED_POLICY)
                 or metadata["wm_state_normalization"] != WM_REPRESENTATION
                 or metadata["wm_action_normalization"] != WM_ACTION_NORMALIZATION):
             raise ValueError("Resume requires compatible reward and model representations")
@@ -316,17 +375,22 @@ def resolve_training_config(raw, metadata, std_override, allow_migration, allow_
             stored["reward"].setdefault("wheel_position_weight", 0.)
             stored["reward"].setdefault("wheel_position_sigma_m", .04)
             stored.setdefault("exploration", dict(mode="iid", std=metadata["configuration"].get("std", .12), rho=.95))
-        if version != INTERACTION_REWARD_VERSION:
+        if version not in VERSIONED_POLICY:
             for key, value in INTERACTION_REWARD_DEFAULTS.items():
                 stored["reward"].setdefault(key, value)
             defaults = TrainingConfig()
             stored.setdefault("action", asdict(defaults.action))
             stored.setdefault("task", asdict(defaults.task))
+        if version != STABILITY_REWARD_VERSION:
+            for key, value in STABILITY_REWARD_DEFAULTS.items():
+                stored["reward"].setdefault(key, value)
         previous = policy_config({**metadata, "learning_config": stored})
         if asdict(previous) != stored:
             raise ValueError("Checkpoint learning configuration is incomplete")
-        if version != INTERACTION_REWARD_VERSION and interaction_settings(previous) != interaction_settings(TrainingConfig()):
+        if version not in VERSIONED_POLICY and interaction_settings(previous) != interaction_settings(TrainingConfig()):
             raise ValueError("Legacy reward version cannot use the interaction policy contract")
+        if version != STABILITY_REWARD_VERSION and stability_settings(previous)["reward"] != STABILITY_REWARD_DEFAULTS:
+            raise ValueError("Legacy reward version cannot use the stability rewards")
     cfg = previous if raw is None and previous is not None else TrainingConfig.from_dict({} if raw is None else raw)
     std_source = "checkpoint" if raw is None and previous is not None else "configuration"
     if std_override is not None:
@@ -334,6 +398,8 @@ def resolve_training_config(raw, metadata, std_override, allow_migration, allow_
         std_source = "cli"
     if previous is None:
         version = REWARD_VERSION if interaction_settings(cfg) == interaction_settings(TrainingConfig()) else INTERACTION_REWARD_VERSION
+        if stability_settings(cfg)["reward"] != STABILITY_REWARD_DEFAULTS:
+            version = STABILITY_REWARD_VERSION
         return cfg, version, std_source, None
 
     def migratable(config):
@@ -344,7 +410,18 @@ def resolve_training_config(raw, metadata, std_override, allow_migration, allow_
         previous.reward, jaw_tracking_weight=cfg.reward.jaw_tracking_weight, tcp_kernel=cfg.reward.tcp_kernel,
     )) != previous:
         raise ValueError("Resume requires compatible learning and existing reward settings")
-    changed = interaction_settings(cfg) != interaction_settings(previous)
+    is_interaction = version in VERSIONED_POLICY
+    stable_changed = (stability_settings(cfg)["reward"] != stability_settings(previous)["reward"]
+                      or (is_interaction and cfg.task.grasp_wait_seconds != previous.task.grasp_wait_seconds))
+    interaction_cfg = replace(cfg, task=replace(cfg.task, grasp_wait_seconds=previous.task.grasp_wait_seconds)) if is_interaction else cfg
+    changed = interaction_settings(interaction_cfg) != interaction_settings(previous)
+    if stable_changed:
+        if (not allow_stability or version != INTERACTION_REWARD_VERSION or changed
+                or migratable(cfg) != migratable(previous) or cfg.task.grasp_wait_seconds <= 0.):
+            raise ValueError("Stability migration requires --allow-stability-migration from interaction v3 with only stability fields changed")
+        migration = dict(before=dict(reward_version=version, **stability_settings(previous)),
+                         after=dict(reward_version=STABILITY_REWARD_VERSION, **stability_settings(cfg)))
+        return cfg, STABILITY_REWARD_VERSION, std_source, migration
     if changed and (not allow_interaction or version != REWARD_VERSION):
         raise ValueError("Interaction migration requires a wheel-position v2 checkpoint and --allow-interaction-migration")
     if migratable(cfg) != migratable(previous) and not allow_migration:
@@ -384,7 +461,8 @@ def train(args):
     old_bank = checkpoint(args.bank_from_checkpoint, metadata_only=True) if args.bank_from_checkpoint else None
     raw = yaml.safe_load(args.learning_config.read_text()) if args.learning_config else None
     cfg, reward_version, std_source, migration = resolve_training_config(
-        raw, metadata, args.std, args.allow_reward_exploration_migration, args.allow_interaction_migration)
+        raw, metadata, args.std, args.allow_reward_exploration_migration, args.allow_interaction_migration,
+        args.allow_stability_migration)
     cfg.validate(args.envs, args.steps, device)
     learn = cfg.learning
     previous_assist = bool(metadata and metadata.get("assist_hold", False))
@@ -466,7 +544,11 @@ def train(args):
             torch.cuda.set_rng_state(saved["cuda_rng"], device)
     actors = (deepcopy(actor).cpu().eval(),
               deepcopy(critic).cpu().eval() if cfg.critic.training_mode == "real_gae" else None)
-    lane = BallCollectionLane(cpu_bank, scene, args.output / "scene.xml", args.envs, args.cpu_ids, center, scale, rng)
+    stability = reward_version == STABILITY_REWARD_VERSION
+    lane = BallCollectionLane(cpu_bank, scene, args.output / "scene.xml", args.envs, args.cpu_ids, center, scale, rng,
+                              wheel_contacts=stability)
+    if stability:
+        bank.tread = cpu_bank.tread.to(device)
     install_limits(lane, action_meta)
     pool = None
     wm = cfg.world_model
@@ -809,9 +891,12 @@ def run_policy(args):
         refs = [Reference.load(paths[0])]
     drives = meta.get("action_definition", meta)
     center, scale = motor_coordinates(drives)
-    cfg = policy_config(meta) if meta.get("reward_version") == INTERACTION_REWARD_VERSION else TrainingConfig()
+    cfg = policy_config(meta) if meta.get("reward_version") in VERSIONED_POLICY else TrainingConfig()
     bank = MotionBank(refs, *observation_coordinates(drives), "cpu", assist_hold=args.assist_hold,
                       action=cfg.action, task=cfg.task)
+    freeze_disabled = getattr(args, "no_grasp_freeze", False)
+    if freeze_disabled:
+        bank.freeze_at_grasp_end = False
     model = CommandTeacher().eval()
     model.load_state_dict(saved["teacher"])
     torch.set_num_threads(1)
@@ -822,7 +907,7 @@ def run_policy(args):
     try:
         initial_frame = getattr(args, "frame", 0)
         lane.reset(lane.rows, reference=lane.rows, frame=torch.full_like(lane.rows, initial_frame), jitter=False)
-        trace = PolicyTrace(lane, refs)
+        trace = PolicyTrace(lane, refs, cfg.reward.wheel_contact_height_m, cfg.reward.wheel_contact_softness_m)
         display = mujoco.MjData(lane.model)
         if getattr(args, "viewer", False):
             from mujoco import viewer
@@ -890,7 +975,7 @@ def run_policy(args):
                 row.update(metrics)
             output = dict(iteration=saved["iteration"], cumulative_steps=saved.get("steps"), assist_hold=args.assist_hold,
                           initial_frame=initial_frame, max_steps=steps, tracking=tracking,
-                          policy_contract=policy_contract(cfg),
+                          policy_contract=policy_contract(cfg), grasp_freeze_disabled=freeze_disabled,
                           ball_counts=summarize_episodes(counts), episodes=rows)
             args.output.write_text(json.dumps(output, indent=2) + "\n")
             if args.trajectory is not None:
@@ -1080,6 +1165,8 @@ def main():
     learning.add_argument("--allow-reward-exploration-migration", action="store_true")
     learning.add_argument("--allow-interaction-migration", action="store_true",
                           help="Migrate a wheel-position v2 checkpoint to the revised command, reward, jaw and clock")
+    learning.add_argument("--allow-stability-migration", action="store_true",
+                          help="Migrate interaction v3 to stability rewards and the new grasp timeout")
     learning.add_argument("--birth-reference", type=Path)
     learning.add_argument("--config", type=Path)
     learning.add_argument("--allow-missing-counts", action="store_true")
@@ -1132,6 +1219,8 @@ def main():
     evaluation.add_argument("--steps", type=int)
     evaluation.add_argument("--trajectory", type=Path, help="Save post-step state and wheel diagnostics to an NPZ")
     evaluation.add_argument("--assist-hold", action="store_true")
+    evaluation.add_argument("--no-grasp-freeze", action="store_true",
+                            help="Disable only the grasp_end freeze for a deterministic clock diagnostic")
     diagnostic = sub.add_parser("validate-wm")
     diagnostic.add_argument("--checkpoint", required=True, type=Path)
     diagnostic.add_argument("--bank", required=True, type=Path, action="append")

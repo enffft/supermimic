@@ -27,17 +27,19 @@ def load(path):
 
 def close_steps(trace):
     matches = trace["tracking_alive"] & (trace["reference_frame"] == trace["tracking_events"][..., 1])
-    if not matches.any(0).all():
-        raise ValueError("Every scene must reach grasp_end")
-    return matches.argmax(0)
+    return np.where(matches.any(0), matches.argmax(0), -1)
 
 
 def metrics(trace, close, mask):
+    if not mask.any():
+        return dict(samples=0, scene_count=0)
     state, ref = trace["tracking_state"], trace["reference_state"]
     feet, target = trace["wheel_position_base_m"][mask], trace["reference_wheel_position_base_m"][mask]
     active = state[mask]
     contacts = trace["wheel_ground_contact"][mask]
     angles = Rotation.from_quat(active[:, 3:7], scalar_first=True).as_euler("xyz", degrees=True)
+    angles_ref = Rotation.from_quat(ref[mask][:, 3:7], scalar_first=True).as_euler("xyz", degrees=True)
+    angle_error = (angles - angles_ref + 180.) % 360. - 180.
     origins = state[close, np.arange(len(close)), :2]
     drift = np.linalg.norm((state[..., :2] - origins[None])[mask], axis=-1)
     xyz_error = feet - target
@@ -45,8 +47,13 @@ def metrics(trace, close, mask):
     return dict(samples=int(mask.sum()), scene_count=int(mask.any(0).sum()),
                 base_height_m=float(active[:, 2].mean()),
                 reference_base_height_m=float(ref[mask][:, 2].mean()),
+                base_height_rmse_m=float(np.sqrt(((active[:, 2] - ref[mask][:, 2])**2).mean())),
                 base_roll_rms_deg=float(np.sqrt((angles[:, 0]**2).mean())),
                 base_pitch_rms_deg=float(np.sqrt((angles[:, 1]**2).mean())),
+                reference_roll_rms_deg=float(np.sqrt((angles_ref[:, 0]**2).mean())),
+                reference_pitch_rms_deg=float(np.sqrt((angles_ref[:, 1]**2).mean())),
+                base_roll_tracking_rmse_deg=float(np.sqrt((angle_error[:, 0]**2).mean())),
+                base_pitch_tracking_rmse_deg=float(np.sqrt((angle_error[:, 1]**2).mean())),
                 base_xy_drift_mean_m=float(drift.mean()),
                 base_xy_drift_p95_m=float(np.quantile(drift, .95)),
                 base_xy_tracking_rmse_m=float(np.sqrt(((active[:, :2] - ref[mask][:, :2])**2).sum(-1).mean())),
@@ -63,24 +70,28 @@ def metrics(trace, close, mask):
                 at_most_two_contact_fraction=float((contacts.sum(-1) <= 2).mean()))
 
 
-def compare(before, after):
+def compare(before, after, late_wait_start=125):
     np.testing.assert_array_equal(before["reference_ids"], after["reference_ids"])
     a, b = close_steps(before), close_steps(after)
     result = dict(wheel_order=WHEELS, joint_order=("ABAD", "HIP", "KNEE"), control_dt_s=DT)
     for name, (start, stop) in (("closing", (-18, 0)), ("first_second_after_close", (1, 50))):
         offsets = np.arange(start, stop + 1)[:, None]
         cols = np.arange(len(a))
+        times = [a + offsets, b + offsets]
+        common = np.ones_like(times[0], dtype=bool)
+        for trace, close, t in zip((before, after), (a, b), times, strict=True):
+            alive = trace["tracking_alive"]
+            common &= (close >= 0) & (t >= 0) & (t < len(alive)) & alive[t.clip(0, len(alive) - 1), cols]
         masks = []
-        for trace, close in ((before, a), (after, b)):
+        for trace, t in zip((before, after), times, strict=True):
             mask = np.zeros_like(trace["tracking_alive"])
-            mask[close + offsets, cols] = True
-            assert trace["tracking_alive"][mask].all()
+            mask[t[common], np.broadcast_to(cols, common.shape)[common]] = True
             masks.append(mask)
         sets = [metrics(t, f, m) for t, f, m in zip((before, after), (a, b), masks, strict=True)]
         result[name] = dict(before=sets[0], after=sets[1])
     # This interval has no old-policy counterpart, as the old episodes have ended.
     offset = np.arange(len(after["tracking_alive"]))[:, None] - b
-    late = after["tracking_alive"] & after["grasp_clock_frozen"] & (offset >= 125)
+    late = after["tracking_alive"] & after["grasp_clock_frozen"] & (after["tracking_task"] == 0) & (offset >= late_wait_start)
     result["after_only_final_half_second"] = metrics(after, b, late)
     return result
 

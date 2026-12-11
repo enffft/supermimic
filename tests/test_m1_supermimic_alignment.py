@@ -21,7 +21,12 @@ from supermimic.sugarv2.dynamic_actions import (
     incompatibility,
     initialize_jaw_residual,
 )
-from supermimic.sugarv2.dynamic_control import TaskConfig, heading_velocity, jaw_slide
+from supermimic.sugarv2.dynamic_control import (
+    TaskConfig,
+    heading_velocity,
+    jaw_slide,
+    root_pose_errors,
+)
 from supermimic.sugarv2.dynamic_exploration import ExplorationNoise, exploration_metrics
 from supermimic.sugarv2.dynamic_learning import (
     ActorConfig,
@@ -71,13 +76,21 @@ from supermimic.sugarv2.dynamic_train import (
     LEGACY_REWARD_VERSION,
     REWARD_VERSION,
     SCHEMA,
+    STABILITY_REWARD_VERSION,
     WM_ACTION_NORMALIZATION,
     WM_REPRESENTATION,
     checkpoint,
     policy_contract,
     resolve_training_config,
 )
-from supermimic.sugarv2.dynamic_wheels import LEG_INDICES, WHEEL_LINKS, wheel_position_fk
+from supermimic.sugarv2.dynamic_wheels import (
+    LEG_INDICES,
+    WHEEL_LINKS,
+    wheel_contact_kinematics,
+    wheel_position_fk,
+    wheel_soft_contact,
+    wheel_tread,
+)
 from tools.ball_collection.robot_description import robot_description
 from tools.motion_generation.m1_kinematics import URDFModel
 
@@ -929,3 +942,200 @@ def test_interaction_migration_only_changes_jaw_row_and_new_fields(interaction_c
                 assert torch.equal(old[key][:-1], new[key][:-1]) and new[key][-1].eq(0.).all()
             else:
                 assert torch.equal(old[key], new[key])
+
+
+@pytest.fixture
+def stability_config():
+    path = Path(__file__).resolve().parents[1] / "configs/m1_supermimic_stability_aligned.yaml"
+    return TrainingConfig.from_dict(yaml.safe_load(path.read_text()))
+
+
+def test_split_root_reward_independent_terms_and_wrap(interaction_bank, stability_config):
+    bank = interaction_bank
+    state, action, clip, frame, gate = starting_batch(5)
+    poses = Rotation.from_euler("xyz", [[.22, -.26, np.pi - .02], [.22, -.26, -np.pi + .02]])
+    q, wrapped = torch.tensor(poses.as_quat(scalar_first=True), dtype=torch.float32)
+    state[:, 3:7] = bank.frames[0, 3:7] = q
+    state[1, 0] = .12
+    state[2, 2] += .05
+    state[3, 3:7] = wrapped
+    state[4, 3:7] = torch.tensor([1., 0., 0., 0.])
+    state.requires_grad_()
+    xy, z, tilt, yaw = root_pose_errors(state, bank.at(clip, frame))
+    assert xy[1] > 0 and z[1] == 0 and xy[2] == 0 and z[2] > 0
+    assert tilt[3] < 1e-12 and yaw[3].item() == pytest.approx(.04**2, abs=1e-7)
+    assert tilt[4] > .1
+    bank.tread = torch.tensor([[.0975]*4, [.0235]*4, [-.007, .007, -.007, .007]])
+    diag = []
+    events = [torch.zeros(5, dtype=torch.bool)] * 5
+    reward = bank.dense_reward(state, clip, frame, gate, action, action, events, stability_metrics=diag,
+                               **stability_config.reward.dense_kwargs())
+    terms = diag[0][0]
+    torch.testing.assert_close(terms[:4, 0], torch.tensor([1., 1., 1., .6]))
+    assert terms[0, 1] < 1. and terms[1, 1] == 1. and terms[0, 2] == 1. and terms[1, 2] < 1.
+    assert terms[2, 3].item() == pytest.approx(1., abs=1e-6) and terms[3, 3] < .6
+    assert torch.autograd.grad(reward.sum(), state)[0].isfinite().all()
+    assert value_limit(stability_config) == pytest.approx(2880.)
+
+
+def test_wheel_lateral_against_physics_jacobian_and_generator():
+    from json import loads
+
+    from tools.ball_collection.contact_planner import wheel_rates
+    from tools.ball_collection.kinematics import LegIK
+
+    p = Path("logs/m1_multiball")
+    scene = p / "teacher_aligned_interaction_residual_60min/scene.xml"
+    index = p / "eval_3/index.json"
+    if not scene.is_file() or not index.is_file():
+        pytest.skip("Local M1 XML and audited references are required")
+    ref = Reference.load(index.parent / loads(index.read_text())[0])
+    model = mujoco.MjModel.from_xml_path(str(scene))
+    data = mujoco.MjData(model)
+    tread = wheel_tread(model)
+    spec = robot_description()
+    ik = LegIK(URDFModel(spec.urdf), spec)
+    leg = [model.joint("robot/" + name).id for name in spec.leg_joints]
+    wheel = [model.joint("robot/" + name).id for name in spec.wheel_joints]
+    geom = [model.geom("robot/" + name + "_collision").id for name in WHEEL_LINKS]
+    bodies = model.geom_bodyid[geom]
+    grasp = ref.frames[ref.events[0, GRASP_END]]
+    qidx = JOINTS.start + np.asarray(LEG_INDICES)
+    roots = np.tile(ref.frames[0, :13], (8, 1)).astype(float)
+    roots[:, 3:7] = [1, 0, 0, 0]
+    roots[:, 7:13] = 0.
+    roots[1, 7], roots[2, 8], roots[3, 12] = .4, .18, .63
+    roots[4, 3:7] = Rotation.from_euler("xyz", [.21, .29, -.38]).as_quat(scalar_first=True)
+    roots[4, 7:13] = [.31, .16, -.05, .35, -.22, .39]
+    roots[6] = grasp[:13]
+    qs = np.tile(ref.frames[0, qidx], (8, 1)).astype(float)
+    qs[4, ::3] += [.08, -.14, .03, -.11]
+    qs[5, 2] -= .27
+    qs[6] = grasp[qidx]
+    speeds = np.zeros_like(qs)
+    speeds[[4, 5, 7]] = np.random.default_rng(4).uniform(-1., 1., (3, 12))
+    floor = model.geom("terrain").pos[2]
+    inputs = tuple(torch.as_tensor(x) for x in (roots, qs, speeds))
+    _, height, slip = wheel_contact_kinematics(*inputs, tread, floor)
+    mujoco_speed, generator_speed, height_mj = [], [], []
+    for i, root in enumerate(roots):
+        rot = Rotation.from_quat(root[3:7], scalar_first=True).as_matrix()
+        data.qpos[:7] = root[:7]
+        data.qpos[model.jnt_qposadr[leg]] = qs[i]
+        data.qpos[model.jnt_qposadr[wheel]] = [.17, 1.59, 3.2, 5.]
+        data.qvel[:3] = root[7:10]
+        data.qvel[3:6] = rot.T @ root[10:13]
+        data.qvel[model.jnt_dofadr[leg]] = speeds[i]
+        data.qvel[model.jnt_dofadr[wheel]] = [4.1, -6.8, 7.2, -4.5] if i != 1 else .4 / .0975
+        mujoco.mj_forward(model, data)
+        axis = data.xaxis[wheel]
+        lateral = axis[:, :2] / np.linalg.norm(axis[:, :2], axis=-1, keepdims=True)
+        arm = ik.arm_to_contact(axis)
+        columns, center = [], []
+        jac = np.zeros((3, model.nv))
+        for pos, body, n, offset in zip(data.xpos[bodies], bodies, lateral, arm, strict=True):
+            mujoco.mj_jac(model, data, jac, None, pos + offset, int(body))
+            columns.append((jac @ data.qvel)[:2] @ n)
+            mujoco.mj_jac(model, data, jac, None, pos, int(body))
+            center.append(jac @ data.qvel)
+        mujoco_speed.append(columns)
+        carrier = root[10:13] + speeds[i, ::3, None] * rot[:, 0] + axis * (
+            speeds[i, 1::3] + speeds[i, 2::3])[:, None]
+        generator_speed.append(wheel_rates(np.asarray(center), carrier, axis, arm)[2])
+        az = data.geom_xmat[geom].reshape(-1, 3, 3)[:, 2, 2]
+        height_mj.append(data.geom_xpos[geom, 2] - model.geom_size[geom, 0] * np.sqrt(1-az**2)
+                         - model.geom_size[geom, 1] * np.abs(az) - floor)
+    max_error = [float(np.max(np.abs(x-y))) for x, y in (
+        (slip.numpy(), mujoco_speed), (slip.numpy(), generator_speed), (height.numpy(), height_mj))]
+    print("wheel_geometry_max_errors", max_error)
+    assert max(max_error) < 1e-6
+    torch.testing.assert_close(slip[:2], torch.zeros_like(slip[:2]), atol=1e-6, rtol=0.)
+    torch.testing.assert_close(slip[2], torch.full_like(slip[2], .18), atol=1e-6, rtol=0.)
+    assert (slip[3].abs() > .1).all()
+    assert wheel_soft_contact(height[5], .003, .003)[0] < .01
+    assert (wheel_soft_contact(height[6], .003, .003) > .5).all()
+    if torch.cuda.is_available():
+        cuda = wheel_contact_kinematics(*(x.float().cuda() for x in inputs), tread.float().cuda(), floor)
+        for a, b in zip(cuda[-2:], (height, slip), strict=True):
+            torch.testing.assert_close(a.cpu(), b.float(), atol=1e-6, rtol=0)
+
+
+def test_slip_stop_gradient_and_bptt(interaction_bank, stability_config):
+    bank = interaction_bank
+    bank.tread = torch.tensor([[.0975]*4, [.0235]*4, [-.007, .007, -.007, .007]])
+    state, action, clip, frame, gate = starting_batch(2)
+    state[:, 8] = .30
+    state[:, 2] = torch.tensor([.4, 1.])
+    state.requires_grad_()
+    diag = []
+    bank.dense_reward(state, clip, frame, gate, action, action, [torch.zeros(2, dtype=torch.bool)]*5,
+                      **stability_config.reward.dense_kwargs(), stability_metrics=diag)
+    slip = diag[0][0][4]
+    assert slip[0].item() == pytest.approx(-2., abs=1e-5) and abs(slip[1]) < 1e-6
+    d = torch.autograd.grad(slip.sum(), state)[0]
+    assert d.isfinite().all() and d[:, 2].eq(0.).all() and abs(d[0, 8]) > 1.
+    wm = SingleBallWorldModel((), canonical=True).requires_grad_(False)
+    with torch.no_grad():
+        wm.dynamics.mlp.net[-1].weight[1, DYNAMIC_SIZE] = .2
+    actor = CommandTeacher()
+    critic = nn.Linear(352, 1).requires_grad_(False)
+    cfg = replace(stability_config, actor=ActorConfig(horizon=3))
+    batch = (state.detach(), action, clip, frame, gate)
+    observed, _ = imagine_rollout(bank, actor, critic, wm, batch, cfg)
+    baseline, _ = imagine_rollout(bank, actor, critic, wm, batch,
+                                  replace(cfg, reward=replace(cfg.reward, wheel_lateral_slip_weight=0.)))
+    grad = torch.autograd.grad((observed - baseline).sum(), actor.actor.net[-1].bias)[0]
+    assert grad.isfinite().all() and abs(grad[0]) > 1e-3
+
+
+def test_five_second_wait_penalty_and_last_step_release(reference, stability_config):
+    bank = MotionBank([reference], [0.] * 22, [1.] * 22, "cpu", task=stability_config.task)
+    state, action, clip, _, gate = starting_batch(1)
+    end = bank.events[clip, 0, GRASP_END]
+    state[:, TCP] = state[:, BALL]
+    kwargs = replace(stability_config.reward, wheel_lateral_slip_weight=0.).dense_kwargs()
+
+    def step(frame, gate):
+        scored, updated, done, _, events = bank.interaction(state, action, clip, frame, gate)
+        common = dict(stationary=bank.grasp_waiting(clip, scored, updated), wait_count=updated[:, WAIT])
+        with_cost = bank.dense_reward(state, clip, scored, gate, action, action, events, **common, **kwargs)
+        without = bank.dense_reward(state, clip, scored, gate, action, action, events,
+                                    **common, **{**kwargs, "grasp_wait_penalty_per_second": 0.})
+        return scored, updated, done.item(), (with_cost - without).item()
+
+    frame, gate, done, penalty = step(end - 1, gate)
+    assert frame.item() == end.item() and penalty == 0. and not done
+    for n in range(1, 251):
+        frame, gate, done, penalty = step(frame, gate)
+        assert gate[0, WAIT] == n and done == (n == 250)
+        assert penalty == pytest.approx(-n * .01, abs=1e-6)
+    gate[0, WAIT], gate[0, HOLD] = 249, 11
+    state[:, CONTACT] = 1.
+    frame, gate, done, penalty = step(frame, gate)
+    assert frame.item() > end.item() and penalty == 0. and not done
+    gate[0, WAIT] = 49
+    _, _, done, penalty = step(bank.events[clip, 0, 2], gate)
+    assert penalty == 0. and done
+
+
+def test_stability_checkpoint_migration_is_restricted(interaction_config, stability_config):
+    legacy = asdict(interaction_config)
+    legacy["reward"] = {k:v for k,v in legacy["reward"].items()
+                        if not k.startswith(("root_", "wheel_lateral_", "wheel_contact_", "grasp_wait_"))}
+    meta = dict(learning_config=legacy, reward_version=INTERACTION_REWARD_VERSION,
+                policy_contract=policy_contract(interaction_config),
+                wm_action_normalization=WM_ACTION_NORMALIZATION, wm_state_normalization=WM_REPRESENTATION)
+    raw = asdict(stability_config)
+    with pytest.raises(ValueError, match="allow-stability-migration"):
+        resolve_training_config(raw, meta, None, False)
+    cfg, version, _, audit = resolve_training_config(raw, meta, None, False, allow_stability=True)
+    assert cfg == stability_config and version == STABILITY_REWARD_VERSION and not audit.get("reset_jaw_output")
+    assert audit["before"]["grasp_wait_seconds"] == 3. and audit["after"]["grasp_wait_seconds"] == 5.
+    resumed = dict(meta, learning_config=raw, reward_version=version, policy_contract=policy_contract(cfg))
+    assert resolve_training_config(None, resumed, None, False)[-1] is None
+    for section, key, value in (("action", "jaw_residual_scale_m", .012), ("reward", "yaw_rate_weight", 0.),
+                                ("reward", "wheel_position_weight", 0.), ("actor", "horizon", 8)):
+        wrong = deepcopy(raw)
+        wrong[section][key] = value
+        with pytest.raises(ValueError):
+            resolve_training_config(wrong, meta, None, True, True, True)

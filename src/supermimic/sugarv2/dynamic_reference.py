@@ -42,8 +42,14 @@ from supermimic.sugarv2.dynamic_control import (
     execute_action,
     heading_velocity,
     jaw_slide,
+    root_pose_errors,
 )
-from supermimic.sugarv2.dynamic_wheels import LEG_INDICES, wheel_position_fk
+from supermimic.sugarv2.dynamic_wheels import (
+    LEG_INDICES,
+    wheel_contact_kinematics,
+    wheel_position_fk,
+    wheel_soft_contact,
+)
 from supermimic.sugarv2.interaction_reference import DT
 from supermimic.world_model.dynamics import MLP, DynamicsMLP
 
@@ -55,7 +61,8 @@ TCP_VEL = slice(TOOL.stop, TOOL.stop + 3)
 DYNAMIC_SIZE = TCP_VEL.stop
 MIN_ROOT_HEIGHT, MAX_TILT_ERROR = .18, .293
 # Upper bound of the fixed positive terms. The learner adds configurable weights.
-IMAGINED_REWARD_MAX = 1. + .6 + .5 + 1.2 + .35 + 1.6 + 3. + 10.
+IMAGINED_REWARD_MAX = .5 + 1.2 + .35 + 1.6 + 3. + 10.
+LEGACY_ROOT_REWARD_MAX = 1. + .6
 
 
 def fall_metrics(state, floor):
@@ -86,6 +93,8 @@ EVENT_NAMES = "grasp_start", "grasp_end", "safe_lift", "release", "settled", "re
 INTERACTION_METRICS = ("reward_linear_velocity", "reward_yaw_rate", "reward_relative_position",
                        "reward_grasp_alignment", "reward_bilateral_contact", "tcp_ball_distance",
                        "relative_position_error", "vx_tracking_mae", "vy_tracking_mae", "yaw_rate_tracking_mae")
+STABILITY_REWARD_METRICS = ("reward_root_xy", "reward_root_height", "reward_root_tilt", "reward_root_yaw",
+                            "reward_wheel_lateral_slip", "reward_grasp_wait_penalty")
 
 
 @dataclass
@@ -150,6 +159,8 @@ class MotionBank:
         self.action_config = action
         self.final_velocity = task.velocity_command == "heading_trajectory"
         self.grasp_wait_steps = round(task.grasp_wait_seconds / DT)
+        self.freeze_at_grasp_end = bool(self.grasp_wait_steps)
+        self.tread = None
         self.records, self.paths, self.ids = [], [], {}
         self.used = 0
         self.frames = torch.empty((sum(len(ref.frames) for ref in refs), FRAME_SIZE), device=device)
@@ -275,10 +286,14 @@ class MotionBank:
         return ref if stationary is None else ref.masked_fill(stationary[..., None] & self.moving_features, 0.)
 
     def grasp_waiting(self, clip, frame, gate):
-        if not self.grasp_wait_steps:
+        if not self.freeze_at_grasp_end:
             return None
         end = self.events[clip, gate[:, TASK], GRASP_END]
         return (frame == end) & ~gate[:, PLACE].bool() & (gate[:, HOLD] < GRASP_HOLD_FRAMES)
+
+    def wheel_contact(self, state):
+        return wheel_contact_kinematics(state[..., ROOT], state[..., Q].index_select(-1, self.legs),
+                                        state[..., QD].index_select(-1, self.legs), self.tread, self.signature[1])
 
     def execute(self, logits, clip, frame, diagnostics=None):
         jaw = None
@@ -412,7 +427,7 @@ class MotionBank:
         limit = torch.where(place, withdraw, lift)
         following = (frame + 1).minimum(limit).maximum(frame)
         blocked = None
-        if self.grasp_wait_steps:
+        if self.freeze_at_grasp_end:
             contact_qualified = contact_ready | ((frame == grasp_end) & (gate[:, HOLD] >= GRASP_HOLD_FRAMES))
             blocked = (frame <= grasp_end) & ~place & ~contact_qualified & (following >= grasp_end)
             following = torch.where(blocked, grasp_end, following)
@@ -447,11 +462,25 @@ class MotionBank:
                      yaw_rate_weight=0., yaw_rate_sigma_rad_s=.25,
                      relative_position_weight=0., relative_position_sigma_m=.10,
                      grasp_alignment_weight=1., grasp_alignment_sigma_m=.045, bilateral_contact_weight=1.4,
-                     interaction_tracking=False, stationary=None, released=None, wheel_metrics=None, interaction_metrics=None):
+                     interaction_tracking=False, stationary=None, released=None, wheel_metrics=None, interaction_metrics=None,
+                     root_tracking_split=False, root_xy_weight=1., root_xy_sigma_m=.24, root_height_weight=1.,
+                     root_height_sigma_m=.05, root_tilt_weight=1., root_tilt_sigma=.15, root_yaw_weight=.6,
+                     root_yaw_sigma_rad=.20, wheel_lateral_slip_weight=0., wheel_lateral_slip_scale_m_s=.15,
+                     wheel_contact_height_m=.003, wheel_contact_softness_m=.003, grasp_wait_penalty_per_second=0.,
+                     wait_count=None, stability_metrics=None):
         ref = self.at(clip, frame, stationary=stationary)
         root = ref[:, ROOT]
-        position = state[:, :3] - root[:, :3]
-        orientation = (state[:, 3:7] * root[:, 3:7]).sum(-1).square().clamp_max(1.)
+        if root_tracking_split:
+            xy, z, tilt, yaw = root_pose_errors(state, root)
+            root_xy = root_xy_weight * torch.exp(-xy / root_xy_sigma_m**2)
+            root_height = root_height_weight * torch.exp(-z / root_height_sigma_m**2)
+            root_tilt = root_tilt_weight * torch.exp(-tilt / root_tilt_sigma**2)
+            root_yaw = root_yaw_weight * torch.exp(-yaw / root_yaw_sigma_rad**2)
+            root_reward = root_xy + root_height + root_tilt + root_yaw
+        else:
+            position = state[:, :3] - root[:, :3]
+            orientation = (state[:, 3:7] * root[:, 3:7]).sum(-1).square().clamp_max(1.)
+            root_reward = torch.exp(-position.square().sum(-1) / .24**2) + .6 * torch.exp(-(1. - orientation) / .045)
         q = (state[:, Q][:, self.positions] - ref[:, JOINTS][:, self.positions]) / self.q_scale[self.positions]
         tcp = state[:, TCP] - ref[:, REF_TCP][:, :3]
         tcp_distance = tcp.square().sum(-1) / .09**2
@@ -484,8 +513,7 @@ class MotionBank:
         jaw_error = (state[:, Q.stop - 2:Q.stop] - ref[:, JOINTS.stop - 2:JOINTS.stop]) / .025
         jaw_tracking = 1. / (1. + jaw_error.square().mean(-1))
         reward = (
-            torch.exp(-position.square().sum(-1) / .24**2) + .6 * torch.exp(-(1. - orientation) / .045)
-            + .5 * torch.exp(-q.square().mean(-1) / .32**2) + 1.2 * tcp_tracking
+            root_reward + .5 * torch.exp(-q.square().mean(-1) / .32**2) + 1.2 * tcp_tracking
             + linear_reward + .35 * torch.exp(-wheel.square().mean(-1) / 3.**2)
             + align_reward + contact_reward
             + 1.6 * near * (.7 + .3 * before) * torch.exp(-ball.square().sum(-1) / .09**2)
@@ -507,9 +535,16 @@ class MotionBank:
             interaction_metrics.append(torch.column_stack((linear_reward, yaw_reward, relative_reward, align_reward,
                                                           contact_reward, close.norm(dim=-1), relative_sq.sqrt(),
                                                           twist.abs())))
+        actual = None
+        if wheel_lateral_slip_weight or stability_metrics is not None:
+            actual, clearance, lateral = self.wheel_contact(state)
+            contact = wheel_soft_contact(clearance, wheel_contact_height_m, wheel_contact_softness_m)
+            slip = -wheel_lateral_slip_weight * (contact.detach() * (lateral / wheel_lateral_slip_scale_m_s).square()).mean(-1)
+            reward = reward + slip
         if wheel_position_weight or wheel_metrics is not None:
             # The packed reference and successor state's legs use the same actuator order.
-            actual = wheel_position_fk(state[:, Q].index_select(-1, self.legs))
+            if actual is None:
+                actual = wheel_position_fk(state[:, Q].index_select(-1, self.legs))
             target = wheel_position_fk(ref[:, JOINTS].index_select(-1, self.legs))
             squared = (actual - target).square()
             wheel_position = wheel_position_weight * (-squared.sum(-1) / wheel_position_sigma_m**2).exp().mean(-1)
@@ -517,6 +552,15 @@ class MotionBank:
                 reward = reward + wheel_position
             if wheel_metrics is not None:
                 wheel_metrics.append((wheel_position, squared))
+        wait_penalty = None
+        if grasp_wait_penalty_per_second and stationary is not None:
+            wait_penalty = -(grasp_wait_penalty_per_second * DT) * (wait_count * stationary)
+            reward = reward + wait_penalty
+        if stability_metrics is not None:
+            zero = torch.zeros_like(reward)
+            root_parts = (root_xy, root_height, root_tilt, root_yaw) if root_tracking_split else (zero,) * 4
+            stability_metrics.append((torch.stack((*root_parts, slip, zero if wait_penalty is None else wait_penalty)),
+                                      lateral, contact))
         return reward
 
 

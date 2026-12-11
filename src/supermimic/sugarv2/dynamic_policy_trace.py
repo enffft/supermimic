@@ -1,6 +1,5 @@
 """Post-step wheel geometry and tracking diagnostics for deterministic M1 rollouts."""
 
-import mujoco
 import numpy as np
 import torch
 
@@ -9,7 +8,15 @@ from supermimic.sugarv2.ball_teacher import BALL, CONTACT, TCP, Q
 from supermimic.sugarv2.dynamic_control import heading_velocity
 from supermimic.sugarv2.dynamic_reference import EVENT_NAMES, JOINTS, REF_TCP
 from supermimic.sugarv2.dynamic_unilab import END_REASONS
-from supermimic.sugarv2.dynamic_wheels import WHEEL_LINKS, wheel_position_fk
+from supermimic.sugarv2.dynamic_wheels import wheel_position_fk, wheel_soft_contact, wheel_tread
+
+
+def slip_statistics(lateral, mask=None):
+    values = np.abs(lateral if mask is None else lateral[mask])
+    if not values.size:
+        return dict(samples=0, rms_m_s=0., mean_abs_m_s=0., p95_m_s=0.)
+    return dict(samples=values.size, rms_m_s=float(np.sqrt(np.mean(values**2))),
+                mean_abs_m_s=float(values.mean()), p95_m_s=float(np.quantile(values, .95)))
 
 
 def _rotate(quat, vector):
@@ -17,7 +24,7 @@ def _rotate(quat, vector):
 
 
 class PolicyTrace:
-    def __init__(self, lane, refs):
+    def __init__(self, lane, refs, contact_height=.003, contact_softness=.003):
         self.lane = lane
         self.refs = refs
         self.records = []
@@ -26,12 +33,8 @@ class PolicyTrace:
             with np.load(ref.path / "episode.npz", allow_pickle=False) as data:
                 self.planned_contact.append(data["contact_mask"].astype(np.int8) if "contact_mask" in data else
                                             np.full((len(ref.frames), 4), -1, dtype=np.int8))
-        geoms = [lane.model.geom(f"robot/{link}_collision") for link in WHEEL_LINKS]
-        if any(geom.type[0] != mujoco.mjtGeom.mjGEOM_CYLINDER or not np.allclose(geom.pos[[0, 2]], 0.)
-               or not np.allclose(np.abs(geom.quat), [2**-.5, 2**-.5, 0., 0.], atol=1e-6) for geom in geoms):
-            raise ValueError("Wheel height requires an axially offset tread cylinder aligned with the wheel hinge")
-        self.radius, self.half_width, self.axial_offset = torch.tensor(
-            [[geom.size[0], geom.size[1], geom.pos[1]] for geom in geoms], dtype=torch.float32).T
+        self.radius, self.half_width, self.axial_offset = wheel_tread(lane.model).float()
+        self.contact_height, self.contact_softness = contact_height, contact_softness
 
     def append(self, state, frame, alive, task, jaw, logits, grasp):
         lane = self.lane
@@ -60,7 +63,8 @@ class PolicyTrace:
             torch.stack(items) for items in zip(*self.records, strict=True))
         bank = self.lane.bank
         ref = bank.at(self.lane.rows, frame)
-        actual_center, actual_height = self._wheel_geometry(state, state[..., Q].index_select(-1, bank.legs))
+        actual_center, actual_height, lateral = bank.wheel_contact(state)
+        soft_contact = wheel_soft_contact(actual_height, self.contact_height, self.contact_softness)
         ref_center, ref_height = self._wheel_geometry(ref, ref[..., JOINTS].index_select(-1, bank.legs))
         plan = np.stack([mask[index] for mask, index in zip(self.planned_contact, frame.numpy().T, strict=True)], axis=1)
         actual_twist = heading_velocity(state)
@@ -71,6 +75,7 @@ class PolicyTrace:
                     tracking_alive=alive.numpy(), tracking_task=task.numpy(), wheel_position_base_m=actual_center.numpy(),
                     reference_wheel_position_base_m=ref_center.numpy(), wheel_clearance_m=actual_height.numpy(),
                     reference_wheel_clearance_m=ref_height.numpy(), wheel_ground_contact=contact.numpy(),
+                    wheel_lateral_slip_m_s=lateral.numpy(), wheel_soft_contact_weight=soft_contact.numpy(),
                     reference_wheel_contact_planned=plan, base_yaw_rad=heading_yaw(state[..., 3:7]).numpy(),
                     reference_base_yaw_rad=heading_yaw(ref[..., 3:7]).numpy(), base_yaw_rate_rad_s=actual_twist[..., 2].numpy(),
                     reference_base_yaw_rate_rad_s=ref_twist[..., 2].numpy(),

@@ -1,0 +1,449 @@
+algo:
+  algo: supermimic
+  algo_log_name: supermimic
+  load_run: '-1'
+  checkpoint: -1
+  resume: false
+  seed: 2026
+  num_envs: 2048
+  iterations: 1000000
+  buffer_steps: 256
+  utd: 0.4
+  horizon: 8
+  goal_frames: 1
+  hist: 5
+  z_dim: 32
+  wm_hidden:
+  - 512
+  - 512
+  - 512
+  wm_structured: true
+  policy_hidden:
+  - 256
+  - 128
+  - 64
+  critic_hidden:
+  - 256
+  - 128
+  - 64
+  wm_window: 8
+  wm_batches: 6
+  wm_batch: 512
+  pi_batch: 256
+  lr: 0.0004
+  pi_opt: adam
+  wm_opt: adam
+  no_sync: false
+  pi_ema: 0.0
+  gamma: 0.99
+  lam: 0.95
+  action_noise: 1.0
+  critic_epochs: 2
+  critic_minibatches: 4
+  no_critic: false
+  warmup_steps: 64
+  wm_only_iters: 40
+  lr_decay_iters: 250000
+  ckpt_every: 1000
+  log_every: 50
+  log_backend: none
+  amp: none
+  compile: false
+  test_hidden_dims: null
+  goal_mode: direct
+  terrain_training: true
+  terrain_conditioning: true
+  terrain_sensor_grad: true
+  critic_terrain_conditioning: true
+  profile: false
+  strict_finite: true
+  checkpoint_replay: true
+  command_start_weights:
+  - 0.08
+  - 0.184
+  - 0.184
+  - 0.184
+  - 0.184
+  - 0.184
+  actor_domain_weights:
+  - 0.2
+  - 0.1
+  - 0.05
+  - 0.05
+  - 0.15
+  - 0.1
+  - 0.25
+  - 0.1
+  actor_lr_scale: 0.1
+  actor_ramp_iters: 250
+  history_capacity: 2048
+  history_fraction: 0.5
+  wm_lr_scale: 0.5
+  contact_sampling:
+  - 0.5
+  - 0.2
+  - 0.125
+  - 0.075
+  - 0.1
+  successful_actor_fraction: 0.05
+  numbered_ckpt_every: null
+  severe_archive_capacity: 2048
+training:
+  task_name: Go2WVelocitySuperMimic
+  sim_backend: mjwarp
+  collector_tensor_device: auto
+  sim2sim_strict: true
+  log_root: null
+  log_dir: null
+env:
+  seed: 2026
+  sim_dt: 0.005
+  ctrl_dt: 0.02
+  max_episode_seconds: 35.0
+  auto_reset: true
+  scale_rewards_by_dt: false
+  scene:
+    model_file: src/unisupermimic/assets/robots/go2w/terrain_robot.xml
+    default_keyframe_name: init_state
+    entities:
+      robot:
+        root_body_name: robot/base
+        body_names:
+        - robot/base
+        joint_names:
+        - robot/FL_hip_joint
+        - robot/FL_thigh_joint
+        - robot/FL_calf_joint
+        - robot/FR_hip_joint
+        - robot/FR_thigh_joint
+        - robot/FR_calf_joint
+        - robot/RL_hip_joint
+        - robot/RL_thigh_joint
+        - robot/RL_calf_joint
+        - robot/RR_hip_joint
+        - robot/RR_thigh_joint
+        - robot/RR_calf_joint
+        - robot/FL_wheel_joint
+        - robot/FR_wheel_joint
+        - robot/RL_wheel_joint
+        - robot/RR_wheel_joint
+        actuator_names:
+        - robot/FL_hip_joint
+        - robot/FL_thigh_joint
+        - robot/FL_calf_joint
+        - robot/FR_hip_joint
+        - robot/FR_thigh_joint
+        - robot/FR_calf_joint
+        - robot/RL_hip_joint
+        - robot/RL_thigh_joint
+        - robot/RL_calf_joint
+        - robot/RR_hip_joint
+        - robot/RR_thigh_joint
+        - robot/RR_calf_joint
+        - robot/FL_wheel_joint
+        - robot/FR_wheel_joint
+        - robot/RL_wheel_joint
+        - robot/RR_wheel_joint
+        geom_names:
+        - robot/FL_wheel_collision
+        - robot/FR_wheel_collision
+        - robot/RL_wheel_collision
+        - robot/RR_wheel_collision
+  observations:
+    policy:
+      enable_corruption: false
+      terms:
+        proprio:
+          func: unisupermimic.tasks.velocity.go2w.manager_terms.observation
+  actions:
+    mixed:
+      _target_: unisupermimic.tasks.velocity.go2w.manager_terms.Go2WMixedActionCfg
+      entity_name: robot
+      control:
+        dt: 0.02
+        leg_position_scale: 0.25
+        leg_kp: 40.0
+        leg_kd: 1.0
+        wheel_kp: 0.0
+        wheel_kd: 0.5
+        wheel_velocity_scale: 15.0
+        leg_effort_limits:
+        - 23.7
+        - 23.7
+        - 45.43
+        - 23.7
+        - 23.7
+        - 45.43
+        - 23.7
+        - 23.7
+        - 45.43
+        - 23.7
+        - 23.7
+        - 45.43
+        wheel_effort_limits:
+        - 15.0
+        - 15.0
+        - 15.0
+        - 15.0
+        full_leg_target_range: false
+        leg_limit_fraction: 0.95
+        leg_action_mode: per_joint_offset
+        leg_action_scales:
+        - 0.25
+        - 0.6
+        - 0.8
+  commands:
+    velocity:
+      _target_: unisupermimic.tasks.velocity.go2w.manager_terms.VelocityCommandCfg
+      terrain_profile: mixed
+      terrain_curriculum: true
+      terrain_fixed_level: 0
+      terrain_max_level: 5
+      terrain_phase: skill
+      terrain_min_episodes: 3
+      terrain_target_progress: 1.2
+      terrain_recycle_probability: 0.15
+      terrain_coverage_weights:
+      - 0.2
+      - 0.25
+      - 0.2
+      - 0.15
+      - 0.1
+      - 0.06
+      - 0.03
+      - 0.01
+      spawn_height: 0.42
+      sampler:
+        terrain_level_count: 10
+        domain_weights:
+        - 0.4
+        - 0.15
+        - 0.075
+        - 0.075
+        - 0.15
+        - 0.15
+        flat_mode_weights:
+        - 0.06
+        - 0.2
+        - 0.12
+        - 0.26
+        - 0.2
+        - 0.16
+        flat_speed_level: 0
+        flat_hold_range:
+        - 2.0
+        - 5.0
+        terrain_hold_seconds: 35.02
+        seed: 2026
+        stairs_omni: false
+        flat_velocity_levels:
+        - - - -0.25
+            - 0.6
+          - - -0.25
+            - 0.25
+          - - -0.6
+            - 0.6
+        - - - -0.25
+            - 0.6
+          - - -0.25
+            - 0.25
+          - - -0.6
+            - 0.6
+        - - - -0.25
+            - 0.6
+          - - -0.25
+            - 0.25
+          - - -0.6
+            - 0.6
+        terrain_velocity_ranges:
+        - - - -0.2
+            - 0.6
+          - - -0.15
+            - 0.15
+          - - -0.35
+            - 0.35
+        - - - 0.15
+            - 0.55
+          - - -0.08
+            - 0.08
+          - - -0.2
+            - 0.2
+        - - - 0.15
+            - 0.55
+          - - -0.08
+            - 0.08
+          - - -0.2
+            - 0.2
+        - - - 0.2
+            - 0.45
+          - - -0.03
+            - 0.03
+          - - -0.1
+            - 0.1
+        - - - 0.2
+            - 0.45
+          - - -0.03
+            - 0.03
+          - - -0.1
+            - 0.1
+      reward:
+        track_vx: 0.0
+        track_vy: 0.0
+        track_yaw: 2.5
+        sigma_x: 0.25
+        sigma_y: 0.2
+        sigma_yaw: 0.35
+        zero_speed_baseline: false
+        stand_still: 0.25
+        stop_command_sigma: 0.05
+        stop_velocity_sigma: 0.15
+        terrain_alignment: 1.0
+        terrain_alignment_sigma: 0.16
+        max_target_tilt_deg: 35.0
+        base_lin_vel_z:
+        - -0.5
+        - -0.35
+        - -0.15
+        - -0.15
+        - -0.08
+        - -0.08
+        base_ang_vel_xy: -0.15
+        base_height_low: -40.0
+        min_safe_height: 0.25
+        leg_joint_deviation:
+        - -0.02
+        - -0.015
+        - -0.01
+        - -0.01
+        - -0.003
+        - -0.003
+        leg_joint_limit: -1.0
+        leg_action_rate: -0.003
+        wheel_action_rate: -0.003
+        leg_torque: -2.0e-05
+        wheel_torque: -1.0e-05
+        leg_joint_acceleration: -2.5e-07
+        wheel_joint_acceleration: -2.5e-09
+        stop_reward_command_sigma: 0.02
+        tracking_error_cost:
+        - 0.25
+        - 0.6
+        - 0.3
+        physical_leg_action_rate: true
+        wheel_radius: 0.086
+        wheel_consistency: 0.0
+        side_drift: 0.0
+        stair_progress: 0.0
+        stair_success: 2.0
+        progress_gamma: 0.99
+      persistent_wm_coverage: false
+      automatic_wm_skill_transition: false
+      terrain_mode_conditioning: false
+      unified_curriculum: true
+      curriculum:
+        level_count: 10
+        coverage_fraction: 0.03
+        review_fraction: 0.2
+        domain_weights:
+        - 0.2
+        - 0.1
+        - 0.05
+        - 0.05
+        - 0.15
+        - 0.1
+        - 0.25
+        - 0.1
+        initial_command_ranges:
+        - - -0.3
+          - 0.75
+        - - -0.2
+          - 0.2
+        - - -0.8
+          - 0.8
+        target_command_ranges:
+        - - -0.35
+          - 0.75
+        - - -0.35
+          - 0.35
+        - - -0.8
+          - 0.8
+        target_command_coverage: 0.2
+        motion_mix:
+        - 0.4
+        - 0.2
+        - 0.2
+        - 0.2
+        stand_fraction: 0.08
+        stair_straight_fraction: 0.8
+        stair_forward_range:
+        - 0.2
+        - 0.6
+      grounding:
+        enabled: true
+        scan_resolution:
+        - 21
+        - 13
+        wheel_local_features: true
+        step_heights:
+        - 0.02
+        - 0.04
+        - 0.08
+        - 0.12
+        - 0.16
+        - 0.2
+        tread: 0.3
+        relief_mode: raw
+        flat_seconds: 10.0
+        terrain_seconds: 35.0
+        exploration: ou
+        rho: 0.95
+        leg_noise: 0.15
+        wheel_noise: 0.15
+        contact_n: 2.0
+        force_scale_n: 100.0
+        collision_light_n: 10.0
+        collision_severe_n: 60.0
+        contact_loss: 0.1
+        force_loss: 0.1
+        collision_loss: 0.1
+        track_xy: 6.0
+        sigma_xy: 0.25
+        rolling_gate: true
+        posture_min: 0.002
+        posture_max: 0.03
+        posture_joints:
+        - 1.0
+        - 0.6
+        - 0.5
+        leg_motion: 0.12
+        wheel_lift: 0.2
+        clearance_tolerance: 0.005
+        clearance_scale: 0.05
+        obstacle_progress: 0.5
+        vertical_flat: 0.5
+        vertical_rough: 0.08
+        collision_cost: 0.2
+        severe_collision_event_cost: 0.2
+        hip_noise: 0.15
+        thigh_noise: 0.15
+        calf_noise: 0.15
+        noise_schedule:
+          enabled: false
+          initial_multiplier: 1.0
+          final_multiplier: 0.5
+          decay_iterations: 5000
+        severe_pos_weight: 1.0
+  terminations:
+    fallen:
+      func: unisupermimic.tasks.velocity.go2w.manager_terms.fallen
+    time_out:
+      func: unisupermimic.tasks.velocity.go2w.manager_terms.tgi_timeout
+      time_out: true
+  policy_observation_group: policy
+  critic_observation_group: null
+reward:
+  velocity:
+    func: unisupermimic.tasks.velocity.go2w.manager_terms.reward
+    weight: 1.0
+motion_prior:
+  enabled: false

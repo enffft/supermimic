@@ -125,6 +125,7 @@ class Go2WVelocityMdp(Go2VelocityMdp):
             raise ValueError("Go2W goal width differs from task mode protocol")
         normal = measurements.pop("terrain_normal", None)
         collision = measurements.pop("collision", torch.zeros_like(state[0][..., 0]))
+        severe_collision = measurements.pop("severe_collision", torch.zeros_like(collision))
         diagnostics = measurements.pop("reward_diagnostics", None)
         measured_success = measurements.pop("measured_success", None)
         geometry = None
@@ -222,8 +223,14 @@ class Go2WVelocityMdp(Go2VelocityMdp):
                 -alignment_error / self.reward_cfg.terrain_alignment_sigma
             )
             terms.update(updates)
+            # Single terminal event cost. The shared reward multiplies rates by dt.
+            terms["severe_collision"] = (
+                -self.grounding.severe_collision_event_cost / self.control.dt * severe_collision
+            )
             if diagnostics is not None:
-                raw.update(rolling_gate=rolling, local_relief=geometry[1])
+                raw.update(
+                    rolling_gate=rolling, local_relief=geometry[1], severe_collision=severe_collision
+                )
                 for key, weight in (
                     ("leg_torque", self.reward_cfg.leg_torque),
                     ("wheel_torque", self.reward_cfg.wheel_torque),
@@ -252,6 +259,16 @@ class Go2WVelocityMdp(Go2VelocityMdp):
                 values[name] = value.unsqueeze(0).expand(horizon, *value.shape).flatten(0, 1)
             values["rollout_horizon"] = horizon
         return values
+
+    def imagination_boundary(self, position, start, horizon):
+        from .tgi_atlas import last_riser_offset, terrain_domain_boundary
+
+        domain = start["command_domain"]
+        meta = start["traversal"]
+        origin = torch.stack(
+            (meta[:, 3] - last_riser_offset(domain, self.grounding.tread), meta[:, 4]), dim=-1
+        )
+        return terrain_domain_boundary(position, domain.repeat(horizon), origin.repeat(horizon, 1))
 
     @staticmethod
     def validate_resume_config(previous, cfg):

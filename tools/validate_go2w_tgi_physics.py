@@ -4,6 +4,7 @@ import argparse
 import json
 from pathlib import Path
 
+import mujoco
 import torch
 from unilab.base.process_device import configure_backend_process_device
 
@@ -12,7 +13,7 @@ from unisupermimic.rl.algos.supermimic.geometry import flatten_state, matvec
 from unisupermimic.rl.contracts.supermimic import SUPERMIMIC_TRANSITION_KEY
 from unisupermimic.tasks.velocity.go2.heightfield import TerrainHeightField
 from unisupermimic.tasks.velocity.go2w.config import load_config
-from unisupermimic.tasks.velocity.go2w.contract import DEFAULT_Q, mixed_torque
+from unisupermimic.tasks.velocity.go2w.contract import DEFAULT_Q, JOINTS, mixed_torque
 from unisupermimic.tasks.velocity.go2w.env import make_go2w_env
 from unisupermimic.tasks.velocity.go2w.tgi import (
     TerrainGroundingCfg,
@@ -88,6 +89,21 @@ def install_probes(env, term):
         probes.setdefault("pd_torque", []).append(action.tensor_target.detach().clone())
 
     action.apply_actions = capture_pd
+    model = env.get_playback_model(0)
+    if isinstance(model, (str, Path)):
+        model = mujoco.MjModel.from_xml_path(str(model))
+    physical_order = [
+        JOINTS.index(model.joint(int(joint)).name) for joint in model.actuator_trnid[:, 0]
+    ]
+    physical_index = torch.tensor(physical_order, device=env.device)
+    backend_step = env.backend.step_tensor
+
+    def capture_control(ctrl, nsteps=1):
+        expected = action.tensor_target.index_select(1, physical_index)
+        probes.setdefault("routing_error", []).append((expected - ctrl).abs().amax())
+        return backend_step(ctrl, nsteps)
+
+    env.backend.step_tensor = capture_control
     compute_termination = env._compute_termination_and_reset_flags
 
     def capture_post():
@@ -102,6 +118,39 @@ def install_probes(env, term):
 
     env._compute_termination_and_reset_flags = capture_post
     return probes
+
+
+def standing_and_single_motor(env, term, probe):
+    term.command_domain.zero_()
+    term.curriculum.terrain_level.zero_()
+    term.curriculum.terrain_type.zero_()
+    env.reset()
+    env.set_episode_length_buf(torch.zeros(env.num_envs, dtype=torch.long, device=env.device))
+    actions = torch.zeros(env.num_envs, 16, device=env.device)
+    # Separate rows exercise a left leg and both signs on different wheels.
+    actions[0, 0], actions[1, 12], actions[2, 15] = 0.12, 0.25, -0.25
+    probe["routing_error"] = []
+    env.step(actions)
+    requested = env.action_manager.get_term("mixed").tensor_target
+    actual = env.velocity_measured_torque
+    error = (actual - requested).abs().max().item()
+    if error > 2e-4 or not (actual[0, 0] > 0 and actual[1, 12] > 0 and actual[2, 15] < 0):
+        raise RuntimeError("Named leg/wheel command does not match measured actuator force")
+    env.reset()
+    env.set_episode_length_buf(torch.zeros(env.num_envs, dtype=torch.long, device=env.device))
+    actions.zero_()
+    for _ in range(250):
+        output = env.step(actions)
+        if bool((output.terminated | output.truncated).any()):
+            raise RuntimeError("Zero-action flat stance reset before 5 seconds")
+    upright = float(env.velocity_next_state[1][:, 2, 2].min())
+    if upright < 0.95 or torch.stack(probe["routing_error"]).max() > 1e-6:
+        raise RuntimeError("Standing posture or physical actuator order mismatch")
+    return dict(
+        seconds=5.0, rows=env.num_envs, minimum_final_upright=upright,
+        pulse_measured_nm=actual[[0, 1, 2], [0, 12, 15]].tolist(),
+        pulse_max_torque_error_nm=error,
+    )
 
 
 def controls(device):
@@ -139,6 +188,7 @@ def physical_run(steps):
                 probe = probes[name]
                 probe["pd_error"] = []
                 probe["pd_torque"] = []
+                probe["routing_error"] = []
                 state = env.step(actions[name])
                 transition = state.info[SUPERMIMIC_TRANSITION_KEY]
                 for key in ("s", "s1", "a", "wheel_force", "r"):
@@ -184,6 +234,7 @@ def physical_run(steps):
                         force=(100 * transition["wheel_force"].sinh()).cpu(),
                         collision=expected.cpu(),
                         pd_error=torch.stack(probe["pd_error"]).max().item(),
+                        routing_error=torch.stack(probe["routing_error"]).max().item(),
                         torque=torch.stack(probe["pd_torque"]).cpu(),
                         earlier_only=(expected[:, 1] & (last < cfg.collision_severe_n)).cpu(),
                         contacts=transition["wheel_contact"].cpu(),
@@ -204,6 +255,8 @@ def physical_run(steps):
                 raise RuntimeError(f"{name} misclassified a flat boundary or 7.5m flat sample")
             if max(row["pd_error"] for row in trace) > 1e-6:
                 raise RuntimeError(f"{name} PD formula mismatch")
+            if max(row["routing_error"] for row in trace) > 1e-6:
+                raise RuntimeError(f"{name} physical actuator routing mismatch")
             collision = torch.stack([row["collision"] for row in trace])
             contacts = torch.stack([row["contacts"] for row in trace])
             peaks = torch.stack([row["peak_n"] for row in trace])
@@ -228,6 +281,7 @@ def physical_run(steps):
                 ][:8],
                 "reset_count": sum(int(r["done"].sum()) for r in trace),
                 "pd_error_max_nm": max(row["pd_error"] for row in trace),
+                "routing_error_max_nm": max(row["routing_error"] for row in trace),
             }
         comparisons = {}
         for i, name in enumerate(NAMES):
@@ -290,6 +344,10 @@ def physical_run(steps):
             if comparisons[name]["common_start_joint_rmse_rad"] >= 0.05
             or comparisons[name]["common_start_wheel_rmse_rad_s"] >= 2.0
         ]
+        for name, env in envs.items():
+            require[name]["stance_and_single_motor"] = standing_and_single_motor(
+                env, terms[name], probes[name]
+            )
         return dict(
             steps=steps,
             stair_heights_m=heights,

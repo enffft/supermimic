@@ -52,6 +52,13 @@ class Go2WMixedAction(ActionTerm):
         grounding = env.cfg.commands["velocity"].grounding
         self.grounding = grounding if grounding.enabled else None
         if self.grounding:
+            actuator_joints = tuple(env.backend.get_actuator_joint_names())
+            if len(actuator_joints) != len(JOINTS) or set(actuator_joints) != set(JOINTS):
+                raise ValueError("Go2W TGI requires exactly one backend actuator per logical joint")
+            self._backend_control_order = torch.tensor(
+                [JOINTS.index(joint) for joint in actuator_joints], device=env.device
+            )
+            self._backend_control = self._entity.data.control_buffer
             self.noise_state = torch.zeros_like(self._raw)
             self.noise_scale = self._raw.new_tensor(
                 [grounding.leg_noise] * 12 + [grounding.wheel_noise] * 4
@@ -100,9 +107,12 @@ class Go2WMixedAction(ActionTerm):
             self.limits,
         )
         self._target.copy_(torque)
-        # The public API maps named joints to MJCF gear=1 torque motors.
-        # set_joint_velocity_target merely writes ctrl; it cannot implement speed PD.
-        self._entity.set_joint_effort_target(self._target)
+        if self.grounding:
+            # This robot owns the full control plane. UniLab's full-width effort
+            # write can copy entity-local columns directly into backend order.
+            torch.index_select(self._target, 1, self._backend_control_order, out=self._backend_control)
+        else:
+            self._entity.set_joint_effort_target(self._target)
 
     def reset(self, env_ids=None):
         ids = resolve_reset_env_ids(
@@ -446,6 +456,7 @@ def reward(env):
         **(
             {
                 "collision": env.velocity_terrain_tags["nonwheel_collision"][:, 0].float(),
+                "severe_collision": env.velocity_terrain_tags["nonwheel_collision"][:, 1].float(),
                 "reward_diagnostics": raw if getattr(env, "tgi_log", None) is not None else None,
                 "measured_success": env.velocity_terrain_tags["traversal_success"],
             }
@@ -520,16 +531,9 @@ def tgi_timeout(env):
 
 
 def tgi_terrain_boundary(env):
-    command = env.command_manager.get_term("velocity")
-    from .tgi_atlas import flat_atlas_boundary
+    from .tgi_atlas import terrain_domain_boundary
 
-    position = command.state()[0]
-    delta = position[:, :2] - command._origins[:, :2]
-    x, y = delta.unbind(-1)
-    approach = command.command_domain >= 2
-    left = torch.where(approach, -0.4, -3.55)
-    right = torch.where(approach, 6.95, 3.55)
-    return torch.where(
-        command.command_domain == 0, flat_atlas_boundary(position),
-        (x < left) | (x > right) | (y.abs() > 3.55),
+    command = env.command_manager.get_term("velocity")
+    return terrain_domain_boundary(
+        command.state()[0], command.command_domain, command._origins[:, :2]
     )

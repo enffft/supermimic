@@ -84,6 +84,21 @@ def flat_atlas_boundary(position):
     return (x.abs() >= 23.55) | ((y + 28.0).abs() >= 3.55)
 
 
+def last_riser_offset(domain, tread):
+    return FIRST_RISER - SPAWN_X + (domain >= 6).float() * 3 * tread
+
+
+def terrain_domain_boundary(position, domain, origin_xy):
+    x, y = (position[..., :2] - origin_xy).unbind(-1)
+    approach = domain >= 2
+    left = torch.where(approach, -0.4, -3.55)
+    right = torch.where(approach, 6.95, 3.55)
+    return torch.where(
+        domain == 0, flat_atlas_boundary(position),
+        (x < left) | (x > right) | (y.abs() > 3.55),
+    )
+
+
 @dataclass(frozen=True)
 class GroundedHeightField(TerrainHeightField):
     # Per atlas tile, up to four boxes stored as (lo_x, hi_x, top_z).

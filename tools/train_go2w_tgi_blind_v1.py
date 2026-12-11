@@ -45,6 +45,13 @@ def save_actor(learner, output, env_overrides):
     os.replace(path, output)
 
 
+def review_rank(metrics):
+    """Break score ties by case-normalized survival without rewarding early failures."""
+    cases = metrics["cases"]
+    survival = mean(1.0 if case["passed"] else case["steps"] / case["budget_steps"] for case in cases)
+    return metrics["score"], survival
+
+
 def run(args):
     owner = owner_config(args.overrides)
     if owner.motion_prior.enabled or owner.algo.resume:
@@ -68,7 +75,7 @@ def run(args):
     try:
         learner = SuperMimicLearner(env, cfg, args.output, device=device, backend=backend)
         last_eval = 0.0
-        best = -1.0
+        best = (-1.0, -1.0)
 
         def assess():
             nonlocal best, last_eval
@@ -86,8 +93,9 @@ def run(args):
                     f"iteration {learner.iteration}: {exc}\n"
                 )
                 return
-            if metrics["score"] > best:
-                best = metrics["score"]
+            rank = review_rank(metrics)
+            if rank > best:
+                best = rank
                 save_actor(learner, args.output / "best.pt", env_overrides)
 
         def budget(current):

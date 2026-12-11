@@ -16,6 +16,7 @@ DEFAULT_Q = (0.1, 0.8, -1.5, -0.1, 0.8, -1.5, 0.1, 1.0, -1.5, -0.1, 1.0, -1.5)
 EFFORT = (23.7, 23.7, 45.43) * 4 + (15.0,) * 4
 LAYOUT = StateLayout(12, 16, 16, version="go2w_compact_state_v1")
 POLICY_SPEC = DirectPolicySpec((12, 12, 4, 3, 3, 16), (1.0, 0.2, 0.05, 0.5, 1.0, 1.0), action_dim=16)
+TGI_CHECKPOINT_SCHEMA = "go2w_tgi_blind_v1_named_actuators"
 MODEL = Path(__file__).resolve().parents[3] / "assets/robots/go2w/flat.xml"
 
 

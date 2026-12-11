@@ -9,6 +9,7 @@ import torch
 from unisupermimic.rl.algos.supermimic.geometry import matvec
 from unisupermimic.rl.algos.supermimic.networks import Policy
 from unisupermimic.tasks.velocity.go2w.config import load_config
+from unisupermimic.tasks.velocity.go2w.contract import TGI_CHECKPOINT_SCHEMA
 from unisupermimic.tasks.velocity.go2w.curriculum import DOMAINS
 from unisupermimic.tasks.velocity.go2w.env import make_go2w_env
 
@@ -145,6 +146,7 @@ def rollout(actor, env, batch):
         case
         | dict(
             steps=int(total[i]),
+            budget_steps=int(steps[i]),
             rmse=rmse[i].tolist(),
             phase_rmse=phase_rmse[i].tolist(),
             phase_mean=phase_mean[i].tolist(),
@@ -161,8 +163,8 @@ def evaluate(checkpoint, output, seeds=(2026, 2027, 2028), compact=False, batch_
     torch.set_num_threads(1)
     saved = torch.load(checkpoint, map_location="cpu", weights_only=True, mmap=True)
     contract = saved.get("task_contract", {})
-    if contract.get("schema") != "go2w_tgi_blind_v1" or contract["actor"]["goal_dim"] != 3:
-        raise ValueError("Evaluation requires a Go2W TGI blind V1 checkpoint")
+    if contract.get("schema") != TGI_CHECKPOINT_SCHEMA or contract["actor"]["goal_dim"] != 3:
+        raise ValueError("Evaluation requires a Go2W TGI V1 checkpoint with named actuator routing")
     env_overrides = saved.get("env_overrides", [])
     overrides_path = Path(checkpoint).parent / "env_overrides.json"
     if "env_overrides" not in saved and overrides_path.is_file():

@@ -68,6 +68,44 @@ def test_hydra_and_blind_actor():
     )
 
 
+def test_severe_collision_is_a_shared_terminal_event_cost_and_keeps_reward_gradient():
+    grounding = TerrainGroundingCfg(enabled=True, severe_collision_event_cost=0.20)
+    mdp = Go2WVelocityMdp(terrain=TerrainHeightField.flat(), grounding=grounding)
+    state = pose()
+    action = torch.zeros(1, 16)
+    command = torch.zeros(1, 3)
+    collision = torch.tensor([0.75], requires_grad=True)
+    reward = mdp.reward_transition(state, state, command, action, action)
+    penalized = mdp.reward_transition(
+        state, state, command, action, action, severe_collision=collision
+    )
+    torch.testing.assert_close(penalized - reward, torch.tensor([-0.15]))
+    derivative, = torch.autograd.grad(penalized.sum(), collision)
+    torch.testing.assert_close(derivative, torch.tensor([-0.20]))
+
+
+def test_imagination_and_environment_share_cutoffs_for_each_domain():
+    from unisupermimic.tasks.velocity.go2w.tgi_atlas import (
+        last_riser_offset,
+        terrain_domain_boundary,
+    )
+
+    grounding = TerrainGroundingCfg(enabled=True)
+    mdp = Go2WVelocityMdp(grounding=grounding)
+    domain = torch.arange(8)
+    origin = torch.tensor([[0.0, -28.0], *[[10.6, y] for y in range(-20, 32, 8)]])
+    traversal = torch.zeros(8, 10)
+    traversal[:, 3] = origin[:, 0] + last_riser_offset(domain, grounding.tread)
+    traversal[:, 4] = origin[:, 1]
+    position = torch.cat((origin.repeat(2, 1), torch.zeros(16, 1)), -1)
+    position[8:, 1] += 3.6
+    expected = terrain_domain_boundary(position, domain.repeat(2), origin.repeat(2, 1))
+    actual = mdp.imagination_boundary(position, dict(command_domain=domain, traversal=traversal), 2)
+    assert not expected[:8].any()
+    assert expected[8:].all()
+    torch.testing.assert_close(actual, expected)
+
+
 def test_exact_steps_scan_slope_and_gradient(tmp_path):
     cfg = TerrainGroundingCfg(enabled=True)
     xml = tmp_path / "stairs.xml"
@@ -363,6 +401,8 @@ def test_shared_actor_critic_update_from_tiny_cpu_replay(tmp_path, horizon):
         critic_hidden=(8,),
     )
     learner = SuperMimicLearner(env, cfg, tmp_path)
+    hazard = torch.full((horizon * cfg.pi_batch,), 0.8, requires_grad=True)
+    mdp.soft_termination = lambda state, frames: hazard
     for step in range(8):
         row = {name: torch.zeros_like(storage[0]) for name, storage in learner.buffer.data.items()}
         row.update(s=base_state, s1=base_state.clone())
@@ -378,6 +418,7 @@ def test_shared_actor_critic_update_from_tiny_cpu_replay(tmp_path, horizon):
     losses = learner.policy_update()
     assert torch.stack(losses).isfinite().all()
     assert losses[3] > 0
+    assert hazard.grad is None
 
 
 def test_native_contact_sensor_world_force_orientation():

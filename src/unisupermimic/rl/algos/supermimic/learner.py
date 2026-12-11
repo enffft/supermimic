@@ -1058,6 +1058,7 @@ class SuperMimicLearner:
                 if getattr(self, "grounded", False):
                     collision = flatten(collisions)
                     reward_kwargs["collision"] = collision[:, 0] * (1 - collision[:, 1])
+                    reward_kwargs["severe_collision"] = collision[:, 1]
                 rewards = self.mdp.reward_transition(
                     previous_states,
                     all_states,
@@ -1074,18 +1075,20 @@ class SuperMimicLearner:
                 dones = self.mdp.soft_termination(all_states, flat_frames)
                 if getattr(self, "grounded", False):
                     # Fall and collision overlap on the same physical transition.
-                    from unisupermimic.tasks.velocity.go2w.tgi_atlas import flat_atlas_boundary
-
                     dones = torch.maximum(dones, collision[:, 1])
-                    flat = (start["command_domain"] == 0).repeat(self.cfg.horizon)
-                    dones = torch.where(flat & flat_atlas_boundary(all_states[0]), 1.0, dones)
+                    boundary = self.mdp.imagination_boundary(all_states[0], start, self.cfg.horizon)
+                    dones = torch.where(boundary, 1.0, dones)
             else:
                 rewards, dones = self._batched_reward_term(
                     all_states, flat_frames, flatten(actions), flatten(previous_actions)
                 )
             rewards = rewards.view(self.cfg.horizon, batch_size)
             dones = dones.view(self.cfg.horizon, batch_size)
-            alive = torch.cumprod(1 - dones, 0)
+            # The Actor should not improve its objective by increasing a modeled
+            # termination probability to avoid negative future return. Keep the
+            # survival weights in the forward pass and learn hazards via reward.
+            survival_dones = dones.detach() if self.grounded else dones
+            alive = torch.cumprod(1 - survival_dones, 0)
             continuation = torch.cat((torch.ones(1, batch_size, device=self.device), alive[:-1]), 0)
             discount = self.cfg.gamma ** torch.arange(
                 self.cfg.horizon, device=self.device, dtype=torch.float32

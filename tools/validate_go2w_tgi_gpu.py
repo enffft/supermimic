@@ -39,10 +39,24 @@ def compute_pids():
     return {int(line) for line in result.splitlines() if line.strip()}
 
 
+def other_compute_pids(own_pid=None):
+    """Ignore the host's remote-desktop encoder while detecting GPU workloads."""
+    pids = compute_pids() - {own_pid}
+    return {pid for pid in pids if not _todesk_session(pid)}
+
+
+def _todesk_session(pid):
+    try:
+        args = Path(f"/proc/{pid}/cmdline").read_bytes().split(b"\0")
+        return args[0] == b"/opt/todesk/bin/ToDesk_Session" and b"--isVideoSession=true" in args
+    except OSError:
+        return False
+
+
 def confirm_idle(path):
     sample = gpu_sample()
     free = sample["memory_total_mib"] - sample["memory_used_mib"]
-    if compute_pids() or free < 9500:
+    if other_compute_pids() or free < 9500:
         raise RuntimeError("GPU has an existing compute task or insufficient free memory")
     if psutil.virtual_memory().available < 4 * 2**30 or psutil.disk_usage(path).free < 8 * 2**30:
         raise RuntimeError("Insufficient host memory or disk space for validation")
@@ -74,7 +88,7 @@ def monitor_run(command, output):
                 stream.write(json.dumps(sample) + "\n")
                 stream.flush()
                 if interrupted is None:
-                    if compute_pids() - {proc.pid}:
+                    if other_compute_pids(proc.pid):
                         interrupted = "another GPU compute process appeared"
                     elif sample["host_available_mib"] < 1500:
                         interrupted = "host available memory dropped below 1500 MiB"

@@ -15,7 +15,16 @@ from unisupermimic.tasks.velocity.go2.env import Go2VelocityEnv
 from unisupermimic.tasks.velocity.go2.heightfield import TerrainHeightField
 from unisupermimic.tasks.velocity.go2.manager_terms import flat_domain_boundary
 
-from .contract import EFFORT, JOINTS, LAYOUT, LEG_JOINTS, MODEL, POLICY_SPEC, WHEEL_JOINTS
+from .contract import (
+    EFFORT,
+    JOINTS,
+    LAYOUT,
+    LEG_JOINTS,
+    MODEL,
+    POLICY_SPEC,
+    TGI_CHECKPOINT_SCHEMA,
+    WHEEL_JOINTS,
+)
 from .terrain import Go2WTerrainCurriculum, mixed_terrain, terrain_contract
 
 
@@ -270,10 +279,10 @@ class Go2WVelocityEnv(Go2VelocityEnv):
         command = cfg.commands["velocity"]
         if command.grounding.enabled:
             contract.update(
-                schema="go2w_tgi_blind_v1",
+                schema=TGI_CHECKPOINT_SCHEMA,
                 terrain_sensor="compiled_heightfield_triangles_and_vertical_boxes;predicted_pose_each_step",
                 collision_geometry="shared_zero_margin_single_ccd;0.125m_physical_heightfield",
-                reward_protocol="adaptive_terrain_and_command_rates_at_control_dt",
+                reward_protocol="adaptive_rates_at_control_dt;severe_collision_event;detached_actor_survival",
                 curriculum_protocol="fixed_eight_domains;physical_six_levels;independent_signed_speed",
                 contact_protocol="native_last_wheel_force;max_nonwheel_all_substeps;body_frame_newtons_asinh",
             )
@@ -291,6 +300,8 @@ class Go2WVelocityEnv(Go2VelocityEnv):
             contract["control_protocol"] = (
                 "substep_effort;leg_default_centered_joint_range_PD;wheel_velocity_PD;gear1;saturated"
             )
+        if command.grounding.enabled:
+            contract["control_protocol"] += ";backend_order_resolved_by_joint_name"
         return json.loads(
             json.dumps(
                 contract,

@@ -33,6 +33,7 @@ class TerrainGroundingCfg:
     vertical_flat: float = 0.50
     vertical_rough: float = 0.08
     collision_cost: float = 0.20
+    severe_collision_event_cost: float = 0.20
     collision_light_n: float = 10.0
     collision_severe_n: float = 60.0
     contact_n: float = 2.0
@@ -56,6 +57,7 @@ class TerrainGroundingCfg:
             self.vertical_flat,
             self.vertical_rough,
             self.collision_cost,
+            self.severe_collision_event_cost,
             self.contact_loss,
             self.force_loss,
             self.collision_loss,

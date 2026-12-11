@@ -27,9 +27,9 @@ def reset_targets(command, ids):
     grounding = getattr(command.cfg, "grounding", None)
     grounded = grounding is not None and grounding.enabled
     if grounded:
-        from .tgi_atlas import FIRST_RISER, SPAWN_X
+        from .tgi_atlas import last_riser_offset
 
-        riser = FIRST_RISER - SPAWN_X + (domain >= 6).float() * 3 * grounding.tread
+        riser = last_riser_offset(domain, grounding.tread)
         delta = riser + 0.8
     else:
         delta = torch.where(domain >= 6, 2.8, 1.8)

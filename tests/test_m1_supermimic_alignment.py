@@ -1139,3 +1139,157 @@ def test_stability_checkpoint_migration_is_restricted(interaction_config, stabil
         wrong[section][key] = value
         with pytest.raises(ValueError):
             resolve_training_config(wrong, meta, None, True, True, True)
+
+
+@pytest.fixture
+def residual_bank(reference):
+    from supermimic.sugarv2.dynamic_actions import residual_action_definition
+    cfg = TrainingConfig.from_dict(yaml.safe_load(Path("configs/m1_supermimic_full_residual.yaml").read_text()))
+    reference.basket_turn_ends = np.array([20, 60])
+    reference.frames[:, 0] = -1.
+    reference.frames[:, JOINTS.start:JOINTS.start + 22] = np.arange(22) / 100
+    reference.frames[:, JOINTS.start + np.asarray(WHEELS)] = 88.
+    reference.frames[:, VELOCITIES.start + np.asarray(WHEELS)] = [1., -2., 3., -4.]
+    reference.frames[:, JOINTS.stop - 2:JOINTS.stop] = .024
+    bank = MotionBank([reference], [0.] * 22, [1.] * 22, "cpu", action=cfg.action, task=cfg.task)
+    bank.set_action_bounds(residual_action_definition(dict(action_default_position=[0.] * 22,
+        action_scale=[.1] * 22, action_lower=[-9. if i in WHEELS else -.5 for i in range(22)],
+        action_upper=[9. if i in WHEELS else .5 for i in range(22)])))
+    return bank, cfg
+
+
+def test_full_reference_residual_matches_physical_coordinates_and_bptt(residual_bank):
+    from supermimic.sugarv2.dynamic_reference import BASKET_WAIT
+    bank, cfg = residual_bank
+    state, last, clip, _, _ = starting_batch(2)
+    frame = torch.full_like(clip, 20)
+    gate = torch.zeros(2, bank.gate_size, dtype=torch.long)
+    gate[:, PLACE] = 1
+    gate[1, BASKET_WAIT] = 1
+    logits = torch.zeros(2, 23, requires_grad=True)
+    action = bank.execute(logits, clip, frame, gate=gate)
+    commands = action[:, :-1] * bank.motor_scale + bank.motor_center
+    torch.testing.assert_close(commands[0, bank.wheels], torch.tensor([1., -2., 3., -4.]))
+    torch.testing.assert_close(commands[1, bank.wheels], torch.zeros(4))
+    torch.testing.assert_close(commands[:, bank.positions], torch.arange(22)[bank.positions].expand(2, -1) / 100)
+    torch.testing.assert_close(jaw_slide(action[:, -1]), torch.full((2,), .024))
+    action.sum().backward()
+    assert torch.isfinite(logits.grad).all() and logits.grad.abs().min() > 0
+    act = bank.execute(torch.full_like(logits, 10.), clip, frame, gate=gate)
+    assert (act[:, bank.positions] <= 1).all() and (act[:, bank.positions] == 1).any()
+
+    cfg = replace(cfg, actor=replace(cfg.actor, horizon=2), reward=replace(cfg.reward, wheel_lateral_slip_weight=0.))
+    torch.manual_seed(6)
+    actor = CommandTeacher()
+    wm = SingleBallWorldModel((32, 32), canonical=True)
+    from supermimic.sugarv2.dynamic_reference import CONTEXT_SIZE
+    from supermimic.sugarv2.ball_teacher import GOAL_SIZE
+    critic = nn.Linear(CONTEXT_SIZE + GOAL_SIZE, 1)
+    wm.requires_grad_(False)
+    result, _ = imagine_rollout(bank, actor, critic, wm, (state, last, clip, frame, gate), cfg)
+    result.mean().backward()
+    head = actor.actor.net[-1].weight.grad
+    assert torch.isfinite(head).all() and head[bank.legs].abs().sum() > 0
+    assert head[bank.wheels].abs().sum() > 0 and head[bank.arms].abs().sum() > 0 and head[-1].abs().sum() > 0
+
+
+def test_basket_gate_is_post_turn_wraps_and_does_not_rearm(residual_bank):
+    from supermimic.sugarv2.dynamic_reference import BASKET_WAIT
+    bank, _ = residual_bank
+    state, action, clip, _, _ = starting_batch(1)
+    gate = torch.zeros(1, bank.gate_size, dtype=torch.long)
+    state[:, 0] = -1.
+    state[:, 3:7] = quat_from_yaw(torch.tensor([1.]))
+    state[:, CONTACT] = 1.
+    state[:, TCP] = state[:, BALL]
+    state[:, BALL.stop - 1] = state[:, TCP.stop - 1] = .12
+    gate[:, PLACE] = 1
+    boundary = bank.basket_turn_ends[:, 0]
+    def step(frame, bookkeeping):
+        return bank.interaction(state, action, clip, frame, bookkeeping)
+    frame, gate, done, *_ = step(boundary - 2, gate)
+    assert frame == boundary - 1 and not gate[:, BASKET_WAIT].any() and not done.any()
+    frame, gate, done, *_ = step(frame, gate)
+    assert frame == boundary and gate[:, BASKET_WAIT] == 1 and not done.any()
+    assert bank.get_future(clip, frame, gate)[..., COMMAND].eq(0).all()
+    for n in range(1, 251):
+        frame, gate, done, *_ = step(frame, gate)
+        assert frame == boundary and gate[:, BASKET_WAIT] == n + 1 and done.item() == (n == 250)
+    gate[:, BASKET_WAIT] = 250
+    state[:, :2] = torch.tensor([[1., -.01]])
+    state[:, 3:7] = quat_from_yaw(torch.tensor([-np.pi + .08]))
+    frame, gate, done, *_ = step(frame, gate)
+    assert frame == boundary + 1 and not gate[:, BASKET_WAIT].any() and not done.any()
+    state[:, 3:7] = quat_from_yaw(torch.tensor([1.]))
+    frame, gate, done, *_ = step(frame, gate)
+    assert frame == boundary + 2 and not gate[:, BASKET_WAIT].any() and not done.any()
+
+
+@pytest.mark.parametrize("device", ["cpu", "cuda"])
+def test_dynamic_bank_preserves_live_and_replay_references(device, reference, tmp_path):
+    from types import SimpleNamespace
+    from supermimic.sugarv2.dynamic_curriculum import DynamicCurriculum
+    if device == "cuda" and not torch.cuda.is_available():
+        pytest.skip("CUDA unavailable")
+
+    def make(n, count):
+        record = deepcopy(reference.record)
+        record.update(id=str(n), seed=n)
+        record["scene"]["balls"] = [record["scene"]["balls"][0]] * count
+        return replace(reference, path=tmp_path, record=record, frames=reference.frames.copy() + n,
+                       events=np.tile(reference.events[:1], (count, 1)), order=np.arange(count),
+                       release_points=np.zeros((count, 3)))
+
+    refs = [make(i, i % 4 + 1) for i in range(8)]
+    probabilities = [.25] * 4
+    cpu = MotionBank(refs, [0.] * 22, [1.] * 22, "cpu", probabilities)
+    learner = cpu if device == "cpu" else MotionBank(refs, [0.] * 22, [1.] * 22, device, probabilities)
+    tracker = DynamicCurriculum(cpu, 8)
+    lane = SimpleNamespace(reference=torch.tensor([0, 1, 7]))
+    replay = Replay(4, 0, device)
+    rows = {key: torch.zeros(4, 3) for key in replay.FIELDS}
+    rows["clip"] = lane.reference.expand(4, -1).clone()
+    replay.append(rows)
+    for _ in range(7):
+        tracker.stats["0"].finish(False, True, False, 1, 1, False, False)
+        tracker.stats["0"].finish(True, False, False, 1, 0, False, False)
+    tracker.stats["0"].finish(True, True, True, 1, 1, False, False)
+    assert tracker.candidate() is None
+    for _ in range(3):
+        tracker.stats["0"].finish(True, True, True, 1, 1, False, False)
+    assert tracker.candidate() == "0" and tracker.stats["0"].unassisted_success_count == 0
+    tracker.verified("0", True)
+    tracker.retire(cpu, learner)
+    assert not cpu.retiring  # Retain a mastered rehearsal reference.
+    tracker.verified("4", True)
+    tracker.retire(cpu, learner)
+    assert cpu.retiring == {"0"}
+    assert not cpu.sample(300, torch.Generator().manual_seed(9)).eq(0).any()
+    tracker.reclaim(cpu, learner, lane, replay)
+    assert len(cpu.ids) == 8
+    lane.reference[0] = 4
+    tracker.reclaim(cpu, learner, lane, replay)
+    assert len(cpu.ids) == 8  # The last replay block still used the old handle.
+    rows["clip"] = lane.reference.expand(4, -1).clone()
+    replay.append(rows)
+    tracker.reclaim(cpu, learner, lane, replay)
+    assert len(cpu.ids) == 7 and tracker.stats["0"].status == "reclaimed"
+    assert lane.reference.tolist() == [3, 0, 6]
+    assert replay.reference_handles().cpu().tolist() == [[3, 0, 6]] * 4
+    torch.testing.assert_close(cpu.at(lane.reference, torch.zeros_like(lane.reference)),
+                               torch.stack([torch.from_numpy(refs[i].frames[0]) for i in (4, 1, 7)]))
+    for new_id in range(8, 20):
+        fresh = make(new_id, 1)
+        for target in (cpu,) if learner is cpu else (cpu, learner):
+            target.add([fresh])
+        tracker.admit([fresh.record], new_id)
+        tracker.verified(str(new_id), True)
+        tracker.stats[str(new_id)].sample_count = 100
+        tracker.retire(cpu, learner)
+        assert cpu.retiring == {str(new_id)}
+        tracker.reclaim(cpu, learner, lane, replay)
+        assert len(cpu.ids) == 7 and cpu.used == 7 * len(reference.frames)
+        assert cpu.frames.size(0) == 8 * len(reference.frames)
+        torch.testing.assert_close(cpu.frames[:cpu.used], learner.frames[:learner.used].cpu())
+    restored = DynamicCurriculum(cpu, 8, tracker.snapshot(cpu))
+    assert restored.snapshot(cpu) == tracker.snapshot(cpu)

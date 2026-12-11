@@ -9,6 +9,7 @@ from supermimic.sugarv2.dynamic_control import heading_velocity
 from supermimic.sugarv2.dynamic_reference import EVENT_NAMES, JOINTS, REF_TCP
 from supermimic.sugarv2.dynamic_unilab import END_REASONS
 from supermimic.sugarv2.dynamic_wheels import wheel_position_fk, wheel_soft_contact, wheel_tread
+from supermimic.sugarv2.interaction_reference import DT
 
 
 def slip_statistics(lateral, mask=None):
@@ -29,22 +30,26 @@ class PolicyTrace:
         self.refs = refs
         self.records = []
         self.planned_contact = []
+        self.phases = []
         for ref in refs:
             with np.load(ref.path / "episode.npz", allow_pickle=False) as data:
                 self.planned_contact.append(data["contact_mask"].astype(np.int8) if "contact_mask" in data else
                                             np.full((len(ref.frames), 4), -1, dtype=np.int8))
+                self.phases.append(data["task_phase"] if "task_phase" in data else np.full(len(ref.frames), "unknown"))
         self.radius, self.half_width, self.axial_offset = wheel_tread(lane.model).float()
         self.contact_height, self.contact_softness = contact_height, contact_softness
 
-    def append(self, state, frame, alive, task, jaw, logits, grasp):
+    def append(self, state, frame, alive, task, jaw, logits, grasp, release, placement):
         lane = self.lane
         wait = lane.grasp_wait_step
         if wait is None:
             wait = torch.zeros((len(state), 6), dtype=torch.long)
         else:
             wait = torch.column_stack(wait)
+        heading = lane.basket_wait_step
+        heading = torch.zeros_like(wait) if heading is None else torch.column_stack(heading)
         self.records.append((state, frame, alive.clone(), task, lane.extra_sensor_values > 0,
-                             jaw, logits[:, -1], grasp, lane.end_reason, wait))
+                             jaw, logits[:, -1], grasp, lane.end_reason, wait, heading, release, placement))
 
     def _wheel_geometry(self, root, q):
         center = wheel_position_fk(q)
@@ -59,7 +64,7 @@ class PolicyTrace:
     def arrays(self):
         if not self.records:
             return {}
-        state, frame, alive, task, contact, jaw, logits, grasp, end, wait = (
+        state, frame, alive, task, contact, jaw, logits, grasp, end, wait, heading, release, placement = (
             torch.stack(items) for items in zip(*self.records, strict=True))
         bank = self.lane.bank
         ref = bank.at(self.lane.rows, frame)
@@ -67,12 +72,14 @@ class PolicyTrace:
         soft_contact = wheel_soft_contact(actual_height, self.contact_height, self.contact_softness)
         ref_center, ref_height = self._wheel_geometry(ref, ref[..., JOINTS].index_select(-1, bank.legs))
         plan = np.stack([mask[index] for mask, index in zip(self.planned_contact, frame.numpy().T, strict=True)], axis=1)
+        phases = np.stack([phase[index] for phase, index in zip(self.phases, frame.numpy().T, strict=True)], axis=1)
         actual_twist = heading_velocity(state)
-        ref_twist = heading_velocity(ref).masked_fill(wait[..., :1].bool(), 0.)
+        ref_twist = heading_velocity(ref).masked_fill(wait[..., :1].bool() | heading[..., :1].bool(), 0.)
         closest = (state[..., BALL] - state[..., TCP]).norm(dim=-1)
         contacts = state[..., CONTACT] > .5
         return dict(tracking_state=state.numpy(), reference_frame=frame.numpy(), reference_state=ref.numpy(),
                     tracking_alive=alive.numpy(), tracking_task=task.numpy(), wheel_position_base_m=actual_center.numpy(),
+                    reference_task_phase=phases, target_ball_id=bank.order[self.lane.rows, task].numpy(),
                     reference_wheel_position_base_m=ref_center.numpy(), wheel_clearance_m=actual_height.numpy(),
                     reference_wheel_clearance_m=ref_height.numpy(), wheel_ground_contact=contact.numpy(),
                     wheel_lateral_slip_m_s=lateral.numpy(), wheel_soft_contact_weight=soft_contact.numpy(),
@@ -87,7 +94,13 @@ class PolicyTrace:
                     true_grasp=grasp.numpy(), end_reason=end.numpy(), tracking_events=bank.events[self.lane.rows, task].numpy(),
                     grasp_clock_frozen=wait[..., 0].bool().numpy(), grasp_wait_entry=wait[..., 1].bool().numpy(),
                     grasp_wait_resume=wait[..., 2].bool().numpy(), grasp_wait_timeout=wait[..., 3].bool().numpy(),
-                    grasp_wait_lift_success=wait[..., 4].bool().numpy(), grasp_wait_duration_steps=wait[..., 5].numpy())
+                    grasp_wait_lift_success=wait[..., 4].bool().numpy(), grasp_wait_duration_steps=wait[..., 5].numpy(),
+                    basket_turn_end_frame=bank.basket_turn_ends[self.lane.rows, task].numpy(),
+                    basket_heading_frozen=heading[..., 0].bool().numpy(), basket_heading_entry=heading[..., 1].bool().numpy(),
+                    basket_heading_resume=heading[..., 2].bool().numpy(), basket_heading_timeout=heading[..., 3].bool().numpy(),
+                    basket_heading_wait_duration_steps=heading[..., 4].long().numpy(),
+                    basket_heading_error_rad=heading[..., 5].numpy(), released=release.numpy(), placed=placement.numpy(),
+                    physical_time_s=((torch.arange(len(frame)) + 1) * DT).numpy())
 
 
 def tracking_metrics(trace):
@@ -105,21 +118,28 @@ def tracking_metrics(trace):
                    base_yaw_rate_rmse_rad_s=twist[..., 2]**2,
                    wheel_position_rmse_m=np.mean(np.sum(wheel**2, axis=-1), axis=-1),
                    tcp_rmse_m=np.sum((actual[..., TCP] - ref[..., REF_TCP][..., :3])**2, axis=-1))
-    frozen = trace["grasp_clock_frozen"]
+    grasp_frozen = trace["grasp_clock_frozen"]
+    basket_frozen = trace["basket_heading_frozen"]
+    frozen = grasp_frozen | basket_frozen
 
     def rmse(mask, index=slice(None)):
         return {key: float(np.sqrt(value[:, index][mask].mean())) for key, value in squared.items()} if mask.any() else None
 
     rows = []
     for i, keep in enumerate(alive.T):
-        wait = frozen[:, i]
+        wait = grasp_frozen[:, i]
+        basket_wait = basket_frozen[:, i]
         durations = trace["grasp_wait_duration_steps"][keep, i]
         durations = durations[durations > 0]
         contacts = trace["finger_contact"][keep, i]
         rows.append(dict(**rmse(keep, i), min_tcp_ball_m=float(closest[i]),
                          termination=END_REASONS[int(trace["end_reason"][keep, i][-1])],
                          bilateral_contact_steps=int(contacts.all(-1).sum()), any_contact_steps=int(contacts.any(-1).sum()),
-                         normal_tracking=rmse(keep & ~wait, i), grasp_wait_tracking=rmse(keep & wait, i),
+                         normal_tracking=rmse(keep & ~(wait | basket_wait), i), grasp_wait_tracking=rmse(keep & wait, i),
+                         basket_heading_wait_tracking=rmse(keep & basket_wait, i),
+                         basket_heading_entries=int(trace["basket_heading_entry"][keep, i].sum()),
+                         basket_heading_resumes=int(trace["basket_heading_resume"][keep, i].sum()),
+                         basket_heading_timeouts=int(trace["basket_heading_timeout"][keep, i].sum()),
                          grasp_wait_frames=int((keep & wait).sum()),
                          grasp_wait_entries=int(trace["grasp_wait_entry"][keep, i].sum()),
                          grasp_wait_contact_successes=int(trace["grasp_wait_resume"][keep, i].sum()),
@@ -129,6 +149,7 @@ def tracking_metrics(trace):
     totals = rmse(alive)
     totals["median_min_tcp_ball_m"] = float(np.median(closest))
     totals["normal_tracking"] = rmse(alive & ~frozen)
-    totals["grasp_wait_tracking"] = rmse(alive & frozen)
+    totals["grasp_wait_tracking"] = rmse(alive & grasp_frozen)
+    totals["basket_heading_wait_tracking"] = rmse(alive & basket_frozen)
     totals["event_names"] = EVENT_NAMES
     return rows, totals

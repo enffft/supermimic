@@ -223,6 +223,7 @@ class Timeline:
         """Turn once, then follow the placement axis to a moving entry."""
         self.turn(yaw, "ALIGN")
         start = self.frame
+        self.event("basket_turn_end")
         target = self.base.copy()
         target[:2] = point
         self.add("TRANSPORT", 0., base=target, speed=terminal_speed, path=self.config["travel_speed"])

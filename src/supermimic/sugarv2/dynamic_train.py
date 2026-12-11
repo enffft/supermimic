@@ -8,6 +8,8 @@ from contextlib import nullcontext
 from copy import deepcopy
 from dataclasses import asdict, replace
 from pathlib import Path
+from shutil import rmtree
+from tempfile import TemporaryDirectory
 from time import perf_counter, process_time, sleep
 
 import mujoco
@@ -41,8 +43,10 @@ from supermimic.sugarv2.dynamic_actions import (
     install_limits,
     motor_coordinates,
     observation_coordinates,
+    residual_action_definition,
 )
 from supermimic.sugarv2.dynamic_control import heading_velocity, roll_pitch, root_pose_errors
+from supermimic.sugarv2.dynamic_curriculum import DynamicCurriculum
 from supermimic.sugarv2.dynamic_exploration import ExplorationNoise, exploration_metrics
 from supermimic.sugarv2.dynamic_learning import (
     Replay,
@@ -60,6 +64,7 @@ from supermimic.sugarv2.dynamic_learning import (
 from supermimic.sugarv2.dynamic_policy_trace import PolicyTrace, slip_statistics, tracking_metrics
 from supermimic.sugarv2.dynamic_reference import (
     ASSIST_ACTIVE,
+    GATE_WAIT_FRAMES,
     COMMAND,
     CONTEXT_SIZE,
     DYNAMIC_SIZE,
@@ -173,7 +178,7 @@ def summarize_episodes(metrics):
 
 
 @torch.no_grad()
-def collect(lane, actor, critic, steps, exploration, reward_config):
+def collect(lane, actor, critic, steps, exploration, reward_config, curriculum=None):
     start = perf_counter()
     block = {key: [] for key in ("state", "next", "clip", "frame", "gate", "last", "action", "done", "value", "reward",
                                 "ball_id", "mode", "target_switch", "model_valid")}
@@ -189,6 +194,8 @@ def collect(lane, actor, critic, steps, exploration, reward_config):
     posture, ground_contacts = [], []
     contact_counts = torch.zeros(3, dtype=torch.long)
     wait_counts = torch.zeros(len(WAIT_METRICS), dtype=torch.long)
+    heading_steps = []
+    motor_metrics = [] if bank.action_config.mode == "full_reference_residual" else None
     reward_kwargs = reward_config.dense_kwargs()
     state = lane.state()
     for _ in range(steps):
@@ -206,7 +213,7 @@ def collect(lane, actor, critic, steps, exploration, reward_config):
             noise_samples.append(noise)
             mean = mean + noise
         jaw = []
-        action = bank.execute(mean, clip, frame, jaw)
+        action = bank.execute(mean, clip, frame, jaw, gate=gate, motor_diagnostics=motor_metrics)
         tick = perf_counter()
         value = critic(torch.cat(condition, dim=-1)).squeeze(-1) if critic is not None else mean[:, 0].new_zeros(len(mean))
         timing["critic_forward_s"] += perf_counter() - tick
@@ -219,11 +226,19 @@ def collect(lane, actor, critic, steps, exploration, reward_config):
             reward_gate = gate.clone()
             reward_gate[:, ASSIST_ACTIVE] = lane.assist_step[:, 1]
         wait_step = lane.grasp_wait_step
+        heading_step = lane.basket_wait_step
         if wait_step is not None:
             wait_counts += torch.stack(wait_step[1:5]).sum(-1)
             wait_durations.append(wait_step.duration)
+        if heading_step is not None:
+            heading_steps.append(heading_step)
+        stationary = bank.stationary(clip, reward_frame, lane.gate)
+        grasp_stationary = None if wait_step is None else wait_step.frozen
+        if wait_step is not None:
+            # After a target switch the lane has already cleared Gate for the next ball.
+            stationary = grasp_stationary if heading_step is None else grasp_stationary | heading_step.frozen
         reward = bank.dense_reward(following, clip, reward_frame, reward_gate, action, last, events,
-                                   **reward_kwargs, stationary=None if wait_step is None else wait_step.frozen,
+                                   **reward_kwargs, stationary=stationary, grasp_stationary=grasp_stationary,
                                    released=lane.gate[:, RELEASED].bool(), wheel_metrics=wheel_metrics,
                                    interaction_metrics=interaction_metrics, wait_count=lane.gate[:, WAIT],
                                    stability_metrics=stability_metrics)
@@ -236,7 +251,7 @@ def collect(lane, actor, critic, steps, exploration, reward_config):
             contact_counts[2] += (done & (lane.gate[:, LOST] >= 3)).sum()
             marks = bank.events[clip, gate[:, TASK]]
             closing = (reward_frame >= marks[:, IMPACT]) & (reward_frame <= marks[:, GRASP_END])
-            ref = bank.at(clip, reward_frame, stationary=None if wait_step is None else wait_step.frozen)
+            ref = bank.at(clip, reward_frame, stationary=stationary)
             posture.append((following[:, :13], ref, closing))
             ground_contacts.append(lane.extra_sensor_values > 0)
         jaw_metrics.append(torch.column_stack((jaw[0], following[:, Q.stop - 2:Q.stop].mean(-1), jaw_raw)))
@@ -256,7 +271,7 @@ def collect(lane, actor, critic, steps, exploration, reward_config):
             torch.ones_like(done), done, fall, switch, grasp, long_hold, placed,
             retained, done * (category + 1), success, switch, *lane.assist_step.unbind(1),
         ), dim=1).long())
-        tracking[:-4] += tracking_error(state, bank.at(clip, frame, stationary=bank.grasp_waiting(clip, frame, gate)),
+        tracking[:-4] += tracking_error(state, bank.at(clip, frame, stationary=bank.stationary(clip, frame, gate)),
                                         bank.positions, bank.final_velocity).sum(0)
         tracking[-4] += ((following[:, BALL] - following[:, TCP]).norm(dim=-1) * grasp).sum()
         tracking[-3] += grasp.sum()
@@ -265,6 +280,15 @@ def collect(lane, actor, critic, steps, exploration, reward_config):
         tracking[-2] += (release_error * release).sum()
         tracking[-1] += release.sum()
         if ids.numel():
+            if curriculum is not None:
+                timed_out = (lane.gate[:, WAIT] >= GATE_WAIT_FRAMES)
+                if wait_step is not None:
+                    timed_out = torch.where(wait_step.frozen, wait_step.timeout, timed_out)
+                if heading_step is not None:
+                    timed_out |= heading_step.timeout
+                full_success = success & (retained == category + 1) & ~fall
+                curriculum.finish(bank, torch.column_stack((clip, lane.full_start, full_success,
+                    lane.episode_assisted, lane.episode_grasps, lane.completed_balls.sum(-1), fall, timed_out))[ids].tolist())
             tick = perf_counter()
             lane.reset(ids)
             exploration.reset(ids)
@@ -297,6 +321,26 @@ def collect(lane, actor, critic, steps, exploration, reward_config):
         timing.update(collect_stability_metrics(stability_metrics, posture, ground_contacts))
         timing.update(zip(("finger_contact_episodes", "bilateral_contact_episodes", "physical_drop_episodes"),
                           contact_counts.tolist(), strict=True))
+    if heading_steps:
+        _, entered, resumed, timeout, duration, error = (torch.stack(values) for values in zip(*heading_steps, strict=True))
+        finished = duration[duration > 0].float() * DT
+        timing.update(basket_turn_gate_entries=int(entered.sum()), basket_turn_gate_resumes=int(resumed.sum()),
+                      basket_turn_gate_timeouts=int(timeout.sum()),
+                      basket_heading_error_at_entry=float(error[entered].abs().rad2deg().sum() / entered.sum().clamp_min(1)),
+                      basket_heading_error_at_resume=float(error[resumed].abs().rad2deg().sum() / resumed.sum().clamp_min(1)),
+                      basket_turn_wait_mean_seconds=float(finished.mean()) if finished.numel() else 0.,
+                      basket_turn_wait_max_seconds=float(finished.max()) if finished.numel() else 0.)
+    if motor_metrics:
+        ref, delta, command = (torch.cat(values) for values in zip(*motor_metrics, strict=True))
+        for name, group in (("leg", bank.legs), ("wheel", bank.wheels), ("arm", bank.arms), ("jaw", [-1])):
+            residual = delta[:, group]
+            error = (command[:, group] - ref[:, group] - residual).abs()
+            timing.update({f"{name}_{key}": float(value) for key, value in (
+                ("reference_command_mean", ref[:, group].mean()), ("residual_mean", residual.mean()),
+                ("residual_rms", residual.square().mean().sqrt()),
+                ("residual_abs_p95", torch.quantile(residual.abs().flatten(), .95)),
+                ("command_saturation_rate", (error > 1e-5).float().mean()),
+                ("executed_command_error", error.mean()))})
     timing["collect_s"] = perf_counter() - start
     return data, bootstrap, metrics, tracking, timing, resets, samples, seconds
 
@@ -341,8 +385,13 @@ INTERACTION_REWARD_DEFAULTS = {k: v for k, v in vars(RewardConfig()).items()
 
 
 def policy_contract(config):
-    return dict(velocity_command=config.task.velocity_command, jaw_mode=config.action.jaw_mode,
-                reference_clock="grasp_end_wait_v1" if config.task.grasp_wait_seconds else "safe_lift_wait_v1")
+    contract = dict(velocity_command=config.task.velocity_command, jaw_mode=config.action.jaw_mode,
+                    reference_clock="grasp_end_wait_v1" if config.task.grasp_wait_seconds else "safe_lift_wait_v1")
+    if config.action.mode == "full_reference_residual":
+        contract["action_mode"] = config.action.mode
+    if config.task.basket_heading_gate:
+        contract["reference_clock"] += "+basket_heading_v1"
+    return contract
 
 
 def policy_config(metadata):
@@ -384,6 +433,14 @@ def resolve_training_config(raw, metadata, std_override, allow_migration, allow_
         if version != STABILITY_REWARD_VERSION:
             for key, value in STABILITY_REWARD_DEFAULTS.items():
                 stored["reward"].setdefault(key, value)
+        defaults = TrainingConfig()
+        for section, fields in (("action", ("mode", "leg_residual_scale_rad", "wheel_residual_scale_rad_s",
+                                           "arm_residual_scale_rad")),
+                                ("task", ("basket_heading_gate", "basket_heading_tolerance_deg",
+                                          "basket_heading_wait_seconds"))):
+            for key in fields:
+                stored[section].setdefault(key, getattr(getattr(defaults, section), key))
+        stored.setdefault("motion_bank", asdict(defaults.motion_bank))
         previous = policy_config({**metadata, "learning_config": stored})
         if asdict(previous) != stored:
             raise ValueError("Checkpoint learning configuration is incomplete")
@@ -401,6 +458,9 @@ def resolve_training_config(raw, metadata, std_override, allow_migration, allow_
         if stability_settings(cfg)["reward"] != STABILITY_REWARD_DEFAULTS:
             version = STABILITY_REWARD_VERSION
         return cfg, version, std_source, None
+    if (cfg.action.mode != previous.action.mode or cfg.task.basket_heading_gate != previous.task.basket_heading_gate
+            or cfg.motion_bank != previous.motion_bank):
+        raise ValueError("Full residual, basket clock and dynamic bank changes require fresh training")
 
     def migratable(config):
         return dict(wheel_position_weight=config.reward.wheel_position_weight,
@@ -442,6 +502,34 @@ def resolve_training_config(raw, metadata, std_override, allow_migration, allow_
     return cfg, version, std_source, None
 
 
+@torch.no_grad()
+def verify_mastery(reference, actor, cfg, drives, scene, output, cpu):
+    """Three deterministic birth starts on the actual unassisted backend."""
+    ref = Reference.load(reference)
+    bank = MotionBank([ref], *observation_coordinates(drives), "cpu", action=cfg.action, task=cfg.task)
+    bank.set_action_bounds(drives)
+    with TemporaryDirectory(prefix="mastery.", dir=output) as directory:
+        lane = BallCollectionLane(bank, scene, Path(directory) / "scene.xml", 3, [cpu],
+                                  *motor_coordinates(drives), torch.Generator().manual_seed(0), evaluation=True)
+        install_limits(lane, drives)
+        try:
+            lane.reset(lane.rows, reference=torch.zeros_like(lane.rows), frame=torch.zeros_like(lane.rows), jitter=False)
+            alive = torch.ones(3, dtype=torch.bool)
+            wins = torch.zeros_like(alive)
+            budget = len(ref.frames) + (bank.grasp_wait_steps + bank.basket_wait_steps + 100) * len(ref.order)
+            for _ in range(budget):
+                logits = actor(*bank.condition(lane.state(), lane.last, lane.reference, lane.frame, lane.gate))
+                action = bank.execute(logits, lane.reference, lane.frame, gate=lane.gate)
+                _, _, done, _, events, _ = lane.step(action)
+                wins |= alive & events[-1]
+                alive &= ~done
+                if not alive.any():
+                    break
+            return wins.tolist()
+        finally:
+            lane.close()
+
+
 def train(args):
     from concurrent.futures.process import BrokenProcessPool
 
@@ -465,24 +553,39 @@ def train(args):
         args.allow_stability_migration)
     cfg.validate(args.envs, args.steps, device)
     learn = cfg.learning
+    dynamic = cfg.motion_bank.dynamic_replacement
+    residual = cfg.action.mode == "full_reference_residual"
     previous_assist = bool(metadata and metadata.get("assist_hold", False))
     if args.assist_hold is None:
         args.assist_hold = previous_assist
+    if dynamic and metadata and metadata.get("dynamic_bank", {}).get("capacity") != args.bank_capacity:
+        raise ValueError("Dynamic Motion Bank resume requires its original capacity")
     scene = (args.scene or Path((metadata or old_bank)["source_scene"])).resolve()
     paths = [Path(path) for path in (metadata or old_bank or {}).get("references", [])]
     paths.extend(path for source in args.bank for path in from_index(source))
     refs = [Reference.load(path) for path in dict.fromkeys(path.resolve() for path in paths)]
     if not refs:
         raise ValueError("At least one audited reference is required")
-    action_meta = (metadata["action_definition"] if saved else
-                   action_definition(refs, scene, Reference.load(args.birth_reference) if args.birth_reference else None))
+    if saved:
+        action_meta = metadata["action_definition"]
+    elif residual and old_bank and args.birth_reference is None:
+        action_meta = residual_action_definition(old_bank["action_definition"])
+    else:
+        action_meta = action_definition(refs, scene, Reference.load(args.birth_reference) if args.birth_reference else None)
+        if residual:
+            action_meta = residual_action_definition(action_meta)
     for ref in refs:
         if reason := incompatibility(ref, action_meta):
             raise ValueError(f"{ref.path}: {reason}")
     if saved and [ref.record["id"] for ref in refs[:len(metadata["reference_ids"])]] != metadata["reference_ids"]:
         raise ValueError("Checkpoint reference IDs have changed")
+    if dynamic and saved:
+        if args.bank:
+            raise ValueError("Dynamic Motion Bank resume uses exactly its checkpoint's active references")
+        if metadata["dynamic_bank"]["active_handles"] != {ref.record["id"]: i for i, ref in enumerate(refs)}:
+            raise ValueError("Checkpoint dynamic Motion Bank handle mapping has changed")
     journal = args.resume.parent / "online" if saved else None
-    if journal is not None and journal.is_dir():
+    if not dynamic and journal is not None and journal.is_dir():
         known = {ref.path.resolve() for ref in refs}
         for record in sorted(journal.glob("*/record.json")):
             if len(refs) >= args.bank_capacity:
@@ -497,7 +600,11 @@ def train(args):
     (args.output / "actions.json").write_text(json.dumps(action_report(refs, action_meta), indent=2) + "\n")
     torch.manual_seed(args.seed)
     rng = torch.Generator().manual_seed(args.seed)
-    online_seed = args.online_seed
+    online_seed = max(args.online_seed, (old_bank or {}).get("next_seed", 0))
+    if old_bank:
+        online_seed = max(online_seed, max(ref.record["seed"] for ref in refs) + 1)
+    if dynamic and journal is not None and (journal / "seed_cursor.json").is_file():
+        online_seed = max(online_seed, json.loads((journal / "seed_cursor.json").read_text()))
     base_count = metadata["initial_bank"] if saved else len(refs)
     if saved:
         online_seed = max(online_seed, metadata["next_seed"])
@@ -516,8 +623,13 @@ def train(args):
     if len(cpu_bank.records) > args.bank_capacity:
         raise ValueError("Initial bank exceeds --bank-capacity")
     bank.set_action_bounds(action_meta)
+    cpu_bank.set_action_bounds(action_meta)
+    curriculum = DynamicCurriculum(cpu_bank, args.bank_capacity, (metadata or {}).get("dynamic_bank")) if dynamic else None
     del refs
     actor = CommandTeacher().to(device)
+    if residual and saved is None:
+        torch.nn.init.zeros_(actor.actor.net[-1].weight)
+        torch.nn.init.zeros_(actor.actor.net[-1].bias)
     model = make_model(cfg, device)
     critic = MLP(CONTEXT_SIZE + GOAL_SIZE, (256, 192, 128), 1).to(device)
     actor_opt = torch.optim.Adam(actor.parameters(), lr=cfg.actor.learning_rate, betas=(.9, cfg.actor.beta2))
@@ -565,7 +677,7 @@ def train(args):
     timings, reset_times, waits_ended = [], [], []
     counts = torch.zeros(MAX_BALLS, len(EPISODE_FIELDS), dtype=torch.long)
     tracking_totals = torch.zeros(len(TRACKING_FIELDS) + 4, dtype=torch.float64)
-    sampled, new_samples, reset_count = set(), 0, 0
+    sampled, new_samples, reset_count = {}, 0, 0
     new_by_count = torch.zeros(MAX_BALLS, dtype=torch.long)
     reset_by_count = torch.zeros_like(new_by_count)
     attempts, accepted, added = 0, 0, 0
@@ -582,6 +694,11 @@ def train(args):
         stopping = True
 
     old_signals = {name: signal.signal(name, request_stop) for name in (signal.SIGINT, signal.SIGTERM)}
+    milestones = [minute for minute in (30, 60, 120, 180, 240)
+                  if residual and args.minutes is not None and minute <= args.minutes]
+    milestone_candidate = args.output / ".milestone_candidate.pt"
+    milestone_marks = {}
+    candidate_time = None
 
     def save(iterations):
         metadata = dict(action_definition=action_meta, learning_config=asdict(cfg), reward_version=reward_version,
@@ -595,6 +712,11 @@ def train(args):
                         configuration={key: str(value) if isinstance(value, Path) else value
                                        for key, value in vars(args).items() if key != "bank"},
                         probabilities=probabilities)
+        if dynamic:
+            active = [key for key in cpu_bank.ids if key not in cpu_bank.retiring]
+            metadata["references"] = [str(cpu_bank.paths[cpu_bank.ids[key]]) for key in active]
+            metadata["reference_ids"] = active
+            metadata["dynamic_bank"] = curriculum.snapshot(cpu_bank)
         latest = args.output / "teacher.pt"
         save_checkpoint(latest, schema=SCHEMA, metadata=metadata,
                         iteration=iteration + iterations, steps=prior_steps + iterations * args.steps * args.envs,
@@ -623,14 +745,20 @@ def train(args):
                               resumed_iteration=iteration, resumed_steps=prior_steps, resumed_cycles=cycles,
                               replay_credit=schedule.credit, bank=initial)), flush=True)
         counts[:, EPISODE_FIELDS.index("targets")] = (cpu_bank.ball_count[lane.reference] - 1).bincount(minlength=MAX_BALLS)
-        if args.online_workers and len(cpu_bank.records) < args.bank_capacity:
+        if dynamic:
+            curriculum.sample(cpu_bank, lane.reference, iteration)
+        if residual and saved is None:
+            save(0)
+        if args.online_workers and (dynamic or len(cpu_bank.records) < args.bank_capacity):
             pool = WorkerPool(args.output / "online", args.config, args.online_workers, online_seed,
-                              attempts=args.online_attempts or None, cpu_ids=args.worker_cpus, budget=args.attempt_timeout)
+                              attempts=args.online_attempts or None, cpu_ids=args.worker_cpus, budget=args.attempt_timeout,
+                              managed=dynamic)
             atomic_json(pool.directory / "index.json", online_ids)
         start = perf_counter()
         start_cpu = process_time()
         budget_s = args.minutes * 60. if args.minutes is not None else None
         last_report_s = -10.
+        elapsed_before = longest_block = 0.
         while not stopping:
             index = len(timings)
             if args.iterations is not None and index >= args.iterations:
@@ -638,6 +766,17 @@ def train(args):
             tick = perf_counter()
             if budget_s is not None and tick - start >= budget_s:
                 break
+            if dynamic:
+                if pool is not None and pool.active and index % 25 == 0 and (key := curriculum.candidate()):
+                    actors[0].load_state_dict(actor.state_dict())
+                    wins = verify_mastery(cpu_bank.paths[cpu_bank.ids[key]], actors[0], cfg, action_meta, scene,
+                                          args.output, args.cpu_ids[0])
+                    curriculum.verified(key, all(wins))
+                    with (args.output / "mastery.jsonl").open("a") as stream:
+                        stream.write(json.dumps(dict(reference=key, iteration=iteration + index, successes=wins)) + "\n")
+                if pool is not None and pool.active:
+                    curriculum.retire(cpu_bank, bank)
+                curriculum.reclaim(cpu_bank, bank, lane, replay)
             if pool is not None and pool.active:
                 try:
                     incoming = []
@@ -648,22 +787,43 @@ def train(args):
                         generator_rss[row["worker_pid"]] = row["worker_peak_rss_kib"] / 1024
                         generator_live_rss[row["worker_pid"]] = row.get("worker_rss_kib", 0) / 1024
                         if row["accepted"]:
-                            online_ids.append(row["id"])
+                            if not dynamic:
+                                online_ids.append(row["id"])
                             if len(cpu_bank.records) + len(incoming) < args.bank_capacity:
                                 ref = Reference.load(pool.directory / row["id"])
-                                if reason := incompatibility(ref, action_meta):
+                                reason = incompatibility(ref, action_meta) or cpu_bank.basket_incompatibility(ref)
+                                if cpu_bank.geometry(ref.record) != cpu_bank.signature:
+                                    reason = "shared scene geometry"
+                                if dynamic and (row["id"] in curriculum.stats or any(
+                                    ref.record.get("layout_hash") == entry.layout_hash
+                                    for entry in curriculum.stats.values() if entry.layout_hash is not None
+                                )):
+                                    reason = "duplicate reference ID or layout"
+                                if reason:
                                     rejected_actions += 1
                                     with (args.output / "action_rejections.jsonl").open("a") as stream:
                                         stream.write(json.dumps(dict(reference=row["id"], reason=reason)) + "\n")
+                                    if dynamic:
+                                        rmtree(ref.path)
                                 else:
                                     incoming.append(ref)
-                    if online_ids:
-                        atomic_json(pool.directory / "index.json", online_ids)
+                                    if dynamic:
+                                        online_ids.append(row["id"])
+                            elif dynamic:
+                                rmtree(pool.directory / row["id"])
                     if incoming:
                         added += cpu_bank.add(incoming)
                         if bank is not cpu_bank:
                             bank.add(incoming)
-                    if len(cpu_bank.records) >= args.bank_capacity:
+                        if dynamic:
+                            curriculum.admit([ref.record for ref in incoming], iteration + index + 1)
+                            curriculum.disk_bytes.update({ref.record["id"]: curriculum.reference_bytes(ref.path)
+                                                          for ref in incoming})
+                    if online_ids:
+                        atomic_json(pool.directory / "index.json", online_ids)
+                    if dynamic:
+                        pool.fill(args.bank_capacity - len(cpu_bank.records), count=curriculum.generation_count(cpu_bank))
+                    elif len(cpu_bank.records) >= args.bank_capacity:
                         pool.stop_submitting()
                     online_seed = pool.next_seed
                 except (BrokenProcessPool, OSError, ValueError) as exc:
@@ -674,7 +834,7 @@ def train(args):
                 if dest is not None:
                     dest.load_state_dict(source.state_dict())
             block, bootstrap, metrics, tracking, row, resets, samples, wait_lengths = collect(
-                lane, *actors, args.steps, exploration, cfg.reward)
+                lane, *actors, args.steps, exploration, cfg.reward, curriculum)
             waits_ended.extend(wait_lengths)
             counts += metrics
             tracking_totals += tracking
@@ -683,10 +843,15 @@ def train(args):
                 ids = torch.cat(samples)
                 reset_count += len(ids)
                 reset_by_count += (cpu_bank.ball_count[ids] - 1).bincount(minlength=MAX_BALLS)
-                new_ids = ids[ids >= initial]
+                if dynamic:
+                    curriculum.sample(cpu_bank, ids, iteration + index + 1)
+                    status = ids.new_tensor([curriculum.stats[key].admission_iteration > 0 for key in cpu_bank.ids])
+                    new_ids = ids[status[ids].bool()]
+                else:
+                    new_ids = ids[ids >= initial]
                 new_by_count += (cpu_bank.ball_count[new_ids] - 1).bincount(minlength=MAX_BALLS)
                 new_samples += len(new_ids)
-                sampled.update(new_ids.tolist())
+                sampled.update((cpu_bank.records[i]["id"], int(cpu_bank.ball_count[i])) for i in new_ids.unique().tolist())
             current = dict.fromkeys((*LEARNING_COUNTS, *LEARNING_TIMES), 0)
             current["physical_collection_time"] = row["collect_s"]
             replay.append(block)
@@ -766,6 +931,9 @@ def train(args):
                        **dict(zip(TRACKING_FIELDS, (tracking[:-4] / (args.envs * args.steps)).tolist(), strict=True)),
                        update_bank_s=update_bank_s, bank=len(cpu_bank.records), iteration=iteration + index + 1,
                        resets=reset_count, new_samples=new_samples, **process_resources())
+            if dynamic:
+                row.update(curriculum.metrics(cpu_bank), bank_new_admitted=added, online_pending=len(pool.pending) if pool else 0,
+                           online_accepted=accepted, online_rejected=attempts - accepted + rejected_actions)
             if not np.isfinite(list(row.values())).all():
                 raise FloatingPointError(row)
             timings.append(row)
@@ -788,11 +956,32 @@ def train(args):
                       f"reward {row['reward']:.3f} | WM replay {row['actual_replay_ratio']:.2f}x | "
                       f"actor updates {totals['actor_optimizer_steps']} | bank {row['bank']}", flush=True)
                 last_report_s = elapsed
-            if len(timings) % args.checkpoint_every == 0:
+            longest_block = max(longest_block, elapsed - elapsed_before)
+            elapsed_before = elapsed
+            next_mark = milestones[0] * 60 if milestones else float("inf")
+            near_mark = next_mark - 2 * longest_block <= elapsed
+            if len(timings) % args.checkpoint_every == 0 or near_mark:
                 save(len(timings))
+            if elapsed >= next_mark:
+                minute = milestones.pop(0)
+                use_previous = candidate_time is not None and next_mark - candidate_time < elapsed - next_mark
+                archive = args.output / f"teacher_{minute:03d}min.pt"
+                os.link(milestone_candidate if use_previous else args.output / "teacher.pt", archive)
+                milestone_marks[str(minute)] = candidate_time if use_previous else elapsed
+                milestone_candidate.unlink(missing_ok=True)
+                candidate_time = None
+            elif near_mark:
+                milestone_candidate.unlink(missing_ok=True)
+                os.link(args.output / "teacher.pt", milestone_candidate)
+                candidate_time = elapsed
         elapsed = perf_counter() - start
         stop_reason = "signal" if stopping else "time_budget" if budget_s is not None else "iteration_budget"
         save(len(timings))
+        for minute in milestones:
+            if not stopping and elapsed >= minute * 60:
+                os.link(args.output / "teacher.pt", args.output / f"teacher_{minute:03d}min.pt")
+                milestone_marks[str(minute)] = elapsed_before
+        milestone_candidate.unlink(missing_ok=True)
         total = len(timings) * args.steps * args.envs
         print(f"Training ended after {elapsed / 60.:.2f} min | {total:,} env steps | "
               f"checkpoint {args.output / 'teacher.pt'}", flush=True)
@@ -803,7 +992,7 @@ def train(args):
             "collect_s", "physics_s", "gather_s", "forward_s", "model_s", "update_bank_s",
         )}
         frames = iterations * args.steps
-        unique_by_count = (cpu_bank.ball_count[sorted(sampled)] - 1).bincount(minlength=MAX_BALLS)
+        unique_by_count = (torch.tensor(list(sampled.values()), dtype=torch.long) - 1).bincount(minlength=MAX_BALLS)
         summary = dict(contract=contract, reset_check=diagnostics, handoff_check=handoff, assist_hold=args.assist_hold,
                        iterations=iterations, steps=total, cumulative_steps=prior_steps + total,
                        elapsed_s=elapsed, budget_minutes=args.minutes, stop_reason=stop_reason, envs=args.envs,
@@ -844,13 +1033,20 @@ def train(args):
             "grasp_wait_duration_mean": float(np.mean(waits_ended)) if waits_ended else None,
             "grasp_wait_duration_median": float(np.median(waits_ended)) if waits_ended else None,
         }
+        if dynamic:
+            summary["dynamic_bank"] = curriculum.metrics(cpu_bank)
+        if milestone_marks:
+            summary["milestone_elapsed_s"] = milestone_marks
         (args.output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     finally:
         lane.close()
         if pool is not None:
             for row in pool.close():
                 if row["accepted"] and row["id"] not in online_ids:
-                    online_ids.append(row["id"])
+                    if dynamic:
+                        rmtree(pool.directory / row["id"])
+                    else:
+                        online_ids.append(row["id"])
             atomic_json(pool.directory / "index.json", online_ids)
         for name, handler in old_signals.items():
             signal.signal(name, handler)
@@ -866,6 +1062,9 @@ def evaluation_references(saved, sources):
                 for path in saved["metadata"]["references"]]
     training_seeds = {row["seed"] for row in training}
     training_layouts = {scene_fingerprint(row["scene"]) for row in training}
+    for row in saved["metadata"].get("dynamic_bank", {}).get("statistics", {}).values():
+        training_seeds.add(row["seed"])
+        training_layouts.add(row["layout_hash"])
     for ref in refs:
         if ref.record["seed"] in training_seeds or scene_fingerprint(ref.record["scene"]) in training_layouts:
             raise ValueError(f"Evaluation overlaps training: {ref.path}")
@@ -874,11 +1073,12 @@ def evaluation_references(saved, sources):
 
 @torch.no_grad()
 def run_policy(args):
-    saved = checkpoint(args.checkpoint)
-    meta = saved["metadata"]
+    zero_residual = getattr(args, "zero_residual", False)
+    saved = None if zero_residual else checkpoint(args.checkpoint)
+    meta = checkpoint(args.checkpoint, metadata_only=True) if zero_residual else saved["metadata"]
     is_eval = args.command == "evaluate"
     if is_eval:
-        refs = evaluation_references(saved, args.bank)
+        refs = evaluation_references({"metadata": meta}, args.bank)
     else:
         paths = [Path(path) for path in meta["references"]] if args.bank is None else from_index(args.bank)
         if args.reference is not None:
@@ -890,15 +1090,24 @@ def run_policy(args):
             raise ValueError("No matching reference")
         refs = [Reference.load(paths[0])]
     drives = meta.get("action_definition", meta)
-    center, scale = motor_coordinates(drives)
     cfg = policy_config(meta) if meta.get("reward_version") in VERSIONED_POLICY else TrainingConfig()
+    if zero_residual:
+        cfg = TrainingConfig.from_dict(yaml.safe_load(args.learning_config.read_text()))
+        if cfg.action.mode != "full_reference_residual":
+            raise ValueError("Zero residual evaluation requires a full-reference-residual configuration")
+        drives = residual_action_definition(drives)
+    center, scale = motor_coordinates(drives)
     bank = MotionBank(refs, *observation_coordinates(drives), "cpu", assist_hold=args.assist_hold,
                       action=cfg.action, task=cfg.task)
+    if "action_lower" in drives:
+        bank.set_action_bounds(drives)
     freeze_disabled = getattr(args, "no_grasp_freeze", False)
     if freeze_disabled:
         bank.freeze_at_grasp_end = False
-    model = CommandTeacher().eval()
-    model.load_state_dict(saved["teacher"])
+    model = None
+    if not zero_residual:
+        model = CommandTeacher().eval()
+        model.load_state_dict(saved["teacher"])
     torch.set_num_threads(1)
     lane = BallCollectionLane(bank, Path(meta["source_scene"]), args.output.with_suffix(".xml"), len(refs),
                               [min(os.sched_getaffinity(0))], center, scale, torch.Generator().manual_seed(0),
@@ -918,7 +1127,8 @@ def run_policy(args):
         stats = torch.zeros(len(refs), len(EPISODE_FIELDS), dtype=torch.long)
         stats[:, EPISODE_FIELDS.index("targets")] = 1
         states, actions, modes, frames, balls, qpos, assist_steps = [], [], [], [], [], [], []
-        steps = args.steps or int(bank.length.max()) + (2 * 50 + bank.grasp_wait_steps) * MAX_BALLS
+        steps = args.steps or int(bank.length.max()) + (2 * 50 + bank.grasp_wait_steps + bank.basket_wait_steps) * MAX_BALLS
+        motor_metrics = [] if cfg.action.mode == "full_reference_residual" else None
         with window as view:
             if view is not None:
                 with view.lock():
@@ -930,10 +1140,12 @@ def run_policy(args):
                     break
                 state = lane.state()
                 task = lane.gate[:, TASK]
-                inputs = bank.condition(state, lane.last, lane.reference, lane.frame, lane.gate)
-                logits = model(*inputs)
+                was_released = lane.gate[:, RELEASED].bool()
+                logits = (state.new_zeros((len(state), ACTIONS)) if model is None
+                          else model(*bank.condition(state, lane.last, lane.reference, lane.frame, lane.gate)))
                 jaw = []
-                action = bank.execute(logits, lane.reference, lane.frame, jaw)
+                action = bank.execute(logits, lane.reference, lane.frame, jaw, gate=lane.gate,
+                                      motor_diagnostics=motor_metrics)
                 if not is_eval:
                     states.append(state[0].numpy())
                     actions.append(action[0].numpy())
@@ -942,7 +1154,8 @@ def run_policy(args):
                     balls.append(int(bank.target(lane.reference, lane.gate)[0]))
                     qpos.append(lane.qpos[0].numpy().copy())
                 next_state, reward_frame, done, switch, events, long_hold = lane.step(action)
-                trace.append(next_state, reward_frame, alive, task, jaw[0], logits, events[1])
+                release = (lane.gate[:, RELEASED].bool() & ~was_released) | lane.assist_step[:, 2]
+                trace.append(next_state, reward_frame, alive, task, jaw[0], logits, events[1], release, events[3])
                 if not is_eval:
                     assist_steps.append(lane.assist_step[0].numpy().copy())
                 done &= alive
@@ -973,10 +1186,20 @@ def run_policy(args):
             per_scene, tracking = tracking_metrics(trajectory)
             for row, metrics in zip(rows, per_scene, strict=True):
                 row.update(metrics)
-            output = dict(iteration=saved["iteration"], cumulative_steps=saved.get("steps"), assist_hold=args.assist_hold,
+            output = dict(iteration=0 if zero_residual else saved["iteration"],
+                          cumulative_steps=0 if zero_residual else saved.get("steps"), assist_hold=args.assist_hold,
                           initial_frame=initial_frame, max_steps=steps, tracking=tracking,
                           policy_contract=policy_contract(cfg), grasp_freeze_disabled=freeze_disabled,
                           ball_counts=summarize_episodes(counts), episodes=rows)
+            if motor_metrics:
+                target, residual, command = (torch.stack(items)[torch.from_numpy(trajectory["tracking_alive"])]
+                                             for items in zip(*motor_metrics, strict=True))
+                error = (command - target - residual).abs()
+                output["motor_tracking"] = {name: dict(clip_rate=float((error[:, group] > 1e-5).float().mean()),
+                    max_clip=float(error[:, group].max())) for name, group in
+                    (("leg", bank.legs), ("wheel", bank.wheels), ("arm", bank.arms), ("jaw", [-1]))}
+            if zero_residual:
+                output["zero_residual"] = True
             args.output.write_text(json.dumps(output, indent=2) + "\n")
             if args.trajectory is not None:
                 np.savez_compressed(args.trajectory, **trajectory, initial_frame=initial_frame,
@@ -1219,6 +1442,9 @@ def main():
     evaluation.add_argument("--steps", type=int)
     evaluation.add_argument("--trajectory", type=Path, help="Save post-step state and wheel diagnostics to an NPZ")
     evaluation.add_argument("--assist-hold", action="store_true")
+    evaluation.add_argument("--zero-residual", action="store_true",
+                            help="Use only reference PD targets, loading source metadata without network weights")
+    evaluation.add_argument("--learning-config", type=Path, help="Policy configuration for --zero-residual")
     evaluation.add_argument("--no-grasp-freeze", action="store_true",
                             help="Disable only the grasp_end freeze for a deterministic clock diagnostic")
     diagnostic = sub.add_parser("validate-wm")
@@ -1243,6 +1469,8 @@ def main():
             parser.error(f"Expected positive --steps (if specified) and an {suffix} output")
         if args.command == "evaluate" and args.trajectory is not None and args.trajectory.suffix != ".npz":
             parser.error("Evaluation trajectory output must end in .npz")
+        if args.command == "evaluate" and args.zero_residual != (args.learning_config is not None):
+            parser.error("--zero-residual and --learning-config are required together")
         run_policy(args)
     else:
         if args.resume is None and args.bank_from_checkpoint is None and (not args.bank or args.scene is None):

@@ -4,6 +4,7 @@ from dataclasses import replace
 from typing import NamedTuple
 
 import torch
+from supermimic.sugarv2.dynamic_control import basket_heading_error
 
 from supermimic.kinematics.rotations import (
     heading_quat,
@@ -17,7 +18,7 @@ from supermimic.sugarv2.dynamic_reference import (
     ASSIST_ACTIVE,
     BALL,
     CONTACT,
-    GATE_SIZE,
+    BASKET_WAIT,
     GATE_WAIT_FRAMES,
     IMPACT,
     JOINTS,
@@ -47,8 +48,17 @@ class GraspWaitStep(NamedTuple):
     duration: torch.Tensor
 
 
+class BasketWaitStep(NamedTuple):
+    frozen: torch.Tensor
+    entered: torch.Tensor
+    resumed: torch.Tensor
+    timeout: torch.Tensor
+    duration: torch.Tensor
+    error: torch.Tensor
+
+
 END_REASONS = ("step_budget", "safe_lift_timeout", "placement_timeout", "grasp_end_timeout", "dropped_ball",
-               "assist_drop", "task_completed", "completion_unretained", "fall")
+               "assist_drop", "task_completed", "completion_unretained", "fall", "basket_heading_timeout")
 
 
 class BallCollectionLane(Lane):
@@ -78,7 +88,7 @@ class BallCollectionLane(Lane):
         self.ball_q = torch.tensor([int(j.qposadr[0]) for j in joints])[:, None] + torch.arange(3)
         self.ball_v = torch.tensor([int(j.dofadr[0]) for j in joints])[:, None] + torch.arange(3)
         self.reference = torch.zeros_like(self.frame)
-        self.gate = torch.zeros(count, GATE_SIZE, dtype=torch.long)
+        self.gate = torch.zeros(count, bank.gate_size, dtype=torch.long)
         self.tool_velocity = torch.zeros(count, 3)
         self.completed_balls = torch.zeros(count, MAX_BALLS, dtype=torch.bool)
         self.stable_frames = torch.zeros(count, dtype=torch.long)
@@ -87,6 +97,10 @@ class BallCollectionLane(Lane):
         self.wait_released = torch.zeros(count, dtype=torch.bool)
         self.seen_finger_contact = torch.zeros(count, 2, dtype=torch.bool)
         self.grasp_wait_step = None
+        self.basket_wait_step = None
+        self.full_start = torch.ones(count, dtype=torch.bool)
+        self.episode_assisted = torch.zeros(count, dtype=torch.bool)
+        self.episode_grasps = torch.zeros(count, dtype=torch.long)
         if self.model.neq != (MAX_BALLS if self.assist else 0):
             self.close()
             raise ValueError("Unexpected ball collection constraint topology")
@@ -97,16 +111,19 @@ class BallCollectionLane(Lane):
         if reference is None:
             reference = self.bank.sample(len(ids), self.rng)
         impact = self.bank.events[reference, 0, IMPACT]
+        full_start = torch.ones_like(ids, dtype=torch.bool) if frame is None else frame == 0
         if frame is None:
             frame = torch.zeros_like(ids)
             if not self.evaluation:
                 draw = torch.rand((2, len(ids)), generator=self.rng)
                 pick = (draw[1] * (impact - 5).clamp_min(1)).long()
-                frame = torch.where(draw[0] < .45, pick, frame)
+                full_start = draw[0] >= .45
+                frame = torch.where(full_start, frame, pick)
         if torch.any((frame < 0) | (frame >= impact)):
             raise ValueError("Physical RSI must start before the first target's contact")
         self.reference[ids] = reference
         self.frame[ids] = frame
+        self.full_start[ids] = full_start
         qpos, qvel = self.reference_state(ids, reference, frame)
         enabled = torch.arange(MAX_BALLS) < self.bank.ball_count[reference, None]
         qpos[:, self.ball_q] = torch.where(enabled[..., None], self.bank.get_scene(reference), self.parking)
@@ -115,7 +132,8 @@ class BallCollectionLane(Lane):
             qpos[:, :2] += perturbation[:, :2]
             qpos[:, 3:7] = quat_mul(quat_from_yaw(perturbation[:, 2]), qpos[:, 3:7])
         for value in (self.gate, self.elapsed, self.last, self.stable_frames, self.tool_velocity,
-                      self.completed_balls, self.held_2s, self.wait_released, self.seen_finger_contact):
+                      self.completed_balls, self.held_2s, self.wait_released, self.seen_finger_contact,
+                      self.episode_assisted, self.episode_grasps):
             value[ids] = 0
         if self.assist:
             self.eq_active[ids] = False
@@ -165,6 +183,14 @@ class BallCollectionLane(Lane):
             self.grasp_wait_step = GraspWaitStep(frozen, frozen & ~was_frozen & ~done, resumed, timeout,
                                                 grasp & self.wait_released & ~done, duration)
             self.wait_released.masked_fill_(switch, False)
+        if self.bank.basket_wait_steps:
+            before = self.gate[:, BASKET_WAIT]
+            after = gate[:, BASKET_WAIT]
+            resumed = (before > 0) & (after == 0) & (frame > self.frame) & ~done
+            duration = torch.where((before > 0) & (resumed | done), before, 0)
+            self.basket_wait_step = BasketWaitStep(after > 0, (before == 0) & (after > 0) & ~done,
+                                                  resumed, (after > self.bank.basket_wait_steps) & ~fall,
+                                                  duration, basket_heading_error(state, self.bank.basket))
         if self.assist:
             engaged = gate[:, ASSIST_ACTIVE].bool() & ~self.gate[:, ASSIST_ACTIVE].bool()
             rows = self.rows[engaged]
@@ -173,6 +199,8 @@ class BallCollectionLane(Lane):
             self.eq_data[rows, eq, :3] = anchor.to(self.eq_data.dtype)
             self.eq_data[rows, eq, 3:6] = 0.
             self.assist_step[:, 0] = engaged
+            self.episode_assisted |= engaged
+        self.episode_grasps += grasp
         self.completed_balls[self.rows, ball] |= placed
         self.stable_frames = torch.where(stable, self.stable_frames + 1, 0)
         long_hold = (self.stable_frames == round(2 / DT)) & ~self.held_2s[self.rows, ball]
@@ -190,6 +218,8 @@ class BallCollectionLane(Lane):
             reason = torch.where(wait & gate[:, PLACE].bool(), 2, torch.where(wait, 1, 7))
             if self.grasp_wait_step is not None:
                 reason = torch.where(self.grasp_wait_step.timeout, 3, reason)
+            if self.basket_wait_step is not None:
+                reason = torch.where(self.basket_wait_step.timeout, 9, reason)
             reason = torch.where(gate[:, LOST] >= 3, 4, reason)
             if assist_drop is not None:
                 reason = torch.where(assist_drop, 5, reason)

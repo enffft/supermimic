@@ -44,7 +44,7 @@ fi
 cd "$repo_dir"
 logs=logs/m1_multiball
 if [[ -z $checkpoint && -d $logs ]]; then
-  checkpoint=$(find "$logs" -mindepth 2 -maxdepth 2 -path '*/teacher_aligned_*/teacher.pt' \
+  checkpoint=$(find "$logs" -mindepth 2 -maxdepth 2 \( -path '*/teacher_aligned_*/teacher.pt' -o -path '*/teacher_full_residual_*/teacher.pt' \) \
     -type f -printf '%T@ %p\n' | LC_ALL=C sort -nr | sed -n '1s/^[^ ]* //p')
 fi
 if [[ -z $checkpoint || ! -f $checkpoint ]]; then

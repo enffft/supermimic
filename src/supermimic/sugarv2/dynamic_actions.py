@@ -105,6 +105,15 @@ def motor_coordinates(meta):
     return meta["center"], meta["scale"]
 
 
+def residual_action_definition(definition):
+    """Freeze a symmetric normalization about the audited birth pose."""
+    center, scale = map(np.asarray, motor_coordinates(definition))
+    lower, upper = (np.asarray(definition[key]) for key in ("action_lower", "action_upper"))
+    if not np.isfinite([lower, upper]).all():
+        raise ValueError("Full reference residual requires finite motor safety limits")
+    return {**definition, "action_scale": np.maximum(scale, np.maximum(center - lower, upper - center)).tolist()}
+
+
 def observation_coordinates(meta):
     if "observation_position_center" in meta:
         return meta["observation_position_center"], meta["observation_position_scale"]

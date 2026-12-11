@@ -276,7 +276,8 @@ def generate(directory, seed, count):
 class WorkerPool:
     """Bound in-flight work, preserve seed order and poll without blocking training."""
 
-    def __init__(self, directory, config, workers, seed, *, attempts=None, cpu_ids=None, count=None, budget=120.):
+    def __init__(self, directory, config, workers, seed, *, attempts=None, cpu_ids=None, count=None, budget=120.,
+                 managed=False):
         self.directory = Path(directory)
         self.directory.mkdir(parents=True, exist_ok=True)
         self.count = count
@@ -288,11 +289,17 @@ class WorkerPool:
         self.pending = deque()
         self.capacity = workers * 2
         self.active = True
-        self.fill()
+        self.managed = managed
+        if not managed:
+            self.fill()
 
-    def fill(self):
-        while len(self.pending) < self.capacity and (self.limit is None or self.seed < self.limit):
-            self.pending.append(self.executor.submit(generate, self.directory, self.seed, self.count))
+    def fill(self, slots=None, *, count=None):
+        limit = self.capacity if slots is None else min(slots, self.capacity)
+        while len(self.pending) < limit and (self.limit is None or self.seed < self.limit):
+            if self.managed:
+                atomic_json(self.directory / "seed_cursor.json", self.seed + 1)
+            self.pending.append(self.executor.submit(generate, self.directory, self.seed,
+                                                     self.count if count is None else count))
             self.seed += 1
 
     def poll(self, *, wait=False):
@@ -303,14 +310,15 @@ class WorkerPool:
             self.pending.popleft()
             with (self.directory / "attempts.jsonl").open("a") as stream:
                 stream.write(json.dumps(result, allow_nan=False) + "\n")
-            self.fill()
+            if not self.managed:
+                self.fill()
             yield result
             if wait:
                 break
 
     @property
     def next_seed(self):
-        return self.seed - len(self.pending)
+        return self.seed if self.managed else self.seed - len(self.pending)
 
     def stop_submitting(self):
         self.active = False

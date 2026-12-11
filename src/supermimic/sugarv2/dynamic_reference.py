@@ -39,6 +39,7 @@ from supermimic.sugarv2.ball_teacher import (
 from supermimic.sugarv2.dynamic_control import (
     ActionConfig,
     TaskConfig,
+    basket_heading_error,
     execute_action,
     heading_velocity,
     jaw_slide,
@@ -86,6 +87,7 @@ CONTEXT_SIZE = OBS_SIZE + CONDITION_SIZE
 PLACE, HOLD, WAIT, LOST, RELEASED, SETTLE, TASK, PLACED = range(8)
 ASSIST_OPEN, ASSIST_ACTIVE = 8, 9
 GATE_SIZE = 10
+BASKET_WAIT = GATE_SIZE
 GATE_WAIT_FRAMES = 50
 MAX_BALLS = 4
 IMPACT, GRASP_END, LIFT, RELEASE, SETTLED, RECOVER = range(6)
@@ -105,6 +107,7 @@ class Reference:
     events: np.ndarray
     order: np.ndarray
     release_points: np.ndarray
+    basket_turn_ends: np.ndarray | None = None
 
     @property
     def joints(self):
@@ -142,15 +145,26 @@ class Reference:
                                       ball_trace[rows, links], data["object_attached_reference"][rows, links],
                                       data["base_command_body"])).astype(np.float32)
             release_points = ball_trace[events[:, RELEASE], order]
+            turn_ends = []
+            phase = data["task_phase"] if "task_phase" in data else None
+            for ball, marks in zip(order, events, strict=True):
+                boundary = groups[str(ball)].get("basket_turn_end", -1)
+                if boundary < 0 and phase is not None:
+                    # The generator labels the loaded pivot ALIGN, then starts the forward TRANSPORT.
+                    start, stop = marks[LIFT], marks[RELEASE]
+                    segments = np.flatnonzero(phase[start:stop] == "TRANSPORT")
+                    if segments.size:
+                        boundary = int(start + segments[0] - 1)
+                turn_ends.append(boundary)
             if not np.allclose(np.diff(data["time"]), DT):
                 raise ValueError(f"Expected a 50 Hz reference at {path}")
         if frames.shape != (length, FRAME_SIZE) or not np.isfinite(frames).all():
             raise ValueError(f"Invalid frame data at {path}")
-        return cls(path, record, frames, events, order, release_points)
+        return cls(path, record, frames, events, order, release_points, np.asarray(turn_ends))
 
 
 class MotionBank:
-    """Append-only offsets into unpadded frame storage, with stable integer handles."""
+    """Unpadded frame storage. Handles change only at a replay-aware compaction boundary."""
 
     def __init__(self, refs, observation_center, observation_scale, device, probabilities=None, *, assist_hold=False,
                  action=ActionConfig(), task=TaskConfig()):
@@ -160,6 +174,9 @@ class MotionBank:
         self.final_velocity = task.velocity_command == "heading_trajectory"
         self.grasp_wait_steps = round(task.grasp_wait_seconds / DT)
         self.freeze_at_grasp_end = bool(self.grasp_wait_steps)
+        self.basket_wait_steps = round(task.basket_heading_wait_seconds / DT) if task.basket_heading_gate else 0
+        self.basket_tolerance = np.deg2rad(task.basket_heading_tolerance_deg)
+        self.gate_size = GATE_SIZE + bool(self.basket_wait_steps)
         self.tread = None
         self.records, self.paths, self.ids = [], [], {}
         self.used = 0
@@ -167,6 +184,7 @@ class MotionBank:
         self.offset = torch.empty(0, dtype=torch.long, device=device)
         self.length = self.offset.clone()
         self.events = torch.empty((0, MAX_BALLS, len(EVENT_NAMES)), dtype=torch.long, device=device)
+        self.basket_turn_ends = torch.empty((0, MAX_BALLS), dtype=torch.long, device=device)
         self.scene = torch.empty((0, MAX_BALLS, 3), device=device)
         self.release_points = self.scene.clone()
         self.order = torch.empty((0, MAX_BALLS), dtype=torch.long, device=device)
@@ -180,6 +198,7 @@ class MotionBank:
         self.positions = torch.tensor(POSITION_JOINTS, device=device)
         self.legs = torch.tensor(LEG_INDICES, device=device)
         self.wheels = torch.tensor(WHEELS, device=device)
+        self.arms = torch.tensor(POSITION_JOINTS[12:], device=device)
         self.moving_features = torch.zeros(FRAME_SIZE, device=device, dtype=torch.bool)
         self.moving_features[7:13] = True
         self.moving_features[VELOCITIES.start + self.wheels] = True
@@ -198,6 +217,12 @@ class MotionBank:
         self.model_state_origin = self.state_origin.clone()
         self.action_low = self.frames.new_full((ACTIONS,), -1.)
         self.action_high = self.frames.new_ones(ACTIONS)
+        self.motor_center = self.frames.new_zeros(22)
+        self.motor_scale = self.frames.new_ones(22)
+        self.motor_residual = self.frames.new_full((22,), action.leg_residual_scale_rad)
+        self.motor_residual[self.wheels] = action.wheel_residual_scale_rad_s
+        self.motor_residual[self.arms] = action.arm_residual_scale_rad
+        self.retiring = set()
         self.add(refs)
 
     def set_action_bounds(self, meta):
@@ -205,6 +230,7 @@ class MotionBank:
         scale = self.frames.new_tensor(meta["action_scale"])
         self.action_low[:-1] = ((self.frames.new_tensor(meta["action_lower"]) - center) / scale).clamp_min(-1.)
         self.action_high[:-1] = ((self.frames.new_tensor(meta["action_upper"]) - center) / scale).clamp_max(1.)
+        self.motor_center, self.motor_scale = center, scale
 
     @staticmethod
     def geometry(record):
@@ -212,6 +238,18 @@ class MotionBank:
         return (scene["basket_pose"], scene["floor_height"], scene["basket_inner_size"], scene["basket_height"],
                 scene["basket_thickness"], scene["balls"][0]["radius"], scene["ball_mass"],
                 record["grasp_center_tool_m"])
+
+    def basket_incompatibility(self, ref):
+        if not self.basket_wait_steps:
+            return None
+        boundary = ref.basket_turn_ends
+        if boundary is None or np.any((boundary <= ref.events[:, LIFT]) | (boundary >= ref.events[:, RELEASE])):
+            return "missing loaded turn boundary"
+        root = torch.from_numpy(ref.frames[boundary, ROOT])
+        error = basket_heading_error(root, root.new_tensor(self.signature[0][:3])).abs()
+        if (error > self.basket_tolerance).any():
+            return f"reference cannot satisfy basket heading gate ({error.rad2deg().tolist()})"
+        return None
 
     def add(self, refs):
         unique = {ref.record["id"]: ref for ref in refs if ref.record["id"] not in self.ids}
@@ -221,7 +259,7 @@ class MotionBank:
         if any(self.geometry(ref.record) != self.signature for ref in refs):
             raise ValueError("Every reference must share the canonical basket, sphere and tool geometry")
         offsets, lengths = [], []
-        events, scenes, goals, orders, counts = [], [], [], [], []
+        events, scenes, goals, orders, counts, turns = [], [], [], [], [], []
         end = self.used
         for ref in refs:
             offsets.append(end)
@@ -230,6 +268,10 @@ class MotionBank:
             count = len(ref.order)
             counts.append(count)
             events.append(np.pad(ref.events, ((0, MAX_BALLS - count), (0, 0))))
+            boundary = ref.basket_turn_ends if ref.basket_turn_ends is not None else np.full(count, -1)
+            if reason := self.basket_incompatibility(ref):
+                raise ValueError(f"{ref.path}: {reason}")
+            turns.append(np.pad(boundary, (0, MAX_BALLS - count), constant_values=-1))
             initial = np.asarray([ball["position"] for ball in ref.record["scene"]["balls"]])
             scenes.append(np.pad(initial, ((0, MAX_BALLS - count), (0, 0))))
             goals.append(np.pad(ref.release_points, ((0, MAX_BALLS - count), (0, 0))))
@@ -239,7 +281,9 @@ class MotionBank:
             frames[:self.used].copy_(self.frames[:self.used])
             self.frames = frames
         incoming = self.frames[self.used:end]
-        incoming.copy_(torch.from_numpy(np.concatenate([ref.frames for ref in refs])))
+        # Avoid a second full host copy during initialization of a large bank.
+        for ref, slot in zip(refs, incoming.split(lengths), strict=True):
+            slot.copy_(torch.from_numpy(ref.frames))
         if self.final_velocity:
             # Bound transient tensor storage when resuming a large reference library.
             for frames in incoming.split(65536):
@@ -247,23 +291,49 @@ class MotionBank:
         self.offset = torch.cat((self.offset, self.offset.new_tensor(offsets)))
         self.length = torch.cat((self.length, self.length.new_tensor(lengths)))
         self.events = torch.cat((self.events, self.events.new_tensor(np.stack(events))))
+        self.basket_turn_ends = torch.cat((self.basket_turn_ends, self.basket_turn_ends.new_tensor(np.stack(turns))))
         self.scene = torch.cat((self.scene, self.scene.new_tensor(np.stack(scenes))))
         self.release_points = torch.cat((self.release_points, self.release_points.new_tensor(np.stack(goals))))
         self.order = torch.cat((self.order, self.order.new_tensor(np.stack(orders))))
         self.ball_count = torch.cat((self.ball_count, self.ball_count.new_tensor(counts)))
-        self.classes = [(self.ball_count == n).nonzero(as_tuple=True)[0] for n in range(1, MAX_BALLS + 1)]
-        weights = self.ball_count.new_ones(MAX_BALLS, dtype=torch.float32)
-        if self.probabilities is not None:
-            weights = weights.new_tensor(self.probabilities)
-        self.class_weights = weights * weights.new_tensor([len(group) > 0 for group in self.classes])
-        if not self.class_weights.any():
-            raise ValueError("No references match the configured ball-count distribution")
         for ref in refs:
             self.ids[ref.record["id"]] = len(self.records)
             self.records.append(ref.record)
             self.paths.append(ref.path.resolve())
         self.used = end
+        self.refresh_sampling()
         return len(refs)
+
+    def refresh_sampling(self):
+        active = torch.ones_like(self.ball_count, dtype=torch.bool)
+        if self.retiring:
+            active[[self.ids[key] for key in self.retiring]] = False
+        self.classes = [(active & (self.ball_count == n)).nonzero(as_tuple=True)[0] for n in range(1, MAX_BALLS + 1)]
+        probabilities = [1.] * MAX_BALLS if self.probabilities is None else self.probabilities
+        weights = self.ball_count.new_tensor(probabilities, dtype=torch.float32)
+        self.class_weights = weights * weights.new_tensor([len(group) > 0 for group in self.classes])
+        if not self.class_weights.any():
+            raise ValueError("No references match the configured ball-count distribution")
+
+    def compact(self, keep):
+        """Move only retained segments at a synchronization point, keeping peak scratch bounded."""
+        indices = keep.tolist()
+        offsets, written = [], 0
+        for source, length in zip(self.offset[keep].tolist(), self.length[keep].tolist(), strict=True):
+            offsets.append(written)
+            if source != written:
+                self.frames[written:written + length].copy_(self.frames[source:source + length].clone())
+            written += length
+        for key in ("length", "events", "basket_turn_ends", "scene", "release_points", "order", "ball_count"):
+            value = getattr(self, key)
+            setattr(self, key, value[keep.to(value.device)])
+        self.used = written
+        self.offset = self.offset.new_tensor(offsets)
+        self.records = [self.records[i] for i in indices]
+        self.paths = [self.paths[i] for i in indices]
+        self.ids = {record["id"]: index for index, record in enumerate(self.records)}
+        self.retiring.intersection_update(self.ids)
+        self.refresh_sampling()
 
     def sample(self, count, rng):
         category = torch.multinomial(self.class_weights, count, replacement=True, generator=rng)
@@ -291,11 +361,34 @@ class MotionBank:
         end = self.events[clip, gate[:, TASK], GRASP_END]
         return (frame == end) & ~gate[:, PLACE].bool() & (gate[:, HOLD] < GRASP_HOLD_FRAMES)
 
+    def stationary(self, clip, frame, gate):
+        grasp = self.grasp_waiting(clip, frame, gate)
+        if not self.basket_wait_steps:
+            return grasp
+        heading = gate[:, BASKET_WAIT] > 0
+        return heading if grasp is None else grasp | heading
+
     def wheel_contact(self, state):
         return wheel_contact_kinematics(state[..., ROOT], state[..., Q].index_select(-1, self.legs),
                                         state[..., QD].index_select(-1, self.legs), self.tread, self.signature[1])
 
-    def execute(self, logits, clip, frame, diagnostics=None):
+    def execute(self, logits, clip, frame, diagnostics=None, *, gate=None, motor_diagnostics=None):
+        if self.action_config.mode == "full_reference_residual":
+            ref = self.at(clip, frame, stationary=self.stationary(clip, frame, gate))
+            position = ref[..., JOINTS]
+            wheel = ref[..., VELOCITIES].index_select(-1, self.wheels)
+            target = position[..., :22].scatter(-1, self.wheels.expand_as(wheel), wheel)
+            jaw = position[..., -2:].mean(-1)
+            motor = (target + logits[..., :-1].tanh() * self.motor_residual - self.motor_center) / self.motor_scale
+            executed = motor.clamp(self.action_low[:-1], self.action_high[:-1])
+            jaw_action = execute_action(logits[..., -1:], jaw, self.action_config, diagnostics)
+            result = torch.cat((executed, jaw_action), dim=-1)
+            if motor_diagnostics is not None:
+                reference = torch.cat((target, jaw[..., None]), dim=-1)
+                residual = logits.tanh() * torch.cat((self.motor_residual, logits.new_tensor([self.action_config.jaw_residual_scale_m])))
+                command = torch.cat((executed * self.motor_scale + self.motor_center, jaw_slide(jaw_action)), dim=-1)
+                motor_diagnostics.append((reference, residual, command))
+            return result
         jaw = None
         if self.action_config.jaw_mode == "reference_residual" or diagnostics is not None:
             jaw = self.frames[self.offset[clip] + frame, JOINTS.stop - 2:JOINTS.stop].mean(-1)
@@ -306,9 +399,9 @@ class MotionBank:
         last = gate[:, TASK] + 1 == self.ball_count[clip]
         recover = torch.where(last, self.length[clip] - 1, marks[:, RECOVER])
         end = torch.where(gate[:, PLACE].bool(), recover, marks[:, LIFT])
-        waiting = self.grasp_waiting(clip, frame, gate)
+        waiting = self.stationary(clip, frame, gate)
         if waiting is not None:
-            end = torch.where(waiting, marks[:, GRASP_END], end)
+            end = torch.where(waiting, frame, end)
         index = (frame[:, None] + self.future).minimum(end[:, None])
         return self.at(clip[:, None], index, stationary=None if waiting is None else waiting[:, None])
 
@@ -391,7 +484,7 @@ class MotionBank:
 
     def interaction(self, state, action, clip, frame, gate, support=None, *, physical=True, assist_drop=None):
         """Advance the current task, leaving target selection to the physical caller."""
-        mode, hold, wait, lost, released, settle, task, scored, assist_open, assist_active = gate.unbind(-1)
+        mode, hold, wait, lost, released, settle, task, scored, assist_open, assist_active = gate[:, :GATE_SIZE].unbind(-1)
         impact, grasp_end, lift, release, _, recover = self.events[clip, task].unbind(-1)
         local = state[:, BALL] - state[:, TCP]
         contacts = state[:, CONTACT] > .5
@@ -443,6 +536,13 @@ class MotionBank:
         else:
             wait = ordinary_wait
             timeout = wait >= GATE_WAIT_FRAMES
+        if self.basket_wait_steps:
+            boundary = self.basket_turn_ends[clip, task]
+            outside_heading = basket_heading_error(state, self.basket).abs() > self.basket_tolerance
+            heading_wait = place & (frame <= boundary) & (following >= boundary) & outside_heading
+            heading_count = torch.where(heading_wait, gate[:, BASKET_WAIT] + 1, 0)
+            following = torch.where(heading_wait, boundary, following)
+            timeout = timeout | (heading_count > self.basket_wait_steps)
         height, tilt = fall_metrics(state, self.signature[1])
         fall = ((height < 0.) | (tilt > 0.)) & physical
         success = last & ready & (following >= self.length[clip] - 1)
@@ -454,6 +554,8 @@ class MotionBank:
             assist_active = assist_active.bool() | (grasp & (jaw < ASSIST_OPENING_M) & ~done)
         gate = torch.stack((place.long(), hold, wait, lost, released.long(), settle, task,
                             (scored.bool() | placed).long(), assist_open, assist_active.long()), dim=-1)
+        if self.basket_wait_steps:
+            gate = torch.cat((gate, heading_count[:, None]), dim=-1)
         return following, gate, done, switch, (fall, grasp, stable, placed, success)
 
     def dense_reward(self, state, clip, frame, gate, action, last, events, *, fall_cost=None, jaw_weight=0.,
@@ -467,7 +569,7 @@ class MotionBank:
                      root_height_sigma_m=.05, root_tilt_weight=1., root_tilt_sigma=.15, root_yaw_weight=.6,
                      root_yaw_sigma_rad=.20, wheel_lateral_slip_weight=0., wheel_lateral_slip_scale_m_s=.15,
                      wheel_contact_height_m=.003, wheel_contact_softness_m=.003, grasp_wait_penalty_per_second=0.,
-                     wait_count=None, stability_metrics=None):
+                     wait_count=None, grasp_stationary=None, stability_metrics=None):
         ref = self.at(clip, frame, stationary=stationary)
         root = ref[:, ROOT]
         if root_tracking_split:
@@ -553,8 +655,9 @@ class MotionBank:
             if wheel_metrics is not None:
                 wheel_metrics.append((wheel_position, squared))
         wait_penalty = None
-        if grasp_wait_penalty_per_second and stationary is not None:
-            wait_penalty = -(grasp_wait_penalty_per_second * DT) * (wait_count * stationary)
+        mask = grasp_stationary if self.basket_wait_steps else stationary
+        if grasp_wait_penalty_per_second and mask is not None:
+            wait_penalty = -(grasp_wait_penalty_per_second * DT) * (wait_count * mask)
             reward = reward + wait_penalty
         if stability_metrics is not None:
             zero = torch.zeros_like(reward)

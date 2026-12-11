@@ -12,12 +12,24 @@ from supermimic.sugarv2.ball_task import JAW_TRAVEL
 class ActionConfig:
     jaw_mode: str = "direct"
     jaw_residual_scale_m: float = .015
+    mode: str = "direct"
+    leg_residual_scale_rad: float = .35
+    wheel_residual_scale_rad_s: float = 3.
+    arm_residual_scale_rad: float = .35
 
 
 @dataclass(frozen=True)
 class TaskConfig:
     velocity_command: str = "nominal"
     grasp_wait_seconds: float = 0.
+    basket_heading_gate: bool = False
+    basket_heading_tolerance_deg: float = 20.
+    basket_heading_wait_seconds: float = 5.
+
+
+def basket_heading_error(root, basket):
+    direction = basket[..., :2] - root[..., :2]
+    return wrap_to_pi(heading_yaw(root[..., 3:7]) - torch.atan2(direction[..., 1], direction[..., 0]))
 
 
 def heading_velocity(root):

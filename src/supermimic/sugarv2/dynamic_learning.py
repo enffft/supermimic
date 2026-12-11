@@ -114,6 +114,11 @@ class ExplorationConfig:
 
 
 @dataclass(frozen=True)
+class MotionBankConfig:
+    dynamic_replacement: bool = False
+
+
+@dataclass(frozen=True)
 class TrainingConfig:
     world_model: WorldModelConfig = field(default_factory=WorldModelConfig)
     actor: ActorConfig = field(default_factory=ActorConfig)
@@ -123,6 +128,7 @@ class TrainingConfig:
     exploration: ExplorationConfig = field(default_factory=ExplorationConfig)
     action: ActionConfig = field(default_factory=ActionConfig)
     task: TaskConfig = field(default_factory=TaskConfig)
+    motion_bank: MotionBankConfig = field(default_factory=MotionBankConfig)
 
     @classmethod
     def from_dict(cls, raw):
@@ -130,7 +136,7 @@ class TrainingConfig:
             raise ValueError("Learning configuration must be a mapping")
         sections = dict(world_model=WorldModelConfig, actor=ActorConfig, critic=CriticConfig,
                         learning=LearningConfig, reward=RewardConfig, exploration=ExplorationConfig,
-                        action=ActionConfig, task=TaskConfig)
+                        action=ActionConfig, task=TaskConfig, motion_bank=MotionBankConfig)
         if extra := raw.keys() - sections.keys():
             raise ValueError(f"Unknown learning configuration sections: {sorted(extra)}")
         options = {key: section(**raw.get(key, {})) for key, section in sections.items()}
@@ -155,6 +161,19 @@ class TrainingConfig:
             raise ValueError("TCP reward kernel must be exponential or cauchy")
         if self.action.jaw_mode not in ("direct", "reference_residual") or not 0 < self.action.jaw_residual_scale_m <= .05:
             raise ValueError("Invalid jaw action mode or residual scale")
+        if self.action.mode not in ("direct", "full_reference_residual") or (
+            self.action.mode == "full_reference_residual" and self.action.jaw_mode != "reference_residual"
+        ):
+            raise ValueError("Full reference residual requires the residual jaw")
+        scales = (self.action.leg_residual_scale_rad, self.action.wheel_residual_scale_rad_s,
+                  self.action.arm_residual_scale_rad)
+        if any(not isfinite(scale) or scale <= 0 for scale in scales):
+            raise ValueError("Invalid full-body residual scales")
+        if self.task.basket_heading_gate and (
+            not 0 < self.task.basket_heading_tolerance_deg <= 180
+            or not isfinite(self.task.basket_heading_wait_seconds) or self.task.basket_heading_wait_seconds < DT
+        ):
+            raise ValueError("Invalid basket heading tolerance or timeout")
         if self.task.velocity_command not in ("nominal", "heading_trajectory"):
             raise ValueError("Velocity command must be nominal or heading_trajectory")
         wait = self.task.grasp_wait_seconds
@@ -226,6 +245,10 @@ class Replay:
             value[:steps - first].copy_(block[key][first:])
         self.cursor = (self.cursor + steps) % self.capacity
         self.length = min(self.length + steps, self.capacity)
+
+    def reference_handles(self):
+        # Before wrap, valid rows occupy the prefix. After wrap all rows are valid.
+        return None if not self.storage else self.storage["clip"][:self.length]
 
     def indices(self, size, horizon=1, *, validation=False):
         rows = self.storage["state"].shape[1]
@@ -364,7 +387,7 @@ def imagine_rollout(bank, actor, critic, model, starts, config):
         condition = bank.condition(state, last, clip, frame, gate)
         with torch.autocast(state.device.type, dtype=torch.bfloat16, enabled=cfg.precision == "bf16"):
             logits = actor(*condition).float()
-        action = bank.execute(logits, clip, frame)
+        action = bank.execute(logits, clip, frame, gate=gate)
         active = assist_drop = None
         if bank.assist_hold:
             gate, assist_drop, _ = bank.assist_control(state, action, gate)
@@ -376,7 +399,8 @@ def imagine_rollout(bank, actor, critic, model, starts, config):
             state, action, clip, frame, gate, physical=False, assist_drop=assist_drop)
         risk = soft_fall(state, bank.signature[1], cfg.height_softness_m, cfg.tilt_softness)
         reward = bank.dense_reward(state, clip, frame, gate, action, last, events, fall_cost=risk,
-                                   stationary=bank.grasp_waiting(clip, frame, following_gate),
+                                   stationary=bank.stationary(clip, frame, following_gate),
+                                   grasp_stationary=bank.grasp_waiting(clip, frame, following_gate),
                                    wait_count=following_gate[:, WAIT],
                                    released=following_gate[:, RELEASED].bool(), **reward_kwargs)
         total = total + gamma**t * alive * survival * reward

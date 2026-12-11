@@ -78,6 +78,20 @@ MuJoCo 实际 XML 的前后轮碰撞体半径为 0.0975 m、半宽 0.0235 m、�
 
 第 513 块的 6 场均在 0.18–0.32 秒内达到时钟恢复条件，随后达到真实抬升门槛，又全部以掉球终止，均未保持两秒。第 575 块双指触球减少，20 场全部达到 5 秒超时。这组评测没有出现 3 秒以后的成功恢复。 [最终逐场](../results/m1_stability_slip_wait/evaluation_after.json) · [中间点逐场](../results/m1_stability_slip_wait/evaluation_intermediate.json) · [最终抓取曲线](../results/m1_stability_slip_wait/grasp_interaction.png) · [中间点抓取曲线](../results/m1_stability_slip_wait/grasp_interaction_intermediate.png)
 
+### 开启持球辅助的配对评测
+
+按同一固定 20 场重复评测三份权重，显式传入 `--assist-hold`。辅助在实际球体满足真实抬升抓取门槛后介入。从出生到首个真实抓取或回合终止，各权重的开关辅助两组状态和参考帧逐位相同。 [辅助逐场数据](../results/m1_stability_slip_wait/evaluation_assisted.json)
+
+| 指标 | 483 基线 | 513 中间 | 575 最终 |
+| --- | ---: | ---: | ---: |
+| 真实抬升抓取 | 0/20 | 6/20 | 0/20 |
+| 持球辅助介入 | 0/20 | 6/20 | 0/20 |
+| 持球达到 2 秒 | 0/20 | 6/20 | 0/20 |
+| 辅助掉球 | 0/20 | 6/20 | 0/20 |
+| 投放成功 / 失稳 | 0 / 0 | 0 / 0 | 0 / 0 |
+
+第 513 块六场的辅助实际持续 12.72–24.32 秒。随后六场均在夹爪达到打开条件时未满足篮口上方释放条件，按辅助掉球终止。第 575 块 20 场全在真实抓取前超时，因此辅助没有介入。 [逐场辅助步数与终止原因](../results/m1_stability_slip_wait/evaluation_assisted.json) · [辅助释放判断](../src/supermimic/sugarv2/dynamic_reference.py)
+
 ### 抓取底盘姿态
 
 | 相对闭爪事件的指标 | 483 基线 | 513 中间 | 575 最终 |
@@ -142,6 +156,12 @@ taskset -c 0-19 python -u -m supermimic.sugarv2.dynamic_train train \
 ./scripts/play_m1_dynamic_teacher.sh 4 "$old" \
   --reference e7eaee7d9066-6e7213b7f572-4-0000000000016508
 
+# 同一 4 球场景开启持球辅助。第 513 块辅助持球 24.32 秒。
+./scripts/play_m1_dynamic_teacher.sh 4 "$run/teacher_000513.pt" \
+  --reference e7eaee7d9066-6e7213b7f572-4-0000000000016508 --assist-hold
+./scripts/play_m1_dynamic_teacher.sh 4 "$new" \
+  --reference e7eaee7d9066-6e7213b7f572-4-0000000000016508 --assist-hold
+
 eval_dir=$(mktemp -d "$run/eval_repeat.XXXXXXXX")
 banks=(--bank "$root/eval_1" --bank "$root/eval_2" --bank "$root/eval_3" --bank "$root/eval_4")
 for entry in "before:$old" "middle:$run/teacher_000513.pt" "after:$new"; do
@@ -152,6 +172,8 @@ for entry in "before:$old" "middle:$run/teacher_000513.pt" "after:$new"; do
     --trajectory "$eval_dir/$label.npz" --output "$eval_dir/$label.json"
 done
 ```
+
+复跑辅助评测时，在上述 `evaluate` 命令附加 `--assist-hold`，并为该组创建单独的 `eval_dir`。
 
 最终权重通过现有脚本的 4 球无界面回放测试。固定转向窗口按参考帧 94–183（91201）、86–175（91305）、89–178（91402）对齐。完整参考 ID 与帧范围见窗口定义。 [固定转向窗口](../results/m1_wheel_tracking_ar1/turns.json)
 

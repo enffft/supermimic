@@ -133,7 +133,7 @@ def play_policy(
         num_envs=getattr(args, "envs", 1),
         backend="mujoco",
         key=TaskKey(args.slope, args.distance, args.lateral, "FL"),
-        reset=0 if args.reset == "standing" else 1,
+        reset=0 if args.reset in ("standing", "medium") else 1,
         visual=bool(not args.headless or args.screenshot or args.video),
     )
     try:

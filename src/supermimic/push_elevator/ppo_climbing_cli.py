@@ -3,6 +3,7 @@
 import argparse
 import json
 import math
+from functools import partial
 from pathlib import Path
 
 import torch
@@ -118,7 +119,11 @@ def evaluate(
     load_policy=ppo.load_policy,
     vector_cls=ppo.ClimbingVector,
     summarize=None,
+    starts=(("standing", 0), ("wall_front", 1)),
 ):
+    sampled = getattr(args, "sample_actions", False)
+    if sampled:
+        torch.manual_seed(args.seed)
     if args.loco:
         results = {}
         cmds = {args.case: VELOCITIES[args.case]} if args.case else VELOCITIES
@@ -128,7 +133,10 @@ def evaluate(
                 actor = load_policy(env, cfg, payload)
                 extended = getattr(args, "include_worlds", False)
                 results[name] = run_case(
-                    actor, vector_cls(env), args.seconds, measure_gait=extended
+                    partial(actor, stochastic_output=True) if sampled else actor,
+                    vector_cls(env),
+                    args.seconds,
+                    measure_gait=extended,
                 )
                 if extended:
                     results[name]["command"] = list(command)
@@ -139,7 +147,7 @@ def evaluate(
         return {"evaluation": "locomotion", "cases": results}
     key = TaskKey(args.slope, args.distance, args.lateral, "FL")
     results = {}
-    for start, number in (("standing", 0), ("wall_front", 1)):
+    for start, number in starts:
         env = build_env(cfg, num_envs=args.envs, backend=args.backend, key=key, reset=number)
         try:
             task = env.task
@@ -149,7 +157,9 @@ def evaluate(
             finished = torch.zeros_like(task.mode)
             result = torch.zeros_like(task.episode_outcomes())
             for _ in range(round(args.seconds / task.dt)):
-                obs, _, done, _ = vector.step(actor(obs))
+                obs, _, done, _ = vector.step(
+                    actor(obs, stochastic_output=True) if sampled else actor(obs)
+                )
                 result = torch.where(finished[:, None], result, task.last_stats["climb_outcomes"])
                 finished |= done
                 if finished.all():
@@ -185,7 +195,7 @@ def add_train_options(run):
     run.add_argument("--backend", choices=["mjwarp"], default="mjwarp")
 
 
-def add_inference_commands(commands):
+def add_inference_commands(commands, *, reset_choices=("standing", "wall_front")):
     course = load_config()["curriculum"]
     for name in ("play", "evaluate"):
         action = commands.add_parser(name)
@@ -203,7 +213,7 @@ def add_inference_commands(commands):
     ev.add_argument("--envs", type=int, default=8)
     ev.add_argument("--seconds", type=float, default=10)
     play = commands.choices["play"]
-    play.add_argument("--reset", choices=["standing", "wall_front"], default="wall_front")
+    play.add_argument("--reset", choices=reset_choices, default="wall_front")
     play.add_argument("--steps", type=int, default=500)
     play.add_argument("--headless", action="store_true")
     play.add_argument("--screenshot", type=Path)

@@ -1,0 +1,8 @@
+head_routing: task_fixed
+mani_spawn:
+  near: [0.50, 0.70]
+  medium: [0.70, 1.00]
+  lateral_limit_m: 0.10
+  yaw_limit_deg: 15
+# Retain the legacy value until a higher coefficient improves matched replay.
+front_foot_ramp_friction: 0.65

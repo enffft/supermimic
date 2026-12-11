@@ -51,9 +51,11 @@ def build_env(
     task_options=None,
     settings_overrides=None,
     course_overrides=None,
+    scene_overrides=None,
 ):
     scene = load_config(CONFIGS / "low_button_preview.yaml")
     scene["curriculum"].update(course_overrides or {})
+    scene["scene"].update(scene_overrides or {})
     env = make_env(
         backend_type=backend,
         num_envs=num_envs,
@@ -452,6 +454,7 @@ class TrainingRecipe:
     initialize: Callable = initialize_from_loco
     update: Callable = ppo_update
     checkpoint_minutes: tuple[int, ...] = ()
+    retain_initial_checkpoint: bool = False
 
 
 SINGLE_HEAD_TRAINING = TrainingRecipe()
@@ -529,7 +532,13 @@ def train_in_directory(args, cfg, out, recipe):
             )
 
         if recipe.checkpoint_minutes and not has_latest:
-            save_timed_checkpoint(out, payload(), elapsed, recipe.checkpoint_minutes)
+            save_timed_checkpoint(
+                out,
+                payload(),
+                elapsed,
+                recipe.checkpoint_minutes,
+                numbered=recipe.retain_initial_checkpoint,
+            )
             last_saved_update = update
         starting_update = update
         with (

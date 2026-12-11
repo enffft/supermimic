@@ -1,6 +1,7 @@
 """Training and checkpoint contract for Go2 dual-head PPO."""
 
 import math
+import subprocess
 import time
 from functools import partial
 
@@ -10,8 +11,9 @@ import yaml
 from . import ppo_climbing as climbing
 from .dual_head_ppo import DualHeadActor
 from .dual_head_task import LOCO_HEAD, LOCO_TASK, MANI_HEAD, MANI_TASK, DualHeadTask
-from .scene import CONFIGS
+from .scene import CONFIGS, ROOT
 from .unilab.env import read_settings
+from .unilab.model import FEET
 
 SCHEMA = "go2-ppo-dual-head/1"
 read_checkpoint = partial(climbing.read_checkpoint, schema=SCHEMA)
@@ -22,26 +24,34 @@ GROUPS = {
 }
 
 
-def settings():
+def settings(*, full_mani=False):
     cfg = climbing.settings()
     cfg["ppo"].pop("exploration_rad")
     cfg.update(yaml.safe_load((CONFIGS / "ppo_dual_head.yaml").read_text()))
     # Use the same physical target-rate coefficient across both heads. For
     # Loco this is the existing -0.03 per (0.25 rad)^2 converted to radians.
     cfg["climbing"]["rewards"]["target_rate"] = cfg.pop("target_rate_rad")
+    if full_mani:
+        cfg.update(yaml.safe_load((CONFIGS / "ppo_dual_head_full_mani.yaml").read_text()))
     return cfg
 
 
 def build_env(cfg, **kwargs):
     if kwargs.get("command") is not None and "sim_dt" not in kwargs:
         kwargs["sim_dt"] = read_settings()["mani_sim_dt"]
+    options = {name: cfg[name] for name in ("head_switch", "loco_command_curriculum")}
+    options.update(
+        head_routing=cfg.get("head_routing", "precontact"), mani_spawn=cfg.get("mani_spawn")
+    )
+    friction = cfg.get("front_foot_ramp_friction")
     return climbing.build_env(
         cfg,
         **kwargs,
         task_type=DualHeadTask,
-        task_options={name: cfg[name] for name in ("head_switch", "loco_command_curriculum")},
+        task_options=options,
         settings_overrides={"mani": cfg["task_distribution"]},
         course_overrides={"start_distance": cfg["ordinary_start_distance"]},
+        scene_overrides={"front_foot_ramp_friction": friction} if friction is not None else None,
     )
 
 
@@ -87,6 +97,8 @@ def runner_config(vector, cfg):
     }
     config["critic"] = {"class_name": f"{module}:DualValueCritic"}
     config["algorithm"]["class_name"] = f"{module}:DualHeadPPO"
+    if vector.unilab.task.task_fixed:
+        config["algorithm"]["task_fixed"] = True
     return config
 
 
@@ -101,12 +113,28 @@ def policy_contract(task):
 
 
 def resume_contract(env, cfg, config):
-    return {
+    contract = {
         **climbing.resume_contract(env, cfg, config),
         "actor": policy_contract(env.task),
         "exploration": cfg["exploration"],
         "loco_command_curriculum": cfg["loco_command_curriculum"],
     }
+    for key in ("head_routing", "mani_spawn"):
+        if key in cfg:
+            contract[key] = cfg[key]
+    if "front_foot_ramp_friction" in cfg and env.task.guided:
+        model = env.render_model
+        wall = model.geom("support_surface")
+        coefficients = {name: float(wall.friction[0]) for name in FEET[:2]}
+        for i, j, friction in zip(
+            model.pair_geom1, model.pair_geom2, model.pair_friction, strict=True
+        ):
+            if wall.id in (i, j):
+                name = model.geom(j if i == wall.id else i).name
+                if name in coefficients:
+                    coefficients[name] = float(friction[0])
+        contract["effective_front_foot_ramp_friction"] = coefficients
+    return contract
 
 
 def load_policy(env, cfg, payload):
@@ -137,6 +165,40 @@ def train_from_scratch(args, runner, device):
         "initial_ordinary_mani_worlds": int((task.mode & (task.reset_kind == 0)).sum()),
         "initial_wall_front_mani_worlds": int((task.mode & (task.reset_kind == 1)).sum()),
         "initial_direct_mani_worlds": int(task.direct_mani.sum()),
+        "initial_std_rad": std_rad.tolist(),
+    }
+
+
+def initialize_from_model(path, runner):
+    """Load compatible policy/value parameters into a fresh PPO run."""
+    payload = read_checkpoint(path)
+    task = runner.env.unilab.task
+    contract = payload["contract"]
+    config = runner.cfg
+    compatible = (
+        contract["actor"] == policy_contract(task)
+        and contract["bank"] == climbing.digest(climbing.BANK)
+        and all(contract["ppo"][name] == config[name] for name in ("actor", "critic", "obs_groups"))
+    )
+    if not compatible:
+        raise ValueError("Init-model robot, bank, observation groups or model contract differs")
+    alg = runner.alg
+    if alg.optimizer.state or task.success_count.any() or task.terrain_level.any():
+        raise RuntimeError("Init-model requires a fresh optimizer and unpromoted curriculum")
+    for state in ("actor_state_dict", "critic_state_dict"):
+        if not all(torch.isfinite(tensor).all() for tensor in payload["rsl"][state].values()):
+            raise ValueError(f"Non-finite parameters in {state}")
+    alg.load(payload["rsl"], {"actor": True, "critic": True}, strict=True)
+    std_rad = alg.actor.exploration_std().detach() * task.targets.scale
+    git = subprocess.run(
+        ["git", "rev-parse", "HEAD"], check=False, cwd=ROOT, capture_output=True, text=True
+    )
+    return {
+        "initialization": "init_model",
+        "source": str(path.resolve()),
+        "source_sha256": climbing.digest(path),
+        "source_update": payload["update"],
+        "git_commit": git.stdout.strip() if git.returncode == 0 else None,
         "initial_std_rad": std_rad.tolist(),
     }
 
@@ -187,9 +249,13 @@ def ppo_update(vector, runner, rollout_steps):
         head = st.observations["active_head"].squeeze(-1)
         mode = st.observations["task_mode"].squeeze(-1)
         flags = alg.transition_outcomes
+        invalid_route = (
+            (head != mode) | (flags["next_active_head"] != mode)
+            if task.task_fixed
+            else (head & ~mode) | (head & ~flags["next_active_head"])
+        )
         if (
-            (head & ~mode)
-            | (head & ~flags["next_active_head"])
+            invalid_route
             | (st.dones.squeeze(-1).bool() != (flags["terminated"] | flags["truncated"]))
         ).any():
             raise RuntimeError("PPO rollout contains an invalid head route or done flag")
@@ -256,15 +322,23 @@ def ppo_update(vector, runner, rollout_steps):
 
 
 def train(args, cfg):
+    fixed = cfg.get("head_routing") == "task_fixed"
+    initial = train_from_scratch
+    if args.init_model:
+
+        def initial(args, runner, device):
+            return initialize_from_model(args.init_model, runner)
+
     recipe = climbing.TrainingRecipe(
         schema=SCHEMA,
-        algorithm_name="PPO (Dual Head)",
+        algorithm_name="PPO (Full Mani)" if fixed else "PPO (Dual Head)",
         build=build_env,
         vector=DualHeadVector,
         configure=runner_config,
         contract=resume_contract,
-        initialize=train_from_scratch,
+        initialize=initial,
         update=ppo_update,
-        checkpoint_minutes=(30, 60, 120, 180, 240),
+        checkpoint_minutes=(15, 30, 60, 90, 120) if fixed else (30, 60, 120, 180, 240),
+        retain_initial_checkpoint=fixed,
     )
     climbing.train(args, cfg, recipe)

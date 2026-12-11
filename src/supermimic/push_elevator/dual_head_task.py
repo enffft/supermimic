@@ -42,8 +42,29 @@ class DualHeadTask(ClimbingTask):
         "fall_from_direct_mani",
     )
 
-    def __init__(self, *args, head_switch, loco_command_curriculum, **kwargs):
+    def __init__(
+        self,
+        *args,
+        head_switch,
+        loco_command_curriculum,
+        head_routing="precontact",
+        mani_spawn=None,
+        **kwargs,
+    ):
         super().__init__(*args, **kwargs)
+        if head_routing not in ("precontact", "task_fixed"):
+            raise ValueError("Unknown Dual-Head PPO routing mode")
+        self.task_fixed = head_routing == "task_fixed"
+        self.mani_spawn = mani_spawn
+        if mani_spawn is not None:
+            near, medium = mani_spawn["near"], mani_spawn["medium"]
+            limits = (mani_spawn["lateral_limit_m"], mani_spawn["yaw_limit_deg"])
+            if not (
+                0 < near[0] < near[1] <= medium[0] < medium[1]
+                and all(math.isfinite(x) and x >= 0 for x in (*near, *medium, *limits))
+            ):
+                raise ValueError("Invalid staged standing spawn bounds")
+            self.spawn_ranges = self.default.new_tensor([medium, near])
         self.head_switch = head_switch
         self.loco_command_curriculum = loco_command_curriculum
         self.velocity_params.cfg.action_rate = self.climbing["rewards"]["target_rate"]
@@ -130,7 +151,10 @@ class DualHeadTask(ClimbingTask):
         action = ((joints[rows] - self.targets.midpoint) / self.targets.scale).clamp(-1, 1)
         self.history[rows, :, -12:] = action[:, None]
         self.previous_action[rows] = action
-        if self.guided:
+        if self.task_fixed:
+            self.active_head[rows] = self.mode[rows].long()
+            self.direct_mani[rows] = self.mode[rows]
+        elif self.guided:
             state = torch.cat((root[rows, :7], joints[rows], self.prev_state[rows, 19:] * 0), -1)
             feet, _ = go2_feet_world(state)
             direct = (
@@ -141,6 +165,24 @@ class DualHeadTask(ClimbingTask):
             self.direct_mani[rows] = direct
             self.active_head[rows] = direct.long()
             self.approached[rows] = direct
+
+    def _adjust_standing_spawn(self, stand, key, reset_kind, sample):
+        if self.mani_spawn is None or not self.guided:
+            return stand
+        goal = self.approach_goals[key]
+        yaw = goal[:, 2]
+        forward = torch.stack((yaw.cos(), yaw.sin()), -1)
+        lateral = torch.stack((-yaw.sin(), yaw.cos()), -1)
+        bounds = self.spawn_ranges[reset_kind.clamp_max(1)]
+        distance = torch.lerp(bounds[:, 0], bounds[:, 1], sample[:, 2])
+        toe = self.region.origin[key, :2]
+        goal_setback = ((toe - goal[:, :2]) * forward).sum(-1)
+        offset = (2 * sample[:, 4] - 1) * self.mani_spawn["lateral_limit_m"]
+        yaw_delta = (2 * sample[:, 3] - 1) * math.radians(self.mani_spawn["yaw_limit_deg"])
+        stand[:, :2] = goal[:, :2] + (goal_setback - distance)[:, None] * forward
+        stand[:, :2] += offset[:, None] * lateral
+        stand[:, 3], stand[:, 6] = ((yaw + yaw_delta) / 2).cos(), ((yaw + yaw_delta) / 2).sin()
+        return stand
 
     def _advance_head(self, state, feet):
         self.steps_since_switch.add_(self.active_head == MANI_HEAD)
@@ -163,6 +205,8 @@ class DualHeadTask(ClimbingTask):
 
     def _update_targets(self):
         super()._update_targets()
+        if self.task_fixed:
+            return
         first = self.head_switched & (self.steps_since_switch == 0)
         jump = (self.previous_target - self.rate_target).abs() * first[:, None]
         self.jump_sum.add_(jump.mean(-1).sum())
@@ -191,8 +235,9 @@ class DualHeadTask(ClimbingTask):
         self.window_yaw_tracking.add_((self.last_stats["yaw_sq"] * ~self.mode).sum())
 
     def _update_step_outcomes(self, state, feet):
-        self._advance_head(state, feet)
-        self.approached.copy_(self.active_head == MANI_HEAD)
+        if not self.task_fixed:
+            self._advance_head(state, feet)
+            self.approached.copy_(self.active_head == MANI_HEAD)
         super()._update_step_outcomes(state, feet)
 
     def geometry(self, state):
@@ -290,10 +335,11 @@ class DualHeadTask(ClimbingTask):
             metrics[f"curriculum/level_distribution/{slope}deg"] = metrics[
                 f"curriculum/envs_{slope}deg"
             ]
+        ordinary, wall_front = ("medium", "near") if self.mani_spawn else ("standing", "wall_front")
         rows = (
             ("mani/", [a + b for a, b in zip(*starts, strict=True)]),
-            ("mani/standing/", starts[0]),
-            ("mani/wall_front/", starts[1]),
+            (f"mani/{ordinary}/", starts[0]),
+            (f"mani/{wall_front}/", starts[1]),
         )
         for prefix, row in rows:
             metrics.update(

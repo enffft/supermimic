@@ -1,5 +1,6 @@
 """Shared MJCF and task-indexed static geometry for the UniLab task."""
 
+import math
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -76,6 +77,22 @@ def build_model(config, path, key, *, dt, visual, impulse_sensors=False):
             friction=f"{surface.friction} .005 .001",
         )
         terrains.append("support_surface")
+        requested = settings.get("front_foot_ramp_friction")
+        if requested is not None:
+            if not math.isfinite(requested) or requested <= 0:
+                raise ValueError("Front foot/ramp friction must be positive and finite")
+            friction = max(requested, surface.friction)
+            if friction > surface.friction:
+                pairs = ET.SubElement(root, "contact")
+                for foot in FEET[:2]:
+                    ET.SubElement(
+                        pairs,
+                        "pair",
+                        geom1="support_surface",
+                        geom2=foot,
+                        condim="3",
+                        friction=f"{friction} {friction} .005 .001 .001",
+                    )
         for i, pos in enumerate(caps):
             body = ET.SubElement(
                 world, "body", name=f"button_{i}", pos=xyz(pos), quat=xyz(angle), gravcomp="1"
@@ -148,21 +165,43 @@ def build_model(config, path, key, *, dt, visual, impulse_sensors=False):
         for i, terrain in enumerate(terrains):
             for body, geom in enumerate(PROXY_GEOMS[4:], 4):
                 ET.SubElement(
-                    sensor, "contact", name=f"proxy_{i}_{body}", geom1=terrain, geom2=geom,
-                    data="found force", reduce="netforce",
+                    sensor,
+                    "contact",
+                    name=f"proxy_{i}_{body}",
+                    geom1=terrain,
+                    geom2=geom,
+                    data="found force",
+                    reduce="netforce",
                 )
     path.write_text(ET.tostring(root, encoding="unicode"))
     return mj.MjModel.from_xml_path(str(path)), terrains
 
 
+def verify_warp_contact_pairs(backend, model):
+    """Confirm the compiled pair parameters reached the Warp model at startup."""
+    warp_model = backend._device_model
+    if not (
+        np.array_equal(warp_model.pair_geom1.numpy(), model.pair_geom1)
+        and np.array_equal(warp_model.pair_geom2.numpy(), model.pair_geom2)
+        and np.allclose(warp_model.pair_friction.numpy(), model.pair_friction[None])
+    ):
+        raise RuntimeError("Compiled foot/ramp contact pairs differ on the Warp backend")
+
+
 class TrainingBank:
-    def __init__(self, path, config, device, fixed_key=None, *, button_curriculum=None, nominal_only=False):
+    def __init__(
+        self, path, config, device, fixed_key=None, *, button_curriculum=None, nominal_only=False
+    ):
         bank = ConfigurationBank.load(path)
         if not bank.brace_only:
             raise ValueError("Training requires the double-front brace configuration bank")
         curriculum = config["curriculum"]
         slopes = [fixed_key.slope] if fixed_key is not None else curriculum["slopes"]
-        distances = [curriculum["nominal_surface_distance"]] if nominal_only else curriculum["button_surface_distances"]
+        distances = (
+            [curriculum["nominal_surface_distance"]]
+            if nominal_only
+            else curriculum["button_surface_distances"]
+        )
         lateral_offsets = [0.0] if nominal_only else curriculum["lateral_offsets"]
         keys_by_slope = [
             [fixed_key]

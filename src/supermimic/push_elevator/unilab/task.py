@@ -560,6 +560,7 @@ class TaskState:
                 )
                 angle = angle + yaw_half
                 stand[:, 3], stand[:, 6] = angle.cos(), angle.sin()
+            stand = self._adjust_standing_spawn(stand, idx, reset_kind, kind)
             full = torch.cat((stand, joints[rows]), -1)
             full = torch.where((reset_kind == 2)[:, None], self.bank.qpos[idx], full)
             root[rows, :7] = torch.where(is_mani[:, None], full[:, :7], root[rows, :7])
@@ -639,6 +640,9 @@ class TaskState:
 
     def _reset_control(self, rows, root, joints):
         pass
+
+    def _adjust_standing_spawn(self, stand, key, reset_kind, sample):
+        return stand
 
     def on_task_trigger(self, rows, observed_goal):
         self.initial_goal[rows] = observed_goal

@@ -14,21 +14,47 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     train = commands.add_parser("train")
-    train.add_argument("--resume", type=Path)
+    source = train.add_mutually_exclusive_group()
+    source.add_argument("--resume", type=Path)
+    source.add_argument(
+        "--init-model", type=Path, help="Full-Mani fine-tuning with fresh PPO state"
+    )
     add_train_options(train)
-    add_inference_commands(commands)
+    train.add_argument(
+        "--wall-foot-friction", type=float, help="override for a new fine-tuning run"
+    )
+    add_inference_commands(commands, reset_choices=("standing", "wall_front", "medium", "near"))
     playback = commands.choices["play"]
     playback.add_argument("--envs", type=int, default=1)
     playback.add_argument("--world", type=int, default=0)
     playback.add_argument("--until-done", action="store_true")
-    commands.choices["evaluate"].add_argument("--include-worlds", action="store_true")
+    evaluation = commands.choices["evaluate"]
+    evaluation.add_argument("--include-worlds", action="store_true")
+    evaluation.add_argument("--sample-actions", action="store_true")
+    evaluation.add_argument("--seed", type=int, default=2026, help="policy sampling seed")
+    for inference in (playback, evaluation):
+        inference.add_argument("--head-routing", choices=("task_fixed", "precontact"))
+        inference.add_argument("--mani-starts", choices=("local", "legacy"))
+        inference.add_argument("--wall-foot-friction", type=float)
     args = parser.parse_args()
+    if args.wall_foot_friction is not None and (
+        not math.isfinite(args.wall_foot_friction) or args.wall_foot_friction <= 0
+    ):
+        parser.error("Wall foot friction must be positive and finite")
     if args.command == "train":
-        cfg = ppo.read_checkpoint(args.resume)["run_config"] if args.resume else ppo.settings()
+        cfg = (
+            ppo.read_checkpoint(args.resume)["run_config"]
+            if args.resume
+            else ppo.settings(full_mani=args.init_model is not None)
+        )
         if args.envs is not None:
             cfg["num_envs"] = args.envs
         if args.minutes is not None:
             cfg["training_minutes"] = args.minutes
+        if args.wall_foot_friction is not None:
+            if args.init_model is None:
+                parser.error("Training friction overrides require --init-model")
+            cfg["front_foot_ramp_friction"] = args.wall_foot_friction
         if (
             cfg["num_envs"] < 2
             or cfg["num_envs"] % 2
@@ -44,16 +70,29 @@ def main():
         from .ppo_dual_head_viewer import play
 
         payload = ppo.read_checkpoint(args.checkpoint)
+        cfg = dict(payload["run_config"])
+        if args.head_routing:
+            cfg["head_routing"] = args.head_routing
+        if args.mani_starts == "local":
+            cfg["mani_spawn"] = ppo.settings(full_mani=True)["mani_spawn"]
+        elif args.mani_starts == "legacy":
+            cfg.pop("mani_spawn", None)
+        if args.wall_foot_friction is not None:
+            cfg["front_foot_ramp_friction"] = args.wall_foot_friction
+        starts = (
+            (("medium", 0), ("near", 1))
+            if cfg.get("mani_spawn")
+            else (("standing", 0), ("wall_front", 1))
+        )
         evaluate_policy = partial(
             evaluate,
             build_env=ppo.build_env,
             load_policy=ppo.load_policy,
             vector_cls=ppo.DualHeadVector,
             summarize=DualHeadTask.outcome_metrics,
+            starts=starts,
         )
-        run_inference(
-            parser, args, payload["run_config"], payload, play=play, evaluate_policy=evaluate_policy
-        )
+        run_inference(parser, args, cfg, payload, play=play, evaluate_policy=evaluate_policy)
 
 
 if __name__ == "__main__":

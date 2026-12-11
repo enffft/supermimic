@@ -32,7 +32,14 @@ from ..scene import CONFIGS, ROOT, load_config
 from ..teacher import approach_goal
 from ..terrain import terrain_table
 from .curriculum import VelocitySampler
-from .model import FEET, JOINTS, TrainingBank, WarpFixtureRows, build_model
+from .model import (
+    FEET,
+    JOINTS,
+    TrainingBank,
+    WarpFixtureRows,
+    build_model,
+    verify_warp_contact_pairs,
+)
 from .task import TaskState
 
 TASK_NAME = "Go2LocoMani"
@@ -339,6 +346,8 @@ def make_env(
             body_state_required=False,
             **env_backend_kwargs(cfg),
         )
+        if backend_type == "mjwarp" and model.npair and "front_foot_ramp_friction" in config["scene"]:
+            verify_warp_contact_pairs(backend, model)
         env = Go2LocoMani(
             cfg,
             backend,

@@ -110,10 +110,12 @@ def normalize_advantages(storage):
     return mean, std, weights.sum(0)
 
 
-def stratified_indices(obs):
+def stratified_indices(obs, *, task_fixed=False):
     """Shuffle distinct samples and distribute each task/head stratum round robin."""
-    strata = obs["task_mode"].flatten().long() + obs["active_head"].flatten().long()
-    return tuple((strata == k).nonzero().flatten() for k in range(3))
+    strata = obs["task_mode"].flatten().long()
+    if not task_fixed:
+        strata = strata + obs["active_head"].flatten().long()
+    return tuple((strata == k).nonzero().flatten() for k in range(2 if task_fixed else 3))
 
 
 def stratified_batches(strata, num_batches):
@@ -124,8 +126,9 @@ def stratified_batches(strata, num_batches):
 class DualHeadPPO(PPO):
     """Use upstream sampling, rollout tensors and GAE with routed objectives."""
 
-    def __init__(self, actor, critic, storage, **kwargs):
+    def __init__(self, actor, critic, storage, *, task_fixed=False, **kwargs):
         super().__init__(actor, critic, storage, normalize_advantage_per_mini_batch=True, **kwargs)
+        self.task_fixed = task_fixed
         # Sidecar shares the RSL-RL write cursor. These flags are diagnostic;
         # GAE uses physical done plus the bootstrapped timeout reward.
         shape = storage.dones.shape[:2]
@@ -217,7 +220,7 @@ class DualHeadPPO(PPO):
         params = tuple(p.flatten(0, 1) for p in st.distribution_params)
         action_groups = group_weights(obs["active_head"].flatten())
         value_groups = group_weights(obs["task_mode"].flatten())
-        strata = stratified_indices(obs)
+        strata = stratified_indices(obs, task_fixed=self.task_fixed)
         # Counts per minibatch are fixed across epochs by round-robin assignment.
         slots = torch.arange(self.num_mini_batches, device=self.device)
         start = 0
@@ -226,9 +229,12 @@ class DualHeadPPO(PPO):
             quotient, tail = divmod(len(pool), self.num_mini_batches)
             presence.append(quotient + ((slots - start) % self.num_mini_batches < tail).long())
             start += len(pool)
-        pure, approach, climbing = presence
-        action_counts = torch.stack((pure + approach, climbing), -1)
-        value_counts = torch.stack((pure, approach + climbing), -1)
+        if self.task_fixed:
+            action_counts = value_counts = torch.stack(presence, -1)
+        else:
+            pure, approach, climbing = presence
+            action_counts = torch.stack((pure + approach, climbing), -1)
+            value_counts = torch.stack((pure, approach + climbing), -1)
         batch_presence = torch.cat((action_counts, value_counts), -1).bool().tolist()
         params_by_head = (*self.actor_heads, *self.value_heads)
         counts = torch.cat((action_counts[:, None].expand(-1, 4, -1), value_counts[:, None]), 1)

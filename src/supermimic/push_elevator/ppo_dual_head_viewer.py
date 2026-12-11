@@ -19,25 +19,9 @@ class DualHeadView(ClimbingView):
         super().draw_regions(scene, row)
         task = self.env.task
         goal = task.approach_goals[task.key_index[row]].numpy()
-        cfg = task.head_switch
         axis = np.array([np.cos(goal[2]), np.sin(goal[2])])
-        side = np.array([-axis[1], axis[0]]) * cfg["lateral_tolerance"]
-        entry = goal[:2] - cfg["approach_distance"] * axis
-        end = self.origin[:2] - cfg["minimum_toe_setback"] * axis
-        a, b = np.r_[entry - side, 0.012], np.r_[entry + side, 0.012]
-        c, d = np.r_[end - side, 0.012], np.r_[end + side, 0.012]
-        kind = mujoco.mjtGeom.mjGEOM_CAPSULE
-        for start, stop, alpha in ((a, b, 1.0), (a, c, 0.55), (b, d, 0.55)):
-            geom = self.geometry(
-                scene,
-                kind,
-                np.full(3, 0.004),
-                start,
-                np.eye(3).ravel(),
-                (0.08, 0.72, 1.0, alpha),
-            )
-            if geom is not None:
-                mujoco.mjv_connector(geom, kind, 0.004, start, stop)
+        if not task.task_fixed:
+            self.draw_switch_boundary(scene, goal, axis)
         head = int(task.active_head[row])
         color = (0.89, 0.29, 0.99, 1.0) if head == MANI_HEAD else (0.08, 0.72, 1.0, 1.0)
         base = self.data.qpos[:3] + np.r_[-0.12 * axis, 0.22]
@@ -50,7 +34,23 @@ class DualHeadView(ClimbingView):
             color,
         )
         if marker is not None:
-            marker.label = "MANI" if head == MANI_HEAD else "LOCO"
+            label = "MANI" if head == MANI_HEAD else "LOCO"
+            marker.label = f"HEAD: {label}" if task.task_fixed else label
+
+    def draw_switch_boundary(self, scene, goal, axis):
+        cfg = self.env.task.head_switch
+        side = np.array([-axis[1], axis[0]]) * cfg["lateral_tolerance"]
+        entry = goal[:2] - cfg["approach_distance"] * axis
+        end = self.origin[:2] - cfg["minimum_toe_setback"] * axis
+        a, b = np.r_[entry - side, 0.012], np.r_[entry + side, 0.012]
+        c, d = np.r_[end - side, 0.012], np.r_[end + side, 0.012]
+        kind = mujoco.mjtGeom.mjGEOM_CAPSULE
+        for start, stop, alpha in ((a, b, 1.0), (a, c, 0.55), (b, d, 0.55)):
+            geom = self.geometry(
+                scene, kind, np.full(3, 0.004), start, np.eye(3).ravel(), (0.08, 0.72, 1.0, alpha)
+            )
+            if geom is not None:
+                mujoco.mjv_connector(geom, kind, 0.004, start, stop)
 
 
 def report_step(env, step, actor, row=0):
@@ -62,7 +62,7 @@ def report_step(env, step, actor, row=0):
     std = actor.exploration_std()
     std_rad = (std * task.targets.scale).mean(-1).tolist()
     switched = bool(task.head_switched[row])
-    return {
+    state_report = {
         **report(env, step, actor, row),
         "task": "MANI" if int(task.task_mode[row]) == MANI_TASK else "LOCO",
         "active_head": "MANI" if active == MANI_HEAD else "LOCO",
@@ -78,6 +78,18 @@ def report_step(env, step, actor, row=0):
         "loco_action_std_rad": std_rad[0],
         "mani_action_std_rad": std_rad[1],
     }
+    if task.task_fixed:
+        state_report.pop("distance_to_switch_m")
+        state_report["head_routing"] = "task_fixed"
+        state_report["toe_setback_m"] = float(geo.toe_setback[row])
+        state_report["brace_stage"] = (
+            "stable"
+            if state_report["brace_hold_s"] >= task.hold_steps * task.dt
+            else "contact"
+            if any(f > 0.1 for f in state_report["front_normal_force_n"])
+            else "approach"
+        )
+    return state_report
 
 
 def play(args, cfg, payload):

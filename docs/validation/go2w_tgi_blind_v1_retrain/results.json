@@ -1,0 +1,4717 @@
+{
+  "run": "Dec11_named_actuators_4h",
+  "start_commit": "a587522c20d5494523b302882ed6449a2d7fec62",
+  "started_at": "2026-12-11T09:04:48+08:00",
+  "training_ended_at": "2026-12-11T13:08:12+08:00",
+  "full_evaluation_finished_at": "2026-12-11T13:12:08+08:00",
+  "training": {
+    "iteration": 9460,
+    "wall_h": 3.9962519613111405,
+    "sim_steps": 48566272,
+    "wm_loss": 0.18256805181503297,
+    "wm_err8": 0.25252938687801363,
+    "pi_loss": -16.05965909957886,
+    "v_loss": 0.025379216661676765,
+    "imag_rew": 0.06657110959291458,
+    "pi_gradnorm": 6.55796401977539,
+    "imag_survival": 0.9826431536674499,
+    "sim_rew": 0.04357754150032997,
+    "ep_len": null,
+    "ep_ret_norm": null,
+    "term_frac": 0.9020070838252656,
+    "it_per_s": 0.6405808783025476,
+    "lr": 0.0003986339932768605,
+    "completed": false,
+    "timed_sim_steps": 48435200,
+    "wall_time": 14401.666294711118,
+    "transitions_per_active_second": 3363.1663870580996,
+    "torch_peak_allocated_mib": 489.333984375,
+    "torch_peak_reserved_mib": 612.0,
+    "updates": {
+      "wm": 56760,
+      "actor": 9420,
+      "critic": 75360
+    },
+    "checkpoint_bytes": 367900167,
+    "budget_reached": true
+  },
+  "resources": {
+    "samples": 1461,
+    "peak_vram_mib": 7628,
+    "total_vram_mib": 12282,
+    "mean_util_pct": 78.46611909650925,
+    "peak_temperature_c": 58
+  },
+  "checkpoint": {
+    "best": {
+      "iteration": 5933,
+      "bytes": 450959,
+      "sha256": "a057cef5f4d047dbd9d12040f809d5e7d81f53dc60e1a933ff7ca68bb8b7838d"
+    },
+    "latest_actor": {
+      "iteration": 9460,
+      "bytes": 451671,
+      "sha256": "6db5ef96023302cd83269228c84cda370aea5eb7376126e3f208c1f08d7de4d0"
+    },
+    "last": {
+      "iteration": 9460,
+      "bytes": 367900167
+    }
+  },
+  "compact": [
+    {
+      "iteration": 1163,
+      "active_hours": 0.5002027,
+      "weighted_score": 0.32142857142857145,
+      "cases": 25,
+      "passed": 9,
+      "falls": 0,
+      "severe": 0,
+      "median_steps": 221,
+      "flat": {
+        "cases": 11,
+        "passed": 0,
+        "falls": 0,
+        "severe": 0,
+        "median_steps": 200
+      }
+    },
+    {
+      "iteration": 2354,
+      "active_hours": 1.00051416,
+      "weighted_score": 0.474025974025974,
+      "cases": 25,
+      "passed": 13,
+      "falls": 0,
+      "severe": 0,
+      "median_steps": 240,
+      "flat": {
+        "cases": 11,
+        "passed": 1,
+        "falls": 0,
+        "severe": 0,
+        "median_steps": 200
+      }
+    },
+    {
+      "iteration": 3547,
+      "active_hours": 1.5006894,
+      "weighted_score": 0.4383116883116883,
+      "cases": 25,
+      "passed": 12,
+      "falls": 0,
+      "severe": 0,
+      "median_steps": 241,
+      "flat": {
+        "cases": 11,
+        "passed": 1,
+        "falls": 0,
+        "severe": 0,
+        "median_steps": 200
+      }
+    },
+    {
+      "iteration": 4740,
+      "active_hours": 2.0008600000000003,
+      "weighted_score": 0.41233766233766234,
+      "cases": 25,
+      "passed": 11,
+      "falls": 1,
+      "severe": 0,
+      "median_steps": 272,
+      "flat": {
+        "cases": 11,
+        "passed": 2,
+        "falls": 0,
+        "severe": 0,
+        "median_steps": 200
+      }
+    },
+    {
+      "iteration": 5933,
+      "active_hours": 2.5009736,
+      "weighted_score": 0.5649350649350648,
+      "cases": 25,
+      "passed": 15,
+      "falls": 0,
+      "severe": 0,
+      "median_steps": 240,
+      "flat": {
+        "cases": 11,
+        "passed": 3,
+        "falls": 0,
+        "severe": 0,
+        "median_steps": 200
+      }
+    },
+    {
+      "iteration": 7126,
+      "active_hours": 3.0009688,
+      "weighted_score": 0.5649350649350648,
+      "cases": 25,
+      "passed": 15,
+      "falls": 0,
+      "severe": 1,
+      "median_steps": 240,
+      "flat": {
+        "cases": 11,
+        "passed": 3,
+        "falls": 0,
+        "severe": 0,
+        "median_steps": 200
+      }
+    },
+    {
+      "iteration": 8320,
+      "active_hours": 3.501464,
+      "weighted_score": 0.5649350649350648,
+      "cases": 25,
+      "passed": 15,
+      "falls": 1,
+      "severe": 1,
+      "median_steps": 240,
+      "flat": {
+        "cases": 11,
+        "passed": 3,
+        "falls": 0,
+        "severe": 0,
+        "median_steps": 200
+      }
+    },
+    {
+      "iteration": 9460,
+      "active_hours": 4.000462859641977,
+      "weighted_score": 0.5194805194805194,
+      "cases": 25,
+      "passed": 14,
+      "falls": 2,
+      "severe": 0,
+      "median_steps": 240,
+      "flat": {
+        "cases": 11,
+        "passed": 2,
+        "falls": 0,
+        "severe": 0,
+        "median_steps": 200
+      }
+    }
+  ],
+  "full_evaluation": {
+    "best": {
+      "iteration": 5933,
+      "weighted_score": 0.4887218045112782,
+      "cases": 183,
+      "passed": 105,
+      "falls": 0,
+      "severe": 13,
+      "median_steps": 318,
+      "domains": {
+        "平地": {
+          "cases": 57,
+          "passed": 15,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 200
+        },
+        "粗糙地": {
+          "cases": 18,
+          "passed": 18,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 500.0
+        },
+        "上坡": {
+          "cases": 18,
+          "passed": 18,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 500.0
+        },
+        "下坡": {
+          "cases": 18,
+          "passed": 18,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 500.0
+        },
+        "单级上台阶": {
+          "cases": 18,
+          "passed": 6,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 1750.0
+        },
+        "单级下台阶": {
+          "cases": 18,
+          "passed": 12,
+          "falls": 0,
+          "severe": 6,
+          "median_steps": 205.0
+        },
+        "连续上楼": {
+          "cases": 18,
+          "passed": 6,
+          "falls": 0,
+          "severe": 1,
+          "median_steps": 1750.0
+        },
+        "连续下楼": {
+          "cases": 18,
+          "passed": 12,
+          "falls": 0,
+          "severe": 6,
+          "median_steps": 315.5
+        }
+      },
+      "obstacles_cm": {
+        "单级上台阶": {
+          "2": {
+            "cases": 3,
+            "passed": 3,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 215
+          },
+          "4": {
+            "cases": 3,
+            "passed": 3,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 227
+          },
+          "8": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 1750
+          },
+          "12": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 1750
+          },
+          "16": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 1750
+          },
+          "20": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 1750
+          }
+        },
+        "单级下台阶": {
+          "2": {
+            "cases": 3,
+            "passed": 3,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 208
+          },
+          "4": {
+            "cases": 3,
+            "passed": 3,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 206
+          },
+          "8": {
+            "cases": 3,
+            "passed": 3,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 205
+          },
+          "12": {
+            "cases": 3,
+            "passed": 3,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 208
+          },
+          "16": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 0,
+            "severe": 3,
+            "median_steps": 90
+          },
+          "20": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 0,
+            "severe": 3,
+            "median_steps": 90
+          }
+        },
+        "连续上楼": {
+          "2": {
+            "cases": 3,
+            "passed": 3,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 354
+          },
+          "4": {
+            "cases": 3,
+            "passed": 3,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 933
+          },
+          "8": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 1750
+          },
+          "12": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 1750
+          },
+          "16": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 1750
+          },
+          "20": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 0,
+            "severe": 1,
+            "median_steps": 1750
+          }
+        },
+        "连续下楼": {
+          "2": {
+            "cases": 3,
+            "passed": 3,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 336
+          },
+          "4": {
+            "cases": 3,
+            "passed": 3,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 327
+          },
+          "8": {
+            "cases": 3,
+            "passed": 3,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 324
+          },
+          "12": {
+            "cases": 3,
+            "passed": 3,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 313
+          },
+          "16": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 0,
+            "severe": 3,
+            "median_steps": 90
+          },
+          "20": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 0,
+            "severe": 3,
+            "median_steps": 90
+          }
+        }
+      },
+      "flat_commands": {
+        "stop": {
+          "cases": 3,
+          "passed": 3,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 200,
+          "command": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "switch": null,
+          "phase_mean": [
+            [
+              0.033469061056772866,
+              0.0020523843510697284,
+              0.004582569003105164
+            ],
+            [
+              0.008014762308448553,
+              0.000564207419908295,
+              0.0014691809968401988
+            ]
+          ],
+          "case_mean_rmse": [
+            0.030263962224125862,
+            0.0036937410477548838,
+            0.009825813894470533
+          ]
+        },
+        "forward": {
+          "cases": 3,
+          "passed": 3,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 200,
+          "command": [
+            0.3,
+            0.0,
+            0.0
+          ],
+          "switch": null,
+          "phase_mean": [
+            [
+              0.349115123351415,
+              0.010646172178288301,
+              0.007246321067214012
+            ],
+            [
+              0.34549130996068317,
+              0.0031792983257522187,
+              -0.0011345295739981036
+            ]
+          ],
+          "case_mean_rmse": [
+            0.0631752535700798,
+            0.010724858070413271,
+            0.01893354517718156
+          ]
+        },
+        "backward": {
+          "cases": 3,
+          "passed": 3,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 200,
+          "command": [
+            -0.25,
+            0.0,
+            0.0
+          ],
+          "switch": null,
+          "phase_mean": [
+            [
+              -0.2078646570444107,
+              0.0035301534614215293,
+              0.005230627488344908
+            ],
+            [
+              -0.2216332107782364,
+              0.001849555488054951,
+              0.0043771763642628985
+            ]
+          ],
+          "case_mean_rmse": [
+            0.05356632545590401,
+            0.00597367063164711,
+            0.018108639245231945
+          ]
+        },
+        "fast_forward": {
+          "cases": 3,
+          "passed": 3,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 200,
+          "command": [
+            0.75,
+            0.0,
+            0.0
+          ],
+          "switch": null,
+          "phase_mean": [
+            [
+              0.7784426013628641,
+              0.012836605620880922,
+              -0.02725849797328313
+            ],
+            [
+              0.8059493700663248,
+              0.013225030774871508,
+              -0.042305288215478264
+            ]
+          ],
+          "case_mean_rmse": [
+            0.10204422722260158,
+            0.01610017412652572,
+            0.049761995673179626
+          ]
+        },
+        "fast_backward": {
+          "cases": 3,
+          "passed": 3,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 200,
+          "command": [
+            -0.35,
+            0.0,
+            0.0
+          ],
+          "switch": null,
+          "phase_mean": [
+            [
+              -0.2680026392141978,
+              0.002469422295689583,
+              0.0013434006444488962
+            ],
+            [
+              -0.28083376089731854,
+              0.0006959913104462127,
+              0.002045473277879258
+            ]
+          ],
+          "case_mean_rmse": [
+            0.08990924060344696,
+            0.006033139768987894,
+            0.02154541512330373
+          ]
+        },
+        "left": {
+          "cases": 3,
+          "passed": 0,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 200,
+          "command": [
+            0.0,
+            0.2,
+            0.0
+          ],
+          "switch": null,
+          "phase_mean": [
+            [
+              0.03853056579828262,
+              0.008607369847595692,
+              0.01651404642810424
+            ],
+            [
+              0.008419636016090712,
+              0.0031607397055874267,
+              0.005630008410662413
+            ]
+          ],
+          "case_mean_rmse": [
+            0.03369424740473429,
+            0.19366861879825592,
+            0.01701618234316508
+          ]
+        },
+        "right": {
+          "cases": 3,
+          "passed": 0,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 200,
+          "command": [
+            0.0,
+            -0.2,
+            0.0
+          ],
+          "switch": null,
+          "phase_mean": [
+            [
+              0.02759714548786481,
+              -0.003102751448750496,
+              -0.0033234204165637493
+            ],
+            [
+              0.005260659692188104,
+              -0.0009527445460359255,
+              -0.0008152258233167231
+            ]
+          ],
+          "case_mean_rmse": [
+            0.025743190199136734,
+            0.1977882981300354,
+            0.010657726787030697
+          ]
+        },
+        "fast_left": {
+          "cases": 3,
+          "passed": 0,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 200,
+          "command": [
+            0.0,
+            0.35,
+            0.0
+          ],
+          "switch": null,
+          "phase_mean": [
+            [
+              0.04139313846826553,
+              0.013936769217252731,
+              0.027966095134615898
+            ],
+            [
+              0.007251762008915345,
+              0.0048049733353157835,
+              0.008134367254873117
+            ]
+          ],
+          "case_mean_rmse": [
+            0.03583247711261114,
+            0.33982163667678833,
+            0.02571393425265948
+          ]
+        },
+        "fast_right": {
+          "cases": 3,
+          "passed": 0,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 200,
+          "command": [
+            0.0,
+            -0.35,
+            0.0
+          ],
+          "switch": null,
+          "phase_mean": [
+            [
+              0.022608283286293347,
+              -0.006991556224723657,
+              -0.008920092135667801
+            ],
+            [
+              0.003005662467330694,
+              -0.001108951459173113,
+              -0.0020810175531854234
+            ]
+          ],
+          "case_mean_rmse": [
+            0.022662391886115074,
+            0.3454037110010783,
+            0.013524533249437809
+          ]
+        },
+        "yaw_left": {
+          "cases": 3,
+          "passed": 0,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 200,
+          "command": [
+            0.0,
+            0.0,
+            0.5
+          ],
+          "switch": null,
+          "phase_mean": [
+            [
+              -0.011282427546878656,
+              -0.004997962309668462,
+              0.25954073667526245
+            ],
+            [
+              -0.002710646095996102,
+              -0.03848818068703016,
+              0.094200665752093
+            ]
+          ],
+          "case_mean_rmse": [
+            0.021429877107342083,
+            0.030785589168469112,
+            0.3232797384262085
+          ]
+        },
+        "yaw_right": {
+          "cases": 3,
+          "passed": 0,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 200,
+          "command": [
+            0.0,
+            0.0,
+            -0.5
+          ],
+          "switch": null,
+          "phase_mean": [
+            [
+              0.016951882901291054,
+              0.004886811055863897,
+              -0.26892667015393573
+            ],
+            [
+              0.04991995915770531,
+              0.07695036381483078,
+              -0.15319876372814178
+            ]
+          ],
+          "case_mean_rmse": [
+            0.038124763717254005,
+            0.05386752635240555,
+            0.28805819153785706
+          ]
+        },
+        "fast_yaw_left": {
+          "cases": 3,
+          "passed": 0,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 200,
+          "command": [
+            0.0,
+            0.0,
+            0.8
+          ],
+          "switch": null,
+          "phase_mean": [
+            [
+              -0.017936561877528828,
+              -0.025106205294529598,
+              0.3525434633096059
+            ],
+            [
+              0.04962185646096865,
+              -0.029119187965989113,
+              0.08790171394745509
+            ]
+          ],
+          "case_mean_rmse": [
+            0.05376351624727249,
+            0.04785761361320814,
+            0.5856061776479086
+          ]
+        },
+        "fast_yaw_right": {
+          "cases": 3,
+          "passed": 0,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 200,
+          "command": [
+            0.0,
+            0.0,
+            -0.8
+          ],
+          "switch": null,
+          "phase_mean": [
+            [
+              0.012101352835694948,
+              0.002742847582946221,
+              -0.3797445197900136
+            ],
+            [
+              0.10483770817518234,
+              0.01944506649548809,
+              -0.14821111659208933
+            ]
+          ],
+          "case_mean_rmse": [
+            0.09219385435183843,
+            0.059874615321556725,
+            0.5503874023755392
+          ]
+        },
+        "coupled_left": {
+          "cases": 3,
+          "passed": 0,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 200,
+          "command": [
+            0.3,
+            0.15,
+            0.35
+          ],
+          "switch": null,
+          "phase_mean": [
+            [
+              0.3278016149997711,
+              0.015200573019683361,
+              0.27477920055389404
+            ],
+            [
+              0.2949033776919047,
+              0.017332858095566433,
+              0.18915644784768423
+            ]
+          ],
+          "case_mean_rmse": [
+            0.047003310173749924,
+            0.13431629041830698,
+            0.1218670333425204
+          ]
+        },
+        "coupled_right": {
+          "cases": 3,
+          "passed": 0,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 200,
+          "command": [
+            0.3,
+            -0.15,
+            -0.35
+          ],
+          "switch": null,
+          "phase_mean": [
+            [
+              0.34581302603085834,
+              0.010363939528663954,
+              -0.26268966992696124
+            ],
+            [
+              0.33984899520874023,
+              0.012788446309665838,
+              -0.16549023489157358
+            ]
+          ],
+          "case_mean_rmse": [
+            0.059211949507395424,
+            0.16154655317465463,
+            0.13938565055529276
+          ]
+        },
+        "diagonal_left": {
+          "cases": 3,
+          "passed": 0,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 200,
+          "command": [
+            -0.3,
+            0.25,
+            0.0
+          ],
+          "switch": null,
+          "phase_mean": [
+            [
+              -0.2353233645359675,
+              0.008661218918859959,
+              0.015214466489851475
+            ],
+            [
+              -0.24916669726371765,
+              0.0029448934365063906,
+              0.01037029797832171
+            ]
+          ],
+          "case_mean_rmse": [
+            0.07268332938353221,
+            0.24370764195919037,
+            0.02270541402200858
+          ]
+        },
+        "diagonal_right": {
+          "cases": 3,
+          "passed": 0,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 200,
+          "command": [
+            -0.3,
+            -0.25,
+            0.0
+          ],
+          "switch": null,
+          "phase_mean": [
+            [
+              -0.24358952045440674,
+              -0.002932466877003511,
+              -0.009405944496393204
+            ],
+            [
+              -0.2577088177204132,
+              -0.0013509581719214718,
+              -0.004989598256846269
+            ]
+          ],
+          "case_mean_rmse": [
+            0.06719723592201869,
+            0.24778092900911966,
+            0.021018019566933315
+          ]
+        },
+        "switch_left": {
+          "cases": 3,
+          "passed": 0,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 240,
+          "command": [
+            0.0,
+            0.2,
+            0.0
+          ],
+          "switch": [
+            0.3,
+            0.0,
+            0.0
+          ],
+          "phase_mean": [
+            [
+              0.03853056579828262,
+              0.008607369847595692,
+              0.01651404642810424
+            ],
+            [
+              0.3393228550752004,
+              0.005122085257122914,
+              0.0019885409080112972
+            ]
+          ],
+          "case_mean_rmse": [
+            0.044659990817308426,
+            0.1355168471733729,
+            0.017872135465343792
+          ]
+        },
+        "switch_right": {
+          "cases": 3,
+          "passed": 0,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 240,
+          "command": [
+            0.0,
+            -0.2,
+            0.0
+          ],
+          "switch": [
+            0.3,
+            0.0,
+            0.0
+          ],
+          "phase_mean": [
+            [
+              0.02759714548786481,
+              -0.003102751448750496,
+              -0.0033234204165637493
+            ],
+            [
+              0.33748262127240497,
+              0.012576863480110964,
+              0.0006536055104030917
+            ]
+          ],
+          "case_mean_rmse": [
+            0.03956807032227516,
+            0.1396965483824412,
+            0.012463678605854511
+          ]
+        }
+      }
+    },
+    "latest_actor": {
+      "iteration": 9460,
+      "weighted_score": 0.45050125313283207,
+      "cases": 183,
+      "passed": 99,
+      "falls": 9,
+      "severe": 12,
+      "median_steps": 375,
+      "domains": {
+        "平地": {
+          "cases": 57,
+          "passed": 12,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 200
+        },
+        "粗糙地": {
+          "cases": 18,
+          "passed": 18,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 500.0
+        },
+        "上坡": {
+          "cases": 18,
+          "passed": 18,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 500.0
+        },
+        "下坡": {
+          "cases": 18,
+          "passed": 18,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 500.0
+        },
+        "单级上台阶": {
+          "cases": 18,
+          "passed": 6,
+          "falls": 5,
+          "severe": 0,
+          "median_steps": 520.5
+        },
+        "单级下台阶": {
+          "cases": 18,
+          "passed": 12,
+          "falls": 0,
+          "severe": 6,
+          "median_steps": 231.0
+        },
+        "连续上楼": {
+          "cases": 18,
+          "passed": 3,
+          "falls": 4,
+          "severe": 0,
+          "median_steps": 1750.0
+        },
+        "连续下楼": {
+          "cases": 18,
+          "passed": 12,
+          "falls": 0,
+          "severe": 6,
+          "median_steps": 375.0
+        }
+      },
+      "obstacles_cm": {
+        "单级上台阶": {
+          "2": {
+            "cases": 3,
+            "passed": 3,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 235
+          },
+          "4": {
+            "cases": 3,
+            "passed": 3,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 246
+          },
+          "8": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 3,
+            "severe": 0,
+            "median_steps": 448
+          },
+          "12": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 2,
+            "severe": 0,
+            "median_steps": 860
+          },
+          "16": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 1750
+          },
+          "20": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 1750
+          }
+        },
+        "单级下台阶": {
+          "2": {
+            "cases": 3,
+            "passed": 3,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 232
+          },
+          "4": {
+            "cases": 3,
+            "passed": 3,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 237
+          },
+          "8": {
+            "cases": 3,
+            "passed": 3,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 228
+          },
+          "12": {
+            "cases": 3,
+            "passed": 3,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 232
+          },
+          "16": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 0,
+            "severe": 3,
+            "median_steps": 115
+          },
+          "20": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 0,
+            "severe": 3,
+            "median_steps": 106
+          }
+        },
+        "连续上楼": {
+          "2": {
+            "cases": 3,
+            "passed": 3,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 382
+          },
+          "4": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 1750
+          },
+          "8": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 3,
+            "severe": 0,
+            "median_steps": 523
+          },
+          "12": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 1,
+            "severe": 0,
+            "median_steps": 1750
+          },
+          "16": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 1750
+          },
+          "20": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 1750
+          }
+        },
+        "连续下楼": {
+          "2": {
+            "cases": 3,
+            "passed": 3,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 375
+          },
+          "4": {
+            "cases": 3,
+            "passed": 3,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 370
+          },
+          "8": {
+            "cases": 3,
+            "passed": 3,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 380
+          },
+          "12": {
+            "cases": 3,
+            "passed": 3,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 396
+          },
+          "16": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 0,
+            "severe": 3,
+            "median_steps": 115
+          },
+          "20": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 0,
+            "severe": 3,
+            "median_steps": 106
+          }
+        }
+      },
+      "flat_commands": {
+        "stop": {
+          "cases": 3,
+          "passed": 0,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 200,
+          "command": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "switch": null,
+          "phase_mean": [
+            [
+              -0.033596932888031006,
+              0.0005456859168286125,
+              0.01030630866686503
+            ],
+            [
+              -0.0589660940070947,
+              0.002281208522617817,
+              0.006700116054465373
+            ]
+          ],
+          "case_mean_rmse": [
+            0.05023295308152834,
+            0.00562988081946969,
+            0.013993441748122374
+          ]
+        },
+        "forward": {
+          "cases": 3,
+          "passed": 3,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 200,
+          "command": [
+            0.3,
+            0.0,
+            0.0
+          ],
+          "switch": null,
+          "phase_mean": [
+            [
+              0.30758320291837055,
+              -0.0037026567539821067,
+              0.010563047292331854
+            ],
+            [
+              0.30519533157348633,
+              0.0021235200886925063,
+              0.0042994011503954726
+            ]
+          ],
+          "case_mean_rmse": [
+            0.03198041021823883,
+            0.0065255677327513695,
+            0.019502051174640656
+          ]
+        },
+        "backward": {
+          "cases": 3,
+          "passed": 3,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 200,
+          "command": [
+            -0.25,
+            0.0,
+            0.0
+          ],
+          "switch": null,
+          "phase_mean": [
+            [
+              -0.2518722613652547,
+              -0.0005327738836058415,
+              0.011998480806748072
+            ],
+            [
+              -0.2670692304770152,
+              0.0014239946225037177,
+              0.011981054830054442
+            ]
+          ],
+          "case_mean_rmse": [
+            0.04200251152118047,
+            0.005577930559714635,
+            0.02691221795976162
+          ]
+        },
+        "fast_forward": {
+          "cases": 3,
+          "passed": 3,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 200,
+          "command": [
+            0.75,
+            0.0,
+            0.0
+          ],
+          "switch": null,
+          "phase_mean": [
+            [
+              0.7721524635950724,
+              -0.00893623661249876,
+              0.00755806981275479
+            ],
+            [
+              0.7871431509653727,
+              0.006086855350683133,
+              0.005815505515784025
+            ]
+          ],
+          "case_mean_rmse": [
+            0.09374607354402542,
+            0.013743087959786257,
+            0.02680932419995467
+          ]
+        },
+        "fast_backward": {
+          "cases": 3,
+          "passed": 3,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 200,
+          "command": [
+            -0.35,
+            0.0,
+            0.0
+          ],
+          "switch": null,
+          "phase_mean": [
+            [
+              -0.31707508365313214,
+              -0.0015189000987447798,
+              0.008567760698497295
+            ],
+            [
+              -0.33302948872248334,
+              0.0011339703924022615,
+              0.01234971514592568
+            ]
+          ],
+          "case_mean_rmse": [
+            0.05670346816380819,
+            0.0061957201299568014,
+            0.02679165204366048
+          ]
+        },
+        "left": {
+          "cases": 3,
+          "passed": 0,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 200,
+          "command": [
+            0.0,
+            0.2,
+            0.0
+          ],
+          "switch": null,
+          "phase_mean": [
+            [
+              -0.03637217606107394,
+              0.016168753306070965,
+              0.0044992064746717615
+            ],
+            [
+              -0.05488347386320432,
+              0.0025145349403222403,
+              -0.0007045219147888323
+            ]
+          ],
+          "case_mean_rmse": [
+            0.04978133117159208,
+            0.18953522543112436,
+            0.018225526437163353
+          ]
+        },
+        "right": {
+          "cases": 3,
+          "passed": 0,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 200,
+          "command": [
+            0.0,
+            -0.2,
+            0.0
+          ],
+          "switch": null,
+          "phase_mean": [
+            [
+              -0.019668772195776302,
+              -0.014855471750100454,
+              0.013185090385377407
+            ],
+            [
+              -0.05438085769613584,
+              0.0011262948780010145,
+              0.02553926097850005
+            ]
+          ],
+          "case_mean_rmse": [
+            0.043074339628219604,
+            0.19198437531789145,
+            0.022490330040454865
+          ]
+        },
+        "fast_left": {
+          "cases": 3,
+          "passed": 0,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 200,
+          "command": [
+            0.0,
+            0.35,
+            0.0
+          ],
+          "switch": null,
+          "phase_mean": [
+            [
+              -0.032212951531012855,
+              0.028121565158168476,
+              0.0005067985330242664
+            ],
+            [
+              -0.04857789973417918,
+              0.002385738460967938,
+              -0.005958978862812121
+            ]
+          ],
+          "case_mean_rmse": [
+            0.04423709958791733,
+            0.3326449990272522,
+            0.018164293219645817
+          ]
+        },
+        "fast_right": {
+          "cases": 3,
+          "passed": 0,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 200,
+          "command": [
+            0.0,
+            -0.35,
+            0.0
+          ],
+          "switch": null,
+          "phase_mean": [
+            [
+              0.0002782351790907948,
+              -0.028498404969771702,
+              0.013759989601870378
+            ],
+            [
+              -0.030940118556221325,
+              -0.004140844956661264,
+              0.044913046061992645
+            ]
+          ],
+          "case_mean_rmse": [
+            0.025977610299984615,
+            0.33185474077860516,
+            0.03375417490800222
+          ]
+        },
+        "yaw_left": {
+          "cases": 3,
+          "passed": 0,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 200,
+          "command": [
+            0.0,
+            0.0,
+            0.5
+          ],
+          "switch": null,
+          "phase_mean": [
+            [
+              0.025944185132781666,
+              -0.026741984610756237,
+              0.3020092844963074
+            ],
+            [
+              0.022991713757316273,
+              -0.01728327510257562,
+              0.06387036542097728
+            ]
+          ],
+          "case_mean_rmse": [
+            0.030022564654548962,
+            0.025537050018707912,
+            0.3331165512402852
+          ]
+        },
+        "yaw_right": {
+          "cases": 3,
+          "passed": 0,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 200,
+          "command": [
+            0.0,
+            0.0,
+            -0.5
+          ],
+          "switch": null,
+          "phase_mean": [
+            [
+              0.010147490538656712,
+              0.026288845886786778,
+              -0.3340079188346863
+            ],
+            [
+              0.001409083769734328,
+              0.03259227176507314,
+              -0.11948987344900767
+            ]
+          ],
+          "case_mean_rmse": [
+            0.023186254625519116,
+            0.03748439128200213,
+            0.2857002516587575
+          ]
+        },
+        "fast_yaw_left": {
+          "cases": 3,
+          "passed": 0,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 200,
+          "command": [
+            0.0,
+            0.0,
+            0.8
+          ],
+          "switch": null,
+          "phase_mean": [
+            [
+              0.014577553607523441,
+              -0.03276447206735611,
+              0.3545645773410797
+            ],
+            [
+              0.0020465815905481577,
+              -0.007337246555835009,
+              0.011938695485393206
+            ]
+          ],
+          "case_mean_rmse": [
+            0.02148433029651642,
+            0.02868957755466302,
+            0.6396138270696005
+          ]
+        },
+        "fast_yaw_right": {
+          "cases": 3,
+          "passed": 0,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 200,
+          "command": [
+            0.0,
+            0.0,
+            -0.8
+          ],
+          "switch": null,
+          "phase_mean": [
+            [
+              0.015249420578281084,
+              0.03546598553657532,
+              -0.43781254688898724
+            ],
+            [
+              0.06610001375277837,
+              0.0032082884572446346,
+              -0.07490820686022441
+            ]
+          ],
+          "case_mean_rmse": [
+            0.05559856320420901,
+            0.03781469538807869,
+            0.5651926596959432
+          ]
+        },
+        "coupled_left": {
+          "cases": 3,
+          "passed": 0,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 200,
+          "command": [
+            0.3,
+            0.15,
+            0.35
+          ],
+          "switch": null,
+          "phase_mean": [
+            [
+              0.3420684337615967,
+              -0.004433166080464919,
+              0.3357100288073222
+            ],
+            [
+              0.362909456094106,
+              -0.02407608988384406,
+              0.27094654242197674
+            ]
+          ],
+          "case_mean_rmse": [
+            0.06481798241535823,
+            0.16343601047992706,
+            0.062138443191846214
+          ]
+        },
+        "coupled_right": {
+          "cases": 3,
+          "passed": 0,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 200,
+          "command": [
+            0.3,
+            -0.15,
+            -0.35
+          ],
+          "switch": null,
+          "phase_mean": [
+            [
+              0.29664088288942975,
+              -0.0560894620915254,
+              -0.2848143478234609
+            ],
+            [
+              0.260343074798584,
+              -0.08647678792476654,
+              -0.22525465985139212
+            ]
+          ],
+          "case_mean_rmse": [
+            0.043682428697745,
+            0.08476363619168599,
+            0.09897525360186894
+          ]
+        },
+        "diagonal_left": {
+          "cases": 3,
+          "passed": 0,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 200,
+          "command": [
+            -0.3,
+            0.25,
+            0.0
+          ],
+          "switch": null,
+          "phase_mean": [
+            [
+              -0.2810864746570587,
+              0.015443324421842894,
+              -0.015760723191003006
+            ],
+            [
+              -0.29426873723665875,
+              0.0020634318934753537,
+              -0.020321366066733997
+            ]
+          ],
+          "case_mean_rmse": [
+            0.04865218698978424,
+            0.24017105996608734,
+            0.027532925208409626
+          ]
+        },
+        "diagonal_right": {
+          "cases": 3,
+          "passed": 0,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 200,
+          "command": [
+            -0.3,
+            -0.25,
+            0.0
+          ],
+          "switch": null,
+          "phase_mean": [
+            [
+              -0.2808251877625783,
+              -0.018319436038533848,
+              0.042053356766700745
+            ],
+            [
+              -0.28730425238609314,
+              -0.00951104424893856,
+              0.08506628622611363
+            ]
+          ],
+          "case_mean_rmse": [
+            0.048907348265250526,
+            0.2356571356455485,
+            0.06923283884922664
+          ]
+        },
+        "switch_left": {
+          "cases": 3,
+          "passed": 0,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 240,
+          "command": [
+            0.0,
+            0.2,
+            0.0
+          ],
+          "switch": [
+            0.3,
+            0.0,
+            0.0
+          ],
+          "phase_mean": [
+            [
+              -0.03637217606107394,
+              0.016168753306070965,
+              0.0044992064746717615
+            ],
+            [
+              0.29714417457580566,
+              -0.0171857966730992,
+              0.0030647991225123405
+            ]
+          ],
+          "case_mean_rmse": [
+            0.038491462667783104,
+            0.13104699552059174,
+            0.01904989965260029
+          ]
+        },
+        "switch_right": {
+          "cases": 3,
+          "passed": 0,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 240,
+          "command": [
+            0.0,
+            -0.2,
+            0.0
+          ],
+          "switch": [
+            0.3,
+            0.0,
+            0.0
+          ],
+          "phase_mean": [
+            [
+              -0.019668772195776302,
+              -0.014855471750100454,
+              0.013185090385377407
+            ],
+            [
+              0.3008842368920644,
+              0.010222873960932096,
+              0.011532324987153212
+            ]
+          ],
+          "case_mean_rmse": [
+            0.030627282957235973,
+            0.13156913220882416,
+            0.019361499696969986
+          ]
+        }
+      }
+    }
+  },
+  "interim_evaluation": {
+    "best": {
+      "iteration": 5933,
+      "weighted_score": 0.4887218045112782,
+      "cases": 183,
+      "passed": 105,
+      "falls": 0,
+      "severe": 13,
+      "median_steps": 318,
+      "domains": {
+        "平地": {
+          "cases": 57,
+          "passed": 15,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 200
+        },
+        "粗糙地": {
+          "cases": 18,
+          "passed": 18,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 500.0
+        },
+        "上坡": {
+          "cases": 18,
+          "passed": 18,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 500.0
+        },
+        "下坡": {
+          "cases": 18,
+          "passed": 18,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 500.0
+        },
+        "单级上台阶": {
+          "cases": 18,
+          "passed": 6,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 1750.0
+        },
+        "单级下台阶": {
+          "cases": 18,
+          "passed": 12,
+          "falls": 0,
+          "severe": 6,
+          "median_steps": 205.0
+        },
+        "连续上楼": {
+          "cases": 18,
+          "passed": 6,
+          "falls": 0,
+          "severe": 1,
+          "median_steps": 1750.0
+        },
+        "连续下楼": {
+          "cases": 18,
+          "passed": 12,
+          "falls": 0,
+          "severe": 6,
+          "median_steps": 315.5
+        }
+      },
+      "obstacles_cm": {
+        "单级上台阶": {
+          "2": {
+            "cases": 3,
+            "passed": 3,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 215
+          },
+          "4": {
+            "cases": 3,
+            "passed": 3,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 227
+          },
+          "8": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 1750
+          },
+          "12": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 1750
+          },
+          "16": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 1750
+          },
+          "20": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 1750
+          }
+        },
+        "单级下台阶": {
+          "2": {
+            "cases": 3,
+            "passed": 3,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 208
+          },
+          "4": {
+            "cases": 3,
+            "passed": 3,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 206
+          },
+          "8": {
+            "cases": 3,
+            "passed": 3,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 205
+          },
+          "12": {
+            "cases": 3,
+            "passed": 3,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 208
+          },
+          "16": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 0,
+            "severe": 3,
+            "median_steps": 90
+          },
+          "20": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 0,
+            "severe": 3,
+            "median_steps": 90
+          }
+        },
+        "连续上楼": {
+          "2": {
+            "cases": 3,
+            "passed": 3,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 354
+          },
+          "4": {
+            "cases": 3,
+            "passed": 3,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 933
+          },
+          "8": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 1750
+          },
+          "12": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 1750
+          },
+          "16": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 1750
+          },
+          "20": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 0,
+            "severe": 1,
+            "median_steps": 1750
+          }
+        },
+        "连续下楼": {
+          "2": {
+            "cases": 3,
+            "passed": 3,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 336
+          },
+          "4": {
+            "cases": 3,
+            "passed": 3,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 327
+          },
+          "8": {
+            "cases": 3,
+            "passed": 3,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 324
+          },
+          "12": {
+            "cases": 3,
+            "passed": 3,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 313
+          },
+          "16": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 0,
+            "severe": 3,
+            "median_steps": 90
+          },
+          "20": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 0,
+            "severe": 3,
+            "median_steps": 90
+          }
+        }
+      }
+    },
+    "latest_actor": {
+      "iteration": 8320,
+      "weighted_score": 0.47681704260651625,
+      "cases": 183,
+      "passed": 102,
+      "falls": 3,
+      "severe": 16,
+      "median_steps": 363,
+      "domains": {
+        "平地": {
+          "cases": 57,
+          "passed": 15,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 200
+        },
+        "粗糙地": {
+          "cases": 18,
+          "passed": 18,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 500.0
+        },
+        "上坡": {
+          "cases": 18,
+          "passed": 18,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 500.0
+        },
+        "下坡": {
+          "cases": 18,
+          "passed": 18,
+          "falls": 0,
+          "severe": 0,
+          "median_steps": 500.0
+        },
+        "单级上台阶": {
+          "cases": 18,
+          "passed": 6,
+          "falls": 3,
+          "severe": 3,
+          "median_steps": 1648.5
+        },
+        "单级下台阶": {
+          "cases": 18,
+          "passed": 12,
+          "falls": 0,
+          "severe": 6,
+          "median_steps": 222.0
+        },
+        "连续上楼": {
+          "cases": 18,
+          "passed": 3,
+          "falls": 0,
+          "severe": 1,
+          "median_steps": 1750.0
+        },
+        "连续下楼": {
+          "cases": 18,
+          "passed": 12,
+          "falls": 0,
+          "severe": 6,
+          "median_steps": 362.5
+        }
+      },
+      "obstacles_cm": {
+        "单级上台阶": {
+          "2": {
+            "cases": 3,
+            "passed": 3,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 229
+          },
+          "4": {
+            "cases": 3,
+            "passed": 3,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 249
+          },
+          "8": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 3,
+            "severe": 3,
+            "median_steps": 1166
+          },
+          "12": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 1750
+          },
+          "16": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 1750
+          },
+          "20": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 1750
+          }
+        },
+        "单级下台阶": {
+          "2": {
+            "cases": 3,
+            "passed": 3,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 223
+          },
+          "4": {
+            "cases": 3,
+            "passed": 3,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 221
+          },
+          "8": {
+            "cases": 3,
+            "passed": 3,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 222
+          },
+          "12": {
+            "cases": 3,
+            "passed": 3,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 228
+          },
+          "16": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 0,
+            "severe": 3,
+            "median_steps": 98
+          },
+          "20": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 0,
+            "severe": 3,
+            "median_steps": 98
+          }
+        },
+        "连续上楼": {
+          "2": {
+            "cases": 3,
+            "passed": 3,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 376
+          },
+          "4": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 1750
+          },
+          "8": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 1750
+          },
+          "12": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 1750
+          },
+          "16": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 1750
+          },
+          "20": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 0,
+            "severe": 1,
+            "median_steps": 1750
+          }
+        },
+        "连续下楼": {
+          "2": {
+            "cases": 3,
+            "passed": 3,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 363
+          },
+          "4": {
+            "cases": 3,
+            "passed": 3,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 362
+          },
+          "8": {
+            "cases": 3,
+            "passed": 3,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 370
+          },
+          "12": {
+            "cases": 3,
+            "passed": 3,
+            "falls": 0,
+            "severe": 0,
+            "median_steps": 385
+          },
+          "16": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 0,
+            "severe": 3,
+            "median_steps": 98
+          },
+          "20": {
+            "cases": 3,
+            "passed": 0,
+            "falls": 0,
+            "severe": 3,
+            "median_steps": 98
+          }
+        }
+      }
+    }
+  },
+  "final_replay": {
+    "rows": 524288,
+    "terminal": 1800,
+    "terminal_median_steps": 209.0,
+    "terminal_at_least_1s": 1707,
+    "severe": 1366,
+    "severe_terminal": 1366,
+    "wheel_contact_fraction": 0.691586971282959,
+    "valid_contact_fraction": 1.0
+  },
+  "latest_logged_curriculum": {
+    "attempts": [
+      42400,
+      18779,
+      9673,
+      10120,
+      37316,
+      33269,
+      52015,
+      24378
+    ],
+    "successes": [
+      0,
+      0,
+      14,
+      10,
+      1523,
+      2103,
+      1130,
+      1008
+    ],
+    "illegal_collisions": [
+      30649,
+      15227,
+      7931,
+      8215,
+      30584,
+      27434,
+      42664,
+      19156
+    ],
+    "timeouts": [
+      6419,
+      108,
+      8,
+      7,
+      23,
+      18,
+      35,
+      18
+    ],
+    "falls": [
+      6453,
+      3260,
+      1560,
+      1626,
+      5334,
+      3731,
+      7760,
+      3870
+    ],
+    "promotions": [
+      3,
+      0,
+      14,
+      9,
+      1084,
+      1493,
+      1054,
+      904
+    ]
+  },
+  "metric_snapshots": {
+    "first": {
+      "iteration": 50,
+      "world_model": {
+        "wheel_contact_accuracy": 0.844482421875,
+        "wheel_contact_precision": 0.8502686023712158,
+        "wheel_contact_recall": 0.9518082737922668,
+        "wheel_contact_positives": 11807,
+        "wheel_contact_loss": 0.36053088307380676,
+        "wheel_force_rmse_n": 20.50857925415039,
+        "wheel_force_loss": 0.017178302630782127,
+        "nonwheel_collision_light_accuracy": 0.999267578125,
+        "nonwheel_collision_light_precision": 0.0,
+        "nonwheel_collision_light_recall": 0.0,
+        "nonwheel_collision_light_positives": 3,
+        "nonwheel_collision_severe_accuracy": 0.9990234375,
+        "nonwheel_collision_severe_precision": 0.0,
+        "nonwheel_collision_severe_recall": 0.0,
+        "nonwheel_collision_severe_positives": 4,
+        "nonwheel_collision_loss": 0.0068022720515728,
+        "h1_base_linvel_rmse": 0.021839899942278862,
+        "h8_base_linvel_rmse": 0.08421237021684647,
+        "h1_base_angvel_rmse": 0.2021314948797226,
+        "h8_base_angvel_rmse": 0.39281103014945984,
+        "h1_joint_position_rmse": 0.008486616425216198,
+        "h8_joint_position_rmse": 0.05280488356947899,
+        "h1_joint_velocity_rmse": 0.5773119330406189,
+        "h8_joint_velocity_rmse": 0.8222925662994385,
+        "dynamics_multi_step": 0.9865326285362244,
+        "dynamics_single_step": 0.19206120073795319
+      },
+      "real": {
+        "action_saturation": 0.0,
+        "executed_noise_abs": [
+          0.11570089310407639,
+          0.11366739124059677,
+          0.11556708812713623,
+          0.11484181880950928,
+          0.11438179016113281,
+          0.11529567092657089,
+          0.11257146298885345,
+          0.11855719983577728,
+          0.11583530157804489,
+          0.11753356456756592,
+          0.11293739080429077,
+          0.1178579032421112,
+          0.116504967212677,
+          0.11688423156738281,
+          0.11469399183988571,
+          0.11226959526538849
+        ],
+        "leg_target_noise_rad": 0.16482561826705933,
+        "wheel_target_noise_rad_s": 1.726322889328003,
+        "leg_speed_rad_s": 1.2183125019073486,
+        "wheel_speed_rad_s": 1.51638925075531,
+        "torque_abs_nm": 4.352632522583008,
+        "tracking_rmse": [
+          0.4777202308177948,
+          0.22876155376434326,
+          0.7963191866874695
+        ],
+        "xy_tracking_rmse": 0.5296682715415955
+      },
+      "reward_raw": {
+        "track_xy": 0.1925051510334015,
+        "track_yaw": 0.3282826542854309,
+        "leg_joint_deviation": 0.5948809385299683,
+        "rolling_leg_motion": 2.7789113521575928,
+        "unnecessary_wheel_lift": 0.9051014184951782,
+        "obstacle_progress": 0.006204140838235617,
+        "nonwheel_collision": 0.00032552084303461015,
+        "base_lin_vel_z": 0.05931917950510979,
+        "rolling_gate": 0.9026048183441162,
+        "local_relief": 0.005424713250249624,
+        "severe_collision": 0.0076497397385537624,
+        "leg_torque": 625.15771484375,
+        "wheel_torque": 3.8816537857055664,
+        "leg_action_rate": 0.695490300655365,
+        "wheel_action_rate": 0.009048189967870712,
+        "termination": 0.007975260727107525
+      },
+      "reward_per_step": {
+        "track_yaw": 0.016414131969213486,
+        "stand_still": 8.15692783362465e-06,
+        "terrain_alignment": 0.017571620643138885,
+        "base_lin_vel_z": -0.00057458586525172,
+        "base_ang_vel_xy": -0.005516651552170515,
+        "base_height_low": -2.3541775590274483e-05,
+        "leg_joint_deviation": -0.00032182360882870853,
+        "leg_joint_limit": 0.0,
+        "leg_action_rate": -4.172941407887265e-05,
+        "wheel_action_rate": -5.428913141258818e-07,
+        "leg_torque": -0.00025006307987496257,
+        "wheel_torque": -7.763307507957506e-07,
+        "leg_joint_acceleration": -0.00015850750787649304,
+        "wheel_joint_acceleration": -3.0506387815876224e-07,
+        "tracking_error_cost": -0.016811827197670937,
+        "side_drift": 0.0,
+        "wheel_drive_consistency": 0.0,
+        "stair_progress": 0.0,
+        "stair_success": 0.0,
+        "track_xy": 0.02310061827301979,
+        "rolling_leg_motion": -0.00603752164170146,
+        "unnecessary_wheel_lift": -0.0031524868682026863,
+        "obstacle_progress": -4.380770769785158e-05,
+        "nonwheel_collision": -1.302083319387748e-06,
+        "severe_collision": -0.0015299479709938169,
+        "termination": 0.0
+      },
+      "commands": {
+        "command_modes": [
+          152,
+          3867,
+          330,
+          348,
+          289,
+          1158
+        ],
+        "flat_lateral_bins": [
+          0,
+          42,
+          45,
+          48,
+          3,
+          0,
+          3,
+          0,
+          0,
+          9,
+          36,
+          30,
+          3,
+          3,
+          6,
+          0
+        ]
+      },
+      "curriculum": {
+        "schema": "go2w_per_env_distance_v1",
+        "skill_levels": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "domain_counts": [
+          410,
+          205,
+          102,
+          102,
+          307,
+          205,
+          512,
+          205
+        ],
+        "domain_level": [
+          [
+            410,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            198,
+            1,
+            1,
+            1,
+            1,
+            3,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            99,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            99,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            298,
+            1,
+            1,
+            1,
+            1,
+            5,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            198,
+            1,
+            1,
+            1,
+            1,
+            3,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            495,
+            2,
+            2,
+            2,
+            2,
+            9,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            199,
+            1,
+            1,
+            1,
+            1,
+            2,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "coverage_environments": 61,
+        "promotions": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "demotions": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "holds": [
+          529,
+          258,
+          114,
+          125,
+          376,
+          273,
+          601,
+          289
+        ],
+        "distance_sum": [
+          -0.9195511341094971,
+          0.4591031074523926,
+          -0.7824954986572266,
+          -3.808746337890625,
+          -5.7043914794921875,
+          -5.433419227600098,
+          3.095980167388916,
+          -9.993592262268066
+        ],
+        "expected_sum": [
+          154.2341766357422,
+          88.41259002685547,
+          77.30792236328125,
+          78.97038269042969,
+          252.9355926513672,
+          176.20703125,
+          395.9549865722656,
+          186.74105834960938
+        ],
+        "attempts": [
+          [
+            826,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            266,
+            1,
+            2,
+            2,
+            1,
+            4
+          ],
+          [
+            121,
+            0,
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            129,
+            1,
+            2,
+            1,
+            0,
+            0
+          ],
+          [
+            385,
+            0,
+            1,
+            0,
+            2,
+            7
+          ],
+          [
+            282,
+            1,
+            2,
+            3,
+            2,
+            3
+          ],
+          [
+            620,
+            3,
+            4,
+            3,
+            4,
+            20
+          ],
+          [
+            297,
+            2,
+            1,
+            1,
+            3,
+            5
+          ]
+        ],
+        "successes": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "falls": [
+          [
+            22,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            7,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            4,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            4,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            13,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            7,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            20,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            9,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "stuck": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            19,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            13,
+            0,
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            20,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            17,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "timeouts": [
+          [
+            310,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            4,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            5,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            19,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            13,
+            0,
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            20,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            17,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "illegal_collisions": [
+          [
+            503,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            247,
+            1,
+            2,
+            2,
+            1,
+            4
+          ],
+          [
+            100,
+            0,
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            109,
+            1,
+            1,
+            1,
+            0,
+            0
+          ],
+          [
+            326,
+            0,
+            1,
+            0,
+            2,
+            6
+          ],
+          [
+            246,
+            1,
+            0,
+            2,
+            2,
+            3
+          ],
+          [
+            548,
+            3,
+            4,
+            3,
+            4,
+            20
+          ],
+          [
+            241,
+            1,
+            1,
+            1,
+            3,
+            5
+          ]
+        ],
+        "promotion_count": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "demotion_count": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "replay": {
+        "recent_rows": 189,
+        "historical_success": 0,
+        "historical_rare": 704,
+        "wm_draws": [
+          96000,
+          38400,
+          0,
+          19200
+        ],
+        "wm_domain_level_draws": [
+          [
+            [
+              19312,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              9255,
+              61,
+              43,
+              58,
+              47,
+              116
+            ],
+            [
+              4709,
+              64,
+              39,
+              50,
+              0,
+              0
+            ],
+            [
+              4670,
+              45,
+              38,
+              51,
+              0,
+              0
+            ],
+            [
+              13977,
+              58,
+              47,
+              54,
+              54,
+              239
+            ],
+            [
+              9188,
+              35,
+              50,
+              47,
+              45,
+              135
+            ],
+            [
+              23261,
+              87,
+              87,
+              78,
+              101,
+              399
+            ],
+            [
+              9197,
+              72,
+              56,
+              53,
+              41,
+              81
+            ]
+          ],
+          [
+            [
+              7589,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              3738,
+              18,
+              24,
+              15,
+              13,
+              44
+            ],
+            [
+              1851,
+              25,
+              12,
+              27,
+              0,
+              0
+            ],
+            [
+              1822,
+              16,
+              12,
+              20,
+              0,
+              0
+            ],
+            [
+              5715,
+              9,
+              11,
+              22,
+              23,
+              90
+            ],
+            [
+              3697,
+              16,
+              26,
+              14,
+              19,
+              43
+            ],
+            [
+              9389,
+              41,
+              45,
+              25,
+              45,
+              185
+            ],
+            [
+              3651,
+              19,
+              14,
+              12,
+              22,
+              41
+            ]
+          ],
+          [
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          [
+            [
+              3748,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              3639,
+              0,
+              0,
+              90,
+              733,
+              415
+            ],
+            [
+              782,
+              220,
+              0,
+              447,
+              0,
+              0
+            ],
+            [
+              781,
+              460,
+              406,
+              0,
+              0,
+              0
+            ],
+            [
+              814,
+              192,
+              0,
+              40,
+              0,
+              417
+            ],
+            [
+              850,
+              396,
+              0,
+              0,
+              0,
+              399
+            ],
+            [
+              836,
+              226,
+              40,
+              411,
+              404,
+              773
+            ],
+            [
+              850,
+              429,
+              402,
+              0,
+              0,
+              0
+            ]
+          ]
+        ],
+        "actor_historical_fraction": 0.0
+      }
+    },
+    "last": {
+      "iteration": 9450,
+      "world_model": {
+        "wheel_contact_accuracy": 0.84136962890625,
+        "wheel_contact_precision": 0.8457540273666382,
+        "wheel_contact_recall": 0.9404285550117493,
+        "wheel_contact_positives": 11247,
+        "wheel_contact_loss": 0.35855334997177124,
+        "wheel_force_rmse_n": 18.165870666503906,
+        "wheel_force_loss": 0.012644392438232899,
+        "nonwheel_collision_light_accuracy": 1.0,
+        "nonwheel_collision_light_precision": 0.0,
+        "nonwheel_collision_light_recall": 0.0,
+        "nonwheel_collision_light_positives": 0,
+        "nonwheel_collision_severe_accuracy": 1.0,
+        "nonwheel_collision_severe_precision": 0.0,
+        "nonwheel_collision_severe_recall": 0.0,
+        "nonwheel_collision_severe_positives": 0,
+        "nonwheel_collision_loss": 0.00010987179121002555,
+        "h1_base_linvel_rmse": 0.010251597501337528,
+        "h8_base_linvel_rmse": 0.027591561898589134,
+        "h1_base_angvel_rmse": 0.09441355615854263,
+        "h8_base_angvel_rmse": 0.14052604138851166,
+        "h1_joint_position_rmse": 0.004227361176162958,
+        "h8_joint_position_rmse": 0.013768690638244152,
+        "h1_joint_velocity_rmse": 0.3760714828968048,
+        "h8_joint_velocity_rmse": 0.43912482261657715,
+        "dynamics_multi_step": 0.13670124113559723,
+        "dynamics_single_step": 0.06187710165977478
+      },
+      "real": {
+        "action_saturation": 0.0634562224149704,
+        "executed_noise_abs": [
+          0.12019862979650497,
+          0.11716781556606293,
+          0.1169673502445221,
+          0.1184769868850708,
+          0.11430281400680542,
+          0.11755701154470444,
+          0.12194129824638367,
+          0.11460143327713013,
+          0.0710996761918068,
+          0.11857058852910995,
+          0.11620506644248962,
+          0.06575692445039749,
+          0.10977089405059814,
+          0.11612939834594727,
+          0.11842747777700424,
+          0.11607082933187485
+        ],
+        "leg_target_noise_rad": 0.15547750890254974,
+        "wheel_target_noise_rad_s": 1.7264947891235352,
+        "leg_speed_rad_s": 0.9946236610412598,
+        "wheel_speed_rad_s": 4.376189231872559,
+        "torque_abs_nm": 4.713000774383545,
+        "tracking_rmse": [
+          0.22930742800235748,
+          0.14396701753139496,
+          0.41748446226119995
+        ],
+        "xy_tracking_rmse": 0.27075523138046265
+      },
+      "reward_raw": {
+        "track_xy": 0.5510100722312927,
+        "track_yaw": 0.5396575331687927,
+        "leg_joint_deviation": 1.495932936668396,
+        "rolling_leg_motion": 1.9435118436813354,
+        "unnecessary_wheel_lift": 0.7625329494476318,
+        "obstacle_progress": 0.555804967880249,
+        "nonwheel_collision": 0.0,
+        "base_lin_vel_z": 0.035004910081624985,
+        "rolling_gate": 0.6483803987503052,
+        "local_relief": 0.03503742069005966,
+        "severe_collision": 0.001953125,
+        "leg_torque": 679.08642578125,
+        "wheel_torque": 14.346664428710938,
+        "leg_action_rate": 1.187920093536377,
+        "wheel_action_rate": 0.04979376122355461,
+        "termination": 0.0027669272385537624
+      },
+      "reward_per_step": {
+        "track_yaw": 0.026982873678207397,
+        "stand_still": 2.795364343910478e-05,
+        "terrain_alignment": 0.01680239662528038,
+        "base_lin_vel_z": -0.0002509805199224502,
+        "base_ang_vel_xy": -0.004212754778563976,
+        "base_height_low": -3.0849725590087473e-05,
+        "leg_joint_deviation": -0.0005741837085224688,
+        "leg_joint_limit": -2.9024107789155096e-05,
+        "leg_action_rate": -7.127519347704947e-05,
+        "wheel_action_rate": -2.9876255212002434e-06,
+        "leg_torque": -0.0002716345770750195,
+        "wheel_torque": -2.8693330023088492e-06,
+        "leg_joint_acceleration": -0.00018822676793206483,
+        "wheel_joint_acceleration": -6.930164886398416e-07,
+        "tracking_error_cost": -0.0064333220943808556,
+        "side_drift": 0.0,
+        "wheel_drive_consistency": 0.0,
+        "stair_progress": 0.0,
+        "stair_success": 0.00032552084303461015,
+        "track_xy": 0.06612121313810349,
+        "rolling_leg_motion": -0.0028744612354785204,
+        "unnecessary_wheel_lift": -0.0011745869414880872,
+        "obstacle_progress": 0.0012697979109361768,
+        "nonwheel_collision": 0.0,
+        "severe_collision": -0.00039062497671693563,
+        "termination": 0.0
+      },
+      "commands": {
+        "command_modes": [
+          160,
+          3772,
+          378,
+          370,
+          305,
+          1159
+        ],
+        "flat_lateral_bins": [
+          0,
+          27,
+          23,
+          33,
+          0,
+          6,
+          0,
+          0,
+          0,
+          30,
+          32,
+          45,
+          9,
+          6,
+          9,
+          0
+        ]
+      },
+      "curriculum": {
+        "schema": "go2w_per_env_distance_v1",
+        "skill_levels": [
+          2,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          3,
+          2,
+          5,
+          6,
+          3,
+          6
+        ],
+        "domain_counts": [
+          410,
+          205,
+          102,
+          102,
+          307,
+          205,
+          512,
+          205
+        ],
+        "domain_level": [
+          [
+            410,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            198,
+            1,
+            1,
+            1,
+            1,
+            3,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            89,
+            10,
+            2,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            90,
+            10,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            16,
+            37,
+            145,
+            101,
+            3,
+            5,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            14,
+            13,
+            12,
+            18,
+            39,
+            109,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            280,
+            173,
+            46,
+            2,
+            2,
+            9,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            56,
+            68,
+            39,
+            29,
+            11,
+            2,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "coverage_environments": 61,
+        "promotions": [
+          3,
+          0,
+          14,
+          9,
+          1084,
+          1493,
+          1054,
+          904
+        ],
+        "demotions": [
+          0,
+          0,
+          1,
+          0,
+          391,
+          380,
+          760,
+          587
+        ],
+        "holds": [
+          41756,
+          17835,
+          9211,
+          9615,
+          33582,
+          29753,
+          46289,
+          21323
+        ],
+        "distance_sum": [
+          17433.318359375,
+          6676.0224609375,
+          14497.375,
+          16061.7431640625,
+          34478.4375,
+          34861.8359375,
+          66770.234375,
+          35458.5703125
+        ],
+        "expected_sum": [
+          36656.703125,
+          15910.623046875,
+          17808.33984375,
+          17930.873046875,
+          53327.55078125,
+          36359.8828125,
+          89473.6875,
+          36258.43359375
+        ],
+        "attempts": [
+          [
+            42400,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            18099,
+            92,
+            99,
+            92,
+            100,
+            297
+          ],
+          [
+            9226,
+            252,
+            98,
+            97,
+            0,
+            0
+          ],
+          [
+            9660,
+            244,
+            103,
+            113,
+            0,
+            0
+          ],
+          [
+            13087,
+            7126,
+            11684,
+            4022,
+            253,
+            1144
+          ],
+          [
+            8154,
+            3740,
+            3299,
+            3497,
+            5304,
+            9275
+          ],
+          [
+            38618,
+            8815,
+            1809,
+            314,
+            373,
+            2086
+          ],
+          [
+            15508,
+            4181,
+            2130,
+            1381,
+            640,
+            538
+          ]
+        ],
+        "successes": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            13,
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            9,
+            0,
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            769,
+            575,
+            177,
+            2,
+            0,
+            0
+          ],
+          [
+            492,
+            423,
+            376,
+            323,
+            285,
+            204
+          ],
+          [
+            971,
+            159,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            589,
+            243,
+            132,
+            39,
+            4,
+            1
+          ]
+        ],
+        "falls": [
+          [
+            6453,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            3144,
+            13,
+            25,
+            19,
+            16,
+            43
+          ],
+          [
+            1477,
+            49,
+            15,
+            19,
+            0,
+            0
+          ],
+          [
+            1552,
+            39,
+            14,
+            21,
+            0,
+            0
+          ],
+          [
+            1849,
+            1067,
+            1928,
+            422,
+            19,
+            49
+          ],
+          [
+            1104,
+            590,
+            506,
+            477,
+            471,
+            583
+          ],
+          [
+            5693,
+            1654,
+            285,
+            34,
+            23,
+            71
+          ],
+          [
+            2397,
+            680,
+            394,
+            246,
+            76,
+            77
+          ]
+        ],
+        "stuck": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            20,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            17,
+            0,
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            25,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            17,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "timeouts": [
+          [
+            6419,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            104,
+            1,
+            1,
+            0,
+            1,
+            1
+          ],
+          [
+            8,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            7,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            21,
+            1,
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            17,
+            0,
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            27,
+            8,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            18,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "illegal_collisions": [
+          [
+            30649,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            14660,
+            76,
+            78,
+            76,
+            84,
+            253
+          ],
+          [
+            7583,
+            193,
+            77,
+            78,
+            0,
+            0
+          ],
+          [
+            7848,
+            192,
+            83,
+            92,
+            0,
+            0
+          ],
+          [
+            10383,
+            5510,
+            9716,
+            3631,
+            237,
+            1107
+          ],
+          [
+            6450,
+            2767,
+            2417,
+            2715,
+            4570,
+            8515
+          ],
+          [
+            31513,
+            6934,
+            1551,
+            283,
+            356,
+            2027
+          ],
+          [
+            12280,
+            3177,
+            1582,
+            1087,
+            565,
+            465
+          ]
+        ],
+        "promotion_count": [
+          [
+            3,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            13,
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            9,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            473,
+            437,
+            172,
+            2,
+            0,
+            0
+          ],
+          [
+            287,
+            253,
+            255,
+            254,
+            254,
+            0
+          ],
+          [
+            899,
+            155,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            520,
+            224,
+            119,
+            38,
+            3,
+            0
+          ]
+        ],
+        "demotion_count": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            177,
+            161,
+            53,
+            0,
+            0
+          ],
+          [
+            0,
+            90,
+            56,
+            59,
+            64,
+            111
+          ],
+          [
+            0,
+            654,
+            106,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            365,
+            129,
+            66,
+            25,
+            2
+          ]
+        ]
+      },
+      "replay": {
+        "recent_rows": 256,
+        "historical_success": 2048,
+        "historical_rare": 2048,
+        "wm_draws": [
+          14772864,
+          7257600,
+          3371136,
+          3628800
+        ],
+        "wm_domain_level_draws": [
+          [
+            [
+              2966487,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              1435234,
+              7145,
+              7307,
+              7335,
+              7198,
+              21536
+            ],
+            [
+              696055,
+              25861,
+              10245,
+              7266,
+              0,
+              0
+            ],
+            [
+              703462,
+              22195,
+              7252,
+              7242,
+              0,
+              0
+            ],
+            [
+              714287,
+              460896,
+              751905,
+              236410,
+              9374,
+              34749
+            ],
+            [
+              411843,
+              208807,
+              174317,
+              168735,
+              204833,
+              288845
+            ],
+            [
+              2695595,
+              795017,
+              123372,
+              14361,
+              14009,
+              62694
+            ],
+            [
+              919289,
+              313339,
+              138589,
+              66189,
+              19333,
+              14256
+            ]
+          ],
+          [
+            [
+              1452794,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              703490,
+              3534,
+              3564,
+              3587,
+              3549,
+              10628
+            ],
+            [
+              342246,
+              12931,
+              5165,
+              3612,
+              0,
+              0
+            ],
+            [
+              344408,
+              11190,
+              3514,
+              3566,
+              0,
+              0
+            ],
+            [
+              338424,
+              231339,
+              377312,
+              118321,
+              4680,
+              17206
+            ],
+            [
+              193493,
+              104526,
+              87460,
+              84609,
+              102610,
+              144385
+            ],
+            [
+              1317332,
+              397595,
+              60959,
+              7138,
+              6788,
+              30941
+            ],
+            [
+              448796,
+              156969,
+              69219,
+              33214,
+              9760,
+              6746
+            ]
+          ],
+          [
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              305468,
+              234557,
+              149548,
+              18375,
+              0,
+              0
+            ],
+            [
+              319568,
+              262279,
+              225943,
+              195215,
+              231169,
+              135897
+            ],
+            [
+              275230,
+              148602,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              280344,
+              240861,
+              209103,
+              97620,
+              39500,
+              1857
+            ]
+          ],
+          [
+            [
+              393671,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              382662,
+              123112,
+              149548,
+              135920,
+              118713,
+              225971
+            ],
+            [
+              86538,
+              67427,
+              74255,
+              61332,
+              0,
+              0
+            ],
+            [
+              86831,
+              73729,
+              70583,
+              60331,
+              0,
+              0
+            ],
+            [
+              87327,
+              81978,
+              75080,
+              62704,
+              35398,
+              35007
+            ],
+            [
+              88194,
+              81604,
+              79743,
+              79443,
+              70582,
+              77197
+            ],
+            [
+              85591,
+              72030,
+              32699,
+              31945,
+              31824,
+              33712
+            ],
+            [
+              86529,
+              77130,
+              75346,
+              62725,
+              39164,
+              35225
+            ]
+          ]
+        ],
+        "actor_historical_fraction": 0.046875
+      }
+    }
+  },
+  "late_severe_collision_head_samples": [
+    {
+      "iteration": 9100,
+      "nonwheel_collision_severe_accuracy": 1.0,
+      "nonwheel_collision_severe_precision": 0.0,
+      "nonwheel_collision_severe_recall": 0.0,
+      "nonwheel_collision_severe_positives": 0
+    },
+    {
+      "iteration": 9150,
+      "nonwheel_collision_severe_accuracy": 1.0,
+      "nonwheel_collision_severe_precision": 0.0,
+      "nonwheel_collision_severe_recall": 0.0,
+      "nonwheel_collision_severe_positives": 0
+    },
+    {
+      "iteration": 9200,
+      "nonwheel_collision_severe_accuracy": 0.99951171875,
+      "nonwheel_collision_severe_precision": 0.0,
+      "nonwheel_collision_severe_recall": 0.0,
+      "nonwheel_collision_severe_positives": 2
+    },
+    {
+      "iteration": 9250,
+      "nonwheel_collision_severe_accuracy": 1.0,
+      "nonwheel_collision_severe_precision": 0.0,
+      "nonwheel_collision_severe_recall": 0.0,
+      "nonwheel_collision_severe_positives": 0
+    },
+    {
+      "iteration": 9300,
+      "nonwheel_collision_severe_accuracy": 1.0,
+      "nonwheel_collision_severe_precision": 0.0,
+      "nonwheel_collision_severe_recall": 0.0,
+      "nonwheel_collision_severe_positives": 0
+    },
+    {
+      "iteration": 9350,
+      "nonwheel_collision_severe_accuracy": 1.0,
+      "nonwheel_collision_severe_precision": 0.0,
+      "nonwheel_collision_severe_recall": 0.0,
+      "nonwheel_collision_severe_positives": 0
+    },
+    {
+      "iteration": 9400,
+      "nonwheel_collision_severe_accuracy": 0.999755859375,
+      "nonwheel_collision_severe_precision": 0.0,
+      "nonwheel_collision_severe_recall": 0.0,
+      "nonwheel_collision_severe_positives": 1
+    },
+    {
+      "iteration": 9450,
+      "nonwheel_collision_severe_accuracy": 1.0,
+      "nonwheel_collision_severe_precision": 0.0,
+      "nonwheel_collision_severe_recall": 0.0,
+      "nonwheel_collision_severe_positives": 0
+    }
+  ]
+}

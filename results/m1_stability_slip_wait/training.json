@@ -1,0 +1,543 @@
+{
+  "implementation_commit": "f62248d",
+  "before": {
+    "elapsed_s": 3603.482932520994,
+    "steps": 4964352,
+    "cumulative_steps": 23740416,
+    "iterations": 101,
+    "train_steps_s": 1377.6538124261194,
+    "physics_steps_s": 36018.49648219076,
+    "collection_steps_s": 25176.516406671195,
+    "bank": 500,
+    "online_attempted": 0,
+    "online_added": 0,
+    "actual_replay_ratio": 15.997239475500345,
+    "actual_valid_replay_ratio": 15.887074093394151,
+    "gpu_peak_mib": 3196.0,
+    "min_host_available_mib": 3299.90234375,
+    "learning_cycles": 2318,
+    "stop_reason": "time_budget",
+    "assist_hold": true,
+    "tracking": {
+      "vx_mae": 0.06482284025336375,
+      "vy_mae": 0.058000902006782595,
+      "wz_mae": 0.21846842130175428,
+      "root_position_m": 0.0901623042023713,
+      "root_rotation_rad": 0.10950978020153841,
+      "leg_rad": 0.14160860218138438,
+      "arm_rad": 0.1495755774179541,
+      "tcp_m": 0.05163292492057501,
+      "jaw_m": 0.005432861735874275
+    },
+    "interaction": {
+      "reward_linear_velocity": 0.5389644981610893,
+      "reward_yaw_rate": 0.28842751534268407,
+      "reward_relative_position": 0.41234316389159403,
+      "reward_grasp_alignment": 0.2692813383286247,
+      "reward_bilateral_contact": 0.34192619701423266,
+      "tcp_ball_distance": 0.7310027005058704,
+      "relative_position_error": 0.16964212067351483,
+      "vx_tracking_mae": 0.06494912180570092,
+      "vy_tracking_mae": 0.05810847262492274,
+      "yaw_rate_tracking_mae": 0.21882110952150705,
+      "jaw_reference_m": 0.042738752642480456,
+      "jaw_residual_m": -0.005573661707632421,
+      "jaw_command_m": 0.03700347779558437,
+      "jaw_actual_m": 0.03732314134145727,
+      "jaw_raw_output": -0.7185586473102322,
+      "grasp_wait_entries": 8624,
+      "grasp_wait_contact_successes": 2143,
+      "grasp_wait_timeouts": 6013,
+      "grasp_wait_released_then_lift_successes": 804,
+      "grasp_wait_duration_mean": 2.270407062285434,
+      "grasp_wait_duration_median": 3.0
+    },
+    "reward_version": "m1_interaction_tracking_v3",
+    "events": {
+      "episodes": 7895,
+      "falls": 0,
+      "targets": 9985,
+      "grasps": 804,
+      "hold_2s": 768,
+      "placements": 107,
+      "retained_placements": 60,
+      "successes": 60,
+      "assist_engaged": 804,
+      "assist_drops": 468
+    },
+    "fall_fraction": 0.0,
+    "actor_updates": 489,
+    "actor_seconds_per_update": 3.906203275112582,
+    "world_model_updates": 4890,
+    "world_model_seconds_per_update": 0.2993213120644437,
+    "critic_updates": 9780,
+    "critic_seconds_per_update": 0.003146285916144918
+  },
+  "after": {
+    "elapsed_s": 3604.442355081992,
+    "steps": 4521984,
+    "cumulative_steps": 28262400,
+    "iterations": 92,
+    "train_steps_s": 1254.5585570606625,
+    "physics_steps_s": 32852.27262774407,
+    "collection_steps_s": 22582.70399936048,
+    "bank": 500,
+    "online_attempted": 0,
+    "online_added": 0,
+    "actual_replay_ratio": 15.976811594202898,
+    "actual_valid_replay_ratio": 15.873143858978715,
+    "gpu_peak_mib": 3214.0,
+    "min_host_available_mib": 4393.87890625,
+    "learning_cycles": 2756,
+    "stop_reason": "time_budget",
+    "assist_hold": true,
+    "tracking": {
+      "vx_mae": 0.06419447655395967,
+      "vy_mae": 0.06173946908782692,
+      "wz_mae": 0.1578924624634302,
+      "root_position_m": 0.12081159869853435,
+      "root_rotation_rad": 0.13972117689242453,
+      "leg_rad": 0.21210883320157375,
+      "arm_rad": 0.16113377285723074,
+      "tcp_m": 0.11871010262309911,
+      "jaw_m": 0.0056756163593082165
+    },
+    "interaction": {
+      "reward_linear_velocity": 0.5340802559386129,
+      "reward_yaw_rate": 0.34501080668490863,
+      "reward_relative_position": 0.3689074148626431,
+      "reward_grasp_alignment": 0.1620998868273328,
+      "reward_bilateral_contact": 0.18422068720278534,
+      "tcp_ball_distance": 0.8631599843502045,
+      "relative_position_error": 0.34898416090594686,
+      "vx_tracking_mae": 0.06431191143296335,
+      "vy_tracking_mae": 0.06185325652198947,
+      "yaw_rate_tracking_mae": 0.1581274581182262,
+      "jaw_reference_m": 0.04090639750432709,
+      "jaw_residual_m": -0.004530030439364846,
+      "jaw_command_m": 0.035041428555774946,
+      "jaw_actual_m": 0.03540094775836105,
+      "jaw_raw_output": -0.7532573288873486,
+      "grasp_wait_entries": 6820,
+      "grasp_wait_contact_successes": 480,
+      "grasp_wait_timeouts": 5638,
+      "grasp_wait_released_then_lift_successes": 430,
+      "grasp_wait_duration_mean": 4.613807123109449,
+      "grasp_wait_duration_median": 5.0
+    },
+    "reward_version": "m1_stability_slip_wait_v4",
+    "events": {
+      "episodes": 5974,
+      "falls": 51,
+      "targets": 8022,
+      "grasps": 430,
+      "hold_2s": 381,
+      "placements": 1,
+      "retained_placements": 1,
+      "successes": 1,
+      "assist_engaged": 430,
+      "assist_drops": 234
+    },
+    "fall_fraction": 0.008536993639102779,
+    "actor_updates": 438,
+    "actor_seconds_per_update": 4.52694116461455,
+    "world_model_updates": 4380,
+    "world_model_seconds_per_update": 0.3175642359378163,
+    "critic_updates": 8760,
+    "critic_seconds_per_update": 0.003286821952837662,
+    "reward_exploration_migration": {
+      "before": {
+        "reward_version": "m1_interaction_tracking_v3",
+        "reward": {
+          "root_tracking_split": false,
+          "root_xy_weight": 1.0,
+          "root_xy_sigma_m": 0.24,
+          "root_height_weight": 1.0,
+          "root_height_sigma_m": 0.05,
+          "root_tilt_weight": 1.0,
+          "root_tilt_sigma": 0.15,
+          "root_yaw_weight": 0.6,
+          "root_yaw_sigma_rad": 0.2,
+          "wheel_lateral_slip_weight": 0.0,
+          "wheel_lateral_slip_scale_m_s": 0.15,
+          "wheel_contact_height_m": 0.003,
+          "wheel_contact_softness_m": 0.003,
+          "grasp_wait_penalty_per_second": 0.0
+        },
+        "grasp_wait_seconds": 3.0
+      },
+      "after": {
+        "reward_version": "m1_stability_slip_wait_v4",
+        "reward": {
+          "root_tracking_split": true,
+          "root_xy_weight": 1.0,
+          "root_xy_sigma_m": 0.24,
+          "root_height_weight": 1.0,
+          "root_height_sigma_m": 0.05,
+          "root_tilt_weight": 1.0,
+          "root_tilt_sigma": 0.15,
+          "root_yaw_weight": 0.6,
+          "root_yaw_sigma_rad": 0.2,
+          "wheel_lateral_slip_weight": 0.5,
+          "wheel_lateral_slip_scale_m_s": 0.15,
+          "wheel_contact_height_m": 0.003,
+          "wheel_contact_softness_m": 0.003,
+          "grasp_wait_penalty_per_second": 0.5
+        },
+        "grasp_wait_seconds": 5.0
+      }
+    },
+    "world_model_validation_8_step": {
+      "samples": 252,
+      "fall_tp": 0,
+      "fall_fp": 0,
+      "fall_fn": 0,
+      "fall_tn": 252,
+      "recall": null,
+      "precision": null,
+      "false_positive_rate": 0.0,
+      "miss_rate": null,
+      "tilt_rmse": 0.0008437768556177616,
+      "group_rmse": {
+        "root_position": 0.001536511117592454,
+        "root_orientation": 0.008610888384282589,
+        "root_linear_velocity": 0.015143610537052155,
+        "root_angular_velocity": 0.05698071047663689,
+        "leg_position": 0.007233139127492905,
+        "leg_velocity": 0.1656370908021927,
+        "wheel_velocity": 0.4138093590736389,
+        "arm_position": 0.015033178962767124,
+        "arm_velocity": 0.21659204363822937,
+        "gripper_position": 0.0010629460448399186,
+        "gripper_velocity": 0.029273005202412605,
+        "tcp_position": 0.006872277706861496,
+        "tcp_orientation": 0.02870965749025345,
+        "ball_position": 0.008075839839875698,
+        "ball_velocity": 0.04140343889594078,
+        "contact": 0.08135129511356354,
+        "tcp_velocity": 0.06764652580022812
+      },
+      "regimes": {
+        "stationary": {
+          "samples": 12,
+          "root_orientation_rmse_rad": 0.010046746581792831
+        },
+        "moving": {
+          "samples": 240,
+          "root_orientation_rmse_rad": 0.008532756008207798
+        },
+        "turning": {
+          "samples": 43,
+          "root_orientation_rmse_rad": 0.0101475166156888
+        },
+        "leg_command_above_half_scale": {
+          "samples": 239,
+          "root_orientation_rmse_rad": 0.008687378838658333
+        },
+        "near_fall": {
+          "samples": 0,
+          "root_orientation_rmse_rad": null
+        }
+      }
+    },
+    "block_statistics": {
+      "actor_loss": {
+        "first": -535.5265686035157,
+        "last": -523.560791015625,
+        "min": -668.73037109375,
+        "max": -414.7101135253906,
+        "median": -509.1773742675781,
+        "max_iteration": 514
+      },
+      "actor_grad": {
+        "first": 498.30931396484374,
+        "last": 1915.758544921875,
+        "min": 211.1725845336914,
+        "max": 28344.66033935547,
+        "median": 472.16725997924806,
+        "max_iteration": 546
+      },
+      "model_loss": {
+        "first": 0.013096051570028067,
+        "last": 0.013239701557904483,
+        "min": 0.007502722518984229,
+        "max": 0.02288430228829384,
+        "median": 0.01516588364262134,
+        "max_iteration": 507
+      },
+      "model_grad": {
+        "first": 2.458178250789642,
+        "last": 1.4159864902496337,
+        "min": 0.44085988253355024,
+        "max": 2.458178250789642,
+        "median": 1.185963713824749,
+        "max_iteration": 484
+      },
+      "critic_loss": {
+        "first": 267.1112289428711,
+        "last": 1470.89306640625,
+        "min": 112.03812255859376,
+        "max": 1960.895654296875,
+        "median": 515.3679901123047,
+        "max_iteration": 563
+      },
+      "critic_value_mean": {
+        "first": 499.8510437011719,
+        "last": 535.3311157226562,
+        "min": 417.13336181640625,
+        "max": 668.576318359375,
+        "median": 514.5178955078125,
+        "max_iteration": 493
+      },
+      "critic_clamp_ratio": {
+        "first": 0.0,
+        "last": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "median": 0.0,
+        "max_iteration": 484
+      },
+      "reward_root_xy": {
+        "first": 0.9853465557098389,
+        "last": 0.8564989566802979,
+        "min": 0.77297043800354,
+        "max": 0.9853465557098389,
+        "median": 0.8503280282020569,
+        "max_iteration": 484
+      },
+      "reward_root_height": {
+        "first": 0.8896687030792236,
+        "last": 0.5189976096153259,
+        "min": 0.2560138404369354,
+        "max": 0.8896687030792236,
+        "median": 0.5088722407817841,
+        "max_iteration": 484
+      },
+      "reward_root_tilt": {
+        "first": 0.8654597401618958,
+        "last": 0.7116546034812927,
+        "min": 0.5690881609916687,
+        "max": 0.8654597401618958,
+        "median": 0.7909084856510162,
+        "max_iteration": 484
+      },
+      "reward_root_yaw": {
+        "first": 0.5723599195480347,
+        "last": 0.5299615263938904,
+        "min": 0.395126610994339,
+        "max": 0.5723599195480347,
+        "median": 0.5260498821735382,
+        "max_iteration": 484
+      },
+      "reward_wheel_position": {
+        "first": 0.5473263263702393,
+        "last": 0.17631208896636963,
+        "min": 0.09896617382764816,
+        "max": 0.5473263263702393,
+        "median": 0.1876177042722702,
+        "max_iteration": 484
+      },
+      "reward_wheel_lateral_slip": {
+        "first": -0.25142478942871094,
+        "last": -0.1392870545387268,
+        "min": -0.4268951117992401,
+        "max": -0.0774102509021759,
+        "median": -0.13755875080823898,
+        "max_iteration": 500
+      },
+      "reward_grasp_wait_penalty": {
+        "first": 0.0,
+        "last": -0.4207104742527008,
+        "min": -0.8609052300453186,
+        "max": 0.0,
+        "median": -0.43704089522361755,
+        "max_iteration": 484
+      },
+      "wheel_ground_contact_rate": {
+        "first": 0.8462117513020834,
+        "last": 0.9069264729817709,
+        "min": 0.8462117513020834,
+        "max": 0.946746826171875,
+        "median": 0.9038721720377604,
+        "max_iteration": 507
+      },
+      "wheel_ground_lateral_slip_rms_m_s": {
+        "first": 0.058464281260967255,
+        "last": 0.04563568904995918,
+        "min": 0.0360783226788044,
+        "max": 0.07723058015108109,
+        "median": 0.04551863111555576,
+        "max_iteration": 490
+      },
+      "wheel_turn_ground_lateral_slip_rms_m_s": {
+        "first": 0.08561687171459198,
+        "last": 0.08297942578792572,
+        "min": 0.06683963537216187,
+        "max": 0.10760664194822311,
+        "median": 0.08578844368457794,
+        "max_iteration": 490
+      },
+      "wheel_grasp_ground_lateral_slip_rms_m_s": {
+        "first": 0.11305117607116699,
+        "last": 0.035656705498695374,
+        "min": 0.02325265482068062,
+        "max": 0.11305117607116699,
+        "median": 0.04082576185464859,
+        "max_iteration": 484
+      },
+      "root_height_rmse_m": {
+        "first": 0.025234390050172806,
+        "last": 0.080592580139637,
+        "min": 0.025234390050172806,
+        "max": 0.08523547649383545,
+        "median": 0.061534082517027855,
+        "max_iteration": 566
+      },
+      "root_roll_tracking_rmse_rad": {
+        "first": 0.0483352355659008,
+        "last": 0.08504203706979752,
+        "min": 0.0483352355659008,
+        "max": 0.17191168665885925,
+        "median": 0.06800039112567902,
+        "max_iteration": 547
+      },
+      "reward_grasp_alignment": {
+        "first": 0.017741860821843147,
+        "last": 0.1568690687417984,
+        "min": 0.017741860821843147,
+        "max": 0.2672625482082367,
+        "median": 0.17451483756303787,
+        "max_iteration": 504
+      },
+      "reward_bilateral_contact": {
+        "first": 0.0001220703125,
+        "last": 0.25946044921875,
+        "min": 0.0001220703125,
+        "max": 0.3089599609375,
+        "median": 0.204071044921875,
+        "max_iteration": 569
+      },
+      "jaw_actual_m": {
+        "first": 0.04839685186743736,
+        "last": 0.03539027273654938,
+        "min": 0.024698978289961815,
+        "max": 0.04839685186743736,
+        "median": 0.034936970099806786,
+        "max_iteration": 484
+      },
+      "gripper_grad": {
+        "first": 0.07066167071461678,
+        "last": 0.08035331219434738,
+        "min": 0.004176211170852184,
+        "max": 0.2206963613629341,
+        "median": 0.07608848493546247,
+        "max_iteration": 573
+      }
+    },
+    "monitor_peak_recent_falls": {
+      "iteration": 550,
+      "episodes": 446,
+      "falls": 36,
+      "grasps": 14,
+      "placements": 0,
+      "assist_drops": 5
+    },
+    "monitor_peak_gpu_device_used_mib": 4240,
+    "monitor_any_elevated_falls_flag": false
+  },
+  "intermediate_selection": {
+    "rule": "Highest count of real lifts following clock recovery over the 10 blocks ending at a periodic checkpoint, with height and roll tracking reported alongside it.",
+    "selected": {
+      "iteration": 513,
+      "cumulative_steps": 25214976,
+      "elapsed_s": 1172.3038995440002,
+      "completed_lifts_after_wait": 77,
+      "grasp_wait_contact_successes": 89,
+      "root_height_rmse_m": 0.06714188866317272,
+      "root_roll_tracking_rmse_rad": 0.06848405189812183
+    },
+    "candidates": [
+      {
+        "iteration": 493,
+        "cumulative_steps": 24231936,
+        "elapsed_s": 382.9576466479921,
+        "completed_lifts_after_wait": 15,
+        "grasp_wait_contact_successes": 21,
+        "root_height_rmse_m": 0.04027280304580927,
+        "root_roll_tracking_rmse_rad": 0.06331320367753505
+      },
+      {
+        "iteration": 503,
+        "cumulative_steps": 24723456,
+        "elapsed_s": 776.0542589389952,
+        "completed_lifts_after_wait": 51,
+        "grasp_wait_contact_successes": 62,
+        "root_height_rmse_m": 0.06296755783259869,
+        "root_roll_tracking_rmse_rad": 0.06034088023006916
+      },
+      {
+        "iteration": 513,
+        "cumulative_steps": 25214976,
+        "elapsed_s": 1172.3038995440002,
+        "completed_lifts_after_wait": 77,
+        "grasp_wait_contact_successes": 89,
+        "root_height_rmse_m": 0.06714188866317272,
+        "root_roll_tracking_rmse_rad": 0.06848405189812183
+      },
+      {
+        "iteration": 523,
+        "cumulative_steps": 25706496,
+        "elapsed_s": 1571.587138140996,
+        "completed_lifts_after_wait": 43,
+        "grasp_wait_contact_successes": 50,
+        "root_height_rmse_m": 0.04706849008798599,
+        "root_roll_tracking_rmse_rad": 0.06398283354938031
+      },
+      {
+        "iteration": 533,
+        "cumulative_steps": 26198016,
+        "elapsed_s": 1971.1563132320007,
+        "completed_lifts_after_wait": 50,
+        "grasp_wait_contact_successes": 51,
+        "root_height_rmse_m": 0.05676754303276539,
+        "root_roll_tracking_rmse_rad": 0.08989096730947495
+      },
+      {
+        "iteration": 543,
+        "cumulative_steps": 26689536,
+        "elapsed_s": 2372.052034137989,
+        "completed_lifts_after_wait": 51,
+        "grasp_wait_contact_successes": 52,
+        "root_height_rmse_m": 0.06518120728433133,
+        "root_roll_tracking_rmse_rad": 0.08789761364459991
+      },
+      {
+        "iteration": 553,
+        "cumulative_steps": 27181056,
+        "elapsed_s": 2773.0780984379962,
+        "completed_lifts_after_wait": 40,
+        "grasp_wait_contact_successes": 42,
+        "root_height_rmse_m": 0.0741682592779398,
+        "root_roll_tracking_rmse_rad": 0.1294784314930439
+      },
+      {
+        "iteration": 563,
+        "cumulative_steps": 27672576,
+        "elapsed_s": 3166.7486062399985,
+        "completed_lifts_after_wait": 46,
+        "grasp_wait_contact_successes": 47,
+        "root_height_rmse_m": 0.062062273174524306,
+        "root_roll_tracking_rmse_rad": 0.06437062248587608
+      },
+      {
+        "iteration": 573,
+        "cumulative_steps": 28164096,
+        "elapsed_s": 3552.9431056399917,
+        "completed_lifts_after_wait": 57,
+        "grasp_wait_contact_successes": 66,
+        "root_height_rmse_m": 0.07187279053032399,
+        "root_roll_tracking_rmse_rad": 0.07811414301395417
+      }
+    ]
+  }
+}

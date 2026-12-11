@@ -1,0 +1,337 @@
+{
+  "before": {
+    "iteration": 483,
+    "cumulative_steps": 23740416,
+    "policy_contract": {
+      "velocity_command": "heading_trajectory",
+      "jaw_mode": "reference_residual",
+      "reference_clock": "grasp_end_wait_v1"
+    },
+    "assist_hold": false,
+    "termination": {
+      "grasp_end_timeout": 19,
+      "safe_lift_timeout": 1
+    },
+    "grasp_scenes": 0,
+    "placement_scenes": 0,
+    "assisted_scenes": 0,
+    "fall_scenes": 0,
+    "single_or_dual_contact_scenes": 20,
+    "bilateral_contact_scenes": 11,
+    "grasps": 0,
+    "placements": 0,
+    "retained_placements": 0,
+    "successes": 0,
+    "steps": 12527,
+    "assist_engaged": 0,
+    "assist_releases": 0,
+    "assist_drops": 0,
+    "grasp_wait_entries": 20,
+    "grasp_wait_contact_successes": 1,
+    "grasp_wait_timeouts": 19,
+    "grasp_wait_released_then_lift_successes": 0,
+    "grasp_wait_frames": 2874,
+    "elapsed_seconds_min": 9.48,
+    "elapsed_seconds_max": 14.46,
+    "grasp_wait_duration_mean_s": 2.855,
+    "grasp_wait_duration_median_s": 3.0,
+    "tracking": {
+      "base_xy_rmse_m": 0.07997257262468338,
+      "base_yaw_rmse_rad": 0.0724780261516571,
+      "base_velocity_rmse_m_s": 0.07669702172279358,
+      "base_planar_velocity_rmse_m_s": 0.05140276625752449,
+      "base_yaw_rate_rmse_rad_s": 0.18071478605270386,
+      "wheel_position_rmse_m": 0.08440093696117401,
+      "tcp_rmse_m": 0.031644951552152634,
+      "median_min_tcp_ball_m": 0.017658334225416183,
+      "normal_tracking": {
+        "base_xy_rmse_m": 0.06456264108419418,
+        "base_yaw_rmse_rad": 0.07769735157489777,
+        "base_velocity_rmse_m_s": 0.06748082488775253,
+        "base_planar_velocity_rmse_m_s": 0.053718503564596176,
+        "base_yaw_rate_rmse_rad_s": 0.19938795268535614,
+        "wheel_position_rmse_m": 0.049114733934402466,
+        "tcp_rmse_m": 0.026395099237561226
+      },
+      "grasp_wait_tracking": {
+        "base_xy_rmse_m": 0.1177983283996582,
+        "base_yaw_rmse_rad": 0.051190245896577835,
+        "base_velocity_rmse_m_s": 0.10171244293451309,
+        "base_planar_velocity_rmse_m_s": 0.04271553456783295,
+        "base_yaw_rate_rmse_rad_s": 0.09390674531459808,
+        "wheel_position_rmse_m": 0.151483952999115,
+        "tcp_rmse_m": 0.04499794542789459
+      },
+      "event_names": [
+        "grasp_start",
+        "grasp_end",
+        "safe_lift",
+        "release",
+        "settled",
+        "retract_end"
+      ]
+    }
+  },
+  "after": {
+    "iteration": 575,
+    "cumulative_steps": 28262400,
+    "policy_contract": {
+      "velocity_command": "heading_trajectory",
+      "jaw_mode": "reference_residual",
+      "reference_clock": "grasp_end_wait_v1"
+    },
+    "assist_hold": false,
+    "termination": {
+      "grasp_end_timeout": 20
+    },
+    "grasp_scenes": 0,
+    "placement_scenes": 0,
+    "assisted_scenes": 0,
+    "fall_scenes": 0,
+    "single_or_dual_contact_scenes": 13,
+    "bilateral_contact_scenes": 2,
+    "grasps": 0,
+    "placements": 0,
+    "retained_placements": 0,
+    "successes": 0,
+    "steps": 14612,
+    "assist_engaged": 0,
+    "assist_releases": 0,
+    "assist_drops": 0,
+    "grasp_wait_entries": 20,
+    "grasp_wait_contact_successes": 0,
+    "grasp_wait_timeouts": 20,
+    "grasp_wait_released_then_lift_successes": 0,
+    "grasp_wait_frames": 5020,
+    "elapsed_seconds_min": 11.48,
+    "elapsed_seconds_max": 16.46,
+    "grasp_wait_duration_mean_s": 5.0,
+    "grasp_wait_duration_median_s": 5.0,
+    "tracking": {
+      "base_xy_rmse_m": 0.05436813086271286,
+      "base_yaw_rmse_rad": 0.05224696174263954,
+      "base_velocity_rmse_m_s": 0.09383741766214371,
+      "base_planar_velocity_rmse_m_s": 0.047998566180467606,
+      "base_yaw_rate_rmse_rad_s": 0.10949786752462387,
+      "wheel_position_rmse_m": 0.11229956150054932,
+      "tcp_rmse_m": 0.06358998268842697,
+      "median_min_tcp_ball_m": 0.031633779406547546,
+      "normal_tracking": {
+        "base_xy_rmse_m": 0.05407571420073509,
+        "base_yaw_rmse_rad": 0.04955485090613365,
+        "base_velocity_rmse_m_s": 0.07064497470855713,
+        "base_planar_velocity_rmse_m_s": 0.048858996480703354,
+        "base_yaw_rate_rmse_rad_s": 0.13151666522026062,
+        "wheel_position_rmse_m": 0.06788744032382965,
+        "tcp_rmse_m": 0.034272320568561554
+      },
+      "grasp_wait_tracking": {
+        "base_xy_rmse_m": 0.05492255464196205,
+        "base_yaw_rmse_rad": 0.057038672268390656,
+        "base_velocity_rmse_m_s": 0.12686416506767273,
+        "base_planar_velocity_rmse_m_s": 0.04631005600094795,
+        "base_yaw_rate_rmse_rad_s": 0.04300796240568161,
+        "wheel_position_rmse_m": 0.1670389175415039,
+        "tcp_rmse_m": 0.09760034084320068
+      },
+      "event_names": [
+        "grasp_start",
+        "grasp_end",
+        "safe_lift",
+        "release",
+        "settled",
+        "retract_end"
+      ]
+    }
+  },
+  "paired_normal_tracking": {
+    "frames": 9592,
+    "frames_by_scene": [
+      {
+        "reference": "e7eaee7d9066-31e0539b3332-1-00000000000163dc",
+        "frames": 323
+      },
+      {
+        "reference": "e7eaee7d9066-31e0539b3332-1-00000000000163de",
+        "frames": 327
+      },
+      {
+        "reference": "e7eaee7d9066-31e0539b3332-1-00000000000163df",
+        "frames": 381
+      },
+      {
+        "reference": "e7eaee7d9066-31e0539b3332-1-00000000000163e0",
+        "frames": 367
+      },
+      {
+        "reference": "e7eaee7d9066-31e0539b3332-1-00000000000163e1",
+        "frames": 380
+      },
+      {
+        "reference": "e7eaee7d9066-31e0539b3332-2-0000000000016440",
+        "frames": 485
+      },
+      {
+        "reference": "e7eaee7d9066-31e0539b3332-2-0000000000016441",
+        "frames": 572
+      },
+      {
+        "reference": "e7eaee7d9066-31e0539b3332-2-0000000000016442",
+        "frames": 447
+      },
+      {
+        "reference": "e7eaee7d9066-31e0539b3332-2-0000000000016444",
+        "frames": 524
+      },
+      {
+        "reference": "e7eaee7d9066-31e0539b3332-2-0000000000016445",
+        "frames": 543
+      },
+      {
+        "reference": "e7eaee7d9066-31e0539b3332-3-00000000000164a4",
+        "frames": 533
+      },
+      {
+        "reference": "e7eaee7d9066-31e0539b3332-3-00000000000164a5",
+        "frames": 527
+      },
+      {
+        "reference": "e7eaee7d9066-31e0539b3332-3-00000000000164a6",
+        "frames": 548
+      },
+      {
+        "reference": "e7eaee7d9066-31e0539b3332-3-00000000000164a8",
+        "frames": 546
+      },
+      {
+        "reference": "e7eaee7d9066-31e0539b3332-3-00000000000164a9",
+        "frames": 481
+      },
+      {
+        "reference": "e7eaee7d9066-6e7213b7f572-4-0000000000016508",
+        "frames": 507
+      },
+      {
+        "reference": "e7eaee7d9066-6e7213b7f572-4-0000000000016509",
+        "frames": 528
+      },
+      {
+        "reference": "e7eaee7d9066-6e7213b7f572-4-000000000001650a",
+        "frames": 560
+      },
+      {
+        "reference": "e7eaee7d9066-6e7213b7f572-4-000000000001650b",
+        "frames": 449
+      },
+      {
+        "reference": "e7eaee7d9066-6e7213b7f572-4-000000000001650c",
+        "frames": 564
+      }
+    ],
+    "before": {
+      "base_xy_rmse_m": 0.06422021239995956,
+      "base_yaw_rmse_rad": 0.07793880254030228,
+      "base_planar_velocity_rmse_m_s": 0.05347885563969612,
+      "base_yaw_rate_rmse_rad_s": 0.19979643821716309,
+      "wheel_position_rmse_m": 0.047955118119716644,
+      "tcp_rmse_m": 0.026161059737205505
+    },
+    "after": {
+      "base_xy_rmse_m": 0.05407567694783211,
+      "base_yaw_rmse_rad": 0.04955489560961723,
+      "base_planar_velocity_rmse_m_s": 0.04885900393128395,
+      "base_yaw_rate_rmse_rad_s": 0.13151663541793823,
+      "wheel_position_rmse_m": 0.06788741797208786,
+      "tcp_rmse_m": 0.03427233174443245
+    }
+  },
+  "plotted_grasps": [
+    {
+      "reference": "e7eaee7d9066-6e7213b7f572-4-000000000001650a",
+      "seed": 91402,
+      "ball_count": 4,
+      "before": {
+        "seconds_from_spawn": {
+          "grasp_start": 10.86,
+          "grasp_end": 11.22,
+          "wait_entry": 11.22,
+          "wait_resume": null,
+          "true_grasp": null,
+          "safe_lift": null,
+          "termination": 14.22
+        },
+        "alignment_seconds_from_spawn": 10.86
+      },
+      "after": {
+        "seconds_from_spawn": {
+          "grasp_start": 10.86,
+          "grasp_end": 11.22,
+          "wait_entry": 11.22,
+          "wait_resume": null,
+          "true_grasp": null,
+          "safe_lift": null,
+          "termination": 16.22
+        },
+        "alignment_seconds_from_spawn": 10.86
+      }
+    },
+    {
+      "reference": "e7eaee7d9066-31e0539b3332-3-00000000000164a4",
+      "seed": 91300,
+      "ball_count": 3,
+      "before": {
+        "seconds_from_spawn": {
+          "grasp_start": 10.32,
+          "grasp_end": 10.68,
+          "wait_entry": 10.68,
+          "wait_resume": null,
+          "true_grasp": null,
+          "safe_lift": null,
+          "termination": 13.68
+        },
+        "alignment_seconds_from_spawn": 10.32
+      },
+      "after": {
+        "seconds_from_spawn": {
+          "grasp_start": 10.32,
+          "grasp_end": 10.68,
+          "wait_entry": 10.68,
+          "wait_resume": null,
+          "true_grasp": null,
+          "safe_lift": null,
+          "termination": 15.68
+        },
+        "alignment_seconds_from_spawn": 10.32
+      }
+    },
+    {
+      "reference": "e7eaee7d9066-31e0539b3332-2-0000000000016440",
+      "seed": 91200,
+      "ball_count": 2,
+      "before": {
+        "seconds_from_spawn": {
+          "grasp_start": 9.36,
+          "grasp_end": 9.72,
+          "wait_entry": 9.72,
+          "wait_resume": null,
+          "true_grasp": null,
+          "safe_lift": null,
+          "termination": 12.72
+        },
+        "alignment_seconds_from_spawn": 9.36
+      },
+      "after": {
+        "seconds_from_spawn": {
+          "grasp_start": 9.36,
+          "grasp_end": 9.72,
+          "wait_entry": 9.72,
+          "wait_resume": null,
+          "true_grasp": null,
+          "safe_lift": null,
+          "termination": 14.72
+        },
+        "alignment_seconds_from_spawn": 9.36
+      }
+    }
+  ]
+}

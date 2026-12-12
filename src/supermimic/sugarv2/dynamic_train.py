@@ -1205,8 +1205,9 @@ def run_policy(args):
                 np.savez_compressed(args.trajectory, **trajectory, initial_frame=initial_frame,
                                     reference_ids=[ref.record["id"] for ref in refs], dt=DT)
         else:
+            single_scene = {key: value[:, 0] if value.ndim > 1 else value for key, value in trajectory.items()}
             np.savez(args.output, state=states, action=actions, mode=modes, frame=frames, ball_id=balls, qpos=qpos,
-                     assist_step=assist_steps, **{key: value[:, 0] for key, value in trajectory.items()},
+                     assist_step=assist_steps, **single_scene,
                      initial_frame=initial_frame, reference_id=refs[0].record["id"], dt=DT)
             output = dict(assist_hold=args.assist_hold, **rows[0])
         print(json.dumps(output), flush=True)

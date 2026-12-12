@@ -12,6 +12,7 @@ from . import ppo_climbing as climbing
 from .button_task import ButtonTask
 from .dual_head_ppo import DualHeadActor
 from .dual_head_task import LOCO_HEAD, LOCO_TASK, MANI_HEAD, MANI_TASK, DualHeadTask
+from .loco_only import LocoOnlyTask
 from .mani_rsi import GEOMETRY_DIM, GEOMETRY_WIDTHS, ManiRSITask
 from .scene import CONFIGS, ROOT
 from .unilab.env import read_settings
@@ -47,6 +48,13 @@ def configure_mani_rsi(cfg, stage, *, use_rsi=True):
     cfg["climbing"]["mani_rsi"] = {**overrides, "stage": stage, "use_rsi": use_rsi}
 
 
+def configure_loco_only(cfg):
+    overrides = yaml.safe_load((CONFIGS / "ppo_loco_only.yaml").read_text())
+    cfg["ppo"].update(overrides.pop("ppo"))
+    cfg.update(overrides)
+    cfg.pop("mani_spawn", None)
+
+
 def model_groups(task):
     if isinstance(task, ManiRSITask):
         return {**GROUPS, "critic": [*GROUPS["critic"], "mani_geometry"]}
@@ -54,6 +62,8 @@ def model_groups(task):
 
 
 def task_class(cfg):
+    if cfg.get("loco_only"):
+        return LocoOnlyTask
     if cfg["climbing"].get("mani_rsi"):
         return ManiRSITask
     if cfg["climbing"].get("wall_brace"):
@@ -64,7 +74,8 @@ def task_class(cfg):
 def build_env(cfg, **kwargs):
     if task_class(cfg) is WallBraceTask:
         kwargs["reset"] = 0
-    if kwargs.get("command") is not None and "sim_dt" not in kwargs:
+    loco_only = task_class(cfg) is LocoOnlyTask
+    if (loco_only or kwargs.get("command") is not None) and "sim_dt" not in kwargs:
         kwargs["sim_dt"] = read_settings()["mani_sim_dt"]
     options = {name: cfg[name] for name in ("head_switch", "loco_command_curriculum")}
     options.update(
@@ -75,6 +86,7 @@ def build_env(cfg, **kwargs):
         cfg,
         **kwargs,
         task_type=task_class(cfg),
+        loco_only=loco_only,
         task_options=options,
         settings_overrides={"mani": cfg["task_distribution"]},
         course_overrides={"start_distance": cfg["ordinary_start_distance"]},
@@ -129,6 +141,10 @@ def runner_config(vector, cfg):
         config["algorithm"]["protect_loco"] = True
     if task_class(cfg) is ManiRSITask:
         config["algorithm"]["max_update_kl"] = cfg["climbing"]["mani_rsi"]["max_update_kl"]
+    if task_class(cfg) is LocoOnlyTask:
+        config["algorithm"].update(
+            freeze_mani=True, max_update_kl=cfg["loco_only"]["max_update_kl"]
+        )
     if vector.unilab.task.task_fixed:
         config["algorithm"]["task_fixed"] = True
     return config
@@ -210,7 +226,7 @@ def train_from_scratch(args, runner, device):
     }
 
 
-def initialize_from_model(path, runner):
+def initialize_from_model(path, runner, *, copy_loco_head=False):
     """Load compatible policy/value parameters into a fresh PPO run."""
     payload = read_checkpoint(path)
     task = runner.env.unilab.task
@@ -220,6 +236,8 @@ def initialize_from_model(path, runner):
     if rsi and task.button_sequence and not payload["run_config"]["climbing"].get("mani_rsi"):
         raise ValueError("Start Phase B from a Phase A or B Mani RSI checkpoint")
     legacy = rsi and "mani_geometry" not in contract["actor"]
+    if copy_loco_head and (not legacy or not payload["run_config"].get("loco_only")):
+        raise ValueError("Loco-to-Mani Head initialization requires a Stage 0 source and Mani RSI")
     expected_actor = policy_contract(task)
     if legacy:
         expected_actor.pop("mani_geometry")
@@ -256,7 +274,46 @@ def initialize_from_model(path, runner):
                     state["mlp.0.scale"], (0, GEOMETRY_DIM), value=1
                 )
             parameters[group] = state
+    if copy_loco_head:
+        state = dict(parameters["actor_state_dict"])
+        for name in ("0.weight", "0.bias", "2.weight", "2.bias"):
+            value = state[f"loco_head.{name}"]
+            state[f"mani_head.{name}"] = (
+                torch.nn.functional.pad(value, (0, GEOMETRY_DIM)) if name == "0.weight" else value
+            )
+        parameters["actor_state_dict"] = state
+    loco_only = isinstance(task, LocoOnlyTask)
+    if loco_only:
+        obs = runner.env.get_observations()
+        source_actor = load_policy(runner.env.unilab, payload["run_config"], payload)
+        with torch.no_grad():
+            before = source_actor(obs)
     alg.load(parameters, {"actor": True, "critic": True}, strict=True)
+    equivalence = {}
+    with torch.no_grad():
+        if loco_only:
+            after = alg.actor(obs)
+            torch.testing.assert_close(after, before, atol=0, rtol=0)
+            torch.testing.assert_close(
+                task.targets.decode(after), task.targets.decode(before), atol=0, rtol=0
+            )
+            torch.testing.assert_close(
+                alg.actor.log_std_loco, source_actor.log_std_loco, atol=0, rtol=0
+            )
+            equivalence["initial_loco_action_max_abs_delta"] = float((after - before).abs().max())
+        if copy_loco_head:
+            z = torch.randn(32, 512, device=task.device)
+            geometry = z.new_zeros(32, GEOMETRY_DIM)
+            loco = alg.actor.loco_head(z).tanh()
+            mani = alg.actor.mani_head(torch.cat((z, geometry), -1)).tanh()
+            torch.testing.assert_close(loco, mani, atol=2e-6, rtol=0)
+            equivalence["initial_same_latent_mani_max_abs_delta"] = float((loco - mani).abs().max())
+            torch.testing.assert_close(
+                alg.actor.log_std_mani,
+                payload["rsl"]["actor_state_dict"]["log_std_mani"].to(task.device),
+                atol=0,
+                rtol=0,
+            )
     if rsi:
         if task.bank.fixed_key is None:
             task.seed_course()
@@ -279,8 +336,15 @@ def initialize_from_model(path, runner):
         ["git", "rev-parse", "HEAD"], check=False, cwd=ROOT, capture_output=True, text=True
     )
     return {
+        **equivalence,
         **(
-            {"mani_migration": "zero_columns_same_checkpoint" if legacy else "same_architecture"}
+            {
+                "mani_migration": "loco_head_copy"
+                if copy_loco_head
+                else "zero_columns_same_checkpoint"
+                if legacy
+                else "same_architecture"
+            }
             if rsi
             else {}
         ),
@@ -351,6 +415,8 @@ def ppo_update(vector, runner, rollout_steps):
             if task.task_fixed
             else (head & ~mode) | (head & ~flags["next_active_head"])
         )
+        if isinstance(task, LocoOnlyTask):
+            invalid_route |= head | mode | flags["next_active_head"]
         if (
             invalid_route
             | (st.dones.squeeze(-1).bool() != (flags["terminated"] | flags["truncated"]))
@@ -432,13 +498,18 @@ def train(args, cfg):
     if args.init_model:
 
         def initial(args, runner, device):
-            return initialize_from_model(args.init_model, runner)
+            return initialize_from_model(
+                args.init_model, runner, copy_loco_head=args.mani_head_init == "loco"
+            )
 
     button = cfg["climbing"].get("button_sequence", False)
     wall = task_class(cfg) is WallBraceTask
+    loco_only = task_class(cfg) is LocoOnlyTask
     recipe = climbing.TrainingRecipe(
         schema=SCHEMA,
-        algorithm_name="PPO (Mani RSI)"
+        algorithm_name="PPO (Loco only)"
+        if loco_only
+        else "PPO (Mani RSI)"
         if task_class(cfg) is ManiRSITask
         else "PPO (Wall brace)"
         if wall
@@ -453,9 +524,12 @@ def train(args, cfg):
         contract=resume_contract,
         initialize=initial,
         update=ppo_update,
-        checkpoint_minutes=(15, 30, 60, 90, 120)
+        checkpoint_minutes=(30, 60, 90, 120)
+        if loco_only
+        else (15, 30, 60, 90, 120)
         if fixed or button or wall
         else (30, 60, 120, 180, 240),
         retain_initial_checkpoint=fixed or button or wall,
+        flat_loco=loco_only,
     )
     climbing.train(args, cfg, recipe)

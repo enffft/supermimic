@@ -44,6 +44,7 @@ def build_env(
     backend="mjwarp",
     key=None,
     command=None,
+    loco_only=False,
     reset=None,
     visual=False,
     sim_dt=None,
@@ -61,7 +62,7 @@ def build_env(
         backend_type=backend,
         audit_geoms=audit_geoms,
         num_envs=num_envs,
-        phase="loco" if command is not None else "approach_brace",
+        phase="loco" if loco_only or command is not None else "approach_brace",
         fixed_key=key,
         force_mani=key is not None,
         fixed_command=command,
@@ -457,6 +458,7 @@ class TrainingRecipe:
     update: Callable = ppo_update
     checkpoint_minutes: tuple[int, ...] = ()
     retain_initial_checkpoint: bool = False
+    flat_loco: bool = False
 
 
 SINGLE_HEAD_TRAINING = TrainingRecipe()
@@ -502,24 +504,35 @@ def train_in_directory(args, cfg, out, recipe):
         env = recipe.build(cfg, num_envs=cfg["num_envs"])
         task = env.task
         local_rsi = env.device.type == "cpu" and cfg["climbing"].get("mani_rsi")
-        if not local_rsi and not (
-            task.slopes == (15, 20, 30, 40, 50, 60, 70, 80, 90)
-            and task.successes_per_level == 2
-            and task.cfg["approach"]["slope_promotion"]
-            and task.cfg["approach"]["reset_probabilities"] == [0.5, 0.5, 0.0]
-            and task.config["curriculum"]["nominal_surface_distance"] == 0.75
+        if (
+            not recipe.flat_loco
+            and not local_rsi
+            and not (
+                task.slopes == (15, 20, 30, 40, 50, 60, 70, 80, 90)
+                and task.successes_per_level == 2
+                and task.cfg["approach"]["slope_promotion"]
+                and task.cfg["approach"]["reset_probabilities"] == [0.5, 0.5, 0.0]
+                and task.config["curriculum"]["nominal_surface_distance"] == 0.75
+            )
         ):
             raise ValueError("Formal PPO requires the full 75 cm course and autonomous resets")
         start_levels = cfg["climbing"].get("wall_brace", {}).get("initial_slopes", task.slopes[0])
         if saved:
             start_levels = "restored from checkpoint"
-        print(
-            f"Algorithm: {recipe.algorithm_name}\nFull terrain curriculum: ENABLED\n"
-            f"Slope levels: {list(task.slopes)}\nInitial slope: {start_levels}\n"
-            f"Successes per level: {task.successes_per_level}\nDemotion: disabled\n"
-            "Nominal button surface distance: 0.75 m",
-            flush=True,
-        )
+        if recipe.flat_loco:
+            if env.phase != "loco" or task.mode.any() or task.active_head.any():
+                raise RuntimeError("Stage 0 must start with all flat Loco worlds")
+            print(
+                f"Algorithm: {recipe.algorithm_name} · {env.num_envs} flat Loco worlds", flush=True
+            )
+        else:
+            print(
+                f"Algorithm: {recipe.algorithm_name}\nFull terrain curriculum: ENABLED\n"
+                f"Slope levels: {list(task.slopes)}\nInitial slope: {start_levels}\n"
+                f"Successes per level: {task.successes_per_level}\nDemotion: disabled\n"
+                "Nominal button surface distance: 0.75 m",
+                flush=True,
+            )
         vector = recipe.vector(env)
         run_config = recipe.configure(vector, cfg)
         contract = recipe.contract(env, cfg, run_config)
@@ -546,6 +559,8 @@ def train_in_directory(args, cfg, out, recipe):
                 numbered=recipe.retain_initial_checkpoint,
             )
             last_saved_update = update
+            if recipe.flat_loco and update == 0:
+                os.link(out / "checkpoint_000000.pt", out / "checkpoint_000min.pt")
         starting_update = update
         with (
             SummaryWriter(str(out), purge_step=update + 1 if saved else None) as writer,

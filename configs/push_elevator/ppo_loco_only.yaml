@@ -1,0 +1,17 @@
+num_envs: 4096
+training_minutes: 120
+head_routing: task_fixed
+task_distribution:
+  locomotion_fraction: 1.0
+  manipulation_fraction: 0.0
+loco_command_curriculum:
+  initial_scale: 1.0
+  full_speed_update: 200
+loco_only:
+  max_update_kl: 0.03
+ppo:
+  learning_rate: 0.000005
+  schedule: fixed
+  learning_epochs: 3
+  minibatch_size: 4096
+  save_interval: 25

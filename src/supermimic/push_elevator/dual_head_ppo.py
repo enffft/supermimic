@@ -165,6 +165,7 @@ class DualHeadPPO(PPO):
         *,
         task_fixed=False,
         protect_loco=False,
+        freeze_mani=False,
         max_update_kl=None,
         **kwargs,
     ):
@@ -176,7 +177,11 @@ class DualHeadPPO(PPO):
             actor.mlp.requires_grad_(False)
             actor.loco_head.requires_grad_(False)
             actor.log_std_loco.requires_grad_(False)
-        if max_update_kl is not None:
+        if freeze_mani:
+            actor.mani_head.requires_grad_(False)
+            actor.log_std_mani.requires_grad_(False)
+            critic.mani_value.requires_grad_(False)
+        if freeze_mani or max_update_kl is not None:
             self.optimizer.param_groups[0]["params"] = [
                 p for p in self.optimizer.param_groups[0]["params"] if p.requires_grad
             ]
@@ -294,6 +299,7 @@ class DualHeadPPO(PPO):
         peak_kl = torch.zeros(2, device=self.device)
         guarded = self.max_update_kl is not None
         optimized_parameters = [p for group in self.optimizer.param_groups for p in group["params"]]
+        track_geometry_grad = guarded and self.actor.mani_geometry_dim > 0
         if guarded:
             saved_parameters = [p.detach().clone() for p in optimized_parameters]
             saved_optimizer = deepcopy(self.optimizer.state_dict())
@@ -322,7 +328,7 @@ class DualHeadPPO(PPO):
                             parameter.grad = None
                 nn.utils.clip_grad_norm_(self.actor.parameters(), self.max_grad_norm)
                 nn.utils.clip_grad_norm_(self.critic.parameters(), self.max_grad_norm)
-                if guarded:
+                if track_geometry_grad:
                     grad = self.actor.mani_head[0].weight.grad[:, 512:]
                     geometry_grad = max(geometry_grad, float(grad.detach().abs().amax()))
                 self.optimizer.step()
@@ -378,7 +384,11 @@ class DualHeadPPO(PPO):
                 {
                     "ppo/rollback": int(rolled_back),
                     "ppo/attempted_minibatch_kl": attempted_kl,
-                    "head/mani_geometry_gradient_max": geometry_grad,
+                    **(
+                        {"head/mani_geometry_gradient_max": geometry_grad}
+                        if track_geometry_grad
+                        else {}
+                    ),
                 }
             )
         st.clear()

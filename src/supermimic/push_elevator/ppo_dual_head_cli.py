@@ -31,6 +31,8 @@ def main():
         help="Initialize protected walking + bracing + guided foot press",
     )
     mode.add_argument("--mani-rsi", choices=("brace", "press"))
+    mode.add_argument("--loco-only", action="store_true", help="Stage 0 flat locomotion")
+    train.add_argument("--mani-head-init", choices=("inherit", "loco"), default="inherit")
     train.add_argument("--no-rsi-resets", action="store_true")
     train.add_argument(
         "--wall-foot-friction", type=float, help="override for a new fine-tuning run"
@@ -64,13 +66,21 @@ def main():
             if args.resume
             else ppo.settings(full_mani=args.init_model is not None)
         )
+        if args.loco_only:
+            if not args.init_model:
+                parser.error("--loco-only needs --init-model; resume reads the saved mode")
+            ppo.configure_loco_only(cfg)
+        if args.mani_head_init == "loco" and args.mani_rsi != "brace":
+            parser.error("--mani-head-init loco applies to a new --mani-rsi brace run")
         if args.mani_rsi:
             if not args.init_model:
                 parser.error("--mani-rsi needs --init-model or an RSI checkpoint via --resume")
             ppo.configure_mani_rsi(cfg, args.mani_rsi, use_rsi=not args.no_rsi_resets)
         if args.no_rsi_resets and not args.mani_rsi:
             parser.error("--no-rsi-resets applies to a new --mani-rsi run")
-        if args.backend == "mujoco" and not cfg["climbing"].get("mani_rsi"):
+        if args.backend == "mujoco" and not (
+            cfg["climbing"].get("mani_rsi") or cfg.get("loco_only")
+        ):
             parser.error("CPU training is available for Mani RSI validation")
         if args.wall_brace:
             if not args.init_model:
@@ -97,6 +107,8 @@ def main():
         if args.wall_foot_friction is not None:
             if args.init_model is None:
                 parser.error("Training friction overrides require --init-model")
+            if cfg.get("loco_only"):
+                parser.error("Stage 0 has no wall contact")
             cfg["front_foot_ramp_friction"] = args.wall_foot_friction
         if (
             cfg["num_envs"] < 2
@@ -114,6 +126,8 @@ def main():
 
         payload = ppo.read_checkpoint(args.checkpoint)
         cfg = dict(payload["run_config"])
+        if cfg.get("loco_only") and args.command == "evaluate":
+            args.loco = True
         if args.head_routing:
             cfg["head_routing"] = args.head_routing
         if args.mani_starts == "local":

@@ -43,6 +43,9 @@ class ActorConfig:
     learning_rate: float = .0002
     beta2: float = .95
     clip_value: float = .1
+    freeze_backbone: bool = False
+    update_action: bool = True
+    update_torque: bool = True
 
 
 @dataclass(frozen=True)
@@ -119,6 +122,15 @@ class MotionBankConfig:
 
 
 @dataclass(frozen=True)
+class DynamicsPriorConfig:
+    version: str = "m1_bias_support_total_v1"
+    source: str = "none"
+    cache_dir: str | None = None
+    execution: str = "equivalent_position_v1"
+    torque_bound_factor: float = 1.2
+
+
+@dataclass(frozen=True)
 class TrainingConfig:
     world_model: WorldModelConfig = field(default_factory=WorldModelConfig)
     actor: ActorConfig = field(default_factory=ActorConfig)
@@ -129,6 +141,7 @@ class TrainingConfig:
     action: ActionConfig = field(default_factory=ActionConfig)
     task: TaskConfig = field(default_factory=TaskConfig)
     motion_bank: MotionBankConfig = field(default_factory=MotionBankConfig)
+    dynamics_prior: DynamicsPriorConfig = field(default_factory=DynamicsPriorConfig)
 
     @classmethod
     def from_dict(cls, raw):
@@ -136,7 +149,8 @@ class TrainingConfig:
             raise ValueError("Learning configuration must be a mapping")
         sections = dict(world_model=WorldModelConfig, actor=ActorConfig, critic=CriticConfig,
                         learning=LearningConfig, reward=RewardConfig, exploration=ExplorationConfig,
-                        action=ActionConfig, task=TaskConfig, motion_bank=MotionBankConfig)
+                        action=ActionConfig, task=TaskConfig, motion_bank=MotionBankConfig,
+                        dynamics_prior=DynamicsPriorConfig)
         if extra := raw.keys() - sections.keys():
             raise ValueError(f"Unknown learning configuration sections: {sorted(extra)}")
         options = {key: section(**raw.get(key, {})) for key, section in sections.items()}
@@ -161,10 +175,11 @@ class TrainingConfig:
             raise ValueError("TCP reward kernel must be exponential or cauchy")
         if self.action.jaw_mode not in ("direct", "reference_residual") or not 0 < self.action.jaw_residual_scale_m <= .05:
             raise ValueError("Invalid jaw action mode or residual scale")
-        if self.action.mode not in ("direct", "full_reference_residual") or (
-            self.action.mode == "full_reference_residual" and self.action.jaw_mode != "reference_residual"
+        if self.action.mode not in ("direct", "full_reference_residual", "dual_head_total_ff_v1") or (
+            self.action.mode in ("full_reference_residual", "dual_head_total_ff_v1")
+            and self.action.jaw_mode != "reference_residual"
         ):
-            raise ValueError("Full reference residual requires the residual jaw")
+            raise ValueError("Reference-based action modes require the residual jaw")
         scales = (self.action.leg_residual_scale_rad, self.action.wheel_residual_scale_rad_s,
                   self.action.arm_residual_scale_rad)
         if any(not isfinite(scale) or scale <= 0 for scale in scales):
@@ -176,6 +191,29 @@ class TrainingConfig:
             raise ValueError("Invalid basket heading tolerance or timeout")
         if self.task.velocity_command not in ("nominal", "heading_trajectory"):
             raise ValueError("Velocity command must be nominal or heading_trajectory")
+        prior = self.dynamics_prior
+        if prior.version != "m1_bias_support_total_v1" or prior.execution != "equivalent_position_v1":
+            raise ValueError("Unsupported M1 dynamics-prior or execution contract")
+        if prior.source not in ("none", "table_a", "learned"):
+            raise ValueError("Dynamics-prior source must be none, table_a or learned")
+        if not isfinite(prior.torque_bound_factor) or prior.torque_bound_factor <= 0:
+            raise ValueError("Dynamics torque bound factor must be finite and positive")
+        if self.action.mode == "dual_head_total_ff_v1":
+            if not prior.cache_dir:
+                raise ValueError("Dual-head mode requires a validated dynamics-prior cache directory")
+            if self.motion_bank.dynamic_replacement:
+                raise ValueError("Dual-head sidecars currently require a fixed MotionBank")
+            if prior.source == "learned":
+                raise ValueError("Learned torque execution requires a supervised dual-head checkpoint initializer")
+            if not all(isinstance(value, bool) for value in
+                       (self.actor.freeze_backbone, self.actor.update_action, self.actor.update_torque)):
+                raise ValueError("Dual-head trainability controls must be boolean")
+            if prior.source != "learned" and self.actor.update_torque:
+                raise ValueError("A frozen table/zero torque source cannot train the torque head")
+            if not (self.actor.update_action or self.actor.update_torque or not self.actor.freeze_backbone):
+                raise ValueError("Dual-head training must leave at least one policy component trainable")
+        elif prior.source != "none" or prior.cache_dir is not None:
+            raise ValueError("Dynamics-prior configuration is only valid for dual-head mode")
         wait = self.task.grasp_wait_seconds
         if not isfinite(wait) or (wait != 0 and wait < DT):
             raise ValueError("Grasp wait must be zero (legacy clock) or at least one control step")
@@ -224,9 +262,9 @@ class Replay:
     CONDITION = ("state", "last", "clip", "frame", "gate")
     FIELDS = (*CONDITION, "action", "next", "done", "model_valid", "target_switch", "ball_id", "mode")
 
-    def __init__(self, capacity, validation_envs, device, *, assist_hold=False):
+    def __init__(self, capacity, validation_envs, device, *, assist_hold=False, dual_exec=False):
         self.capacity, self.validation_envs, self.device = capacity, validation_envs, device
-        self.fields = (*self.FIELDS, "assist_active") if assist_hold else self.FIELDS
+        self.fields = (*self.FIELDS, *(('exec41',) if dual_exec else ()), *(('assist_active',) if assist_hold else ()))
         self.length = self.cursor = 0
         self.storage = {}
 
@@ -386,8 +424,9 @@ def imagine_rollout(bank, actor, critic, model, starts, config):
     for t in range(config.actor.horizon):
         condition = bank.condition(state, last, clip, frame, gate)
         with torch.autocast(state.device.type, dtype=torch.bfloat16, enabled=cfg.precision == "bf16"):
-            logits = actor(*condition).float()
-        action = bank.execute(logits, clip, frame, gate=gate)
+            output = actor(*condition)
+        logits = tuple(value.float() for value in output) if isinstance(output, tuple) else output.float()
+        action = bank.execute(logits, clip, frame, gate=gate, state=state)
         active = assist_drop = None
         if bank.assist_hold:
             gate, assist_drop, _ = bank.assist_control(state, action, gate)
@@ -452,9 +491,20 @@ def actor_update(bank, actor, critic, model, optimizer, starts, config):
             total += returns.detach().sum() / size
             datasets.append(data)
         grad = nn.utils.clip_grad_norm_(actor.parameters(), 1., error_if_nonfinite=True)
-        by_head = dict(encoder_grad=float(actor.encoder.net[0].weight.grad.norm()),
-                       command_grad=float(actor.actor.net[0].weight.grad[:, CONTEXT_SIZE - 3:CONTEXT_SIZE].norm()),
-                       gripper_grad=float(actor.actor.net[-1].weight.grad[-1].norm()))
+        if hasattr(actor, "action_head"):
+            def gradient_norm(parameter):
+                return 0. if parameter.grad is None else float(parameter.grad.norm())
+
+            by_head = dict(
+                encoder_grad=gradient_norm(actor.encoder.net[0].weight),
+                action_head_grad=gradient_norm(actor.action_head.weight),
+                torque_head_grad=gradient_norm(actor.torque_head.weight),
+                trunk_grad=gradient_norm(actor.trunk[0].weight),
+            )
+        else:
+            by_head = dict(encoder_grad=float(actor.encoder.net[0].weight.grad.norm()),
+                           command_grad=float(actor.actor.net[0].weight.grad[:, CONTEXT_SIZE - 3:CONTEXT_SIZE].norm()),
+                           gripper_grad=float(actor.actor.net[-1].weight.grad[-1].norm()))
         if config.actor.clip_value:
             nn.utils.clip_grad_value_(actor.parameters(), config.actor.clip_value)
         optimizer.step()

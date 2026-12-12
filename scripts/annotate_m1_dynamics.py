@@ -20,6 +20,7 @@ from supermimic.sugarv2.dynamic_priors import (
     prior_manifest,
     write_prior_cache,
 )
+from supermimic.sugarv2.dynamic_actions import action_definition, residual_action_definition
 from supermimic.sugarv2.dynamic_reference import Reference
 
 
@@ -54,8 +55,10 @@ def collect_references(paths, indexes):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scene", type=Path, required=True, help="Exact compiled UniLab/MuJoCo scene XML")
-    parser.add_argument("--action-definition", type=Path, required=True,
-                        help="JSON action definition or dual-compatible checkpoint")
+    parser.add_argument("--action-definition", type=Path,
+                        help="JSON action definition or checkpoint; otherwise derive from this reference set")
+    parser.add_argument("--birth-reference", type=Path,
+                        help="Verified birth reference required when the bank has multiple birth poses")
     parser.add_argument("--output", type=Path, required=True, help="External sidecar cache directory")
     parser.add_argument("--reference", type=Path, action="append", default=[])
     parser.add_argument("--index", type=Path, action="append", default=[],
@@ -71,20 +74,27 @@ def main():
         if args.limit_refs < 1:
             parser.error("--limit-refs must be positive")
         references = references[:args.limit_refs]
-    action_definition = read_action_definition(args.action_definition)
+    loaded = [Reference.load(path) for path in references]
+    if args.action_definition:
+        definition = read_action_definition(args.action_definition)
+    else:
+        birth = Reference.load(args.birth_reference) if args.birth_reference else None
+        definition = action_definition(loaded, args.scene, birth)
+    # New dual-head runs use the symmetric action envelope, including when the
+    # source definition came from an older bank checkpoint.
+    definition = residual_action_definition(definition)
     model = mujoco.MjModel.from_xml_path(str(args.scene.resolve()))
     args.output.mkdir(parents=True, exist_ok=True)
     rows = []
-    for path in references:
-        reference = Reference.load(path)
-        manifest = prior_manifest(reference, model, action_definition, floor_height_m=args.floor_height_m)
+    for path, reference in zip(references, loaded, strict=True):
+        manifest = prior_manifest(reference, model, definition, floor_height_m=args.floor_height_m)
         key = hashlib.sha256(str(reference.record["id"]).encode()).hexdigest()[:20]
         cache = args.output / f"{key}.npz"
         try:
             labels = load_prior_cache(cache, manifest, frame_count=len(reference.frames))
             outcome = "cache_hit"
         except FileNotFoundError:
-            labels = annotate_reference_prior(model, reference, action_definition,
+            labels = annotate_reference_prior(model, reference, definition,
                                               floor_height_m=args.floor_height_m)
             write_prior_cache(cache, labels, manifest)
             outcome = "annotated"

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+import numpy as np
 import torch
 
 from supermimic.kinematics.rotations import heading_yaw, projected_gravity, quat_apply_inverse, wrap_to_pi
@@ -16,12 +17,22 @@ from supermimic.sugarv2.ball_task import JAW_TRAVEL
 from supermimic.sugarv2.ball_teacher import ACTIONS, WHEELS
 from supermimic.sugarv2.dynamic_dual_head import TORQUE_DIM
 from supermimic.sugarv2.dynamic_reference import JOINTS, POSITION_JOINTS, Q, QD, REF_TCP, ROOT, VELOCITIES
+from supermimic.robots.spec import M1_JOINTS
 
 
 ACTION_DIM = ACTIONS
 EXEC_DIM = 41
 MOTOR_DIM = 23
 TORQUE_INDICES = tuple(POSITION_JOINTS)
+
+
+def _require(condition, message):
+    condition = torch.as_tensor(condition).all()
+    if condition.device.type == "cpu":
+        if not bool(condition):
+            raise ValueError(message)
+    else:
+        torch._assert_async(condition, message)
 
 
 @dataclass(frozen=True)
@@ -33,9 +44,10 @@ class ExecutionSpec:
     kp: torch.Tensor  # [18], TORQUE_INDICES order
     action_residual_scale: torch.Tensor  # [23], A23 order
     torque_bound: torch.Tensor  # [18], TORQUE_INDICES order
+    torque_bound_factor: float = 1.2
 
     @classmethod
-    def from_action_definition(cls, meta, device=None):
+    def from_action_definition(cls, meta, device=None, action_config=None, torque_bound_factor=1.2):
         tensor = lambda key: torch.as_tensor(meta[key], dtype=torch.float32, device=device)
         center, scale = tensor("action_default_position"), tensor("action_scale")
         low, high = tensor("action_lower"), tensor("action_upper")
@@ -43,20 +55,34 @@ class ExecutionSpec:
             raise ValueError("Dual execution requires 22-joint motor coordinates")
         if not torch.isfinite(torch.stack((center, scale, low, high))).all() or (scale <= 0).any() or (low > high).any():
             raise ValueError("Invalid dual execution motor coordinates")
-        residual = torch.full((23,), 0.10, dtype=torch.float32, device=device)
-        residual[list(WHEELS)] = 1.5
-        residual[22] = 0.005
-        bound = torch.cat((torch.full((12,), 66., dtype=center.dtype, device=device),
-                           torch.full((6,), 8.448, dtype=center.dtype, device=device)))
+        leg_scale = 0.10 if action_config is None else action_config.leg_residual_scale_rad
+        wheel_scale = 1.5 if action_config is None else action_config.wheel_residual_scale_rad_s
+        arm_scale = 0.10 if action_config is None else action_config.arm_residual_scale_rad
+        jaw_scale = 0.005 if action_config is None else action_config.jaw_residual_scale_m
+        residual = torch.full((23,), leg_scale, dtype=torch.float32, device=device)
+        residual[list(WHEELS)] = wheel_scale
+        residual[16:22] = arm_scale
+        residual[22] = jaw_scale
+        bound = torch.empty(18, dtype=center.dtype, device=device)
         # Filled from the actual compiled model by ``with_gains``.
-        return cls(center, scale, low, high, torch.empty(18, device=device), residual, bound)
+        return cls(center, scale, low, high, torch.empty(18, device=device), residual, bound,
+                   float(torque_bound_factor))
 
     def with_gains(self, kp):
         kp = torch.as_tensor(kp, dtype=self.motor_center.dtype, device=self.motor_center.device)
         if kp.shape != (TORQUE_DIM,) or not torch.isfinite(kp).all() or (kp <= 0).any():
             raise ValueError("Dual execution requires 18 finite positive position gains")
+        bound = kp * (0.22 * self.torque_bound_factor)
         return ExecutionSpec(self.motor_center, self.motor_scale, self.motor_low, self.motor_high,
-                             kp, self.action_residual_scale, self.torque_bound)
+                             kp, self.action_residual_scale, bound, self.torque_bound_factor)
+
+    @classmethod
+    def from_model(cls, meta, model, device=None, action_config=None, torque_bound_factor=1.2):
+        joint_ids = [model.joint(f"robot/{name}").id for name in M1_JOINTS[:22]]
+        motors = [np.flatnonzero(model.actuator_trnid[:, 0] == joint).item() for joint in joint_ids]
+        kp = torch.as_tensor(model.actuator_gainprm[motors, 0], dtype=torch.float32, device=device)
+        return cls.from_action_definition(meta, device, action_config, torque_bound_factor).with_gains(
+            kp[list(TORQUE_INDICES)])
 
 
 @dataclass(frozen=True)
@@ -69,7 +95,7 @@ class DualExec:
     torque18: torch.Tensor
 
 
-def nominal_control(state, ref_current, ref_command, frame, impact, *, basket_wait=None, grasp_wait=None):
+def nominal_control(state, ref_current, ref_command, frame, impact, *, basket_wait=None, grasp_wait=None, parked=None):
     """Construct the fixed kinematic baseline and tested wheel/J1/jaw feedback.
 
     ``ref_current`` is used only for feedback geometry. ``ref_command`` is the
@@ -81,6 +107,7 @@ def nominal_control(state, ref_current, ref_command, frame, impact, *, basket_wa
     batch = len(state)
     basket_wait = torch.zeros(batch, dtype=torch.bool, device=state.device) if basket_wait is None else basket_wait.bool()
     grasp_wait = torch.zeros(batch, dtype=torch.bool, device=state.device) if grasp_wait is None else grasp_wait.bool()
+    parked = torch.zeros(batch, dtype=torch.bool, device=state.device) if parked is None else parked.bool()
     actual_root, reference_root = state[:, :13], ref_current[:, ROOT]
     yaw = heading_yaw(actual_root[:, 3:7])
     dx, dy = (reference_root[:, :2] - actual_root[:, :2]).unbind(-1)
@@ -94,7 +121,7 @@ def nominal_control(state, ref_current, ref_command, frame, impact, *, basket_wa
 
     command = ref_command[:, JOINTS][:, :22].clone()
     wheel_reference = ref_command[:, VELOCITIES][:, list(WHEELS)]
-    wheel_reference = torch.where((basket_wait | grasp_wait)[:, None], torch.zeros_like(wheel_reference),
+    wheel_reference = torch.where((basket_wait | grasp_wait | parked)[:, None], torch.zeros_like(wheel_reference),
                                   wheel_reference)
     command[:, list(WHEELS)] = wheel_reference + wheel_feedback
 
@@ -128,8 +155,9 @@ def prior_features(state, reference, support_bits, q_center, q_scale):
         raise ValueError("Expected state[79] and reference frame[>=61]")
     center = torch.as_tensor(q_center, dtype=state.dtype, device=state.device)[list(TORQUE_INDICES)]
     scale = torch.as_tensor(q_scale, dtype=state.dtype, device=state.device)[list(TORQUE_INDICES)]
-    if center.shape != (18,) or scale.shape != (18,) or (scale <= 0).any():
+    if center.shape != (18,) or scale.shape != (18,):
         raise ValueError("Prior feature position normalization must have 18 positive scales")
+    _require(scale > 0, "Prior feature position normalization must have positive scales")
     joints = (reference[..., Q][:, list(TORQUE_INDICES)] - center) / scale
     speed_scale = state.new_tensor([5.] * 12 + [4.] * 6)
     velocity = reference[..., QD][:, list(TORQUE_INDICES)] / speed_scale
@@ -158,11 +186,13 @@ def map_control(base23, action_logits, torque_logits, spec: ExecutionSpec, *, ta
         raise ValueError("Dual movement inputs must both be [..., 23]")
     if torque_logits.shape != (*base23.shape[:-1], TORQUE_DIM):
         raise ValueError("Dual torque logits must be [..., 18]")
-    if spec.kp.shape != (TORQUE_DIM,) or not torch.isfinite(spec.kp).all():
+    if spec.kp.shape != (TORQUE_DIM,):
         raise ValueError("ExecutionSpec must be initialized with compiled actuator gains")
-    if not (torch.isfinite(base23).all() and torch.isfinite(action_logits).all()
-            and torch.isfinite(torque_logits).all()):
-        raise ValueError("Dual-head execution received non-finite inputs")
+    _require(torch.isfinite(spec.kp), "ExecutionSpec contains non-finite actuator gains")
+    finite_rows = (torch.isfinite(base23).all(-1) & torch.isfinite(action_logits).all(-1)
+                   & torch.isfinite(torque_logits).all(-1))
+    _require(finite_rows,
+             "Dual-head execution received non-finite inputs")
 
     residual = spec.action_residual_scale * action_logits.tanh()
     requested = base23 + residual
@@ -176,8 +206,7 @@ def map_control(base23, action_logits, torque_logits, spec: ExecutionSpec, *, ta
         if table_valid is None:
             raise ValueError("A-prior execution requires explicit sidecar valid bits")
         torque = table_torque.to(dtype=base23.dtype, device=base23.device)
-        if not torch.isfinite(torque).all():
-            raise ValueError("A-prior execution received non-finite labels")
+        _require(torch.isfinite(torque), "A-prior execution received non-finite labels")
         table_valid = table_valid.to(device=base23.device)
         if table_valid.shape == torque.shape:
             valid_rows = table_valid.bool().all(-1)
@@ -185,9 +214,10 @@ def map_control(base23, action_logits, torque_logits, spec: ExecutionSpec, *, ta
             valid_rows = (table_valid.long() & ((1 << TORQUE_DIM) - 1)) == ((1 << TORQUE_DIM) - 1)
         else:
             raise ValueError("A-prior valid mask must be [..., 18] or packed [...]")
-        if not valid_rows.all():
-            raise ValueError("A-prior sidecar contains invalid or unsupported supervision frames")
-        invalid_torque = torch.zeros_like(valid_rows)
+        # Missing support/invalid labels are explicit zero-prior fallbacks. Keep
+        # the row marked so collection and evaluation can report the fallback.
+        torque = torch.where(valid_rows[..., None], torque, torch.zeros_like(torque))
+        invalid_torque = ~valid_rows
         torque_saturated = torch.zeros_like(invalid_torque)
 
     p = list(TORQUE_INDICES)

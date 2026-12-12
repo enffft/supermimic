@@ -35,7 +35,7 @@ class PriorLabels:
     """Approximate total feed-forward and its frame-level audit fields."""
 
     tau_total_pre: np.ndarray  # [N, 18], N m
-    valid_bits: np.ndarray  # [N], low 18 bits
+    valid_bits: np.ndarray  # [N], int32 with low 18 bits
     support_bits: np.ndarray  # [N], FAR/FBL/RAR/RBL
     flags: np.ndarray  # [N], see FLAG_* constants below
 
@@ -61,33 +61,51 @@ def _file_hash(path: Path) -> str:
 
 
 def model_fingerprint(model) -> str:
-    """Hash the compiled robot/control data that determines the label."""
+    """Hash named M1 robot/control data, independent of parked scene objects."""
+    joint_ids = np.asarray([model.joint(f"robot/{name}").id for name in M1_JOINTS[:22]], dtype=np.int32)
+    motors = np.asarray([np.flatnonzero(model.actuator_trnid[:, 0] == joint).item() for joint in joint_ids],
+                        dtype=np.int32)
+    body_ids = [i for i in range(model.nbody)
+                if (name := mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_BODY, i)) == "robot"
+                or (name is not None and name.startswith("robot/"))]
+    geom_ids = [i for i in range(model.ngeom)
+                if (name := mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_GEOM, i)) is not None
+                and name.startswith("robot/")]
+    terrain = model.geom("terrain").id
     payload = {
         "mujoco": mujoco.__version__,
-        "dimensions": (model.nq, model.nv, model.nu),
         "gravity": np.asarray(model.opt.gravity).tolist(),
-        "joint_qposadr": np.asarray(model.jnt_qposadr).tolist(),
-        "joint_dofadr": np.asarray(model.jnt_dofadr).tolist(),
-        "joint_range": np.asarray(model.jnt_range).tolist(),
-        "joint_limited": np.asarray(model.jnt_limited).tolist(),
-        "joint_type": np.asarray(model.jnt_type).tolist(),
-        "joint_bodyid": np.asarray(model.jnt_bodyid).tolist(),
-        "joint_pos": np.asarray(model.jnt_pos).tolist(),
-        "joint_axis": np.asarray(model.jnt_axis).tolist(),
-        "actuator_trnid": np.asarray(model.actuator_trnid).tolist(),
-        "actuator_gainprm": np.asarray(model.actuator_gainprm[:, :3]).tolist(),
-        "actuator_biasprm": np.asarray(model.actuator_biasprm[:, :3]).tolist(),
-        "actuator_gear": np.asarray(model.actuator_gear).tolist(),
-        "body_mass": np.asarray(model.body_mass).tolist(),
-        "body_inertia": np.asarray(model.body_inertia).tolist(),
-        "body_ipos": np.asarray(model.body_ipos).tolist(),
-        "body_iquat": np.asarray(model.body_iquat).tolist(),
-        "body_pos": np.asarray(model.body_pos).tolist(),
-        "body_quat": np.asarray(model.body_quat).tolist(),
-        "geom_size": np.asarray(model.geom_size).tolist(),
-        "geom_pos": np.asarray(model.geom_pos).tolist(),
-        "geom_quat": np.asarray(model.geom_quat).tolist(),
-        "dof_armature": np.asarray(model.dof_armature).tolist(),
+        "joint_order": list(M1_JOINTS[:22]),
+        "joint_range": np.asarray(model.jnt_range[joint_ids]).tolist(),
+        "joint_limited": np.asarray(model.jnt_limited[joint_ids]).tolist(),
+        "joint_type": np.asarray(model.jnt_type[joint_ids]).tolist(),
+        "joint_bodyid": [mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_BODY, int(x))
+                         for x in model.jnt_bodyid[joint_ids]],
+        "joint_pos": np.asarray(model.jnt_pos[joint_ids]).tolist(),
+        "joint_axis": np.asarray(model.jnt_axis[joint_ids]).tolist(),
+        "actuator_trntype": np.asarray(model.actuator_trntype[motors]).tolist(),
+        "actuator_gaintype": np.asarray(model.actuator_gaintype[motors]).tolist(),
+        "actuator_biastype": np.asarray(model.actuator_biastype[motors]).tolist(),
+        "actuator_dyntype": np.asarray(model.actuator_dyntype[motors]).tolist(),
+        "actuator_gainprm": np.asarray(model.actuator_gainprm[motors, :3]).tolist(),
+        "actuator_biasprm": np.asarray(model.actuator_biasprm[motors, :3]).tolist(),
+        "actuator_gear": np.asarray(model.actuator_gear[motors]).tolist(),
+        "dof_armature": np.asarray(model.dof_armature[model.jnt_dofadr[joint_ids]]).tolist(),
+        "body_names": [mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_BODY, i) for i in body_ids],
+        "body_mass": np.asarray(model.body_mass[body_ids]).tolist(),
+        "body_inertia": np.asarray(model.body_inertia[body_ids]).tolist(),
+        "body_ipos": np.asarray(model.body_ipos[body_ids]).tolist(),
+        "body_iquat": np.asarray(model.body_iquat[body_ids]).tolist(),
+        "body_pos": np.asarray(model.body_pos[body_ids]).tolist(),
+        "body_quat": np.asarray(model.body_quat[body_ids]).tolist(),
+        "base_subtree_mass": float(model.body_subtreemass[model.body("robot/BASE_LINK").id]),
+        "geom_names": [mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_GEOM, i) for i in geom_ids],
+        "geom_type": np.asarray(model.geom_type[geom_ids]).tolist(),
+        "geom_size": np.asarray(model.geom_size[geom_ids]).tolist(),
+        "geom_pos": np.asarray(model.geom_pos[geom_ids]).tolist(),
+        "geom_quat": np.asarray(model.geom_quat[geom_ids]).tolist(),
+        "terrain": {"type": int(model.geom_type[terrain]), "pos": np.asarray(model.geom_pos[terrain]).tolist(),
+                    "quat": np.asarray(model.geom_quat[terrain]).tolist()},
     }
     return _json_hash(payload)
 
@@ -166,7 +184,7 @@ def annotate_reference_prior(model, reference, action_definition, *, floor_heigh
     depths = np.empty(4, dtype=np.float64)
     frame_count = len(reference.frames)
     torque = np.zeros((frame_count, len(p)), dtype=np.float32)
-    valid = np.zeros(frame_count, dtype=np.uint32)
+    valid = np.zeros(frame_count, dtype=np.int32)
     support_bits = np.zeros(frame_count, dtype=np.uint8)
     flags = np.zeros(frame_count, dtype=np.uint8)
     low_mask = (1 << len(p)) - 1
@@ -264,7 +282,7 @@ def write_prior_cache(path, labels: PriorLabels, manifest: dict) -> None:
         with tempfile.NamedTemporaryFile(dir=path.parent, prefix=f".{path.name}.", suffix=".npz.tmp", delete=False) as stream:
             temporary_data = Path(stream.name)
             np.savez_compressed(stream, tau_total_pre=labels.tau_total_pre.astype(np.float32, copy=False),
-                                valid_bits=labels.valid_bits.astype(np.uint32, copy=False),
+                                valid_bits=labels.valid_bits.astype(np.int32, copy=False),
                                 support_bits=labels.support_bits.astype(np.uint8, copy=False),
                                 flags=labels.flags.astype(np.uint8, copy=False))
             stream.flush()

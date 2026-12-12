@@ -9,6 +9,7 @@ import torch
 import yaml
 
 from . import ppo_climbing as climbing
+from .button_task import ButtonTask
 from .dual_head_ppo import DualHeadActor
 from .dual_head_task import LOCO_HEAD, LOCO_TASK, MANI_HEAD, MANI_TASK, DualHeadTask
 from .scene import CONFIGS, ROOT
@@ -47,7 +48,7 @@ def build_env(cfg, **kwargs):
     return climbing.build_env(
         cfg,
         **kwargs,
-        task_type=DualHeadTask,
+        task_type=ButtonTask if cfg["climbing"].get("button_sequence") else DualHeadTask,
         task_options=options,
         settings_overrides={"mani": cfg["task_distribution"]},
         course_overrides={"start_distance": cfg["ordinary_start_distance"]},
@@ -97,6 +98,8 @@ def runner_config(vector, cfg):
     }
     config["critic"] = {"class_name": f"{module}:DualValueCritic"}
     config["algorithm"]["class_name"] = f"{module}:DualHeadPPO"
+    if cfg["climbing"].get("button_sequence"):
+        config["algorithm"]["protect_loco"] = True
     if vector.unilab.task.task_fixed:
         config["algorithm"]["task_fixed"] = True
     return config
@@ -189,6 +192,13 @@ def initialize_from_model(path, runner):
         if not all(torch.isfinite(tensor).all() for tensor in payload["rsl"][state].values()):
             raise ValueError(f"Non-finite parameters in {state}")
     alg.load(payload["rsl"], {"actor": True, "critic": True}, strict=True)
+    if isinstance(task, ButtonTask):
+        with torch.no_grad():
+            alg.actor.log_std_mani.add_(math.log(0.55))
+        # Include the previously unseen 40-degree level without losing lower levels.
+        levels = task.terrain_level[task.mode]
+        task.terrain_level[task.mode] = torch.arange(len(levels), device=task.device) % 4
+        runner.env.unilab.reset()
     std_rad = alg.actor.exploration_std().detach() * task.targets.scale
     git = subprocess.run(
         ["git", "rev-parse", "HEAD"], check=False, cwd=ROOT, capture_output=True, text=True
@@ -329,16 +339,21 @@ def train(args, cfg):
         def initial(args, runner, device):
             return initialize_from_model(args.init_model, runner)
 
+    button = cfg["climbing"].get("button_sequence", False)
     recipe = climbing.TrainingRecipe(
         schema=SCHEMA,
-        algorithm_name="PPO (Full Mani)" if fixed else "PPO (Dual Head)",
+        algorithm_name="PPO (Button sequence)"
+        if button
+        else "PPO (Full Mani)"
+        if fixed
+        else "PPO (Dual Head)",
         build=build_env,
         vector=DualHeadVector,
         configure=runner_config,
         contract=resume_contract,
         initialize=initial,
         update=ppo_update,
-        checkpoint_minutes=(15, 30, 60, 90, 120) if fixed else (30, 60, 120, 180, 240),
-        retain_initial_checkpoint=fixed,
+        checkpoint_minutes=(15, 30, 60, 90, 120) if fixed or button else (30, 60, 120, 180, 240),
+        retain_initial_checkpoint=fixed or button,
     )
     climbing.train(args, cfg, recipe)

@@ -21,6 +21,11 @@ def main():
     )
     add_train_options(train)
     train.add_argument(
+        "--button-sequence",
+        action="store_true",
+        help="Initialize protected walking + bracing + guided foot press",
+    )
+    train.add_argument(
         "--wall-foot-friction", type=float, help="override for a new fine-tuning run"
     )
     add_inference_commands(commands, reset_choices=("standing", "wall_front", "medium", "near"))
@@ -47,6 +52,20 @@ def main():
             if args.resume
             else ppo.settings(full_mani=args.init_model is not None)
         )
+        if args.button_sequence:
+            if not args.init_model:
+                parser.error("--button-sequence requires --init-model, resume reads saved config")
+            cfg["head_routing"] = "precontact"
+            cfg["climbing"]["button_sequence"] = True
+            cfg["ppo"].update(
+                learning_rate=2e-6,
+                schedule="fixed",
+                learning_epochs=3,
+                minibatch_size=4096,
+                entropy_coef=0.0005,
+                save_interval=10,
+            )
+            cfg["loco_command_curriculum"]["initial_scale"] = 1.0
         if args.envs is not None:
             cfg["num_envs"] = args.envs
         if args.minutes is not None:
@@ -89,7 +108,9 @@ def main():
             build_env=ppo.build_env,
             load_policy=ppo.load_policy,
             vector_cls=ppo.DualHeadVector,
-            summarize=DualHeadTask.outcome_metrics,
+            summarize=(
+                ppo.ButtonTask if cfg["climbing"].get("button_sequence") else DualHeadTask
+            ).outcome_metrics,
             starts=starts,
         )
         run_inference(parser, args, cfg, payload, play=play, evaluate_policy=evaluate_policy)

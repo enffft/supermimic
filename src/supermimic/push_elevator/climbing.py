@@ -315,7 +315,14 @@ class ClimbingTask(TaskState):
         speed = state[:, 19:22].norm(dim=-1)
         angular = state[:, 22:25].norm(dim=-1)
 
-        self.wrong |= (self.threshold_observed | self.bad_press_candidate) & active
+        if getattr(self, "button_sequence", False):
+            valid_press = self.attempt & self.supported_press & ~self.substep_collision
+            self.wrong |= active & (
+                self.bad_press_candidate | (self.threshold_observed & ~valid_press & ~self.pressed)
+            )
+            self.pressed |= valid_press & ~self.wrong & ~self.collision_latched & ~self.fall
+        else:
+            self.wrong |= (self.threshold_observed | self.bad_press_candidate) & active
         self.target_triggered |= self.threshold_observed & active
         self.collision_latched |= self.substep_collision & active
         clean = ~self.fall & ~self.wrong & ~self.collision_latched

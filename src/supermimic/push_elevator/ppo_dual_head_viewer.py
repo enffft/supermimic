@@ -89,6 +89,16 @@ def report_step(env, step, actor, row=0):
             if any(f > 0.1 for f in state_report["front_normal_force_n"])
             else "approach"
         )
+    if isinstance(task, ppo.ButtonTask) and task.guided:
+        state_report.update(
+            button_attempt=bool(task.attempt[row]),
+            press_detected=bool(task.pressed[row]),
+            release_rebrace=bool(task.recovered[row]),
+            button_mm=float(task.displacement[row, 0]) * 1000,
+            disqualified=bool(
+                task.wrong[row] | task.collision_latched[row] | task.episode_fall[row]
+            ),
+        )
     return state_report
 
 

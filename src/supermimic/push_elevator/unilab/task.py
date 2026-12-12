@@ -276,6 +276,11 @@ class TaskState:
         designated = load[self.rows, 1, target_leg] > 0.10
         crossed = displacement[:, 0] >= self.config["scene"]["trigger"]
         target_wrong = crossed & (terrain_count[:, 2] > designated_count)
+        if getattr(self, "button_sequence", False):
+            # Never permit a different foot, an adjacent cap or a premature touch.
+            forbidden = (terrain_count[:, 2] > designated_count) | (terrain_count[:, 3:] > 0).any(-1)
+            forbidden |= (designated_count > 0) & ~self.attempt
+            unexpected |= forbidden
         self.threshold_observed |= crossed & self.mode
         genuine = crossed & designated & ~target_wrong & self.mode
         self.press_candidate |= genuine
@@ -366,6 +371,9 @@ class TaskState:
             self.guided and self.cfg["approach"]["slope_promotion"]
         )):
             promotion_success = braced & self.approached[rows] if self.guided else pressed
+            if getattr(self, "button_sequence", False):
+                # Retain practice on every starting level as the remainder advances.
+                promotion_success = recovered & (rows % 4 != 0)
             new_level, new_count, promoted = advance_terrain(
                 level,
                 self.success_count[rows],

@@ -126,9 +126,14 @@ def stratified_batches(strata, num_batches):
 class DualHeadPPO(PPO):
     """Use upstream sampling, rollout tensors and GAE with routed objectives."""
 
-    def __init__(self, actor, critic, storage, *, task_fixed=False, **kwargs):
+    def __init__(self, actor, critic, storage, *, task_fixed=False, protect_loco=False, **kwargs):
         super().__init__(actor, critic, storage, normalize_advantage_per_mini_batch=True, **kwargs)
         self.task_fixed = task_fixed
+        self.protect_loco = protect_loco
+        if protect_loco:
+            actor.mlp.requires_grad_(False)
+            actor.loco_head.requires_grad_(False)
+            actor.log_std_loco.requires_grad_(False)
         # Sidecar shares the RSL-RL write cursor. These flags are diagnostic;
         # GAE uses physical done plus the bootstrapped timeout reward.
         shape = storage.dones.shape[:2]
@@ -241,7 +246,7 @@ class DualHeadPPO(PPO):
         denominators = counts.sum(0).clamp_min(1)
         total_stats = torch.zeros_like(denominators, dtype=torch.float32)
         peak_kl = torch.zeros(2, device=self.device)
-        for _ in range(self.num_learning_epochs):
+        for epoch in range(self.num_learning_epochs):
             epoch_stats = torch.zeros_like(total_stats)
             for i, index in enumerate(stratified_batches(strata, self.num_mini_batches)):
                 batch = RolloutStorage.Batch(
@@ -269,10 +274,12 @@ class DualHeadPPO(PPO):
             self._adapt_learning_rate(epoch_stats[2])
             peak_kl = peak_kl.maximum(epoch_stats[2])
             total_stats += epoch_stats
+            if self.protect_loco and float(epoch_stats[2].max()) > 3 * self.desired_kl:
+                break
         fields = ("policy_loss", "entropy", "kl", "clip_fraction", "value_loss")
         result = {
             f"ppo/{name}_{field}": value
-            for field, pair in zip(fields, (total_stats / self.num_learning_epochs).tolist())
+            for field, pair in zip(fields, (total_stats / (epoch + 1)).tolist())
             for name, value in zip(("loco", "mani"), pair)
         }
         for i, name in enumerate(("loco", "mani")):

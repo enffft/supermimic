@@ -108,6 +108,7 @@ class Reference:
     order: np.ndarray
     release_points: np.ndarray
     basket_turn_ends: np.ndarray | None = None
+    lift_caps: np.ndarray | None = None
 
     @property
     def joints(self):
@@ -145,7 +146,7 @@ class Reference:
                                       ball_trace[rows, links], data["object_attached_reference"][rows, links],
                                       data["base_command_body"])).astype(np.float32)
             release_points = ball_trace[events[:, RELEASE], order]
-            turn_ends = []
+            turn_ends, lift_caps = [], []
             phase = data["task_phase"] if "task_phase" in data else None
             for ball, marks in zip(order, events, strict=True):
                 boundary = groups[str(ball)].get("basket_turn_end", -1)
@@ -156,11 +157,15 @@ class Reference:
                     if segments.size:
                         boundary = int(start + segments[0] - 1)
                 turn_ends.append(boundary)
+                lift_end_value = groups[str(ball)].get("lift_end")
+                lift_end = int(marks[RELEASE] - 1 if lift_end_value is None else lift_end_value)
+                lift_caps.append(min(int(marks[LIFT]) + 12, lift_end, int(marks[RELEASE]) - 1))
             if not np.allclose(np.diff(data["time"]), DT):
                 raise ValueError(f"Expected a 50 Hz reference at {path}")
         if frames.shape != (length, FRAME_SIZE) or not np.isfinite(frames).all():
             raise ValueError(f"Invalid frame data at {path}")
-        return cls(path, record, frames, events, order, release_points, np.asarray(turn_ends))
+        return cls(path, record, frames, events, order, release_points, np.asarray(turn_ends),
+                   np.asarray(lift_caps, dtype=np.int64))
 
 
 class MotionBank:
@@ -184,6 +189,7 @@ class MotionBank:
         self.offset = torch.empty(0, dtype=torch.long, device=device)
         self.length = self.offset.clone()
         self.events = torch.empty((0, MAX_BALLS, len(EVENT_NAMES)), dtype=torch.long, device=device)
+        self.lift_caps = torch.empty((0, MAX_BALLS), dtype=torch.long, device=device)
         self.basket_turn_ends = torch.empty((0, MAX_BALLS), dtype=torch.long, device=device)
         self.scene = torch.empty((0, MAX_BALLS, 3), device=device)
         self.release_points = self.scene.clone()
@@ -259,7 +265,7 @@ class MotionBank:
         if any(self.geometry(ref.record) != self.signature for ref in refs):
             raise ValueError("Every reference must share the canonical basket, sphere and tool geometry")
         offsets, lengths = [], []
-        events, scenes, goals, orders, counts, turns = [], [], [], [], [], []
+        events, scenes, goals, orders, counts, turns, caps = [], [], [], [], [], [], []
         end = self.used
         for ref in refs:
             offsets.append(end)
@@ -272,6 +278,9 @@ class MotionBank:
             if reason := self.basket_incompatibility(ref):
                 raise ValueError(f"{ref.path}: {reason}")
             turns.append(np.pad(boundary, (0, MAX_BALLS - count), constant_values=-1))
+            lift_cap = (ref.lift_caps if ref.lift_caps is not None else
+                        np.minimum(ref.events[:, LIFT] + 12, ref.events[:, RELEASE] - 1))
+            caps.append(np.pad(lift_cap, (0, MAX_BALLS - count), constant_values=-1))
             initial = np.asarray([ball["position"] for ball in ref.record["scene"]["balls"]])
             scenes.append(np.pad(initial, ((0, MAX_BALLS - count), (0, 0))))
             goals.append(np.pad(ref.release_points, ((0, MAX_BALLS - count), (0, 0))))
@@ -291,6 +300,7 @@ class MotionBank:
         self.offset = torch.cat((self.offset, self.offset.new_tensor(offsets)))
         self.length = torch.cat((self.length, self.length.new_tensor(lengths)))
         self.events = torch.cat((self.events, self.events.new_tensor(np.stack(events))))
+        self.lift_caps = torch.cat((self.lift_caps, self.lift_caps.new_tensor(np.stack(caps))))
         self.basket_turn_ends = torch.cat((self.basket_turn_ends, self.basket_turn_ends.new_tensor(np.stack(turns))))
         self.scene = torch.cat((self.scene, self.scene.new_tensor(np.stack(scenes))))
         self.release_points = torch.cat((self.release_points, self.release_points.new_tensor(np.stack(goals))))
@@ -324,7 +334,7 @@ class MotionBank:
             if source != written:
                 self.frames[written:written + length].copy_(self.frames[source:source + length].clone())
             written += length
-        for key in ("length", "events", "basket_turn_ends", "scene", "release_points", "order", "ball_count"):
+        for key in ("length", "events", "lift_caps", "basket_turn_ends", "scene", "release_points", "order", "ball_count"):
             value = getattr(self, key)
             setattr(self, key, value[keep.to(value.device)])
         self.used = written
@@ -404,6 +414,22 @@ class MotionBank:
             end = torch.where(waiting, frame, end)
         index = (frame[:, None] + self.future).minimum(end[:, None])
         return self.at(clip[:, None], index, stationary=None if waiting is None else waiting[:, None])
+
+    def command_frame(self, clip, frame, gate, *, delayed_lift=False):
+        """Choose the actuator lookup frame without changing the legacy event clock."""
+        task = gate[:, TASK]
+        marks = self.events[clip, task]
+        last = task + 1 == self.ball_count[clip]
+        recover = torch.where(last, self.length[clip] - 1, marks[:, RECOVER])
+        lift = self.lift_caps[clip, task] if delayed_lift else marks[:, LIFT]
+        end = torch.where(gate[:, PLACE].bool(), recover, lift)
+        index = (frame + 1).minimum(end)
+        grasp_wait = self.grasp_waiting(clip, frame, gate)
+        if grasp_wait is not None:
+            index = torch.where(grasp_wait, frame, index)
+        if self.basket_wait_steps:
+            index = torch.where(gate[:, BASKET_WAIT] > 0, frame, index)
+        return index
 
     def normalize(self, state):
         return (state - self.model_state_origin) / self.model_state_scale

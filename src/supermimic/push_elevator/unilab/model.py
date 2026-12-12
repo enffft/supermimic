@@ -37,7 +37,7 @@ def fixtures(config, key):
     return settings, surface, button, angle, wall, caps
 
 
-def build_model(config, path, key, *, dt, visual, impulse_sensors=False):
+def build_model(config, path, key, *, dt, visual, impulse_sensors=False, audit_geoms=()):
     root = ET.parse(ASSET).getroot()
     root.set("model", "Go2LocoMani")
     asset = root.find("asset")
@@ -158,6 +158,11 @@ def build_model(config, path, key, *, dt, visual, impulse_sensors=False):
                 geom2=foot,
                 data="found force",
                 reduce="netforce",
+            )
+        for j, body_geom in enumerate(audit_geoms):
+            ET.SubElement(
+                sensor, "contact", name=f"audit_{i}_{j}", geom1=geom,
+                geom2=body_geom, data="found", reduce="netforce",
             )
     if impulse_sensors:
         from ..contact import PROXY_GEOMS

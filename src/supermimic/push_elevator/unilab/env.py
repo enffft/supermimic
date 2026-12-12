@@ -268,6 +268,7 @@ def make_env(
     settings_path=None,
     settings_overrides=None,
     impulse_sensors=False,
+    audit_geoms=(),
     config=None,
     task_type=TaskState,
     task_kwargs=None,
@@ -295,7 +296,7 @@ def make_env(
     backend = None
     try:
         xml = Path(model_directory.name) / "go2.xml"
-        model, terrains = build_model(config, xml, key, dt=dt, visual=visual, impulse_sensors=impulse_sensors)
+        model, terrains = build_model(config, xml, key, dt=dt, visual=visual, impulse_sensors=impulse_sensors, audit_geoms=audit_geoms)
         if tuple(model.joint(i).name for i in range(1, 13)) != JOINTS:
             raise ValueError("Go2 model joint order changed")
         if model.nu != 12 or any(model.actuator_gainprm[:, 0] != 40.0):

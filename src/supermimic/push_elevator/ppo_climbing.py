@@ -52,12 +52,14 @@ def build_env(
     settings_overrides=None,
     course_overrides=None,
     scene_overrides=None,
+    audit_geoms=(),
 ):
     scene = load_config(CONFIGS / "low_button_preview.yaml")
     scene["curriculum"].update(course_overrides or {})
     scene["scene"].update(scene_overrides or {})
     env = make_env(
         backend_type=backend,
+        audit_geoms=audit_geoms,
         num_envs=num_envs,
         phase="loco" if command is not None else "approach_brace",
         fixed_key=key,

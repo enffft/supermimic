@@ -1,0 +1,3673 @@
+[
+  {
+    "initial_state_sha256": "b52bd4a5d84efb947c459292c143147a61572cbd83a01f6cf01aba2bc6e4a1ac",
+    "initial_mani_head": 0,
+    "spawn_setback_m": [
+      0.7035285830497742,
+      0.9801338911056519
+    ],
+    "spawn_lateral_error_m": [
+      -0.09620026499032974,
+      0.09931344538927078
+    ],
+    "spawn_yaw_error_deg": [
+      -14.610116004943848,
+      14.835375785827637
+    ],
+    "effective_friction": {
+      "robot/FL_foot_collision": 0.65,
+      "robot/FR_foot_collision": 0.65
+    },
+    "gate_steps": {
+      "alive": 16000,
+      "dual_region": 11337,
+      "eligible": 9992,
+      "slip": 239,
+      "speed": 349,
+      "angular": 59,
+      "stable": 9630,
+      "dual_collision_latched": 1174,
+      "dual_wrong": 0,
+      "dual_rear_missing": 191
+    },
+    "outcomes": {
+      "episodes": 32.0,
+      "approach_success_rate": 1.0,
+      "front_region_reach_rate": 1.0,
+      "single_front_support_rate": 1.0,
+      "dual_front_support_rate": 1.0,
+      "dual_region_support_rate": 1.0,
+      "brace_success_rate": 0.875,
+      "fall_rate": 0.0,
+      "manipulation_ready_rate": 0.875,
+      "hold_duration": 1.1868749856948853,
+      "head_switch_rate": 1.0,
+      "head_switch_count": 32.0,
+      "time_to_switch": 0.8137499094009399,
+      "direct_mani_rate": 0.0,
+      "fall_before_switch": 0.0,
+      "fall_after_switch": 0.0,
+      "fall_within_0.5s_after_switch": 0.0,
+      "fall_from_direct_mani": 0.0,
+      "loaded_worlds": 32,
+      "loaded_foot_samples": 26577,
+      "downslope_slip_foot_seconds": 479.47998046875,
+      "down_m_per_loaded_world": 0.5863217115402222,
+      "mean_tangential_speed_m_s": 0.05891577526926994,
+      "mean_normal_force_n": 34.7464485168457,
+      "mean_tangential_force_n": 11.909127235412598,
+      "peak_front_force_n_at_50hz": 235.12863159179688,
+      "first_front_load_s": 1.3450000286102295,
+      "first_brace_s": 3.8942854404449463,
+      "rear_support_loss_s_per_dual_episode": 0.16750000417232513,
+      "no_foot_contact_s_per_episode": 0.34375,
+      "joint_target_delta_p95_rad": 0.2480403482913971,
+      "joint_target_delta_max_rad": 1.2991676330566406
+    },
+    "update": 900,
+    "slope": 30,
+    "routing": "precontact",
+    "world_flags": {
+      "collision": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0
+      ],
+      "wrong": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "success": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1
+      ]
+    },
+    "first_collision": {
+      "pairs": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [
+          [
+            0,
+            "robot/FL_calflower1_collision"
+          ]
+        ],
+        [
+          [
+            0,
+            "robot/FL_calflower1_collision"
+          ]
+        ],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [
+          [
+            0,
+            "robot/RL_calflower1_collision"
+          ]
+        ],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [
+          [
+            0,
+            "robot/FL_calflower1_collision"
+          ]
+        ],
+        []
+      ],
+      "control_step": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        74,
+        66,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        74,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        14,
+        0
+      ],
+      "nonfoot": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0
+      ],
+      "rear_ramp": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "self": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "foot_cap": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  {
+    "initial_state_sha256": "b52bd4a5d84efb947c459292c143147a61572cbd83a01f6cf01aba2bc6e4a1ac",
+    "initial_mani_head": 32,
+    "spawn_setback_m": [
+      0.7035285830497742,
+      0.9801338911056519
+    ],
+    "spawn_lateral_error_m": [
+      -0.09620026499032974,
+      0.09931344538927078
+    ],
+    "spawn_yaw_error_deg": [
+      -14.610116004943848,
+      14.835375785827637
+    ],
+    "effective_friction": {
+      "robot/FL_foot_collision": 0.65,
+      "robot/FR_foot_collision": 0.65
+    },
+    "gate_steps": {
+      "alive": 15722,
+      "dual_region": 9754,
+      "eligible": 8006,
+      "slip": 212,
+      "speed": 302,
+      "angular": 58,
+      "stable": 7669,
+      "dual_collision_latched": 1629,
+      "dual_wrong": 0,
+      "dual_rear_missing": 147
+    },
+    "outcomes": {
+      "episodes": 32.0,
+      "approach_success_rate": 1.0,
+      "front_region_reach_rate": 1.0,
+      "single_front_support_rate": 1.0,
+      "dual_front_support_rate": 1.0,
+      "dual_region_support_rate": 1.0,
+      "brace_success_rate": 0.6875,
+      "fall_rate": 0.09375,
+      "manipulation_ready_rate": 0.6875,
+      "hold_duration": 1.3393748998641968,
+      "head_switch_rate": 0.0,
+      "head_switch_count": 0.0,
+      "time_to_switch": 0.0,
+      "direct_mani_rate": 1.0,
+      "fall_before_switch": 0.0,
+      "fall_after_switch": 0.0,
+      "fall_within_0.5s_after_switch": 0.0,
+      "fall_from_direct_mani": 0.09375,
+      "loaded_worlds": 32,
+      "loaded_foot_samples": 26931,
+      "downslope_slip_foot_seconds": 448.5199890136719,
+      "down_m_per_loaded_world": 0.7618305087089539,
+      "mean_tangential_speed_m_s": 0.09450868517160416,
+      "mean_normal_force_n": 36.914215087890625,
+      "mean_tangential_force_n": 12.920802116394043,
+      "peak_front_force_n_at_50hz": 342.9651794433594,
+      "first_front_load_s": 0.5931249856948853,
+      "first_brace_s": 3.2599997520446777,
+      "rear_support_loss_s_per_dual_episode": 0.42812496423721313,
+      "no_foot_contact_s_per_episode": 0.4762499928474426,
+      "joint_target_delta_p95_rad": 0.4005715250968933,
+      "joint_target_delta_max_rad": 1.3770689964294434
+    },
+    "update": 900,
+    "slope": 30,
+    "routing": "task_fixed",
+    "world_flags": {
+      "collision": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        1
+      ],
+      "wrong": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "success": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        1,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        0
+      ]
+    },
+    "first_collision": {
+      "pairs": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [
+          [
+            0,
+            "robot/FL_calflower1_collision"
+          ]
+        ],
+        [],
+        [
+          [
+            0,
+            "robot/FL_calflower1_collision"
+          ]
+        ],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            0,
+            "robot/FR_calflower1_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/FR_calflower1_collision"
+          ]
+        ],
+        [],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [],
+        [],
+        [],
+        [
+          [
+            1,
+            "robot/FL_calflower1_collision"
+          ]
+        ],
+        [],
+        [],
+        [],
+        [],
+        [
+          [
+            0,
+            "robot/FR_calflower1_collision"
+          ]
+        ],
+        [],
+        [
+          [
+            0,
+            "robot/FL_calflower1_collision"
+          ]
+        ]
+      ],
+      "control_step": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        30,
+        0,
+        30,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        251,
+        30,
+        30,
+        0,
+        128,
+        0,
+        33,
+        0,
+        0,
+        0,
+        30,
+        0,
+        0,
+        0,
+        0,
+        30,
+        0,
+        30
+      ],
+      "nonfoot": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        1
+      ],
+      "rear_ramp": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "self": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "foot_cap": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  {
+    "initial_state_sha256": "d1d6a6f47d78150d3110493c19b79a7cd64846c829bac0e5061f3abf6dcd7223",
+    "initial_mani_head": 0,
+    "spawn_setback_m": [
+      0.7035285830497742,
+      0.9801338911056519
+    ],
+    "spawn_lateral_error_m": [
+      -0.09620026499032974,
+      0.09931343793869019
+    ],
+    "spawn_yaw_error_deg": [
+      -14.610116004943848,
+      14.835375785827637
+    ],
+    "effective_friction": {
+      "robot/FL_foot_collision": 0.65,
+      "robot/FR_foot_collision": 0.65
+    },
+    "gate_steps": {
+      "alive": 14999,
+      "dual_region": 2,
+      "eligible": 0,
+      "slip": 0,
+      "speed": 0,
+      "angular": 0,
+      "stable": 0,
+      "dual_collision_latched": 2,
+      "dual_wrong": 0,
+      "dual_rear_missing": 1
+    },
+    "outcomes": {
+      "episodes": 32.0,
+      "approach_success_rate": 1.0,
+      "front_region_reach_rate": 0.0625,
+      "single_front_support_rate": 1.0,
+      "dual_front_support_rate": 1.0,
+      "dual_region_support_rate": 0.03125,
+      "brace_success_rate": 0.0,
+      "fall_rate": 0.1875,
+      "manipulation_ready_rate": 0.0,
+      "hold_duration": 0.0,
+      "head_switch_rate": 1.0,
+      "head_switch_count": 32.0,
+      "time_to_switch": 0.778124988079071,
+      "direct_mani_rate": 0.0,
+      "fall_before_switch": 0.0,
+      "fall_after_switch": 0.1875,
+      "fall_within_0.5s_after_switch": 0.0,
+      "fall_from_direct_mani": 0.0,
+      "loaded_worlds": 32,
+      "loaded_foot_samples": 11477,
+      "downslope_slip_foot_seconds": 140.77999877929688,
+      "down_m_per_loaded_world": 1.8465888500213623,
+      "mean_tangential_speed_m_s": 0.7447706460952759,
+      "mean_normal_force_n": 55.224998474121094,
+      "mean_tangential_force_n": 26.763233184814453,
+      "peak_front_force_n_at_50hz": 352.7632751464844,
+      "first_front_load_s": 1.299375057220459,
+      "first_brace_s": null,
+      "rear_support_loss_s_per_dual_episode": 1.2037500143051147,
+      "no_foot_contact_s_per_episode": 1.2893749475479126,
+      "joint_target_delta_p95_rad": 0.7698781490325928,
+      "joint_target_delta_max_rad": 1.6180601119995117
+    },
+    "update": 900,
+    "slope": 40,
+    "routing": "precontact",
+    "world_flags": {
+      "collision": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "success": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "first_collision": {
+      "pairs": [
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/FL_calflower1_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ]
+      ],
+      "control_step": [
+        94,
+        37,
+        39,
+        339,
+        95,
+        170,
+        147,
+        203,
+        107,
+        189,
+        256,
+        32,
+        32,
+        251,
+        95,
+        105,
+        33,
+        91,
+        78,
+        32,
+        72,
+        273,
+        93,
+        364,
+        41,
+        35,
+        85,
+        56,
+        72,
+        100,
+        33,
+        110
+      ],
+      "nonfoot": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "rear_ramp": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "self": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "foot_cap": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  {
+    "initial_state_sha256": "d1d6a6f47d78150d3110493c19b79a7cd64846c829bac0e5061f3abf6dcd7223",
+    "initial_mani_head": 32,
+    "spawn_setback_m": [
+      0.7035285830497742,
+      0.9801338911056519
+    ],
+    "spawn_lateral_error_m": [
+      -0.09620026499032974,
+      0.09931343793869019
+    ],
+    "spawn_yaw_error_deg": [
+      -14.610116004943848,
+      14.835375785827637
+    ],
+    "effective_friction": {
+      "robot/FL_foot_collision": 0.65,
+      "robot/FR_foot_collision": 0.65
+    },
+    "gate_steps": {
+      "alive": 14816,
+      "dual_region": 0,
+      "eligible": 0,
+      "slip": 0,
+      "speed": 0,
+      "angular": 0,
+      "stable": 0,
+      "dual_collision_latched": 0,
+      "dual_wrong": 0,
+      "dual_rear_missing": 0
+    },
+    "outcomes": {
+      "episodes": 32.0,
+      "approach_success_rate": 1.0,
+      "front_region_reach_rate": 0.0,
+      "single_front_support_rate": 1.0,
+      "dual_front_support_rate": 1.0,
+      "dual_region_support_rate": 0.0,
+      "brace_success_rate": 0.0,
+      "fall_rate": 0.15625,
+      "manipulation_ready_rate": 0.0,
+      "hold_duration": 0.0,
+      "head_switch_rate": 0.0,
+      "head_switch_count": 0.0,
+      "time_to_switch": 0.0,
+      "direct_mani_rate": 1.0,
+      "fall_before_switch": 0.0,
+      "fall_after_switch": 0.0,
+      "fall_within_0.5s_after_switch": 0.0,
+      "fall_from_direct_mani": 0.15625,
+      "loaded_worlds": 32,
+      "loaded_foot_samples": 11889,
+      "downslope_slip_foot_seconds": 147.4199981689453,
+      "down_m_per_loaded_world": 1.9131019115447998,
+      "mean_tangential_speed_m_s": 0.7591577172279358,
+      "mean_normal_force_n": 55.45713424682617,
+      "mean_tangential_force_n": 27.040904998779297,
+      "peak_front_force_n_at_50hz": 339.12152099609375,
+      "first_front_load_s": 0.6106249690055847,
+      "first_brace_s": null,
+      "rear_support_loss_s_per_dual_episode": 1.2968748807907104,
+      "no_foot_contact_s_per_episode": 1.3799999952316284,
+      "joint_target_delta_p95_rad": 0.79210364818573,
+      "joint_target_delta_max_rad": 1.5451724529266357
+    },
+    "update": 900,
+    "slope": 40,
+    "routing": "task_fixed",
+    "world_flags": {
+      "collision": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1
+      ],
+      "wrong": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "success": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "first_collision": {
+      "pairs": [
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            0,
+            "robot/FL_calflower1_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            0,
+            "robot/FL_calflower1_collision"
+          ],
+          [
+            0,
+            "robot/FR_calflower1_collision"
+          ]
+        ],
+        [
+          [
+            0,
+            "robot/FL_calflower1_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            0,
+            "robot/FR_calflower1_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            0,
+            "robot/FL_calflower1_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            0,
+            "robot/FR_calflower1_collision"
+          ]
+        ],
+        [
+          [
+            0,
+            "robot/FR_calflower1_collision"
+          ]
+        ],
+        [],
+        [
+          [
+            0,
+            "robot/FL_calflower1_collision"
+          ]
+        ]
+      ],
+      "control_step": [
+        31,
+        30,
+        31,
+        31,
+        31,
+        29,
+        32,
+        30,
+        29,
+        31,
+        475,
+        30,
+        31,
+        32,
+        29,
+        40,
+        30,
+        30,
+        29,
+        30,
+        30,
+        30,
+        31,
+        31,
+        190,
+        30,
+        32,
+        51,
+        29,
+        29,
+        0,
+        29
+      ],
+      "nonfoot": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1
+      ],
+      "rear_ramp": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "self": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "foot_cap": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  {
+    "initial_state_sha256": "b52bd4a5d84efb947c459292c143147a61572cbd83a01f6cf01aba2bc6e4a1ac",
+    "initial_mani_head": 0,
+    "spawn_setback_m": [
+      0.7035285830497742,
+      0.9801338911056519
+    ],
+    "spawn_lateral_error_m": [
+      -0.09620026499032974,
+      0.09931344538927078
+    ],
+    "spawn_yaw_error_deg": [
+      -14.610116004943848,
+      14.835375785827637
+    ],
+    "effective_friction": {
+      "robot/FL_foot_collision": 0.65,
+      "robot/FR_foot_collision": 0.65
+    },
+    "gate_steps": {
+      "alive": 16000,
+      "dual_region": 13560,
+      "eligible": 12668,
+      "slip": 165,
+      "speed": 263,
+      "angular": 141,
+      "stable": 12388,
+      "dual_collision_latched": 799,
+      "dual_wrong": 0,
+      "dual_rear_missing": 98
+    },
+    "outcomes": {
+      "episodes": 32.0,
+      "approach_success_rate": 1.0,
+      "front_region_reach_rate": 1.0,
+      "single_front_support_rate": 1.0,
+      "dual_front_support_rate": 1.0,
+      "dual_region_support_rate": 1.0,
+      "brace_success_rate": 0.9375,
+      "fall_rate": 0.0,
+      "manipulation_ready_rate": 0.9375,
+      "hold_duration": 2.713749885559082,
+      "head_switch_rate": 1.0,
+      "head_switch_count": 32.0,
+      "time_to_switch": 0.6124999523162842,
+      "direct_mani_rate": 0.0,
+      "fall_before_switch": 0.0,
+      "fall_after_switch": 0.0,
+      "fall_within_0.5s_after_switch": 0.0,
+      "fall_from_direct_mani": 0.0,
+      "loaded_worlds": 32,
+      "loaded_foot_samples": 27930,
+      "downslope_slip_foot_seconds": 411.17999267578125,
+      "down_m_per_loaded_world": 0.40380623936653137,
+      "mean_tangential_speed_m_s": 0.03368983045220375,
+      "mean_normal_force_n": 34.04642105102539,
+      "mean_tangential_force_n": 9.556525230407715,
+      "peak_front_force_n_at_50hz": 212.92544555664062,
+      "first_front_load_s": 1.1412500143051147,
+      "first_brace_s": 2.631333351135254,
+      "rear_support_loss_s_per_dual_episode": 0.0781249925494194,
+      "no_foot_contact_s_per_episode": 0.33937498927116394,
+      "joint_target_delta_p95_rad": 0.2644103765487671,
+      "joint_target_delta_max_rad": 0.8151950836181641
+    },
+    "update": 1165,
+    "slope": 30,
+    "routing": "precontact",
+    "world_flags": {
+      "collision": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "wrong": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "success": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "first_collision": {
+      "pairs": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [
+          [
+            1,
+            "robot/FR_calflower1_collision"
+          ]
+        ],
+        [],
+        [],
+        [
+          [
+            1,
+            "robot/FR_calflower1_collision"
+          ]
+        ],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "control_step": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        87,
+        0,
+        0,
+        91,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "nonfoot": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "rear_ramp": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "self": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "foot_cap": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  {
+    "initial_state_sha256": "b52bd4a5d84efb947c459292c143147a61572cbd83a01f6cf01aba2bc6e4a1ac",
+    "initial_mani_head": 32,
+    "spawn_setback_m": [
+      0.7035285830497742,
+      0.9801338911056519
+    ],
+    "spawn_lateral_error_m": [
+      -0.09620026499032974,
+      0.09931344538927078
+    ],
+    "spawn_yaw_error_deg": [
+      -14.610116004943848,
+      14.835375785827637
+    ],
+    "effective_friction": {
+      "robot/FL_foot_collision": 0.65,
+      "robot/FR_foot_collision": 0.65
+    },
+    "gate_steps": {
+      "alive": 16000,
+      "dual_region": 13706,
+      "eligible": 5951,
+      "slip": 56,
+      "speed": 100,
+      "angular": 25,
+      "stable": 5848,
+      "dual_collision_latched": 7693,
+      "dual_wrong": 0,
+      "dual_rear_missing": 141
+    },
+    "outcomes": {
+      "episodes": 32.0,
+      "approach_success_rate": 1.0,
+      "front_region_reach_rate": 1.0,
+      "single_front_support_rate": 1.0,
+      "dual_front_support_rate": 1.0,
+      "dual_region_support_rate": 1.0,
+      "brace_success_rate": 0.4375,
+      "fall_rate": 0.0,
+      "manipulation_ready_rate": 0.4375,
+      "hold_duration": 1.2212499380111694,
+      "head_switch_rate": 0.0,
+      "head_switch_count": 0.0,
+      "time_to_switch": 0.0,
+      "direct_mani_rate": 1.0,
+      "fall_before_switch": 0.0,
+      "fall_after_switch": 0.0,
+      "fall_within_0.5s_after_switch": 0.0,
+      "fall_from_direct_mani": 0.0,
+      "loaded_worlds": 32,
+      "loaded_foot_samples": 29405,
+      "downslope_slip_foot_seconds": 417.5,
+      "down_m_per_loaded_world": 0.43140876293182373,
+      "mean_tangential_speed_m_s": 0.03379695862531662,
+      "mean_normal_force_n": 35.26394271850586,
+      "mean_tangential_force_n": 9.623373985290527,
+      "peak_front_force_n_at_50hz": 205.01419067382812,
+      "first_front_load_s": 0.5831249952316284,
+      "first_brace_s": 2.7300000190734863,
+      "rear_support_loss_s_per_dual_episode": 0.12937499582767487,
+      "no_foot_contact_s_per_episode": 0.3787499964237213,
+      "joint_target_delta_p95_rad": 0.27442559599876404,
+      "joint_target_delta_max_rad": 0.8467097282409668
+    },
+    "update": 1165,
+    "slope": 30,
+    "routing": "task_fixed",
+    "world_flags": {
+      "collision": [
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        1,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "wrong": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "success": [
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "first_collision": {
+      "pairs": [
+        [
+          [
+            1,
+            "robot/FR_calflower1_collision"
+          ]
+        ],
+        [],
+        [
+          [
+            1,
+            "robot/FR_calflower1_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/FL_calflower1_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/FR_calflower1_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/FL_calflower1_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/FR_calflower1_collision"
+          ]
+        ],
+        [],
+        [],
+        [
+          [
+            1,
+            "robot/FR_calflower1_collision"
+          ]
+        ],
+        [],
+        [],
+        [],
+        [
+          [
+            1,
+            "robot/FR_calflower1_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/FR_calflower1_collision"
+          ]
+        ],
+        [],
+        [
+          [
+            1,
+            "robot/FR_calflower1_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/FL_calflower1_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/FL_calflower1_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/FR_calflower1_collision"
+          ]
+        ],
+        [],
+        [
+          [
+            1,
+            "robot/FL_calflower1_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/FR_calflower1_collision"
+          ]
+        ],
+        [],
+        [
+          [
+            1,
+            "robot/FR_calflower1_collision"
+          ]
+        ],
+        [],
+        [],
+        [
+          [
+            1,
+            "robot/FL_calflower1_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/FL_calflower1_collision"
+          ]
+        ],
+        [],
+        [],
+        []
+      ],
+      "control_step": [
+        30,
+        0,
+        30,
+        30,
+        30,
+        30,
+        30,
+        0,
+        0,
+        31,
+        0,
+        0,
+        0,
+        30,
+        30,
+        0,
+        29,
+        29,
+        30,
+        29,
+        0,
+        30,
+        30,
+        0,
+        30,
+        0,
+        0,
+        29,
+        30,
+        0,
+        0,
+        0
+      ],
+      "nonfoot": [
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        1,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "rear_ramp": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "self": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "foot_cap": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  {
+    "initial_state_sha256": "d1d6a6f47d78150d3110493c19b79a7cd64846c829bac0e5061f3abf6dcd7223",
+    "initial_mani_head": 0,
+    "spawn_setback_m": [
+      0.7035285830497742,
+      0.9801338911056519
+    ],
+    "spawn_lateral_error_m": [
+      -0.09620026499032974,
+      0.09931343793869019
+    ],
+    "spawn_yaw_error_deg": [
+      -14.610116004943848,
+      14.835375785827637
+    ],
+    "effective_friction": {
+      "robot/FL_foot_collision": 0.65,
+      "robot/FR_foot_collision": 0.65
+    },
+    "gate_steps": {
+      "alive": 15645,
+      "dual_region": 11904,
+      "eligible": 5956,
+      "slip": 238,
+      "speed": 122,
+      "angular": 109,
+      "stable": 5708,
+      "dual_collision_latched": 5835,
+      "dual_wrong": 0,
+      "dual_rear_missing": 225
+    },
+    "outcomes": {
+      "episodes": 32.0,
+      "approach_success_rate": 1.0,
+      "front_region_reach_rate": 0.96875,
+      "single_front_support_rate": 0.96875,
+      "dual_front_support_rate": 0.96875,
+      "dual_region_support_rate": 0.96875,
+      "brace_success_rate": 0.5,
+      "fall_rate": 0.03125,
+      "manipulation_ready_rate": 0.5,
+      "hold_duration": 0.6343749761581421,
+      "head_switch_rate": 1.0,
+      "head_switch_count": 32.0,
+      "time_to_switch": 0.6606249809265137,
+      "direct_mani_rate": 0.0,
+      "fall_before_switch": 0.0,
+      "fall_after_switch": 0.03125,
+      "fall_within_0.5s_after_switch": 0.0,
+      "fall_from_direct_mani": 0.0,
+      "loaded_worlds": 31,
+      "loaded_foot_samples": 26508,
+      "downslope_slip_foot_seconds": 494.41998291015625,
+      "down_m_per_loaded_world": 0.6989938020706177,
+      "mean_tangential_speed_m_s": 0.062085021287202835,
+      "mean_normal_force_n": 31.841670989990234,
+      "mean_tangential_force_n": 11.64869213104248,
+      "peak_front_force_n_at_50hz": 229.48593139648438,
+      "first_front_load_s": 1.1232256889343262,
+      "first_brace_s": 3.252500057220459,
+      "rear_support_loss_s_per_dual_episode": 0.1761290282011032,
+      "no_foot_contact_s_per_episode": 0.3999999761581421,
+      "joint_target_delta_p95_rad": 0.31030118465423584,
+      "joint_target_delta_max_rad": 1.3024795055389404
+    },
+    "update": 1165,
+    "slope": 40,
+    "routing": "precontact",
+    "world_flags": {
+      "collision": [
+        1,
+        1,
+        1,
+        0,
+        1,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1
+      ],
+      "wrong": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "success": [
+        0,
+        0,
+        0,
+        1,
+        0,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "first_collision": {
+      "pairs": [
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [],
+        [],
+        [],
+        [],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [],
+        [],
+        [],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [],
+        [],
+        [],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [],
+        [],
+        [],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            0,
+            "robot/Head_lower_collision"
+          ]
+        ]
+      ],
+      "control_step": [
+        56,
+        38,
+        40,
+        0,
+        63,
+        0,
+        43,
+        0,
+        0,
+        0,
+        0,
+        32,
+        34,
+        0,
+        0,
+        0,
+        33,
+        0,
+        0,
+        0,
+        55,
+        0,
+        0,
+        0,
+        41,
+        36,
+        53,
+        0,
+        63,
+        141,
+        33,
+        103
+      ],
+      "nonfoot": [
+        1,
+        1,
+        1,
+        0,
+        1,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1
+      ],
+      "rear_ramp": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "self": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "foot_cap": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  {
+    "initial_state_sha256": "d1d6a6f47d78150d3110493c19b79a7cd64846c829bac0e5061f3abf6dcd7223",
+    "initial_mani_head": 32,
+    "spawn_setback_m": [
+      0.7035285830497742,
+      0.9801338911056519
+    ],
+    "spawn_lateral_error_m": [
+      -0.09620026499032974,
+      0.09931343793869019
+    ],
+    "spawn_yaw_error_deg": [
+      -14.610116004943848,
+      14.835375785827637
+    ],
+    "effective_friction": {
+      "robot/FL_foot_collision": 0.65,
+      "robot/FR_foot_collision": 0.65
+    },
+    "gate_steps": {
+      "alive": 16000,
+      "dual_region": 12165,
+      "eligible": 6756,
+      "slip": 454,
+      "speed": 239,
+      "angular": 165,
+      "stable": 6252,
+      "dual_collision_latched": 5274,
+      "dual_wrong": 0,
+      "dual_rear_missing": 246
+    },
+    "outcomes": {
+      "episodes": 32.0,
+      "approach_success_rate": 1.0,
+      "front_region_reach_rate": 1.0,
+      "single_front_support_rate": 1.0,
+      "dual_front_support_rate": 1.0,
+      "dual_region_support_rate": 1.0,
+      "brace_success_rate": 0.5,
+      "fall_rate": 0.0,
+      "manipulation_ready_rate": 0.5,
+      "hold_duration": 0.6449999809265137,
+      "head_switch_rate": 0.0,
+      "head_switch_count": 0.0,
+      "time_to_switch": 0.0,
+      "direct_mani_rate": 1.0,
+      "fall_before_switch": 0.0,
+      "fall_after_switch": 0.0,
+      "fall_within_0.5s_after_switch": 0.0,
+      "fall_from_direct_mani": 0.0,
+      "loaded_worlds": 32,
+      "loaded_foot_samples": 28625,
+      "downslope_slip_foot_seconds": 521.760009765625,
+      "down_m_per_loaded_world": 0.8551629781723022,
+      "mean_tangential_speed_m_s": 0.07142974436283112,
+      "mean_normal_force_n": 33.04634094238281,
+      "mean_tangential_force_n": 12.298733711242676,
+      "peak_front_force_n_at_50hz": 220.44461059570312,
+      "first_front_load_s": 0.5724999904632568,
+      "first_brace_s": 3.815000057220459,
+      "rear_support_loss_s_per_dual_episode": 0.23999999463558197,
+      "no_foot_contact_s_per_episode": 0.4274999797344208,
+      "joint_target_delta_p95_rad": 0.3151334226131439,
+      "joint_target_delta_max_rad": 1.0545423030853271
+    },
+    "update": 1165,
+    "slope": 40,
+    "routing": "task_fixed",
+    "world_flags": {
+      "collision": [
+        1,
+        0,
+        1,
+        0,
+        1,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        0,
+        0,
+        1,
+        0,
+        1,
+        0,
+        0
+      ],
+      "wrong": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "success": [
+        0,
+        1,
+        0,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        1,
+        1,
+        0,
+        1,
+        0,
+        1,
+        0
+      ]
+    },
+    "first_collision": {
+      "pairs": [
+        [
+          [
+            1,
+            "robot/FR_calflower1_collision"
+          ]
+        ],
+        [],
+        [
+          [
+            1,
+            "robot/FR_calflower1_collision"
+          ]
+        ],
+        [],
+        [
+          [
+            1,
+            "robot/FR_calflower1_collision"
+          ]
+        ],
+        [],
+        [],
+        [
+          [
+            1,
+            "robot/Head_lower_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/FR_calflower1_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/FR_calflower1_collision"
+          ]
+        ],
+        [],
+        [],
+        [],
+        [
+          [
+            1,
+            "robot/FR_calflower1_collision"
+          ]
+        ],
+        [],
+        [
+          [
+            0,
+            "robot/FL_calflower1_collision"
+          ]
+        ],
+        [],
+        [],
+        [],
+        [],
+        [
+          [
+            1,
+            "robot/FR_calflower1_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/FL_calflower1_collision"
+          ]
+        ],
+        [
+          [
+            1,
+            "robot/FR_calflower1_collision"
+          ]
+        ],
+        [],
+        [
+          [
+            1,
+            "robot/FL_calflower1_collision"
+          ]
+        ],
+        [],
+        [],
+        [
+          [
+            1,
+            "robot/FR_calflower1_collision"
+          ]
+        ],
+        [],
+        [
+          [
+            0,
+            "robot/FR_calflower1_collision"
+          ]
+        ],
+        [],
+        []
+      ],
+      "control_step": [
+        29,
+        0,
+        29,
+        0,
+        30,
+        0,
+        0,
+        44,
+        29,
+        29,
+        0,
+        0,
+        0,
+        29,
+        0,
+        31,
+        0,
+        0,
+        0,
+        0,
+        29,
+        29,
+        30,
+        0,
+        28,
+        0,
+        0,
+        29,
+        0,
+        31,
+        0,
+        0
+      ],
+      "nonfoot": [
+        1,
+        0,
+        1,
+        0,
+        1,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        0,
+        0,
+        1,
+        0,
+        1,
+        0,
+        0
+      ],
+      "rear_ramp": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "self": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "foot_cap": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  }
+]

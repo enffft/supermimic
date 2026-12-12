@@ -3,13 +3,16 @@
 import argparse
 import hashlib
 import json
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import torch
 
 from supermimic.push_elevator import ppo_dual_head as ppo
 from supermimic.push_elevator.configuration_bank import TaskKey
+from supermimic.push_elevator.rewards import contact_slip
 from supermimic.push_elevator.unilab.feet import go2_feet_world
+from supermimic.push_elevator.unilab.model import ASSET, FEET
 from supermimic.push_elevator.unilab.train import write_json
 
 LEGACY_FRICTION = 0.65
@@ -17,13 +20,20 @@ SLIP_SPEED = 0.02  # Diagnostic threshold, in m/s.
 
 
 @torch.inference_mode()
-def rollout(payload, cfg, slope, start, worlds, *, sample_actions=False):
+def rollout(payload, cfg, slope, start, worlds, *, sample_actions=False, audit=False):
+    bodies = ()
+    if audit:
+        bodies = tuple(
+            geom.attrib["name"] for geom in ET.parse(ASSET).findall(".//body/geom")
+            if geom.get("type") != "mesh" and geom.get("name") not in FEET
+        )
     env = ppo.build_env(
         cfg,
         num_envs=worlds,
         backend="mujoco",
         key=TaskKey(slope, 0.75, 0.0, "FL"),
         reset=start,
+        audit_geoms=bodies,
     )
     try:
         task = env.task
@@ -65,12 +75,89 @@ def rollout(payload, cfg, slope, start, worlds, *, sample_actions=False):
         step = 0
         record = task._update_step_outcomes
 
+        gates = torch.zeros(10, dtype=torch.long)
+        dirty = torch.zeros(2, worlds, dtype=torch.bool)
+        physics = task.cfg["mani"]
+
+        sensors = task.cpu_sensors
+        first = torch.zeros(4, worlds, dtype=torch.bool)
+        first_step = torch.zeros(worlds, dtype=torch.long)
+
+        pairs = [(i, j) for i in range(len(task.total_columns)) for j in range(len(bodies))]
+        hits = [[] for _ in range(worlds)]
+        if audit:
+            columns = [int(env.render_model.sensor(f"audit_{i}_{j}").adr[0]) for i, j in pairs]
+
+        class SensorAudit:
+            def read(self):
+                raw = sensors.read()
+                data = torch.from_numpy(raw)
+                counts = data.index_select(1, task.contact_columns).view(worlds, -1, 4, 4)[..., 0]
+                causes = torch.stack(
+                    (
+                        ((data.index_select(1, task.total_columns) - counts.sum(-1)) > 0.5).any(-1),
+                        (counts[:, 1, 2:] > 0.5).any(-1),
+                        data[:, task.self_contact] > 0.5,
+                        (counts[:, 2:] > 0.5).any(dim=(1, 2)),
+                    )
+                )
+                new = alive & (first_step == 0) & causes.any(0)
+                for world in new.nonzero().flatten().tolist():
+                    for k in (data[world, columns] > 0.5).nonzero().flatten().tolist():
+                        i, j = pairs[k]
+                        hits[world].append([i, bodies[j]])
+                first.logical_or_(causes & new)
+                first_step.masked_fill_(new, step)
+                return raw
+
+        if audit:
+            task.cpu_sensors = SensorAudit()
+
         def measure(state, feet):
+            climbing = task._climbing_reward_mask()
             record(state, feet)
             _, foot_vel = go2_feet_world(state)
             velocity = foot_vel[:, :2]
             force = task.contact_force[:, 1, :2]
             loaded = (task.preferred_support_force >= minimum) & alive[:, None]
+            # Same support and speed predicates as ClimbingTask._manipulation.
+            # Count overlapping violations only while clean and configured.
+            ground = task.contact_force[:, 0, :, 2] > 0.1
+            wall = (task.contact_force[:, 1] * normal).sum(-1) > 0.1
+            slip = contact_slip(foot_vel, normal[:, 0], ground.float(), wall.float()).amax(-1)
+            dual = alive & (task.region_loaded >= minimum).all(-1)
+            eligible = (
+                dual
+                & ground[:, 2:].all(-1)
+                & climbing
+                & ~task.fall
+                & ~task.wrong
+                & ~task.collision_latched
+            )
+            violations = (
+                slip >= physics["maximum_slip_speed"],
+                state[:, 19:22].norm(dim=-1) >= physics["maximum_base_speed"],
+                state[:, 22:25].norm(dim=-1) >= physics["maximum_angular_speed"],
+            )
+            stable = eligible & ~torch.stack(violations).any(0)
+            if not torch.equal(stable, alive & task.last_stats["stable"]):
+                raise RuntimeError("Replay gates differ from training predicates")
+            dirty[0].logical_or_(alive & task.collision_latched)
+            dirty[1].logical_or_(alive & task.wrong)
+            gates.add_(
+                torch.stack(
+                    (
+                        alive,
+                        dual,
+                        eligible,
+                        *(eligible & v for v in violations),
+                        stable,
+                        dual & task.collision_latched,
+                        dual & task.wrong,
+                        dual & ~ground[:, 2:].all(-1),
+                    )
+                ).sum(1)
+            )
             u = region.local(feet[:, :2])[..., 0]
             tangent_speed = (velocity - (velocity * normal).sum(-1, keepdim=True) * normal).norm(
                 dim=-1
@@ -103,6 +190,8 @@ def rollout(payload, cfg, slope, start, worlds, *, sample_actions=False):
         if int(env.overflow):
             raise RuntimeError("Physics contact capacity exhausted")
 
+        if audit and not torch.equal(first.any(0), dirty[0]):
+            raise RuntimeError("Contact attribution differs from collision latch")
         counts = totals["loaded_steps"].sum(-1)
         samples = counts.sum()
         steps = counts.clamp_min(1)
@@ -151,6 +240,39 @@ def rollout(payload, cfg, slope, start, worlds, *, sample_actions=False):
             "effective_friction": ppo.resume_contract(env, cfg, {})[
                 "effective_front_foot_ramp_friction"
             ],
+            "first_collision": {
+                "pairs": hits,
+                "control_step": first_step.tolist(),
+                "nonfoot": first[0].int().tolist(),
+                "rear_ramp": first[1].int().tolist(),
+                "self": first[2].int().tolist(),
+                "foot_cap": first[3].int().tolist(),
+            }
+            if audit
+            else None,
+            "world_flags": {
+                "collision": dirty[0].int().tolist(),
+                "wrong": dirty[1].int().tolist(),
+                "success": result[:, task.OUTCOMES.index("brace_success")].int().tolist(),
+            },
+            "gate_steps": dict(
+                zip(
+                    (
+                        "alive",
+                        "dual_region",
+                        "eligible",
+                        "slip",
+                        "speed",
+                        "angular",
+                        "stable",
+                        "dual_collision_latched",
+                        "dual_wrong",
+                        "dual_rear_missing",
+                    ),
+                    gates.tolist(),
+                    strict=True,
+                )
+            ),
             "outcomes": stats,
             "per_world_contact": {
                 "loaded_foot_samples": counts.tolist(),

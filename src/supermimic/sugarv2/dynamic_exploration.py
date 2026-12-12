@@ -6,20 +6,28 @@ import torch
 
 
 class ExplorationNoise:
-    def __init__(self, config):
+    def __init__(self, config, bank=None):
         self.std = config.std
+        self.scale = config.std
+        if config.action_std:
+            leg, wheel, arm, jaw = config.action_std
+            self.scale = bank.frames.new_full((23,), leg)
+            self.scale[bank.wheels] = wheel
+            self.scale[bank.arms] = arm
+            self.scale[-1] = jaw
+        self.enabled = any(config.action_std) if config.action_std else bool(config.std)
         self.rho = config.rho if config.mode == "ar1" else 0.
-        self.innovation_std = self.std * sqrt(1. - self.rho**2)
+        self.innovation_std = self.scale * sqrt(1. - self.rho**2)
         self.state = self.valid = None
 
     def sample(self, mean):
-        if not self.std:
+        if not self.enabled:
             return torch.zeros_like(mean)
         # The CPU Torch RNG is restored by the learner. With no live lanes on
         # resume, the first draw initializes each new episode at stationarity.
         innovation = torch.randn_like(mean)
         if self.state is None or not self.rho:
-            self.state = self.std * innovation
+            self.state = self.scale * innovation
         else:
             self.state = self.rho * self.state + self.innovation_std * innovation
         self.valid = torch.ones_like(mean[:, 0], dtype=torch.bool)
@@ -30,7 +38,7 @@ class ExplorationNoise:
             return
         self.valid[ids] = False
         if self.rho:
-            initial = self.std * torch.randn_like(self.state[ids])
+            initial = self.scale * torch.randn_like(self.state[ids])
             self.state = self.state.index_copy(0, ids, initial)
 
 

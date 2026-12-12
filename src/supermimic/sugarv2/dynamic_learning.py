@@ -9,6 +9,8 @@ from torch import nn
 
 from supermimic.sugarv2.ball_teacher import BALL, BALL_VEL, CONTACT, QD, TCP, WHEELS, Q
 from supermimic.sugarv2.dynamic_control import ActionConfig, TaskConfig
+from supermimic.sugarv2.dynamic_execution import compose_motor23
+from supermimic.sugarv2.dynamic_priors import PRIOR_VERSION
 from supermimic.sugarv2.dynamic_reference import (
     ASSIST_ACTIVE,
     CONTEXT_SIZE,
@@ -114,6 +116,7 @@ class ExplorationConfig:
     mode: str = "ar1"
     std: float = .12
     rho: float = .95
+    action_std: tuple[float, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -123,10 +126,10 @@ class MotionBankConfig:
 
 @dataclass(frozen=True)
 class DynamicsPriorConfig:
-    version: str = "m1_bias_support_total_v1"
+    version: str = PRIOR_VERSION
     source: str = "none"
     cache_dir: str | None = None
-    execution: str = "equivalent_position_v1"
+    execution: str = "equivalent_position_v2"
     torque_bound_factor: float = 1.2
 
 
@@ -154,6 +157,9 @@ class TrainingConfig:
         if extra := raw.keys() - sections.keys():
             raise ValueError(f"Unknown learning configuration sections: {sorted(extra)}")
         options = {key: section(**raw.get(key, {})) for key, section in sections.items()}
+        exploration = options["exploration"]
+        options["exploration"] = ExplorationConfig(exploration.mode, exploration.std, exploration.rho,
+                                                   tuple(exploration.action_std))
         wm = options["world_model"]
         options["world_model"] = WorldModelConfig(**{**vars(wm), "hidden_dims": tuple(wm.hidden_dims)})
         return cls(**options)
@@ -192,26 +198,26 @@ class TrainingConfig:
         if self.task.velocity_command not in ("nominal", "heading_trajectory"):
             raise ValueError("Velocity command must be nominal or heading_trajectory")
         prior = self.dynamics_prior
-        if prior.version != "m1_bias_support_total_v1" or prior.execution != "equivalent_position_v1":
+        if prior.version != PRIOR_VERSION or prior.execution != "equivalent_position_v2":
             raise ValueError("Unsupported M1 dynamics-prior or execution contract")
         if prior.source not in ("none", "table_a", "learned"):
             raise ValueError("Dynamics-prior source must be none, table_a or learned")
         if not isfinite(prior.torque_bound_factor) or prior.torque_bound_factor <= 0:
             raise ValueError("Dynamics torque bound factor must be finite and positive")
         if self.action.mode == "dual_head_total_ff_v1":
-            if not prior.cache_dir:
-                raise ValueError("Dual-head mode requires a validated dynamics-prior cache directory")
+            if prior.source == "table_a" and not prior.cache_dir:
+                raise ValueError("Table A requires a validated dynamics-prior cache directory")
             if self.motion_bank.dynamic_replacement:
                 raise ValueError("Dual-head sidecars currently require a fixed MotionBank")
-            if prior.source == "learned":
-                raise ValueError("Learned torque execution requires a supervised dual-head checkpoint initializer")
             if not all(isinstance(value, bool) for value in
                        (self.actor.freeze_backbone, self.actor.update_action, self.actor.update_torque)):
                 raise ValueError("Dual-head trainability controls must be boolean")
             if prior.source != "learned" and self.actor.update_torque:
                 raise ValueError("A frozen table/zero torque source cannot train the torque head")
-            if not (self.actor.update_action or self.actor.update_torque or not self.actor.freeze_backbone):
-                raise ValueError("Dual-head training must leave at least one policy component trainable")
+            if self.actor.freeze_backbone and not (self.actor.update_action or self.actor.update_torque):
+                raise ValueError("Use a baseline evaluation for a fully frozen policy")
+            if prior.source == "learned" and not self.actor.update_torque and not self.actor.freeze_backbone:
+                raise ValueError("Freeze the backbone to retain the supervised torque output")
         elif prior.source != "none" or prior.cache_dir is not None:
             raise ValueError("Dynamics-prior configuration is only valid for dual-head mode")
         wait = self.task.grasp_wait_seconds
@@ -220,6 +226,10 @@ class TrainingConfig:
         noise = self.exploration
         if noise.mode not in ("ar1", "iid") or not 0 <= noise.rho < 1 or not isfinite(noise.std) or noise.std < 0:
             raise ValueError("Exploration requires ar1 or iid, 0 <= rho < 1 and a finite non-negative std")
+        if noise.action_std and (self.action.mode != "dual_head_total_ff_v1" or noise.std != 0
+                                 or len(noise.action_std) != 4
+                                 or any(not isfinite(value) or value < 0 for value in noise.action_std)):
+            raise ValueError("Grouped exploration requires four nonnegative std values and scalar std=0 in dual mode")
         if c.training_mode not in ("imagined_gae", "real_gae"):
             raise ValueError("Critic training_mode must be imagined_gae or real_gae")
         if learn.precision not in ("fp32", "bf16"):
@@ -267,6 +277,7 @@ class Replay:
         self.fields = (*self.FIELDS, *(('exec41',) if dual_exec else ()), *(('assist_active',) if assist_hold else ()))
         self.length = self.cursor = 0
         self.storage = {}
+        self._contact_buckets = {}
 
     @property
     def nbytes(self):
@@ -283,6 +294,7 @@ class Replay:
             value[:steps - first].copy_(block[key][first:])
         self.cursor = (self.cursor + steps) % self.capacity
         self.length = min(self.length + steps, self.capacity)
+        self._contact_buckets.clear()
 
     def reference_handles(self):
         # Before wrap, valid rows occupy the prefix. After wrap all rows are valid.
@@ -300,8 +312,42 @@ class Replay:
         time, row = self.indices(size)
         return tuple(self.storage[key][time, row] for key in self.CONDITION)
 
-    def windows(self, size, horizon, *, validation=False):
+    def contact_buckets(self, horizon, validation):
+        key = (horizon, validation)
+        if key in self._contact_buckets:
+            return self._contact_buckets[key]
+        rows = self.storage["next"].shape[1]
+        split = rows - self.validation_envs
+        lo, hi = (split, rows) if validation else (0, split)
+        oldest = (self.cursor - self.length) % self.capacity
+        endpoint = (oldest + torch.arange(horizon - 1, self.length, device=self.device)) % self.capacity
+        start_slots = (endpoint - horizon + 1) % self.capacity
+        previous = self.storage["state"][endpoint, lo:hi, CONTACT].gt(.5).all(-1)
+        following = self.storage["next"]
+        bilateral = following[endpoint, lo:hi, CONTACT].gt(.5).all(-1)
+        near = (following[endpoint, lo:hi, BALL] - following[endpoint, lo:hi, TCP]).norm(dim=-1) < .10
+        survives = self.storage["model_valid"][endpoint, lo:hi].clone()
+        for shift in range(horizon - 1):
+            slots = (start_slots + shift) % self.capacity
+            survives &= self.storage["model_valid"][slots, lo:hi] & ~self.storage["done"][slots, lo:hi]
+        outcomes = (~previous & bilateral, previous & bilateral, previous & ~bilateral,
+                    ~previous & ~bilateral & near)
+        buckets = [(survives & outcome).nonzero() for outcome in outcomes]
+        self._contact_buckets[key] = (start_slots, lo, [bucket for bucket in buckets if len(bucket)])
+        return self._contact_buckets[key]
+
+    def windows(self, size, horizon, *, validation=False, contact_fraction=0.):
         start, row = self.indices(size, horizon, validation=validation)
+        # Keep uniform coverage and sample the other windows by contact outcome.
+        count = int(size * contact_fraction)
+        if count:
+            start_slots, lo, buckets = self.contact_buckets(horizon, validation)
+            if buckets:
+                quotas = [count // len(buckets) + (i < count % len(buckets)) for i in range(len(buckets))]
+                picks = torch.cat([bucket[torch.randint(len(bucket), (quota,), device=self.device)]
+                                   for bucket, quota in zip(buckets, quotas, strict=True)])
+                start[:count] = start_slots[picks[:, 0]]
+                row[:count] = picks[:, 1] + lo
         times = (start + torch.arange(horizon, device=self.device)[:, None]) % self.capacity
         valid = self.storage["model_valid"][times, row]
         ended = self.storage["done"][times, row]
@@ -309,9 +355,24 @@ class Replay:
         prefix = torch.cat((torch.ones_like(valid[:1]), (~ended & valid)[:-1])).cumprod(0).bool()
         data = (self.storage["state"][start, row], self.storage["action"][times, row],
                 self.storage["next"][times, row], valid & prefix)
+        if "exec41" in self.storage:
+            data += (self.storage["exec41"][times, row],)
         if "assist_active" in self.storage:
             data += (self.storage["assist_active"][times, row],)
         return data
+
+
+def checked_replay_window(bank, sample):
+    if bank.action_config.mode != "dual_head_total_ff_v1":
+        return sample
+    start, action, target, mask, exec41 = sample
+    reconstructed = compose_motor23(exec41, bank.execution_spec)
+    match = ((action - reconstructed).abs() <= 2e-6).all()
+    if match.device.type == "cpu" and not match:
+        raise ValueError("Replay motor23 disagrees with its executed decomposition")
+    if match.device.type != "cpu":
+        torch._assert_async(match, "Replay motor23 disagrees with its executed decomposition")
+    return start, reconstructed, target, mask
 
 
 # RMS physical errors relative to task-relevant tolerances, grouped equally.
@@ -490,23 +551,23 @@ def actor_update(bank, actor, critic, model, optimizer, starts, config):
             (-returns.sum() / size).backward()
             total += returns.detach().sum() / size
             datasets.append(data)
-        grad = nn.utils.clip_grad_norm_(actor.parameters(), 1., error_if_nonfinite=True)
+        dual_gradients = ()
         if hasattr(actor, "action_head"):
-            def gradient_norm(parameter):
-                return 0. if parameter.grad is None else float(parameter.grad.norm())
-
-            by_head = dict(
-                encoder_grad=gradient_norm(actor.encoder.net[0].weight),
-                action_head_grad=gradient_norm(actor.action_head.weight),
-                torque_head_grad=gradient_norm(actor.torque_head.weight),
-                trunk_grad=gradient_norm(actor.trunk[0].weight),
-            )
+            dual_gradients = (("encoder", actor.encoder.net[0].weight), ("action_head", actor.action_head.weight),
+                              ("torque_head", actor.torque_head.weight), ("trunk", actor.trunk[0].weight))
+        before_clip = {f"{name}_grad_before_clip": float(param.grad.norm()) if param.grad is not None else 0.
+                       for name, param in dual_gradients}
+        grad = nn.utils.clip_grad_norm_(actor.parameters(), 1., error_if_nonfinite=True)
+        if dual_gradients:
+            by_head = before_clip
         else:
             by_head = dict(encoder_grad=float(actor.encoder.net[0].weight.grad.norm()),
                            command_grad=float(actor.actor.net[0].weight.grad[:, CONTEXT_SIZE - 3:CONTEXT_SIZE].norm()),
                            gripper_grad=float(actor.actor.net[-1].weight.grad[-1].norm()))
         if config.actor.clip_value:
             nn.utils.clip_grad_value_(actor.parameters(), config.actor.clip_value)
+        by_head.update({f"{name}_grad": float(param.grad.norm()) if param.grad is not None else 0.
+                        for name, param in dual_gradients})
         optimizer.step()
     finally:
         model.requires_grad_(True)
@@ -521,10 +582,15 @@ def actor_update(bank, actor, critic, model, optimizer, starts, config):
                 **by_head)
     if config.critic.training_mode != "imagined_gae":
         return info, None
-    with torch.no_grad():
-        values = value_of(critic, obs)
-        targets = gae(values, next_value, reward, continuation, trace, config.learning.gamma, config.learning.gae_lambda)
-    return info, (obs[valid], targets[valid].clamp(max=vmax))
+    return info, imagined_critic_data(critic, (obs, reward, continuation, trace, valid, next_value), config)
+
+
+@torch.no_grad()
+def imagined_critic_data(critic, data, config):
+    obs, reward, continuation, trace, valid, next_value = data
+    values = value_of(critic, obs)
+    targets = gae(values, next_value, reward, continuation, trace, config.learning.gamma, config.learning.gae_lambda)
+    return obs[valid], targets[valid].clamp(max=value_limit(config))
 
 
 def fit_critic(critic, optimizer, data, cfg):
@@ -543,7 +609,7 @@ def fit_critic(critic, optimizer, data, cfg):
 
 
 @torch.no_grad()
-def validate_model(bank, model, batch, horizons=(1, 5, 8, 16, 32)):
+def validate_model(bank, model, batch, horizons=(1, 5, 8, 16, 32), *, contacts=False):
     start, actions, target, mask, *assisted = batch
     prediction = rollout_model(bank, model, start, actions, *assisted)
     errors = model_errors(prediction, target, angle=True)
@@ -581,4 +647,27 @@ def validate_model(bank, model, batch, horizons=(1, 5, 8, 16, 32)):
                                          ("leg_command_above_half_scale", disturbed[i]), ("near_fall", distressed[i]))
                      for rows in (subset & select,)},
         )
+        if contacts:
+            truth = target[i, subset, CONTACT].gt(.5).all(-1)
+            guess = prediction[i, subset, CONTACT].gt(.5).all(-1)
+            positive = int(truth.sum())
+            predicted_positive = int(guess.sum())
+            true_positive = int((truth & guess).sum())
+            previous_truth = start if i == 0 else target[i - 1]
+            previous_guess = start if i == 0 else prediction[i - 1]
+            previous_truth = previous_truth[subset, CONTACT].gt(.5).all(-1)
+            previous_guess = previous_guess[subset, CONTACT].gt(.5).all(-1)
+            touch, leave = ~previous_truth & truth, previous_truth & ~truth
+            summary[str(step)]["bilateral_contact"] = dict(
+                positives=positive, negatives=valid - positive,
+                recall=true_positive / positive if positive else None,
+                precision=true_positive / predicted_positive if predicted_positive else None,
+                touch=int(touch.sum()), leave=int(leave.sum()),
+                touch_hits=int((touch & ~previous_guess & guess).sum()),
+                leave_hits=int((leave & previous_guess & ~guess).sum()),
+                positive_tcp_rmse_m=float((prediction[i, subset][truth, TCP] - target[i, subset][truth, TCP])
+                                          .square().sum(-1).mean().sqrt()) if positive else None,
+                positive_ball_height_rmse_m=float((prediction[i, subset][truth, BALL.stop - 1]
+                                                   - target[i, subset][truth, BALL.stop - 1])
+                                                  .square().mean().sqrt()) if positive else None)
     return summary

@@ -12,7 +12,7 @@ actor:
   learning_rate: 0.00002
   beta2: 0.95
   clip_value: 0.1
-  freeze_backbone: true
+  freeze_backbone: false
   update_action: true
   update_torque: false
 critic:
@@ -82,8 +82,8 @@ task:
 motion_bank:
   dynamic_replacement: false
 dynamics_prior:
-  version: m1_bias_support_total_v1
+  version: m1_bias_support_total_v2
   source: table_a
   cache_dir: logs/m1_dual_head_prior_cache
-  execution: equivalent_position_v1
+  execution: equivalent_position_v2
   torque_bound_factor: 1.2

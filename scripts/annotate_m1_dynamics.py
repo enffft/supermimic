@@ -7,34 +7,23 @@ against the compiled model and action definition.
 """
 
 import argparse
-import hashlib
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import mujoco
+import numpy as np
 import torch
 
 from supermimic.sugarv2.dynamic_priors import (
-    annotate_reference_prior,
+    FLAG_INVALID, FLAG_NO_SUPPORT, VALID_MASK, PRIOR_INDICES,
+    annotate_reference_prior, cache_location, model_fingerprint, servo_parameters,
     load_prior_cache,
     prior_manifest,
     write_prior_cache,
 )
-from supermimic.sugarv2.dynamic_actions import action_definition, residual_action_definition
-from supermimic.sugarv2.dynamic_reference import Reference
-
-
-def read_action_definition(path: Path) -> dict:
-    if path.suffix == ".pt":
-        saved = torch.load(path, map_location="cpu", weights_only=True, mmap=True)
-        metadata = saved.get("metadata", saved)
-        value = metadata.get("action_definition")
-    else:
-        value = json.loads(path.read_text())
-        value = value.get("action_definition", value)
-    if not isinstance(value, dict) or "action_scale" not in value:
-        raise ValueError("Action definition JSON/checkpoint must contain action_definition")
-    return value
+from supermimic.sugarv2.dynamic_actions import action_definition, read_action_definition, residual_action_definition
+from supermimic.sugarv2.dynamic_reference import VELOCITIES, Reference
 
 
 def collect_references(paths, indexes):
@@ -52,9 +41,19 @@ def collect_references(paths, indexes):
     return unique
 
 
+def action_ranges(path):
+    """Retain only the rows used to compute birth poses and action ranges."""
+    ref = Reference.load(path)
+    joints = ref.joints[:, :22]
+    speeds = ref.frames[:, VELOCITIES]
+    limits = np.zeros((3, ref.frames.shape[-1]), dtype=ref.frames.dtype)
+    limits[:, VELOCITIES] = np.stack((speeds[0], speeds.min(0), speeds.max(0)))
+    return SimpleNamespace(path=path, joints=np.stack((joints[0], joints.min(0), joints.max(0))), frames=limits)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--scene", type=Path, required=True, help="Exact compiled UniLab/MuJoCo scene XML")
+    parser.add_argument("--scene", type=Path, help="Exact compiled UniLab/MuJoCo scene XML")
     parser.add_argument("--action-definition", type=Path,
                         help="JSON action definition or checkpoint; otherwise derive from this reference set")
     parser.add_argument("--birth-reference", type=Path,
@@ -63,46 +62,63 @@ def main():
     parser.add_argument("--reference", type=Path, action="append", default=[])
     parser.add_argument("--index", type=Path, action="append", default=[],
                         help="Reference index directory containing index.json")
+    parser.add_argument("--bank-from-checkpoint", type=Path,
+                        help="Read the reference list, action definition and source scene from this checkpoint")
     parser.add_argument("--limit-refs", type=int)
-    parser.add_argument("--floor-height-m", type=float, default=0.0)
+    parser.add_argument("--floor-height-m", type=float)
     args = parser.parse_args()
 
-    references = collect_references(args.reference, args.index)
+    metadata = {}
+    if args.bank_from_checkpoint:
+        metadata = torch.load(args.bank_from_checkpoint, map_location="meta", weights_only=True,
+                              mmap=True)["metadata"]
+    scene = args.scene or (Path(metadata["source_scene"]) if metadata else None)
+    if scene is None:
+        parser.error("provide --scene or --bank-from-checkpoint")
+    references = collect_references([*(Path(path) for path in metadata.get("references", [])),
+                                     *args.reference], args.index)
     if not references:
-        parser.error("provide at least one --reference or --index")
-    if args.limit_refs is not None:
-        if args.limit_refs < 1:
-            parser.error("--limit-refs must be positive")
-        references = references[:args.limit_refs]
-    loaded = [Reference.load(path) for path in references]
+        parser.error("provide --reference, --index or --bank-from-checkpoint")
+    if args.limit_refs is not None and args.limit_refs < 1:
+        parser.error("--limit-refs must be positive")
+    ids = [json.loads((path / "record.json").read_text())["id"] for path in references]
+    if len(set(ids)) != len(ids):
+        parser.error("duplicate reference IDs in the annotation input")
     if args.action_definition:
         definition = read_action_definition(args.action_definition)
+    elif metadata and args.birth_reference is None:
+        definition = metadata["action_definition"]
     else:
         birth = Reference.load(args.birth_reference) if args.birth_reference else None
-        definition = action_definition(loaded, args.scene, birth)
-    # New dual-head runs use the symmetric action envelope, including when the
-    # source definition came from an older bank checkpoint.
+        definition = action_definition([action_ranges(path) for path in references], scene, birth)
     definition = residual_action_definition(definition)
-    model = mujoco.MjModel.from_xml_path(str(args.scene.resolve()))
-    args.output.mkdir(parents=True, exist_ok=True)
+    model = mujoco.MjModel.from_xml_path(str(scene.resolve()))
+    fingerprint = model_fingerprint(model)
+    kp = servo_parameters(model)[2][list(PRIOR_INDICES)]
+    references = references[:args.limit_refs]
     rows = []
-    for path, reference in zip(references, loaded, strict=True):
-        manifest = prior_manifest(reference, model, definition, floor_height_m=args.floor_height_m)
-        key = hashlib.sha256(str(reference.record["id"]).encode()).hexdigest()[:20]
-        cache = args.output / f"{key}.npz"
+    for path in references:
+        reference = Reference.load(path)
+        floor = reference.record["scene"]["floor_height"]
+        if args.floor_height_m is not None and args.floor_height_m != floor:
+            raise ValueError(f"{path}: --floor-height-m disagrees with the reference")
+        manifest = prior_manifest(reference, model, definition, floor_height_m=floor, fingerprint=fingerprint)
+        cache = cache_location(args.output, manifest)
         try:
-            labels = load_prior_cache(cache, manifest, frame_count=len(reference.frames))
+            labels, _ = load_prior_cache(cache, manifest, kp)
             outcome = "cache_hit"
         except FileNotFoundError:
             labels = annotate_reference_prior(model, reference, definition,
-                                              floor_height_m=args.floor_height_m)
-            write_prior_cache(cache, labels, manifest)
+                                              floor_height_m=floor)
+            write_prior_cache(cache, labels, manifest, kp)
             outcome = "annotated"
-        valid_frames = int((labels.valid_bits != 0).sum())
+        valid_frames = int((labels.valid_bits == VALID_MASK).sum())
         rows.append({"id": reference.record["id"], "frames": len(reference.frames),
-                     "valid_frames": valid_frames, "cache": str(cache), "status": outcome})
+                     "valid_frames": valid_frames,
+                     "no_support_frames": int(((labels.flags & FLAG_NO_SUPPORT) != 0).sum()),
+                     "invalid_frames": np.flatnonzero(labels.flags & FLAG_INVALID).tolist(), "cache": str(cache), "status": outcome})
         print(json.dumps(rows[-1], sort_keys=True), flush=True)
-    print(json.dumps({"scene": str(args.scene.resolve()), "references": len(rows),
+    print(json.dumps({"scene": str(scene.resolve()), "references": len(rows),
                       "valid_frames": sum(row["valid_frames"] for row in rows)}, sort_keys=True))
 
 

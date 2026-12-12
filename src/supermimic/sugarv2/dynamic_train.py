@@ -43,19 +43,21 @@ from supermimic.sugarv2.dynamic_actions import (
     install_limits,
     motor_coordinates,
     observation_coordinates,
+    read_action_definition,
     residual_action_definition,
 )
 from supermimic.sugarv2.dynamic_control import heading_velocity, roll_pitch, root_pose_errors
 from supermimic.sugarv2.dynamic_curriculum import DynamicCurriculum
 from supermimic.sugarv2.dynamic_exploration import ExplorationNoise, exploration_metrics
 from supermimic.sugarv2.dynamic_dual_head import (
-    DUAL_CHECKPOINT_SCHEMA,
+    DUAL_CHECKPOINT_SCHEMA, TORQUE_DIM,
     DualHeadCritic,
     DualHeadTeacher,
     configure_trainable_heads,
 )
 from supermimic.sugarv2.dynamic_learning import (
     Replay,
+    checked_replay_window,
     ReplaySchedule,
     RewardConfig,
     TrainingConfig,
@@ -63,6 +65,8 @@ from supermimic.sugarv2.dynamic_learning import (
     features_at,
     fit_critic,
     gae,
+    imagined_critic_data,
+    imagine_rollout,
     model_update,
     validate_model,
     value_limit,
@@ -127,6 +131,12 @@ ROOT_TRACKING_METRICS = ("root_xy_rmse_m", "root_height_rmse_m", "root_roll_trac
 
 def from_index(path):
     return [path / key for key in json.loads((path / "index.json").read_text())]
+
+
+def require_unique_reference_ids(refs):
+    ids = [ref.record["id"] for ref in refs]
+    if len(ids) != len(set(ids)):
+        raise ValueError("Reference list contains duplicate IDs. Supply each ID once.")
 
 
 def tracking_error(state, ref, positions, final_velocity=False):
@@ -222,7 +232,7 @@ def collect(lane, actor, critic, steps, exploration, reward_config, curriculum=N
             torque_mean = None
             jaw_raw = action_mean[:, -1]
         timing["forward_s"] += perf_counter() - tick
-        if exploration.std:
+        if exploration.enabled:
             noise = exploration.sample(action_mean)
             noise_samples.append(noise)
             action_mean = action_mean + noise
@@ -354,17 +364,10 @@ def collect(lane, actor, critic, steps, exploration, reward_config, curriculum=N
                       basket_turn_wait_max_seconds=float(finished.max()) if finished.numel() else 0.)
     if motor_metrics:
         if dual:
-            exec41, residual, _, clip_flags, feedback = (torch.cat(values) for values in
-                                                         zip(*motor_metrics, strict=True))
-            torque = exec41[:, -18:]
-            timing.update(action_residual_rms=float(residual.square().mean().sqrt()),
-                          total_feedforward_rms_nm=float(torque.square().mean().sqrt()),
-                          action_logit_saturation_rate=float(clip_flags[:, 0].float().mean()),
-                          torque_logit_saturation_rate=float(clip_flags[:, 1].float().mean()),
-                          target_projection_rate=float(clip_flags[:, 2].float().mean()),
-                          invalid_prior_fallback_rate=float(clip_flags[:, 3].float().mean()),
-                          j1_feedback_rms_rad=float(feedback[:, 3].square().mean().sqrt()),
-                          shoulder_bearing_singular_rate=float(feedback[:, 4].mean()))
+            rows = {key: torch.cat([row[key] for row in motor_metrics])
+                    for key in ("residual23", "torque_saturated", "projected", "exec41",
+                                "action_saturated", "invalid", "prior_flags", "feedback")}
+            timing.update(dual_execution_metrics(bank, rows))
         else:
             ref, delta, command = (torch.cat(values) for values in zip(*motor_metrics, strict=True))
             for name, group in (("leg", bank.legs), ("wheel", bank.wheels), ("arm", bank.arms), ("jaw", [-1])):
@@ -380,6 +383,24 @@ def collect(lane, actor, critic, steps, exploration, reward_config, curriculum=N
     return data, bootstrap, metrics, tracking, timing, resets, samples, seconds
 
 
+def dual_execution_metrics(bank, rows):
+    from supermimic.sugarv2.dynamic_priors import FLAG_NO_SUPPORT
+
+    metrics = {}
+    for name, indices, unit in (("leg", bank.legs, "rad"), ("wheel", bank.wheels, "rad_s"),
+                                ("arm", bank.arms, "rad"), ("jaw", [22], "m")):
+        metrics[f"{name}_residual_rms_{unit}"] = float(rows["residual23"][..., indices].square().mean().sqrt())
+        metrics[f"{name}_logit_saturation_rate"] = float(rows["action_saturated"][..., indices].float().mean())
+        metrics[f"{name}_command_projection_rate"] = float(rows["projected"][..., indices].float().mean())
+    for name, indices in (("leg", slice(23, 35)), ("arm", slice(35, 41))):
+        metrics[f"{name}_feedforward_rms_nm"] = float(rows["exec41"][..., indices].square().mean().sqrt())
+    return dict(metrics, torque_logit_saturation_rate=float(rows["torque_saturated"].float().mean()),
+                invalid_prior_fallback_rate=float(rows["invalid"].float().mean()),
+                no_support_rate=float(rows["prior_flags"].bitwise_and(FLAG_NO_SUPPORT).ne(0).float().mean()),
+                j1_feedback_rms_rad=float(rows["feedback"][..., 3].square().mean().sqrt()),
+                shoulder_bearing_singular_rate=float(rows["feedback"][..., 4].mean()))
+
+
 def real_critic_data(bank, block, bootstrap, config):
     learn = config.learning
     stop = block["state"].shape[1] - learn.validation_envs
@@ -391,6 +412,87 @@ def real_critic_data(bank, block, bootstrap, config):
     return features_at(bank, *keys), targets.flatten().clamp(max=value_limit(config))
 
 
+def dual_contact_validation_passed(validation):
+    if validation.get("held_out_layouts", 0) < 20:
+        return False
+    limits = ((1, .80, .75), (4, .65, .65), (8, .50, .60))
+    for horizon, recall, precision in limits:
+        contact = validation.get(str(horizon), {}).get("bilateral_contact", {})
+        if (contact.get("positives", 0) < 200 or contact.get("negatives", 0) < 200
+                or (contact.get("recall") or 0.) < recall or (contact.get("precision") or 0.) < precision):
+            return False
+        if horizon == 4 and (contact["positive_tcp_rmse_m"] > .02 or contact["positive_ball_height_rmse_m"] > .01):
+            return False
+    one_step = validation["1"]["bilateral_contact"]
+    if min(one_step["touch"], one_step["leave"]) < 20 or min(one_step["touch_hits"], one_step["leave_hits"]) == 0:
+        return False
+    response = validation.get("paired_response", {})
+    for phase in ("approach", "closing", "lift", "carry"):
+        for step in ("1", "4"):
+            metrics = response.get(phase, {}).get(step)
+            if (not metrics or metrics["samples"] < 8 or metrics["cosine"] < .7 or metrics["sign_rate"] < .8
+                    or not .5 <= metrics["gain"] <= 2.):
+                return False
+    return True
+
+
+def held_out_windows(paths, bank, *, training_layouts=None, supervised_layouts=()):
+    """Build independent physical windows without crossing a terminal or target switch."""
+    from tools.ball_collection.batch_generate import scene_fingerprint
+
+    training = training_layouts
+    if training is None:
+        training = {scene_fingerprint(record["scene"]) for record in bank.records}
+    training = training.union(supervised_layouts)
+    from supermimic.sugarv2.dynamic_wm_probe import response_examples
+
+    batches, layouts, contact_layouts = [], set(), set()
+    interventions = []
+    rng = np.random.default_rng(42)
+    horizon = 8
+    for path in paths:
+        with np.load(path, allow_pickle=False) as archive:
+            scene_layouts = archive["layout_hashes"]
+            identity = set(scene_layouts.tolist())
+            if identity & training or identity & layouts:
+                raise ValueError(f"{path}: world model validation layouts overlap")
+            if str(archive["control_signature"]) != bank.prior_identity["control"]:
+                raise ValueError(f"{path}: world model validation control semantics differ")
+            layouts.update(identity)
+            state = archive["control_state"]
+            following = archive["tracking_state"]
+            action = archive["motor23"]
+            decomp = archive["exec41"]
+            alive = archive["tracking_alive"]
+            continues = alive & ~archive["control_done"] & ~archive["control_target_switch"]
+            scores = alive & ~archive["control_target_switch"]
+            if len(state) < horizon:
+                raise ValueError(f"{path}: trajectory must contain at least eight control steps")
+            start = np.arange(len(state) - horizon + 1)
+            time = start[:, None] + np.arange(horizon)[None, :]
+            combined = np.concatenate((state[..., CONTACT], following[..., CONTACT]), axis=-1)
+            distance = np.linalg.norm(state[..., TCP] - state[..., BALL], axis=-1)
+            nearby = (combined[time] > .5).any(axis=(1, 3)) | (distance[time] < .10).any(axis=1)
+            frame, row = np.nonzero(nearby & alive[start])
+            contact_layouts.update(scene_layouts[(alive & (combined > .5).any(-1)).any(0)].tolist())
+            prefix = np.vstack((np.ones(len(frame), dtype=bool),
+                                continues[time[frame, :-1].T, row])).cumprod(axis=0).astype(bool)
+            ti = time[frame].T
+            items = (state[frame, row], action[ti, row], following[ti, row],
+                     prefix & scores[ti, row], decomp[ti, row])
+            batches.append(tuple(torch.from_numpy(value) for value in items))
+            interventions.extend(response_examples(archive, rng))
+    sample = tuple(torch.cat(values, dim=0 if index == 0 else 1)
+                   for index, values in enumerate(zip(*batches, strict=True)))
+    if not len(sample[0]):
+        raise ValueError("No held-out near-contact trajectory windows")
+    if len(sample[0]) > 8192:
+        choice = torch.randperm(len(sample[0]), generator=torch.Generator().manual_seed(42))[:8192]
+        sample = (sample[0][choice], *(value[:, choice] for value in sample[1:]))
+    batch = checked_replay_window(bank, tuple(value.to(bank.device) for value in sample))
+    return batch, contact_layouts, interventions
+
+
 def process_resources():
     # Linux RSS captures native physics allocations that the Torch counters omit.
     status = dict(line.split(":", 1) for line in Path("/proc/self/status").read_text().splitlines() if ":" in line)
@@ -399,7 +501,9 @@ def process_resources():
 
 def checkpoint(path, *, training=False, metadata_only=False):
     saved = torch.load(path, map_location="meta" if metadata_only else "cpu", weights_only=True, mmap=True)
-    if saved.get("schema") not in (SCHEMA, DUAL_SCHEMA, *LEGACY):
+    if saved.get("schema") == "m1_dynamic_dual_total_ff_v1" and not metadata_only:
+        raise ValueError("Dual-head v1 used different calibration and clock semantics. Use its metadata for a fresh v2 run.")
+    if saved.get("schema") not in (SCHEMA, DUAL_SCHEMA, "m1_dynamic_dual_total_ff_v1", *LEGACY):
         raise ValueError("Expected a command–latent Teacher checkpoint")
     if training and saved["schema"] not in (SCHEMA, DUAL_SCHEMA):
         raise ValueError("Legacy action/learner coordinates are incompatible with --resume. "
@@ -428,6 +532,8 @@ def policy_contract(config):
         contract["reference_clock"] = "safe_lift_plus_12_wait_v1"
         if config.task.grasp_wait_seconds:
             contract["reference_clock"] += "+grasp_end_wait_v1"
+        contract["dual_action"] = asdict(config.action)
+        contract["dual_clock"] = asdict(config.task)
         contract["dynamics_prior"] = dict(version=config.dynamics_prior.version,
                                           source=config.dynamics_prior.source,
                                           execution=config.dynamics_prior.execution,
@@ -485,6 +591,7 @@ def resolve_training_config(raw, metadata, std_override, allow_migration, allow_
                 stored[section].setdefault(key, getattr(getattr(defaults, section), key))
         stored.setdefault("motion_bank", asdict(defaults.motion_bank))
         stored.setdefault("dynamics_prior", asdict(defaults.dynamics_prior))
+        stored["exploration"]["action_std"] = tuple(stored["exploration"].get("action_std", ()))
         stored.setdefault("actor", {})
         for key in ("freeze_backbone", "update_action", "update_torque"):
             stored["actor"].setdefault(key, getattr(defaults.actor, key))
@@ -601,6 +708,8 @@ def train(args):
     if saved and ((saved["schema"] == DUAL_SCHEMA) != (cfg.action.mode == "dual_head_total_ff_v1")):
         raise ValueError("Checkpoint actor schema and configured action contract differ; start a fresh run")
     cfg.validate(args.envs, args.steps, device)
+    if cfg.action.mode != "dual_head_total_ff_v1" and getattr(args, "wm_validation_trajectory", None):
+        raise ValueError("Recorded contact validation requires dual-head mode")
     if cfg.action.mode == "dual_head_total_ff_v1" and args.online_workers:
         raise ValueError("Dual-head prior caches require the frozen reference set; use --online-workers 0")
     learn = cfg.learning
@@ -616,15 +725,28 @@ def train(args):
     scene = (args.scene or Path((metadata or old_bank)["source_scene"])).resolve()
     paths = [Path(path) for path in (metadata or old_bank or {}).get("references", [])]
     paths.extend(path for source in args.bank for path in from_index(source))
-    refs = [Reference.load(path) for path in dict.fromkeys(path.resolve() for path in paths)]
-    if not refs:
+    paths = list(dict.fromkeys(path.resolve() for path in paths))
+    if not paths:
         raise ValueError("At least one audited reference is required")
-    if saved and cfg.action.mode == "dual_head_total_ff_v1":
+    dual = cfg.action.mode == "dual_head_total_ff_v1"
+    if dual:
+        ids = [json.loads((path / "record.json").read_text())["id"] for path in paths]
+        if len(ids) != len(set(ids)):
+            raise ValueError("Reference list contains duplicate IDs. Supply each ID once.")
+        if len(ids) > args.bank_capacity:
+            raise ValueError(f"Initial reference list exceeds --bank-capacity {args.bank_capacity}")
+    refs = [Reference.load(path) for path in paths]
+    if saved and dual:
         current_ids = [ref.record["id"] for ref in refs]
         if current_ids != metadata["reference_ids"]:
             raise ValueError("Dual-head resume requires the checkpoint's exact annotated reference set")
+    explicit_definition = getattr(args, "action_definition", None)
+    if explicit_definition is not None and (saved or not dual or args.birth_reference is not None):
+        raise ValueError("--action-definition requires a fresh dual run without --birth-reference")
     if saved:
         action_meta = metadata["action_definition"]
+    elif explicit_definition is not None:
+        action_meta = residual_action_definition(read_action_definition(explicit_definition))
     elif residual and old_bank and args.birth_reference is None:
         action_meta = residual_action_definition(old_bank["action_definition"])
     else:
@@ -656,6 +778,8 @@ def train(args):
     obs_center, obs_scale = observation_coordinates(action_meta)
     args.output.mkdir(parents=True, exist_ok=False)
     (args.output / "actions.json").write_text(json.dumps(action_report(refs, action_meta), indent=2) + "\n")
+    if dual:
+        (args.output / "action_definition.json").write_text(json.dumps(action_meta, indent=2) + "\n")
     torch.manual_seed(args.seed)
     rng = torch.Generator().manual_seed(args.seed)
     online_seed = max(args.online_seed, (old_bank or {}).get("next_seed", 0))
@@ -675,19 +799,24 @@ def train(args):
                           prior_source=cfg.dynamics_prior.source, prior_cache_dir=cfg.dynamics_prior.cache_dir,
                           prior_torque_bound_factor=cfg.dynamics_prior.torque_bound_factor)
     cpu_bank = MotionBank(refs, obs_center, obs_scale, "cpu", probabilities, **policy_options)
-    bank = cpu_bank if device.type == "cpu" else MotionBank(
-        refs, obs_center, obs_scale, device, probabilities, **policy_options)
+    bank = cpu_bank
     if not args.allow_missing_counts and any(weight > 0 and not len(group)
                                              for weight, group in zip(probabilities, cpu_bank.classes, strict=True)):
         raise ValueError("An enabled ball-count stratum has no audited references")
     if len(cpu_bank.records) > args.bank_capacity:
         raise ValueError("Initial bank exceeds --bank-capacity")
-    bank.set_action_bounds(action_meta)
     cpu_bank.set_action_bounds(action_meta)
     curriculum = DynamicCurriculum(cpu_bank, args.bank_capacity, (metadata or {}).get("dynamic_bank")) if dynamic else None
-    del refs
-    dual = cfg.action.mode == "dual_head_total_ff_v1"
     actor = (DualHeadTeacher() if dual else CommandTeacher()).to(device)
+    supervision = None
+    if getattr(args, "init_supervised", None):
+        if saved or not dual:
+            raise ValueError("--init-supervised requires a fresh dual-head run")
+        from supermimic.sugarv2.dynamic_supervision import load_supervised
+
+        supervision = load_supervised(args.init_supervised, actor, action_meta, policy_contract(cfg))
+    if dual and not saved and supervision is None and (cfg.dynamics_prior.source == "learned" or cfg.actor.freeze_backbone):
+        raise ValueError("A learned torque source or frozen backbone requires --init-supervised")
     if dual:
         configure_trainable_heads(actor, action=cfg.actor.update_action, torque=cfg.actor.update_torque,
                                   backbone=not cfg.actor.freeze_backbone)
@@ -719,17 +848,8 @@ def train(args):
         if device.type == "cuda" and saved["cuda_rng"] is not None:
             torch.cuda.set_rng_state(saved["cuda_rng"], device)
     actors = (deepcopy(actor).cpu().eval(),
-              deepcopy(critic).cpu().eval() if cfg.critic.training_mode == "real_gae" else None)
+              deepcopy(critic).cpu().eval() if dual or cfg.critic.training_mode == "real_gae" else None)
     stability = reward_version == STABILITY_REWARD_VERSION
-    lane = BallCollectionLane(cpu_bank, scene, args.output / "scene.xml", args.envs, args.cpu_ids, center, scale, rng,
-                              wheel_contacts=stability)
-    if dual:
-        cpu_bank.attach_prior_sidecars(lane.model, action_meta)
-        if bank is not cpu_bank:
-            bank.attach_prior_sidecars(lane.model, action_meta)
-    if stability:
-        bank.tread = cpu_bank.tread.to(device)
-    install_limits(lane, action_meta)
     pool = None
     wm = cfg.world_model
     predictions = wm.horizon * wm.effective_batch_size
@@ -740,7 +860,14 @@ def train(args):
     if saved:
         totals.update(saved["learning_totals"])
     validation = saved.get("validation", {}) if saved and args.assist_hold == previous_assist else {}
-    actor_ready = saved.get("actor_ready", False) if saved else False
+    actor_ready = saved.get("actor_ready", False) if saved and not dual else False
+    fresh_cycles = 0
+    critic_warmed = False
+    actor_paused = None
+    without_bilateral_contact = saturated_blocks = 0
+    if dual:
+        validation = {}
+        schedule.credit = 0.
     rejected_actions = 0
     timings, reset_times, waits_ended = [], [], []
     counts = torch.zeros(MAX_BALLS, len(EPISODE_FIELDS), dtype=torch.long)
@@ -777,9 +904,12 @@ def train(args):
                         wm_action_normalization=WM_ACTION_NORMALIZATION, references=[str(path) for path in cpu_bank.paths],
                         reference_ids=list(cpu_bank.ids), initial_bank=base_count, next_seed=online_seed,
                         source_scene=str(scene.resolve()), online_attempted=prior_attempts + attempts,
-                        configuration={key: str(value) if isinstance(value, Path) else value
-                                       for key, value in vars(args).items() if key != "bank"},
+                        configuration=json.loads(json.dumps({key: value for key, value in vars(args).items()
+                                                              if key != "bank"}, default=str)),
                         probabilities=probabilities)
+        if dual:
+            metadata["prior_identity"] = cpu_bank.prior_identity
+            metadata["supervision"] = supervision if not saved else saved["metadata"].get("supervision")
         if dynamic:
             active = [key for key in cpu_bank.ids if key not in cpu_bank.retiring]
             metadata["references"] = [str(cpu_bank.paths[cpu_bank.ids[key]]) for key in active]
@@ -805,12 +935,36 @@ def train(args):
     if dual:
         contract.update(prior_features=46, torque=18, exec=41, motor=23, critic_input=398,
                         checkpoint_schema=DUAL_SCHEMA, prior_source=cfg.dynamics_prior.source)
+    lane = None
     try:
+        lane = BallCollectionLane(cpu_bank, scene, args.output / "scene.xml", args.envs, args.cpu_ids, center, scale, rng,
+                                  wheel_contacts=stability)
+        held_out = None
+        if dual:
+            cpu_bank.attach_prior_sidecars(lane.model, action_meta)
+            if saved and metadata.get("prior_identity") != cpu_bank.prior_identity:
+                raise ValueError("Dual-head checkpoint and verified reference/cache manifest differ")
+            if supervision and supervision["control"] != cpu_bank.prior_identity["control"]:
+                raise ValueError("Supervised Actor control signature differs from training")
+        if device.type != "cpu":
+            bank = MotionBank(refs, obs_center, obs_scale, device, probabilities, **policy_options)
+            bank.set_action_bounds(action_meta)
+            if dual:
+                bank.attach_prior_sidecars(lane.model, action_meta, source_bank=cpu_bank)
+        del refs
+        if dual and getattr(args, "wm_validation_trajectory", None):
+            fitted = supervision if supervision is not None else (metadata or {}).get("supervision")
+            fitted = fitted or {}
+            seen_layouts = (*fitted.get("training_layouts", ()), *fitted.get("validation_layouts", ()))
+            held_out = held_out_windows(args.wm_validation_trajectory, bank, supervised_layouts=seen_layouts)
+        if stability:
+            bank.tread = cpu_bank.tread.to(device)
+        install_limits(lane, action_meta)
         diagnostics = lane.verify_reset()
         handoff = lane.verify_handoff()
         print(json.dumps(dict(contract=contract, reset_check=diagnostics, handoff_check=handoff, assist_hold=args.assist_hold)), flush=True)
         lane.reset(lane.rows)
-        exploration = ExplorationNoise(cfg.exploration)
+        exploration = ExplorationNoise(cfg.exploration, cpu_bank)
         print(json.dumps(dict(exploration=asdict(cfg.exploration), exploration_std_source=std_source,
                               reward=asdict(cfg.reward), reward_exploration_migration=migration,
                               resumed_iteration=iteration, resumed_steps=prior_steps, resumed_cycles=cycles,
@@ -820,6 +974,8 @@ def train(args):
             curriculum.sample(cpu_bank, lane.reference, iteration)
         if residual and saved is None:
             save(0)
+            if dual:
+                os.link(args.output / "teacher.pt", args.output / "initial.pt")
         if args.online_workers and (dynamic or len(cpu_bank.records) < args.bank_capacity):
             pool = WorkerPool(args.output / "online", args.config, args.online_workers, online_seed,
                               attempts=args.online_attempts or None, cpu_ids=args.worker_cpus, budget=args.attempt_timeout,
@@ -909,6 +1065,18 @@ def train(args):
             waits_ended.extend(wait_lengths)
             counts += metrics
             tracking_totals += tracking
+            was_paused = actor_paused is not None
+            if dual and not was_paused and totals["actor_optimizer_steps"]:
+                if "bilateral_contact_episodes" in row:
+                    without_bilateral_contact = (0 if row["bilateral_contact_episodes"]
+                                                 else without_bilateral_contact + 1)
+                saturation = max(row[f"{group}_logit_saturation_rate"] for group in ("leg", "wheel", "arm", "jaw"))
+                saturation = max(saturation, row["torque_logit_saturation_rate"])
+                saturated_blocks = saturated_blocks + 1 if saturation > .20 else 0
+                if without_bilateral_contact >= 8:
+                    actor_paused = "eight_blocks_without_new_bilateral_contact"
+                elif saturated_blocks >= 3:
+                    actor_paused = "three_blocks_with_persistent_head_saturation"
             reset_times.extend(resets)
             if samples:
                 ids = torch.cat(samples)
@@ -932,7 +1100,9 @@ def train(args):
             while schedule.credit >= 1. - 1e-12 and replay.length >= wm.horizon and not stopping:
                 for _ in range(wm.num_batches):
                     tick = perf_counter()
-                    sample = replay.windows(wm.effective_batch_size, wm.horizon)
+                    sample = replay.windows(wm.effective_batch_size, wm.horizon,
+                                            contact_fraction=.5 if dual else 0.)
+                    sample = checked_replay_window(bank, sample)
                     wm_metrics = model_update(bank, model, model_opt, sample, wm.micro_batch_size)
                     current["world_model_learning_time"] += perf_counter() - tick
                     current["world_model_sampled_windows"] += wm.effective_batch_size
@@ -944,12 +1114,34 @@ def train(args):
                             stats[key] = stats.get(key, 0.) + value
                             observations[key] = observations.get(key, 0) + 1
                 cycles += 1
+                fresh_cycles += 1
                 learning_rounds += 1
                 schedule.consume()
                 tilt_rmse = validation.get("8", {}).get("tilt_rmse")
                 validated = (learn.warmup_max_tilt_rmse is None or
                              (tilt_rmse is not None and tilt_rmse <= learn.warmup_max_tilt_rmse))
-                actor_ready |= cycles > learn.warmup_cycles and validated
+                if dual:
+                    contact_ready = held_out is not None and dual_contact_validation_passed(validation)
+                    if fresh_cycles > learn.warmup_cycles and validated and contact_ready and not critic_warmed:
+                        needed = (*Replay.CONDITION, "done", "value", "reward")
+                        real = {key: block[key].to(device) for key in needed}
+                        metrics = fit_critic(critic, critic_opt, real_critic_data(bank, real, bootstrap.to(device), cfg),
+                                             cfg.critic)
+                        current["critic_optimizer_steps"] += metrics["critic_optimizer_steps"]
+                        with torch.no_grad():
+                            _, data = imagine_rollout(bank, actor, critic, model,
+                                                      replay.starts(cfg.actor.micro_batch_size), cfg)
+                        metrics = fit_critic(critic, critic_opt, imagined_critic_data(critic, data, cfg), cfg.critic)
+                        current["critic_optimizer_steps"] += metrics["critic_optimizer_steps"]
+                        critic_warmed = True
+                        with (args.output / "actor_ready.json").open("w") as stream:
+                            json.dump(dict(fresh_cycles=fresh_cycles, validation=validation,
+                                           critic_optimizer_steps=current["critic_optimizer_steps"]), stream, indent=2)
+                        # The first actor update starts on the next learning cycle.
+                        continue
+                    actor_ready = critic_warmed and contact_ready and validated and actor_paused is None
+                else:
+                    actor_ready |= cycles > learn.warmup_cycles and validated
                 if actor_ready and not stopping:
                     tick = perf_counter()
                     actor_metrics, critic_data = actor_update(bank, actor, critic, model, actor_opt,
@@ -980,11 +1172,22 @@ def train(args):
                 totals[key] += value
             row.update(current, **{key: value / observations[key] for key, value in stats.items()})
             row["model_s"] = current["world_model_learning_time"]
-            if learn.validation_envs and replay.length >= 32 and (not validation or (index + 1) % learn.validation_every == 0):
-                # A separate RNG stream keeps diagnostic frequency from changing the learner's batch draws.
-                with torch.random.fork_rng(devices=[] if device.type == "cpu" else [device]):
-                    sample = replay.windows(learn.validation_windows, 32, validation=True)
-                validation = validate_model(bank, model, sample)
+            validate_now = not validation or (index + 1) % learn.validation_every == 0
+            if validate_now and (held_out is not None or (learn.validation_envs and replay.length >= 32)):
+                if held_out is not None:
+                    from supermimic.sugarv2.dynamic_wm_probe import paired_action_response
+
+                    sample, identities, interventions = held_out
+                    validation = validate_model(bank, model, sample, (1, 4, 8), contacts=True)
+                    validation["held_out_layouts"] = len(identities)
+                    validation["paired_response"] = paired_action_response(lane, bank, model, interventions)
+                else:
+                    # The validation RNG must leave subsequent training batches unchanged.
+                    with torch.random.fork_rng(devices=[] if device.type == "cpu" else [device]):
+                        sample = replay.windows(learn.validation_windows, 32, validation=True)
+                    sample = checked_replay_window(bank, sample)
+                    horizons = (1, 4, 8, 16, 32) if dual else (1, 5, 8, 16, 32)
+                    validation = validate_model(bank, model, sample, horizons, contacts=dual)
                 with (args.output / "wm_validation.jsonl").open("a") as stream:
                     stream.write(json.dumps(dict(iteration=iteration + index + 1, horizons=validation)) + "\n")
             memory = Path("/proc/meminfo").read_text()
@@ -1012,13 +1215,20 @@ def train(args):
             steps = len(timings) * args.steps * args.envs
             remaining = max(0., budget_s - elapsed) if budget_s is not None else None
             row.update(ball_counts=summarize_episodes(counts), bank_frames=cpu_bank.used, assist_hold=args.assist_hold,
-                       cpu_bank_bytes=cpu_bank.frames.nbytes, gpu_bank_bytes=bank.frames.nbytes if device.type == "cuda" else 0,
+                       cpu_bank_bytes=cpu_bank.storage_nbytes, gpu_bank_bytes=bank.storage_nbytes if device.type == "cuda" else 0,
                        elapsed_s=elapsed, remaining_s=remaining, cumulative_steps=prior_steps + steps,
                        learning_cycles=learning_rounds, actor_ready=actor_ready, cumulative_learning=totals.copy(),
                        real_environment_steps=args.steps * args.envs, configured_replay_ratio=learn.replay_ratio,
                        actual_replay_ratio=totals["world_model_predicted_transitions"] / (prior_steps + steps),
                        actual_valid_replay_ratio=totals["world_model_valid_transitions"] / (prior_steps + steps),
                        replay_bytes=replay.nbytes, action_rejections=rejected_actions)
+            if dual:
+                row.update(fresh_learning_cycles=fresh_cycles, critic_warmed=critic_warmed,
+                           contact_validation_passed=dual_contact_validation_passed(validation),
+                           actor_pause_reason=actor_paused)
+                if not was_paused and actor_paused is not None:
+                    save(len(timings))
+                    os.link(args.output / "teacher.pt", args.output / "first_failure.pt")
             with (args.output / "progress.jsonl").open("a") as stream:
                 stream.write(json.dumps(row) + "\n")
             if elapsed - last_report_s >= 10.:
@@ -1094,7 +1304,7 @@ def train(args):
                        reset_samples_by_count=reset_by_count.tolist(), new_samples_by_count=new_by_count.tolist(),
                        new_unique_by_count=unique_by_count.tolist(),
                        ball_counts=summarize_episodes(counts), bank_frames=cpu_bank.used,
-                       cpu_bank_bytes=cpu_bank.frames.nbytes, gpu_bank_bytes=bank.frames.nbytes if device.type == "cuda" else 0,
+                       cpu_bank_bytes=cpu_bank.storage_nbytes, gpu_bank_bytes=bank.storage_nbytes if device.type == "cuda" else 0,
                        tracking=dict(zip(TRACKING_FIELDS, (tracking_totals[:-4] / total).tolist(), strict=True)),
                        grasp_error_m=float(tracking_totals[-4] / tracking_totals[-3]) if tracking_totals[-3] else None,
                        release_error_m=float(tracking_totals[-2] / tracking_totals[-1]) if tracking_totals[-1] else None)
@@ -1110,7 +1320,8 @@ def train(args):
             summary["milestone_elapsed_s"] = milestone_marks
         (args.output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     finally:
-        lane.close()
+        if lane is not None:
+            lane.close()
         if pool is not None:
             for row in pool.close():
                 if row["accepted"] and row["id"] not in online_ids:
@@ -1129,6 +1340,7 @@ def evaluation_references(saved, sources):
     refs = [Reference.load(path) for source in sources for path in from_index(source)]
     if not refs:
         raise ValueError("Evaluation requires at least one reference")
+    require_unique_reference_ids(refs)
     training = [json.loads((Path(path) / "record.json").read_text())
                 for path in saved["metadata"]["references"]]
     training_seeds = {row["seed"] for row in training}
@@ -1145,8 +1357,11 @@ def evaluation_references(saved, sources):
 @torch.no_grad()
 def run_policy(args):
     zero_residual = getattr(args, "zero_residual", False)
-    saved = None if zero_residual else checkpoint(args.checkpoint)
-    meta = checkpoint(args.checkpoint, metadata_only=True) if zero_residual else saved["metadata"]
+    baseline = getattr(args, "dual_baseline", None)
+    supervised_path = getattr(args, "supervised_checkpoint", None)
+    metadata_only = zero_residual or baseline is not None or supervised_path is not None
+    saved = None if metadata_only else checkpoint(args.checkpoint)
+    meta = checkpoint(args.checkpoint, metadata_only=True) if metadata_only else saved["metadata"]
     is_eval = args.command == "evaluate"
     if is_eval:
         refs = evaluation_references({"metadata": meta}, args.bank)
@@ -1161,17 +1376,29 @@ def run_policy(args):
             raise ValueError("No matching reference")
         refs = [Reference.load(paths[0])]
     drives = meta.get("action_definition", meta)
-    dual = not zero_residual and saved["schema"] == DUAL_SCHEMA
+    dual = baseline is not None or supervised_path is not None or (saved is not None and saved["schema"] == DUAL_SCHEMA)
     if args.assist_hold is None:
         args.assist_hold = bool(meta.get("assist_hold", False))
     if dual and args.assist_hold:
         raise ValueError("The first dual-head phase requires physical, unassisted ball retention")
-    cfg = (policy_config(meta) if dual or meta.get("reward_version") in VERSIONED_POLICY else TrainingConfig())
-    if zero_residual:
+    if metadata_only:
         cfg = TrainingConfig.from_dict(yaml.safe_load(args.learning_config.read_text()))
-        if cfg.action.mode != "full_reference_residual":
-            raise ValueError("Zero residual evaluation requires a full-reference-residual configuration")
+        expected_mode = "dual_head_total_ff_v1" if dual else "full_reference_residual"
+        if cfg.action.mode != expected_mode:
+            raise ValueError(f"Expected an evaluation configuration with {expected_mode}")
         drives = residual_action_definition(drives)
+        if dual:
+            cfg = replace(cfg, dynamics_prior=replace(cfg.dynamics_prior, source=baseline or "learned"))
+    else:
+        cfg = (policy_config(meta) if dual or meta.get("reward_version") in VERSIONED_POLICY else TrainingConfig())
+    prior_override = getattr(args, "prior_source", None)
+    if prior_override is not None:
+        if not dual or baseline:
+            raise ValueError("--prior-source requires dual-head weights")
+        cfg = replace(cfg, dynamics_prior=replace(cfg.dynamics_prior, source=prior_override))
+    cache_override = getattr(args, "prior_cache_dir", None)
+    if cache_override is not None:
+        cfg = replace(cfg, dynamics_prior=replace(cfg.dynamics_prior, cache_dir=str(cache_override)))
     center, scale = motor_coordinates(drives)
     bank = MotionBank(refs, *observation_coordinates(drives), "cpu", assist_hold=args.assist_hold,
                       action=cfg.action, task=cfg.task, prior_source=cfg.dynamics_prior.source,
@@ -1183,20 +1410,41 @@ def run_policy(args):
     if freeze_disabled:
         bank.freeze_at_grasp_end = False
     model = None
-    if not zero_residual:
+    if not metadata_only:
         model = (DualHeadTeacher() if dual else CommandTeacher()).eval()
         model.load_state_dict(saved["teacher"])
+    supervision_metadata = None
+    if supervised_path:
+        from supermimic.sugarv2.dynamic_supervision import load_supervised
+
+        model = DualHeadTeacher().eval()
+        supervision_metadata = load_supervised(supervised_path, model, drives, policy_contract(cfg))
     torch.set_num_threads(1)
     lane = BallCollectionLane(bank, Path(meta["source_scene"]), args.output.with_suffix(".xml"), len(refs),
                               [min(os.sched_getaffinity(0))], center, scale, torch.Generator().manual_seed(0),
                               evaluation=True, wheel_contacts=True)
-    if dual:
-        bank.attach_prior_sidecars(lane.model, drives)
-    install_limits(lane, drives)
     try:
+        if dual:
+            bank.attach_prior_sidecars(lane.model, drives, baseline=baseline is not None)
+            identity = supervision_metadata or meta.get("prior_identity", {})
+            if (saved is not None or supervised_path) and identity.get("control") != bank.prior_identity["control"]:
+                raise ValueError("Evaluation scene differs from the checkpoint control signature")
+        install_limits(lane, drives)
         initial_frame = getattr(args, "frame", 0)
         lane.reset(lane.rows, reference=lane.rows, frame=torch.full_like(lane.rows, initial_frame), jitter=False)
         trace = PolicyTrace(lane, refs, cfg.reward.wheel_contact_height_m, cfg.reward.wheel_contact_softness_m)
+        supervision_path = getattr(args, "supervision", None)
+        if supervision_path and baseline != "table_a":
+            raise ValueError("Supervision collection requires --dual-baseline table_a")
+        lesson = []
+        stable_run = torch.zeros(len(refs), dtype=torch.long)
+        stable_peak = torch.zeros((len(refs), MAX_BALLS), dtype=torch.long)
+        input_identity = None
+        record_steps = dual and (not is_eval or args.trajectory is not None or supervision_path is not None)
+        if record_steps:
+            from tools.ball_collection.batch_generate import scene_fingerprint
+
+            input_identity = [scene_fingerprint(ref.record["scene"]) for ref in refs]
         display = mujoco.MjData(lane.model)
         if getattr(args, "viewer", False):
             from mujoco import viewer
@@ -1221,8 +1469,12 @@ def run_policy(args):
                 state = lane.state()
                 task = lane.gate[:, TASK]
                 was_released = lane.gate[:, RELEASED].bool()
-                output_values = (state.new_zeros((len(state), ACTIONS)) if model is None
-                                 else model(*bank.condition(state, lane.last, lane.reference, lane.frame, lane.gate)))
+                if model is None:
+                    move = state.new_zeros((len(state), ACTIONS))
+                    output_values = (move, state.new_zeros((len(state), TORQUE_DIM))) if dual else move
+                else:
+                    condition = bank.condition(state, lane.last, lane.reference, lane.frame, lane.gate)
+                    output_values = model(*condition)
                 logits = (tuple(value.float() for value in output_values)
                           if isinstance(output_values, tuple) else output_values)
                 jaw = []
@@ -1235,7 +1487,20 @@ def run_policy(args):
                     frames.append(int(lane.frame[0]))
                     balls.append(int(bank.target(lane.reference, lane.gate)[0]))
                     qpos.append(lane.qpos[0].numpy().copy())
+                step_trace = motor_metrics[-1] if dual else None
+                if record_steps:
+                    step_trace.update(control_state=state, last_motor23=lane.last.clone(),
+                                      control_task=task.clone(), control_reference=lane.reference.clone(),
+                                      control_qpos=lane.qpos.clone(), control_qvel=lane.qvel.clone(),
+                                      action_logits=logits[0], torque_logits=logits[1])
+                if supervision_path:
+                    lesson.append(torch.cat(bank.condition(state, lane.last, lane.reference, lane.frame, lane.gate), dim=-1))
                 next_state, reward_frame, done, switch, events, long_hold = lane.step(action)
+                if record_steps:
+                    step_trace.update(control_target_switch=switch.clone(), control_done=done.clone())
+                stable_run = torch.where(alive & events[2], stable_run + 1, 0)
+                stable_peak[lane.rows, task] = stable_peak[lane.rows, task].maximum(stable_run)
+                stable_run.masked_fill_(switch, 0)
                 release = (lane.gate[:, RELEASED].bool() & ~was_released) | lane.assist_step[:, 2]
                 trace_logits = logits[0] if isinstance(logits, tuple) else logits
                 trace.append(next_state, reward_frame, alive, task, jaw[0], trace_logits, events[1], release, events[3])
@@ -1250,6 +1515,8 @@ def run_policy(args):
                     done * retained, done * bank.ball_count, success, switch, *lane.assist_step.unbind(1),
                 ), dim=-1) * alive[:, None]
                 alive &= ~done
+                if getattr(args, "first_ball", False):
+                    alive &= ~switch
                 if view is not None:
                     with view.lock():
                         display.qpos[:] = lane.qpos[0].numpy()
@@ -1263,31 +1530,28 @@ def run_policy(args):
                      **dict(zip(EPISODE_FIELDS, result, strict=True)))
                 for ref, result in zip(refs, stats.tolist(), strict=True)]
         trajectory = trace.arrays()
+        if dual and motor_metrics:
+            trajectory.update({key: torch.stack([row[key] for row in motor_metrics]).numpy()
+                               for key in motor_metrics[0]})
         if is_eval:
             counts = torch.zeros(MAX_BALLS, len(EPISODE_FIELDS), dtype=torch.long)
             counts.index_add_(0, bank.ball_count - 1, stats)
             per_scene, tracking = tracking_metrics(trajectory)
-            for row, metrics in zip(rows, per_scene, strict=True):
-                row.update(metrics)
-            output = dict(iteration=0 if zero_residual else saved["iteration"],
-                          cumulative_steps=0 if zero_residual else saved.get("steps"), assist_hold=args.assist_hold,
+            for row, metrics, peaks in zip(rows, per_scene, stable_peak.tolist(), strict=True):
+                row.update(metrics, continuous_stable_steps=peaks[:row["ball_count"]],
+                           holds_1s=sum(n >= round(1 / DT) for n in peaks),
+                           holds_5s=sum(n >= round(5 / DT) for n in peaks))
+            output = dict(iteration=0 if metadata_only else saved["iteration"],
+                          cumulative_steps=0 if metadata_only else saved.get("steps"), assist_hold=args.assist_hold,
                           initial_frame=initial_frame, max_steps=steps, tracking=tracking,
                           policy_contract=policy_contract(cfg), grasp_freeze_disabled=freeze_disabled,
                           ball_counts=summarize_episodes(counts), episodes=rows)
             if motor_metrics:
                 alive_rows = torch.from_numpy(trajectory["tracking_alive"])
                 if dual:
-                    exec41, residual, _, clip_flags, feedback = (torch.stack(items)[alive_rows]
-                                                                 for items in zip(*motor_metrics, strict=True))
-                    output["dual_execution"] = dict(
-                        action_residual_rms=float(residual.square().mean().sqrt()),
-                        total_feedforward_rms_nm=float(exec41[:, -18:].square().mean().sqrt()),
-                        action_logit_saturation_rate=float(clip_flags[:, 0].float().mean()),
-                        torque_logit_saturation_rate=float(clip_flags[:, 1].float().mean()),
-                        target_projection_rate=float(clip_flags[:, 2].float().mean()),
-                        invalid_prior_fallback_rate=float(clip_flags[:, 3].float().mean()),
-                        j1_feedback_rms_rad=float(feedback[:, 3].square().mean().sqrt()),
-                        shoulder_bearing_singular_rate=float(feedback[:, 4].mean()))
+                    output["dual_execution"] = dual_execution_metrics(
+                        bank, {key: torch.stack([row[key] for row in motor_metrics])[alive_rows]
+                               for key in motor_metrics[0]})
                 else:
                     target, residual, command = (torch.stack(items)[alive_rows]
                                                  for items in zip(*motor_metrics, strict=True))
@@ -1295,12 +1559,23 @@ def run_policy(args):
                     output["motor_tracking"] = {name: dict(clip_rate=float((error[:, group] > 1e-5).float().mean()),
                         max_clip=float(error[:, group].max())) for name, group in
                         (("leg", bank.legs), ("wheel", bank.wheels), ("arm", bank.arms), ("jaw", [-1]))}
+            if dual:
+                output.update(prior_source=bank.prior_source, uses_weights=model is not None,
+                              prior_identity=bank.prior_identity)
             if zero_residual:
                 output["zero_residual"] = True
             args.output.write_text(json.dumps(output, indent=2) + "\n")
             if args.trajectory is not None:
+                asset = (dict(layout_hashes=input_identity, control_signature=bank.prior_identity["control"])
+                         if dual else {})
                 np.savez_compressed(args.trajectory, **trajectory, initial_frame=initial_frame,
-                                    reference_ids=[ref.record["id"] for ref in refs], dt=DT)
+                                    reference_ids=[ref.record["id"] for ref in refs], dt=DT, **asset)
+            if supervision_path:
+                from supermimic.sugarv2.dynamic_supervision import save_examples
+
+                save_examples(supervision_path, trajectory, torch.stack(lesson).numpy(), refs,
+                              input_identity, drives, bank.prior_identity["control"], policy_contract(cfg),
+                              bank.execution_spec.torque_bound)
         else:
             single_scene = {key: value[:, 0] if value.ndim > 1 else value for key, value in trajectory.items()}
             np.savez(args.output, state=states, action=actions, mode=modes, frame=frames, ball_id=balls, qpos=qpos,
@@ -1325,13 +1600,33 @@ def diagnose_world_model(args):
     if len(refs) > 32:
         raise ValueError("Use at most 32 held-out references per CPU diagnostic")
     drives = meta["action_definition"]
-    bank = MotionBank(refs, *observation_coordinates(drives), "cpu", action=config.action, task=config.task)
+    bank = MotionBank(refs, *observation_coordinates(drives), "cpu", action=config.action, task=config.task,
+                      prior_source=config.dynamics_prior.source, prior_cache_dir=config.dynamics_prior.cache_dir,
+                      prior_torque_bound_factor=config.dynamics_prior.torque_bound_factor)
     bank.set_action_bounds(drives)
     lane = BallCollectionLane(bank, Path(meta["source_scene"]), args.output.with_suffix(".xml"), len(refs),
                               args.cpu_ids, *motor_coordinates(drives), torch.Generator().manual_seed(0), evaluation=True)
     install_limits(lane, drives)
     try:
         results = {}
+        if getattr(args, "trajectory", None):
+            from tools.ball_collection.batch_generate import scene_fingerprint
+
+            if saved["schema"] != DUAL_SCHEMA:
+                raise ValueError("Recorded contact validation requires a dual checkpoint")
+            bank.attach_prior_sidecars(lane.model, drives, baseline=True, geometry_only=True)
+            training_layouts = {scene_fingerprint(json.loads((Path(path) / "record.json").read_text())["scene"])
+                                for path in meta["references"]}
+            from supermimic.sugarv2.dynamic_wm_probe import paired_action_response
+
+            fitted = meta.get("supervision") or {}
+            fitted_layouts = (*fitted.get("training_layouts", ()), *fitted.get("validation_layouts", ()))
+            sample, identities, interventions = held_out_windows(
+                args.trajectory, bank, training_layouts=training_layouts, supervised_layouts=fitted_layouts)
+            scores = validate_model(bank, model, sample, (1, 4, 8), contacts=True)
+            scores["held_out_layouts"] = len(identities)
+            scores["paired_response"] = paired_action_response(lane, bank, model, interventions)
+            results["recorded_contacts"] = scores
         for name in ("standing", "straight", "turn", "leg_perturbation", "tilt_perturbation"):
             lane.reset(lane.rows, reference=lane.rows, frame=torch.zeros_like(lane.rows), jitter=False)
             action = torch.zeros(len(refs), ACTIONS)
@@ -1384,7 +1679,8 @@ def diagnose_world_model(args):
                                  physical_falls=int((fall & active).any(0).sum()),
                                  peak_planar_speed_m_s=float(starts[..., 7:9].norm(dim=-1)[active].max()),
                                  peak_yaw_rate_rad_s=float(starts[..., 12].abs()[active].max()))
-        result = dict(iteration=saved["iteration"], checkpoint=str(args.checkpoint), references=len(refs), probes=results)
+        result = dict(iteration=saved["iteration"], checkpoint=str(args.checkpoint), references=len(refs),
+                      action_input="normalized motor23", probes=results)
         args.output.write_text(json.dumps(result, indent=2) + "\n")
     finally:
         lane.close()
@@ -1483,12 +1779,18 @@ def main():
     source.add_argument("--resume", type=Path)
     source.add_argument("--bank-from-checkpoint", type=Path)
     learning.add_argument("--learning-config", type=Path)
+    learning.add_argument("--init-supervised", type=Path,
+                          help="Initialize only the dual Actor from a matching supervised artifact")
+    learning.add_argument("--wm-validation-trajectory", action="append", type=Path, default=[],
+                          help="Held-out dual evaluation trajectory for contact validation")
     learning.add_argument("--allow-reward-exploration-migration", action="store_true")
     learning.add_argument("--allow-interaction-migration", action="store_true",
                           help="Migrate a wheel-position v2 checkpoint to the revised command, reward, jaw and clock")
     learning.add_argument("--allow-stability-migration", action="store_true",
                           help="Migrate interaction v3 to stability rewards and the new grasp timeout")
     learning.add_argument("--birth-reference", type=Path)
+    learning.add_argument("--action-definition", type=Path,
+                          help="Reuse frozen motor and observation coordinates for a fresh dual-head run")
     learning.add_argument("--config", type=Path)
     learning.add_argument("--allow-missing-counts", action="store_true")
     learning.add_argument("--bank-capacity", type=int, default=500)
@@ -1527,6 +1829,7 @@ def main():
     play.add_argument("--checkpoint", type=Path, required=True)
     play.add_argument("--reference")
     play.add_argument("--bank", type=Path)
+    play.add_argument("--prior-cache-dir", type=Path)
     play.add_argument("--ball-count", type=int, choices=range(1, MAX_BALLS + 1))
     play.add_argument("--frame", type=int, default=0)
     play.add_argument("--steps", type=int)
@@ -1538,16 +1841,28 @@ def main():
     evaluation.add_argument("--bank", type=Path, action="append", required=True)
     evaluation.add_argument("--output", type=Path, required=True)
     evaluation.add_argument("--steps", type=int)
-    evaluation.add_argument("--trajectory", type=Path, help="Save post-step state and wheel diagnostics to an NPZ")
+    evaluation.add_argument("--trajectory", type=Path, help="Save state and execution diagnostics to an NPZ")
+    evaluation.add_argument("--supervision", type=Path, help="Record supervised examples from the table_a baseline")
+    evaluation.add_argument("--first-ball", action="store_true", help="End each scene at first ball handoff")
+    evaluation.add_argument("--frame", type=int, default=0, help="Evaluation start before the first grasp")
     evaluation.add_argument("--assist-hold", action="store_true")
-    evaluation.add_argument("--zero-residual", action="store_true",
+    baseline = evaluation.add_mutually_exclusive_group()
+    baseline.add_argument("--supervised-checkpoint", type=Path, help="Evaluate the supervised dual Actor")
+    baseline.add_argument("--dual-baseline", choices=("none", "table_a"),
+                          help="Evaluate the dual controller with zero movement residual and metadata only")
+    baseline.add_argument("--zero-residual", action="store_true",
                             help="Use only reference PD targets, loading source metadata without network weights")
-    evaluation.add_argument("--learning-config", type=Path, help="Policy configuration for --zero-residual")
+    evaluation.add_argument("--learning-config", type=Path, help="Policy configuration for a metadata-only baseline")
+    evaluation.add_argument("--prior-source", choices=("none", "table_a"),
+                            help="Ablate the torque output while retaining the learned movement head")
+    evaluation.add_argument("--prior-cache-dir", type=Path)
     evaluation.add_argument("--no-grasp-freeze", action="store_true",
                             help="Disable only the grasp_end freeze for a deterministic clock diagnostic")
     diagnostic = sub.add_parser("validate-wm")
     diagnostic.add_argument("--checkpoint", required=True, type=Path)
     diagnostic.add_argument("--bank", required=True, type=Path, action="append")
+    diagnostic.add_argument("--trajectory", type=Path, action="append", default=[],
+                            help="Score dual contact prediction on recorded physical trajectories")
     diagnostic.add_argument("--output", required=True, type=Path)
     diagnostic.add_argument("--cpu-ids", type=int, nargs="+", default=[min(os.sched_getaffinity(0))])
     args = parser.parse_args()
@@ -1567,8 +1882,12 @@ def main():
             parser.error(f"Expected positive --steps (if specified) and an {suffix} output")
         if args.command == "evaluate" and args.trajectory is not None and args.trajectory.suffix != ".npz":
             parser.error("Evaluation trajectory output must end in .npz")
-        if args.command == "evaluate" and args.zero_residual != (args.learning_config is not None):
-            parser.error("--zero-residual and --learning-config are required together")
+        if args.command == "evaluate":
+            external_config = args.zero_residual or args.dual_baseline is not None or args.supervised_checkpoint is not None
+            if external_config != (args.learning_config is not None):
+                parser.error("Metadata-only baselines and supervised evaluation require --learning-config")
+            if args.supervision is not None and args.supervision.suffix != ".npz":
+                parser.error("--supervision requires a new .npz path")
         run_policy(args)
     else:
         if args.resume is None and args.bank_from_checkpoint is None and (not args.bank or args.scene is None):

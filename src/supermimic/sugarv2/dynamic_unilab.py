@@ -14,6 +14,8 @@ from supermimic.kinematics.rotations import (
     quat_mul,
 )
 from supermimic.sugarv2.ball_task import GRASP_HOLD_FRAMES
+from supermimic.sugarv2.ball_teacher import GOAL_SIZE
+from supermimic.sugarv2.dynamic_dual_head import PRIOR_FEATURES
 from supermimic.sugarv2.dynamic_reference import (
     ASSIST_ACTIVE,
     BALL,
@@ -24,6 +26,7 @@ from supermimic.sugarv2.dynamic_reference import (
     JOINTS,
     LOST,
     MAX_BALLS,
+    OBS_SIZE,
     PLACE,
     RECOVER,
     RELEASED,
@@ -253,14 +256,34 @@ class BallCollectionLane(Lane):
         frame = torch.arange(self.count) * 23 % self.bank.events[reference, 0, IMPACT]
         self.reset(self.rows, reference=reference, frame=frame, jitter=False)
         state = self.state()
-        obs, goal, command, future = self.bank.condition(state, self.last, reference, frame, self.gate)
+        dual = self.bank.action_config.mode == "dual_head_total_ff_v1"
+        widths = (OBS_SIZE, 4, 3, GOAL_SIZE, PRIOR_FEATURES) if dual else (OBS_SIZE, 4, 3, GOAL_SIZE)
+
+        def checked_condition(gate):
+            values = self.bank.condition(state, self.last, reference, frame, gate)
+            expected = [(self.count, width) for width in widths]
+            shapes = [tuple(value.shape) for value in values]
+            if shapes != expected or any(value.device != state.device or not value.isfinite().all()
+                                         for value in values):
+                raise ValueError(f"{self.bank.action_config.mode}: expected finite conditions {expected}, got {shapes}")
+            if dual:
+                bank = self.bank
+                index = bank.offset[reference] + bank.command_frame(reference, frame, gate)
+                bits = bank.prior_support[index].long()
+                expected_support = ((bits[:, None] >> torch.arange(4)) & 1).to(state)
+                if not torch.equal(values[-1][:, -4:], expected_support):
+                    raise ValueError("Prior support features disagree with the command frame")
+            return values
+
+        condition = checked_condition(self.gate)
+        _, goal, command, _ = condition[:4]
         root_ref = self.bank.at(reference, frame)
         scene = self.bank.get_scene(reference)
         ball_ref = scene[self.rows, self.bank.target(reference, self.gate)]
         active = torch.arange(MAX_BALLS) < self.bank.ball_count[reference, None]
         place_gate = self.gate.clone()
         place_gate[:, PLACE] = 1
-        _, place_goal, _, _ = self.bank.condition(state, self.last, reference, frame, place_gate)
+        place_goal = checked_condition(place_gate)[1]
         heading = heading_quat(state[:, 3:7])
         floor = self.bank.basket.clone()
         floor[2] += self.bank.signature[4] / 2
@@ -276,10 +299,11 @@ class BallCollectionLane(Lane):
         )
         assert max(errors[key] for key in ("basket_m", "ball_m", "root_m", "pick_goal_m", "place_goal_m", "command")) < 1e-5, errors
         assert errors["tcp_m"] < .001, errors
+        assert not self.last.any(), "Reset must clear all previous motor commands"
         assert not state[:, CONTACT].any() and not goal[:, 3].any() and place_goal[:, 3].all()
         errors.update(reference_ids=int(reference.unique().numel()), rsi_frames=int(frame.unique().numel()),
                       counts=self.bank.ball_count[reference].bincount(minlength=MAX_BALLS + 1)[1:].tolist(),
-                      shapes=[list(value.shape) for value in (obs, goal, command, future)])
+                      shapes=[list(value.shape) for value in condition])
         return errors
 
     def verify_handoff(self):

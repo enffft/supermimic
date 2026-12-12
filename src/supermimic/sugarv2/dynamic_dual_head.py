@@ -18,7 +18,7 @@ PRIOR_FEATURES = 46
 DUAL_FEATURES = CONTEXT_SIZE + GOAL_SIZE + PRIOR_FEATURES
 DUAL_CRITIC_INPUT = OBS_SIZE + 4 + 3 + GOAL_SIZE + PRIOR_FEATURES
 TORQUE_DIM = 18
-DUAL_CHECKPOINT_SCHEMA = "m1_dynamic_dual_total_ff_v1"
+DUAL_CHECKPOINT_SCHEMA = "m1_dynamic_dual_total_ff_v2"
 
 
 class DualHeadTeacher(nn.Module):
@@ -71,4 +71,3 @@ def configure_trainable_heads(model: DualHeadTeacher, *, action: bool, torque: b
         parameter.requires_grad_(action)
     for parameter in model.torque_head.parameters():
         parameter.requires_grad_(torque)
-

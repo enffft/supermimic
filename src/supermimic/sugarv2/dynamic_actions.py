@@ -1,5 +1,7 @@
 """Fixed first-frame action coordinates for the direct-output M1 Teacher."""
 
+import json
+
 import mujoco
 import numpy as np
 import torch
@@ -23,6 +25,19 @@ def initialize_jaw_residual(actor, optimizer):
         for key in ("exp_avg", "exp_avg_sq", "max_exp_avg_sq"):
             if key in optimizer.state.get(param, {}):
                 optimizer.state[param][key][-1].zero_()
+
+
+def read_action_definition(path):
+    if path.suffix == ".pt":
+        saved = torch.load(path, map_location="meta", weights_only=True, mmap=True)
+        metadata = saved.get("metadata", saved)
+        definition = metadata.get("action_definition")
+    else:
+        raw = json.loads(path.read_text())
+        definition = raw.get("action_definition", raw)
+    if not isinstance(definition, dict) or "action_scale" not in definition:
+        raise ValueError(f"{path}: expected an explicit motor action definition")
+    return definition
 
 
 def actuator_limits(model):

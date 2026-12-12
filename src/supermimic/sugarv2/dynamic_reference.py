@@ -1,7 +1,7 @@
 """Packed shared ball collection references and command–latent conditioning."""
 
-import hashlib
 import json
+import warnings
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -159,8 +159,10 @@ class Reference:
                         boundary = int(start + segments[0] - 1)
                 turn_ends.append(boundary)
                 lift_end_value = groups[str(ball)].get("lift_end")
-                lift_end = int(marks[RELEASE] - 1 if lift_end_value is None else lift_end_value)
-                lift_caps.append(min(int(marks[LIFT]) + 12, lift_end, int(marks[RELEASE]) - 1))
+                lift_end = marks[RELEASE] - 1 if lift_end_value is None else lift_end_value
+                if not isinstance(lift_end, (int, np.integer)) or not marks[LIFT] <= lift_end < marks[RELEASE]:
+                    raise ValueError(f"{path}: invalid lift_end for ball {ball}: {lift_end}")
+                lift_caps.append(min(int(marks[LIFT]) + 12, lift_end))
             if not np.allclose(np.diff(data["time"]), DT):
                 raise ValueError(f"Expected a 50 Hz reference at {path}")
         if frames.shape != (length, FRAME_SIZE) or not np.isfinite(frames).all():
@@ -269,7 +271,7 @@ class MotionBank:
         refs = list(unique.values())
         if not refs:
             return 0
-        if self.prior_torque is not None:
+        if self.execution_spec is not None:
             raise RuntimeError("Attach prior sidecars only after the reference set is finalized")
         if any(self.geometry(ref.record) != self.signature for ref in refs):
             raise ValueError("Every reference must share the canonical basket, sphere and tool geometry")
@@ -389,13 +391,6 @@ class MotionBank:
         heading = gate[:, BASKET_WAIT] > 0
         return heading if grasp is None else grasp | heading
 
-    def command_stationary(self, clip, frame, gate):
-        stationary = self.stationary(clip, frame, gate)
-        if self.action_config.mode != "dual_head_total_ff_v1":
-            return stationary
-        lift_wait = (frame >= self.lift_caps[clip, gate[:, TASK]]) & ~gate[:, PLACE].bool()
-        return lift_wait if stationary is None else stationary | lift_wait
-
     def wheel_contact(self, state):
         return wheel_contact_kinematics(state[..., ROOT], state[..., Q].index_select(-1, self.legs),
                                         state[..., QD].index_select(-1, self.legs), self.tread, self.signature[1])
@@ -405,25 +400,25 @@ class MotionBank:
         if self.action_config.mode == "dual_head_total_ff_v1":
             if state is None or gate is None:
                 raise ValueError("Dual-head execution requires current physical/model state and gate")
-            if self.prior_torque is None or self.execution_spec is None:
-                raise RuntimeError("Dual-head execution requires attached prior sidecars and compiled gains")
+            if self.execution_spec is None:
+                raise RuntimeError("Dual-head execution requires compiled gains")
             if not isinstance(logits, tuple) or len(logits) != 2:
                 raise ValueError("DualHeadTeacher must return movement and torque logits")
             from supermimic.sugarv2.dynamic_execution import map_control, nominal_control
 
-            command_frame = self.command_frame(clip, frame, gate, delayed_lift=True)
-            parked = ((frame >= self.lift_caps[clip, gate[:, TASK]]) & ~gate[:, PLACE].bool())
-            ref_current = self.at(clip, frame, stationary=self.stationary(clip, frame, gate))
-            ref_command = self.at(clip, command_frame, stationary=self.command_stationary(clip, frame, gate))
+            command_frame = self.command_frame(clip, frame, gate)
+            ref_command = self.at(clip, command_frame)
             impact = self.events[clip, gate[:, TASK], IMPACT]
             basket_wait = gate[:, BASKET_WAIT] > 0 if self.basket_wait_steps else None
-            base, feedback = nominal_control(state, ref_current, ref_command, frame, impact,
-                                             basket_wait=basket_wait,
-                                             grasp_wait=self.grasp_waiting(clip, frame, gate),
-                                             parked=parked)
+            base, feedback = nominal_control(state, self.at(clip, frame), ref_command, frame, impact,
+                                             self.execution_spec, basket_wait=basket_wait)
             index = self.offset[clip] + command_frame
-            table_torque = self.prior_torque[index] if self.prior_source == "table_a" else None
-            table_valid = self.prior_valid[index] if table_torque is not None else None
+            table_torque = table_valid = None
+            if self.prior_source == "table_a":
+                from supermimic.sugarv2.dynamic_priors import FLAG_INVALID
+
+                table_torque = self.prior_torque[index]
+                table_valid = self.prior_flags[index].bitwise_and(FLAG_INVALID) == 0
             torque_logits = logits[1] if self.prior_source == "learned" else torch.zeros_like(logits[1])
             executed = map_control(base, logits[0], torque_logits, self.execution_spec,
                                    table_torque=table_torque, table_valid=table_valid)
@@ -431,8 +426,16 @@ class MotionBank:
                 diagnostics.append(torch.stack((executed.base23[:, 22], executed.residual23[:, 22],
                                                 executed.exec41[:, 22]), dim=-1))
             if motor_diagnostics is not None:
-                motor_diagnostics.append((executed.exec41, executed.residual23, executed.motor23,
-                                          executed.clip_flags, feedback))
+                motor_diagnostics.append(dict(
+                    exec41=executed.exec41, residual23=executed.residual23, motor23=executed.motor23,
+                    base23=executed.base23, torque_pre=executed.torque_pre, feedback=feedback,
+                    action_saturated=executed.action_saturated, torque_saturated=executed.torque_saturated,
+                    projected=executed.projected, invalid=executed.clip_flags[:, 3],
+                    prior_flags=(self.prior_flags[index] if self.prior_flags is not None else torch.zeros_like(index)),
+                    prior_valid_bits=(self.prior_valid[index] if self.prior_valid is not None else torch.zeros_like(index)),
+                    jaw_raw_reference_m=ref_command[:, JOINTS.stop - 2:JOINTS.stop].mean(-1),
+                    command_frame=command_frame, control_frame=frame.clone(), control_gate=gate.clone(),
+                    lift_cap=self.lift_caps[clip, gate[:, TASK]]))
             return (executed.motor23, executed.exec41) if return_exec else executed.motor23
         if self.action_config.mode == "full_reference_residual":
             ref = self.at(clip, frame, stationary=self.stationary(clip, frame, gate))
@@ -455,46 +458,102 @@ class MotionBank:
             jaw = self.frames[self.offset[clip] + frame, JOINTS.stop - 2:JOINTS.stop].mean(-1)
         return execute_action(logits, jaw, self.action_config, diagnostics)
 
-    def attach_prior_sidecars(self, model, action_definition):
-        """Attach checked A labels after scene compilation for a fixed reference bank."""
-        if self.action_config.mode != "dual_head_total_ff_v1":
-            raise ValueError("Prior sidecars are only used by the dual-head action contract")
-        if self.prior_cache_dir is None:
-            raise ValueError("Dual-head control requires a configured external prior cache")
-        if self.prior_torque is not None:
-            raise RuntimeError("Prior sidecars are already attached")
+    @property
+    def storage_nbytes(self):
+        arrays = (self.frames, self.events, self.lift_caps, self.basket_turn_ends,
+                  self.prior_torque, self.prior_valid, self.prior_support, self.prior_flags)
+        return sum(value.nbytes for value in arrays if value is not None)
+
+    def attach_prior_sidecars(self, model, action_definition, *, source_bank=None, baseline=False, geometry_only=False):
+        """Validate the fixed CPU bank once and share its verified data with the learner."""
+        if self.action_config.mode != "dual_head_total_ff_v1" or self.execution_spec is not None:
+            raise ValueError("Expected an uninitialized dual-head MotionBank")
         from types import SimpleNamespace
 
         from supermimic.sugarv2.dynamic_execution import ExecutionSpec
-        from supermimic.sugarv2.dynamic_priors import load_prior_cache, prior_manifest
+        from supermimic.sugarv2.dynamic_priors import (
+            SUPPORT_CLEARANCE_M, cache_location, control_fingerprint, load_prior_cache, model_fingerprint,
+            prior_manifest,
+        )
+
+        spec = ExecutionSpec.from_model(action_definition, model, self.device, self.action_config,
+                                        self.prior_torque_bound_factor)
+        names = ("prior_torque", "prior_valid", "prior_support", "prior_flags")
+        if source_bank is not None:
+            if (list(source_bank.ids) != list(self.ids) or source_bank.offset.tolist() != self.offset.tolist()
+                    or source_bank.length.tolist() != self.length.tolist()):
+                raise ValueError("CPU and learner prior bank slots differ")
+            for name in names:
+                value = getattr(source_bank, name)
+                setattr(self, name, None if value is None else value.to(self.device))
+            self.prior_identity = source_bank.prior_identity
+            self.execution_spec = spec
+            return
 
         for clip, record in enumerate(self.records):
             count = len(record["scene"]["task_order"])
             caps = self.lift_caps[clip, :count]
             ball_ids = self.order[clip, :count]
-            rise = (self.frames[self.offset[clip] + caps, REF_BALL.stop - 1]
-                    - self.scene[clip, ball_ids, 2])
+            rise = (self.frames[self.offset[clip] + caps, REF_BALL.stop - 1] - self.scene[clip, ball_ids, 2])
             if ((rise < 0.065) | (rise > 0.090)).any():
-                raise ValueError(f"{record['id']}: safe_lift+12 reference rise outside 65-90 mm: {rise.tolist()}")
+                raise ValueError(f"{record['id']}: delayed lift reference rise outside 65–90 mm: {rise.tolist()}")
+            if np.any(caps.cpu().numpy() < self.events[clip, :count, LIFT].cpu().numpy()):
+                raise ValueError(f"{record['id']}: delayed lift precedes safe_lift")
+            groups = record["events"]
+            if any("lift_end" not in groups.get(str(ball), groups) for ball in record["scene"]["task_order"]):
+                warnings.warn(f"{record['id']}: using release−1 as upper bound because lift_end is missing",
+                              stacklevel=2)
 
-        arrays = [np.empty((self.used, 18), dtype=np.float32),
+        self.prior_identity = dict(control=control_fingerprint(model, action_definition), entries=[])
+        if geometry_only or (baseline and self.prior_source == "none"):
+            self.execution_spec = spec
+            return
+        fingerprint = model_fingerprint(model)
+        packed = zip(self.records, self.paths, self.offset.tolist(), self.length.tolist(), strict=True)
+
+        def manifests():
+            for record, path, offset, length in packed:
+                proxy = SimpleNamespace(path=path, record=record, frames=range(length))
+                manifest = prior_manifest(proxy, model, action_definition, floor_height_m=self.signature[1],
+                                          fingerprint=fingerprint)
+                identity = dict(id=record["id"], episode=manifest["episode_sha256"], record=manifest["record_sha256"])
+                yield manifest, identity, offset, length
+
+        if self.prior_source != "table_a":
+            from supermimic.sugarv2.dynamic_wheels import wheel_tread
+
+            tread = wheel_tread(model).to(self.device)
+            self.prior_support = torch.empty(self.used, dtype=torch.uint8, device=self.device)
+            bit_weights = torch.tensor([1, 2, 4, 8], device=self.device)
+            for offset in range(0, self.used, 65536):
+                frames = self.frames[offset:min(offset + 65536, self.used)].double()
+                _, clearance, _ = wheel_contact_kinematics(
+                    frames[:, ROOT], frames[:, JOINTS][:, self.legs], frames[:, VELOCITIES][:, self.legs],
+                    tread, self.signature[1])
+                self.prior_support[offset:offset + len(frames)] = ((clearance < SUPPORT_CLEARANCE_M) * bit_weights).sum(-1)
+            self.prior_identity["entries"] = [identity for _, identity, _, _ in manifests()]
+            self.execution_spec = spec
+            return
+        if self.prior_cache_dir is None:
+            raise ValueError("Table A requires a configured prior cache")
+        arrays = (np.empty((self.used, 18), dtype=np.float32),
                   np.empty(self.used, dtype=np.int32), np.empty(self.used, dtype=np.uint8),
-                  np.empty(self.used, dtype=np.uint8)]
-        for record, path, offset, length in zip(self.records, self.paths, self.offset.tolist(),
-                                                self.length.tolist(), strict=True):
-            proxy = SimpleNamespace(path=path, record=record, frames=range(length))
-            manifest = prior_manifest(proxy, model, action_definition, floor_height_m=self.signature[1])
-            cache_key = hashlib.sha256(str(record["id"]).encode()).hexdigest()[:20]
-            labels = load_prior_cache(self.prior_cache_dir / f"{cache_key}.npz", manifest, frame_count=length)
-            start, stop = offset, offset + length
-            for target, value in zip(arrays, (labels.tau_total_pre, labels.valid_bits,
-                                               labels.support_bits, labels.flags), strict=True):
-                target[start:stop] = value
-        self.prior_torque, self.prior_valid, self.prior_support, self.prior_flags = (
-            torch.as_tensor(value, device=self.device) for value in arrays
-        )
-        self.execution_spec = ExecutionSpec.from_model(action_definition, model, self.device, self.action_config,
-                                                       self.prior_torque_bound_factor)
+                  np.empty(self.used, dtype=np.uint8))
+        kp = spec.kp.cpu().numpy()
+        for manifest, identity, offset, length in manifests():
+            entry = cache_location(self.prior_cache_dir, manifest)
+            try:
+                labels, digest = load_prior_cache(entry, manifest, kp)
+            except (FileNotFoundError, ValueError) as exc:
+                raise ValueError(f"{identity['id']}: expected prior at {entry}: {exc}") from exc
+            self.prior_identity["entries"].append({**identity, "arrays": digest})
+            fields = (labels.tau_total_pre, labels.valid_bits, labels.support_bits, labels.flags)
+            for target, value in zip(arrays, fields, strict=True):
+                if target is not None:
+                    target[offset:offset + length] = value
+        for name, value in zip(names, arrays, strict=True):
+            setattr(self, name, None if value is None else torch.as_tensor(value, device=self.device))
+        self.execution_spec = spec
 
     def get_future(self, clip, frame, gate):
         marks = self.events[clip, gate[:, TASK]]
@@ -509,18 +568,12 @@ class MotionBank:
         index = (frame[:, None] + self.future).minimum(end[:, None])
         return self.at(clip[:, None], index, stationary=None if waiting is None else waiting[:, None])
 
-    def command_frame(self, clip, frame, gate, *, delayed_lift=False):
-        """Choose the actuator lookup frame without changing the legacy event clock."""
+    def command_frame(self, clip, frame, gate):
+        """Keep next-frame commands during grasp and lift waits, within the active segment."""
         task = gate[:, TASK]
-        marks = self.events[clip, task]
-        last = task + 1 == self.ball_count[clip]
-        recover = torch.where(last, self.length[clip] - 1, marks[:, RECOVER])
-        lift = self.lift_caps[clip, task] if delayed_lift else marks[:, LIFT]
-        end = torch.where(gate[:, PLACE].bool(), recover, lift)
+        recover = self.events[clip, task, RECOVER]
+        end = torch.where(task + 1 == self.ball_count[clip], self.length[clip] - 1, recover)
         index = (frame + 1).minimum(end)
-        grasp_wait = self.grasp_waiting(clip, frame, gate)
-        if grasp_wait is not None:
-            index = torch.where(grasp_wait, frame, index)
         if self.basket_wait_steps:
             index = torch.where(gate[:, BASKET_WAIT] > 0, frame, index)
         return index
@@ -555,12 +608,12 @@ class MotionBank:
         if self.action_config.mode == "dual_head_total_ff_v1":
             if self.prior_support is None:
                 raise RuntimeError("Dual-head condition requires validated prior support sidecars")
-            command_frame = self.command_frame(clip, frame, gate, delayed_lift=True)
-            prior_ref = self.at(clip, command_frame, stationary=self.command_stationary(clip, frame, gate))
+            command_frame = self.command_frame(clip, frame, gate)
+            prior_ref = self.at(clip, command_frame)
             prior_index = self.offset[clip] + command_frame
             from supermimic.sugarv2.dynamic_execution import prior_features
 
-            prior = prior_features(state, prior_ref, self.prior_support[prior_index], self.q_center, self.q_scale)
+            prior = prior_features(prior_ref, self.prior_support[prior_index], self.q_center, self.q_scale)
             return (*condition, prior)
         return condition
 

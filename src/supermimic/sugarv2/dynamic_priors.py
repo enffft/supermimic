@@ -12,17 +12,18 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import tempfile
+from tempfile import TemporaryDirectory
 
 import mujoco
 import numpy as np
 
 from supermimic.robots.spec import M1_JOINTS
+from supermimic.sugarv2.ball_task import JAW_NAMES
 from supermimic.sugarv2.ball_teacher import WHEELS
 from supermimic.sugarv2.dynamic_reference import JOINTS, ROOT, VELOCITIES
 
 
-PRIOR_VERSION = "m1_bias_support_total_v1"
+PRIOR_VERSION = "m1_bias_support_total_v2"
 ANCHOR_LIMIT = 0.97
 OFFSET_LIMIT_RAD = 0.22
 SUPPORT_CLEARANCE_M = 0.009
@@ -45,6 +46,64 @@ FLAG_ANCHOR_CLIPPED = 1 << 1
 FLAG_PHYSICAL_CLIPPED = 1 << 2
 FLAG_NO_SUPPORT = 1 << 3
 FLAG_INVALID = 1 << 4
+FLAG_SUPPORT_SWITCH = 1 << 5
+VALID_MASK = (1 << len(PRIOR_INDICES)) - 1
+
+
+def calibrated_anchor(target, center, scale):
+    """Shared NumPy/Torch calibration before the online feedback."""
+    return center + ((target - center) / scale).clip(-ANCHOR_LIMIT, ANCHOR_LIMIT) * scale
+
+
+def servo_parameters(model):
+    names = M1_JOINTS + JAW_NAMES
+    joints = np.asarray([model.joint(f"robot/{name}").id for name in names])
+    motors = []
+    for name, joint in zip(names, joints, strict=True):
+        match = np.flatnonzero((model.actuator_trnid[:, 0] == joint)
+                               & (model.actuator_trntype == mujoco.mjtTrn.mjTRN_JOINT))
+        if len(match) != 1:
+            raise ValueError(f"Expected one direct actuator for {name}")
+        motors.append(int(match[0]))
+    motors = np.asarray(motors)
+    gain = model.actuator_gainprm[motors, 0]
+    bias = model.actuator_biasprm[motors, :3]
+    position = np.ones(len(joints), dtype=bool)
+    position[list(WHEELS)] = False
+    gear = model.actuator_gear[motors]
+    if (model.nu != len(joints)
+            or (model.actuator_gaintype[motors] != mujoco.mjtGain.mjGAIN_FIXED).any()
+            or (model.actuator_biastype[motors] != mujoco.mjtBias.mjBIAS_AFFINE).any()
+            or (model.actuator_dyntype[motors] != mujoco.mjtDyn.mjDYN_NONE).any()
+            or not np.allclose(gear[:, 0], 1.) or not np.allclose(gear[:, 1:], 0.)
+            or not np.isfinite(gain).all() or not np.isfinite(bias).all() or (gain <= 0).any()
+            or not np.allclose(bias[:, 0], 0.) or not np.allclose(bias[:, 1], -gain * position)
+            or (bias[:, 2] > 0).any() or not np.allclose(bias[~position, 2], -gain[~position])):
+        raise ValueError("Expected 24 fixed-gain M1 position and wheel speed servos with unit gear")
+    return joints, motors, gain, -bias[:, 2]
+
+
+def action_fingerprint(definition):
+    keys = ("action_default_position", "action_scale", "action_lower", "action_upper",
+            "observation_position_center", "observation_position_scale")
+    return _json_hash({key: definition[key] for key in keys if key in definition})
+
+
+def control_fingerprint(model, definition):
+    joints, motors, _, _ = servo_parameters(model)
+    limits = {field: getattr(model, field)[index].tolist() for index, fields in (
+        (joints, ("jnt_range", "jnt_limited", "jnt_actfrcrange", "jnt_actfrclimited")),
+        (motors, ("actuator_ctrlrange", "actuator_ctrllimited", "actuator_forcerange", "actuator_forcelimited",
+                  "actuator_gainprm", "actuator_biasprm")),
+    ) for field in fields}
+    return _json_hash(dict(model=model_fingerprint(model), limits=limits, timestep=model.opt.timestep,
+                           action=action_fingerprint(definition)))
+
+
+def cache_location(directory, manifest):
+    return (Path(directory) / manifest["schema"] / manifest["action_definition_sha256"]
+            / _json_hash(manifest))
+
 
 
 def _json_hash(value) -> str:
@@ -110,7 +169,7 @@ def model_fingerprint(model) -> str:
     return _json_hash(payload)
 
 
-def prior_manifest(reference, model, action_definition, *, floor_height_m=0.0) -> dict:
+def prior_manifest(reference, model, action_definition, *, floor_height_m=0.0, fingerprint=None) -> dict:
     """Build cache identity from immutable source bytes and control semantics."""
     path = Path(reference.path)
     episode = path / "episode.npz"
@@ -121,8 +180,8 @@ def prior_manifest(reference, model, action_definition, *, floor_height_m=0.0) -
         "reference_frames": int(len(reference.frames)),
         "episode_sha256": _file_hash(episode),
         "record_sha256": _file_hash(record),
-        "model_fingerprint": model_fingerprint(model),
-        "action_definition_sha256": _json_hash(action_definition),
+        "model_fingerprint": fingerprint or model_fingerprint(model),
+        "action_definition_sha256": action_fingerprint(action_definition),
         "joint_order": list(M1_JOINTS[:22]),
         "prior_order": list(PRIOR_INDICES),
         "wheel_order": list(WHEELS),
@@ -138,26 +197,14 @@ def annotate_reference_prior(model, reference, action_definition, *, floor_heigh
     """Compute A labels using the audited gravity/support approximation.
 
     The labels are converted through the same symmetric action anchor, 0.97
-    normalized anchor clip, and physical target limits used at execution.
+    normalized anchor clip. Physical target limits are applied after feedback.
     Wheel commands are excluded from the 18D position-servo torque vector.
     """
-    names = M1_JOINTS[:22]
-    ids = np.asarray([model.joint(f"robot/{name}").id for name in names], dtype=np.int32)
-    qadr = np.asarray(model.jnt_qposadr[ids], dtype=np.int32)
-    dof = np.asarray(model.jnt_dofadr[ids], dtype=np.int32)
-    motors = np.asarray([np.flatnonzero(model.actuator_trnid[:, 0] == joint).item() for joint in ids],
-                        dtype=np.int32)
-    if (np.asarray(model.actuator_trntype[motors]) != mujoco.mjtTrn.mjTRN_JOINT).any():
-        raise ValueError("Approximate prior requires one joint transmission per M1 motor")
-    if (np.asarray(model.actuator_gaintype[motors]) != mujoco.mjtGain.mjGAIN_FIXED).any():
-        raise ValueError("Approximate prior requires fixed-gain M1 position servos")
-    if (np.asarray(model.actuator_biastype[motors]) != mujoco.mjtBias.mjBIAS_AFFINE).any():
-        raise ValueError("Approximate prior requires affine position-servo velocity bias")
-    if (np.asarray(model.actuator_dyntype[motors]) != mujoco.mjtDyn.mjDYN_NONE).any():
-        raise ValueError("Approximate prior does not support actuator activation dynamics")
-    gears = np.asarray(model.actuator_gear[motors])
-    if not np.allclose(gears[:, 0], 1.) or not np.allclose(gears[:, 1:], 0.):
-        raise ValueError("Approximate prior currently requires unit direct-joint actuator gears")
+    joints, _, gains, damping = servo_parameters(model)
+    ids = joints[:22]
+    qadr = model.jnt_qposadr[ids]
+    dof = model.jnt_dofadr[ids]
+    kp, kd = gains[:22], damping[:22]
     base = model.body("robot/BASE_LINK").id
     wheel_bodies = [model.body(f"robot/{leg}_FOOT_LINK").id for leg in ("FAR", "FBL", "RAR", "RBL")]
     wheel_geoms = [model.geom(f"robot/{leg}_FOOT_LINK_collision").id for leg in ("FAR", "FBL", "RAR", "RBL")]
@@ -172,11 +219,7 @@ def annotate_reference_prior(model, reference, action_definition, *, floor_heigh
             or (lower > upper).any()):
         raise ValueError("Invalid action definition for M1 prior labels")
 
-    kp = np.asarray(model.actuator_gainprm[motors, 0], dtype=np.float64)
-    kd = -np.asarray(model.actuator_biasprm[motors, 2], dtype=np.float64)
     p = np.asarray(PRIOR_INDICES, dtype=np.int32)
-    if (kp[p] <= 0).any() or not np.isfinite(kp[p]).all() or not np.isfinite(kd[p]).all():
-        raise ValueError("All 18 position-servo joints must have finite positive proportional gains")
 
     data = mujoco.MjData(model)
     jacobian = np.empty((3, model.nv), dtype=np.float64)
@@ -187,7 +230,6 @@ def annotate_reference_prior(model, reference, action_definition, *, floor_heigh
     valid = np.zeros(frame_count, dtype=np.int32)
     support_bits = np.zeros(frame_count, dtype=np.uint8)
     flags = np.zeros(frame_count, dtype=np.uint8)
-    low_mask = (1 << len(p)) - 1
 
     for frame_index, frame in enumerate(reference.frames):
         root = frame[ROOT]
@@ -209,18 +251,15 @@ def annotate_reference_prior(model, reference, action_definition, *, floor_heigh
         depths[:] = sizes[:, 0] * np.sqrt(np.maximum(0., 1. - axes[:, 2] ** 2)) + sizes[:, 1] * np.abs(axes[:, 2])
         support = centers[:, 2] - depths < floor_height_m + SUPPORT_CLEARANCE_M
         support_bits[frame_index] = np.uint8(sum((1 << i) for i, value in enumerate(support) if value))
-        if not support.any():
-            flags[frame_index] |= FLAG_NO_SUPPORT
-            continue
-
         force = np.zeros(4, dtype=np.float64)
-        xy = centers[support, :2] - data.subtree_com[base, :2]
-        weights = np.linalg.lstsq(np.vstack((xy.T, np.ones(int(support.sum())))), (0., 0., 1.), rcond=None)[0]
-        weights = weights.clip(0., 1.)
-        if weights.sum() <= 0.:
+        if support.any():
+            xy = centers[support, :2] - data.subtree_com[base, :2]
+            weights = np.linalg.lstsq(np.vstack((xy.T, np.ones(int(support.sum())))), (0., 0., 1.), rcond=None)[0]
+            weights = weights.clip(0., 1.)
+            if weights.sum() > 0.:
+                force[support] = -model.opt.gravity[2] * model.body_subtreemass[base] * weights / weights.sum()
+        if not force.any():
             flags[frame_index] |= FLAG_NO_SUPPORT
-            continue
-        force[support] = -model.opt.gravity[2] * model.body_subtreemass[base] * weights / weights.sum()
 
         required = np.asarray(data.qfrc_bias[dof], dtype=np.float64)
         for wheel, body in enumerate(wheel_bodies):
@@ -239,90 +278,83 @@ def annotate_reference_prior(model, reference, action_definition, *, floor_heigh
             flags[frame_index] |= FLAG_OFFSET_CLIPPED
         q0_norm = (q_ref[p] - center[p]) / scale[p]
         qa_norm = (q_ref[p] + offset - center[p]) / scale[p]
-        q0_anchor = center[p] + np.clip(q0_norm, -ANCHOR_LIMIT, ANCHOR_LIMIT) * scale[p]
-        qa_anchor = center[p] + np.clip(qa_norm, -ANCHOR_LIMIT, ANCHOR_LIMIT) * scale[p]
+        q0 = calibrated_anchor(q_ref[p], center[p], scale[p])
+        qa = calibrated_anchor(q_ref[p] + offset, center[p], scale[p])
         if np.any(np.abs(q0_norm) > ANCHOR_LIMIT) or np.any(np.abs(qa_norm) > ANCHOR_LIMIT):
             flags[frame_index] |= FLAG_ANCHOR_CLIPPED
-        q0 = np.clip(q0_anchor, lower[p], upper[p])
-        qa = np.clip(qa_anchor, lower[p], upper[p])
-        if np.any(q0 != q0_anchor) or np.any(qa != qa_anchor):
+        if np.any((q0 < lower[p]) | (q0 > upper[p]) | (qa < lower[p]) | (qa > upper[p])):
             flags[frame_index] |= FLAG_PHYSICAL_CLIPPED
         torque[frame_index] = (kp[p] * (qa - q0)).astype(np.float32)
-        if np.isfinite(torque[frame_index]).all():
-            valid[frame_index] = low_mask
-        else:
+        if not np.isfinite(torque[frame_index]).all():
             torque[frame_index] = 0.
             flags[frame_index] |= FLAG_INVALID
+        elif not flags[frame_index] & FLAG_NO_SUPPORT:
+            valid[frame_index] = VALID_MASK
 
+    for switch in np.flatnonzero(support_bits[1:] != support_bits[:-1]) + 1:
+        flags[max(0, switch - 2):switch + 3] |= FLAG_SUPPORT_SWITCH
     return PriorLabels(torque, valid, support_bits, flags)
 
 
-def write_prior_cache(path, labels: PriorLabels, manifest: dict) -> None:
-    """Publish immutable arrays first and the ready manifest last."""
+def validate_prior(labels, frame_count, kp, path):
+    for name, shape, dtype in (
+        ("tau_total_pre", (frame_count, len(PRIOR_INDICES)), np.float32),
+        ("valid_bits", (frame_count,), np.int32),
+        ("support_bits", (frame_count,), np.uint8),
+        ("flags", (frame_count,), np.uint8),
+    ):
+        value = getattr(labels, name)
+        if value.shape != shape or value.dtype != dtype:
+            raise ValueError(f"{path}: invalid {name} shape or dtype")
+    torque = labels.tau_total_pre
+    if not np.isfinite(torque).all() or (np.abs(torque) > OFFSET_LIMIT_RAD * kp + 1e-4).any():
+        raise ValueError(f"{path}: nonfinite or out-of-range feed-forward")
+    if (labels.support_bits > 15).any() or (labels.flags >= 64).any():
+        raise ValueError(f"{path}: unknown prior flags")
+    excluded = (labels.flags & (FLAG_INVALID | FLAG_NO_SUPPORT)) != 0
+    if np.any(labels.valid_bits != np.where(excluded, 0, VALID_MASK)):
+        raise ValueError(f"{path}: prior valid bits disagree with support and error flags")
+    if np.any((labels.support_bits == 0) & ~excluded):
+        raise ValueError(f"{path}: valid prior has no support")
+
+
+def write_prior_cache(path, labels: PriorLabels, manifest: dict, kp) -> None:
+    """Publish the data and its manifest together without replacing a valid entry."""
     path = Path(path)
+    validate_prior(labels, manifest["reference_frames"], kp, path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    manifest_path = path.with_suffix(".json")
-    if path.exists() or manifest_path.exists():
-        raise FileExistsError(f"Refusing to replace existing prior cache: {path}")
-    if labels.tau_total_pre.ndim != 2 or labels.tau_total_pre.shape[1] != 18:
-        raise ValueError("tau_total_pre must have shape [frames, 18]")
-    n = len(labels.tau_total_pre)
-    if any(len(value) != n for value in (labels.valid_bits, labels.support_bits, labels.flags)):
-        raise ValueError("Prior sidecar arrays have inconsistent frame counts")
-    if not np.isfinite(labels.tau_total_pre).all():
-        raise ValueError("Prior labels contain non-finite values")
-    valid_mask = (1 << 18) - 1
-    undefined_valid = np.uint64(0xFFFFFFFF ^ valid_mask)
-    if ((labels.valid_bits.astype(np.uint64) & undefined_valid) != 0).any() or (labels.support_bits > 15).any():
-        raise ValueError("Prior valid/support bit fields contain undefined bits")
-
-    temporary_data = None
-    temporary_manifest = None
-    try:
-        with tempfile.NamedTemporaryFile(dir=path.parent, prefix=f".{path.name}.", suffix=".npz.tmp", delete=False) as stream:
-            temporary_data = Path(stream.name)
-            np.savez_compressed(stream, tau_total_pre=labels.tau_total_pre.astype(np.float32, copy=False),
-                                valid_bits=labels.valid_bits.astype(np.int32, copy=False),
-                                support_bits=labels.support_bits.astype(np.uint8, copy=False),
-                                flags=labels.flags.astype(np.uint8, copy=False))
+    with TemporaryDirectory(prefix=".prior-", dir=path.parent) as temporary:
+        entry = Path(temporary) / "entry"
+        entry.mkdir()
+        data = entry / "labels.npz"
+        with data.open("wb") as stream:
+            np.savez_compressed(stream, **vars(labels))
             stream.flush()
             os.fsync(stream.fileno())
-        digest = _file_hash(temporary_data)
-        complete = {**manifest, "arrays_sha256": digest, "frames": n}
-        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent,
-                                         prefix=f".{manifest_path.name}.", suffix=".tmp", delete=False) as stream:
-            temporary_manifest = Path(stream.name)
+        complete = {**manifest, "arrays_sha256": _file_hash(data)}
+        with (entry / "manifest.json").open("w", encoding="utf-8") as stream:
             json.dump(complete, stream, sort_keys=True, indent=2, allow_nan=False)
-            stream.write("\n")
             stream.flush()
             os.fsync(stream.fileno())
-        os.replace(temporary_data, path)
-        temporary_data = None
-        os.replace(temporary_manifest, manifest_path)
-        temporary_manifest = None
-    finally:
-        for temporary in (temporary_data, temporary_manifest):
-            if temporary is not None:
-                temporary.unlink(missing_ok=True)
+        try:
+            entry.rename(path)
+        except OSError:
+            if not path.is_dir():
+                raise
+            load_prior_cache(path, manifest, kp)
 
 
-def load_prior_cache(path, expected_manifest: dict, *, frame_count: int) -> PriorLabels:
-    """Load only a complete sidecar matching the current source and semantics."""
+def load_prior_cache(path, expected_manifest, kp):
     path = Path(path)
-    manifest_path = path.with_suffix(".json")
-    if not path.is_file() or not manifest_path.is_file():
-        raise FileNotFoundError(f"Prior cache is incomplete: {path}")
-    manifest = json.loads(manifest_path.read_text())
+    data = path / "labels.npz"
+    manifest = json.loads((path / "manifest.json").read_text())
     for key, value in expected_manifest.items():
         if manifest.get(key) != value:
-            raise ValueError(f"Prior cache manifest mismatch for {key}: {path}")
-    if manifest.get("frames") != frame_count or _file_hash(path) != manifest.get("arrays_sha256"):
-        raise ValueError(f"Prior cache frame count or checksum mismatch: {path}")
-    with np.load(path, allow_pickle=False) as archive:
-        labels = PriorLabels(*(archive[key].copy() for key in ("tau_total_pre", "valid_bits", "support_bits", "flags")))
-    if labels.tau_total_pre.shape != (frame_count, 18) or not np.isfinite(labels.tau_total_pre).all():
-        raise ValueError(f"Invalid prior cache arrays: {path}")
-    undefined_valid = np.uint64(0xFFFFFFFF ^ ((1 << 18) - 1))
-    if ((labels.valid_bits.astype(np.uint64) & undefined_valid) != 0).any() or (labels.support_bits > 15).any():
-        raise ValueError(f"Invalid prior cache bit fields: {path}")
-    return labels
+            raise ValueError(f"{path}: prior manifest mismatch for {key}")
+    digest = _file_hash(data)
+    if manifest.get("arrays_sha256") != digest:
+        raise ValueError(f"{path}: prior cache checksum mismatch")
+    with np.load(data, allow_pickle=False) as archive:
+        labels = PriorLabels(*(archive[key].copy() for key in PriorLabels.__dataclass_fields__))
+    validate_prior(labels, expected_manifest["reference_frames"], kp, path)
+    return labels, digest

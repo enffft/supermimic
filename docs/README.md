@@ -4,6 +4,7 @@ M1 开发集中在 GitHub 的 `feat/sugarv2-m1-student`。训练方法和代码�
 
 | 文档 | 内容 |
 | --- | --- |
+| [M1 参考残差 Teacher 退化复盘](M1_TEACHER_RESIDUAL_RETROSPECTIVE.md) | 复跑旧 #1049，定位前馈、抬升时钟和接触预测问题，附随机 40 场无辅助闭环对照 |
 | [训练与复现](TRAINING.md) | UniLab 环境、场景导出、PPO、SuperMimic、蒸馏和固定评测 |
 | [开发上下文](DEVELOPMENT.md) | 当前决策、任务与数据契约、实验状态和交接记录 |
 | [UniLab 训练评测](M1_UNILAB_TRAINING_REPORT.md) | 教师和学生的完整训练分析与原始数据 |

@@ -35,6 +35,11 @@ def main():
     train.add_argument("--mani-head-init", choices=("inherit", "loco"), default="inherit")
     train.add_argument("--no-rsi-resets", action="store_true")
     train.add_argument(
+        "--approach-progress-weight",
+        type=float,
+        help="reward units per meter of wallward progress from a standing start",
+    )
+    train.add_argument(
         "--wall-foot-friction", type=float, help="override for a new fine-tuning run"
     )
     add_inference_commands(
@@ -80,6 +85,13 @@ def main():
                 if args.mani_head_init == "loco":
                     parser.error("Historical Loco and Mani have different physical action mappings")
                 cfg["historical_loco"] = True
+        if args.approach_progress_weight is not None:
+            weight = args.approach_progress_weight
+            if args.mani_rsi != "brace" or not math.isfinite(weight) or weight <= 0:
+                parser.error(
+                    "--approach-progress-weight requires a positive value and a new RSI brace run"
+                )
+            cfg["climbing"]["mani_rsi"]["approach_progress_weight"] = weight
         if args.no_rsi_resets and not args.mani_rsi:
             parser.error("--no-rsi-resets applies to a new --mani-rsi run")
         if args.backend == "mujoco" and not (

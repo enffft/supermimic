@@ -64,6 +64,7 @@ class ManiRSITask(WallBraceTask):
     def __init__(self, env, model, *args, **kwargs):
         super().__init__(env, model, *args, **kwargs)
         self.rsi = self.climbing["mani_rsi"]
+        self.approach_progress_weight = self.rsi.get("approach_progress_weight", 0.0)
         self.button_sequence = self.allow_foot_cap_contact = self.rsi["stage"] == "press"
         self.attempt = torch.zeros_like(self.mode)  # permission for the designated cap
         self.press_attempt = torch.zeros_like(self.mode)
@@ -321,6 +322,23 @@ class ManiRSITask(WallBraceTask):
         valid_press = self.attempt & self.supported_press & ~invalid
         return physical | (self.mode & (invalid | self.threshold_observed | valid_press))
 
+    def _standing_approach_reward(self, state, clean):
+        # Signed reduction in projected toe setback. Standing still earns zero,
+        # retreat cancels any earlier advance, and there is no bonus for pushing
+        # past the end of the approach.
+        indices = self.key_index
+        yaw = self.approach_goals[indices, 2]
+        forward = torch.stack((yaw.cos(), yaw.sin()), -1)
+        toe = self.region.origin[indices, :2]
+        before = ((toe - self.prev_state[:, :2]) * forward).sum(-1)
+        after = ((toe - state[:, :2]) * forward).sum(-1)
+        approach_end = 0.42
+        remaining_before = (before - approach_end).clamp_min(0)
+        remaining_after = (after - approach_end).clamp_min(0)
+        progress = (remaining_before - remaining_after).clamp(-0.5 * self.dt, 0.5 * self.dt)
+        eligible = clean & (self.reset_kind == 0) & ~self.dual_region_support
+        return self.approach_progress_weight * progress * eligible
+
     def _manipulation(self, state, gravity, feet, velocity, guide=None, loco=None):
         gate = self.attempt.clone()
         old_press = self.pressed.clone()
@@ -348,6 +366,8 @@ class ManiRSITask(WallBraceTask):
         for name in ("progress", "reach", "hold"):
             terms["wall/" + name] *= ~gate & clean
         terms["climb/linear"] *= 1 - brace
+        if self.approach_progress_weight:
+            terms["wall/approach_progress"] = self._standing_approach_reward(state, clean & ~gate)
         gap, closing = self.clearance(state, feet, velocity)
         margin = state.new_tensor([0.10, 0.025, 0.025])
         nearness = ((margin - gap) / margin).clamp(0, 1)

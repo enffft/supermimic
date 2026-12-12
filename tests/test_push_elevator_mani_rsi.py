@@ -238,3 +238,37 @@ def test_physical_cap_contact(designated_leg, permission, expected_press):
         assert not outcomes["standing_press"]
     finally:
         env.close()
+
+
+def test_wallward_progress_only_rewards_actual_approach():
+    cfg = ppo.settings()
+    ppo.configure_mani_rsi(cfg, "brace")
+    cfg["climbing"]["mani_rsi"]["approach_progress_weight"] = 60.0
+    env = ppo.build_env(
+        cfg, num_envs=7, backend="mujoco", key=TaskKey(60, 0.75, 0.0, "FL"), reset=0
+    )
+    try:
+        task = env.task
+        before = task.pose_state()
+        yaw = task.approach_goals[task.key_index, 2]
+        forward = torch.stack((yaw.cos(), yaw.sin()), -1)
+        toe = task.region.origin[task.key_index, :2]
+        before[:, :2] = toe - 0.75 * forward
+        before[3, :2] = toe[3] - 0.35 * forward[3]
+        task.prev_state.copy_(before)
+        after = before.clone()
+        after[:, :2] += (
+            torch.tensor([0.003, 0.0, -0.003, 0.003, 0.003, 0.003, 0.003])[:, None] * forward
+        )
+        clean = task.mode.clone()
+        clean[4] = False
+        task.reset_kind[5] = 1
+        task.dual_region_support[6] = True
+        torch.testing.assert_close(
+            task._standing_approach_reward(after, clean),
+            torch.tensor([0.18, 0.0, -0.18, 0.0, 0.0, 0.0, 0.0]),
+            atol=3e-6,
+            rtol=0,
+        )
+    finally:
+        env.close()

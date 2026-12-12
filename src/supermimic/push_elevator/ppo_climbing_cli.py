@@ -187,12 +187,12 @@ def evaluate(
     }
 
 
-def add_train_options(run):
+def add_train_options(run, *, backends=("mjwarp",)):
     run.add_argument("--envs", type=int)
     run.add_argument("--minutes", type=float)
     run.add_argument("--updates", type=int, help="optional short-run cap for this invocation")
     run.add_argument("--log-dir", type=Path, required=True)
-    run.add_argument("--backend", choices=["mjwarp"], default="mjwarp")
+    run.add_argument("--backend", choices=backends, default="mjwarp")
 
 
 def add_inference_commands(commands, *, reset_choices=("standing", "wall_front")):

@@ -501,7 +501,8 @@ def train_in_directory(args, cfg, out, recipe):
     try:
         env = recipe.build(cfg, num_envs=cfg["num_envs"])
         task = env.task
-        if not (
+        local_rsi = env.device.type == "cpu" and cfg["climbing"].get("mani_rsi")
+        if not local_rsi and not (
             task.slopes == (15, 20, 30, 40, 50, 60, 70, 80, 90)
             and task.successes_per_level == 2
             and task.cfg["approach"]["slope_promotion"]
@@ -571,7 +572,9 @@ def train_in_directory(args, cfg, out, recipe):
                         "performance/contact_overflow": int(env.overflow),
                         "performance/gpu_peak_allocated_bytes": torch.cuda.max_memory_allocated(
                             env.device
-                        ),
+                        )
+                        if env.device.type == "cuda"
+                        else 0,
                     }
                 )
                 boundary = (

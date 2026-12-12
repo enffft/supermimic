@@ -5,6 +5,7 @@ import numpy as np
 
 from . import ppo_dual_head as ppo
 from .dual_head_task import MANI_HEAD, MANI_TASK
+from .mani_rsi import RESET_NAMES
 from .ppo_climbing_viewer import ClimbingView, play_policy, report
 from .unilab.feet import go2_feet_world
 
@@ -36,6 +37,12 @@ class DualHeadView(ClimbingView):
         if marker is not None:
             label = "MANI" if head == MANI_HEAD else "LOCO"
             marker.label = f"HEAD: {label}" if task.task_fixed else label
+            if isinstance(task, ppo.ManiRSITask):
+                kind = RESET_NAMES[int(task.reset_kind[row])]
+                status = (
+                    "pressed" if task.pressed[row] else "ready" if task.attempt[row] else "brace"
+                )
+                marker.label = f"{label} {kind} {status} {float(task.hold[row]) * task.dt:.2f}s"
 
     def draw_switch_boundary(self, scene, goal, axis):
         cfg = self.env.task.head_switch
@@ -88,6 +95,14 @@ def report_step(env, step, actor, row=0):
             else "contact"
             if any(f > 0.1 for f in state_report["front_normal_force_n"])
             else "approach"
+        )
+    if isinstance(task, ppo.ManiRSITask):
+        state_report.update(
+            reset_type=RESET_NAMES[int(task.reset_kind[row])],
+            brace_ready=bool(task.attempt[row]),
+            press_attempt=bool(task.press_attempt[row]),
+            press_detected=bool(task.pressed[row]),
+            button_mm=float(task.displacement[row, 0]) * 1000,
         )
     if isinstance(task, ppo.ButtonTask) and task.guided:
         state_report.update(

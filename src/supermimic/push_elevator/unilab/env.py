@@ -77,7 +77,9 @@ class Goal(CommandTerm):
             task._sample_velocity(rows)
 
     def refresh_reset(self, reset_mask):
-        pass
+        refresh = getattr(self._env.task, "refresh_contacts_on_reset", None)
+        if refresh is not None:
+            refresh()
 
     def post_compute_reset(self):
         pass

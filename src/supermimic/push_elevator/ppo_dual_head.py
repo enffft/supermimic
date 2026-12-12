@@ -12,10 +12,11 @@ from . import ppo_climbing as climbing
 from .button_task import ButtonTask
 from .dual_head_ppo import DualHeadActor
 from .dual_head_task import LOCO_HEAD, LOCO_TASK, MANI_HEAD, MANI_TASK, DualHeadTask
+from .mani_rsi import GEOMETRY_DIM, GEOMETRY_WIDTHS, ManiRSITask
 from .scene import CONFIGS, ROOT
 from .unilab.env import read_settings
 from .unilab.model import FEET
-from .wall_brace import WallBraceTask
+from .wall_brace import WallBraceTask, configure_wall_brace
 
 SCHEMA = "go2-ppo-dual-head/1"
 read_checkpoint = partial(climbing.read_checkpoint, schema=SCHEMA)
@@ -38,7 +39,23 @@ def settings(*, full_mani=False):
     return cfg
 
 
+def configure_mani_rsi(cfg, stage, *, use_rsi=True):
+    configure_wall_brace(cfg)
+    overrides = yaml.safe_load((CONFIGS / "ppo_mani_rsi.yaml").read_text())
+    cfg["head_routing"] = overrides.pop("head_routing")
+    cfg["num_envs"] = overrides.pop("num_envs")
+    cfg["climbing"]["mani_rsi"] = {**overrides, "stage": stage, "use_rsi": use_rsi}
+
+
+def model_groups(task):
+    if isinstance(task, ManiRSITask):
+        return {**GROUPS, "critic": [*GROUPS["critic"], "mani_geometry"]}
+    return GROUPS
+
+
 def task_class(cfg):
+    if cfg["climbing"].get("mani_rsi"):
+        return ManiRSITask
     if cfg["climbing"].get("wall_brace"):
         return WallBraceTask
     return ButtonTask if cfg["climbing"].get("button_sequence") else DualHeadTask
@@ -89,6 +106,7 @@ class DualHeadVector(climbing.ClimbingVector):
 def actor_options(task, cfg):
     noise = cfg["exploration"]
     return {
+        **({"mani_geometry_dim": GEOMETRY_DIM} if isinstance(task, ManiRSITask) else {}),
         "initial_action": ((task.default - task.targets.midpoint) / task.targets.scale).tolist(),
         "initial_std": [
             (noise[name] / task.targets.scale).tolist()
@@ -100,15 +118,17 @@ def actor_options(task, cfg):
 def runner_config(vector, cfg):
     config = climbing.ppo_runner_config(vector, cfg)
     module = "supermimic.push_elevator.dual_head_ppo"
-    config["obs_groups"] = GROUPS
+    config["obs_groups"] = model_groups(vector.unilab.task)
     config["actor"] = {
         "class_name": f"{module}:DualHeadActor",
         **actor_options(vector.unilab.task, cfg),
     }
     config["critic"] = {"class_name": f"{module}:DualValueCritic"}
     config["algorithm"]["class_name"] = f"{module}:DualHeadPPO"
-    if task_class(cfg) in (ButtonTask, WallBraceTask):
+    if task_class(cfg) in (ButtonTask, WallBraceTask, ManiRSITask):
         config["algorithm"]["protect_loco"] = True
+    if task_class(cfg) is ManiRSITask:
+        config["algorithm"]["max_update_kl"] = cfg["climbing"]["mani_rsi"]["max_update_kl"]
     if vector.unilab.task.task_fixed:
         config["algorithm"]["task_fixed"] = True
     return config
@@ -117,6 +137,11 @@ def runner_config(vector, cfg):
 def policy_contract(task):
     return {
         **climbing.actor_contract(task),
+        **(
+            {"mani_geometry": GEOMETRY_WIDTHS, "architecture": "frozen_loco_mani_rsi/1"}
+            if isinstance(task, ManiRSITask)
+            else {}
+        ),
         "task_ids": {"loco": LOCO_TASK, "mani": MANI_TASK},
         "head_ids": {"loco": LOCO_HEAD, "mani": MANI_HEAD},
         "previous_action": "executed_normalized_target",
@@ -131,6 +156,8 @@ def resume_contract(env, cfg, config):
         "exploration": cfg["exploration"],
         "loco_command_curriculum": cfg["loco_command_curriculum"],
     }
+    if isinstance(env.task, ManiRSITask):
+        contract["rsi_bank_sha256"] = climbing.digest(ROOT / env.task.rsi["state_bank"])
     for key in ("head_routing", "mani_spawn"):
         if key in cfg:
             contract[key] = cfg[key]
@@ -155,7 +182,9 @@ def load_policy(env, cfg, payload):
     ] != climbing.digest(climbing.BANK):
         raise ValueError("Dual-head PPO policy, switch rules or configuration bank differ")
     obs = DualHeadVector(env).get_observations()
-    actor = DualHeadActor(obs, GROUPS, "actor", 12, **actor_options(env.task, cfg)).to(env.device)
+    actor = DualHeadActor(
+        obs, model_groups(env.task), "actor", 12, **actor_options(env.task, cfg)
+    ).to(env.device)
     actor.load_state_dict(payload["rsl"]["actor_state_dict"], strict=True)
     return actor.eval()
 
@@ -187,10 +216,24 @@ def initialize_from_model(path, runner):
     task = runner.env.unilab.task
     contract = payload["contract"]
     config = runner.cfg
+    rsi = isinstance(task, ManiRSITask)
+    if rsi and task.button_sequence and not payload["run_config"]["climbing"].get("mani_rsi"):
+        raise ValueError("Start Phase B from a Phase A or B Mani RSI checkpoint")
+    legacy = rsi and "mani_geometry" not in contract["actor"]
+    expected_actor = policy_contract(task)
+    if legacy:
+        expected_actor.pop("mani_geometry")
+        expected_actor.pop("architecture")
+        expected_actor["obs"].pop("mani_geometry")
     compatible = (
-        contract["actor"] == policy_contract(task)
+        contract["actor"] == expected_actor
         and contract["bank"] == climbing.digest(climbing.BANK)
-        and all(contract["ppo"][name] == config[name] for name in ("actor", "critic", "obs_groups"))
+        and (
+            legacy
+            or all(
+                contract["ppo"][name] == config[name] for name in ("actor", "critic", "obs_groups")
+            )
+        )
     )
     if not compatible:
         raise ValueError("Init-model robot, bank, observation groups or model contract differs")
@@ -200,8 +243,25 @@ def initialize_from_model(path, runner):
     for state in ("actor_state_dict", "critic_state_dict"):
         if not all(torch.isfinite(tensor).all() for tensor in payload["rsl"][state].values()):
             raise ValueError(f"Non-finite parameters in {state}")
-    alg.load(payload["rsl"], {"actor": True, "critic": True}, strict=True)
-    if isinstance(task, WallBraceTask):
+    parameters = dict(payload["rsl"])
+    if legacy:
+        for group, name in (
+            ("actor_state_dict", "mani_head.0.weight"),
+            ("critic_state_dict", "mlp.1.weight"),
+        ):
+            state = dict(parameters[group])
+            state[name] = torch.nn.functional.pad(state[name], (0, GEOMETRY_DIM))
+            if group == "critic_state_dict":
+                state["mlp.0.scale"] = torch.nn.functional.pad(
+                    state["mlp.0.scale"], (0, GEOMETRY_DIM), value=1
+                )
+            parameters[group] = state
+    alg.load(parameters, {"actor": True, "critic": True}, strict=True)
+    if rsi:
+        if task.bank.fixed_key is None:
+            task.seed_course()
+        runner.env.unilab.reset()
+    elif isinstance(task, WallBraceTask):
         with torch.no_grad():
             alg.actor.log_std_loco.add_(math.log(task.climbing["wall_brace"]["loco_noise_scale"]))
             alg.actor.log_std_mani.add_(math.log(task.climbing["wall_brace"]["std_scale"]))
@@ -219,6 +279,11 @@ def initialize_from_model(path, runner):
         ["git", "rev-parse", "HEAD"], check=False, cwd=ROOT, capture_output=True, text=True
     )
     return {
+        **(
+            {"mani_migration": "zero_columns_same_checkpoint" if legacy else "same_architecture"}
+            if rsi
+            else {}
+        ),
         "initialization": "init_model",
         "source": str(path.resolve()),
         "source_sha256": climbing.digest(path),
@@ -235,10 +300,17 @@ def ppo_update(vector, runner, rollout_steps):
     task = vector.unilab.task
     sums = torch.zeros(2, device=vector.device)
     phase_start = time.monotonic()
+    reward_totals = {}
     with torch.inference_mode():
         for _ in range(rollout_steps):
             raw_action = alg.act(obs)
             obs, reward, done, extra = vector.step(raw_action)
+            if isinstance(task, ManiRSITask):
+                for name, value in task.last_terms.items():
+                    if name not in reward_totals:
+                        reward_totals[name] = value.abs().sum()
+                    else:
+                        reward_totals[name].add_(value.abs().sum())
             sums.add_(
                 torch.stack(
                     (
@@ -291,6 +363,11 @@ def ppo_update(vector, runner, rollout_steps):
         "actor_backbone": alg.actor.mlp[1].weight,
         "loco_actor": alg.actor.loco_head[-1].weight,
         "mani_actor": alg.actor.mani_head[-1].weight,
+        **(
+            {"mani_geometry": alg.actor.mani_head[0].weight[:, 512:]}
+            if isinstance(task, ManiRSITask)
+            else {}
+        ),
         "critic_backbone": alg.critic.mlp[1].weight,
         "loco_value": alg.critic.loco_value[-1].weight,
         "mani_value": alg.critic.mani_value[-1].weight,
@@ -341,6 +418,9 @@ def ppo_update(vector, runner, rollout_steps):
                 "performance/ppo_update_seconds": time.monotonic() - phase_start,
             }
         )
+    stats.update(
+        {f"reward_abs/{name}": float(total / transitions) for name, total in reward_totals.items()}
+    )
     if not all(math.isfinite(value) for value in stats.values()):
         raise RuntimeError("Non-finite PPO metrics")
     return stats
@@ -358,14 +438,16 @@ def train(args, cfg):
     wall = task_class(cfg) is WallBraceTask
     recipe = climbing.TrainingRecipe(
         schema=SCHEMA,
-        algorithm_name="PPO (Wall brace)"
+        algorithm_name="PPO (Mani RSI)"
+        if task_class(cfg) is ManiRSITask
+        else "PPO (Wall brace)"
         if wall
         else "PPO (Button sequence)"
         if button
         else "PPO (Full Mani)"
         if fixed
         else "PPO (Dual Head)",
-        build=build_env,
+        build=partial(build_env, backend=args.backend),
         vector=DualHeadVector,
         configure=runner_config,
         contract=resume_contract,

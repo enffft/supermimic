@@ -6,6 +6,7 @@ from functools import partial
 from pathlib import Path
 
 from . import ppo_dual_head as ppo
+from .mani_rsi import RESET_NAMES
 from .ppo_climbing_cli import add_inference_commands, add_train_options, evaluate, run_inference
 from .wall_brace import configure_wall_brace
 
@@ -19,7 +20,7 @@ def main():
     source.add_argument(
         "--init-model", type=Path, help="Full-Mani fine-tuning with fresh PPO state"
     )
-    add_train_options(train)
+    add_train_options(train, backends=("mjwarp", "mujoco"))
     mode = train.add_mutually_exclusive_group()
     mode.add_argument(
         "--wall-brace", action="store_true", help="Train sustained wall support from standing"
@@ -29,15 +30,22 @@ def main():
         action="store_true",
         help="Initialize protected walking + bracing + guided foot press",
     )
+    mode.add_argument("--mani-rsi", choices=("brace", "press"))
+    train.add_argument("--no-rsi-resets", action="store_true")
     train.add_argument(
         "--wall-foot-friction", type=float, help="override for a new fine-tuning run"
     )
-    add_inference_commands(commands, reset_choices=("standing", "wall_front", "medium", "near"))
+    add_inference_commands(
+        commands,
+        reset_choices=("standing", "wall_front", "medium", "near", "pre_contact", "braced"),
+    )
     playback = commands.choices["play"]
     playback.add_argument("--envs", type=int, default=1)
     playback.add_argument("--world", type=int, default=0)
+    playback.add_argument("--seed", type=int, help="Mani RSI spawn seed")
     playback.add_argument("--until-done", action="store_true")
     evaluation = commands.choices["evaluate"]
+    evaluation.add_argument("--start", choices=RESET_NAMES, default="standing")
     evaluation.add_argument("--include-worlds", action="store_true")
     evaluation.add_argument("--sample-actions", action="store_true")
     evaluation.add_argument("--seed", type=int, default=2026, help="policy sampling seed")
@@ -56,6 +64,14 @@ def main():
             if args.resume
             else ppo.settings(full_mani=args.init_model is not None)
         )
+        if args.mani_rsi:
+            if not args.init_model:
+                parser.error("--mani-rsi needs --init-model or an RSI checkpoint via --resume")
+            ppo.configure_mani_rsi(cfg, args.mani_rsi, use_rsi=not args.no_rsi_resets)
+        if args.no_rsi_resets and not args.mani_rsi:
+            parser.error("--no-rsi-resets applies to a new --mani-rsi run")
+        if args.backend == "mujoco" and not cfg["climbing"].get("mani_rsi"):
+            parser.error("CPU training is available for Mani RSI validation")
         if args.wall_brace:
             if not args.init_model:
                 parser.error("--wall-brace requires --init-model; resume reads saved config")
@@ -111,7 +127,19 @@ def main():
             if cfg.get("mani_spawn")
             else (("standing", 0), ("wall_front", 1))
         )
-        if cfg["climbing"].get("wall_brace"):
+        if cfg["climbing"].get("mani_rsi"):
+            if args.head_routing or args.mani_starts or args.wall_foot_friction:
+                parser.error("Mani RSI inference uses the checkpoint routing and physics")
+            if args.command == "evaluate":
+                cfg["seed"] = args.seed
+                starts = ((args.start, RESET_NAMES.index(args.start)),)
+            elif args.reset == "wall_front":
+                args.reset = "standing"
+            elif args.reset not in RESET_NAMES:
+                parser.error("Mani RSI playback supports standing, pre_contact or braced")
+            if args.command == "play" and args.seed is not None:
+                cfg["seed"] = args.seed
+        elif cfg["climbing"].get("wall_brace"):
             if args.mani_starts:
                 parser.error("Wall brace uses a single fixed standing start")
             starts = (("standing", 0),)

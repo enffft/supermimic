@@ -1,0 +1,17 @@
+# Inherits the dual-head recipe and exact wall-brace actuator/scene settings.
+head_routing: task_fixed
+num_envs: 4096
+standing_distance: [0.50, 1.00]
+lateral_limit: 0.10
+yaw_limit_deg: 15
+stage: brace
+state_bank: results/go2_mani_rsi/state_bank.json
+use_rsi: true
+reset_weights:
+  - [0.50, 0.20, 0.30]
+  - [0.70, 0.15, 0.15]
+  - [0.90, 0.05, 0.05]
+standing_success_thresholds: [0.50, 0.75]
+minimum_standing_trials: 256
+pose_weight: 0.30
+max_update_kl: 0.03

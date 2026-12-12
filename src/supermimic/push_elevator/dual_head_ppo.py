@@ -1,5 +1,6 @@
 """Dual-head policy models and grouped objectives on the RSL-RL PPO lifecycle."""
 
+from copy import deepcopy
 from itertools import pairwise
 
 import torch
@@ -35,13 +36,26 @@ def intermediate_layers(*widths):
 
 
 class DualHeadActor(MLPModel):
-    def __init__(self, obs, obs_groups, obs_set, output_dim, *, initial_action, initial_std):
+    def __init__(
+        self,
+        obs,
+        obs_groups,
+        obs_set,
+        output_dim,
+        *,
+        initial_action,
+        initial_std,
+        mani_geometry_dim=0,
+    ):
         super().__init__(obs, obs_groups, obs_set, output_dim, hidden_dims=(1,))
         self.mlp = nn.Sequential(
             observation_scale(self.obs_dim), *intermediate_layers(self.obs_dim, 2048, 1024, 512)
         )
         self.loco_head = nn.Sequential(*intermediate_layers(512, 256), nn.Linear(256, output_dim))
-        self.mani_head = nn.Sequential(*intermediate_layers(512, 256), nn.Linear(256, output_dim))
+        self.mani_geometry_dim = mani_geometry_dim
+        self.mani_head = nn.Sequential(
+            *intermediate_layers(512 + mani_geometry_dim, 256), nn.Linear(256, output_dim)
+        )
         with torch.no_grad():
             bias = torch.tensor(initial_action).atanh()
             for head in (self.loco_head, self.mani_head):
@@ -54,9 +68,26 @@ class DualHeadActor(MLPModel):
         )
 
     def forward(self, obs, masks=None, hidden_state=None, stochastic_output=False):
-        feature = self.mlp(self.get_latent(obs))
+        if self.mani_geometry_dim:
+            # Preserve the exact Loco input representation even on Mani rows.
+            task = obs["task"]
+            latent = self.get_latent(obs)
+            latent = torch.cat(
+                (
+                    latent[:, :213],
+                    torch.zeros_like(task[:, 3:]),
+                    latent[:, 222:229],
+                    torch.zeros_like(latent[:, 229:235]),
+                ),
+                -1,
+            )
+            feature = self.mlp(latent)
+            mani_feature = torch.cat((feature, obs["mani_geometry"]), -1)
+        else:
+            feature = self.mlp(self.get_latent(obs))
+            mani_feature = feature
         mani = obs["active_head"] == MANI_HEAD
-        mean = torch.where(mani, self.mani_head(feature), self.loco_head(feature)).tanh()
+        mean = torch.where(mani, self.mani_head(mani_feature), self.loco_head(feature)).tanh()
         if stochastic_output:
             log_std = torch.where(mani, self.log_std_mani, self.log_std_loco)
             self.distribution.update(torch.stack((mean, log_std), dim=-2))
@@ -126,14 +157,29 @@ def stratified_batches(strata, num_batches):
 class DualHeadPPO(PPO):
     """Use upstream sampling, rollout tensors and GAE with routed objectives."""
 
-    def __init__(self, actor, critic, storage, *, task_fixed=False, protect_loco=False, **kwargs):
+    def __init__(
+        self,
+        actor,
+        critic,
+        storage,
+        *,
+        task_fixed=False,
+        protect_loco=False,
+        max_update_kl=None,
+        **kwargs,
+    ):
         super().__init__(actor, critic, storage, normalize_advantage_per_mini_batch=True, **kwargs)
         self.task_fixed = task_fixed
         self.protect_loco = protect_loco
+        self.max_update_kl = max_update_kl
         if protect_loco:
             actor.mlp.requires_grad_(False)
             actor.loco_head.requires_grad_(False)
             actor.log_std_loco.requires_grad_(False)
+        if max_update_kl is not None:
+            self.optimizer.param_groups[0]["params"] = [
+                p for p in self.optimizer.param_groups[0]["params"] if p.requires_grad
+            ]
         # Sidecar shares the RSL-RL write cursor. These flags are diagnostic;
         # GAE uses physical done plus the bootstrapped timeout reward.
         shape = storage.dones.shape[:2]
@@ -246,6 +292,14 @@ class DualHeadPPO(PPO):
         denominators = counts.sum(0).clamp_min(1)
         total_stats = torch.zeros_like(denominators, dtype=torch.float32)
         peak_kl = torch.zeros(2, device=self.device)
+        guarded = self.max_update_kl is not None
+        optimized_parameters = [p for group in self.optimizer.param_groups for p in group["params"]]
+        if guarded:
+            saved_parameters = [p.detach().clone() for p in optimized_parameters]
+            saved_optimizer = deepcopy(self.optimizer.state_dict())
+            geometry_grad = 0.0
+        rolled_back = False
+        attempted_kl = 0.0
         for epoch in range(self.num_learning_epochs):
             epoch_stats = torch.zeros_like(total_stats)
             for i, index in enumerate(stratified_batches(strata, self.num_mini_batches)):
@@ -268,9 +322,36 @@ class DualHeadPPO(PPO):
                             parameter.grad = None
                 nn.utils.clip_grad_norm_(self.actor.parameters(), self.max_grad_norm)
                 nn.utils.clip_grad_norm_(self.critic.parameters(), self.max_grad_norm)
+                if guarded:
+                    grad = self.actor.mani_head[0].weight.grad[:, 512:]
+                    geometry_grad = max(geometry_grad, float(grad.detach().abs().amax()))
                 self.optimizer.step()
+                if guarded:
+                    with torch.no_grad():
+                        self.actor(batch.observations, stochastic_output=True)
+                        kl = self.actor.get_kl_divergence(
+                            batch.old_distribution_params, self.actor.output_distribution_params
+                        )
+                        measured = float(kl.mean())
+                    attempted_kl = max(attempted_kl, measured)
+                    if not torch.isfinite(kl).all() or measured > self.max_update_kl:
+                        with torch.no_grad():
+                            for parameter, saved in zip(
+                                optimized_parameters, saved_parameters, strict=True
+                            ):
+                                parameter.copy_(saved)
+                        self.optimizer.load_state_dict(saved_optimizer)
+                        self.learning_rate *= 0.5
+                        for group in self.optimizer.param_groups:
+                            group["lr"] = self.learning_rate
+                        rolled_back = True
+                        break
                 epoch_stats.add_(stats * counts[i])
             epoch_stats /= denominators
+            if rolled_back:
+                total_stats.zero_()
+                peak_kl.zero_()
+                break
             self._adapt_learning_rate(epoch_stats[2])
             peak_kl = peak_kl.maximum(epoch_stats[2])
             total_stats += epoch_stats
@@ -290,6 +371,14 @@ class DualHeadPPO(PPO):
                     f"head/{name}_advantage_mean": float(self.advantage_mean[i]),
                     f"head/{name}_advantage_std": float(self.advantage_std[i]),
                     f"ppo/{name}_peak_epoch_kl": float(peak_kl[i]),
+                }
+            )
+        if guarded:
+            result.update(
+                {
+                    "ppo/rollback": int(rolled_back),
+                    "ppo/attempted_minibatch_kl": attempted_kl,
+                    "head/mani_geometry_gradient_max": geometry_grad,
                 }
             )
         st.clear()

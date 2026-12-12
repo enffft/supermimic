@@ -234,7 +234,7 @@ class TaskState:
         p, v = self.qstate()
         return torch.cat((p[:, :19], v[:, :18]), dim=-1)
 
-    def measure(self, *, interval_events=False):
+    def measure(self, *, interval_events=False, record_events=True):
         data = (
             torch.from_numpy(self.cpu_sensors.read())
             if self.cpu_sensors is not None
@@ -268,6 +268,8 @@ class TaskState:
             self.displacement.copy_(displacement)
             self.preferred_support_force.copy_(load[:, 0, :2])
             self.button_force.copy_(load[:, 1:].sum(-1))
+        if not record_events:
+            return
         # Read displacement and the force on the designated foot together,
         # from this actual substep. Geometry never generates a trigger.
         target_leg = self.bank.legs[self.key_index]
@@ -278,19 +280,25 @@ class TaskState:
         target_wrong = crossed & (terrain_count[:, 2] > designated_count)
         if getattr(self, "button_sequence", False):
             # Never permit a different foot, an adjacent cap or a premature touch.
-            forbidden = (terrain_count[:, 2] > designated_count) | (terrain_count[:, 3:] > 0).any(-1)
+            forbidden = (terrain_count[:, 2] > designated_count) | (terrain_count[:, 3:] > 0).any(
+                -1
+            )
             forbidden |= (designated_count > 0) & ~self.attempt
             unexpected |= forbidden
         self.threshold_observed |= crossed & self.mode
         genuine = crossed & designated & ~target_wrong & self.mode
         self.press_candidate |= genuine
         support = load[self.rows, 0, 1 - target_leg] >= self.cfg["mani"]["minimum_normal_force"]
-        self.supported_press |= genuine & support & (pair[:, 0, 2:, 3] > 0.1).all(-1)
+        support &= (pair[:, 0, 2:, 3] > 0.1).all(-1)
+        self.supported_press |= genuine & self.qualify_press_support(support, target_leg)
         wrong = target_wrong
         if displacement.shape[1] == 2:
             wrong = wrong | (displacement[:, 1] >= self.config["scene"]["trigger"])
         self.bad_press_candidate |= wrong & self.mode
         self.substep_collision |= unexpected & self.mode
+
+    def qualify_press_support(self, support, target_leg):
+        return support
 
     def guidance(self, state):
         return approach_guidance(
@@ -521,6 +529,7 @@ class TaskState:
         root[:, 3] = 1
         root[:, 2] = SPEC.default_base_height
         joints = self.default.expand(self.n, 12).clone()
+        velocity = torch.zeros_like(joints)
         if self.bank is not None:
             mani_cfg = self.cfg["mani"]
             kind = self._rand(rows.numel(), 5)
@@ -532,16 +541,7 @@ class TaskState:
             else:
                 root[rows, 0] = torch.where(is_mani, 0.0, FREE_FLOOR_X)
 
-            probs = (self.cfg["approach"] if self.guided else mani_cfg)["reset_probabilities"]
-            reset_kind = (kind[:, 1] >= probs[0]).long() + (kind[:, 1] >= sum(probs[:2])).long()
-            if self.full_start:
-                reset_kind.zero_()
-            if self.fixed_reset is not None:
-                reset_kind.fill_(self.fixed_reset)
-            reset_kind[(reset_kind == 2) & ~self.bank.warm_start[idx]] = 1
-            if self.fixed_reset == 2:
-                # Explicit diagnostic requests may inspect analytically valid poses.
-                reset_kind.fill_(2)
+            reset_kind = self._choose_reset_kind(rows, idx, kind)
             self.reset_kind[rows] = reset_kind.masked_fill(~is_mani, 0)
             start = self.config["curriculum"]["start_distance"]
             yaw = self.config["curriculum"]["start_yaw_degrees"]
@@ -569,22 +569,26 @@ class TaskState:
                 yaw_half = goal[:, 2] / 2
                 lateral_axis = torch.stack((-goal[:, 2].sin(), goal[:, 2].cos()), -1)
                 stand[:, :2] = torch.where(
-                    (reset_kind == 1)[:, None], goal[:, :2] + offset[:, None] * lateral_axis, stand[:, :2]
+                    (reset_kind == 1)[:, None],
+                    goal[:, :2] + offset[:, None] * lateral_axis,
+                    stand[:, :2],
                 )
                 angle = angle + yaw_half
                 stand[:, 3], stand[:, 6] = angle.cos(), angle.sin()
             stand = self._adjust_standing_spawn(stand, idx, reset_kind, kind)
             full = torch.cat((stand, joints[rows]), -1)
-            full = torch.where((reset_kind == 2)[:, None], self.bank.qpos[idx], full)
+            full, root_velocity, joint_velocity = self._reset_motion(rows, idx, full)
             root[rows, :7] = torch.where(is_mani[:, None], full[:, :7], root[rows, :7])
+            root[rows, 7:] = root_velocity * is_mani[:, None]
             joints[rows] = torch.where(is_mani[:, None], full[:, 7:19], joints[rows])
+            velocity[rows] = joint_velocity * is_mani[:, None]
 
         mask = torch.zeros_like(self.mode)
         mask[rows] = True
         self.env.scene["robot"].write_motion_state_tensor_to_sim(
             root_state=root,
             position=joints.contiguous(),
-            velocity=torch.zeros_like(joints),
+            velocity=velocity,
             reset_mask=mask,
         )
         self._sample_velocity(rows)
@@ -632,7 +636,15 @@ class TaskState:
             self.initial_distance[rows] = (
                 root[rows, :2] - self.approach_goals[self.key_index[rows], :2]
             ).norm(dim=-1)
-            for name in ("approached", "climb_entered", "climb_attempted", "approach_time", "lifted", "dual", "hold_peak"):
+            for name in (
+                "approached",
+                "climb_entered",
+                "climb_attempted",
+                "approach_time",
+                "lifted",
+                "dual",
+                "hold_peak",
+            ):
                 getattr(self, name)[rows] = 0
         q = root[rows, 3:7]
         frame = torch.cat(
@@ -650,6 +662,23 @@ class TaskState:
         self.history[rows] = frame[:, None, :]
         self.on_task_trigger(rows, self.geometry(root)[rows])
         self._reset_control(rows, root, joints)
+
+    def _choose_reset_kind(self, rows, idx, kind):
+        probs = (self.cfg["approach"] if self.guided else self.cfg["mani"])["reset_probabilities"]
+        reset_kind = (kind[:, 1] >= probs[0]).long() + (kind[:, 1] >= sum(probs[:2])).long()
+        if self.full_start:
+            reset_kind.zero_()
+        if self.fixed_reset is not None:
+            reset_kind.fill_(self.fixed_reset)
+        reset_kind[(reset_kind == 2) & ~self.bank.warm_start[idx]] = 1
+        if self.fixed_reset == 2:
+            # Explicit diagnostic requests may inspect analytically valid poses.
+            reset_kind.fill_(2)
+        return reset_kind
+
+    def _reset_motion(self, rows, idx, full):
+        pose = torch.where((self.reset_kind[rows] == 2)[:, None], self.bank.qpos[idx], full)
+        return pose, pose.new_zeros(len(rows), 6), pose.new_zeros(len(rows), 12)
 
     def _reset_control(self, rows, root, joints):
         pass

@@ -1,0 +1,3014 @@
+{
+  "reference": {
+    "Slope": 90,
+    "Button surface distance": 0.75,
+    "Lateral offset": 0.0,
+    "Approach goal XY": [
+      -0.6499999761581421,
+      -0.05793914943933487
+    ],
+    "Approach goal yaw": -0.0,
+    "Reference root position": [
+      -0.3659553825855255,
+      -0.05793914943933487,
+      0.42913123965263367
+    ],
+    "Reference root orientation": [
+      0.8436743021011353,
+      -0.026523539796471596,
+      -0.5359349846839905,
+      -0.016848791390657425
+    ],
+    "Reference joint positions": [
+      0.09733272343873978,
+      0.43553078174591064,
+      -1.823995590209961,
+      0.029219144955277443,
+      0.42989954352378845,
+      -1.7931690216064453,
+      0.2894982397556305,
+      1.7055586576461792,
+      -1.8535010814666748,
+      -0.1832331269979477,
+      1.7707407474517822,
+      -1.8623589277267456
+    ],
+    "Left front support target": [
+      3.8163916471489756e-17,
+      0.09196813404560089,
+      0.6130343079566956
+    ],
+    "Right front support target": [
+      3.8163916471489756e-17,
+      -0.20784643292427063,
+      0.6130343079566956
+    ],
+    "Button target": [
+      -0.004000000189989805,
+      0.0,
+      0.75
+    ]
+  },
+  "trace": [
+    {
+      "time_s": 0.0,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.07008307427167892,
+        -0.12097761034965515,
+        -0.07205000519752502
+      ],
+      "front_region_distance_m": [
+        0.6016855239868164,
+        0.5826370120048523
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        false,
+        false
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.3112366795539856,
+      "root_orientation_error_deg": 65.12850189208984,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": -3.440134048461914,
+      "lateral_error_m": -0.14569279551506042,
+      "front_clearance_m": [
+        0.4322839379310608,
+        0.41155433654785156
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.6198933124542236,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.02,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.07013577967882156,
+        -0.12094835191965103,
+        -0.07156935334205627
+      ],
+      "front_region_distance_m": [
+        0.5948722958564758,
+        0.5691515803337097
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        false,
+        false
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.31223759055137634,
+      "root_orientation_error_deg": 65.92684173583984,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": -3.417184591293335,
+      "lateral_error_m": -0.14569100737571716,
+      "front_clearance_m": [
+        0.42257022857666016,
+        0.39537960290908813
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.6206340789794922,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.04,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.07024785131216049,
+        -0.12086255103349686,
+        -0.06977806240320206
+      ],
+      "front_region_distance_m": [
+        0.592884361743927,
+        0.5612328052520752
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        true,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.3144550323486328,
+      "root_orientation_error_deg": 66.96217346191406,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": -3.3316569328308105,
+      "lateral_error_m": -0.1457197070121765,
+      "front_clearance_m": [
+        0.41862207651138306,
+        0.379001259803772
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.6216028332710266,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.06,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.07170486450195312,
+        -0.12035547196865082,
+        -0.06656084209680557
+      ],
+      "front_region_distance_m": [
+        0.5931746363639832,
+        0.5601029992103577
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        true,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.3160632252693176,
+      "root_orientation_error_deg": 67.97889709472656,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": -3.1780459880828857,
+      "lateral_error_m": -0.14524391293525696,
+      "front_clearance_m": [
+        0.4184688925743103,
+        0.3765026330947876
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.6216886639595032,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.08,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.07485314458608627,
+        -0.11933047324419022,
+        -0.06243095546960831
+      ],
+      "front_region_distance_m": [
+        0.5937548279762268,
+        0.5603156089782715
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        true,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.31590062379837036,
+      "root_orientation_error_deg": 68.91839599609375,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": -2.980858564376831,
+      "lateral_error_m": -0.14409559965133667,
+      "front_clearance_m": [
+        0.418834388256073,
+        0.37729334831237793
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.6205818057060242,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.1,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.07891971617937088,
+        -0.11801160871982574,
+        -0.058106519281864166
+      ],
+      "front_region_distance_m": [
+        0.5938224196434021,
+        0.5606141090393066
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        true,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.3146842420101166,
+      "root_orientation_error_deg": 69.7546615600586,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": -2.7743818759918213,
+      "lateral_error_m": -0.14256665110588074,
+      "front_clearance_m": [
+        0.4188840985298157,
+        0.37815243005752563
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.618614137172699,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.12,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.08347152173519135,
+        -0.11651043593883514,
+        -0.0536104217171669
+      ],
+      "front_region_distance_m": [
+        0.5936425924301147,
+        0.5609127879142761
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        true,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.3130878210067749,
+      "root_orientation_error_deg": 70.60380554199219,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": -2.559709072113037,
+      "lateral_error_m": -0.14083287119865417,
+      "front_clearance_m": [
+        0.41872161626815796,
+        0.37886422872543335
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.6160916686058044,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.14,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.08820440620183945,
+        -0.11488548666238785,
+        -0.048522379249334335
+      ],
+      "front_region_distance_m": [
+        0.5933210849761963,
+        0.5612657070159912
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        true,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.3113696873188019,
+      "root_orientation_error_deg": 71.4851303100586,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": -2.316772937774658,
+      "lateral_error_m": -0.13903246819972992,
+      "front_clearance_m": [
+        0.4184083938598633,
+        0.3794652819633484
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.613171398639679,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.16,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.09285693615674973,
+        -0.11322149634361267,
+        -0.043242648243904114
+      ],
+      "front_region_distance_m": [
+        0.5929210782051086,
+        0.5616514086723328
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        true,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.3096722960472107,
+      "root_orientation_error_deg": 72.36996459960938,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": -2.0646841526031494,
+      "lateral_error_m": -0.13725319504737854,
+      "front_clearance_m": [
+        0.4179544448852539,
+        0.3799819350242615
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.6099733114242554,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.18,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.09745115041732788,
+        -0.11152122169733047,
+        -0.03806762769818306
+      ],
+      "front_region_distance_m": [
+        0.5925533771514893,
+        0.5620425939559937
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        true,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.3078136742115021,
+      "root_orientation_error_deg": 73.2274169921875,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": -1.817595362663269,
+      "lateral_error_m": -0.13546772301197052,
+      "front_clearance_m": [
+        0.4174482226371765,
+        0.38044607639312744
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.6064756512641907,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.2,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.10206835716962814,
+        -0.10975451022386551,
+        -0.03299760818481445
+      ],
+      "front_region_distance_m": [
+        0.592193067073822,
+        0.5623988509178162
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        true,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.3055366575717926,
+      "root_orientation_error_deg": 74.03688049316406,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": -1.5755198001861572,
+      "lateral_error_m": -0.13363337516784668,
+      "front_clearance_m": [
+        0.41691064834594727,
+        0.3808368444442749
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.6025978326797485,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.22,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.10668870061635971,
+        -0.1079186275601387,
+        -0.027989961206912994
+      ],
+      "front_region_distance_m": [
+        0.5917950868606567,
+        0.5626905560493469
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        true,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.30272939801216125,
+      "root_orientation_error_deg": 74.7614974975586,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": -1.3364222049713135,
+      "lateral_error_m": -0.13175122439861298,
+      "front_clearance_m": [
+        0.4163305163383484,
+        0.3811239004135132
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.5983054637908936,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.24,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.11125599592924118,
+        -0.10602433979511261,
+        -0.02303323894739151
+      ],
+      "front_region_distance_m": [
+        0.5913482904434204,
+        0.5628969073295593
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        true,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.29937073588371277,
+      "root_orientation_error_deg": 75.36408996582031,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": -1.099756121635437,
+      "lateral_error_m": -0.1298368275165558,
+      "front_clearance_m": [
+        0.4157012701034546,
+        0.38128870725631714
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.5936110615730286,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.26,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.11570294201374054,
+        -0.10408900678157806,
+        -0.018130876123905182
+      ],
+      "front_region_distance_m": [
+        0.590852677822113,
+        0.5630060434341431
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        true,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.29551267623901367,
+      "root_orientation_error_deg": 75.81974029541016,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": -0.8656855225563049,
+      "lateral_error_m": -0.1279112994670868,
+      "front_clearance_m": [
+        0.4150201678276062,
+        0.3813220262527466
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.5885757803916931,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.28,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.11997489631175995,
+        -0.10212396085262299,
+        -0.013223362155258656
+      ],
+      "front_region_distance_m": [
+        0.5903239250183105,
+        0.5630231499671936
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        true,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.2912570536136627,
+      "root_orientation_error_deg": 76.1075668334961,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": -0.6313690543174744,
+      "lateral_error_m": -0.12599465250968933,
+      "front_clearance_m": [
+        0.41429227590560913,
+        0.3812323212623596
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.583300769329071,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.3,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.12404842674732208,
+        -0.10012879967689514,
+        -0.008230877108871937
+      ],
+      "front_region_distance_m": [
+        0.5897834300994873,
+        0.5629624128341675
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        true,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.2867133319377899,
+      "root_orientation_error_deg": 76.21157836914062,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": -0.3929954171180725,
+      "lateral_error_m": -0.12409451603889465,
+      "front_clearance_m": [
+        0.4135292172431946,
+        0.38104134798049927
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.5779068470001221,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.32,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.12792034447193146,
+        -0.09809572249650955,
+        -0.003084468888118863
+      ],
+      "front_region_distance_m": [
+        0.5892478227615356,
+        0.5628427267074585
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        true,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.28199121356010437,
+      "root_orientation_error_deg": 76.12223052978516,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": -0.14727254211902618,
+      "lateral_error_m": -0.12220823764801025,
+      "front_clearance_m": [
+        0.41274577379226685,
+        0.3807801604270935
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.5725228190422058,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.34,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.13159486651420593,
+        -0.09601560235023499,
+        0.002238464541733265
+      ],
+      "front_region_distance_m": [
+        0.5887337923049927,
+        0.5626876950263977
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        true,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.27719342708587646,
+      "root_orientation_error_deg": 75.83646392822266,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": 0.10687880218029022,
+      "lateral_error_m": -0.12032613158226013,
+      "front_clearance_m": [
+        0.411962628364563,
+        0.3804871439933777
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.5672731995582581,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.36,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.13507018983364105,
+        -0.09388476610183716,
+        0.007698726840317249
+      ],
+      "front_region_distance_m": [
+        0.5882523655891418,
+        0.5625179409980774
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        true,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.2724069654941559,
+      "root_orientation_error_deg": 75.36253356933594,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": 0.3675871193408966,
+      "lateral_error_m": -0.11843671649694443,
+      "front_clearance_m": [
+        0.41120219230651855,
+        0.3801988959312439
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.562261164188385,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.38,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.1383126825094223,
+        -0.09171886742115021,
+        0.013208485208451748
+      ],
+      "front_region_distance_m": [
+        0.5877972841262817,
+        0.562339186668396
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        true,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.26773127913475037,
+      "root_orientation_error_deg": 74.7268295288086,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": 0.6306586861610413,
+      "lateral_error_m": -0.11654462665319443,
+      "front_clearance_m": [
+        0.4104776978492737,
+        0.3799366354942322
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.5575634837150574,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.4,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.14123879373073578,
+        -0.08957429230213165,
+        0.018600083887577057
+      ],
+      "front_region_distance_m": [
+        0.587338387966156,
+        0.5621316432952881
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        false,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.26333147287368774,
+      "root_orientation_error_deg": 73.99201202392578,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": 0.8880885243415833,
+      "lateral_error_m": -0.11469079554080963,
+      "front_clearance_m": [
+        0.40978139638900757,
+        0.3796918988227844
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.5532403588294983,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.42,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.14361542463302612,
+        -0.08767493069171906,
+        0.023085881024599075
+      ],
+      "front_region_distance_m": [
+        0.5868054628372192,
+        0.5617896914482117
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        false,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.25957125425338745,
+      "root_orientation_error_deg": 73.41096496582031,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": 1.1022696495056152,
+      "lateral_error_m": -0.11302681267261505,
+      "front_clearance_m": [
+        0.4090506434440613,
+        0.37941569089889526
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.5494139790534973,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.44,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.14543384313583374,
+        -0.08614663779735565,
+        0.025760365650057793
+      ],
+      "front_region_distance_m": [
+        0.5860814452171326,
+        0.5613617300987244
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        true,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.2566545307636261,
+      "root_orientation_error_deg": 73.12423706054688,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": 1.2299668788909912,
+      "lateral_error_m": -0.11156071722507477,
+      "front_clearance_m": [
+        0.40813326835632324,
+        0.37904441356658936
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.5460234880447388,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.46,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.1471269577741623,
+        -0.08455295860767365,
+        0.028704358264803886
+      ],
+      "front_region_distance_m": [
+        0.5858193039894104,
+        0.5612756609916687
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        true,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.2537573575973511,
+      "root_orientation_error_deg": 73.04621887207031,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": 1.3705321550369263,
+      "lateral_error_m": -0.1100596934556961,
+      "front_clearance_m": [
+        0.4075976014137268,
+        0.3788522481918335
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.5427497029304504,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.48,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.1489708423614502,
+        -0.08247993141412735,
+        0.03388824686408043
+      ],
+      "front_region_distance_m": [
+        0.5860104560852051,
+        0.5617983341217041
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        true,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.2495054453611374,
+      "root_orientation_error_deg": 72.77146911621094,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": 1.6180444955825806,
+      "lateral_error_m": -0.1083168312907219,
+      "front_clearance_m": [
+        0.4074888825416565,
+        0.3792307376861572
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.538991391658783,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.5,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.15060679614543915,
+        -0.08029649406671524,
+        0.03933878242969513
+      ],
+      "front_region_distance_m": [
+        0.5858420729637146,
+        0.5623092651367188
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        true,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.24407362937927246,
+      "root_orientation_error_deg": 72.12702941894531,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": 1.8782883882522583,
+      "lateral_error_m": -0.10648714005947113,
+      "front_clearance_m": [
+        0.4072171449661255,
+        0.3797653317451477
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.534691572189331,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.52,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.15170669555664062,
+        -0.07851097732782364,
+        0.043626025319099426
+      ],
+      "front_region_distance_m": [
+        0.584425151348114,
+        0.5621864199638367
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        false,
+        false
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.2394198775291443,
+      "root_orientation_error_deg": 71.2562255859375,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": 2.08298921585083,
+      "lateral_error_m": -0.10496646165847778,
+      "front_clearance_m": [
+        0.4060676693916321,
+        0.3798314332962036
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.5305539965629578,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.54,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.15241125226020813,
+        -0.07711770385503769,
+        0.04742775112390518
+      ],
+      "front_region_distance_m": [
+        0.5725107789039612,
+        0.5610255002975464
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        false,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.23678535223007202,
+      "root_orientation_error_deg": 70.81160736083984,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": 2.2645082473754883,
+      "lateral_error_m": -0.1038496196269989,
+      "front_clearance_m": [
+        0.39080309867858887,
+        0.37879979610443115
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.5272965431213379,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.56,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.15290822088718414,
+        -0.07592175900936127,
+        0.05041179805994034
+      ],
+      "front_region_distance_m": [
+        0.5452706217765808,
+        0.5439950227737427
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        false,
+        false
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.23639054596424103,
+      "root_orientation_error_deg": 71.49188232421875,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": 2.4069859981536865,
+      "lateral_error_m": -0.1028456836938858,
+      "front_clearance_m": [
+        0.354728102684021,
+        0.3615582585334778
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.5252975225448608,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.58,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.15325981378555298,
+        -0.0748114064335823,
+        0.05273466184735298
+      ],
+      "front_region_distance_m": [
+        0.5304719805717468,
+        0.5223615765571594
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        true,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.23809745907783508,
+      "root_orientation_error_deg": 72.82270812988281,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": 2.5178945064544678,
+      "lateral_error_m": -0.10184012353420258,
+      "front_clearance_m": [
+        0.32853949069976807,
+        0.3259865641593933
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.5242138504981995,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.6,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.1533522754907608,
+        -0.07399962097406387,
+        0.05253496393561363
+      ],
+      "front_region_distance_m": [
+        0.5272557139396667,
+        0.521126389503479
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        true,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.24127426743507385,
+      "root_orientation_error_deg": 74.2287368774414,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": 2.508359670639038,
+      "lateral_error_m": -0.10080026090145111,
+      "front_clearance_m": [
+        0.3241714835166931,
+        0.3115270733833313
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.5230327248573303,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.62,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.15338292717933655,
+        -0.07311813533306122,
+        0.05307512357831001
+      ],
+      "front_region_distance_m": [
+        0.5268493294715881,
+        0.5200102925300598
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        true,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.24315333366394043,
+      "root_orientation_error_deg": 75.43915557861328,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": 2.5341503620147705,
+      "lateral_error_m": -0.09978553652763367,
+      "front_clearance_m": [
+        0.32380473613739014,
+        0.31065231561660767
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.5206896066665649,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.64,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.15340222418308258,
+        -0.07202756404876709,
+        0.05410309135913849
+      ],
+      "front_region_distance_m": [
+        0.5269558429718018,
+        0.5190114974975586
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        true,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.24189092218875885,
+      "root_orientation_error_deg": 76.36299133300781,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": 2.5832321643829346,
+      "lateral_error_m": -0.09858535975217819,
+      "front_clearance_m": [
+        0.32397109270095825,
+        0.3110464811325073
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.5166231393814087,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.66,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.15333035588264465,
+        -0.07087439298629761,
+        0.05379696190357208
+      ],
+      "front_region_distance_m": [
+        0.5269040465354919,
+        0.5182264447212219
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        true,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.23779310286045074,
+      "root_orientation_error_deg": 77.07574462890625,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": 2.568615674972534,
+      "lateral_error_m": -0.09709352254867554,
+      "front_clearance_m": [
+        0.3240123391151428,
+        0.31109803915023804
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.5109634399414062,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.68,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.153280109167099,
+        -0.06940829753875732,
+        0.05404100567102432
+      ],
+      "front_region_distance_m": [
+        0.5267844796180725,
+        0.5176053643226624
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        true,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.23142683506011963,
+      "root_orientation_error_deg": 77.52933502197266,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": 2.580267906188965,
+      "lateral_error_m": -0.09529805183410645,
+      "front_clearance_m": [
+        0.3239275813102722,
+        0.31076914072036743
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.5040318965911865,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.7,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.15328992903232574,
+        -0.067687027156353,
+        0.055445197969675064
+      ],
+      "front_region_distance_m": [
+        0.5263488292694092,
+        0.516986608505249
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        true,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.223776713013649,
+      "root_orientation_error_deg": 77.6856460571289,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": 2.647313117980957,
+      "lateral_error_m": -0.09336866438388824,
+      "front_clearance_m": [
+        0.32351744174957275,
+        0.3101009726524353
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.49633440375328064,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.72,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.15331731736660004,
+        -0.06598807871341705,
+        0.05718212202191353
+      ],
+      "front_region_distance_m": [
+        0.525709331035614,
+        0.5163451433181763
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        true,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.2160608470439911,
+      "root_orientation_error_deg": 77.4810791015625,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": 2.7302451133728027,
+      "lateral_error_m": -0.09152030944824219,
+      "front_clearance_m": [
+        0.32283705472946167,
+        0.309237539768219
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.4884566068649292,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.74,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.1533702313899994,
+        -0.06433289498090744,
+        0.059386540204286575
+      ],
+      "front_region_distance_m": [
+        0.5250644683837891,
+        0.5157063007354736
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        true,
+        false
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.2090216428041458,
+      "root_orientation_error_deg": 76.85924530029297,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": 2.835498332977295,
+      "lateral_error_m": -0.08980143070220947,
+      "front_clearance_m": [
+        0.32198894023895264,
+        0.3082958459854126
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.48087313771247864,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.76,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.15347149968147278,
+        -0.06270664185285568,
+        0.062481023371219635
+      ],
+      "front_region_distance_m": [
+        0.524408757686615,
+        0.5148882269859314
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        false,
+        false
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.20318859815597534,
+      "root_orientation_error_deg": 76.00299072265625,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": 2.9832491874694824,
+      "lateral_error_m": -0.08826116472482681,
+      "front_clearance_m": [
+        0.321003794670105,
+        0.30714988708496094
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.4739505350589752,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.78,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.1536400467157364,
+        -0.06107506901025772,
+        0.06686869263648987
+      ],
+      "front_region_distance_m": [
+        0.5238494873046875,
+        0.5141458511352539
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        false,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.19852884113788605,
+      "root_orientation_error_deg": 75.13455200195312,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": 3.192744731903076,
+      "lateral_error_m": -0.0869215652346611,
+      "front_clearance_m": [
+        0.3199548125267029,
+        0.3060591220855713
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.4678129553794861,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.8,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.15379050374031067,
+        -0.059579893946647644,
+        0.07097025215625763
+      ],
+      "front_region_distance_m": [
+        0.5229873657226562,
+        0.5133358836174011
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        false,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.19498471915721893,
+      "root_orientation_error_deg": 74.45108795166016,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": 3.388579845428467,
+      "lateral_error_m": -0.08570736646652222,
+      "front_clearance_m": [
+        0.3185175061225891,
+        0.3049253821372986
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.46243926882743835,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.82,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.15391063690185547,
+        -0.05828997120261192,
+        0.0744575560092926
+      ],
+      "front_region_distance_m": [
+        0.521848738193512,
+        0.5122250318527222
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        true,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.19294725358486176,
+      "root_orientation_error_deg": 74.0817642211914,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": 3.555086135864258,
+      "lateral_error_m": -0.0846518725156784,
+      "front_clearance_m": [
+        0.31672143936157227,
+        0.3034247159957886
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.457906037569046,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.84,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.15404686331748962,
+        -0.05691559612751007,
+        0.07844238728284836
+      ],
+      "front_region_distance_m": [
+        0.5213939547538757,
+        0.5118067264556885
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        true,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.19107456505298615,
+      "root_orientation_error_deg": 74.06385040283203,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": 3.7453479766845703,
+      "lateral_error_m": -0.08357086777687073,
+      "front_clearance_m": [
+        0.31568628549575806,
+        0.3025222420692444
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.45381322503089905,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.86,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.15422262251377106,
+        -0.05516622215509415,
+        0.08375301957130432
+      ],
+      "front_region_distance_m": [
+        0.5214654207229614,
+        0.5122812986373901
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        true,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.18737688660621643,
+      "root_orientation_error_deg": 73.94380950927734,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": 3.9989118576049805,
+      "lateral_error_m": -0.08223375678062439,
+      "front_clearance_m": [
+        0.3153521418571472,
+        0.30260568857192993
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.4492952823638916,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.88,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.15435805916786194,
+        -0.05324668064713478,
+        0.08878069370985031
+      ],
+      "front_region_distance_m": [
+        0.5213132500648499,
+        0.5127549171447754
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        true,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.18189126253128052,
+      "root_orientation_error_deg": 73.44341278076172,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": 4.2389655113220215,
+      "lateral_error_m": -0.08063826709985733,
+      "front_clearance_m": [
+        0.3149961829185486,
+        0.3029569387435913
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.4441830813884735,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.9,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.1544339656829834,
+        -0.05154307559132576,
+        0.09261760860681534
+      ],
+      "front_region_distance_m": [
+        0.5205612778663635,
+        0.5126884579658508
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        true,
+        false
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.1766526699066162,
+      "root_orientation_error_deg": 72.61137390136719,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": 4.4221649169921875,
+      "lateral_error_m": -0.07912153005599976,
+      "front_clearance_m": [
+        0.31422221660614014,
+        0.3029792904853821
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.4390592575073242,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.92,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.15448546409606934,
+        -0.05018949136137962,
+        0.09562454372644424
+      ],
+      "front_region_distance_m": [
+        0.5112988352775574,
+        0.5114806294441223
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        false,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.17345348000526428,
+      "root_orientation_error_deg": 71.87593841552734,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": 4.565735816955566,
+      "lateral_error_m": -0.07790961861610413,
+      "front_clearance_m": [
+        0.30153441429138184,
+        0.3017435669898987
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.4346272945404053,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.94,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.15448246896266937,
+        -0.04924172908067703,
+        0.09703903645277023
+      ],
+      "front_region_distance_m": [
+        0.4802301824092865,
+        0.4848136305809021
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        false,
+        false
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.17301888763904572,
+      "root_orientation_error_deg": 72.10609436035156,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": 4.633272647857666,
+      "lateral_error_m": -0.07694945484399796,
+      "front_clearance_m": [
+        0.25223326683044434,
+        0.27302616834640503
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.43154647946357727,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.96,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.15445227921009064,
+        -0.048372864723205566,
+        0.09783096611499786
+      ],
+      "front_region_distance_m": [
+        0.46082165837287903,
+        0.4548095762729645
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        false,
+        false
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.17480668425559998,
+      "root_orientation_error_deg": 73.01643371582031,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": 4.671084403991699,
+      "lateral_error_m": -0.07598762214183807,
+      "front_clearance_m": [
+        0.20740771293640137,
+        0.2228940725326538
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.4293361008167267,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 0.98,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.1542961746454239,
+        -0.0478445328772068,
+        0.0955842062830925
+      ],
+      "front_region_distance_m": [
+        0.4562811255455017,
+        0.45220956206321716
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        true,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.17934145033359528,
+      "root_orientation_error_deg": 73.7447509765625,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": 4.563809394836426,
+      "lateral_error_m": -0.0749625712633133,
+      "front_clearance_m": [
+        0.19644379615783691,
+        0.19344405829906464
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.42694374918937683,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 1.0,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.15407182276248932,
+        -0.04739614576101303,
+        0.0917784720659256
+      ],
+      "front_region_distance_m": [
+        0.455486536026001,
+        0.4570133686065674
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        true,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.18493223190307617,
+      "root_orientation_error_deg": 75.02630615234375,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": 4.382099151611328,
+      "lateral_error_m": -0.07378728687763214,
+      "front_clearance_m": [
+        0.1944209188222885,
+        0.18550018966197968
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.42408284544944763,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 1.02,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.15388894081115723,
+        -0.046710699796676636,
+        0.08909683674573898
+      ],
+      "front_region_distance_m": [
+        0.45560911297798157,
+        0.4556766450405121
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        true,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.18894460797309875,
+      "root_orientation_error_deg": 76.46582794189453,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": 4.2540602684021,
+      "lateral_error_m": -0.0724966824054718,
+      "front_clearance_m": [
+        0.1943606734275818,
+        0.18510019779205322
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.42009490728378296,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 1.04,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.1536693274974823,
+        -0.046008385717868805,
+        0.08558664470911026
+      ],
+      "front_region_distance_m": [
+        0.45582646131515503,
+        0.45437249541282654
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        true,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.18992088735103607,
+      "root_orientation_error_deg": 77.67235565185547,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": 4.086461067199707,
+      "lateral_error_m": -0.07105269283056259,
+      "front_clearance_m": [
+        0.19456563889980316,
+        0.185479998588562
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.4143270254135132,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 1.06,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.15342490375041962,
+        -0.04518592357635498,
+        0.08160066604614258
+      ],
+      "front_region_distance_m": [
+        0.455992728471756,
+        0.4535028636455536
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        true,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.18768493831157684,
+      "root_orientation_error_deg": 78.62181091308594,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": 3.8961448669433594,
+      "lateral_error_m": -0.06938306242227554,
+      "front_clearance_m": [
+        0.19466902315616608,
+        0.18538378179073334
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.40680208802223206,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 1.08,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.15323270857334137,
+        -0.04396236315369606,
+        0.07919283211231232
+      ],
+      "front_region_distance_m": [
+        0.4558974802494049,
+        0.45277270674705505
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        true,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.18293233215808868,
+      "root_orientation_error_deg": 79.2876205444336,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": 3.781179189682007,
+      "lateral_error_m": -0.06746472418308258,
+      "front_clearance_m": [
+        0.19443482160568237,
+        0.18472802639007568
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.39781492948532104,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 1.1,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.15308241546154022,
+        -0.04255194962024689,
+        0.07789020985364914
+      ],
+      "front_region_distance_m": [
+        0.4555358290672302,
+        0.4520358741283417
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        true,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.1770629584789276,
+      "root_orientation_error_deg": 79.63790130615234,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": 3.7189834117889404,
+      "lateral_error_m": -0.06548965722322464,
+      "front_clearance_m": [
+        0.1938609927892685,
+        0.18362165987491608
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.3878638446331024,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 1.12,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.15295517444610596,
+        -0.04116646200418472,
+        0.0770164504647255
+      ],
+      "front_region_distance_m": [
+        0.4550333619117737,
+        0.45128151774406433
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        true,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.17136384546756744,
+      "root_orientation_error_deg": 79.60352325439453,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": 3.67726469039917,
+      "lateral_error_m": -0.06361459940671921,
+      "front_clearance_m": [
+        0.19300615787506104,
+        0.18221034109592438
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.3775313198566437,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 1.14,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.15286284685134888,
+        -0.03985992819070816,
+        0.07681417465209961
+      ],
+      "front_region_distance_m": [
+        0.45451003313064575,
+        0.4505358338356018
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        false,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.16672071814537048,
+      "root_orientation_error_deg": 79.10712432861328,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": 3.667606830596924,
+      "lateral_error_m": -0.06194582208991051,
+      "front_clearance_m": [
+        0.1919136792421341,
+        0.18062753975391388
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.36742615699768066,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 1.16,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.15284377336502075,
+        -0.03849002718925476,
+        0.07851877808570862
+      ],
+      "front_region_distance_m": [
+        0.45406681299209595,
+        0.44991594552993774
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        false,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.16306926310062408,
+      "root_orientation_error_deg": 78.1582260131836,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": 3.748995304107666,
+      "lateral_error_m": -0.06050180643796921,
+      "front_clearance_m": [
+        0.19062156975269318,
+        0.17904022336006165
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.3580394685268402,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 1.18,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.15286338329315186,
+        -0.037090905010700226,
+        0.08134289085865021
+      ],
+      "front_region_distance_m": [
+        0.45326897501945496,
+        0.4492872655391693
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        false,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.16025780141353607,
+      "root_orientation_error_deg": 76.97826385498047,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": 3.8838367462158203,
+      "lateral_error_m": -0.05919969826936722,
+      "front_clearance_m": [
+        0.18878398835659027,
+        0.17742466926574707
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.3496491611003876,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    },
+    {
+      "time_s": 1.2,
+      "slope_deg": 90,
+      "curriculum_level": 9,
+      "velocity_command": [
+        0.152890145778656,
+        -0.035870738327503204,
+        0.08417587727308273
+      ],
+      "front_region_distance_m": [
+        0.451808899641037,
+        0.4481397271156311
+      ],
+      "front_normal_force_n": [
+        0.0,
+        0.0
+      ],
+      "rear_ground": [
+        false,
+        true
+      ],
+      "brace_hold_s": 0.0,
+      "root_position_error_m": 0.15882256627082825,
+      "root_orientation_error_deg": 75.96247100830078,
+      "brace_success": false,
+      "manipulation_ready": false,
+      "task": "MANI",
+      "active_head": "MANI",
+      "yaw_error_deg": 4.019102096557617,
+      "lateral_error_m": -0.05812305957078934,
+      "front_clearance_m": [
+        0.18590016663074493,
+        0.17516663670539856
+      ],
+      "head_switch_count": 0,
+      "direct_mani": true,
+      "time_since_switch_s": null,
+      "loco_action_std_rad": 0.11611557006835938,
+      "mani_action_std_rad": 0.02404899150133133,
+      "head_routing": "task_fixed",
+      "toe_setback_m": 0.3423921465873718,
+      "brace_stage": "approach",
+      "reset_type": "standing",
+      "brace_ready": false,
+      "press_attempt": false,
+      "press_detected": false,
+      "button_mm": 0.0
+    }
+  ],
+  "world": 0,
+  "terminal_outcomes": {
+    "episodes": 1.0,
+    "approach_success": 0.0,
+    "front_region_reach": 0.0,
+    "single_front_support": 0.0,
+    "dual_front_support": 0.0,
+    "dual_region_support": 0.0,
+    "brace_success": 0.0,
+    "fall": 0.0,
+    "hold_duration": 0.0,
+    "manipulation_ready": 0.0,
+    "head_switch": 0.0,
+    "time_to_switch": 0.0,
+    "direct_mani": 1.0,
+    "fall_before_switch": 0.0,
+    "fall_after_switch": 0.0,
+    "fall_within_0.5s_after_switch": 0.0,
+    "fall_from_direct_mani": 0.0,
+    "finish_stable": 0.0,
+    "collision": 1.0,
+    "wrong_press": 0.0,
+    "brace_ready": 0.0,
+    "unloaded": 0.0,
+    "attempt": 0.0,
+    "press": 0.0,
+    "standing_press": 0.0,
+    "first_front_contact": 0.0,
+    "all_feet_lost": 1.0,
+    "peak_target_delta": 0.2999229431152344,
+    "mean_contact_slip": 0.2026262879371643
+  }
+}

@@ -1,0 +1,26 @@
+# @package _global_
+defaults:
+  - /task/go2w_velocity/go2w_tgi_blind_v1
+  - _self_
+
+env:
+  actions:
+    mixed:
+      control:
+        leg_action_mode: per_joint_offset
+        leg_action_scales: [0.25, 0.60, 0.80]
+        full_leg_target_range: false
+        wheel_velocity_scale: 15.0
+  commands:
+    velocity:
+      grounding:
+        hip_noise: 0.15
+        thigh_noise: 0.15
+        calf_noise: 0.15
+        wheel_noise: 0.15
+        noise_schedule:
+          enabled: false
+          initial_multiplier: 1.0
+          final_multiplier: 0.5
+          decay_iterations: 5000
+        severe_pos_weight: 1.0

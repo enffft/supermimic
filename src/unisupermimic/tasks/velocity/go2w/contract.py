@@ -17,6 +17,11 @@ EFFORT = (23.7, 23.7, 45.43) * 4 + (15.0,) * 4
 LAYOUT = StateLayout(12, 16, 16, version="go2w_compact_state_v1")
 POLICY_SPEC = DirectPolicySpec((12, 12, 4, 3, 3, 16), (1.0, 0.2, 0.05, 0.5, 1.0, 1.0), action_dim=16)
 TGI_CHECKPOINT_SCHEMA = "go2w_tgi_blind_v1_named_actuators"
+TGI_V2_CHECKPOINT_SCHEMA = "go2w_tgi_blind_v2_per_joint_actions"
+TGI_PROFILES = {
+    TGI_CHECKPOINT_SCHEMA: "go2w_tgi_blind_v1",
+    TGI_V2_CHECKPOINT_SCHEMA: "go2w_tgi_blind_v2",
+}
 MODEL = Path(__file__).resolve().parents[3] / "assets/robots/go2w/flat.xml"
 
 
@@ -33,6 +38,14 @@ class MixedControlCfg:
     wheel_velocity_scale: float = 15.0
     leg_effort_limits: tuple[float, ...] = (23.7, 23.7, 45.43) * 4
     wheel_effort_limits: tuple[float, ...] = (15.0,) * 4
+    leg_action_mode: str = "legacy"
+    leg_action_scales: tuple[float, float, float] = (0.25, 0.60, 0.80)
+
+    @property
+    def uses_full_range(self):
+        return self.leg_action_mode == "full_range" or (
+            self.leg_action_mode == "legacy" and self.full_leg_target_range
+        )
 
     def validate(self):
         import math
@@ -43,6 +56,14 @@ class MixedControlCfg:
             raise ValueError("Mixed control requires positive finite gains/scales and wheel_kp=0")
         if not isinstance(self.full_leg_target_range, bool) or not 0 < self.leg_limit_fraction <= 1:
             raise ValueError("Expected boolean target mapping and joint limit fraction in (0,1]")
+        if self.leg_action_mode not in ("legacy", "full_range", "per_joint_offset"):
+            raise ValueError("Unknown Go2W leg action mode")
+        if self.leg_action_mode == "per_joint_offset" and self.full_leg_target_range:
+            raise ValueError("Disable the legacy full-range switch for per-joint offsets")
+        if len(self.leg_action_scales) != 3 or any(
+            not math.isfinite(x) or x <= 0 for x in self.leg_action_scales
+        ):
+            raise ValueError("Expected positive finite hip/thigh/calf scales")
         limits = tuple(self.leg_effort_limits) + tuple(self.wheel_effort_limits)
         if len(self.leg_effort_limits) != 12 or len(self.wheel_effort_limits) != 4:
             raise ValueError("Expected twelve leg and four wheel effort limits")
@@ -63,20 +84,23 @@ def soft_limits(device="cpu", fraction=0.90):
     return torch.stack((mid - radius, mid + radius), -1)
 
 
-def leg_position_target(action, control, default_q, limits):
-    """Default-centred action with either offset or full asymmetric joint range.
+def leg_action_span(signed, control, default_q, limits):
+    if control.uses_full_range:
+        return torch.where(signed >= 0, limits[:, 1] - default_q, default_q - limits[:, 0])
+    if control.leg_action_mode == "per_joint_offset":
+        return default_q.new_tensor(tuple(control.leg_action_scales) * 4)
+    return control.leg_position_scale
 
-    In full-range mode -1/0/+1 maps to lower/default/upper respectively, so
-    neutral action still commands the nominal standing posture. Joint limits
-    bound every target; the physical motor/effort limits do not change.
-    """
+
+def leg_position_target(action, control, default_q, limits, *, clamp_target=True):
+    """Map normalized leg actions about the nominal pose using the checkpoint protocol."""
     a = action[..., :12].clamp(-1, 1)
-    if control.full_leg_target_range:
-        span = torch.where(a >= 0, limits[:, 1] - default_q, default_q - limits[:, 0])
-        target = default_q + span * a
-    else:
-        target = default_q + control.leg_position_scale * a
-    return target.clamp(limits[:, 0], limits[:, 1])
+    target = default_q + a * leg_action_span(a, control, default_q, limits)
+    return target.clamp(limits[:, 0], limits[:, 1]) if clamp_target else target
+
+
+def wheel_velocity_target(action, control):
+    return control.wheel_velocity_scale * action[..., 12:].clamp(-1, 1)
 
 
 def mixed_torque(q_leg, qd, action, control, default_q, limits):
@@ -84,6 +108,6 @@ def mixed_torque(q_leg, qd, action, control, default_q, limits):
     a = action.clamp(-1, 1)
     target = leg_position_target(a, control, default_q, limits)
     leg = control.leg_kp * (target - q_leg) - control.leg_kd * qd[..., :12]
-    wheel = control.wheel_kd * (control.wheel_velocity_scale * a[..., 12:] - qd[..., 12:])
+    wheel = control.wheel_kd * (wheel_velocity_target(a, control) - qd[..., 12:])
     effort = a.new_tensor(tuple(control.leg_effort_limits) + tuple(control.wheel_effort_limits))
     return torch.cat((leg, wheel), -1).clamp(-effort, effort)

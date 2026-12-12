@@ -1,8 +1,8 @@
-"""Play the exact unified Go2W Actor on deterministic physical evaluation conditions.
+"""Play a unified or TGI Go2W Actor in MuJoCo with exploration disabled.
 
 Use --demo for signed flat commands and representative single/continuous stairs.
-Levels are one-based (1..10). Default is MuJoCo desktop viewer; --headless runs
-the same simulation without a window. No World Model, training or exploration.
+Levels are one-based (1..6 for TGI, 1..10 for unified). Use --headless to run
+the same simulation without a viewer.
 """
 
 import argparse
@@ -19,15 +19,16 @@ import torch
 from unisupermimic.rl.algos.supermimic.geometry import matvec
 from unisupermimic.rl.algos.supermimic.networks import Policy
 from unisupermimic.tasks.velocity.go2w.config import load_config
+from unisupermimic.tasks.velocity.go2w.contract import TGI_PROFILES
 from unisupermimic.tasks.velocity.go2w.curriculum import DOMAINS
 from unisupermimic.tasks.velocity.go2w.env import make_go2w_env
 from unisupermimic.tasks.velocity.go2w.experiment import write_json
 
 
-def scenarios(args):
+def scenarios(args, grounded):
     if not args.demo:
         return [(args.terrain, args.level, (args.vx, args.vy, args.wz))]
-    return [
+    flat = [
         ("flat", 1, goal)
         for goal in [
             (0, 0, 0),
@@ -38,7 +39,18 @@ def scenarios(args):
             (0, 0, 0.35),
             (0, 0, -0.35),
         ]
-    ] + [
+    ]
+    if grounded:
+        return flat + [
+            (terrain, level, (0.3, 0, 0))
+            for terrain, level in (
+                ("single_step_up", 2),
+                ("multi_stairs_up", 2),
+                ("multi_stairs_down", 4),
+                ("multi_stairs_up", 6),
+            )
+        ]
+    return flat + [
         ("single_step_up", 1, (0.3, 0, 0)),
         ("single_step_up", 9, (0.3, 0, 0)),
         ("single_step_down", 5, (0.3, 0, 0)),
@@ -64,7 +76,7 @@ def main():
         help="Initial yaw in radians; evaluator center condition is zero",
     )
     parser.add_argument(
-        "--seconds", type=float, default=10, help="Maximum first-episode duration (0..10s)"
+        "--seconds", type=float, default=10, help="Maximum simulated seconds per episode"
     )
     parser.add_argument("--episodes", type=int, default=1, help="Repeat the scenario/demo sequence")
     parser.add_argument("--headless", action="store_true")
@@ -72,29 +84,48 @@ def main():
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     if (
-        not 0 < args.seconds <= 10
+        not math.isfinite(args.seconds)
+        or args.seconds <= 0
         or args.episodes < 1
         or not all(math.isfinite(v) for v in (args.vx, args.vy, args.wz, args.yaw))
     ):
-        parser.error("Require finite commands/yaw, 0 < seconds <= 10 and positive episodes")
+        parser.error("Require finite commands/yaw, positive finite seconds and positive episodes")
     if args.output and args.output.exists():
         parser.error("Refusing to overwrite existing output")
     torch.set_num_threads(1)
     saved = torch.load(args.checkpoint, map_location="cpu", weights_only=True, mmap=True)
     cfg = saved["args"]
-    profile = "motion_prior" if "motion_prior" in saved else "train"
-    env = make_go2w_env(load_config(profile), 1)
+    contract = saved.get("task_contract", {})
+    grounded = contract.get("schema") in TGI_PROFILES
+    if grounded:
+        profile = TGI_PROFILES[contract["schema"]]
+        env_overrides = saved.get("env_overrides")
+        if env_overrides is None:
+            overrides_file = args.checkpoint.parent / "env_overrides.json"
+            env_overrides = json.loads(overrides_file.read_text()) if overrides_file.is_file() else ()
+    else:
+        profile = "motion_prior" if "motion_prior" in saved else "train"
+        env_overrides = ()
+    task = load_config(profile, env_overrides)
+    task.collector_tensor_device = "cpu"
+    max_level = task.commands["velocity"].terrain_max_level + 1
+    if args.level > max_level:
+        parser.error(f"{profile} levels are 1..{max_level}")
+    max_seconds = task.max_episode_seconds if grounded else 10
+    if args.seconds > max_seconds:
+        parser.error(f"{profile} supports at most {max_seconds:g} seconds")
+    env = make_go2w_env(task, 1, "mujoco")
     viewer = None
     records = []
     try:
-        if saved.get("task_contract") != env.supermimic_contract:
-            raise ValueError("Checkpoint differs from unified Go2W task contract")
+        if contract != env.supermimic_contract:
+            raise ValueError("Checkpoint differs from the Go2W task contract")
         command = env.command_manager.get_term("velocity")
         command.curriculum.enabled = False
         command.curriculum.coverage_level.fill_(-1)
         actor = Policy(
-            50,
-            7,
+            command.mdp.obs_dim,
+            command.mdp.goal_frame_dim,
             hist=cfg["hist"],
             num_joints=16,
             hidden=cfg["policy_hidden"],
@@ -120,7 +151,7 @@ def main():
             viewer.opt.geomgroup[:] = 1
         with torch.no_grad():
             for episode in range(args.episodes):
-                for terrain, level, goal in scenarios(args):
+                for terrain, level, goal in scenarios(args, grounded):
                     if viewer is not None and not viewer.is_running():
                         break
                     domain = DOMAINS.index(terrain)
@@ -129,7 +160,7 @@ def main():
                     command.curriculum.terrain_level.fill_(level - 1)
                     env.reset()
                     env.set_episode_length_buf(torch.zeros(1, dtype=torch.int64, device=env.device))
-                    command.g[:, :3] = torch.tensor(goal)
+                    target = command.g.new_tensor(goal)
                     views = env.backend.get_state_views(("qpos", "qvel"), device="cpu")
                     qpos = views["qpos"].clone()
                     root = torch.zeros(1, 7)
@@ -143,6 +174,7 @@ def main():
                     env.backend.set_state_tensor(
                         torch.arange(1), qpos.contiguous(), views["qvel"].clone().contiguous()
                     )
+                    command.bind_read_phase()
                     history = torch.zeros(1, cfg["hist"], 50)
                     actual_sum = torch.zeros(3)
                     error_sum = torch.zeros(3)
@@ -159,6 +191,7 @@ def main():
                         if viewer is not None and not viewer.is_running():
                             break
                         tick = time.monotonic()
+                        command.g[:, :3] = target
                         obs = command.mdp.obs(
                             command.state(), command.a_prev, command.xi, command.f
                         )
@@ -178,7 +211,7 @@ def main():
                             -1,
                         )[0]
                         actual_sum += actual
-                        error_sum += (actual - torch.tensor(goal)).square()
+                        error_sum += (actual - target).square()
                         reward += float(result.reward[0])
                         fallen = bool(command.mdp.hard_termination(state)[0])
                         traversed = (
@@ -210,7 +243,8 @@ def main():
                                     None,
                                     None,
                                     f"it {iteration} | {terrain} L{level}",
-                                    f"cmd {goal} | t={steps * 0.02:.2f}s | {reason}",
+                                    f"cmd {goal} | t={steps * 0.02:.2f}s | {reason}\n"
+                                    f"vx vy wz: {'  '.join(f'{x:+.2f}' for x in actual.tolist())}",
                                 )
                             )
                             viewer.sync()

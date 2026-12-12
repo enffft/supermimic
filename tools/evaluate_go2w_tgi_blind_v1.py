@@ -9,7 +9,7 @@ import torch
 from unisupermimic.rl.algos.supermimic.geometry import matvec
 from unisupermimic.rl.algos.supermimic.networks import Policy
 from unisupermimic.tasks.velocity.go2w.config import load_config
-from unisupermimic.tasks.velocity.go2w.contract import TGI_CHECKPOINT_SCHEMA
+from unisupermimic.tasks.velocity.go2w.contract import TGI_PROFILES
 from unisupermimic.tasks.velocity.go2w.curriculum import DOMAINS
 from unisupermimic.tasks.velocity.go2w.env import make_go2w_env
 
@@ -163,8 +163,9 @@ def evaluate(checkpoint, output, seeds=(2026, 2027, 2028), compact=False, batch_
     torch.set_num_threads(1)
     saved = torch.load(checkpoint, map_location="cpu", weights_only=True, mmap=True)
     contract = saved.get("task_contract", {})
-    if contract.get("schema") != TGI_CHECKPOINT_SCHEMA or contract["actor"]["goal_dim"] != 3:
-        raise ValueError("Evaluation requires a Go2W TGI V1 checkpoint with named actuator routing")
+    profile = TGI_PROFILES.get(contract.get("schema"))
+    if profile is None or contract["actor"]["goal_dim"] != 3:
+        raise ValueError("Evaluation requires a Go2W TGI checkpoint with named actuator routing")
     env_overrides = saved.get("env_overrides", [])
     overrides_path = Path(checkpoint).parent / "env_overrides.json"
     if "env_overrides" not in saved and overrides_path.is_file():
@@ -175,7 +176,7 @@ def evaluate(checkpoint, output, seeds=(2026, 2027, 2028), compact=False, batch_
     width = min(batch_size, len(pending))
     if width < 1:
         raise ValueError("At least one fixed case and positive batch size are required")
-    task = load_config(PROFILE, env_overrides)
+    task = load_config(profile, env_overrides)
     task.collector_tensor_device = "cpu"
     env = make_go2w_env(task, width, "mujoco")
     try:

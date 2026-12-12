@@ -175,6 +175,12 @@ def check_checkpoint(output, evaluate):
         ),
         final_actor_row=actor_rows[-1],
     )
+    if "severe_history" in replay:
+        result["severe_history_windows"] = replay["severe_history"]["size"]
+        severe = collisions[..., 1] & fields["term"][sample] & fields["contact_valid"][sample]
+        result["valid_severe_terminal_transitions"] = int(severe.sum())
+        if result["valid_severe_terminal_transitions"] and not result["severe_history_windows"]:
+            raise RuntimeError("Valid severe terminals did not populate the collision archive")
     if not 0 < result["contact_fraction"] < 1 or not result["valid_contact_count"]:
         raise RuntimeError("No varying measured wheel contact labels")
     if evaluate:
@@ -219,6 +225,8 @@ def train_stage(args):
         "-u",
         "-m",
         "tools.train_go2w_tgi_blind_v1",
+        "--profile",
+        args.profile,
         "--output",
         str(output),
         *options,
@@ -248,6 +256,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("stage", choices=("smoke", "bench", "short"))
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument(
+        "--profile", default="go2w_tgi_blind_v1",
+        choices=("go2w_tgi_blind_v1", "go2w_tgi_blind_v2_actions", "go2w_tgi_blind_v2"),
+    )
     parser.add_argument("--envs", type=int, default=128)
     parser.add_argument("--horizon", type=int, choices=(8, 16, 32), default=8)
     parser.add_argument("--seconds", type=float, default=180)

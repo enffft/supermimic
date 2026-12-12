@@ -76,13 +76,13 @@ class HistoricalWindowBank:
     def add(self, windows):
         if windows["s"].shape[1] != self.k:
             raise ValueError("History window width differs")
-        valid = ~windows["done"][:, :-1].any(-1)
-        valid &= (windows["ep_step"][:, 1:] - windows["ep_step"][:, :-1] == 1).all(-1)
+        valid, adjacent = self.window_validity(windows)
         if "target_id" in windows:
-            valid &= (windows["target_id"] == windows["target_id"][:, :1]).all(-1)
+            target = windows["target_id"]
+            valid &= ((target[:, 1:] == target[:, :-1]) | ~adjacent).all(-1)
         if "collection_source" in windows:
             sources = windows["collection_source"]
-            valid &= (sources == sources[:, :1]).all(-1)
+            valid &= ((sources[:, 1:] == sources[:, :-1]) | ~adjacent).all(-1)
         cpu = {k: v[valid].detach().cpu() for k, v in windows.items()}
         n = len(cpu["s"])
         if not n:
@@ -136,6 +136,13 @@ class HistoricalWindowBank:
         self._write(cpu, buckets, protected, choice, slots)
         self.size += free
         self.inserted += n
+
+    @staticmethod
+    def window_validity(windows):
+        adjacent = torch.ones_like(windows["done"][:, :-1])
+        valid = ~windows["done"][:, :-1].any(-1)
+        valid &= (windows["ep_step"].diff(dim=1) == 1).all(-1)
+        return valid, adjacent
 
     def _choose(self, candidates, weights, n):
         if not n:
@@ -193,3 +200,31 @@ class HistoricalWindowBank:
             raise ValueError("Protected-history sampling configuration differs")
         self.protected = state.get("protected", self.protected).cpu().clone()
         self.rng.set_state(state["rng"].cpu())
+
+
+class SevereCollisionBank(HistoricalWindowBank):
+    """Real terminal collisions, with a padded suffix for short episodes."""
+
+    @staticmethod
+    def window_validity(windows):
+        mask = windows["mask"].bool()
+        length = mask.sum(1)
+        prefix = torch.arange(mask.shape[1], device=mask.device) < length[:, None]
+        terminal = (length - 1).clamp_min(0)[:, None]
+        adjacent = mask[:, 1:]
+        valid = (length > 0) & (mask == prefix).all(-1)
+        valid &= (~windows["done"][:, :-1] | ~adjacent).all(-1)
+        valid &= ((windows["ep_step"].diff(dim=1) == 1) | ~adjacent).all(-1)
+        valid &= windows["term"].gather(1, terminal)[:, 0]
+        valid &= windows["contact_valid"].gather(1, terminal)[:, 0]
+        valid &= windows["nonwheel_collision"][..., 1].gather(1, terminal)[:, 0]
+        return valid, adjacent
+
+    def sampling_bucket(self, window):
+        end = (window["mask"].long().sum(-1) - 1)[:, None]
+        duration = window["ep_step"].gather(1, end)[:, 0]
+        peak = window["nonwheel_peak_n"].gather(1, end)[:, 0]
+        flat = window["physical_fall"].gather(1, end)[:, 0].long()
+        duration_band = (duration >= 50).long() + (duration >= 200).long()
+        force_band = (peak >= 150).long() + (peak >= 400).long()
+        return ((self.bucket(window) * 3 + duration_band) * 3 + force_band) * 2 + flat

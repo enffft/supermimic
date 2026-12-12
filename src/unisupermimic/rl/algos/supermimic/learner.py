@@ -69,6 +69,7 @@ class SuperMimicConfig:
     ckpt_every: int = 2000
     successful_actor_fraction: float = 0.0
     contact_sampling: tuple[float, ...] = (0.50, 0.25, 0.125, 0.125)
+    severe_archive_capacity: int = 0
     numbered_ckpt_every: int | None = 0  # None disables numbered copies.
     log_every: int = 50
     log_backend: str = "tensorboard"
@@ -281,9 +282,12 @@ class SuperMimicLearner:
 
         contact_fields = {}
         if self.grounded:
-            from unisupermimic.tasks.velocity.go2w.tgi_contacts import REPLAY_FIELDS
+            from unisupermimic.tasks.velocity.go2w.tgi_contacts import (
+                REPLAY_FIELDS,
+                SEVERE_REPLAY_FIELDS,
+            )
 
-            contact_fields = REPLAY_FIELDS
+            contact_fields = REPLAY_FIELDS | (SEVERE_REPLAY_FIELDS if cfg.severe_archive_capacity else {})
         self.buffer = ReplayBuffer(
             cfg.buffer_steps,
             env.num_envs,
@@ -336,6 +340,7 @@ class SuperMimicLearner:
             history_fraction=cfg.history_fraction,
             history_window=cfg.wm_window,
             contact_sampling=cfg.contact_sampling if self.grounded else None,
+            severe_archive_capacity=cfg.severe_archive_capacity if self.grounded else 0,
         )
         if self.buffer.history is not None:
             import hashlib
@@ -554,10 +559,11 @@ class SuperMimicLearner:
     def _wm_step_aux(self, state, action, normalized_context):
         return self.wm.step_with_auxiliary(state, action, normalized_context, self._terrain_scan(state))
 
-    def _rollout_predictions(self, states, actions, contexts, *, auxiliary=False):
+    def _rollout_predictions(self, states, actions, contexts, *, auxiliary=False, mask=None):
         state = self._unflatten_state(states[:, 0])
         predictions, auxiliary_predictions = [], []
         for index in range(actions.shape[1]):
+            previous = state
             args = (state, actions[:, index], self.mdp.normalize_context(contexts[:, index]))
             if auxiliary:
                 state, heads = self._wm_step_aux(*args)
@@ -565,6 +571,14 @@ class SuperMimicLearner:
             else:
                 state = self._wm_step(*args)
             predictions.append(state)
+            if mask is not None:
+                # The suffix of a short collision window is padding. Freeze
+                # recurrence there so the impact state is not integrated repeatedly.
+                active = mask[:, index].bool()
+                state = tuple(
+                    torch.where(active.reshape(-1, *((1,) * (current.ndim - 1))), current, old)
+                    for current, old in zip(state, previous, strict=True)
+                )
         return (
             tuple(torch.stack(items, 1) for items in zip(*predictions)),
             {
@@ -778,7 +792,8 @@ class SuperMimicLearner:
             window = self.buffer.sample_windows(self.cfg.wm_batch, self.cfg.wm_window)
         if getattr(self, "grounded", False):
             predicted, auxiliary = self._rollout_predictions(
-                window["s"], window["a"], window["xi"], auxiliary=True
+                window["s"], window["a"], window["xi"], auxiliary=True,
+                mask=window["mask"] if self.buffer.severe_history is not None else None,
             )
         else:
             predicted = self._wm_rollout_fn(window["s"], window["a"], window["xi"])
@@ -1380,6 +1395,8 @@ class SuperMimicLearner:
         }
         if self.cfg.goal_mode == "direct":
             checkpoint["task_contract"] = self.env.supermimic_contract
+        if hasattr(self.env, "tgi_env_overrides"):
+            checkpoint["env_overrides"] = self.env.tgi_env_overrides
         if self.pi_avg is not None:
             checkpoint["pi_live"] = self.pi.state_dict()
         if include_optimizers:
@@ -1476,6 +1493,11 @@ class SuperMimicLearner:
                 raise ValueError(
                     "Cannot resume Go2 with changed state/action/reward/model/terrain semantics"
                 )
+            if self.grounded and (
+                tuple(checkpoint_args.get("contact_sampling", ())) != tuple(self.cfg.contact_sampling)
+                or checkpoint_args.get("severe_archive_capacity", 0) != self.cfg.severe_archive_capacity
+            ):
+                raise ValueError("Cannot resume TGI with different collision Replay settings")
             for key in (
                 "hist",
                 "goal_frames",

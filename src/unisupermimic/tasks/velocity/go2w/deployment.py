@@ -12,7 +12,7 @@ import yaml
 
 from unisupermimic.rl.algos.supermimic.geometry import matvec
 
-from .contract import JOINTS
+from .contract import JOINTS, leg_action_span
 
 
 class DeploymentPolicy:
@@ -71,11 +71,7 @@ class DeploymentPolicy:
         self.last_clipped = (target < self.limits[:, 0]) | (target > self.limits[:, 1])
         target = target.clamp(self.limits[:, 0], self.limits[:, 1])
         self.last_target.copy_(target)
-        if self.control.full_leg_target_range:
-            spans = torch.where(target >= self.default, self.limits[:, 1] - self.default,
-                                self.default - self.limits[:, 0])
-            legs = (target - self.default) / spans
-        else:
-            legs = (target - self.default) / self.control.leg_position_scale
+        offset = target - self.default
+        legs = offset / leg_action_span(offset, self.control, self.default, self.limits)
         wheels = scaled[:, self.to_logical][:, 12:] / self.control.wheel_velocity_scale
         return torch.cat((legs, wheels), -1).clamp(-1, 1)

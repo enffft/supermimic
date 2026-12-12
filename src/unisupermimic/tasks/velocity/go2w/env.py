@@ -23,7 +23,9 @@ from .contract import (
     MODEL,
     POLICY_SPEC,
     TGI_CHECKPOINT_SCHEMA,
+    TGI_V2_CHECKPOINT_SCHEMA,
     WHEEL_JOINTS,
+    soft_limits,
 )
 from .terrain import Go2WTerrainCurriculum, mixed_terrain, terrain_contract
 
@@ -112,7 +114,9 @@ class Go2WVelocityEnv(Go2VelocityEnv):
             c.curriculum.support_steps += (
                 contacts["contact_valid"] & (contacts["wheel_contact"].sum(-1) >= 2)
             )
-            self.velocity_terrain_tags.update(contacts, traversal_success=c.success_event.clone())
+            self.velocity_terrain_tags.update(
+                contacts, traversal_success=c.success_event.clone(), physical_fall=fallen
+            )
         super()._compute_termination_and_reset_flags()
         if c.mdp.grounding:
             c.curriculum.episode_timeout |= self.termination_manager.get_term("time_out")
@@ -168,6 +172,9 @@ class Go2WVelocityEnv(Go2VelocityEnv):
         if self.supermimic_mdp.grounding:
             from .tgi_logging import begin_iteration as begin_tgi
 
+            self.action_manager.get_term("mixed").noise_multiplier = (
+                self.supermimic_mdp.grounding.noise_schedule.multiplier(learner.iteration)
+            )
             begin_tgi(self, learner)
         else:
             begin_iteration(self, learner)
@@ -293,12 +300,35 @@ class Go2WVelocityEnv(Go2VelocityEnv):
             if command.unified_curriculum:
                 contract["commands"]["curriculum"] = curriculum_config(command.curriculum)
         control = contract["actions"]["mixed"]["control"]
+        mixed = cfg.actions["mixed"].control
+        if mixed.leg_action_mode != "per_joint_offset":
+            # The explicit full-range alias has the same physical protocol as V1.
+            control["full_leg_target_range"] = mixed.uses_full_range
+            control.pop("leg_action_mode")
+            control.pop("leg_action_scales")
+            grounding = contract["commands"].get("grounding")
+            if grounding is not None:
+                for key in ("hip_noise", "thigh_noise", "calf_noise"):
+                    if grounding[key] is None:
+                        grounding.pop(key)
+                if not command.grounding.noise_schedule.enabled:
+                    grounding.pop("noise_schedule")
+                if grounding["severe_pos_weight"] == 1.0:
+                    grounding.pop("severe_pos_weight")
+        else:
+            contract["schema"] = TGI_V2_CHECKPOINT_SCHEMA
+            contract["actuator_target_order"] = list(self.backend.get_actuator_joint_names())
+            contract["leg_limits_rad"] = soft_limits(fraction=mixed.leg_limit_fraction).tolist()
         if not control["full_leg_target_range"] and control["leg_limit_fraction"] == 0.90:
             control.pop("full_leg_target_range")
             control.pop("leg_limit_fraction")
-        if cfg.actions["mixed"].control.full_leg_target_range:
+        if mixed.uses_full_range:
             contract["control_protocol"] = (
                 "substep_effort;leg_default_centered_joint_range_PD;wheel_velocity_PD;gear1;saturated"
+            )
+        elif mixed.leg_action_mode == "per_joint_offset":
+            contract["control_protocol"] = (
+                "substep_effort;per_joint_leg_offset_PD;wheel_velocity_PD;gear1;saturated"
             )
         if command.grounding.enabled:
             contract["control_protocol"] += ";backend_order_resolved_by_joint_name"
@@ -315,6 +345,8 @@ def make_go2w_env(cfg, num_envs=1, backend_type="mujoco"):
     if c.actor_level_lookahead not in (0, 1):
         raise ValueError("Go2W actor starts admit at most one level beyond measured mastery")
     grounded = c.grounding.enabled
+    if cfg.actions["mixed"].control.leg_action_mode != "legacy" and not grounded:
+        raise ValueError("Explicit V2 actuator mapping requires the TGI profile")
     if backend_type not in (("mujoco", "mjwarp") if grounded else ("mujoco",)):
         raise NotImplementedError("Go2W supports MuJoCo and V1 supports MuJoCo Warp")
     if grounded:

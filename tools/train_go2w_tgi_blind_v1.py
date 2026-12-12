@@ -1,4 +1,4 @@
-"""Run the V1 Hydra profile through the shared SuperMimic learner."""
+"""Run a fresh Go2W TGI Hydra profile through the shared SuperMimic learner."""
 
 import argparse
 import json
@@ -22,11 +22,11 @@ PROFILE = "go2w_tgi_blind_v1"
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def owner_config(overrides):
+def owner_config(overrides, profile=PROFILE):
     with initialize_config_dir(
         config_dir=str(ROOT / "src/unisupermimic/conf/supermimic"), version_base="1.3"
     ):
-        return compose("config", overrides=[f"task=go2w_velocity/{PROFILE}", *overrides])
+        return compose("config", overrides=[f"task=go2w_velocity/{profile}", *overrides])
 
 
 def save_actor(learner, output, env_overrides):
@@ -53,25 +53,28 @@ def review_rank(metrics):
 
 
 def run(args):
-    owner = owner_config(args.overrides)
+    owner = owner_config(args.overrides, args.profile)
     if owner.motion_prior.enabled or owner.algo.resume:
-        raise ValueError("V1 fresh launch cannot load a Motion Prior or resume weights")
+        raise ValueError("TGI fresh launch cannot load a Motion Prior or resume weights")
     cfg = build_learner_config(owner)
     if cfg.init_actor_from or cfg.init_wm_from:
-        raise ValueError("V1 requires fresh network initialization")
+        raise ValueError("TGI requires fresh network initialization")
     if args.seconds is not None and args.seconds <= 0:
         raise ValueError("Training seconds must be positive")
+    if args.transitions is not None and args.transitions <= 0:
+        raise ValueError("Transition budget must be positive")
     if args.eval_every < 0:
         raise ValueError("Evaluation interval must be nonnegative")
     backend = str(owner.training.sim_backend)
     env_overrides = [arg for arg in args.overrides if arg.lstrip("+").startswith("env.")]
-    env_cfg = load_config(PROFILE, env_overrides)
+    env_cfg = load_config(args.profile, env_overrides)
     device = configure_backend_process_device(backend, "cuda:0") or "cuda:0"
     torch.set_num_threads(1)
     args.output.mkdir(parents=True, exist_ok=False)
     OmegaConf.save(owner, args.output / "resolved_config.yaml", resolve=True)
     (args.output / "env_overrides.json").write_text(json.dumps(env_overrides) + "\n")
     env = make_go2w_env(env_cfg, int(owner.algo.num_envs), backend)
+    env.tgi_env_overrides = env_overrides
     try:
         learner = SuperMimicLearner(env, cfg, args.output, device=device, backend=backend)
         last_eval = 0.0
@@ -101,6 +104,8 @@ def run(args):
         def budget(current):
             if args.seconds is not None and current.wall_time >= args.seconds:
                 current.stop_requested = True
+            if args.transitions is not None and current.sim_steps >= args.transitions:
+                current.stop_requested = True
             if args.eval_every and current.wall_time - last_eval >= args.eval_every:
                 assess()
 
@@ -122,7 +127,10 @@ def run(args):
             )
         summary["updates"] = learner.update_counts.copy()
         summary["checkpoint_bytes"] = (args.output / "last.pt").stat().st_size
-        summary["budget_reached"] = args.seconds is not None and learner.wall_time >= args.seconds
+        summary["budget_reached"] = (
+            (args.seconds is not None and learner.wall_time >= args.seconds)
+            or (args.transitions is not None and learner.sim_steps >= args.transitions)
+        )
         if cfg.profile:
             summary["profiler_mean_ms"] = {
                 section: mean(samples) for section, samples in learner.profile_ms.items() if samples
@@ -139,8 +147,14 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--profile", default=PROFILE,
+        choices=(PROFILE, "go2w_tgi_blind_v2_actions", "go2w_tgi_blind_v2"),
+    )
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--seconds", type=float, help="Active training time budget")
+    budget = parser.add_mutually_exclusive_group()
+    budget.add_argument("--seconds", type=float, help="Active training time budget")
+    budget.add_argument("--transitions", type=int, help="Real transition budget, including warmup")
     parser.add_argument(
         "--eval-every", type=float, default=0.0, help="Active seconds between fixed reviews"
     )

@@ -66,7 +66,7 @@ class Validation:
     def verify_source(self):
         if (
             git("rev-parse", "HEAD") != self.commit
-            or git("branch", "--show-current") != "experiment/go2w-tgi-blind-v1"
+            or git("branch", "--show-current") != "experiment/go2w-tgi-blind"
             or git("status", "--porcelain", "--", "src", "tools")
             or sha(PROFILE) != self.profile_sha
         ):

@@ -25,6 +25,10 @@ REPLAY_FIELDS = {
     "contact_event": ((), torch.bool),
     "traversal_success": ((), torch.bool),
 }
+SEVERE_REPLAY_FIELDS = {
+    "nonwheel_peak_n": ((), torch.float32),
+    "physical_fall": ((), torch.bool),
+}
 
 
 def write_contact_sensors(path):

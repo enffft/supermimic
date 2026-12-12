@@ -36,7 +36,7 @@ verify_manifest() {
     local commit branch
     commit="$(git rev-parse HEAD)"
     branch="$(git branch --show-current)"
-    [[ "$branch" == experiment/go2w-tgi-blind-v1 ]] || skip "unexpected branch $branch"
+    [[ "$branch" == experiment/go2w-tgi-blind ]] || skip "unexpected branch $branch"
     [[ -z "$(git status --porcelain --untracked-files=normal -- src tools)" ]] ||
         skip "worktree source or tools differ from the validated commit"
     [[ -f "$manifest" ]] || skip "GPU validation manifest is absent"

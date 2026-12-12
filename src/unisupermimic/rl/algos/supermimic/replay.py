@@ -49,6 +49,7 @@ class ReplayBuffer:
         history_fraction: float = 0.5,
         history_window: int = 8,
         contact_sampling=None,
+        severe_archive_capacity: int = 0,
     ):
         self.T = T
         self.N = N
@@ -70,16 +71,30 @@ class ReplayBuffer:
 
             self.history = HistoricalWindowBank(history_capacity, history_window)
         self.contact_sampling = contact_sampling
+        self.severe_history = None
+        self._severe_pending_rows = 0
         if contact_sampling is not None:
-            if len(contact_sampling) != 4 or min(contact_sampling) < 0 or abs(sum(contact_sampling) - 1) > 1e-6:
-                raise ValueError("Expected four contact replay fractions summing to one")
+            if (
+                len(contact_sampling) not in (4, 5) or not all(0 <= x <= 1 for x in contact_sampling)
+                or abs(sum(contact_sampling) - 1) > 1e-6
+            ):
+                raise ValueError("Expected four or five contact replay fractions summing to one")
+            if len(contact_sampling) == 5:
+                from .history import SevereCollisionBank
+
+                self.severe_history = SevereCollisionBank(
+                    severe_archive_capacity, history_window, seed=2028, protocol="go2w_severe_v2"
+                )
+            elif severe_archive_capacity:
+                raise ValueError("A severe collision archive requires five contact sampling fractions")
             self.contact_history = (
                 HistoricalWindowBank(history_capacity, history_window, seed=2027, protocol="go2w_contact_v1")
                 if history_capacity else None
             )
-            self.contact_mix_counts = [0, 0, 0, 0]
+            self.contact_mix_counts = [0] * len(contact_sampling)
+            self.last_contact_mix_counts = self.contact_mix_counts.copy()
             self.contact_mix_scopes = torch.zeros(
-                4, domain_count, level_count, dtype=torch.long, device=self.device
+                len(contact_sampling), domain_count, level_count, dtype=torch.long, device=self.device
             )
         self.fields = _make_fields(num_joints, context_dim, state_layout)
         if goal_dim:
@@ -139,6 +154,11 @@ class ReplayBuffer:
                 self.data[key][self.ptr] = transition[key]
         self.ptr = (self.ptr + 1) % self.T
         self.size = min(self.size + 1, self.T)
+        if self.severe_history is not None:
+            self._severe_pending_rows += 1
+            if self._severe_pending_rows == min(16, self.T):
+                self._archive_severe(self._severe_pending_rows)
+                self._severe_pending_rows = 0
         if completed_skills is not None and completed_skills.numel():
             # Only rows of the completed target and episode may receive skill credit.
             env = completed_skills.to(self.device)
@@ -167,6 +187,9 @@ class ReplayBuffer:
                 "contact_mix_counts": self.contact_mix_counts,
                 "contact_mix_scopes": self.contact_mix_scopes,
             }
+        if self.severe_history is not None:
+            contact_state["severe_history"] = self.severe_history.state_dict()
+            contact_state["severe_pending_rows"] = self._severe_pending_rows
         return {
             **contact_state,
             "history": None if self.history is None else self.history.state_dict(),
@@ -187,6 +210,13 @@ class ReplayBuffer:
         }
 
     def load_state_dict(self, values, *, infer_command_metadata=False):
+        if ("severe_history" in values) != (self.severe_history is not None):
+            raise ValueError("Severe collision Replay protocol differs")
+        if self.severe_history is not None:
+            self.severe_history.load_state_dict(values["severe_history"])
+            self._severe_pending_rows = int(values["severe_pending_rows"])
+            if not 0 <= self._severe_pending_rows < min(16, self.T):
+                raise ValueError("Invalid pending severe archive rows")
         if self.contact_sampling is not None:
             if self.contact_history is not None:
                 self.contact_history.load_state_dict(values["contact_history"])
@@ -342,7 +372,38 @@ class ReplayBuffer:
         rare = recent["nonwheel_collision"][..., 1].any(-1) | (
             recent["contact_event"].any(-1) & moved
         )
+        if self.severe_history is not None:
+            rare &= ~recent["nonwheel_collision"][..., 1].any(-1)
         self.contact_history.add({key: value[rare] for key, value in recent.items()})
+
+    def _archive_severe(self, width):
+        k = self.severe_history.k
+        ages = torch.arange(max(0, self.size - width), self.size, device=self.device)
+        rows = self._row(ages)
+        eligible = (
+            self.data["nonwheel_collision"][rows, :, 1]
+            & self.data["contact_valid"][rows]
+            & self.data["term"][rows]
+        )
+        event, env = eligible.nonzero(as_tuple=True)
+        if not len(event):
+            return
+        # Keep the gather bounded even during a synchronous failure of many environments.
+        selection = torch.randperm(len(event), device=self.device)[:256]
+        end, env = ages[event[selection]], env[selection]
+        episode_length = self.data["ep_step"][self._row(end), env].long() + 1
+        length = torch.minimum(episode_length.clamp(1, k), end + 1)
+        offset = torch.arange(k, device=self.device)[None]
+        mask = offset < length[:, None]
+        start = end - length + 1
+        window_rows = self._row(start[:, None] + torch.minimum(offset, length[:, None] - 1))
+        windows = {name: value[window_rows, env[:, None]] for name, value in self.data.items()}
+        # The suffix is inert padding. The genuine terminal stays at length - 1.
+        windows["mask"] = mask.float()
+        for field in ("done", "term", "contact_valid", "contact_event"):
+            windows[field] &= mask
+        windows["nonwheel_collision"] &= mask[..., None]
+        self.severe_history.add(windows)
 
     def _sample_contact_windows(self, B, k):
         pool = self._sample_recent_windows(max(B * 2, 256), k, record=False)
@@ -350,36 +411,49 @@ class ReplayBuffer:
         valid &= (pool["ep_step"][:, 1:] - pool["ep_step"][:, :-1] == 1).all(-1)
         ids = valid.nonzero().flatten()
         if not len(ids):
-            raise ValueError("No episode-contiguous physical WM windows available")
+            if self.severe_history is None:
+                raise ValueError("No episode-contiguous physical WM windows available")
+            # Early V2 warmup can contain only short episodes. The recent sampler
+            # already masks every state after the first terminal transition.
+            ids = torch.arange(len(valid), device=self.device)
         event = (valid & pool["contact_event"].any(-1)).nonzero().flatten()
-        _, difficult, success, rare = [int(B * fraction) for fraction in self.contact_sampling]
+        _, difficult, success, rare, *severe_fraction = [
+            int(B * fraction) for fraction in self.contact_sampling
+        ]
         difficult = difficult if len(event) else 0
         success = success if self.history is not None and self.history.size else 0
         rare = rare if self.contact_history is not None and self.contact_history.size else 0
-        regular = B - difficult - success - rare
+        severe = severe_fraction[0] if self.severe_history is not None and self.severe_history.size else 0
+        regular = B - difficult - success - rare - severe
         selected = ids[torch.randint(len(ids), (regular,), device=self.device)]
         if difficult:
             selected = torch.cat((selected, event[torch.randint(len(event), (difficult,), device=self.device)]))
         result = {key: value[selected] for key, value in pool.items()}
-        for count, bank in ((success, self.history), (rare, self.contact_history)):
+        for count, bank in (
+            (success, self.history), (rare, self.contact_history), (severe, self.severe_history)
+        ):
             if count:
                 old = bank.sample(count, self.device)
                 result = {key: torch.cat((value, old[key]), 0) for key, value in result.items()}
         self.last_history_split = regular + difficult
         self.history_actual[0] += regular + difficult
-        self.history_actual[1] += success + rare
+        self.history_actual[1] += success + rare + severe
         self.protected_actual += success
         scopes = result["command_domain"][:, 0] * self.level_count + result["terrain_level"][:, 0]
-        groups = torch.arange(4, device=self.device).repeat_interleave(
-            torch.tensor([regular, difficult, success, rare], device=self.device), output_size=B
+        counts = [regular, difficult, success, rare]
+        if self.severe_history is not None:
+            counts.append(severe)
+        self.last_contact_mix_counts = counts
+        groups = torch.arange(len(counts), device=self.device).repeat_interleave(
+            torch.tensor(counts, device=self.device), output_size=B
         )
         self.contact_mix_scopes.view(-1).scatter_add_(
             0, groups * self.domain_count * self.level_count + scopes, torch.ones_like(scopes)
         )
-        for index, count in enumerate((regular, difficult, success, rare)):
+        for index, count in enumerate(counts):
             self.contact_mix_counts[index] += count
         self.wm_level_counts.add_(torch.bincount(result["terrain_level"][:, 0], minlength=self.level_count))
-        self.sampling_counts["wm_modes"].add_(torch.bincount(result["command_mode"].flatten(), minlength=6))
+        self.sampling_counts["wm_modes"].add_(torch.bincount(result["command_mode"][result["mask"].bool()], minlength=6))
         return result
 
     def _actor_start_validity(self, fields, valid_start_fn):
@@ -481,7 +555,7 @@ class ReplayBuffer:
             torch.bincount(result["terrain_level"][:, 0], minlength=self.level_count)
         )
         self.sampling_counts["wm_modes"].add_(
-            torch.bincount(result["command_mode"].flatten(), minlength=6)
+            torch.bincount(result["command_mode"][result["mask"].bool()], minlength=6)
         )
         self.history_actual[0] += recent
         self.history_actual[1] += historical

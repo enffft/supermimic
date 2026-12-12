@@ -1,4 +1,4 @@
-"""Compare V1 MuJoCo and Warp physical transitions from identical controls."""
+"""Compare TGI MuJoCo and Warp physical transitions from identical controls."""
 
 import argparse
 import json
@@ -132,10 +132,18 @@ def standing_and_single_motor(env, term, probe):
     probe["routing_error"] = []
     env.step(actions)
     requested = env.action_manager.get_term("mixed").tensor_target
-    actual = env.velocity_measured_torque
+    actual = env.velocity_measured_torque.clone()
     error = (actual - requested).abs().max().item()
     if error > 2e-4 or not (actual[0, 0] > 0 and actual[1, 12] > 0 and actual[2, 15] < 0):
         raise RuntimeError("Named leg/wheel command does not match measured actuator force")
+    env.reset()
+    markers = torch.linspace(-0.15, 0.15, 16, device=env.device).expand_as(actions)
+    env.step(markers)
+    marker_error = (
+        env.velocity_measured_torque - env.action_manager.get_term("mixed").tensor_target
+    ).abs().max().item()
+    if marker_error > 2e-4 or torch.stack(probe["routing_error"]).max() > 1e-6:
+        raise RuntimeError("Asymmetric sixteen-column control failed the routing check")
     env.reset()
     env.set_episode_length_buf(torch.zeros(env.num_envs, dtype=torch.long, device=env.device))
     actions.zero_()
@@ -149,7 +157,7 @@ def standing_and_single_motor(env, term, probe):
     return dict(
         seconds=5.0, rows=env.num_envs, minimum_final_upright=upright,
         pulse_measured_nm=actual[[0, 1, 2], [0, 12, 15]].tolist(),
-        pulse_max_torque_error_nm=error,
+        pulse_max_torque_error_nm=error, marker_max_torque_error_nm=marker_error,
     )
 
 
@@ -164,7 +172,7 @@ def controls(device):
     return action
 
 
-def physical_run(steps):
+def physical_run(steps, profile="go2w_tgi_blind_v1"):
     from contextlib import ExitStack
 
     names = ("mujoco", "mjwarp")
@@ -172,7 +180,7 @@ def physical_run(steps):
     with ExitStack() as cleanup:
         envs = {}
         for name in names:
-            cfg = load_config("go2w_tgi_blind_v1")
+            cfg = load_config(profile)
             if name == "mujoco":
                 cfg.collector_tensor_device = "cpu"
             envs[name] = env = make_go2w_env(cfg, len(NAMES), name)
@@ -457,6 +465,10 @@ def rolling_report():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument(
+        "--profile", default="go2w_tgi_blind_v1",
+        choices=("go2w_tgi_blind_v1", "go2w_tgi_blind_v2_actions", "go2w_tgi_blind_v2"),
+    )
     parser.add_argument("--steps", type=int, default=24)
     parser.add_argument("--cpu-probes-only", action="store_true")
     args = parser.parse_args()
@@ -468,7 +480,7 @@ def main():
         rolling=rolling_report(), thresholds=force_threshold_probe(not args.cpu_probes_only)
     )
     if not args.cpu_probes_only:
-        result["physics"] = physical_run(args.steps)
+        result["physics"] = physical_run(args.steps, args.profile)
     args.output.write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result, indent=2))
     if result.get("physics", {}).get("common_start_failures"):

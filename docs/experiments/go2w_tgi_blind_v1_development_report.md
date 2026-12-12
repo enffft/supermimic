@@ -96,7 +96,7 @@ Imagination 对每个当前预测状态重新查询 WM 输入，终点状态用�
 以下为用户后续执行的命令。安装的 Conda 环境路径指向旧仓库的 editable 包，所以需要显式优先加载分支内的源码。
 
 ```bash
-cd /home/yifeiy/ws_go2_unilab/supermimic-go2w-tgi-blind-v1
+cd /home/yifeiy/ws_go2_unilab/supermimic-go2w-tgi-blind
 source /home/yifeiy/miniconda3/etc/profile.d/conda.sh
 conda activate go2_unilab
 export PYTHONPATH="$PWD/src${PYTHONPATH:+:$PYTHONPATH}"

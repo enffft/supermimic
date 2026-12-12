@@ -85,7 +85,7 @@ vy=0.05 和 0.10 m/s 时，腿运动及抬升项仍保留约 96% 和 85% 的门�
 ## 查看和取消
 
 ```bash
-cd /home/yifeiy/ws_go2_unilab/supermimic-go2w-tgi-blind-v1
+cd /home/yifeiy/ws_go2_unilab/supermimic-go2w-tgi-blind
 job_dir=logs/tgi_blind_v1/Dec11_0400_5h_schedule
 
 atq

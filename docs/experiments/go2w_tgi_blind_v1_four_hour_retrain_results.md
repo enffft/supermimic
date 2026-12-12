@@ -132,7 +132,7 @@
 训练权重保存在本机 `logs/tgi_blind_v1/Dec11_named_actuators_4h/`。报告归档了评测逐例结果、训练配置、曲线数据和截图帧记录。截图脚本从同一冻结 Actor 的 MuJoCo 运行读取真实 `qpos`。
 
 ```bash
-cd /home/yifeiy/ws_go2_unilab/supermimic-go2w-tgi-blind-v1
+cd /home/yifeiy/ws_go2_unilab/supermimic-go2w-tgi-blind
 py=/home/yifeiy/miniconda3/envs/go2_unilab/bin/python
 run=logs/tgi_blind_v1/Dec11_named_actuators_4h
 export PYTHONPATH="$PWD/src:$PWD" CUDA_VISIBLE_DEVICES=""

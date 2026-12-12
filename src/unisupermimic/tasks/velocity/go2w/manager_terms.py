@@ -48,6 +48,7 @@ class Go2WMixedAction(ActionTerm):
         self.executed_raw = torch.zeros_like(self._raw)
         self._target = torch.zeros_like(self._raw)
         self.collection_noise_std = 0.0
+        self.noise_multiplier = 1.0
         self.reference_mask = None
         grounding = env.cfg.commands["velocity"].grounding
         self.grounding = grounding if grounding.enabled else None
@@ -60,9 +61,8 @@ class Go2WMixedAction(ActionTerm):
             )
             self._backend_control = self._entity.data.control_buffer
             self.noise_state = torch.zeros_like(self._raw)
-            self.noise_scale = self._raw.new_tensor(
-                [grounding.leg_noise] * 12 + [grounding.wheel_noise] * 4
-            )
+            self.noise_scale = self._raw.new_tensor(grounding.noise_by_joint)
+            self.noisy_unclipped = torch.zeros_like(self._raw)
         from .contract import DEFAULT_Q, soft_limits
 
         self.default = self._raw.new_tensor(DEFAULT_Q)
@@ -90,10 +90,16 @@ class Go2WMixedAction(ActionTerm):
         if self.grounding and self.collection_noise_std > 0:
             rho = self.grounding.rho if self.grounding.exploration == "ou" else 0.0
             self.noise_state.copy_(ou_noise(self.noise_state, torch.randn_like(actions), rho))
-            noise = self.noise_state * self.noise_scale * self.collection_noise_std
+            noise = self.noise_state * self.noise_scale * (
+                self.collection_noise_std * self.noise_multiplier
+            )
         if self.reference_mask is not None and self.collection_noise_std > 0:
             noise = noise.masked_fill(self.reference_mask[:, None], 0.0)
-        self.executed_raw.copy_((self._raw + noise).clamp(-1, 1))
+        if self.grounding:
+            self.noisy_unclipped.copy_(self._raw + noise)
+            self.executed_raw.copy_(self.noisy_unclipped.clamp(-1, 1))
+        else:
+            self.executed_raw.copy_((self._raw + noise).clamp(-1, 1))
         self._env.velocity_executed_action = self.executed_raw.detach().clone()
 
     def apply_actions(self):
@@ -123,6 +129,7 @@ class Go2WMixedAction(ActionTerm):
         self._target[ids] = 0
         if self.grounding:
             self.noise_state[ids] = 0
+            self.noisy_unclipped[ids] = 0
 
 
 @dataclass(kw_only=True)

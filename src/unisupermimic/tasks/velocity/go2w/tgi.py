@@ -1,7 +1,7 @@
 """Terrain and reward configuration for the Go2W blind SuperMimic profile."""
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 
 import torch
@@ -9,6 +9,20 @@ import torch
 from unisupermimic.rl.algos.supermimic.geometry import matvec
 
 from .traversal import wheel_centers
+
+
+@dataclass
+class NoiseSchedule:
+    enabled: bool = False
+    initial_multiplier: float = 1.0
+    final_multiplier: float = 0.5
+    decay_iterations: int = 5000
+
+    def multiplier(self, iteration):
+        if not self.enabled:
+            return 1.0
+        phase = min(max(iteration, 0) / self.decay_iterations, 1.0)
+        return self.initial_multiplier + phase * (self.final_multiplier - self.initial_multiplier)
 
 
 @dataclass
@@ -45,8 +59,21 @@ class TerrainGroundingCfg:
     rho: float = 0.95
     leg_noise: float = 0.15
     wheel_noise: float = 0.15
+    hip_noise: float | None = None
+    thigh_noise: float | None = None
+    calf_noise: float | None = None
+    noise_schedule: NoiseSchedule = field(default_factory=NoiseSchedule)
+    severe_pos_weight: float = 1.0
     flat_seconds: float = 10.0
     terrain_seconds: float = 35.0
+
+    @property
+    def noise_by_joint(self):
+        leg = tuple(
+            self.leg_noise if value is None else value
+            for value in (self.hip_noise, self.thigh_noise, self.calf_noise)
+        )
+        return leg * 4 + (self.wheel_noise,) * 4
 
     def validate(self):
         candidates = (
@@ -61,13 +88,20 @@ class TerrainGroundingCfg:
             self.contact_loss,
             self.force_loss,
             self.collision_loss,
-            self.leg_noise,
-            self.wheel_noise,
+            *self.noise_by_joint,
+            self.noise_schedule.initial_multiplier,
+            self.noise_schedule.final_multiplier,
             self.clearance_tolerance,
             *self.posture_joints,
         )
         if any(not math.isfinite(x) or x < 0 for x in candidates):
             raise ValueError("V1 weight and exploration magnitudes must be finite and nonnegative")
+        if self.noise_schedule.decay_iterations <= 0 or (
+            self.noise_schedule.final_multiplier > self.noise_schedule.initial_multiplier
+        ):
+            raise ValueError("Exploration decay requires positive duration and nonincreasing scale")
+        if not 1 <= self.severe_pos_weight <= 20:
+            raise ValueError("Severe collision positive weight must be in [1, 20]")
         if tuple(self.scan_resolution) not in ((11, 7), (21, 13)):
             raise ValueError("Go2W TGI supports 77 or 273 scan points")
         if self.relief_mode not in ("raw", "plane_residual"):

@@ -24,6 +24,8 @@ def load_config(profile="terrain", overrides=()):
         "train",
         "motion_prior",
         "go2w_tgi_blind_v1",
+        "go2w_tgi_blind_v2",
+        "go2w_tgi_blind_v2_actions",
     ):
         raise ValueError("Unknown Go2W config owner")
     root = Path(__file__).resolve().parents[5]

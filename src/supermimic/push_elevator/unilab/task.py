@@ -333,6 +333,9 @@ class TaskState:
         self.command[rows] *= (~self.mode[rows])[:, None]
         self.timer[rows] = 0
 
+    def promotion_success(self, rows, success):
+        return success
+
     def finish_mani(self, rows):
         if self.bank is None or rows.numel() == 0:
             return
@@ -374,6 +377,8 @@ class TaskState:
             if getattr(self, "button_sequence", False):
                 # Retain practice on every starting level as the remainder advances.
                 promotion_success = recovered & (rows % 4 != 0)
+            if self.guided:
+                promotion_success = self.promotion_success(rows, promotion_success)
             new_level, new_count, promoted = advance_terrain(
                 level,
                 self.success_count[rows],

@@ -6,8 +6,8 @@ from functools import partial
 from pathlib import Path
 
 from . import ppo_dual_head as ppo
-from .dual_head_task import DualHeadTask
 from .ppo_climbing_cli import add_inference_commands, add_train_options, evaluate, run_inference
+from .wall_brace import configure_wall_brace
 
 
 def main():
@@ -20,7 +20,11 @@ def main():
         "--init-model", type=Path, help="Full-Mani fine-tuning with fresh PPO state"
     )
     add_train_options(train)
-    train.add_argument(
+    mode = train.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--wall-brace", action="store_true", help="Train sustained wall support from standing"
+    )
+    mode.add_argument(
         "--button-sequence",
         action="store_true",
         help="Initialize protected walking + bracing + guided foot press",
@@ -52,6 +56,10 @@ def main():
             if args.resume
             else ppo.settings(full_mani=args.init_model is not None)
         )
+        if args.wall_brace:
+            if not args.init_model:
+                parser.error("--wall-brace requires --init-model; resume reads saved config")
+            configure_wall_brace(cfg)
         if args.button_sequence:
             if not args.init_model:
                 parser.error("--button-sequence requires --init-model, resume reads saved config")
@@ -103,14 +111,16 @@ def main():
             if cfg.get("mani_spawn")
             else (("standing", 0), ("wall_front", 1))
         )
+        if cfg["climbing"].get("wall_brace"):
+            if args.mani_starts:
+                parser.error("Wall brace uses a single fixed standing start")
+            starts = (("standing", 0),)
         evaluate_policy = partial(
             evaluate,
             build_env=ppo.build_env,
             load_policy=ppo.load_policy,
             vector_cls=ppo.DualHeadVector,
-            summarize=(
-                ppo.ButtonTask if cfg["climbing"].get("button_sequence") else DualHeadTask
-            ).outcome_metrics,
+            summarize=ppo.task_class(cfg).outcome_metrics,
             starts=starts,
         )
         run_inference(parser, args, cfg, payload, play=play, evaluate_policy=evaluate_policy)

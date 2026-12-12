@@ -509,9 +509,12 @@ def train_in_directory(args, cfg, out, recipe):
             and task.config["curriculum"]["nominal_surface_distance"] == 0.75
         ):
             raise ValueError("Formal PPO requires the full 75 cm course and autonomous resets")
+        start_levels = cfg["climbing"].get("wall_brace", {}).get("initial_slopes", task.slopes[0])
+        if saved:
+            start_levels = "restored from checkpoint"
         print(
             f"Algorithm: {recipe.algorithm_name}\nFull terrain curriculum: ENABLED\n"
-            f"Slope levels: {list(task.slopes)}\nInitial slope: {task.slopes[0]}\n"
+            f"Slope levels: {list(task.slopes)}\nInitial slope: {start_levels}\n"
             f"Successes per level: {task.successes_per_level}\nDemotion: disabled\n"
             "Nominal button surface distance: 0.75 m",
             flush=True,

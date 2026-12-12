@@ -15,6 +15,7 @@ from .dual_head_task import LOCO_HEAD, LOCO_TASK, MANI_HEAD, MANI_TASK, DualHead
 from .scene import CONFIGS, ROOT
 from .unilab.env import read_settings
 from .unilab.model import FEET
+from .wall_brace import WallBraceTask
 
 SCHEMA = "go2-ppo-dual-head/1"
 read_checkpoint = partial(climbing.read_checkpoint, schema=SCHEMA)
@@ -37,7 +38,15 @@ def settings(*, full_mani=False):
     return cfg
 
 
+def task_class(cfg):
+    if cfg["climbing"].get("wall_brace"):
+        return WallBraceTask
+    return ButtonTask if cfg["climbing"].get("button_sequence") else DualHeadTask
+
+
 def build_env(cfg, **kwargs):
+    if task_class(cfg) is WallBraceTask:
+        kwargs["reset"] = 0
     if kwargs.get("command") is not None and "sim_dt" not in kwargs:
         kwargs["sim_dt"] = read_settings()["mani_sim_dt"]
     options = {name: cfg[name] for name in ("head_switch", "loco_command_curriculum")}
@@ -48,7 +57,7 @@ def build_env(cfg, **kwargs):
     return climbing.build_env(
         cfg,
         **kwargs,
-        task_type=ButtonTask if cfg["climbing"].get("button_sequence") else DualHeadTask,
+        task_type=task_class(cfg),
         task_options=options,
         settings_overrides={"mani": cfg["task_distribution"]},
         course_overrides={"start_distance": cfg["ordinary_start_distance"]},
@@ -98,7 +107,7 @@ def runner_config(vector, cfg):
     }
     config["critic"] = {"class_name": f"{module}:DualValueCritic"}
     config["algorithm"]["class_name"] = f"{module}:DualHeadPPO"
-    if cfg["climbing"].get("button_sequence"):
+    if task_class(cfg) in (ButtonTask, WallBraceTask):
         config["algorithm"]["protect_loco"] = True
     if vector.unilab.task.task_fixed:
         config["algorithm"]["task_fixed"] = True
@@ -192,7 +201,13 @@ def initialize_from_model(path, runner):
         if not all(torch.isfinite(tensor).all() for tensor in payload["rsl"][state].values()):
             raise ValueError(f"Non-finite parameters in {state}")
     alg.load(payload["rsl"], {"actor": True, "critic": True}, strict=True)
-    if isinstance(task, ButtonTask):
+    if isinstance(task, WallBraceTask):
+        with torch.no_grad():
+            alg.actor.log_std_loco.add_(math.log(task.climbing["wall_brace"]["loco_noise_scale"]))
+            alg.actor.log_std_mani.add_(math.log(task.climbing["wall_brace"]["std_scale"]))
+            task.seed_course()
+        runner.env.unilab.reset()
+    elif isinstance(task, ButtonTask):
         with torch.no_grad():
             alg.actor.log_std_mani.add_(math.log(0.55))
         # Include the previously unseen 40-degree level without losing lower levels.
@@ -340,9 +355,12 @@ def train(args, cfg):
             return initialize_from_model(args.init_model, runner)
 
     button = cfg["climbing"].get("button_sequence", False)
+    wall = task_class(cfg) is WallBraceTask
     recipe = climbing.TrainingRecipe(
         schema=SCHEMA,
-        algorithm_name="PPO (Button sequence)"
+        algorithm_name="PPO (Wall brace)"
+        if wall
+        else "PPO (Button sequence)"
         if button
         else "PPO (Full Mani)"
         if fixed
@@ -353,7 +371,9 @@ def train(args, cfg):
         contract=resume_contract,
         initialize=initial,
         update=ppo_update,
-        checkpoint_minutes=(15, 30, 60, 90, 120) if fixed or button else (30, 60, 120, 180, 240),
-        retain_initial_checkpoint=fixed or button,
+        checkpoint_minutes=(15, 30, 60, 90, 120)
+        if fixed or button or wall
+        else (30, 60, 120, 180, 240),
+        retain_initial_checkpoint=fixed or button or wall,
     )
     climbing.train(args, cfg, recipe)

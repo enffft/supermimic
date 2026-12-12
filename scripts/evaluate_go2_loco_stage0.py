@@ -41,7 +41,7 @@ def evaluate_case(payload, commands, dt_seconds):
             obs = vector.get_observations()
             obs["task"][:, :3] = command
             action = actor(obs)
-            delta = (task.targets.decode(action) - task.previous_target).abs()
+            delta = (task.decode_targets(action) - task.previous_target).abs()
             _, _, done, _ = vector.step(action)
             metrics = task.last_stats
             error = (

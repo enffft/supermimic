@@ -76,10 +76,13 @@ def build_env(cfg, **kwargs):
         kwargs["reset"] = 0
     loco_only = task_class(cfg) is LocoOnlyTask
     if (loco_only or kwargs.get("command") is not None) and "sim_dt" not in kwargs:
-        kwargs["sim_dt"] = read_settings()["mani_sim_dt"]
+        key = "sim_dt" if cfg.get("historical_loco") else "mani_sim_dt"
+        kwargs["sim_dt"] = read_settings()[key]
     options = {name: cfg[name] for name in ("head_switch", "loco_command_curriculum")}
     options.update(
-        head_routing=cfg.get("head_routing", "precontact"), mani_spawn=cfg.get("mani_spawn")
+        head_routing=cfg.get("head_routing", "precontact"),
+        mani_spawn=cfg.get("mani_spawn"),
+        historical_loco=cfg.get("historical_loco", False),
     )
     friction = cfg.get("front_foot_ramp_friction")
     return climbing.build_env(
@@ -150,12 +153,28 @@ def runner_config(vector, cfg):
     return config
 
 
+def physical_action_scales(task):
+    loco = task.velocity_params.action_scales if task.historical_loco else task.targets.scale
+    return torch.stack((loco, task.targets.scale))
+
+
 def policy_contract(task):
     return {
         **climbing.actor_contract(task),
         **(
             {"mani_geometry": GEOMETRY_WIDTHS, "architecture": "frozen_loco_mani_rsi/1"}
             if isinstance(task, ManiRSITask)
+            else {}
+        ),
+        **(
+            {
+                "loco_target": {
+                    "mapping": "historical_go2_pd/1",
+                    "scale_rad": task.velocity_params.action_scales.tolist(),
+                    "soft_limits": task.velocity_params.soft_joint_limits.tolist(),
+                }
+            }
+            if task.historical_loco
             else {}
         ),
         "task_ids": {"loco": LOCO_TASK, "mani": MANI_TASK},
@@ -208,7 +227,7 @@ def load_policy(env, cfg, payload):
 def train_from_scratch(args, runner, device):
     task = runner.env.unilab.task
     alg = runner.alg
-    std_rad = alg.actor.exploration_std().detach() * task.targets.scale
+    std_rad = alg.actor.exploration_std().detach() * physical_action_scales(task)
     expected = std_rad.new_tensor([0.075, 0.15])[:, None].expand_as(std_rad)
     torch.testing.assert_close(std_rad, expected)
     if int(task.mode.sum()) * 2 != task.n or alg.optimizer.state:
@@ -236,6 +255,8 @@ def initialize_from_model(path, runner, *, copy_loco_head=False):
     if rsi and task.button_sequence and not payload["run_config"]["climbing"].get("mani_rsi"):
         raise ValueError("Start Phase B from a Phase A or B Mani RSI checkpoint")
     legacy = rsi and "mani_geometry" not in contract["actor"]
+    if copy_loco_head and task.historical_loco:
+        raise ValueError("Historical Loco and Mani use different physical action mappings")
     if copy_loco_head and (not legacy or not payload["run_config"].get("loco_only")):
         raise ValueError("Loco-to-Mani Head initialization requires a Stage 0 source and Mani RSI")
     expected_actor = policy_contract(task)
@@ -295,7 +316,7 @@ def initialize_from_model(path, runner, *, copy_loco_head=False):
             after = alg.actor(obs)
             torch.testing.assert_close(after, before, atol=0, rtol=0)
             torch.testing.assert_close(
-                task.targets.decode(after), task.targets.decode(before), atol=0, rtol=0
+                task.decode_targets(after), task.decode_targets(before), atol=0, rtol=0
             )
             torch.testing.assert_close(
                 alg.actor.log_std_loco, source_actor.log_std_loco, atol=0, rtol=0
@@ -331,7 +352,7 @@ def initialize_from_model(path, runner, *, copy_loco_head=False):
         levels = task.terrain_level[task.mode]
         task.terrain_level[task.mode] = torch.arange(len(levels), device=task.device) % 4
         runner.env.unilab.reset()
-    std_rad = alg.actor.exploration_std().detach() * task.targets.scale
+    std_rad = alg.actor.exploration_std().detach() * physical_action_scales(task)
     git = subprocess.run(
         ["git", "rev-parse", "HEAD"], check=False, cwd=ROOT, capture_output=True, text=True
     )
@@ -467,7 +488,7 @@ def ppo_update(vector, runner, rollout_steps):
         )
         std = alg.actor.exploration_std()
         normalized = std.mean(-1).tolist()
-        radians = (std * task.targets.scale).mean(-1).tolist()
+        radians = (std * physical_action_scales(task)).mean(-1).tolist()
         for i, name in enumerate(("loco", "mani")):
             stats[f"head/{name}_sample_fraction"] = stats[f"head/{name}_samples"] / transitions
             stats[f"head/{name}_action_std"] = normalized[i]

@@ -67,7 +67,7 @@ def report_step(env, step, actor, row=0):
     geo = task.switch_geometry(state, feet)
     active = int(task.active_head[row])
     std = actor.exploration_std()
-    std_rad = (std * task.targets.scale).mean(-1).tolist()
+    std_rad = (std * ppo.physical_action_scales(task)).mean(-1).tolist()
     switched = bool(task.head_switched[row])
     state_report = {
         **report(env, step, actor, row),

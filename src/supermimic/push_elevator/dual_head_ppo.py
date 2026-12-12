@@ -67,11 +67,11 @@ class DualHeadActor(MLPModel):
             output_dim, std_type="log", std_range=(0.005, 1.0)
         )
 
-    def forward(self, obs, masks=None, hidden_state=None, stochastic_output=False):
+    def features(self, obs):
+        latent = self.get_latent(obs)
         if self.mani_geometry_dim:
             # Preserve the exact Loco input representation even on Mani rows.
             task = obs["task"]
-            latent = self.get_latent(obs)
             latent = torch.cat(
                 (
                     latent[:, :213],
@@ -81,11 +81,13 @@ class DualHeadActor(MLPModel):
                 ),
                 -1,
             )
-            feature = self.mlp(latent)
-            mani_feature = torch.cat((feature, obs["mani_geometry"]), -1)
-        else:
-            feature = self.mlp(self.get_latent(obs))
-            mani_feature = feature
+        return self.mlp(latent)
+
+    def forward(self, obs, masks=None, hidden_state=None, stochastic_output=False):
+        feature = self.features(obs)
+        mani_feature = (
+            torch.cat((feature, obs["mani_geometry"]), -1) if self.mani_geometry_dim else feature
+        )
         mani = obs["active_head"] == MANI_HEAD
         mean = torch.where(mani, self.mani_head(mani_feature), self.loco_head(feature)).tanh()
         if stochastic_output:
@@ -93,6 +95,23 @@ class DualHeadActor(MLPModel):
             self.distribution.update(torch.stack((mean, log_std), dim=-2))
             return self.distribution.sample()
         return mean
+
+    @torch.no_grad()
+    def inherit_historical_loco(self, source):
+        """Split the already validated Terrain-Grounded Actor at its 512D feature layer."""
+        decoder = source.decoder
+        layers = decoder.mlp.net
+        if (layers[0].in_features, self.obs_dim) != (222, 235):
+            raise ValueError("Expected a 222D historical Actor and a 235D Dual-Head Actor")
+        if decoder.action_output != "tanh":
+            raise ValueError("Historical Actor must use tanh action output")
+        for src, dest in ((2, 3), (4, 5)):
+            self.mlp[dest].load_state_dict(layers[src].state_dict())
+        self.mlp[1].weight.copy_(torch.nn.functional.pad(layers[0].weight, (0, 13)))
+        self.mlp[1].bias.copy_(layers[0].bias)
+        self.mlp[0].scale[:222].copy_(torch.cat((decoder.scale, decoder.goal_scale)))
+        self.loco_head[0].load_state_dict(layers[6].state_dict())
+        self.loco_head[2].load_state_dict(layers[8].state_dict())
 
     def exploration_std(self):
         return (

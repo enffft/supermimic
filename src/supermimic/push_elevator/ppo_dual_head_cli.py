@@ -76,6 +76,10 @@ def main():
             if not args.init_model:
                 parser.error("--mani-rsi needs --init-model or an RSI checkpoint via --resume")
             ppo.configure_mani_rsi(cfg, args.mani_rsi, use_rsi=not args.no_rsi_resets)
+            if ppo.read_checkpoint(args.init_model)["run_config"].get("historical_loco"):
+                if args.mani_head_init == "loco":
+                    parser.error("Historical Loco and Mani have different physical action mappings")
+                cfg["historical_loco"] = True
         if args.no_rsi_resets and not args.mani_rsi:
             parser.error("--no-rsi-resets applies to a new --mani-rsi run")
         if args.backend == "mujoco" and not (

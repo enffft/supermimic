@@ -8,6 +8,7 @@ import torch
 from supermimic.kinematics.rotations import heading_yaw, wrap_to_pi
 
 from .climbing import ClimbingTask
+from .teacher import locomotion_targets
 from .terrain import terrain_table
 from .unilab.feet import GO2_FOOT_RADIUS, go2_feet_world
 from .unilab.task import rotate_inverse
@@ -49,12 +50,16 @@ class DualHeadTask(ClimbingTask):
         loco_command_curriculum,
         head_routing="precontact",
         mani_spawn=None,
+        historical_loco=False,
         **kwargs,
     ):
         super().__init__(*args, **kwargs)
         if head_routing not in ("precontact", "task_fixed"):
             raise ValueError("Unknown Dual-Head PPO routing mode")
         self.task_fixed = head_routing == "task_fixed"
+        self.historical_loco = historical_loco
+        if historical_loco and not self.task_fixed:
+            raise ValueError("Historical Go2 action targets require task-fixed routing")
         self.mani_spawn = mani_spawn
         if mani_spawn is not None:
             near, medium = mani_spawn["near"], mani_spawn["medium"]
@@ -149,6 +154,11 @@ class DualHeadTask(ClimbingTask):
         self.confirmation_count[rows] = self.steps_since_switch[rows] = 0
         self.time_to_switch[rows] = 0
         action = ((joints[rows] - self.targets.midpoint) / self.targets.scale).clamp(-1, 1)
+        if self.historical_loco:
+            historical = ((joints[rows] - self.default) / self.velocity_params.action_scales).clamp(
+                -1, 1
+            )
+            action = torch.where(self.mode[rows, None], action, historical)
         self.history[rows, :, -12:] = action[:, None]
         self.previous_action[rows] = action
         if self.task_fixed:
@@ -203,8 +213,16 @@ class DualHeadTask(ClimbingTask):
             torch.where(switched, self.mani_metrics[:, 1] * self.dt, self.time_to_switch)
         )
 
+    def decode_targets(self, action):
+        full = self.targets.decode(action)
+        if self.historical_loco:
+            historical = locomotion_targets(action.clamp(-1, 1), self.velocity_params)
+            return torch.where(self.mode[:, None], full, historical)
+        return full
+
     def _update_targets(self):
-        super()._update_targets()
+        self.rate_target.copy_(self.previous_target)
+        self.previous_target.copy_(self.decode_targets(self.executed_action))
         if self.task_fixed:
             return
         first = self.head_switched & (self.steps_since_switch == 0)

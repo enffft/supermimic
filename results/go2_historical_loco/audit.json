@@ -1,0 +1,43 @@
+{
+  "provenance": {
+    "historical_actor": {
+      "path": "/home/yifeiy/ws_supermimic/logs/phase3_training/go2_velocity_diagonal_slip_3072_2p5h_20261103/ckpt_0034000.pt",
+      "sha256": "0b3d8e4bb26173d13a6ce0b99d5eecf43005927a8ab2e01947c4d0311009487a",
+      "max_output_error": 1.7881393432617188e-07
+    },
+    "historical_update": 34000,
+    "mani_rsi_template": "logs/go2_mani_rsi_validation/brace_final4096/checkpoint_000025.pt",
+    "template_sha256": "b5ebaf85303df01d175f049233f050644df0e1496dbaafc1608bf5447d2e671c",
+    "template_update": 25,
+    "equivalence": {
+      "latent_max_abs": 1.9073486328125e-06,
+      "action_213d_max_abs": 7.152557373046875e-07,
+      "action_222d_max_abs": 0.0,
+      "q_des_max_abs_rad": 1.4901161193847656e-07
+    }
+  },
+  "steps_B_vs_C": 500,
+  "worlds_B_vs_C": 24,
+  "max_abs_B_vs_C": {
+    "initial_state": 0.0,
+    "initial_history": 0.0,
+    "action": 0.0,
+    "control_target": 0.0,
+    "state": 0.0,
+    "history": 0.0,
+    "previous_action": 0.0
+  },
+  "mani_smoke": {
+    "worlds": 32,
+    "ppo_updates": 1,
+    "loco_samples": 0,
+    "mani_samples": 1024,
+    "frozen_tensor_count": 12,
+    "loco_action_max_abs_after_update": 0.0,
+    "loco_target_max_abs_after_update": 0.0,
+    "geometry_gradient_max": 0.002740063238888979,
+    "mani_critic_max_delta": 9.03010368347168e-06,
+    "updates_rolled_back": 0,
+    "contact_overflow": 0
+  }
+}

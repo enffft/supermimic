@@ -155,12 +155,17 @@ def task_command(state, context, velocity, virtual_velocity=None):
     )
 
 
+def locomotion_targets(executed, params):
+    """Historical Go2 position targets with the original soft joint limits."""
+    soft_lo, soft_hi = params.soft_joint_limits.unbind(-1)
+    return (params.default_joint_pos + params.action_scales * executed).clamp(soft_lo, soft_hi)
+
+
 def joint_targets(executed, previous, mode, alpha, params, limits, slew, guide_gate=None):
     default = params.default_joint_pos
     lo, hi = limits.unbind(-1)
     # Use the same per-joint historical scales and soft limits in both phases.
-    soft_lo, soft_hi = params.soft_joint_limits.unbind(-1)
-    loco = (default + params.action_scales * executed).clamp(soft_lo, soft_hi)
+    loco = locomotion_targets(executed, params)
     span = torch.where(executed >= 0, hi - default, default - lo)
     wide = default + executed * span
     if guide_gate is not None:

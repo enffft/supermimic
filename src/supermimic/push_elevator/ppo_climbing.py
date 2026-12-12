@@ -353,6 +353,8 @@ def load_policy(env, cfg, payload):
 
 
 def restore_training(env, runner, payload, contract):
+    if payload.get("init_only"):
+        raise ValueError("This is an initialization checkpoint. Use --init-model.")
     if payload["contract"] != contract:
         raise ValueError("Resume requires the original environment, bank, action and PPO settings")
     runner.alg.load(payload["rsl"], None, strict=True)

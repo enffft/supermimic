@@ -393,9 +393,9 @@ def ppo_update(vector, runner, rollout_steps):
             if isinstance(task, ManiRSITask):
                 for name, value in task.last_terms.items():
                     if name not in reward_totals:
-                        reward_totals[name] = value.abs().sum()
+                        reward_totals[name] = torch.stack((value.abs().sum(), value.sum()))
                     else:
-                        reward_totals[name].add_(value.abs().sum())
+                        reward_totals[name].add_(torch.stack((value.abs().sum(), value.sum())))
             sums.add_(
                 torch.stack(
                     (
@@ -505,9 +505,14 @@ def ppo_update(vector, runner, rollout_steps):
                 "performance/ppo_update_seconds": time.monotonic() - phase_start,
             }
         )
-    stats.update(
-        {f"reward_abs/{name}": float(total / transitions) for name, total in reward_totals.items()}
-    )
+    if reward_totals:
+        for name, (absolute, signed) in zip(
+            reward_totals,
+            (torch.stack(tuple(reward_totals.values())) / transitions).tolist(),
+            strict=True,
+        ):
+            stats[f"reward_abs/{name}"] = absolute
+            stats[f"reward_signed/{name}"] = signed
     if not all(math.isfinite(value) for value in stats.values()):
         raise RuntimeError("Non-finite PPO metrics")
     return stats

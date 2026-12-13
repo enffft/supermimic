@@ -75,6 +75,12 @@ class WallBraceTask(DualHeadTask):
     def promotion_success(self, rows, braced):
         return braced & ~self.practice[rows] & (self.hold[rows] >= self.finish_steps)
 
+    def _front_progress(self, valid):
+        reach = (-self.front_distance.amax(-1) / 0.32).exp()
+        improvement = (reach - self.best_reach).clamp_min(0) * valid
+        self.best_reach.add_(improvement)
+        return 5.0 * improvement, reach, reach
+
     def _manipulation(self, state, gravity, feet, velocity, guide=None, loco=None):
         mani = self.active_head == MANI_HEAD
         terms = super()._manipulation(state, gravity, feet, velocity, guide, loco)
@@ -83,10 +89,7 @@ class WallBraceTask(DualHeadTask):
         idx = self.key_index
         normal = self.bank.normals[idx]
         # Reward the worse foot. The broad kernel still has a gradient before contact.
-        error = self.front_distance.amax(-1)
-        reach = torch.exp(-error / 0.32)
-        improvement = (reach - self.best_reach).clamp_min(0) * valid
-        self.best_reach.add_(improvement)
+        progress_reward, reach, upright_reach = self._front_progress(valid)
         head = state[:, :3] + quat_apply(state[:, 3:7], self.head_offset)
         gap = ((head - self.region.origin[idx]) * normal).sum(-1) - 0.047
         closing = (-(velocity[:, :2] * normal[:, None]).sum(-1)).clamp_min(0)
@@ -105,13 +108,13 @@ class WallBraceTask(DualHeadTask):
             "root_regularization",
         ):
             terms["climb/" + key] *= valid
-        terms["wall/progress"] = 5.0 * improvement
+        terms["wall/progress"] = progress_reward
         terms["wall/reach"] = (
             self.dt
             * valid
             * (
                 2.5 * reach
-                + 0.8 * torch.exp(-self.last_stats["root_angle"].square() / 0.25) * reach
+                + 0.8 * torch.exp(-self.last_stats["root_angle"].square() / 0.25) * upright_reach
             )
         )
         terms["wall/clearance"] = (

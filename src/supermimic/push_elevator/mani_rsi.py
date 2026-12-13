@@ -37,6 +37,30 @@ GEOMETRY_WIDTHS = {
 GEOMETRY_DIM = sum(GEOMETRY_WIDTHS.values())
 
 
+BRACE_REWARD_DEFAULTS = {
+    "near_tracking_scale": 1.0,
+    "progress_mode": "worst-foot",
+    "reach_mode": "worst-foot",
+    "reach_sigma": 0.32,
+    "progress_weight": 5.0,
+}
+
+
+def tracking_multiplier(setback, minimum):
+    t = ((setback - 0.42) / 0.08).clamp(0, 1)
+    return minimum + (1 - minimum) * t.square() * (3 - 2 * t)
+
+
+def foot_progress(distance, best, valid, sigma, independent):
+    error = distance if independent else distance.amax(-1)
+    reach = (-error / sigma).exp()
+    if independent:
+        valid = valid[:, None]
+    improvement = (reach - best).clamp_min(0) * valid
+    best.add_(improvement)
+    return improvement.mean(-1) if independent else improvement
+
+
 class ManiRSITask(WallBraceTask):
     OBS_WIDTHS: ClassVar = {
         **{
@@ -64,6 +88,10 @@ class ManiRSITask(WallBraceTask):
     def __init__(self, env, model, *args, **kwargs):
         super().__init__(env, model, *args, **kwargs)
         self.rsi = self.climbing["mani_rsi"]
+        self.brace_reward = {**BRACE_REWARD_DEFAULTS, **self.rsi.get("brace_reward", {})}
+        self.independent_progress = self.brace_reward["progress_mode"] == "independent-mean"
+        if self.independent_progress:
+            self.best_reach = self.slip.new_zeros(self.n, 2)
         self.approach_progress_weight = self.rsi.get("approach_progress_weight", 0.0)
         self.button_sequence = self.allow_foot_cap_contact = self.rsi["stage"] == "press"
         self.attempt = torch.zeros_like(self.mode)  # permission for the designated cap
@@ -80,7 +108,7 @@ class ManiRSITask(WallBraceTask):
         self.reset_window = self.slip.new_zeros((len(self.slopes), 3, len(self.OUTCOMES)))
         self.weights = self.slip.new_tensor(self.rsi["reset_weights"])
         self.snapshot = None
-        self.initial_reach = torch.zeros_like(self.slip)
+        self.initial_reach = torch.zeros_like(self.best_reach)
         if self.guided:
             collision_geoms = [
                 geom
@@ -197,8 +225,10 @@ class ManiRSITask(WallBraceTask):
         feet, _ = go2_feet_world(state)
         idx = self.key_index[rows]
         sole = feet[:, :2] - GO2_FOOT_RADIUS * self.bank.normals[idx, None]
-        distance = self.region.rows(idx).distance(sole).amax(-1)
-        self.initial_reach[rows] = (-distance / 0.32).exp()
+        distance = self.region.rows(idx).distance(sole)
+        if not self.independent_progress:
+            distance = distance.amax(-1)
+        self.initial_reach[rows] = (-distance / self.brace_reward["reach_sigma"]).exp()
 
     def reset(self, rows):
         super().reset(rows)
@@ -322,16 +352,28 @@ class ManiRSITask(WallBraceTask):
         valid_press = self.attempt & self.supported_press & ~invalid
         return physical | (self.mode & (invalid | self.threshold_observed | valid_press))
 
+    def _front_progress(self, valid):
+        sigma = self.brace_reward["reach_sigma"]
+        improvement = foot_progress(
+            self.front_distance, self.best_reach, valid, sigma, self.independent_progress
+        )
+        reach = (-self.front_distance / sigma).exp()
+        worst = reach.amin(-1)
+        dense = reach.mean(-1) if self.brace_reward["reach_mode"] == "independent-mean" else worst
+        return self.brace_reward["progress_weight"] * improvement, dense, worst
+
+    def _toe_setback(self, state):
+        indices = self.key_index
+        yaw = self.approach_goals[indices, 2]
+        forward = torch.stack((yaw.cos(), yaw.sin()), -1)
+        return ((self.region.origin[indices, :2] - state[:, :2]) * forward).sum(-1)
+
     def _standing_approach_reward(self, state, clean):
         # Signed reduction in projected toe setback. Standing still earns zero,
         # retreat cancels any earlier advance, and there is no bonus for pushing
         # past the end of the approach.
-        indices = self.key_index
-        yaw = self.approach_goals[indices, 2]
-        forward = torch.stack((yaw.cos(), yaw.sin()), -1)
-        toe = self.region.origin[indices, :2]
-        before = ((toe - self.prev_state[:, :2]) * forward).sum(-1)
-        after = ((toe - state[:, :2]) * forward).sum(-1)
+        before = self._toe_setback(self.prev_state)
+        after = self._toe_setback(state)
         approach_end = 0.42
         remaining_before = (before - approach_end).clamp_min(0)
         remaining_after = (after - approach_end).clamp_min(0)
@@ -366,6 +408,12 @@ class ManiRSITask(WallBraceTask):
         for name in ("progress", "reach", "hold"):
             terms["wall/" + name] *= ~gate & clean
         terms["climb/linear"] *= 1 - brace
+        self.unscaled_tracking = torch.stack((terms["climb/linear"], terms["climb/yaw"]), -1)
+        tracking = tracking_multiplier(
+            self._toe_setback(state), self.brace_reward["near_tracking_scale"]
+        )
+        terms["climb/linear"] *= tracking
+        terms["climb/yaw"] *= tracking
         if self.approach_progress_weight:
             terms["wall/approach_progress"] = self._standing_approach_reward(state, clean & ~gate)
         gap, closing = self.clearance(state, feet, velocity)

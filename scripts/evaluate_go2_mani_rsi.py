@@ -8,7 +8,7 @@ import torch
 from supermimic.push_elevator import ppo_dual_head as ppo
 from supermimic.push_elevator.configuration_bank import TaskKey
 from supermimic.push_elevator.mani_rsi import RESET_NAMES
-from supermimic.push_elevator.unilab.feet import go2_feet_world
+from supermimic.push_elevator.unilab.feet import GO2_FOOT_RADIUS, go2_feet_world
 from supermimic.push_elevator.unilab.train import write_json
 
 
@@ -62,6 +62,46 @@ def evaluate(args, start, sampled):
         first_pairs = [[] for _ in range(task.n)]
         result = torch.zeros_like(task.episode_outcomes())
         measure = task.measure
+        manipulation = task._manipulation
+        origin_feet = go2_feet_world(root)[0][:, :2]
+        highest_u = torch.zeros(task.n, 2)
+        first_lift = torch.full((task.n, 2), -1.0)
+        first_region_touch = torch.full((task.n, 2), -1, dtype=torch.long)
+        first_region_load = first_region_touch.clone()
+        first_bilateral_load = torch.full((task.n,), -1, dtype=torch.long)
+        body_hits = torch.zeros(task.n, 2, dtype=torch.bool)
+        geom_columns = columns.reshape(-1, len(geoms))
+        head_cols = geom_columns[
+            :, [j for j, name in enumerate(geoms) if "/Head" in name]
+        ].flatten()
+        calf_cols = geom_columns[:, [j for j, name in enumerate(geoms) if "calf" in name]].flatten()
+
+        def step_events(state, gravity, feet, velocity, guide=None, loco=None):
+            terms = manipulation(state, gravity, feet, velocity, guide, loco)
+            region = task.region.rows(task.key_index)
+            sole = feet[:, :2] - GO2_FOOT_RADIUS * task.bank.normals[task.key_index, None]
+            du = (region.local(feet[:, :2]) - region.local(origin_feet))[..., 0]
+            highest_u.copy_(torch.where(alive[:, None], highest_u.maximum(du), highest_u))
+            height = feet[:, :2, 2] - origin_feet[:, :, 2]
+            lifted = (height >= 0.02) & ~(task.contact_count[:, 0, :2] > 0)
+            first_lift.masked_scatter_(
+                alive[:, None] & (first_lift < 0) & lifted,
+                height[alive[:, None] & (first_lift < 0) & lifted],
+            )
+            inside = region.within(sole, task.climbing["normal_tolerance"])
+            clean = alive & ~(task.wrong | task.fall | task.collision_latched)
+            touch = inside & (task.contact_count[:, 1, :2] > 0)
+            load = task.region_loaded >= task.cfg["mani"]["minimum_normal_force"]
+            first_region_touch.masked_fill_(
+                clean[:, None] & touch & (first_region_touch < 0), clock
+            )
+            first_region_load.masked_fill_(clean[:, None] & load & (first_region_load < 0), clock)
+            first_bilateral_load.masked_fill_(
+                clean & load.all(1) & (first_bilateral_load < 0), clock
+            )
+            return terms
+
+        task._manipulation = step_events
         clock = 0
 
         def audit(*, interval_events=False, record_events=True):
@@ -71,6 +111,8 @@ def evaluate(args, start, sampled):
                 return
             clock += 1
             sensor = torch.from_numpy(task.cpu_sensors.read())
+            body_hits[:, 0] |= alive & (sensor[:, head_cols] > 0).any(1)
+            body_hits[:, 1] |= alive & (sensor[:, calf_cols] > 0).any(1)
             counts = sensor.index_select(1, task.contact_columns).view(task.n, -1, 4, 4)
             peaks.copy_(
                 torch.where(alive[:, None, None, None], peaks.maximum(counts[..., 1:].abs()), peaks)
@@ -112,6 +154,13 @@ def evaluate(args, start, sampled):
                     "first_violation_substep": int(first[row]),
                     "first_violation_pairs": first_pairs[row],
                     "max_abs_force_component_N": float(peaks[row].max()),
+                    "first_lift_m_over_initial_at_2cm_crossing": first_lift[row].tolist(),
+                    "max_u_gain_m": highest_u[row].tolist(),
+                    "first_region_touch_substep": first_region_touch[row].tolist(),
+                    "first_region_load_substep": first_region_load[row].tolist(),
+                    "first_bilateral_load_substep": int(first_bilateral_load[row]),
+                    "head_collision": bool(body_hits[row, 0]),
+                    "calf_collision": bool(body_hits[row, 1]),
                     "outcomes": dict(zip(task.OUTCOMES, values, strict=True)),
                 }
             )

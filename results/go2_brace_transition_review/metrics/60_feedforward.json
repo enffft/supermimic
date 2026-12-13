@@ -1,0 +1,101 @@
+{
+  "FL": {
+    "stage_4": {
+      "longest_s": 2.3000000000000003,
+      "collision": [],
+      "mean_wall_load_N": [
+        10.126968975310156,
+        0.0
+      ],
+      "peak_total_torque_Nm": 6.14967593423399
+    },
+    "stage_7": {
+      "longest_s": 2.3000000000000003,
+      "collision": [],
+      "mean_wall_load_N": [
+        9.367686975283416,
+        14.757997720321795
+      ],
+      "peak_total_torque_Nm": 12.07131771927996
+    },
+    "from_1": {
+      "last_stage": 4,
+      "stop": "collision",
+      "end_pairs": [
+        [
+          "terrain",
+          "robot/Head_lower_collision"
+        ]
+      ],
+      "peak_wall_load_N": [
+        0.0,
+        0.0
+      ],
+      "dual_stable_s": 0.0
+    },
+    "from_4": {
+      "last_stage": 5,
+      "stop": "target IK invalid",
+      "end_pairs": [],
+      "peak_wall_load_N": [
+        0,
+        0
+      ],
+      "dual_stable_s": 0.0
+    }
+  },
+  "FR": {
+    "stage_4": {
+      "longest_s": 0.46,
+      "collision": [
+        [
+          "terrain",
+          "robot/RL_calf_collision"
+        ]
+      ],
+      "mean_wall_load_N": [
+        0.0,
+        5.144205487686228
+      ],
+      "peak_total_torque_Nm": 7.109537196675809
+    },
+    "stage_7": {
+      "longest_s": 2.3000000000000003,
+      "collision": [],
+      "mean_wall_load_N": [
+        9.367686975283416,
+        14.757997720321795
+      ],
+      "peak_total_torque_Nm": 12.07131771927996
+    },
+    "from_1": {
+      "last_stage": 3,
+      "stop": "collision",
+      "end_pairs": [
+        [
+          "terrain",
+          "robot/FR_calf_collision"
+        ],
+        [
+          "terrain",
+          "robot/FR_calflower1_collision"
+        ]
+      ],
+      "peak_wall_load_N": [
+        0.0,
+        0.0
+      ],
+      "dual_stable_s": 0.0
+    },
+    "from_4": {
+      "last_stage": 5,
+      "stop": "target IK invalid",
+      "end_pairs": [],
+      "peak_wall_load_N": [
+        0,
+        0
+      ],
+      "dual_stable_s": 0.0
+    }
+  }
+}

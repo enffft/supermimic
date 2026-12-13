@@ -1,0 +1,42 @@
+{
+  "A": {
+    "source_sha256": "3aed467d588657532409dc44a4359b81f35668857e2ad8711adca16fda418ef9",
+    "seed": 2026,
+    "envs": 128,
+    "update": 100,
+    "backend": "mujoco",
+    "rsi_bank_sha256": "3c15edc945fb3c34b552959854467734f265a58c0e98525e2a7c668d718a0181",
+    "reward": {
+      "near_tracking_scale": 1.0,
+      "progress_mode": "worst-foot",
+      "reach_mode": "worst-foot",
+      "reach_sigma": 0.32,
+      "progress_weight": 5.0
+    },
+    "approach_weight": 60.0,
+    "actor_and_critic_initial_equal_to_source": true,
+    "frozen_actor_tensor_count": 12,
+    "frozen_parameters_bitwise_equal": true,
+    "final_checkpoint_sha256": "b6af2d2338addd5ff604633776638db29611ab817a552ca643345f3973b563d0"
+  },
+  "E": {
+    "source_sha256": "3aed467d588657532409dc44a4359b81f35668857e2ad8711adca16fda418ef9",
+    "seed": 2026,
+    "envs": 128,
+    "update": 100,
+    "backend": "mujoco",
+    "rsi_bank_sha256": "3c15edc945fb3c34b552959854467734f265a58c0e98525e2a7c668d718a0181",
+    "reward": {
+      "near_tracking_scale": 0.25,
+      "progress_mode": "independent-mean",
+      "reach_mode": "worst-foot",
+      "reach_sigma": 0.32,
+      "progress_weight": 10.0
+    },
+    "approach_weight": 60.0,
+    "actor_and_critic_initial_equal_to_source": true,
+    "frozen_actor_tensor_count": 12,
+    "frozen_parameters_bitwise_equal": true,
+    "final_checkpoint_sha256": "7f6f998160b6abb2f4091f34f095dd9e65eaf15ced3e54211edb9c00464f7823"
+  }
+}

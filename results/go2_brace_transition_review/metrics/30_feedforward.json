@@ -1,0 +1,101 @@
+{
+  "FL": {
+    "stage_4": {
+      "longest_s": 2.3000000000000003,
+      "collision": [],
+      "mean_wall_load_N": [
+        38.77851180714919,
+        0.0
+      ],
+      "peak_total_torque_Nm": 10.159709138213309
+    },
+    "stage_7": {
+      "longest_s": 2.3000000000000003,
+      "collision": [],
+      "mean_wall_load_N": [
+        26.582879036441952,
+        28.652161604691617
+      ],
+      "peak_total_torque_Nm": 8.804024398754805
+    },
+    "from_1": {
+      "last_stage": 3,
+      "stop": "collision",
+      "end_pairs": [
+        [
+          "terrain",
+          "robot/Head_lower_collision"
+        ]
+      ],
+      "peak_wall_load_N": [
+        0.0,
+        0.0
+      ],
+      "dual_stable_s": 0.0
+    },
+    "from_4": {
+      "last_stage": 5,
+      "stop": "target IK invalid",
+      "end_pairs": [],
+      "peak_wall_load_N": [
+        0,
+        0
+      ],
+      "dual_stable_s": 0.0
+    }
+  },
+  "FR": {
+    "stage_4": {
+      "longest_s": 2.3000000000000003,
+      "collision": [],
+      "mean_wall_load_N": [
+        0.0,
+        32.39341711157601
+      ],
+      "peak_total_torque_Nm": 10.597922333986148
+    },
+    "stage_7": {
+      "longest_s": 2.3000000000000003,
+      "collision": [],
+      "mean_wall_load_N": [
+        26.582879036441952,
+        28.652161604691617
+      ],
+      "peak_total_torque_Nm": 8.804024398754805
+    },
+    "from_1": {
+      "last_stage": 3,
+      "stop": "collision",
+      "end_pairs": [
+        [
+          "terrain",
+          "robot/FR_calf_collision"
+        ]
+      ],
+      "peak_wall_load_N": [
+        0.0,
+        0.0
+      ],
+      "dual_stable_s": 0.0
+    },
+    "from_4": {
+      "last_stage": 5,
+      "stop": "collision",
+      "end_pairs": [
+        [
+          "robot/RL_hip_collision",
+          "robot/RL_calflower1_collision"
+        ],
+        [
+          "robot/RL_hip_collision",
+          "robot/RL_calflower_collision"
+        ]
+      ],
+      "peak_wall_load_N": [
+        14.44023932038584,
+        40.414654032103705
+      ],
+      "dual_stable_s": 0.0
+    }
+  }
+}

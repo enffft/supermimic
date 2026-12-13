@@ -6,7 +6,7 @@ from functools import partial
 from pathlib import Path
 
 from . import ppo_dual_head as ppo
-from .mani_rsi import RESET_NAMES
+from .mani_rsi import BRACE_REWARD_DEFAULTS, RESET_NAMES
 from .ppo_climbing_cli import add_inference_commands, add_train_options, evaluate, run_inference
 from .wall_brace import configure_wall_brace
 
@@ -42,6 +42,11 @@ def main():
     train.add_argument(
         "--wall-foot-friction", type=float, help="override for a new fine-tuning run"
     )
+    train.add_argument("--near-tracking-scale", type=float)
+    train.add_argument("--progress-mode", choices=("worst-foot", "independent-mean"))
+    train.add_argument("--reach-mode", choices=("worst-foot", "independent-mean"))
+    train.add_argument("--reach-sigma", type=float)
+    train.add_argument("--progress-weight", type=float)
     add_inference_commands(
         commands,
         reset_choices=("standing", "wall_front", "medium", "near", "pre_contact", "braced"),
@@ -92,6 +97,23 @@ def main():
                     "--approach-progress-weight requires a positive value and a new RSI brace run"
                 )
             cfg["climbing"]["mani_rsi"]["approach_progress_weight"] = weight
+        brace_reward = {
+            name: getattr(args, name)
+            for name in BRACE_REWARD_DEFAULTS
+            if getattr(args, name) is not None
+        }
+        if brace_reward:
+            if args.mani_rsi != "brace":
+                parser.error("Brace reward overrides apply to a new --mani-rsi brace run")
+            options = cfg["climbing"]["mani_rsi"]
+            settings = {**BRACE_REWARD_DEFAULTS, **options.get("brace_reward", {}), **brace_reward}
+            for name in ("near_tracking_scale", "reach_sigma", "progress_weight"):
+                value = settings[name]
+                if not math.isfinite(value) or (
+                    not 0 <= value <= 1 if name == "near_tracking_scale" else value <= 0
+                ):
+                    parser.error(f"Invalid {name}: {value}")
+            options["brace_reward"] = settings
         if args.no_rsi_resets and not args.mani_rsi:
             parser.error("--no-rsi-resets applies to a new --mani-rsi run")
         if args.backend == "mujoco" and not (

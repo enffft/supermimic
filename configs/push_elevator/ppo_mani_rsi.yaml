@@ -15,3 +15,10 @@ standing_success_thresholds: [0.50, 0.75]
 minimum_standing_trials: 256
 pose_weight: 0.30
 max_update_kl: 0.03
+# Baseline defaults for reproducibility. Sweep the brace experiment via CLI overrides.
+brace_reward:
+  near_tracking_scale: 1.0
+  progress_mode: worst-foot
+  reach_mode: worst-foot
+  reach_sigma: 0.32
+  progress_weight: 5.0

@@ -1,0 +1,96 @@
+{
+  "FL": {
+    "stage_4": {
+      "longest_s": 2.3000000000000003,
+      "collision": [],
+      "mean_wall_load_N": [
+        26.98555493227764,
+        0.0
+      ],
+      "peak_total_torque_Nm": 7.440863055890176
+    },
+    "stage_7": {
+      "longest_s": 2.3000000000000003,
+      "collision": [],
+      "mean_wall_load_N": [
+        15.16136021980025,
+        21.660082849622974
+      ],
+      "peak_total_torque_Nm": 11.022986094765457
+    },
+    "from_1": {
+      "last_stage": 3,
+      "stop": "collision",
+      "end_pairs": [
+        [
+          "terrain",
+          "robot/FL_calf_collision"
+        ]
+      ],
+      "peak_wall_load_N": [
+        0.0,
+        0.0
+      ],
+      "dual_stable_s": 0.0
+    },
+    "from_4": {
+      "last_stage": 5,
+      "stop": "target IK invalid",
+      "end_pairs": [],
+      "peak_wall_load_N": [
+        0,
+        0
+      ],
+      "dual_stable_s": 0.0
+    }
+  },
+  "FR": {
+    "stage_4": {
+      "longest_s": 2.3000000000000003,
+      "collision": [],
+      "mean_wall_load_N": [
+        0.0,
+        33.55037656316679
+      ],
+      "peak_total_torque_Nm": 10.48101444467062
+    },
+    "stage_7": {
+      "longest_s": 2.3000000000000003,
+      "collision": [],
+      "mean_wall_load_N": [
+        15.16136021980025,
+        21.660082849622974
+      ],
+      "peak_total_torque_Nm": 11.022986094765457
+    },
+    "from_1": {
+      "last_stage": 3,
+      "stop": "collision",
+      "end_pairs": [
+        [
+          "support_surface",
+          "robot/Head_lower_collision"
+        ],
+        [
+          "terrain",
+          "robot/FR_calf_collision"
+        ]
+      ],
+      "peak_wall_load_N": [
+        0.0,
+        0.0
+      ],
+      "dual_stable_s": 0.0
+    },
+    "from_4": {
+      "last_stage": 5,
+      "stop": "target IK invalid",
+      "end_pairs": [],
+      "peak_wall_load_N": [
+        0,
+        0
+      ],
+      "dual_stable_s": 0.0
+    }
+  }
+}

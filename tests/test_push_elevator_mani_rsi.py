@@ -10,7 +10,7 @@ from rsl_rl.runners import OnPolicyRunner
 
 from supermimic.push_elevator import ppo_dual_head as ppo
 from supermimic.push_elevator.configuration_bank import TaskKey
-from supermimic.push_elevator.mani_rsi import GEOMETRY_WIDTHS
+from supermimic.push_elevator.mani_rsi import GEOMETRY_WIDTHS, foot_progress, tracking_multiplier
 from supermimic.push_elevator.unilab.feet import go2_feet_world
 
 
@@ -270,5 +270,51 @@ def test_wallward_progress_only_rewards_actual_approach():
             atol=3e-6,
             rtol=0,
         )
+    finally:
+        env.close()
+
+
+def test_near_tracking_profile():
+    distance = torch.tensor([0.35, 0.42, 0.46, 0.5, 0.8])
+    torch.testing.assert_close(
+        tracking_multiplier(distance, 0.15), torch.tensor([0.15, 0.15, 0.575, 1.0, 1.0])
+    )
+    torch.testing.assert_close(tracking_multiplier(distance, 1), torch.ones(5))
+
+
+def test_each_foot_can_earn_progress_once():
+    distance = torch.tensor([[0.4, 0.5], [0.5, 0.4]])
+    best = (-distance / 0.32).exp()
+    valid = torch.tensor([True, True])
+    moved = distance.clone()
+    moved[0, 0] = moved[1, 1] = 0.2
+    gain = foot_progress(moved, best, valid, 0.32, True)
+    torch.testing.assert_close(
+        gain, ((-0.2 / torch.tensor(0.32)).exp() - (-0.4 / torch.tensor(0.32)).exp()).expand(2) / 2
+    )
+    assert not foot_progress(distance, best, valid, 0.32, True).any()
+    assert not foot_progress(moved, best, valid, 0.32, True).any()
+    assert not foot_progress(torch.zeros_like(moved), best, ~valid, 0.32, True).any()
+    assert foot_progress(torch.zeros_like(moved), best, valid, 0.32, True).min() > 0
+
+
+@pytest.mark.parametrize("start", [0, 1, 2])
+def test_independent_reward_initialized_from_actual_feet(start):
+    cfg = ppo.settings()
+    ppo.configure_mani_rsi(cfg, "brace")
+    cfg["climbing"]["mani_rsi"]["brace_reward"] = {"progress_mode": "independent-mean"}
+    env = ppo.build_env(
+        cfg, num_envs=4, backend="mujoco", key=TaskKey(15, 0.75, 0.0, "FL"), reset=start
+    )
+    try:
+        from supermimic.push_elevator.unilab.feet import GO2_FOOT_RADIUS
+
+        task = env.task
+        feet = go2_feet_world(task.pose_state())[0][:, :2]
+        sole = feet - GO2_FOOT_RADIUS * task.bank.normals[task.key_index, None]
+        distance = task.region.rows(task.key_index).distance(sole)
+        torch.testing.assert_close(task.best_reach, (-distance / 0.32).exp())
+        task.front_distance.copy_(distance)
+        assert not task._front_progress(task.mode)[0].any()
     finally:
         env.close()

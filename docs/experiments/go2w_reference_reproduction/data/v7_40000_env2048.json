@@ -1,0 +1,42 @@
+{
+  "source": "logs/go2w_terrain_v7_40000/model_40000.pt",
+  "sha256": "a24535ad340b48f2d2732a003f08ec94b7c9ff8cf906b388efa4f717e672ad63",
+  "derived_sha256": "9fc2def570e012187e23d9e61dd22c87b4425654aa9459ddd022d277aef0d719",
+  "source_envs": 4096,
+  "envs": 2048,
+  "selection": "index floor(i * source_envs / envs)",
+  "step": 40000,
+  "env_steps": 40000,
+  "original_types": [
+    410,
+    1433,
+    614,
+    410,
+    410,
+    819
+  ],
+  "subset_types": [
+    205,
+    717,
+    307,
+    205,
+    205,
+    409
+  ],
+  "original_levels": [
+    10,
+    93,
+    289,
+    795,
+    1183,
+    1726
+  ],
+  "subset_levels": [
+    6,
+    44,
+    144,
+    416,
+    584,
+    854
+  ]
+}

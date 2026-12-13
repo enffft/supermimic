@@ -1,0 +1,886 @@
+{
+  "V7_20000": {
+    "step": 20000,
+    "env_steps": 20000,
+    "policy_updates": 19700,
+    "config": {
+      "num_envs": 4096,
+      "iterations": 40000,
+      "buffer_len": 512,
+      "history": 5,
+      "wm_window": 8,
+      "wm_batch": 2048,
+      "wm_updates": 4,
+      "imag_batch": 8192,
+      "horizon": 32,
+      "warmup": 300,
+      "critic_epochs": 5,
+      "save_interval": 500,
+      "log_interval": 50,
+      "seed": 0,
+      "num_steps_per_env": 1,
+      "critic_minibatches": 4,
+      "archive_size": 100000,
+      "actor_ramp_iterations": 1000,
+      "lr_decay_iterations": 20000,
+      "actor_hold_iterations": 20000,
+      "actor_schedule_start": 0,
+      "lr": 0.0002,
+      "action_noise": 0.15,
+      "gamma": 0.99,
+      "lam": 0.95,
+      "compile_imagination": true,
+      "prioritized_replay": true,
+      "actor_lr_scale": 0.3,
+      "lr_final_frac": 0.2,
+      "actor_grad_clip_element": 0.1,
+      "wm_hidden": [
+        512,
+        512,
+        512
+      ],
+      "actor_hidden": [
+        256,
+        128,
+        64
+      ],
+      "critic_hidden": [
+        256,
+        128,
+        64
+      ],
+      "device": "cuda:0",
+      "terrain": true,
+      "terrain_revision": 7,
+      "command_curriculum": true,
+      "command_curriculum_start": 0,
+      "init_actor": "",
+      "resume": "",
+      "output": "/root/gpufree-data/go2w-supermimic/logs/2026-10-29_13-56-03_v7_collision_scratch_seed0"
+    },
+    "dt": 0.02,
+    "env_action_order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "sha256": "7400b86b798732992c8b8939d98da41a603122962ddfd0362b7e481ea7d3c375",
+    "command_stage": 1
+  },
+  "V7_40000": {
+    "step": 40000,
+    "env_steps": 40000,
+    "policy_updates": 39700,
+    "config": {
+      "num_envs": 4096,
+      "iterations": 40000,
+      "buffer_len": 512,
+      "history": 5,
+      "wm_window": 8,
+      "wm_batch": 2048,
+      "wm_updates": 4,
+      "imag_batch": 8192,
+      "horizon": 32,
+      "warmup": 300,
+      "critic_epochs": 5,
+      "save_interval": 500,
+      "log_interval": 50,
+      "seed": 0,
+      "num_steps_per_env": 1,
+      "critic_minibatches": 4,
+      "archive_size": 100000,
+      "actor_ramp_iterations": 1000,
+      "lr_decay_iterations": 20000,
+      "actor_hold_iterations": 20000,
+      "actor_schedule_start": 0,
+      "lr": 0.0002,
+      "action_noise": 0.15,
+      "gamma": 0.99,
+      "lam": 0.95,
+      "compile_imagination": true,
+      "prioritized_replay": true,
+      "actor_lr_scale": 0.3,
+      "lr_final_frac": 0.2,
+      "actor_grad_clip_element": 0.1,
+      "wm_hidden": [
+        512,
+        512,
+        512
+      ],
+      "actor_hidden": [
+        256,
+        128,
+        64
+      ],
+      "critic_hidden": [
+        256,
+        128,
+        64
+      ],
+      "device": "cuda:0",
+      "terrain": true,
+      "terrain_revision": 7,
+      "command_curriculum": true,
+      "command_curriculum_start": 0,
+      "init_actor": "",
+      "resume": "",
+      "output": "/root/gpufree-data/go2w-supermimic/logs/2026-10-29_13-56-03_v7_collision_scratch_seed0"
+    },
+    "dt": 0.02,
+    "env_action_order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "sha256": "a24535ad340b48f2d2732a003f08ec94b7c9ff8cf906b388efa4f717e672ad63",
+    "command_stage": 1
+  },
+  "V7_model": {
+    "mass_kg": 19.126408,
+    "base_inertia_kg_m2": [
+      0.107027,
+      0.0980771,
+      0.0244531
+    ],
+    "wheel_geometries": [
+      {
+        "name": "robot/FL_wheel_collision",
+        "size": [
+          0.086,
+          0.026,
+          0.0
+        ],
+        "friction": [
+          0.8,
+          0.02,
+          0.001
+        ],
+        "condim": 3
+      },
+      {
+        "name": "robot/FR_wheel_collision",
+        "size": [
+          0.086,
+          0.026,
+          0.0
+        ],
+        "friction": [
+          0.8,
+          0.02,
+          0.001
+        ],
+        "condim": 3
+      },
+      {
+        "name": "robot/RL_wheel_collision",
+        "size": [
+          0.086,
+          0.026,
+          0.0
+        ],
+        "friction": [
+          0.8,
+          0.02,
+          0.001
+        ],
+        "condim": 3
+      },
+      {
+        "name": "robot/RR_wheel_collision",
+        "size": [
+          0.086,
+          0.026,
+          0.0
+        ],
+        "friction": [
+          0.8,
+          0.02,
+          0.001
+        ],
+        "condim": 3
+      }
+    ],
+    "timestep": 0.005,
+    "physics_solver": 2,
+    "impratio": 10.0,
+    "contact_cone": 1,
+    "flat_geom_contact_options": {
+      "terrain_0": [
+        1.0,
+        0.005,
+        0.0001
+      ],
+      "terrain_1": [
+        1.0,
+        0.005,
+        0.0001
+      ]
+    },
+    "reward_weights": {
+      "track_linear_velocity": 2.0,
+      "track_angular_velocity": 2.0,
+      "upright": 1.0,
+      "leg_posture": -0.4,
+      "standstill": -2.0,
+      "action_rate_l2": -0.05,
+      "joint_torques_l2": -2e-05,
+      "dof_pos_limits": -1.0,
+      "terminated": -20.0,
+      "unnecessary_wheel_lift": -0.2,
+      "rolling_leg_motion": -0.12,
+      "obstacle_progress": 0.5
+    },
+    "sim_joint_limits": {
+      "FL_hip_joint": [
+        -1.0472,
+        1.0472
+      ],
+      "FL_thigh_joint": [
+        -1.5708,
+        3.4907
+      ],
+      "FL_calf_joint": [
+        -2.7227,
+        -0.83776
+      ],
+      "FR_hip_joint": [
+        -1.0472,
+        1.0472
+      ],
+      "FR_thigh_joint": [
+        -1.5708,
+        3.4907
+      ],
+      "FR_calf_joint": [
+        -2.7227,
+        -0.83776
+      ],
+      "RL_hip_joint": [
+        -1.0472,
+        1.0472
+      ],
+      "RL_thigh_joint": [
+        -0.5236,
+        4.5379
+      ],
+      "RL_calf_joint": [
+        -2.7227,
+        -0.83776
+      ],
+      "RR_hip_joint": [
+        -1.0472,
+        1.0472
+      ],
+      "RR_thigh_joint": [
+        -0.5236,
+        4.5379
+      ],
+      "RR_calf_joint": [
+        -2.7227,
+        -0.83776
+      ]
+    }
+  },
+  "TGI_V1": {
+    "iteration": 9460,
+    "sim_steps": 48566272,
+    "update_counts": {
+      "wm": 56760,
+      "actor": 9420,
+      "critic": 75360
+    },
+    "args": {
+      "iterations": 1000000,
+      "buffer_steps": 256,
+      "utd": 0.4,
+      "horizon": 8,
+      "goal_frames": 1,
+      "goal_mode": "direct",
+      "hist": 5,
+      "z_dim": 32,
+      "wm_hidden": [
+        512,
+        512,
+        512
+      ],
+      "wm_structured": true,
+      "policy_hidden": [
+        256,
+        128,
+        64
+      ],
+      "critic_hidden": [
+        256,
+        128,
+        64
+      ],
+      "wm_window": 8,
+      "wm_batches": 6,
+      "wm_batch": 512,
+      "pi_batch": 256,
+      "lr": 0.0004,
+      "pi_opt": "adam",
+      "wm_opt": "adam",
+      "no_sync": false,
+      "pi_ema": 0.0,
+      "gamma": 0.99,
+      "lam": 0.95,
+      "action_noise": 1.0,
+      "critic_epochs": 2,
+      "critic_minibatches": 4,
+      "no_critic": false,
+      "warmup_steps": 64,
+      "wm_only_iters": 40,
+      "lr_decay_iters": 250000,
+      "ckpt_every": 1000,
+      "successful_actor_fraction": 0.05,
+      "contact_sampling": [
+        0.5,
+        0.25,
+        0.125,
+        0.125
+      ],
+      "numbered_ckpt_every": null,
+      "log_every": 50,
+      "log_backend": "none",
+      "seed": 2026,
+      "amp": "none",
+      "compile": false,
+      "test_hidden_dims": null,
+      "profile": false,
+      "init_actor_from": null,
+      "init_wm_from": null,
+      "driver_enabled": false,
+      "terrain_training": true,
+      "terrain_conditioning": true,
+      "terrain_sensor_grad": true,
+      "critic_terrain_conditioning": true,
+      "actor_lr_scale": 0.1,
+      "actor_ramp_iters": 250,
+      "critic_warmup_iters": 0,
+      "checkpoint_replay": true,
+      "strict_finite": true,
+      "command_start_weights": [
+        0.08,
+        0.184,
+        0.184,
+        0.184,
+        0.184,
+        0.184
+      ],
+      "actor_domain_weights": [
+        0.2,
+        0.1,
+        0.05,
+        0.05,
+        0.15,
+        0.1,
+        0.25,
+        0.1
+      ],
+      "history_capacity": 2048,
+      "history_fraction": 0.5,
+      "wm_lr_scale": 0.5
+    },
+    "relative_checkpoint": "tgi_blind_v1/Dec11_named_actuators_4h/last.pt",
+    "actor_start_modes": [
+      56045,
+      988146,
+      128283,
+      128489,
+      128769,
+      981788
+    ],
+    "replay_final": {
+      "size": 524288,
+      "skill_counts": [
+        14935,
+        318843,
+        30878,
+        31910,
+        26129,
+        101593
+      ],
+      "flat_skill_counts": [
+        10229,
+        16682,
+        19152,
+        20389,
+        20072,
+        18436
+      ],
+      "flat_pos_lateral_by_bin": [
+        0,
+        2696,
+        6390,
+        1301,
+        50
+      ],
+      "flat_neg_lateral_by_bin": [
+        0,
+        2186,
+        5869,
+        1463,
+        434
+      ]
+    }
+  },
+  "TGI_V2_60": {
+    "iteration": 2326,
+    "sim_steps": 12040192,
+    "update_counts": {
+      "wm": 13956,
+      "actor": 2286,
+      "critic": 18288
+    },
+    "args": {
+      "iterations": 1000000,
+      "buffer_steps": 256,
+      "utd": 0.4,
+      "horizon": 8,
+      "goal_frames": 1,
+      "goal_mode": "direct",
+      "hist": 5,
+      "z_dim": 32,
+      "wm_hidden": [
+        512,
+        512,
+        512
+      ],
+      "wm_structured": true,
+      "policy_hidden": [
+        256,
+        128,
+        64
+      ],
+      "critic_hidden": [
+        256,
+        128,
+        64
+      ],
+      "wm_window": 8,
+      "wm_batches": 6,
+      "wm_batch": 512,
+      "pi_batch": 256,
+      "lr": 0.0004,
+      "pi_opt": "adam",
+      "wm_opt": "adam",
+      "no_sync": false,
+      "pi_ema": 0.0,
+      "gamma": 0.99,
+      "lam": 0.95,
+      "action_noise": 1.0,
+      "critic_epochs": 2,
+      "critic_minibatches": 4,
+      "no_critic": false,
+      "warmup_steps": 64,
+      "wm_only_iters": 40,
+      "lr_decay_iters": 250000,
+      "ckpt_every": 1000,
+      "successful_actor_fraction": 0.05,
+      "contact_sampling": [
+        0.5,
+        0.2,
+        0.125,
+        0.075,
+        0.1
+      ],
+      "severe_archive_capacity": 2048,
+      "numbered_ckpt_every": null,
+      "log_every": 50,
+      "log_backend": "none",
+      "seed": 2026,
+      "amp": "none",
+      "compile": false,
+      "test_hidden_dims": null,
+      "profile": false,
+      "init_actor_from": null,
+      "init_wm_from": null,
+      "driver_enabled": false,
+      "terrain_training": true,
+      "terrain_conditioning": true,
+      "terrain_sensor_grad": true,
+      "critic_terrain_conditioning": true,
+      "actor_lr_scale": 0.1,
+      "actor_ramp_iters": 250,
+      "critic_warmup_iters": 0,
+      "checkpoint_replay": true,
+      "strict_finite": true,
+      "command_start_weights": [
+        0.08,
+        0.184,
+        0.184,
+        0.184,
+        0.184,
+        0.184
+      ],
+      "actor_domain_weights": [
+        0.2,
+        0.1,
+        0.05,
+        0.05,
+        0.15,
+        0.1,
+        0.25,
+        0.1
+      ],
+      "history_capacity": 2048,
+      "history_fraction": 0.5,
+      "wm_lr_scale": 0.5
+    },
+    "relative_checkpoint": "tgi_blind_v2/Dec11_1500_1h/last.pt",
+    "actor_start_modes": [
+      13817,
+      239343,
+      31551,
+      31316,
+      31155,
+      238034
+    ],
+    "replay_final": {
+      "size": 524288,
+      "skill_counts": [
+        14902,
+        318666,
+        31230,
+        26486,
+        32128,
+        100876
+      ],
+      "flat_skill_counts": [
+        9687,
+        20429,
+        17974,
+        18772,
+        20021,
+        18077
+      ],
+      "flat_pos_lateral_by_bin": [
+        0,
+        3239,
+        6221,
+        650,
+        181
+      ],
+      "flat_neg_lateral_by_bin": [
+        0,
+        2657,
+        5172,
+        472,
+        180
+      ]
+    }
+  },
+  "TGI_V2_90": {
+    "iteration": 3480,
+    "sim_steps": 17948672,
+    "update_counts": {
+      "wm": 20880,
+      "actor": 3440,
+      "critic": 27520
+    },
+    "args": {
+      "iterations": 1000000,
+      "buffer_steps": 256,
+      "utd": 0.4,
+      "horizon": 8,
+      "goal_frames": 1,
+      "goal_mode": "direct",
+      "hist": 5,
+      "z_dim": 32,
+      "wm_hidden": [
+        512,
+        512,
+        512
+      ],
+      "wm_structured": true,
+      "policy_hidden": [
+        256,
+        128,
+        64
+      ],
+      "critic_hidden": [
+        256,
+        128,
+        64
+      ],
+      "wm_window": 8,
+      "wm_batches": 6,
+      "wm_batch": 512,
+      "pi_batch": 256,
+      "lr": 0.0004,
+      "pi_opt": "adam",
+      "wm_opt": "adam",
+      "no_sync": false,
+      "pi_ema": 0.0,
+      "gamma": 0.99,
+      "lam": 0.95,
+      "action_noise": 1.0,
+      "critic_epochs": 2,
+      "critic_minibatches": 4,
+      "no_critic": false,
+      "warmup_steps": 64,
+      "wm_only_iters": 40,
+      "lr_decay_iters": 250000,
+      "ckpt_every": 1000,
+      "successful_actor_fraction": 0.05,
+      "contact_sampling": [
+        0.5,
+        0.2,
+        0.125,
+        0.075,
+        0.1
+      ],
+      "severe_archive_capacity": 2048,
+      "numbered_ckpt_every": null,
+      "log_every": 50,
+      "log_backend": "none",
+      "seed": 2026,
+      "amp": "none",
+      "compile": false,
+      "test_hidden_dims": null,
+      "profile": false,
+      "init_actor_from": null,
+      "init_wm_from": null,
+      "driver_enabled": false,
+      "terrain_training": true,
+      "terrain_conditioning": true,
+      "terrain_sensor_grad": true,
+      "critic_terrain_conditioning": true,
+      "actor_lr_scale": 0.1,
+      "actor_ramp_iters": 250,
+      "critic_warmup_iters": 0,
+      "checkpoint_replay": true,
+      "strict_finite": true,
+      "command_start_weights": [
+        0.08,
+        0.184,
+        0.184,
+        0.184,
+        0.184,
+        0.184
+      ],
+      "actor_domain_weights": [
+        0.2,
+        0.1,
+        0.05,
+        0.05,
+        0.15,
+        0.1,
+        0.25,
+        0.1
+      ],
+      "history_capacity": 2048,
+      "history_fraction": 0.5,
+      "wm_lr_scale": 0.5
+    },
+    "relative_checkpoint": "tgi_blind_v2/Dec11_1500_90m_resume/last.pt",
+    "actor_start_modes": [
+      20718,
+      360058,
+      47114,
+      46924,
+      46778,
+      359048
+    ],
+    "replay_final": {
+      "size": 524288,
+      "skill_counts": [
+        11200,
+        316993,
+        34677,
+        28591,
+        32206,
+        100621
+      ],
+      "flat_skill_counts": [
+        7738,
+        18689,
+        22531,
+        14891,
+        20485,
+        20626
+      ],
+      "flat_pos_lateral_by_bin": [
+        0,
+        1987,
+        5616,
+        498,
+        0
+      ],
+      "flat_neg_lateral_by_bin": [
+        0,
+        1870,
+        3951,
+        724,
+        245
+      ]
+    }
+  },
+  "TGI_V2_model": {
+    "mass_kg": 19.126408,
+    "base_inertia_kg_m2": [
+      0.107027,
+      0.0980771,
+      0.0244531
+    ],
+    "wheel_geometries": [
+      {
+        "name": "robot/FL_wheel_collision",
+        "size": [
+          0.02630212540188901,
+          0.08599256097154705,
+          0.08595308207792468
+        ],
+        "friction": [
+          0.8,
+          0.02,
+          0.01
+        ],
+        "condim": 6
+      },
+      {
+        "name": "robot/FR_wheel_collision",
+        "size": [
+          0.02630212540188901,
+          0.08599256097154705,
+          0.08595308207792468
+        ],
+        "friction": [
+          0.8,
+          0.02,
+          0.01
+        ],
+        "condim": 6
+      },
+      {
+        "name": "robot/RL_wheel_collision",
+        "size": [
+          0.02630212540188901,
+          0.08599256097154705,
+          0.08595308207792468
+        ],
+        "friction": [
+          0.8,
+          0.02,
+          0.01
+        ],
+        "condim": 6
+      },
+      {
+        "name": "robot/RR_wheel_collision",
+        "size": [
+          0.02630212540188901,
+          0.08599256097154705,
+          0.08595308207792468
+        ],
+        "friction": [
+          0.8,
+          0.02,
+          0.01
+        ],
+        "condim": 6
+      }
+    ],
+    "timestep": 0.005,
+    "physics_solver": 2,
+    "impratio": 100.0,
+    "contact_cone": 1,
+    "control_protocol": "substep_effort;per_joint_leg_offset_PD;wheel_velocity_PD;gear1;saturated;backend_order_resolved_by_joint_name",
+    "real_torque": "last_substep_jointactuatorfrc_noiseless",
+    "action_order": [
+      "robot/FR_hip_joint",
+      "robot/FR_thigh_joint",
+      "robot/FR_calf_joint",
+      "robot/FL_hip_joint",
+      "robot/FL_thigh_joint",
+      "robot/FL_calf_joint",
+      "robot/RR_hip_joint",
+      "robot/RR_thigh_joint",
+      "robot/RR_calf_joint",
+      "robot/RL_hip_joint",
+      "robot/RL_thigh_joint",
+      "robot/RL_calf_joint",
+      "robot/FR_wheel_joint",
+      "robot/FL_wheel_joint",
+      "robot/RR_wheel_joint",
+      "robot/RL_wheel_joint"
+    ],
+    "sim_joint_limits": {
+      "robot/FL_hip_joint": [
+        -1.0472,
+        1.0472
+      ],
+      "robot/FL_thigh_joint": [
+        -1.5708,
+        3.4907
+      ],
+      "robot/FL_calf_joint": [
+        -2.7227,
+        -0.83776
+      ],
+      "robot/FR_hip_joint": [
+        -1.0472,
+        1.0472
+      ],
+      "robot/FR_thigh_joint": [
+        -1.5708,
+        3.4907
+      ],
+      "robot/FR_calf_joint": [
+        -2.7227,
+        -0.83776
+      ],
+      "robot/RL_hip_joint": [
+        -1.0472,
+        1.0472
+      ],
+      "robot/RL_thigh_joint": [
+        -0.5236,
+        4.5379
+      ],
+      "robot/RL_calf_joint": [
+        -2.7227,
+        -0.83776
+      ],
+      "robot/RR_hip_joint": [
+        -1.0472,
+        1.0472
+      ],
+      "robot/RR_thigh_joint": [
+        -0.5236,
+        4.5379
+      ],
+      "robot/RR_calf_joint": [
+        -2.7227,
+        -0.83776
+      ]
+    }
+  }
+}

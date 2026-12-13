@@ -1,0 +1,1058 @@
+{
+  "scratch_e2048_a4096_w2048_h32": {
+    "complete": false,
+    "last_checkpoint": "../artifacts/go2w_reference_reproduction/training/scratch_e2048_a4096_w2048_h32/model_600.pt",
+    "config": {
+      "num_envs": 2048,
+      "iterations": 40000,
+      "buffer_len": 512,
+      "history": 5,
+      "wm_window": 8,
+      "wm_batch": 2048,
+      "wm_updates": 4,
+      "imag_batch": 4096,
+      "horizon": 32,
+      "warmup": 300,
+      "critic_epochs": 5,
+      "save_interval": 100,
+      "log_interval": 50,
+      "seed": 0,
+      "num_steps_per_env": 1,
+      "critic_minibatches": 4,
+      "archive_size": 100000,
+      "actor_ramp_iterations": 1000,
+      "lr_decay_iterations": 20000,
+      "actor_hold_iterations": 20000,
+      "actor_schedule_start": 0,
+      "lr": 0.0002,
+      "action_noise": 0.15,
+      "gamma": 0.99,
+      "lam": 0.95,
+      "compile_imagination": true,
+      "prioritized_replay": true,
+      "actor_lr_scale": 0.3,
+      "lr_final_frac": 0.2,
+      "actor_grad_clip_element": 0.1,
+      "wm_hidden": [
+        512,
+        512,
+        512
+      ],
+      "actor_hidden": [
+        256,
+        128,
+        64
+      ],
+      "critic_hidden": [
+        256,
+        128,
+        64
+      ],
+      "device": "cuda:0",
+      "teacher_task": null,
+      "level": null,
+      "terrain": true,
+      "terrain_revision": 7,
+      "command_curriculum": true,
+      "command_curriculum_start": 0,
+      "init_actor": "",
+      "resume": "",
+      "output": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/scratch_e2048_a4096_w2048_h32"
+    },
+    "pure_flat_lateral_cap_m_s": null,
+    "elapsed_s_at_exit": 363.39340704504866,
+    "torch_peak_reserved_mib": 5856.0,
+    "last_device_sample": {
+      "host_gpu_used_mib": 7737,
+      "host_gpu_free_mib": 4263
+    },
+    "pure_flat_lateral_sampled": {
+      "count": 0,
+      "mean_abs": null,
+      "max_abs": null
+    },
+    "metrics": [
+      {
+        "step": 50,
+        "env_steps": 50,
+        "policy_updates": 0,
+        "skipped_updates": 0,
+        "invalid_env_resets": 0,
+        "wm_loss": 3.282339334487915,
+        "actor_loss": null,
+        "critic_loss": null,
+        "reward": 0.050950516015291214,
+        "velocity_mae": [
+          0.4063456356525421,
+          0.09740340709686279,
+          0.4333774447441101
+        ],
+        "falls": 1192,
+        "interval_steps": 50,
+        "archive_windows": 3560,
+        "command_stage": 0,
+        "elapsed_s": 32.13239977799822
+      },
+      {
+        "step": 100,
+        "env_steps": 100,
+        "policy_updates": 0,
+        "skipped_updates": 0,
+        "invalid_env_resets": 0,
+        "wm_loss": 2.8138115406036377,
+        "actor_loss": null,
+        "critic_loss": null,
+        "reward": 0.04703335836529732,
+        "velocity_mae": [
+          0.4039039611816406,
+          0.10856713354587555,
+          0.46404770016670227
+        ],
+        "falls": 1545,
+        "interval_steps": 50,
+        "archive_windows": 6032,
+        "command_stage": 0,
+        "elapsed_s": 58.42911738198018
+      },
+      {
+        "step": 150,
+        "env_steps": 150,
+        "policy_updates": 0,
+        "skipped_updates": 0,
+        "invalid_env_resets": 0,
+        "wm_loss": 2.6974639892578125,
+        "actor_loss": null,
+        "critic_loss": null,
+        "reward": 0.04642830789089203,
+        "velocity_mae": [
+          0.3982744812965393,
+          0.10993622243404388,
+          0.47434455156326294
+        ],
+        "falls": 1494,
+        "interval_steps": 50,
+        "archive_windows": 8161,
+        "command_stage": 0,
+        "elapsed_s": 84.0656196459895
+      },
+      {
+        "step": 200,
+        "env_steps": 200,
+        "policy_updates": 0,
+        "skipped_updates": 0,
+        "invalid_env_resets": 0,
+        "wm_loss": 2.3725717067718506,
+        "actor_loss": null,
+        "critic_loss": null,
+        "reward": 0.0473426952958107,
+        "velocity_mae": [
+          0.3923753499984741,
+          0.11140460520982742,
+          0.45342862606048584
+        ],
+        "falls": 1480,
+        "interval_steps": 50,
+        "archive_windows": 10251,
+        "command_stage": 0,
+        "elapsed_s": 104.7958454869804
+      },
+      {
+        "step": 250,
+        "env_steps": 250,
+        "policy_updates": 0,
+        "skipped_updates": 0,
+        "invalid_env_resets": 0,
+        "wm_loss": 2.15759539604187,
+        "actor_loss": null,
+        "critic_loss": null,
+        "reward": 0.04748379439115524,
+        "velocity_mae": [
+          0.3979869484901428,
+          0.10891954600811005,
+          0.45568951964378357
+        ],
+        "falls": 1492,
+        "interval_steps": 50,
+        "archive_windows": 12278,
+        "command_stage": 0,
+        "elapsed_s": 129.16231448599137
+      },
+      {
+        "step": 300,
+        "env_steps": 300,
+        "policy_updates": 0,
+        "skipped_updates": 0,
+        "invalid_env_resets": 0,
+        "wm_loss": 2.1150472164154053,
+        "actor_loss": null,
+        "critic_loss": null,
+        "reward": 0.046685073524713516,
+        "velocity_mae": [
+          0.40189284086227417,
+          0.11117608100175858,
+          0.45970678329467773
+        ],
+        "falls": 1522,
+        "interval_steps": 50,
+        "archive_windows": 14394,
+        "command_stage": 0,
+        "elapsed_s": 157.01682975300355
+      },
+      {
+        "step": 350,
+        "env_steps": 350,
+        "policy_updates": 50,
+        "skipped_updates": 0,
+        "invalid_env_resets": 0,
+        "wm_loss": 1.9654449224472046,
+        "actor_loss": -1.5064648389816284,
+        "critic_loss": 0.025391852483153343,
+        "reward": 0.048176109790802,
+        "velocity_mae": [
+          0.39011406898498535,
+          0.10821498185396194,
+          0.4581874907016754
+        ],
+        "falls": 1427,
+        "interval_steps": 50,
+        "archive_windows": 16411,
+        "command_stage": 0,
+        "elapsed_s": 202.81547479500296
+      },
+      {
+        "step": 400,
+        "env_steps": 400,
+        "policy_updates": 100,
+        "skipped_updates": 0,
+        "invalid_env_resets": 0,
+        "wm_loss": 1.9345002174377441,
+        "actor_loss": -2.013906955718994,
+        "critic_loss": 0.020096037536859512,
+        "reward": 0.04949168488383293,
+        "velocity_mae": [
+          0.3867901861667633,
+          0.10864874720573425,
+          0.45117536187171936
+        ],
+        "falls": 1196,
+        "interval_steps": 50,
+        "archive_windows": 18321,
+        "command_stage": 0,
+        "elapsed_s": 240.9958485100069
+      },
+      {
+        "step": 450,
+        "env_steps": 450,
+        "policy_updates": 150,
+        "skipped_updates": 0,
+        "invalid_env_resets": 0,
+        "wm_loss": 1.8094664812088013,
+        "actor_loss": -2.6937878131866455,
+        "critic_loss": 0.038201816380023956,
+        "reward": 0.05139663442969322,
+        "velocity_mae": [
+          0.36952459812164307,
+          0.11512325704097748,
+          0.44531095027923584
+        ],
+        "falls": 786,
+        "interval_steps": 50,
+        "archive_windows": 20211,
+        "command_stage": 0,
+        "elapsed_s": 280.4220327519579
+      },
+      {
+        "step": 500,
+        "env_steps": 500,
+        "policy_updates": 200,
+        "skipped_updates": 0,
+        "invalid_env_resets": 0,
+        "wm_loss": 1.763092279434204,
+        "actor_loss": -2.9663968086242676,
+        "critic_loss": 0.02382318116724491,
+        "reward": 0.05193822830915451,
+        "velocity_mae": [
+          0.35285699367523193,
+          0.12627321481704712,
+          0.43616610765457153
+        ],
+        "falls": 329,
+        "interval_steps": 50,
+        "archive_windows": 21965,
+        "command_stage": 0,
+        "elapsed_s": 307.80226618697634
+      },
+      {
+        "step": 550,
+        "env_steps": 550,
+        "policy_updates": 250,
+        "skipped_updates": 0,
+        "invalid_env_resets": 0,
+        "wm_loss": 1.8337817192077637,
+        "actor_loss": -3.3824949264526367,
+        "critic_loss": 0.024756422266364098,
+        "reward": 0.0561734102666378,
+        "velocity_mae": [
+          0.3034723997116089,
+          0.12339697778224945,
+          0.39390450716018677
+        ],
+        "falls": 267,
+        "interval_steps": 50,
+        "archive_windows": 23551,
+        "command_stage": 0,
+        "elapsed_s": 334.99287807696965
+      },
+      {
+        "step": 600,
+        "env_steps": 600,
+        "policy_updates": 300,
+        "skipped_updates": 0,
+        "invalid_env_resets": 0,
+        "wm_loss": 1.8712408542633057,
+        "actor_loss": -3.7961411476135254,
+        "critic_loss": 0.05417915806174278,
+        "reward": 0.05498792976140976,
+        "velocity_mae": [
+          0.2576944828033447,
+          0.11691512167453766,
+          0.37356024980545044
+        ],
+        "falls": 266,
+        "interval_steps": 50,
+        "archive_windows": 24963,
+        "command_stage": 0,
+        "elapsed_s": 361.7802052969928
+      }
+    ]
+  },
+  "v7_2048_continuation_control": {
+    "complete": true,
+    "last_checkpoint": "../artifacts/go2w_reference_reproduction/training/v7_2048_continuation_control/model_40450.pt",
+    "config": {
+      "num_envs": 2048,
+      "iterations": 40450,
+      "buffer_len": 512,
+      "history": 5,
+      "wm_window": 8,
+      "wm_batch": 2048,
+      "wm_updates": 4,
+      "imag_batch": 2048,
+      "horizon": 32,
+      "warmup": 300,
+      "critic_epochs": 5,
+      "save_interval": 150,
+      "log_interval": 50,
+      "seed": 0,
+      "num_steps_per_env": 1,
+      "critic_minibatches": 4,
+      "archive_size": 100000,
+      "actor_ramp_iterations": 1000,
+      "lr_decay_iterations": 20000,
+      "actor_hold_iterations": 20000,
+      "actor_schedule_start": 0,
+      "lr": 0.0002,
+      "action_noise": 0.15,
+      "gamma": 0.99,
+      "lam": 0.95,
+      "compile_imagination": true,
+      "prioritized_replay": true,
+      "actor_lr_scale": 0.3,
+      "lr_final_frac": 0.2,
+      "actor_grad_clip_element": 0.1,
+      "wm_hidden": [
+        512,
+        512,
+        512
+      ],
+      "actor_hidden": [
+        256,
+        128,
+        64
+      ],
+      "critic_hidden": [
+        256,
+        128,
+        64
+      ],
+      "device": "cuda:0",
+      "teacher_task": null,
+      "level": null,
+      "terrain": true,
+      "terrain_revision": 7,
+      "command_curriculum": true,
+      "command_curriculum_start": 0,
+      "init_actor": "",
+      "resume": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/v7_40000_env2048.pt",
+      "output": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/v7_2048_continuation_control"
+    },
+    "pure_flat_lateral_cap_m_s": null,
+    "elapsed_s_at_exit": 189.61329048598418,
+    "torch_peak_reserved_mib": 4112.0,
+    "last_device_sample": {
+      "host_gpu_used_mib": 5973,
+      "host_gpu_free_mib": 6027
+    },
+    "pure_flat_lateral_sampled": {
+      "count": 783,
+      "mean_abs": 0.20698217429889135,
+      "max_abs": 0.3952755033969879
+    },
+    "metrics": [
+      {
+        "step": 40050,
+        "env_steps": 40050,
+        "policy_updates": 39700,
+        "skipped_updates": 0,
+        "invalid_env_resets": 1,
+        "wm_loss": 0.08816500008106232,
+        "actor_loss": null,
+        "critic_loss": null,
+        "reward": 0.0881289541721344,
+        "velocity_mae": [
+          0.09553515911102295,
+          0.054740939289331436,
+          0.11979181319475174
+        ],
+        "falls": 0,
+        "interval_steps": 50,
+        "archive_windows": 2637,
+        "command_stage": 1,
+        "elapsed_s": 18.896347097994294
+      },
+      {
+        "step": 40100,
+        "env_steps": 40100,
+        "policy_updates": 39700,
+        "skipped_updates": 0,
+        "invalid_env_resets": 1,
+        "wm_loss": 0.15506690740585327,
+        "actor_loss": null,
+        "critic_loss": null,
+        "reward": 0.0916009247303009,
+        "velocity_mae": [
+          0.08721459656953812,
+          0.05970078334212303,
+          0.13689397275447845
+        ],
+        "falls": 21,
+        "interval_steps": 50,
+        "archive_windows": 3981,
+        "command_stage": 1,
+        "elapsed_s": 39.528847062028944
+      },
+      {
+        "step": 40150,
+        "env_steps": 40150,
+        "policy_updates": 39700,
+        "skipped_updates": 0,
+        "invalid_env_resets": 1,
+        "wm_loss": 0.21326230466365814,
+        "actor_loss": null,
+        "critic_loss": null,
+        "reward": 0.09020373225212097,
+        "velocity_mae": [
+          0.10724639892578125,
+          0.07153929769992828,
+          0.15612532198429108
+        ],
+        "falls": 22,
+        "interval_steps": 50,
+        "archive_windows": 5359,
+        "command_stage": 1,
+        "elapsed_s": 58.713245129038114
+      },
+      {
+        "step": 40200,
+        "env_steps": 40200,
+        "policy_updates": 39700,
+        "skipped_updates": 0,
+        "invalid_env_resets": 2,
+        "wm_loss": 0.2596583664417267,
+        "actor_loss": null,
+        "critic_loss": null,
+        "reward": 0.0888858363032341,
+        "velocity_mae": [
+          0.11920268088579178,
+          0.07367812097072601,
+          0.16085104644298553
+        ],
+        "falls": 26,
+        "interval_steps": 50,
+        "archive_windows": 6944,
+        "command_stage": 1,
+        "elapsed_s": 77.87178252101876
+      },
+      {
+        "step": 40250,
+        "env_steps": 40250,
+        "policy_updates": 39700,
+        "skipped_updates": 0,
+        "invalid_env_resets": 2,
+        "wm_loss": 0.28856542706489563,
+        "actor_loss": null,
+        "critic_loss": null,
+        "reward": 0.08836841583251953,
+        "velocity_mae": [
+          0.11940744519233704,
+          0.07566694170236588,
+          0.16133759915828705
+        ],
+        "falls": 15,
+        "interval_steps": 50,
+        "archive_windows": 8678,
+        "command_stage": 1,
+        "elapsed_s": 96.94353583100019
+      },
+      {
+        "step": 40300,
+        "env_steps": 40300,
+        "policy_updates": 39700,
+        "skipped_updates": 0,
+        "invalid_env_resets": 2,
+        "wm_loss": 0.29251885414123535,
+        "actor_loss": null,
+        "critic_loss": null,
+        "reward": 0.08805660158395767,
+        "velocity_mae": [
+          0.11701156944036484,
+          0.07788519561290741,
+          0.16166941821575165
+        ],
+        "falls": 15,
+        "interval_steps": 50,
+        "archive_windows": 10501,
+        "command_stage": 1,
+        "elapsed_s": 116.0799889449845
+      },
+      {
+        "step": 40350,
+        "env_steps": 40350,
+        "policy_updates": 39750,
+        "skipped_updates": 0,
+        "invalid_env_resets": 2,
+        "wm_loss": 0.31419187784194946,
+        "actor_loss": -9.616430282592773,
+        "critic_loss": 0.007285747677087784,
+        "reward": 0.08851967751979828,
+        "velocity_mae": [
+          0.1118442565202713,
+          0.07735658437013626,
+          0.15412776172161102
+        ],
+        "falls": 21,
+        "interval_steps": 50,
+        "archive_windows": 12195,
+        "command_stage": 1,
+        "elapsed_s": 142.02449440798955
+      },
+      {
+        "step": 40400,
+        "env_steps": 40400,
+        "policy_updates": 39800,
+        "skipped_updates": 0,
+        "invalid_env_resets": 2,
+        "wm_loss": 0.3354797959327698,
+        "actor_loss": -9.598531723022461,
+        "critic_loss": 0.007915421389043331,
+        "reward": 0.08827512711286545,
+        "velocity_mae": [
+          0.11113793402910233,
+          0.07786531746387482,
+          0.1503591686487198
+        ],
+        "falls": 13,
+        "interval_steps": 50,
+        "archive_windows": 14016,
+        "command_stage": 1,
+        "elapsed_s": 165.70160065602977
+      },
+      {
+        "step": 40450,
+        "env_steps": 40450,
+        "policy_updates": 39850,
+        "skipped_updates": 0,
+        "invalid_env_resets": 2,
+        "wm_loss": 0.3399728238582611,
+        "actor_loss": -9.60299015045166,
+        "critic_loss": 0.005328827071934938,
+        "reward": 0.08881795406341553,
+        "velocity_mae": [
+          0.10399971157312393,
+          0.07446243613958359,
+          0.1446724236011505
+        ],
+        "falls": 12,
+        "interval_steps": 50,
+        "archive_windows": 15800,
+        "command_stage": 1,
+        "elapsed_s": 189.61627226503333
+      }
+    ]
+  },
+  "v7_2048_continuation_lateral_cap": {
+    "complete": true,
+    "last_checkpoint": "../artifacts/go2w_reference_reproduction/training/v7_2048_continuation_lateral_cap/model_40450.pt",
+    "config": {
+      "num_envs": 2048,
+      "iterations": 40450,
+      "buffer_len": 512,
+      "history": 5,
+      "wm_window": 8,
+      "wm_batch": 2048,
+      "wm_updates": 4,
+      "imag_batch": 2048,
+      "horizon": 32,
+      "warmup": 300,
+      "critic_epochs": 5,
+      "save_interval": 150,
+      "log_interval": 50,
+      "seed": 0,
+      "num_steps_per_env": 1,
+      "critic_minibatches": 4,
+      "archive_size": 100000,
+      "actor_ramp_iterations": 1000,
+      "lr_decay_iterations": 20000,
+      "actor_hold_iterations": 20000,
+      "actor_schedule_start": 0,
+      "lr": 0.0002,
+      "action_noise": 0.15,
+      "gamma": 0.99,
+      "lam": 0.95,
+      "compile_imagination": true,
+      "prioritized_replay": true,
+      "actor_lr_scale": 0.3,
+      "lr_final_frac": 0.2,
+      "actor_grad_clip_element": 0.1,
+      "wm_hidden": [
+        512,
+        512,
+        512
+      ],
+      "actor_hidden": [
+        256,
+        128,
+        64
+      ],
+      "critic_hidden": [
+        256,
+        128,
+        64
+      ],
+      "device": "cuda:0",
+      "teacher_task": null,
+      "level": null,
+      "terrain": true,
+      "terrain_revision": 7,
+      "command_curriculum": true,
+      "command_curriculum_start": 0,
+      "init_actor": "",
+      "resume": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/v7_40000_env2048.pt",
+      "output": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/v7_2048_continuation_lateral_cap"
+    },
+    "pure_flat_lateral_cap_m_s": 0.3,
+    "elapsed_s_at_exit": 230.01830865297234,
+    "torch_peak_reserved_mib": 4112.0,
+    "last_device_sample": {
+      "host_gpu_used_mib": 5977,
+      "host_gpu_free_mib": 6023
+    },
+    "pure_flat_lateral_sampled": {
+      "count": 712,
+      "mean_abs": 0.15565465049938498,
+      "max_abs": 0.2991870939731598
+    },
+    "metrics": [
+      {
+        "step": 40050,
+        "env_steps": 40050,
+        "policy_updates": 39700,
+        "skipped_updates": 0,
+        "invalid_env_resets": 0,
+        "wm_loss": 0.08947256952524185,
+        "actor_loss": null,
+        "critic_loss": null,
+        "reward": 0.08816804736852646,
+        "velocity_mae": [
+          0.09580636769533157,
+          0.05493135377764702,
+          0.12035690993070602
+        ],
+        "falls": 0,
+        "interval_steps": 50,
+        "archive_windows": 2751,
+        "command_stage": 1,
+        "elapsed_s": 21.631798421032727
+      },
+      {
+        "step": 40100,
+        "env_steps": 40100,
+        "policy_updates": 39700,
+        "skipped_updates": 0,
+        "invalid_env_resets": 0,
+        "wm_loss": 0.1404258757829666,
+        "actor_loss": null,
+        "critic_loss": null,
+        "reward": 0.09141116589307785,
+        "velocity_mae": [
+          0.08816545456647873,
+          0.060185983777046204,
+          0.13758417963981628
+        ],
+        "falls": 22,
+        "interval_steps": 50,
+        "archive_windows": 4070,
+        "command_stage": 1,
+        "elapsed_s": 42.6256890190416
+      },
+      {
+        "step": 40150,
+        "env_steps": 40150,
+        "policy_updates": 39700,
+        "skipped_updates": 0,
+        "invalid_env_resets": 0,
+        "wm_loss": 0.24727599322795868,
+        "actor_loss": null,
+        "critic_loss": null,
+        "reward": 0.09036118537187576,
+        "velocity_mae": [
+          0.10793038457632065,
+          0.07083965837955475,
+          0.15509092807769775
+        ],
+        "falls": 25,
+        "interval_steps": 50,
+        "archive_windows": 5464,
+        "command_stage": 1,
+        "elapsed_s": 68.5680362660205
+      },
+      {
+        "step": 40200,
+        "env_steps": 40200,
+        "policy_updates": 39700,
+        "skipped_updates": 0,
+        "invalid_env_resets": 1,
+        "wm_loss": 0.25823503732681274,
+        "actor_loss": null,
+        "critic_loss": null,
+        "reward": 0.08907683193683624,
+        "velocity_mae": [
+          0.11981640011072159,
+          0.07287227362394333,
+          0.15889444947242737
+        ],
+        "falls": 19,
+        "interval_steps": 50,
+        "archive_windows": 7021,
+        "command_stage": 1,
+        "elapsed_s": 94.04831649304833
+      },
+      {
+        "step": 40250,
+        "env_steps": 40250,
+        "policy_updates": 39700,
+        "skipped_updates": 0,
+        "invalid_env_resets": 1,
+        "wm_loss": 0.2728153467178345,
+        "actor_loss": null,
+        "critic_loss": null,
+        "reward": 0.08866811543703079,
+        "velocity_mae": [
+          0.11758700013160706,
+          0.07519537955522537,
+          0.16141612827777863
+        ],
+        "falls": 14,
+        "interval_steps": 50,
+        "archive_windows": 8796,
+        "command_stage": 1,
+        "elapsed_s": 118.67459827801213
+      },
+      {
+        "step": 40300,
+        "env_steps": 40300,
+        "policy_updates": 39700,
+        "skipped_updates": 0,
+        "invalid_env_resets": 1,
+        "wm_loss": 0.29804152250289917,
+        "actor_loss": null,
+        "critic_loss": null,
+        "reward": 0.08875194936990738,
+        "velocity_mae": [
+          0.11500732600688934,
+          0.07734768837690353,
+          0.15860962867736816
+        ],
+        "falls": 20,
+        "interval_steps": 50,
+        "archive_windows": 10661,
+        "command_stage": 1,
+        "elapsed_s": 144.3405155140208
+      },
+      {
+        "step": 40350,
+        "env_steps": 40350,
+        "policy_updates": 39750,
+        "skipped_updates": 0,
+        "invalid_env_resets": 1,
+        "wm_loss": 0.33568239212036133,
+        "actor_loss": -9.610931396484375,
+        "critic_loss": 0.003746394533663988,
+        "reward": 0.08868670463562012,
+        "velocity_mae": [
+          0.11146178096532822,
+          0.0771237388253212,
+          0.15338531136512756
+        ],
+        "falls": 16,
+        "interval_steps": 50,
+        "archive_windows": 12472,
+        "command_stage": 1,
+        "elapsed_s": 177.9507033950067
+      },
+      {
+        "step": 40400,
+        "env_steps": 40400,
+        "policy_updates": 39800,
+        "skipped_updates": 0,
+        "invalid_env_resets": 1,
+        "wm_loss": 0.3220219016075134,
+        "actor_loss": -9.619976043701172,
+        "critic_loss": 0.0036041017156094313,
+        "reward": 0.08880309015512466,
+        "velocity_mae": [
+          0.10671892017126083,
+          0.07427583634853363,
+          0.150039404630661
+        ],
+        "falls": 18,
+        "interval_steps": 50,
+        "archive_windows": 14346,
+        "command_stage": 1,
+        "elapsed_s": 206.46956559701357
+      },
+      {
+        "step": 40450,
+        "env_steps": 40450,
+        "policy_updates": 39850,
+        "skipped_updates": 0,
+        "invalid_env_resets": 1,
+        "wm_loss": 0.3326167166233063,
+        "actor_loss": -9.60362434387207,
+        "critic_loss": 0.004553667269647121,
+        "reward": 0.08932700008153915,
+        "velocity_mae": [
+          0.10092532634735107,
+          0.07112975418567657,
+          0.14344099164009094
+        ],
+        "falls": 12,
+        "interval_steps": 50,
+        "archive_windows": 16155,
+        "command_stage": 1,
+        "elapsed_s": 230.0390587070142
+      }
+    ]
+  },
+  "v7_continuation_control": {
+    "complete": false,
+    "last_checkpoint": "../artifacts/go2w_reference_reproduction/training/v7_continuation_control/model_40200.pt",
+    "config": {
+      "num_envs": 4096,
+      "iterations": 40450,
+      "buffer_len": 512,
+      "history": 5,
+      "wm_window": 8,
+      "wm_batch": 2048,
+      "wm_updates": 4,
+      "imag_batch": 2048,
+      "horizon": 32,
+      "warmup": 300,
+      "critic_epochs": 5,
+      "save_interval": 150,
+      "log_interval": 50,
+      "seed": 0,
+      "num_steps_per_env": 1,
+      "critic_minibatches": 4,
+      "archive_size": 100000,
+      "actor_ramp_iterations": 1000,
+      "lr_decay_iterations": 20000,
+      "actor_hold_iterations": 20000,
+      "actor_schedule_start": 0,
+      "lr": 0.0002,
+      "action_noise": 0.15,
+      "gamma": 0.99,
+      "lam": 0.95,
+      "compile_imagination": true,
+      "prioritized_replay": true,
+      "actor_lr_scale": 0.3,
+      "lr_final_frac": 0.2,
+      "actor_grad_clip_element": 0.1,
+      "wm_hidden": [
+        512,
+        512,
+        512
+      ],
+      "actor_hidden": [
+        256,
+        128,
+        64
+      ],
+      "critic_hidden": [
+        256,
+        128,
+        64
+      ],
+      "device": "cuda:0",
+      "teacher_task": null,
+      "level": null,
+      "terrain": true,
+      "terrain_revision": 7,
+      "command_curriculum": true,
+      "command_curriculum_start": 0,
+      "init_actor": "",
+      "resume": "logs/go2w_terrain_v7_40000/model_40000.pt",
+      "output": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/v7_continuation_control"
+    },
+    "pure_flat_lateral_cap_m_s": null,
+    "elapsed_s_at_exit": 181.29662034701323,
+    "torch_peak_reserved_mib": 5744.0,
+    "last_device_sample": {
+      "host_gpu_used_mib": 11962,
+      "host_gpu_free_mib": 38
+    },
+    "pure_flat_lateral_sampled": {
+      "count": 1081,
+      "mean_abs": 0.19069018505777408,
+      "max_abs": 0.3952755033969879
+    },
+    "metrics": [
+      {
+        "step": 40050,
+        "env_steps": 40050,
+        "policy_updates": 39700,
+        "skipped_updates": 0,
+        "invalid_env_resets": 0,
+        "wm_loss": 0.09423064440488815,
+        "actor_loss": null,
+        "critic_loss": null,
+        "reward": 0.08804044872522354,
+        "velocity_mae": [
+          0.09621426463127136,
+          0.05489858239889145,
+          0.12124378234148026
+        ],
+        "falls": 0,
+        "interval_steps": 50,
+        "archive_windows": 2748,
+        "command_stage": 1,
+        "elapsed_s": 29.00382401101524
+      },
+      {
+        "step": 40100,
+        "env_steps": 40100,
+        "policy_updates": 39700,
+        "skipped_updates": 0,
+        "invalid_env_resets": 0,
+        "wm_loss": 0.18568338453769684,
+        "actor_loss": null,
+        "critic_loss": null,
+        "reward": 0.09137511253356934,
+        "velocity_mae": [
+          0.0873609334230423,
+          0.06070111319422722,
+          0.1382976919412613
+        ],
+        "falls": 38,
+        "interval_steps": 50,
+        "archive_windows": 4085,
+        "command_stage": 1,
+        "elapsed_s": 59.93787899799645
+      },
+      {
+        "step": 40150,
+        "env_steps": 40150,
+        "policy_updates": 39700,
+        "skipped_updates": 0,
+        "invalid_env_resets": 0,
+        "wm_loss": 0.24770036339759827,
+        "actor_loss": null,
+        "critic_loss": null,
+        "reward": 0.09019289165735245,
+        "velocity_mae": [
+          0.10945096611976624,
+          0.06999631971120834,
+          0.15417538583278656
+        ],
+        "falls": 59,
+        "interval_steps": 50,
+        "archive_windows": 5603,
+        "command_stage": 1,
+        "elapsed_s": 91.16437906998908
+      },
+      {
+        "step": 40200,
+        "env_steps": 40200,
+        "policy_updates": 39700,
+        "skipped_updates": 0,
+        "invalid_env_resets": 0,
+        "wm_loss": 0.2914227843284607,
+        "actor_loss": null,
+        "critic_loss": null,
+        "reward": 0.08904968947172165,
+        "velocity_mae": [
+          0.11859771609306335,
+          0.07356031984090805,
+          0.16006778180599213
+        ],
+        "falls": 43,
+        "interval_steps": 50,
+        "archive_windows": 7255,
+        "command_stage": 1,
+        "elapsed_s": 120.32060863898369
+      },
+      {
+        "step": 40250,
+        "env_steps": 40250,
+        "policy_updates": 39700,
+        "skipped_updates": 0,
+        "invalid_env_resets": 0,
+        "wm_loss": 0.33153608441352844,
+        "actor_loss": null,
+        "critic_loss": null,
+        "reward": 0.08861947804689407,
+        "velocity_mae": [
+          0.11840975284576416,
+          0.07591690868139267,
+          0.16236382722854614
+        ],
+        "falls": 36,
+        "interval_steps": 50,
+        "archive_windows": 9006,
+        "command_stage": 1,
+        "elapsed_s": 149.13337375503033
+      },
+      {
+        "step": 40300,
+        "env_steps": 40300,
+        "policy_updates": 39700,
+        "skipped_updates": 0,
+        "invalid_env_resets": 0,
+        "wm_loss": 0.34606197476387024,
+        "actor_loss": null,
+        "critic_loss": null,
+        "reward": 0.0888810008764267,
+        "velocity_mae": [
+          0.11459004133939743,
+          0.07476863265037537,
+          0.15900388360023499
+        ],
+        "falls": 32,
+        "interval_steps": 50,
+        "archive_windows": 10887,
+        "command_stage": 1,
+        "elapsed_s": 177.95236894203117
+      }
+    ]
+  }
+}

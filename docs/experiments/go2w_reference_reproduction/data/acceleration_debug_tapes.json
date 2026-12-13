@@ -1,0 +1,1271 @@
+{
+  "standard": {
+    "tape_reference_repeat": {
+      "compiled_model_equal": true,
+      "initial_obs_max_abs": 0.0,
+      "initial_action_max_abs": 0.0,
+      "terminations": [
+        65,
+        67
+      ],
+      "mean_reward": [
+        0.05479375645518303,
+        0.05376790463924408
+      ],
+      "fields": {
+        "canonical_action": {
+          "max_abs": 0.0,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": null
+        },
+        "leg_target": {
+          "max_abs": 2.600856304168701,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              41,
+              0,
+              0
+            ],
+            "values": [
+              -0.10582537949085236,
+              0.0
+            ],
+            "abs_delta": 0.10582537949085236
+          }
+        },
+        "wheel_target": {
+          "max_abs": 30.926422119140625,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              41,
+              0,
+              0
+            ],
+            "values": [
+              7.0,
+              0.0
+            ],
+            "abs_delta": 7.0
+          }
+        },
+        "actuator_force": {
+          "max_abs": 61.41410827636719,
+          "first_two_steps_max_abs": 1.280568540096283e-09,
+          "first_1e-6": {
+            "index": [
+              3,
+              4,
+              7
+            ],
+            "values": [
+              -2.376483678817749,
+              -2.376481771469116
+            ],
+            "abs_delta": 1.9073486328125e-06
+          }
+        },
+        "ctrl": {
+          "max_abs": 30.926422119140625,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              41,
+              0,
+              0
+            ],
+            "values": [
+              7.0,
+              0.0
+            ],
+            "abs_delta": 7.0
+          }
+        },
+        "state": {
+          "max_abs": 29.18366813659668,
+          "first_two_steps_max_abs": 3.64379957318306e-08,
+          "first_1e-6": {
+            "index": [
+              3,
+              4,
+              8
+            ],
+            "values": [
+              1.2977280616760254,
+              1.2977291345596313
+            ],
+            "abs_delta": 1.0728836059570312e-06
+          }
+        },
+        "pose": {
+          "max_abs": 18.509370803833008,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              7,
+              6,
+              2
+            ],
+            "values": [
+              0.043036773800849915,
+              0.04303530603647232
+            ],
+            "abs_delta": 1.4677643775939941e-06
+          }
+        },
+        "contacts": {
+          "max_abs": 583.5399780273438,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              2,
+              7,
+              7
+            ],
+            "values": [
+              -32.0636100769043,
+              -32.063602447509766
+            ],
+            "abs_delta": 7.62939453125e-06
+          }
+        },
+        "termination": {
+          "max_abs": 1.0,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              41,
+              0
+            ],
+            "values": [
+              0.0,
+              1.0
+            ],
+            "abs_delta": 1.0
+          }
+        },
+        "truncation": {
+          "max_abs": 0.0,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": null
+        },
+        "reward": {
+          "max_abs": 0.5630640983581543,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              6,
+              6
+            ],
+            "values": [
+              0.0744522213935852,
+              0.07445337623357773
+            ],
+            "abs_delta": 1.1548399925231934e-06
+          }
+        },
+        "nonwheel_peak": {
+          "max_abs": 2590.064453125,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              40,
+              11
+            ],
+            "values": [
+              317.9043273925781,
+              317.5299072265625
+            ],
+            "abs_delta": 0.374420166015625
+          }
+        }
+      }
+    },
+    "tape_queued_blocking": {
+      "compiled_model_equal": true,
+      "initial_obs_max_abs": 0.0,
+      "initial_action_max_abs": 0.0,
+      "terminations": [
+        65,
+        68
+      ],
+      "mean_reward": [
+        0.05479375645518303,
+        0.0515054315328598
+      ],
+      "fields": {
+        "canonical_action": {
+          "max_abs": 0.0,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": null
+        },
+        "leg_target": {
+          "max_abs": 2.599517583847046,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              151,
+              6,
+              0
+            ],
+            "values": [
+              0.018211767077445984,
+              0.0
+            ],
+            "abs_delta": 0.018211767077445984
+          }
+        },
+        "wheel_target": {
+          "max_abs": 31.41341781616211,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              151,
+              6,
+              0
+            ],
+            "values": [
+              18.967927932739258,
+              0.0
+            ],
+            "abs_delta": 18.967927932739258
+          }
+        },
+        "actuator_force": {
+          "max_abs": 57.80006408691406,
+          "first_two_steps_max_abs": 1.280568540096283e-09,
+          "first_1e-6": {
+            "index": [
+              3,
+              5,
+              1
+            ],
+            "values": [
+              2.980388879776001,
+              2.9803991317749023
+            ],
+            "abs_delta": 1.0251998901367188e-05
+          }
+        },
+        "ctrl": {
+          "max_abs": 31.41341781616211,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              151,
+              6,
+              0
+            ],
+            "values": [
+              18.967927932739258,
+              0.0
+            ],
+            "abs_delta": 18.967927932739258
+          }
+        },
+        "state": {
+          "max_abs": 26.8124942779541,
+          "first_two_steps_max_abs": 3.64379957318306e-08,
+          "first_1e-6": {
+            "index": [
+              3,
+              5,
+              7
+            ],
+            "values": [
+              0.5107081532478333,
+              0.5107242465019226
+            ],
+            "abs_delta": 1.609325408935547e-05
+          }
+        },
+        "pose": {
+          "max_abs": 33.480857849121094,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              7,
+              6,
+              2
+            ],
+            "values": [
+              0.043036773800849915,
+              0.04303845763206482
+            ],
+            "abs_delta": 1.6838312149047852e-06
+          }
+        },
+        "contacts": {
+          "max_abs": 583.5399780273438,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              2,
+              7,
+              7
+            ],
+            "values": [
+              -32.0636100769043,
+              -32.063602447509766
+            ],
+            "abs_delta": 7.62939453125e-06
+          }
+        },
+        "termination": {
+          "max_abs": 1.0,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              151,
+              6
+            ],
+            "values": [
+              0.0,
+              1.0
+            ],
+            "abs_delta": 1.0
+          }
+        },
+        "truncation": {
+          "max_abs": 0.0,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": null
+        },
+        "reward": {
+          "max_abs": 0.6650940179824829,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              7,
+              11
+            ],
+            "values": [
+              0.05732055753469467,
+              0.05732177942991257
+            ],
+            "abs_delta": 1.2218952178955078e-06
+          }
+        },
+        "nonwheel_peak": {
+          "max_abs": 2786.57177734375,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              40,
+              11
+            ],
+            "values": [
+              317.9043273925781,
+              326.91375732421875
+            ],
+            "abs_delta": 9.009429931640625
+          }
+        }
+      }
+    },
+    "tape_fixed": {
+      "compiled_model_equal": true,
+      "initial_obs_max_abs": 0.0,
+      "initial_action_max_abs": 0.0,
+      "terminations": [
+        65,
+        67
+      ],
+      "mean_reward": [
+        0.05479375645518303,
+        0.05179228261113167
+      ],
+      "fields": {
+        "canonical_action": {
+          "max_abs": 0.0,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": null
+        },
+        "leg_target": {
+          "max_abs": 2.603229284286499,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              140,
+              7,
+              0
+            ],
+            "values": [
+              -0.0969567522406578,
+              0.0
+            ],
+            "abs_delta": 0.0969567522406578
+          }
+        },
+        "wheel_target": {
+          "max_abs": 30.926422119140625,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              140,
+              7,
+              0
+            ],
+            "values": [
+              8.124213218688965,
+              0.0
+            ],
+            "abs_delta": 8.124213218688965
+          }
+        },
+        "actuator_force": {
+          "max_abs": 58.35374069213867,
+          "first_two_steps_max_abs": 1.280568540096283e-09,
+          "first_1e-6": {
+            "index": [
+              3,
+              4,
+              8
+            ],
+            "values": [
+              -1.1812665462493896,
+              -1.1812639236450195
+            ],
+            "abs_delta": 2.6226043701171875e-06
+          }
+        },
+        "ctrl": {
+          "max_abs": 30.926422119140625,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              140,
+              7,
+              0
+            ],
+            "values": [
+              8.124213218688965,
+              0.0
+            ],
+            "abs_delta": 8.124213218688965
+          }
+        },
+        "state": {
+          "max_abs": 29.18366813659668,
+          "first_two_steps_max_abs": 3.64379957318306e-08,
+          "first_1e-6": {
+            "index": [
+              3,
+              4,
+              28
+            ],
+            "values": [
+              0.39954549074172974,
+              0.39954322576522827
+            ],
+            "abs_delta": 2.2649765014648438e-06
+          }
+        },
+        "pose": {
+          "max_abs": 34.102943420410156,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              7,
+              3,
+              2
+            ],
+            "values": [
+              0.09574068337678909,
+              0.09573688358068466
+            ],
+            "abs_delta": 3.7997961044311523e-06
+          }
+        },
+        "contacts": {
+          "max_abs": 583.5399780273438,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              2,
+              7,
+              7
+            ],
+            "values": [
+              -32.0636100769043,
+              -32.0635986328125
+            ],
+            "abs_delta": 1.1444091796875e-05
+          }
+        },
+        "termination": {
+          "max_abs": 1.0,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              140,
+              7
+            ],
+            "values": [
+              0.0,
+              1.0
+            ],
+            "abs_delta": 1.0
+          }
+        },
+        "truncation": {
+          "max_abs": 0.0,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": null
+        },
+        "reward": {
+          "max_abs": 0.8533746600151062,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              6,
+              3
+            ],
+            "values": [
+              0.08621960878372192,
+              0.08622106164693832
+            ],
+            "abs_delta": 1.4528632164001465e-06
+          }
+        },
+        "nonwheel_peak": {
+          "max_abs": 2542.760986328125,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              40,
+              11
+            ],
+            "values": [
+              317.9043273925781,
+              338.26788330078125
+            ],
+            "abs_delta": 20.363555908203125
+          }
+        }
+      }
+    },
+    "legacy_events": {
+      "compiled_model_equal": true,
+      "initial_obs_max_abs": 0.0,
+      "initial_action_max_abs": 0.0,
+      "terminations": [
+        65,
+        67
+      ],
+      "mean_reward": [
+        0.05479375645518303,
+        0.052994027733802795
+      ],
+      "fields": {
+        "canonical_action": {
+          "max_abs": 0.0,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": null
+        },
+        "leg_target": {
+          "max_abs": 2.594928026199341,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              151,
+              6,
+              0
+            ],
+            "values": [
+              0.018211767077445984,
+              0.0
+            ],
+            "abs_delta": 0.018211767077445984
+          }
+        },
+        "wheel_target": {
+          "max_abs": 28.256343841552734,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              151,
+              6,
+              0
+            ],
+            "values": [
+              18.967927932739258,
+              0.0
+            ],
+            "abs_delta": 18.967927932739258
+          }
+        },
+        "actuator_force": {
+          "max_abs": 60.49640655517578,
+          "first_two_steps_max_abs": 1.280568540096283e-09,
+          "first_1e-6": {
+            "index": [
+              3,
+              4,
+              8
+            ],
+            "values": [
+              -1.1812665462493896,
+              -1.1812639236450195
+            ],
+            "abs_delta": 2.6226043701171875e-06
+          }
+        },
+        "ctrl": {
+          "max_abs": 28.256343841552734,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              151,
+              6,
+              0
+            ],
+            "values": [
+              18.967927932739258,
+              0.0
+            ],
+            "abs_delta": 18.967927932739258
+          }
+        },
+        "state": {
+          "max_abs": 26.167966842651367,
+          "first_two_steps_max_abs": 3.64379957318306e-08,
+          "first_1e-6": {
+            "index": [
+              3,
+              4,
+              28
+            ],
+            "values": [
+              0.39954549074172974,
+              0.3995431661605835
+            ],
+            "abs_delta": 2.3245811462402344e-06
+          }
+        },
+        "pose": {
+          "max_abs": 33.171730041503906,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              6,
+              11,
+              2
+            ],
+            "values": [
+              -0.05115284398198128,
+              -0.05115112289786339
+            ],
+            "abs_delta": 1.7210841178894043e-06
+          }
+        },
+        "contacts": {
+          "max_abs": 583.5399780273438,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              2,
+              7,
+              7
+            ],
+            "values": [
+              -32.0636100769043,
+              -32.06361389160156
+            ],
+            "abs_delta": 3.814697265625e-06
+          }
+        },
+        "termination": {
+          "max_abs": 1.0,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              151,
+              6
+            ],
+            "values": [
+              0.0,
+              1.0
+            ],
+            "abs_delta": 1.0
+          }
+        },
+        "truncation": {
+          "max_abs": 0.0,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": null
+        },
+        "reward": {
+          "max_abs": 0.6573142409324646,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              7,
+              3
+            ],
+            "values": [
+              0.09252222627401352,
+              0.0925297886133194
+            ],
+            "abs_delta": 7.5623393058776855e-06
+          }
+        },
+        "nonwheel_peak": {
+          "max_abs": 2677.18798828125,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              40,
+              11
+            ],
+            "values": [
+              317.9043273925781,
+              315.3537902832031
+            ],
+            "abs_delta": 2.550537109375
+          }
+        }
+      }
+    }
+  },
+  "detailed": {
+    "detailed_queued": {
+      "compiled_model_equal": true,
+      "initial_obs_max_abs": 0.0,
+      "initial_action_max_abs": 0.0,
+      "terminations": [
+        66,
+        67
+      ],
+      "mean_reward": [
+        0.04972789064049721,
+        0.0522674098610878
+      ],
+      "fields": {
+        "canonical_action": {
+          "max_abs": 0.0,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": null
+        },
+        "leg_target": {
+          "max_abs": 2.599517583847046,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              124,
+              16,
+              0
+            ],
+            "values": [
+              0.0,
+              -0.23938414454460144
+            ],
+            "abs_delta": 0.23938414454460144
+          }
+        },
+        "wheel_target": {
+          "max_abs": 29.395648956298828,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              124,
+              16,
+              0
+            ],
+            "values": [
+              0.0,
+              3.8417482376098633
+            ],
+            "abs_delta": 3.8417482376098633
+          }
+        },
+        "actuator_force": {
+          "max_abs": 68.30831146240234,
+          "first_two_steps_max_abs": 1.6298145055770874e-09,
+          "first_1e-6": {
+            "index": [
+              3,
+              4,
+              8
+            ],
+            "values": [
+              -1.1812639236450195,
+              -1.1812664270401
+            ],
+            "abs_delta": 2.5033950805664062e-06
+          }
+        },
+        "ctrl": {
+          "max_abs": 29.395648956298828,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              124,
+              16,
+              0
+            ],
+            "values": [
+              0.0,
+              3.8417482376098633
+            ],
+            "abs_delta": 3.8417482376098633
+          }
+        },
+        "state": {
+          "max_abs": 27.94072151184082,
+          "first_two_steps_max_abs": 3.183959051966667e-08,
+          "first_1e-6": {
+            "index": [
+              3,
+              4,
+              28
+            ],
+            "values": [
+              0.3995431661605835,
+              0.399545282125473
+            ],
+            "abs_delta": 2.115964889526367e-06
+          }
+        },
+        "pose": {
+          "max_abs": 48.6508674621582,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              7,
+              3,
+              2
+            ],
+            "values": [
+              0.0957358106970787,
+              0.09574063867330551
+            ],
+            "abs_delta": 4.827976226806641e-06
+          }
+        },
+        "contacts": {
+          "max_abs": 550.6943359375,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              2,
+              7,
+              7
+            ],
+            "values": [
+              -32.06357955932617,
+              -32.06356430053711
+            ],
+            "abs_delta": 1.52587890625e-05
+          }
+        },
+        "termination": {
+          "max_abs": 1.0,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              124,
+              16
+            ],
+            "values": [
+              1.0,
+              0.0
+            ],
+            "abs_delta": 1.0
+          }
+        },
+        "truncation": {
+          "max_abs": 0.0,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": null
+        },
+        "reward": {
+          "max_abs": 0.8538812398910522,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              7,
+              3
+            ],
+            "values": [
+              0.0925297737121582,
+              0.0925220176577568
+            ],
+            "abs_delta": 7.756054401397705e-06
+          }
+        },
+        "nonwheel_peak": {
+          "max_abs": 2571.983154296875,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              40,
+              11
+            ],
+            "values": [
+              330.7906799316406,
+              241.406005859375
+            ],
+            "abs_delta": 89.38467407226562
+          }
+        },
+        "replay.state": {
+          "max_abs": 27.94072151184082,
+          "first_two_steps_max_abs": 2.2817403078079224e-08,
+          "first_1e-6": {
+            "index": [
+              4,
+              4,
+              28
+            ],
+            "values": [
+              0.3995431661605835,
+              0.399545282125473
+            ],
+            "abs_delta": 2.115964889526367e-06
+          }
+        },
+        "replay.action": {
+          "max_abs": 0.0,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": null
+        },
+        "replay.previous": {
+          "max_abs": 0.9995962381362915,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              125,
+              16,
+              0
+            ],
+            "values": [
+              0.0,
+              -0.5346376895904541
+            ],
+            "abs_delta": 0.5346376895904541
+          }
+        },
+        "replay.context": {
+          "max_abs": 0.0,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": null
+        },
+        "replay.next": {
+          "max_abs": 27.94072151184082,
+          "first_two_steps_max_abs": 3.183959051966667e-08,
+          "first_1e-6": {
+            "index": [
+              3,
+              4,
+              28
+            ],
+            "values": [
+              0.3995431661605835,
+              0.399545282125473
+            ],
+            "abs_delta": 2.115964889526367e-06
+          }
+        },
+        "replay.pose": {
+          "max_abs": 18.034772872924805,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              7,
+              3,
+              2
+            ],
+            "values": [
+              0.0033707767724990845,
+              0.003376021981239319
+            ],
+            "abs_delta": 5.245208740234375e-06
+          }
+        },
+        "replay.valid": {
+          "max_abs": 1.0,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              124,
+              16,
+              0
+            ],
+            "values": [
+              0.0,
+              1.0
+            ],
+            "abs_delta": 1.0
+          }
+        },
+        "replay.world_pose": {
+          "max_abs": 48.6508674621582,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              8,
+              3,
+              2
+            ],
+            "values": [
+              0.0957358106970787,
+              0.09574063867330551
+            ],
+            "abs_delta": 4.827976226806641e-06
+          }
+        },
+        "replay.next_contacts": {
+          "max_abs": 550.6943359375,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              2,
+              7,
+              7
+            ],
+            "values": [
+              -32.06357955932617,
+              -32.06356430053711
+            ],
+            "abs_delta": 1.52587890625e-05
+          }
+        },
+        "replay.collision": {
+          "max_abs": 1.0,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              124,
+              16,
+              0
+            ],
+            "values": [
+              1.0,
+              0.0
+            ],
+            "abs_delta": 1.0
+          }
+        },
+        "replay.collision_valid": {
+          "max_abs": 0.0,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": null
+        },
+        "replay.course": {
+          "max_abs": 3.0,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              124,
+              16,
+              1
+            ],
+            "values": [
+              2.0,
+              3.0
+            ],
+            "abs_delta": 1.0
+          }
+        },
+        "replay.history": {
+          "max_abs": 7.576166152954102,
+          "first_two_steps_max_abs": 7.450580596923828e-09,
+          "first_1e-6": {
+            "index": [
+              4,
+              5,
+              12
+            ],
+            "values": [
+              0.4235467314720154,
+              0.423562228679657
+            ],
+            "abs_delta": 1.5497207641601562e-05
+          }
+        },
+        "replay.command": {
+          "max_abs": 1.4915239810943604,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              125,
+              16,
+              2
+            ],
+            "values": [
+              -0.20231688022613525,
+              0.0
+            ],
+            "abs_delta": 0.20231688022613525
+          }
+        },
+        "replay.bias": {
+          "max_abs": 0.0,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": null
+        },
+        "next_observation": {
+          "max_abs": 7.576166152954102,
+          "first_two_steps_max_abs": 1.4901161193847656e-08,
+          "first_1e-6": {
+            "index": [
+              3,
+              5,
+              12
+            ],
+            "values": [
+              0.4235467314720154,
+              0.423562228679657
+            ],
+            "abs_delta": 1.5497207641601562e-05
+          }
+        },
+        "qpos": {
+          "max_abs": 61.4067497253418,
+          "first_two_steps_max_abs": 1.0550138540565968e-10,
+          "first_1e-6": {
+            "index": [
+              4,
+              5,
+              8
+            ],
+            "values": [
+              0.9107608199119568,
+              0.9107623100280762
+            ],
+            "abs_delta": 1.4901161193847656e-06
+          }
+        },
+        "qvel": {
+          "max_abs": 27.94072151184082,
+          "first_two_steps_max_abs": 3.183959051966667e-08,
+          "first_1e-6": {
+            "index": [
+              3,
+              4,
+              14
+            ],
+            "values": [
+              0.3995431661605835,
+              0.399545282125473
+            ],
+            "abs_delta": 2.115964889526367e-06
+          }
+        },
+        "reset_rows": {
+          "max_abs": 1.0,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              124,
+              16
+            ],
+            "values": [
+              1.0,
+              0.0
+            ],
+            "abs_delta": 1.0
+          }
+        },
+        "reset_qpos": {
+          "max_abs": 62.28118896484375,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              40,
+              11,
+              0
+            ],
+            "values": [
+              39.87361145019531,
+              39.873504638671875
+            ],
+            "abs_delta": 0.0001068115234375
+          }
+        },
+        "reset_qvel": {
+          "max_abs": 27.87141227722168,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              40,
+              11,
+              0
+            ],
+            "values": [
+              -0.07854820042848587,
+              -0.0749686136841774
+            ],
+            "abs_delta": 0.0035795867443084717
+          }
+        },
+        "normalizer_context": {
+          "max_abs": 0.9985691905021667,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              8,
+              7,
+              267
+            ],
+            "values": [
+              0.46683239936828613,
+              0.4668810963630676
+            ],
+            "abs_delta": 4.869699478149414e-05
+          }
+        },
+        "nacon": {
+          "max_abs": 10.0,
+          "first_two_steps_max_abs": 0.0,
+          "first_1e-6": {
+            "index": [
+              11,
+              0
+            ],
+            "values": [
+              71.0,
+              70.0
+            ],
+            "abs_delta": 1.0
+          }
+        }
+      },
+      "initial": {
+        "qpos": 0.0,
+        "qvel": 0.0,
+        "context": 0.0,
+        "encoder_bias": 0.0,
+        "terrain_levels": 0.0,
+        "terrain_types": 0.0
+      },
+      "streams": {
+        "reference": {
+          "warp": 94261444983056,
+          "torch": 0,
+          "cached_qpos_writer": 94261444983056,
+          "cached_ctrl_writer": 94261444983056,
+          "zero_copy_ctrl": true
+        },
+        "queued": {
+          "warp": 94395166867552,
+          "torch": 94395166867552,
+          "cached_qpos_writer": 94395166867552,
+          "cached_ctrl_writer": 94395166867552,
+          "zero_copy_ctrl": true
+        }
+      },
+      "contact_capacity": {
+        "naconmax": 2304,
+        "naccdmax": 2304,
+        "njmax": 512
+      },
+      "max_contacts": [
+        75,
+        75
+      ]
+    }
+  }
+}

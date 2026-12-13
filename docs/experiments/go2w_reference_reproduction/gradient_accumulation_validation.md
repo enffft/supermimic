@@ -65,3 +65,5 @@ CPU 新缓存首次候选验证用时 48.20 秒，复用缓存后 3.66 秒，均
 运行 CUDA 全批与微批、同步与 queued、FP32/TF32/BF16 及后端能力复验的入口见加速报告。混合精度报告误差与更新计数，正式采用还需固定指令和从零短训。 [复验命令](training_acceleration.md)
 
 CUDA 快速复验使用共同的已编译 imagination、Actor/WM 有效批 128 与微批 64，保留 H32/H8。在异长前缀和屏蔽 NaN 的固定 Replay 上，候选 Actor 梯度相对 L2 2.80×10⁻⁵、WM 1.13×10⁻⁶、TD target 2.07×10⁻⁷，更新计数与 RNG 对照均通过。真实物理采集链路的差异需独立验证。 [CUDA 梯度明细](data/acceleration_gradient_cuda.json)
+
+专项修复后，真实 GPU Replay 的 2,048×H8 连续 40 次 WM 更新与五组隔离掩码均通过，连续对照最大梯度相对 L2 为 7.57×10⁻⁵。Actor 4,096/1,024×H32 对照通过，原始和裁剪后梯度相对 L2 分别为 4.84×10⁻⁵ 与 4.86×10⁻⁵，Critic target 相对 L2 为 3.01×10⁻⁷。采样、覆盖、Target Critic 次数及非有限梯度跳步也通过。 [全尺寸 WM](data/acceleration_debug_full_wm.json) · [全尺寸 Actor](data/acceleration_debug_full_actor.json)

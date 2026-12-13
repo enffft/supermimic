@@ -1,0 +1,20 @@
+Historical training step 50
+RuntimeError: Failed to allocate 268435456 bytes on device 'cuda:0'
+
+Historical action tape with CUDA async
+/pytorch/aten/src/ATen/native/cuda/IndexKernel.cu:111: operator(): block: [0,0,0], thread: [8,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+RuntimeError: CUDA occupancy query failed for kernel 'ccd_kernel_builder__locals__ccd_kernel' on device 'cuda:0': Warp CUDA error 710: device-side assert triggered (in function wp_cuda_get_suggested_block_size, /builds/omniverse/warp/warp/native/warp.cu:5678)
+
+Legacy action tape with step marker
+/pytorch/aten/src/ATen/native/cuda/IndexKernel.cu:111: operator(): block: [0,0,0], thread: [64,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+Legacy tape reported an error at control step 2
+RuntimeError: Failed to allocate 264 bytes on device 'cuda:0'
+
+Targeted legacy writer probe
+/pytorch/aten/src/ATen/native/cuda/IndexKernel.cu:111: operator(): block: [0,0,0], thread: [64,0,0] Assertion `-sizes[i] <= index && index < sizes[i] && "index out of bounds"` failed.
+Writer failed at step 7, array shape torch.Size([18, 16]), cached writer 94912342987936, submitting stream 0
+Legacy tape reported an error at control step 7
+  File "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/venv/lib/python3.12/site-packages/mjlab/entity/entity.py", line 1341, in _apply_actuator_controls
+  File "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/venv/lib/python3.12/site-packages/mjlab/entity/data.py", line 222, in write_ctrl
+    self.data.ctrl[env_ids, global_ctrl_ids] = ctrl
+torch.AcceleratorError: CUDA error: device-side assert triggered

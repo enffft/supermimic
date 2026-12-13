@@ -13,7 +13,7 @@
 | UniLab 跨 Stream 和 IPC | `rl/runtime/ipc/replay_pipelines/device.py` 与 `inference_ring.py` 使用写完及消费完 Event、槽的占用状态与策略版本来维护生产者和消费者。Go2W 同一轮依赖当前 Actor 与刚完成的 WM 参数，故本次保留单进程队列，避免引入策略快照延迟或提前读取 Replay。 |
 | 物理 CUDA Graph | RTX 4070 SUPER 的驱动为 535.230.02，报告 CUDA 12.2。MJLab `sim.py` 和 UniSim MJWarp 后端均检查驱动至少 12.4 与 Warp memory pool。按本机条件物理图进入 eager 路径，保持框架兼容性检查。Torch 自身的 CUDA Graph 与物理图是独立能力，本卡的最小捕获和 Inductor CUDA 实测等待独占时段。候选新增学习图显式关闭 Inductor CUDA Graph，先验收普通编译核。 |
 
-`--execution queued` 在 GPU 上将现有 MJLab/Warp 生命周期绑定至 Torch 当前 stream。相同 stream 上的控制写入、物理、传感器读取及 Replay 发布天然按提交顺序执行；跨进程 Event receipt 只有在前后端走不同 stream 时才需要。当前实现保留所有 Manager、资产、执行器、随机化和接触参数。
+`--execution queued` 在 GPU 上让 Torch 使用 Warp 自有的显式 blocking stream。MJLab 创建零拷贝缓存时，TorchArray 写流与当前 Torch 及 Warp stream 采用同一个非零 CUDA 句柄。作用域覆盖环境创建、控制写入、物理、传感器读取、Replay 发布和销毁，入口与退出使用 stream Event 连接原 Torch 流。所有 Manager、资产、执行器、随机化和接触参数保持参考设置。
 
 每轮先完成 Actor 真实动作推理和真实物理，再把包括首个碰撞终止标签的整条转移拷贝写入 Replay，然后按参考顺序做四次 WM 更新、H32 Actor BPTT、20 次 Critic 更新及一次 Target Critic 更新。环形空间的写入和读取顺序由当前 stream 保证，逻辑游标只有在提交所有字段的复制后才推进。紧接着的 learner 采样使用相同 stream，窗口使用物理采集顺序处理覆盖、reset 和终止掩码。动态 reset 与无效恢复、archive 接纳数、优化器有限性判定仍需若干 host verdict。
 
@@ -21,4 +21,4 @@
 
 同一 320 步动作带含静止、单腿正负扰动、同向四轮、差速、固定随机动作和最高级连续楼梯。18 个环境中 8 个为上下楼梯；首次 reset 前的楼梯接触样本 1,268，最大行进 3.817 m，非轮峰值力超过 10 N 的样本 21。编译后 MuJoCo 配置相同，腿和轮目标、控制量、执行力矩、关节和机身状态、接触、奖励、终止及截断的最大绝对差为 0。共享动作带生成的 WM 窗口和 Actor seed 全字段最大差也为 0，CPU Replay 环回和 archive 覆盖检查通过。 [固定动作带对照](data/acceleration_physics_cpu.json)
 
-CUDA 快速验收期间，修复了绑流前 Warp 尚未初始化的问题。候选完成 80 轮的吞吐测量，随后独立诊断在第 50 轮报告设备侧断言。候选在线 WM loss 也出现差异，CUDA 固定动作带及在线 Replay 对拍仍待完成。独立 PyTorch Graph 探针通过，MJLab 运行日志确认物理图因驱动版本禁用。训练仍以参考执行为默认。 [CUDA 结果和复验命令](training_acceleration.md)
+专项复现确认旧的默认句柄 0 使 MJLab 的缓存 writer 落在另一条 CUDA stream。修复后，320 步 GPU 动作带已跑完。原执行的 GPU 重复对照也会因接触归约出现后期轨迹差异，专项报告记录了最早偏离的环境和字段。独立 PyTorch Graph 探针通过，MJLab 物理 CUDA Graph 继续受驱动门槛限制。参考执行仍为 CLI 默认。 [CUDA 专项对拍](acceleration_debugging.md)

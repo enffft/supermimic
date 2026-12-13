@@ -86,3 +86,9 @@ run="$out/blind_locomotion_$(date +%Y%m%d-%H%M%S)_seed0"
 两条训练轨迹在预热阶段一致到 FP32 容差，进入学习后逐渐分离。候选 Critic loss 在 600 轮约 0.396，随后回落。1,000 轮固定指令抽检使用种子 2026，参考与候选的停止、前进和正向侧移均为 0/3。训练 MAE 来自采集命令分布，固定命令结果反映独立闭环能力。两组用较小并发和批量，且在同一台 CPU 上并行运行，耗时只记录本次短训。 [小规模能力结果](data/acceleration_short_evaluation_cpu.json)
 
 GPU 空闲后补跑 2,048 环境的 CUDA 基线和快速续训对照。参考 FP32 稳态为 3,443.5 真实 transitions/s，40,000 / 80,000 轮预算为约 6.61 / 13.22 小时，另计评测、编译和 checkpoint。合并候选快速对照提速 23.6%，但在线 WM loss 差异和一次设备侧断言尚待定位，正式仍采用参考执行。正式规模 GPU 从零短训和长程训练留待后续。 [GPU 快速验收和瓶颈](training_acceleration.md)
+
+## CUDA Stream 修复后的正式尺寸短训
+
+使用修复后的 FP32 queued 与全学习编译，2,048 个环境、seed 0、完整 300 轮预热，从随机权重完成 1,000 轮。实测 2,048,000 次真实交互，WM/Actor/Critic 分别更新 3,972/700/14,000 次，无 CUDA 710、非有限更新跳步或无效环境恢复。训练窗口稳态 4,246.5 真实 transitions/s，循环耗时约 423.4 s，整卡采样峰值 7,037 MiB。第 300/1,000 轮的 WM loss 为 2.054/1.336，终点 Actor objective −6.707、Critic loss 0.0229。此短训用于验证训练链路，长程能力继续由公开权重回归和未来正式训练评价。
+
+同一混合地形 checkpoint 的 650 轮对照以修复组 4,292.0、参考组 3,377.4 transitions/s 收尾。按同一稳态估算，40,000 轮分别约 5.30 和 6.74 小时，另计编译、评测和 checkpoint。 [专项报告](acceleration_debugging.md) · [训练逐点 CSV](data/acceleration_debug_training.csv)

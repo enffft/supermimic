@@ -1,5 +1,7 @@
 # Go2W Blind 训练加速
 
+本报告保留原性能适配阶段的数据。后续发现原 queued 路径的缓存控制写入与物理位于不同 CUDA stream；作用域修复及新的正式尺寸配对结果见专项报告。 [专项修复和最新吞吐](acceleration_debugging.md)
+
 2026-12-13，Blind 参考实现性能适配。项目基点 `0a750fd314006c68e5d848063ab497c2450ea369`，参考 SHA `9d15569a8e7d688eda27b3ed2ae14315ea90bbd2`。CPU 试验在包含待提交改动的工作树执行，各运行的 `resolved_config.json` 保存项目基点、依赖版本、源码输入哈希和实际配置。完整输出位于本机 `artifacts/go2w_reference_reproduction/acceleration-lj9UiL53`。
 
 CPU 阶段记录到另一训练进程 PID 1246013 持有约 4,426 MiB。该训练结束后补跑 CUDA 基线、精简的候选对比和分阶段诊断。项目执行基点为 `c60df0bb1d1ce99d330c4ab239ac118a0974e471`；候选运行包含 Warp 初始化修复，元数据记录文件哈希。完整输出在本机 `artifacts/go2w_reference_reproduction/acceleration-gpu-FpbSCdYs`。40,000 / 80,000 轮分别包含 81,920,000 / 163,840,000 条真实转移。 [历史规模数据](data/scale_benchmarks.json)

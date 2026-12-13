@@ -1,0 +1,3902 @@
+{
+  "artifact_directory": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/acceleration-debug-tyWS2Jc8",
+  "dependency_audit": {
+    "venv": {
+      "exec": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/venv/bin/python",
+      "sys_path": [
+        "",
+        "/home/yifeiy/rl_sar/devel/lib/python3/dist-packages",
+        "/home/yifeiy/ws_livox/devel/lib/python3/dist-packages",
+        "/opt/ros/noetic/lib/python3/dist-packages",
+        "/home/yifeiy/miniconda3/envs/go2_unilab/lib/python312.zip",
+        "/home/yifeiy/miniconda3/envs/go2_unilab/lib/python3.12",
+        "/home/yifeiy/miniconda3/envs/go2_unilab/lib/python3.12/lib-dynload",
+        "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/venv/lib/python3.12/site-packages",
+        "/home/yifeiy/miniconda3/envs/go2_unilab/lib/python3.12/site-packages",
+        "/home/yifeiy/ws_go2_unilab/UniLab/src",
+        "/home/yifeiy/ws_go2_unilab/Uni-SuperMimic/src"
+      ],
+      "driver_version": 12020,
+      "driver_path": [
+        "/usr/lib/x86_64-linux-gnu/libcuda.so.535.230.02"
+      ],
+      "LD_LIBRARY_PATH": "/home/yifeiy/rl_sar/devel/lib:/home/yifeiy/ws_livox/devel/lib:/opt/ros/noetic/lib:/opt/ros/noetic/lib/x86_64-linux-gnu:/usr/local/cuda-12.8/lib64:/usr/local/lib",
+      "PYTHONPATH": "/home/yifeiy/rl_sar/devel/lib/python3/dist-packages:/home/yifeiy/ws_livox/devel/lib/python3/dist-packages:/opt/ros/noetic/lib/python3/dist-packages",
+      "packages": {
+        "torch": {
+          "version": "2.11.0+cu126",
+          "location": "/home/yifeiy/miniconda3/envs/go2_unilab/lib/python3.12/site-packages",
+          "import": "/home/yifeiy/miniconda3/envs/go2_unilab/lib/python3.12/site-packages/torch/__init__.py",
+          "requires": [
+            "filelock",
+            "typing-extensions>=4.10.0",
+            "setuptools<82",
+            "sympy>=1.13.3",
+            "networkx>=2.5.1",
+            "jinja2",
+            "fsspec>=0.8.5",
+            "cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==12.6.3; platform_system == \"Linux\"",
+            "cuda-bindings<13,>=12.9.4; platform_system == \"Linux\"",
+            "nvidia-cudnn-cu12==9.10.2.21; platform_system == \"Linux\"",
+            "nvidia-cusparselt-cu12==0.7.1; platform_system == \"Linux\"",
+            "nvidia-nccl-cu12==2.28.9; platform_system == \"Linux\"",
+            "nvidia-nvshmem-cu12==3.4.5; platform_system == \"Linux\"",
+            "triton==3.6.0; platform_system == \"Linux\"",
+            "optree>=0.13.0; extra == \"optree\"",
+            "opt-einsum>=3.3; extra == \"opt-einsum\"",
+            "pyyaml; extra == \"pyyaml\""
+          ]
+        },
+        "triton": {
+          "version": "3.6.0",
+          "location": "/home/yifeiy/miniconda3/envs/go2_unilab/lib/python3.12/site-packages",
+          "import": "/home/yifeiy/miniconda3/envs/go2_unilab/lib/python3.12/site-packages/triton/__init__.py",
+          "requires": [
+            "importlib-metadata; python_version < \"3.10\"",
+            "cmake<4.0,>=3.20; extra == \"build\"",
+            "lit; extra == \"build\"",
+            "autopep8; extra == \"tests\"",
+            "isort; extra == \"tests\"",
+            "numpy; extra == \"tests\"",
+            "pytest; extra == \"tests\"",
+            "pytest-forked; extra == \"tests\"",
+            "pytest-xdist; extra == \"tests\"",
+            "scipy>=1.7.1; extra == \"tests\"",
+            "llnl-hatchet; extra == \"tests\"",
+            "matplotlib; extra == \"tutorials\"",
+            "pandas; extra == \"tutorials\"",
+            "tabulate; extra == \"tutorials\""
+          ]
+        },
+        "warp-lang": {
+          "version": "1.16.0",
+          "location": "/home/yifeiy/miniconda3/envs/go2_unilab/lib/python3.12/site-packages",
+          "import": "/home/yifeiy/miniconda3/envs/go2_unilab/lib/python3.12/site-packages/warp/__init__.py",
+          "requires": [
+            "numpy",
+            "nvidia-sphinx-theme; extra == \"docs\"",
+            "sphinx-copybutton; extra == \"docs\"",
+            "pre-commit; extra == \"docs\"",
+            "myst_parser; extra == \"docs\"",
+            "usd-core>=25.5; platform_machine != \"aarch64\" and extra == \"benchmark\"",
+            "usd-exchange>=2.2; (python_version >= \"3.10\" and python_version < \"3.13\" and platform_machine == \"aarch64\") and extra == \"benchmark\"",
+            "blosc>=1.11.1; extra == \"examples\"",
+            "matplotlib>=3.7.5; extra == \"examples\"",
+            "pillow>=10.4.0; extra == \"examples\"",
+            "psutil>=7.1.0; extra == \"examples\"",
+            "pyglet>=2.1.9; extra == \"examples\"",
+            "usd-core>=25.5; platform_machine != \"aarch64\" and extra == \"examples\"",
+            "usd-exchange>=2.2; (python_version >= \"3.10\" and python_version < \"3.13\" and platform_machine == \"aarch64\") and extra == \"examples\"",
+            "warp-lang[examples]; extra == \"torch-cu12\"",
+            "torch>=2.7.0; extra == \"torch-cu12\"",
+            "warp-lang[examples]; extra == \"torch-cu13\"",
+            "torch>=2.9.0; extra == \"torch-cu13\"",
+            "warp-lang[examples]; extra == \"dev\"",
+            "warp-lang[docs]; extra == \"dev\"",
+            "nvtx; extra == \"dev\"",
+            "coverage[toml]; extra == \"dev\"",
+            "ml-dtypes>=0.5.4; extra == \"dev\""
+          ]
+        },
+        "mujoco": {
+          "version": "3.11.0",
+          "location": "/home/yifeiy/miniconda3/envs/go2_unilab/lib/python3.12/site-packages",
+          "import": "/home/yifeiy/miniconda3/envs/go2_unilab/lib/python3.12/site-packages/mujoco/__init__.py",
+          "requires": [
+            "absl-py",
+            "etils[epath]",
+            "glfw",
+            "numpy",
+            "pyopengl",
+            "absl-py; extra == \"sysid\"",
+            "colorama; extra == \"sysid\"",
+            "imageio[ffmpeg]; extra == \"sysid\"",
+            "jinja2; extra == \"sysid\"",
+            "matplotlib; extra == \"sysid\"",
+            "plotly; extra == \"sysid\"",
+            "pyyaml; extra == \"sysid\"",
+            "scipy; extra == \"sysid\"",
+            "tabulate; extra == \"sysid\"",
+            "typing_extensions; extra == \"sysid\"",
+            "usd-core; extra == \"usd\"",
+            "pillow; extra == \"usd\""
+          ]
+        },
+        "mujoco-warp": {
+          "version": "3.11.0",
+          "location": "/home/yifeiy/miniconda3/envs/go2_unilab/lib/python3.12/site-packages",
+          "import": "/home/yifeiy/miniconda3/envs/go2_unilab/lib/python3.12/site-packages/mujoco_warp/__init__.py",
+          "requires": [
+            "absl-py",
+            "etils[epath]",
+            "mujoco>=3.9.0",
+            "numpy",
+            "warp-lang>=1.14",
+            "pre-commit; extra == \"dev\"",
+            "pytest; extra == \"dev\"",
+            "pytest-xdist; extra == \"dev\"",
+            "ruff; extra == \"dev\"",
+            "pygls<2.0.0,>=1.0.0; extra == \"dev\"",
+            "lsprotocol<2024.0.0,>=2023.0.1; extra == \"dev\"",
+            "mujoco>=3.8.0.dev0; extra == \"dev\"",
+            "warp-lang>=1.14; extra == \"dev\"",
+            "mjviser>=0.0.10; extra == \"dev\"",
+            "pillow; extra == \"dev\"",
+            "jax; extra == \"cpu\"",
+            "jax[cuda12]; extra == \"cuda\""
+          ]
+        },
+        "mjlab": {
+          "version": "1.6.1",
+          "location": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/venv/lib/python3.12/site-packages",
+          "import": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/venv/lib/python3.12/site-packages/mjlab/__init__.py",
+          "requires": [
+            "prettytable",
+            "tqdm",
+            "tyro>=1.0.1",
+            "torch>=2.7.0",
+            "torchrunx>=0.3.4",
+            "warp-lang>=1.14.0",
+            "mujoco-warp~=3.11.0",
+            "mujoco~=3.11.0",
+            "trimesh>=4.8.3",
+            "scipy>=1.15",
+            "viser>=1.0.27",
+            "mjviser>=0.0.14,<0.0.17",
+            "mediapy>=1.2.7",
+            "numpy",
+            "imageio-ffmpeg",
+            "tensordict",
+            "rsl-rl-lib==5.4.2",
+            "tensorboard>=2.20.0",
+            "onnxscript>=0.5.4",
+            "wandb>=0.22.3",
+            "torch>=2.7.0 ; extra == 'cpu'",
+            "torch>=2.7.0 ; extra == 'cu128'"
+          ]
+        },
+        "unisim-core": {
+          "version": "2.7.1",
+          "location": "/home/yifeiy/miniconda3/envs/go2_unilab/lib/python3.12/site-packages",
+          "import": "/home/yifeiy/miniconda3/envs/go2_unilab/lib/python3.12/site-packages/unisim/__init__.py",
+          "requires": [
+            "numpy",
+            "drake-uni==0.2.0 ; extra == 'drake'",
+            "genesis-world==1.3.3 ; extra == 'genesis'",
+            "mujoco-warp~=3.11.0 ; extra == 'mjwarp'",
+            "warp-lang==1.16.0 ; extra == 'mjwarp'",
+            "motrixsim-core==0.10.1 ; extra == 'motrix'",
+            "mujoco~=3.11.0 ; extra == 'mujoco'",
+            "mjbatch-uni~=0.2.5 ; extra == 'mujoco'",
+            "newton==1.5.1 ; extra == 'newton'",
+            "mujoco-warp==3.11.0 ; extra == 'newton'",
+            "mujoco==3.11.0 ; extra == 'newton'",
+            "warp-lang==1.16.0 ; extra == 'newton'",
+            "pyglet>=2.1.6,<3 ; extra == 'newton'",
+            "imgui-bundle>=1.92.0 ; extra == 'newton'",
+            "viser>=1.1,<2 ; extra == 'newton-viser'",
+            "mujoco~=3.11.0 ; extra == 'scene-compiler'",
+            "superdex-physics-uni==1.3.0 ; python_full_version >= '3.12' and python_full_version < '3.14' and extra == 'superdex'",
+            "superdex-robotics-uni==1.3.0 ; python_full_version >= '3.12' and python_full_version < '3.14' and extra == 'superdex'",
+            "mujoco~=3.11.0 ; python_full_version >= '3.12' and python_full_version < '3.14' and extra == 'superdex'"
+          ]
+        },
+        "unilab": {
+          "version": "1.5.9",
+          "location": "/home/yifeiy/miniconda3/envs/go2_unilab/lib/python3.12/site-packages",
+          "import": "/home/yifeiy/ws_go2_unilab/UniLab/src/unilab/__init__.py",
+          "requires": [
+            "numpy",
+            "unisim-core==2.7.1",
+            "prettytable>=3.10",
+            "torch>=2.9,<2.15",
+            "gymnasium",
+            "imageio",
+            "etils",
+            "hydra-core>=1.3",
+            "omegaconf",
+            "packaging",
+            "mediapy",
+            "setuptools",
+            "rich",
+            "tqdm",
+            "typing-extensions",
+            "lark>=1.3.1",
+            "onnxruntime<1.20 ; python_full_version < '3.11'",
+            "onnxruntime>=1.20 ; python_full_version >= '3.11'",
+            "huggingface-hub>=0.25",
+            "ninja ; sys_platform == 'linux'",
+            "imageio-ffmpeg>=0.6.0",
+            "viser>=1.0.26",
+            "trimesh>=3.21.7",
+            "drake-uni==0.2.0 ; extra == 'drake'",
+            "mujoco>=3.5 ; extra == 'drake'",
+            "genesis-world==1.3.3 ; extra == 'genesis'",
+            "mujoco-warp~=3.11.0 ; extra == 'mjwarp'",
+            "warp-lang==1.16.0 ; extra == 'mjwarp'",
+            "unisim-core[motrix]==2.7.1 ; extra == 'motrix'",
+            "mujoco~=3.11.0 ; extra == 'mujoco'",
+            "mjbatch-uni~=0.2.5 ; extra == 'mujoco'",
+            "newton==1.5.1 ; extra == 'newton'",
+            "mujoco-warp==3.11.0 ; extra == 'newton'",
+            "mujoco==3.11.0 ; extra == 'newton'",
+            "warp-lang==1.16.0 ; extra == 'newton'",
+            "pyglet>=2.1.6,<3 ; extra == 'newton'",
+            "imgui-bundle>=1.92.0 ; extra == 'newton'",
+            "uniray[warp]==0.1.1 ; extra == 'ray'",
+            "unisim-core[superdex]==2.7.1 ; python_full_version >= '3.12' and platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'superdex'",
+            "tensordict ; extra == 'unirl'",
+            "rsl-rl-lib>=5.0.0 ; extra == 'unirl'",
+            "tensorboard>=2.21.0 ; extra == 'unirl'",
+            "wandb>=0.22.3 ; extra == 'unirl'"
+          ]
+        }
+      },
+      "python": "Python 3.12.15",
+      "pip_check": "rsl-rl-lib 5.4.2 requires torchvision, which is not installed.",
+      "pip_freeze_sha256": "10e1fceba648617f3481c26a6fc466b525065dd6519e9d1748895524bde5413b"
+    },
+    "conda": {
+      "exec": "/home/yifeiy/miniconda3/envs/go2_unilab/bin/python",
+      "sys_path": [
+        "",
+        "/home/yifeiy/rl_sar/devel/lib/python3/dist-packages",
+        "/home/yifeiy/ws_livox/devel/lib/python3/dist-packages",
+        "/opt/ros/noetic/lib/python3/dist-packages",
+        "/home/yifeiy/miniconda3/envs/go2_unilab/lib/python312.zip",
+        "/home/yifeiy/miniconda3/envs/go2_unilab/lib/python3.12",
+        "/home/yifeiy/miniconda3/envs/go2_unilab/lib/python3.12/lib-dynload",
+        "/home/yifeiy/miniconda3/envs/go2_unilab/lib/python3.12/site-packages",
+        "/home/yifeiy/ws_go2_unilab/UniLab/src",
+        "/home/yifeiy/ws_go2_unilab/Uni-SuperMimic/src"
+      ],
+      "driver_version": 12020,
+      "driver_path": [
+        "/usr/lib/x86_64-linux-gnu/libcuda.so.535.230.02"
+      ],
+      "LD_LIBRARY_PATH": "/home/yifeiy/rl_sar/devel/lib:/home/yifeiy/ws_livox/devel/lib:/opt/ros/noetic/lib:/opt/ros/noetic/lib/x86_64-linux-gnu:/usr/local/cuda-12.8/lib64:/usr/local/lib",
+      "PYTHONPATH": "/home/yifeiy/rl_sar/devel/lib/python3/dist-packages:/home/yifeiy/ws_livox/devel/lib/python3/dist-packages:/opt/ros/noetic/lib/python3/dist-packages",
+      "packages": {
+        "torch": {
+          "version": "2.11.0+cu126",
+          "location": "/home/yifeiy/miniconda3/envs/go2_unilab/lib/python3.12/site-packages",
+          "import": "/home/yifeiy/miniconda3/envs/go2_unilab/lib/python3.12/site-packages/torch/__init__.py",
+          "requires": [
+            "filelock",
+            "typing-extensions>=4.10.0",
+            "setuptools<82",
+            "sympy>=1.13.3",
+            "networkx>=2.5.1",
+            "jinja2",
+            "fsspec>=0.8.5",
+            "cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==12.6.3; platform_system == \"Linux\"",
+            "cuda-bindings<13,>=12.9.4; platform_system == \"Linux\"",
+            "nvidia-cudnn-cu12==9.10.2.21; platform_system == \"Linux\"",
+            "nvidia-cusparselt-cu12==0.7.1; platform_system == \"Linux\"",
+            "nvidia-nccl-cu12==2.28.9; platform_system == \"Linux\"",
+            "nvidia-nvshmem-cu12==3.4.5; platform_system == \"Linux\"",
+            "triton==3.6.0; platform_system == \"Linux\"",
+            "optree>=0.13.0; extra == \"optree\"",
+            "opt-einsum>=3.3; extra == \"opt-einsum\"",
+            "pyyaml; extra == \"pyyaml\""
+          ]
+        },
+        "triton": {
+          "version": "3.6.0",
+          "location": "/home/yifeiy/miniconda3/envs/go2_unilab/lib/python3.12/site-packages",
+          "import": "/home/yifeiy/miniconda3/envs/go2_unilab/lib/python3.12/site-packages/triton/__init__.py",
+          "requires": [
+            "importlib-metadata; python_version < \"3.10\"",
+            "cmake<4.0,>=3.20; extra == \"build\"",
+            "lit; extra == \"build\"",
+            "autopep8; extra == \"tests\"",
+            "isort; extra == \"tests\"",
+            "numpy; extra == \"tests\"",
+            "pytest; extra == \"tests\"",
+            "pytest-forked; extra == \"tests\"",
+            "pytest-xdist; extra == \"tests\"",
+            "scipy>=1.7.1; extra == \"tests\"",
+            "llnl-hatchet; extra == \"tests\"",
+            "matplotlib; extra == \"tutorials\"",
+            "pandas; extra == \"tutorials\"",
+            "tabulate; extra == \"tutorials\""
+          ]
+        },
+        "warp-lang": {
+          "version": "1.16.0",
+          "location": "/home/yifeiy/miniconda3/envs/go2_unilab/lib/python3.12/site-packages",
+          "import": "/home/yifeiy/miniconda3/envs/go2_unilab/lib/python3.12/site-packages/warp/__init__.py",
+          "requires": [
+            "numpy",
+            "nvidia-sphinx-theme; extra == \"docs\"",
+            "sphinx-copybutton; extra == \"docs\"",
+            "pre-commit; extra == \"docs\"",
+            "myst_parser; extra == \"docs\"",
+            "usd-core>=25.5; platform_machine != \"aarch64\" and extra == \"benchmark\"",
+            "usd-exchange>=2.2; (python_version >= \"3.10\" and python_version < \"3.13\" and platform_machine == \"aarch64\") and extra == \"benchmark\"",
+            "blosc>=1.11.1; extra == \"examples\"",
+            "matplotlib>=3.7.5; extra == \"examples\"",
+            "pillow>=10.4.0; extra == \"examples\"",
+            "psutil>=7.1.0; extra == \"examples\"",
+            "pyglet>=2.1.9; extra == \"examples\"",
+            "usd-core>=25.5; platform_machine != \"aarch64\" and extra == \"examples\"",
+            "usd-exchange>=2.2; (python_version >= \"3.10\" and python_version < \"3.13\" and platform_machine == \"aarch64\") and extra == \"examples\"",
+            "warp-lang[examples]; extra == \"torch-cu12\"",
+            "torch>=2.7.0; extra == \"torch-cu12\"",
+            "warp-lang[examples]; extra == \"torch-cu13\"",
+            "torch>=2.9.0; extra == \"torch-cu13\"",
+            "warp-lang[examples]; extra == \"dev\"",
+            "warp-lang[docs]; extra == \"dev\"",
+            "nvtx; extra == \"dev\"",
+            "coverage[toml]; extra == \"dev\"",
+            "ml-dtypes>=0.5.4; extra == \"dev\""
+          ]
+        },
+        "mujoco": {
+          "version": "3.11.0",
+          "location": "/home/yifeiy/miniconda3/envs/go2_unilab/lib/python3.12/site-packages",
+          "import": "/home/yifeiy/miniconda3/envs/go2_unilab/lib/python3.12/site-packages/mujoco/__init__.py",
+          "requires": [
+            "absl-py",
+            "etils[epath]",
+            "glfw",
+            "numpy",
+            "pyopengl",
+            "absl-py; extra == \"sysid\"",
+            "colorama; extra == \"sysid\"",
+            "imageio[ffmpeg]; extra == \"sysid\"",
+            "jinja2; extra == \"sysid\"",
+            "matplotlib; extra == \"sysid\"",
+            "plotly; extra == \"sysid\"",
+            "pyyaml; extra == \"sysid\"",
+            "scipy; extra == \"sysid\"",
+            "tabulate; extra == \"sysid\"",
+            "typing_extensions; extra == \"sysid\"",
+            "usd-core; extra == \"usd\"",
+            "pillow; extra == \"usd\""
+          ]
+        },
+        "mujoco-warp": {
+          "version": "3.11.0",
+          "location": "/home/yifeiy/miniconda3/envs/go2_unilab/lib/python3.12/site-packages",
+          "import": "/home/yifeiy/miniconda3/envs/go2_unilab/lib/python3.12/site-packages/mujoco_warp/__init__.py",
+          "requires": [
+            "absl-py",
+            "etils[epath]",
+            "mujoco>=3.9.0",
+            "numpy",
+            "warp-lang>=1.14",
+            "pre-commit; extra == \"dev\"",
+            "pytest; extra == \"dev\"",
+            "pytest-xdist; extra == \"dev\"",
+            "ruff; extra == \"dev\"",
+            "pygls<2.0.0,>=1.0.0; extra == \"dev\"",
+            "lsprotocol<2024.0.0,>=2023.0.1; extra == \"dev\"",
+            "mujoco>=3.8.0.dev0; extra == \"dev\"",
+            "warp-lang>=1.14; extra == \"dev\"",
+            "mjviser>=0.0.10; extra == \"dev\"",
+            "pillow; extra == \"dev\"",
+            "jax; extra == \"cpu\"",
+            "jax[cuda12]; extra == \"cuda\""
+          ]
+        },
+        "unisim-core": {
+          "version": "2.7.1",
+          "location": "/home/yifeiy/miniconda3/envs/go2_unilab/lib/python3.12/site-packages",
+          "import": "/home/yifeiy/miniconda3/envs/go2_unilab/lib/python3.12/site-packages/unisim/__init__.py",
+          "requires": [
+            "numpy",
+            "drake-uni==0.2.0 ; extra == 'drake'",
+            "genesis-world==1.3.3 ; extra == 'genesis'",
+            "mujoco-warp~=3.11.0 ; extra == 'mjwarp'",
+            "warp-lang==1.16.0 ; extra == 'mjwarp'",
+            "motrixsim-core==0.10.1 ; extra == 'motrix'",
+            "mujoco~=3.11.0 ; extra == 'mujoco'",
+            "mjbatch-uni~=0.2.5 ; extra == 'mujoco'",
+            "newton==1.5.1 ; extra == 'newton'",
+            "mujoco-warp==3.11.0 ; extra == 'newton'",
+            "mujoco==3.11.0 ; extra == 'newton'",
+            "warp-lang==1.16.0 ; extra == 'newton'",
+            "pyglet>=2.1.6,<3 ; extra == 'newton'",
+            "imgui-bundle>=1.92.0 ; extra == 'newton'",
+            "viser>=1.1,<2 ; extra == 'newton-viser'",
+            "mujoco~=3.11.0 ; extra == 'scene-compiler'",
+            "superdex-physics-uni==1.3.0 ; python_full_version >= '3.12' and python_full_version < '3.14' and extra == 'superdex'",
+            "superdex-robotics-uni==1.3.0 ; python_full_version >= '3.12' and python_full_version < '3.14' and extra == 'superdex'",
+            "mujoco~=3.11.0 ; python_full_version >= '3.12' and python_full_version < '3.14' and extra == 'superdex'"
+          ]
+        },
+        "unilab": {
+          "version": "1.5.9",
+          "location": "/home/yifeiy/miniconda3/envs/go2_unilab/lib/python3.12/site-packages",
+          "import": "/home/yifeiy/ws_go2_unilab/UniLab/src/unilab/__init__.py",
+          "requires": [
+            "numpy",
+            "unisim-core==2.7.1",
+            "prettytable>=3.10",
+            "torch>=2.9,<2.15",
+            "gymnasium",
+            "imageio",
+            "etils",
+            "hydra-core>=1.3",
+            "omegaconf",
+            "packaging",
+            "mediapy",
+            "setuptools",
+            "rich",
+            "tqdm",
+            "typing-extensions",
+            "lark>=1.3.1",
+            "onnxruntime<1.20 ; python_full_version < '3.11'",
+            "onnxruntime>=1.20 ; python_full_version >= '3.11'",
+            "huggingface-hub>=0.25",
+            "ninja ; sys_platform == 'linux'",
+            "imageio-ffmpeg>=0.6.0",
+            "viser>=1.0.26",
+            "trimesh>=3.21.7",
+            "drake-uni==0.2.0 ; extra == 'drake'",
+            "mujoco>=3.5 ; extra == 'drake'",
+            "genesis-world==1.3.3 ; extra == 'genesis'",
+            "mujoco-warp~=3.11.0 ; extra == 'mjwarp'",
+            "warp-lang==1.16.0 ; extra == 'mjwarp'",
+            "unisim-core[motrix]==2.7.1 ; extra == 'motrix'",
+            "mujoco~=3.11.0 ; extra == 'mujoco'",
+            "mjbatch-uni~=0.2.5 ; extra == 'mujoco'",
+            "newton==1.5.1 ; extra == 'newton'",
+            "mujoco-warp==3.11.0 ; extra == 'newton'",
+            "mujoco==3.11.0 ; extra == 'newton'",
+            "warp-lang==1.16.0 ; extra == 'newton'",
+            "pyglet>=2.1.6,<3 ; extra == 'newton'",
+            "imgui-bundle>=1.92.0 ; extra == 'newton'",
+            "uniray[warp]==0.1.1 ; extra == 'ray'",
+            "unisim-core[superdex]==2.7.1 ; python_full_version >= '3.12' and platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'superdex'",
+            "tensordict ; extra == 'unirl'",
+            "rsl-rl-lib>=5.0.0 ; extra == 'unirl'",
+            "tensorboard>=2.21.0 ; extra == 'unirl'",
+            "wandb>=0.22.3 ; extra == 'unirl'"
+          ]
+        }
+      },
+      "python": "Python 3.12.15",
+      "pip_check": "No broken requirements found.",
+      "pip_freeze_sha256": "5e4713e19520485e587bad09a43e4510e048c2f79e4f0db511f59fb58f0c89d7"
+    }
+  },
+  "torch_runtime": {
+    "torch": "2.11.0+cu126",
+    "torch_cuda_build": "12.6",
+    "triton": "3.6.0",
+    "inductor": "/home/yifeiy/miniconda3/envs/go2_unilab/lib/python3.12/site-packages/torch/_inductor",
+    "loaded_cudart": [
+      {
+        "path": "/home/yifeiy/miniconda3/envs/go2_unilab/lib/python3.12/site-packages/nvidia/cuda_runtime/lib/libcudart.so.12",
+        "runtime_api_version": 12060,
+        "rc": 0
+      }
+    ]
+  },
+  "stream_probe": {
+    "reference": {
+      "warp": 94641024606400,
+      "torch": 0,
+      "proxy": 94641024606400,
+      "bad_per_round": [],
+      "kernel_streams": [
+        [
+          "at::cuda::(anonymous namespace)::spin_kernel(long)",
+          14
+        ],
+        [
+          "copy_wp_7696e841_cuda_kernel_forward",
+          20
+        ],
+        [
+          "void at::native::vectorized_elementwise_kernel<4, at::native::Fil",
+          20
+        ]
+      ]
+    },
+    "legacy": {
+      "warp": 0,
+      "torch": 0,
+      "proxy": 93927112714160,
+      "bad_per_round": [
+        [
+          1,
+          65536
+        ],
+        [
+          2,
+          65536
+        ],
+        [
+          3,
+          65536
+        ],
+        [
+          4,
+          65536
+        ],
+        [
+          5,
+          65536
+        ],
+        [
+          6,
+          65536
+        ],
+        [
+          7,
+          65536
+        ],
+        [
+          8,
+          65536
+        ],
+        [
+          9,
+          65536
+        ],
+        [
+          10,
+          65536
+        ],
+        [
+          11,
+          65536
+        ],
+        [
+          12,
+          65536
+        ],
+        [
+          13,
+          65536
+        ],
+        [
+          14,
+          65536
+        ],
+        [
+          15,
+          65536
+        ],
+        [
+          16,
+          65536
+        ],
+        [
+          17,
+          65536
+        ],
+        [
+          18,
+          65536
+        ],
+        [
+          19,
+          65536
+        ],
+        [
+          20,
+          65536
+        ],
+        [
+          21,
+          65536
+        ],
+        [
+          22,
+          65536
+        ],
+        [
+          23,
+          65536
+        ],
+        [
+          24,
+          65536
+        ],
+        [
+          25,
+          65536
+        ],
+        [
+          26,
+          65536
+        ],
+        [
+          27,
+          65536
+        ],
+        [
+          28,
+          65536
+        ],
+        [
+          29,
+          65536
+        ],
+        [
+          30,
+          65536
+        ],
+        [
+          31,
+          65536
+        ],
+        [
+          32,
+          65536
+        ],
+        [
+          33,
+          65536
+        ],
+        [
+          34,
+          65536
+        ],
+        [
+          35,
+          65536
+        ],
+        [
+          36,
+          65536
+        ],
+        [
+          37,
+          65536
+        ],
+        [
+          38,
+          65536
+        ],
+        [
+          39,
+          65536
+        ],
+        [
+          40,
+          65536
+        ],
+        [
+          41,
+          65536
+        ],
+        [
+          42,
+          65536
+        ],
+        [
+          43,
+          65536
+        ],
+        [
+          44,
+          65536
+        ],
+        [
+          45,
+          65536
+        ],
+        [
+          46,
+          65536
+        ],
+        [
+          47,
+          65536
+        ],
+        [
+          48,
+          65536
+        ],
+        [
+          49,
+          65536
+        ],
+        [
+          50,
+          65536
+        ],
+        [
+          51,
+          65536
+        ],
+        [
+          52,
+          65536
+        ],
+        [
+          53,
+          65536
+        ],
+        [
+          54,
+          65536
+        ],
+        [
+          55,
+          65536
+        ],
+        [
+          56,
+          65536
+        ],
+        [
+          57,
+          65536
+        ],
+        [
+          58,
+          65536
+        ],
+        [
+          59,
+          65536
+        ],
+        [
+          60,
+          65536
+        ],
+        [
+          61,
+          65536
+        ],
+        [
+          62,
+          65536
+        ]
+      ],
+      "kernel_streams": [
+        [
+          "at::cuda::(anonymous namespace)::spin_kernel(long)",
+          14
+        ],
+        [
+          "copy_wp_7696e841_cuda_kernel_forward",
+          14
+        ],
+        [
+          "void at::native::vectorized_elementwise_kernel<4, at::native::Fil",
+          21
+        ]
+      ]
+    },
+    "warp_owned": {
+      "warp": 94612133454688,
+      "torch": 94612133454688,
+      "proxy": 94612133454688,
+      "bad_per_round": [],
+      "kernel_streams": [
+        [
+          "at::cuda::(anonymous namespace)::spin_kernel(long)",
+          20
+        ],
+        [
+          "copy_wp_7696e841_cuda_kernel_forward",
+          20
+        ],
+        [
+          "void at::native::vectorized_elementwise_kernel<4, at::native::Fil",
+          20
+        ]
+      ]
+    },
+    "tracked_reference": {
+      "execution": "reference",
+      "warp_stream": 94440092537280,
+      "torch_stream": 0,
+      "cached_writer_stream": 94440092537280,
+      "shared_pointer": true,
+      "wrong_elements": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "kernel_streams": [
+        [
+          "at::cuda::(anonymous namespace)::spin_kernel(long)",
+          14
+        ],
+        [
+          "read_after_write_aab86526_cuda_kernel_forward",
+          20
+        ],
+        [
+          "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<float>, std::array<cha",
+          20
+        ]
+      ]
+    },
+    "tracked_queued": {
+      "execution": "queued",
+      "warp_stream": 94888408723648,
+      "torch_stream": 94888408723648,
+      "cached_writer_stream": 94888408723648,
+      "shared_pointer": true,
+      "wrong_elements": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "kernel_streams": [
+        [
+          "at::cuda::(anonymous namespace)::spin_kernel(long)",
+          20
+        ],
+        [
+          "read_after_write_aab86526_cuda_kernel_forward",
+          20
+        ],
+        [
+          "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<float>, std::array<cha",
+          20
+        ]
+      ]
+    },
+    "tracked_legacy": {
+      "execution": "legacy",
+      "warp_stream": 0,
+      "torch_stream": 0,
+      "cached_writer_stream": 94479024181600,
+      "shared_pointer": true,
+      "wrong_elements": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        65536,
+        65536,
+        0,
+        0,
+        0,
+        0,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        65536,
+        0
+      ],
+      "kernel_streams": [
+        [
+          "at::cuda::(anonymous namespace)::spin_kernel(long)",
+          14
+        ],
+        [
+          "read_after_write_aab86526_cuda_kernel_forward",
+          14
+        ],
+        [
+          "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<float>, std::array<cha",
+          21
+        ]
+      ]
+    }
+  },
+  "validation_runs": {
+    "original_A": {
+      "complete": true,
+      "iteration": 32,
+      "steady_samples": 0,
+      "steady_real_transitions_s_mean": null,
+      "steady_imagined_transitions_s_mean": null,
+      "steady_iterations_s_mean": null,
+      "actual_optimizer_steps": {
+        "wm": 100,
+        "actor": 0,
+        "critic": 0
+      },
+      "torch_peak_allocated_mib": 2362.5673828125,
+      "torch_peak_reserved_mib": 2422.0,
+      "sampled_host_gpu_peak": {
+        "host_gpu_used_mib": 6201,
+        "host_gpu_free_mib": 5800,
+        "gpu_utilization_percent": 80,
+        "driver_version": "535.230.02"
+      },
+      "warp_cuda_pool_high_water_mib": 2771.9907779693604,
+      "sampled_process_non_torch_peak_mib": 3024.0,
+      "mean_sampled_steady_gpu_utilization_percent": null,
+      "mean_process_cpu_percent": 98.90323101465438,
+      "host_process_peak_rss_mib": 2746.38671875,
+      "first_policy_s": null,
+      "elapsed_s_since_first_physics_step": 10.74296789598884,
+      "physics_cuda_graph": false,
+      "medians": {
+        "actor_optimizer": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "actor_rollout_backward": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "critic_minibatch": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "imagination_rollout": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "physical_step": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "policy_update": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "wm_update": {
+          "samples": 0,
+          "median_ms": null
+        }
+      },
+      "training_config": {
+        "reference_sha": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+        "project_base_sha": "2fd5cf5e32882d6fa285f39b56ecb37b1f37ff24",
+        "resolved_config": {
+          "num_envs": 2048,
+          "iterations": 40032,
+          "buffer_len": 512,
+          "history": 5,
+          "wm_window": 8,
+          "wm_batch": 2048,
+          "wm_updates": 4,
+          "imag_batch": 4096,
+          "horizon": 32,
+          "warmup": 300,
+          "critic_epochs": 5,
+          "save_interval": 40032,
+          "log_interval": 16,
+          "seed": 0,
+          "num_steps_per_env": 1,
+          "critic_minibatches": 4,
+          "archive_size": 100000,
+          "actor_ramp_iterations": 1000,
+          "lr_decay_iterations": 20000,
+          "actor_hold_iterations": 20000,
+          "actor_schedule_start": 0,
+          "lr": 0.0002,
+          "action_noise": 0.15,
+          "gamma": 0.99,
+          "lam": 0.95,
+          "imag_micro_batch": 1024,
+          "wm_micro_batch": 2048,
+          "compile_imagination": true,
+          "prioritized_replay": true,
+          "actor_lr_scale": 0.3,
+          "lr_final_frac": 0.2,
+          "actor_grad_clip_element": 0.1,
+          "wm_hidden": [
+            512,
+            512,
+            512
+          ],
+          "actor_hidden": [
+            256,
+            128,
+            64
+          ],
+          "critic_hidden": [
+            256,
+            128,
+            64
+          ],
+          "device": "cuda:0",
+          "teacher_task": null,
+          "level": null,
+          "terrain": true,
+          "terrain_revision": 7,
+          "command_curriculum": true,
+          "command_curriculum_start": 0,
+          "init_actor": "",
+          "resume": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/acceleration-lj9UiL53/terrain_mixed.pt",
+          "output": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/acceleration-debug-tyWS2Jc8/original_A"
+        },
+        "input_file_sha256": {
+          "train.py": "533b3e65a26b38b8681cdca5b81ed8446af52dda4d37403af45a8068f8604b69",
+          "reference_source.py": "9a07373bd269e59c5ec7304bff0872873d09aea5b69f7af3d48b04bdaabfd31f",
+          "aligned_training.patch": "2eee54a9580b4cf963dbbd3c2e7bff65fb860893235805d31bc5b4de13f50bc7",
+          "training_accumulation.py": "c6cc9eef92bf1867fcd43499b38e40d0fbd67c68f32890669c6bf3548f1dec64",
+          "blind_training_config.json": "8a33409d9d52b7531b7da155f5cfc6b9edff9e22e4397a9b08029eb5afc0c6aa"
+        },
+        "dependency_versions": {
+          "torch": "2.11.0+cu126",
+          "mjlab": "1.6.1",
+          "mujoco": "3.11.0",
+          "mujoco-warp": "3.11.0",
+          "warp-lang": "1.16.0"
+        },
+        "audited_package_versions": {
+          "unilab": "1.5.9",
+          "unisim-core": "2.7.1",
+          "mjbatch-uni": "0.2.5"
+        },
+        "replay_resume": "Replay is rebuilt during warmup. Simulator state is reset.",
+        "performance": {
+          "environment_backend": "mjlab",
+          "execution": "reference",
+          "precision": "fp32",
+          "compile_learning": "imagination",
+          "profile_every": 0,
+          "profile_stages": false
+        },
+        "precision": "fp32",
+        "target_critic_tau": 0.02
+      },
+      "expected_update_counts": {
+        "wm": 100,
+        "actor": 0,
+        "critic": 0
+      },
+      "update_counts_match": true,
+      "last_log": {
+        "step": 40032,
+        "wm_loss": 0.08508812636137009,
+        "actor_loss": null,
+        "critic_loss": null,
+        "reward": 0.09082452952861786,
+        "nonwheel_terminations": 0,
+        "invalid_env_resets": 0,
+        "skipped_updates": 0,
+        "terrain_level_mean": 2.498046875,
+        "terrain_level_max": 5,
+        "velocity_mae": [
+          0.0638987347483635,
+          0.05321451649069786,
+          0.11694341897964478
+        ]
+      }
+    },
+    "original_B": {
+      "complete": true,
+      "iteration": 32,
+      "steady_samples": 0,
+      "steady_real_transitions_s_mean": null,
+      "steady_imagined_transitions_s_mean": null,
+      "steady_iterations_s_mean": null,
+      "actual_optimizer_steps": {
+        "wm": 100,
+        "actor": 0,
+        "critic": 0
+      },
+      "torch_peak_allocated_mib": 2362.58544921875,
+      "torch_peak_reserved_mib": 2434.0,
+      "sampled_host_gpu_peak": {
+        "host_gpu_used_mib": 6210,
+        "host_gpu_free_mib": 5790,
+        "gpu_utilization_percent": 81,
+        "driver_version": "535.230.02"
+      },
+      "warp_cuda_pool_high_water_mib": 2771.9907779693604,
+      "sampled_process_non_torch_peak_mib": 2948.0,
+      "mean_sampled_steady_gpu_utilization_percent": null,
+      "mean_process_cpu_percent": 99.55581378090929,
+      "host_process_peak_rss_mib": 2771.00390625,
+      "first_policy_s": null,
+      "elapsed_s_since_first_physics_step": 10.622307024954353,
+      "physics_cuda_graph": false,
+      "medians": {
+        "actor_optimizer": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "actor_rollout_backward": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "critic_minibatch": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "imagination_rollout": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "physical_step": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "policy_update": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "wm_update": {
+          "samples": 0,
+          "median_ms": null
+        }
+      },
+      "training_config": {
+        "reference_sha": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+        "project_base_sha": "2fd5cf5e32882d6fa285f39b56ecb37b1f37ff24",
+        "resolved_config": {
+          "num_envs": 2048,
+          "iterations": 40032,
+          "buffer_len": 512,
+          "history": 5,
+          "wm_window": 8,
+          "wm_batch": 2048,
+          "wm_updates": 4,
+          "imag_batch": 4096,
+          "horizon": 32,
+          "warmup": 300,
+          "critic_epochs": 5,
+          "save_interval": 40032,
+          "log_interval": 16,
+          "seed": 0,
+          "num_steps_per_env": 1,
+          "critic_minibatches": 4,
+          "archive_size": 100000,
+          "actor_ramp_iterations": 1000,
+          "lr_decay_iterations": 20000,
+          "actor_hold_iterations": 20000,
+          "actor_schedule_start": 0,
+          "lr": 0.0002,
+          "action_noise": 0.15,
+          "gamma": 0.99,
+          "lam": 0.95,
+          "execution": "queued",
+          "precision": "fp32",
+          "compile_learning": "imagination",
+          "imag_micro_batch": 1024,
+          "wm_micro_batch": 2048,
+          "compile_imagination": true,
+          "prioritized_replay": true,
+          "actor_lr_scale": 0.3,
+          "lr_final_frac": 0.2,
+          "actor_grad_clip_element": 0.1,
+          "wm_hidden": [
+            512,
+            512,
+            512
+          ],
+          "actor_hidden": [
+            256,
+            128,
+            64
+          ],
+          "critic_hidden": [
+            256,
+            128,
+            64
+          ],
+          "device": "cuda:0",
+          "teacher_task": null,
+          "level": null,
+          "terrain": true,
+          "terrain_revision": 7,
+          "command_curriculum": true,
+          "command_curriculum_start": 0,
+          "init_actor": "",
+          "resume": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/acceleration-lj9UiL53/terrain_mixed.pt",
+          "output": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/acceleration-debug-tyWS2Jc8/original_B"
+        },
+        "input_file_sha256": {
+          "train.py": "533b3e65a26b38b8681cdca5b81ed8446af52dda4d37403af45a8068f8604b69",
+          "reference_source.py": "9a07373bd269e59c5ec7304bff0872873d09aea5b69f7af3d48b04bdaabfd31f",
+          "aligned_training.patch": "2eee54a9580b4cf963dbbd3c2e7bff65fb860893235805d31bc5b4de13f50bc7",
+          "training_accumulation.py": "c6cc9eef92bf1867fcd43499b38e40d0fbd67c68f32890669c6bf3548f1dec64",
+          "blind_training_config.json": "8a33409d9d52b7531b7da155f5cfc6b9edff9e22e4397a9b08029eb5afc0c6aa",
+          "accelerated_training.patch": "230a1196914c7465bac731e9ed32155ab9a84bc7a436f982b09522284ce26985",
+          "training_acceleration.py": "6aeba8916a048c57ba9fa3fa0164cd084c22ec91b2d3dc971aaa086ca6f2c746"
+        },
+        "dependency_versions": {
+          "torch": "2.11.0+cu126",
+          "mjlab": "1.6.1",
+          "mujoco": "3.11.0",
+          "mujoco-warp": "3.11.0",
+          "warp-lang": "1.16.0"
+        },
+        "audited_package_versions": {
+          "unilab": "1.5.9",
+          "unisim-core": "2.7.1",
+          "mjbatch-uni": "0.2.5"
+        },
+        "replay_resume": "Replay is rebuilt during warmup. Simulator state is reset.",
+        "performance": {
+          "environment_backend": "mjlab",
+          "execution": "queued",
+          "precision": "fp32",
+          "compile_learning": "imagination",
+          "profile_every": 0,
+          "profile_stages": false
+        },
+        "precision": "fp32",
+        "target_critic_tau": 0.02
+      },
+      "expected_update_counts": {
+        "wm": 100,
+        "actor": 0,
+        "critic": 0
+      },
+      "update_counts_match": true,
+      "last_log": {
+        "step": 40032,
+        "wm_loss": 1.3450459241867065,
+        "actor_loss": null,
+        "critic_loss": null,
+        "reward": 0.08582492172718048,
+        "nonwheel_terminations": 0,
+        "invalid_env_resets": 0,
+        "skipped_updates": 0,
+        "terrain_level_mean": 2.498046875,
+        "terrain_level_max": 5,
+        "velocity_mae": [
+          0.08302510529756546,
+          0.07162187248468399,
+          0.17368090152740479
+        ]
+      }
+    },
+    "original_C": {
+      "complete": true,
+      "iteration": 32,
+      "steady_samples": 0,
+      "steady_real_transitions_s_mean": null,
+      "steady_imagined_transitions_s_mean": null,
+      "steady_iterations_s_mean": null,
+      "actual_optimizer_steps": {
+        "wm": 100,
+        "actor": 0,
+        "critic": 0
+      },
+      "torch_peak_allocated_mib": 2306.63427734375,
+      "torch_peak_reserved_mib": 2370.0,
+      "sampled_host_gpu_peak": {
+        "host_gpu_used_mib": 5955,
+        "host_gpu_free_mib": 6045,
+        "gpu_utilization_percent": 87,
+        "driver_version": "535.230.02"
+      },
+      "warp_cuda_pool_high_water_mib": 2771.9907779693604,
+      "sampled_process_non_torch_peak_mib": 1232.0,
+      "mean_sampled_steady_gpu_utilization_percent": null,
+      "mean_process_cpu_percent": 93.89761686778319,
+      "host_process_peak_rss_mib": 2777.69140625,
+      "first_policy_s": null,
+      "elapsed_s_since_first_physics_step": 10.209430898015853,
+      "physics_cuda_graph": false,
+      "medians": {
+        "actor_optimizer": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "actor_rollout_backward": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "critic_minibatch": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "imagination_rollout": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "physical_step": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "policy_update": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "wm_update": {
+          "samples": 0,
+          "median_ms": null
+        }
+      },
+      "training_config": {
+        "reference_sha": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+        "project_base_sha": "2fd5cf5e32882d6fa285f39b56ecb37b1f37ff24",
+        "resolved_config": {
+          "num_envs": 2048,
+          "iterations": 40032,
+          "buffer_len": 512,
+          "history": 5,
+          "wm_window": 8,
+          "wm_batch": 2048,
+          "wm_updates": 4,
+          "imag_batch": 4096,
+          "horizon": 32,
+          "warmup": 300,
+          "critic_epochs": 5,
+          "save_interval": 40032,
+          "log_interval": 16,
+          "seed": 0,
+          "num_steps_per_env": 1,
+          "critic_minibatches": 4,
+          "archive_size": 100000,
+          "actor_ramp_iterations": 1000,
+          "lr_decay_iterations": 20000,
+          "actor_hold_iterations": 20000,
+          "actor_schedule_start": 0,
+          "lr": 0.0002,
+          "action_noise": 0.15,
+          "gamma": 0.99,
+          "lam": 0.95,
+          "execution": "reference",
+          "precision": "fp32",
+          "compile_learning": "wm",
+          "imag_micro_batch": 1024,
+          "wm_micro_batch": 2048,
+          "compile_imagination": true,
+          "prioritized_replay": true,
+          "actor_lr_scale": 0.3,
+          "lr_final_frac": 0.2,
+          "actor_grad_clip_element": 0.1,
+          "wm_hidden": [
+            512,
+            512,
+            512
+          ],
+          "actor_hidden": [
+            256,
+            128,
+            64
+          ],
+          "critic_hidden": [
+            256,
+            128,
+            64
+          ],
+          "device": "cuda:0",
+          "teacher_task": null,
+          "level": null,
+          "terrain": true,
+          "terrain_revision": 7,
+          "command_curriculum": true,
+          "command_curriculum_start": 0,
+          "init_actor": "",
+          "resume": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/acceleration-lj9UiL53/terrain_mixed.pt",
+          "output": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/acceleration-debug-tyWS2Jc8/original_C"
+        },
+        "input_file_sha256": {
+          "train.py": "533b3e65a26b38b8681cdca5b81ed8446af52dda4d37403af45a8068f8604b69",
+          "reference_source.py": "9a07373bd269e59c5ec7304bff0872873d09aea5b69f7af3d48b04bdaabfd31f",
+          "aligned_training.patch": "2eee54a9580b4cf963dbbd3c2e7bff65fb860893235805d31bc5b4de13f50bc7",
+          "training_accumulation.py": "c6cc9eef92bf1867fcd43499b38e40d0fbd67c68f32890669c6bf3548f1dec64",
+          "blind_training_config.json": "8a33409d9d52b7531b7da155f5cfc6b9edff9e22e4397a9b08029eb5afc0c6aa",
+          "accelerated_training.patch": "230a1196914c7465bac731e9ed32155ab9a84bc7a436f982b09522284ce26985",
+          "training_acceleration.py": "6aeba8916a048c57ba9fa3fa0164cd084c22ec91b2d3dc971aaa086ca6f2c746"
+        },
+        "dependency_versions": {
+          "torch": "2.11.0+cu126",
+          "mjlab": "1.6.1",
+          "mujoco": "3.11.0",
+          "mujoco-warp": "3.11.0",
+          "warp-lang": "1.16.0"
+        },
+        "audited_package_versions": {
+          "unilab": "1.5.9",
+          "unisim-core": "2.7.1",
+          "mjbatch-uni": "0.2.5"
+        },
+        "replay_resume": "Replay is rebuilt during warmup. Simulator state is reset.",
+        "performance": {
+          "environment_backend": "mjlab",
+          "execution": "reference",
+          "precision": "fp32",
+          "compile_learning": "wm",
+          "profile_every": 0,
+          "profile_stages": false
+        },
+        "precision": "fp32",
+        "target_critic_tau": 0.02
+      },
+      "expected_update_counts": {
+        "wm": 100,
+        "actor": 0,
+        "critic": 0
+      },
+      "update_counts_match": true,
+      "last_log": {
+        "step": 40032,
+        "wm_loss": 0.08720051497220993,
+        "actor_loss": null,
+        "critic_loss": null,
+        "reward": 0.09082142263650894,
+        "nonwheel_terminations": 0,
+        "invalid_env_resets": 0,
+        "skipped_updates": 0,
+        "terrain_level_mean": 2.498046875,
+        "terrain_level_max": 5,
+        "velocity_mae": [
+          0.06394825130701065,
+          0.05321667715907097,
+          0.11701086908578873
+        ]
+      }
+    },
+    "original_D": {
+      "complete": true,
+      "iteration": 32,
+      "steady_samples": 0,
+      "steady_real_transitions_s_mean": null,
+      "steady_imagined_transitions_s_mean": null,
+      "steady_iterations_s_mean": null,
+      "actual_optimizer_steps": {
+        "wm": 100,
+        "actor": 0,
+        "critic": 0
+      },
+      "torch_peak_allocated_mib": 2306.65087890625,
+      "torch_peak_reserved_mib": 2380.0,
+      "sampled_host_gpu_peak": {
+        "host_gpu_used_mib": 5856,
+        "host_gpu_free_mib": 6144,
+        "gpu_utilization_percent": 88,
+        "driver_version": "535.230.02"
+      },
+      "warp_cuda_pool_high_water_mib": 2771.9907779693604,
+      "sampled_process_non_torch_peak_mib": 3044.0,
+      "mean_sampled_steady_gpu_utilization_percent": null,
+      "mean_process_cpu_percent": 99.331585546281,
+      "host_process_peak_rss_mib": 2761.58203125,
+      "first_policy_s": null,
+      "elapsed_s_since_first_physics_step": 9.530347026011441,
+      "physics_cuda_graph": false,
+      "medians": {
+        "actor_optimizer": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "actor_rollout_backward": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "critic_minibatch": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "imagination_rollout": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "physical_step": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "policy_update": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "wm_update": {
+          "samples": 0,
+          "median_ms": null
+        }
+      },
+      "training_config": {
+        "reference_sha": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+        "project_base_sha": "2fd5cf5e32882d6fa285f39b56ecb37b1f37ff24",
+        "resolved_config": {
+          "num_envs": 2048,
+          "iterations": 40032,
+          "buffer_len": 512,
+          "history": 5,
+          "wm_window": 8,
+          "wm_batch": 2048,
+          "wm_updates": 4,
+          "imag_batch": 4096,
+          "horizon": 32,
+          "warmup": 300,
+          "critic_epochs": 5,
+          "save_interval": 40032,
+          "log_interval": 16,
+          "seed": 0,
+          "num_steps_per_env": 1,
+          "critic_minibatches": 4,
+          "archive_size": 100000,
+          "actor_ramp_iterations": 1000,
+          "lr_decay_iterations": 20000,
+          "actor_hold_iterations": 20000,
+          "actor_schedule_start": 0,
+          "lr": 0.0002,
+          "action_noise": 0.15,
+          "gamma": 0.99,
+          "lam": 0.95,
+          "execution": "queued",
+          "precision": "fp32",
+          "compile_learning": "wm",
+          "imag_micro_batch": 1024,
+          "wm_micro_batch": 2048,
+          "compile_imagination": true,
+          "prioritized_replay": true,
+          "actor_lr_scale": 0.3,
+          "lr_final_frac": 0.2,
+          "actor_grad_clip_element": 0.1,
+          "wm_hidden": [
+            512,
+            512,
+            512
+          ],
+          "actor_hidden": [
+            256,
+            128,
+            64
+          ],
+          "critic_hidden": [
+            256,
+            128,
+            64
+          ],
+          "device": "cuda:0",
+          "teacher_task": null,
+          "level": null,
+          "terrain": true,
+          "terrain_revision": 7,
+          "command_curriculum": true,
+          "command_curriculum_start": 0,
+          "init_actor": "",
+          "resume": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/acceleration-lj9UiL53/terrain_mixed.pt",
+          "output": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/acceleration-debug-tyWS2Jc8/original_D"
+        },
+        "input_file_sha256": {
+          "train.py": "533b3e65a26b38b8681cdca5b81ed8446af52dda4d37403af45a8068f8604b69",
+          "reference_source.py": "9a07373bd269e59c5ec7304bff0872873d09aea5b69f7af3d48b04bdaabfd31f",
+          "aligned_training.patch": "2eee54a9580b4cf963dbbd3c2e7bff65fb860893235805d31bc5b4de13f50bc7",
+          "training_accumulation.py": "c6cc9eef92bf1867fcd43499b38e40d0fbd67c68f32890669c6bf3548f1dec64",
+          "blind_training_config.json": "8a33409d9d52b7531b7da155f5cfc6b9edff9e22e4397a9b08029eb5afc0c6aa",
+          "accelerated_training.patch": "230a1196914c7465bac731e9ed32155ab9a84bc7a436f982b09522284ce26985",
+          "training_acceleration.py": "6aeba8916a048c57ba9fa3fa0164cd084c22ec91b2d3dc971aaa086ca6f2c746"
+        },
+        "dependency_versions": {
+          "torch": "2.11.0+cu126",
+          "mjlab": "1.6.1",
+          "mujoco": "3.11.0",
+          "mujoco-warp": "3.11.0",
+          "warp-lang": "1.16.0"
+        },
+        "audited_package_versions": {
+          "unilab": "1.5.9",
+          "unisim-core": "2.7.1",
+          "mjbatch-uni": "0.2.5"
+        },
+        "replay_resume": "Replay is rebuilt during warmup. Simulator state is reset.",
+        "performance": {
+          "environment_backend": "mjlab",
+          "execution": "queued",
+          "precision": "fp32",
+          "compile_learning": "wm",
+          "profile_every": 0,
+          "profile_stages": false
+        },
+        "precision": "fp32",
+        "target_critic_tau": 0.02
+      },
+      "expected_update_counts": {
+        "wm": 100,
+        "actor": 0,
+        "critic": 0
+      },
+      "update_counts_match": true,
+      "last_log": {
+        "step": 40032,
+        "wm_loss": 0.6520552635192871,
+        "actor_loss": null,
+        "critic_loss": null,
+        "reward": 0.0868467465043068,
+        "nonwheel_terminations": 0,
+        "invalid_env_resets": 0,
+        "skipped_updates": 0,
+        "terrain_level_mean": 2.498046875,
+        "terrain_level_max": 5,
+        "velocity_mae": [
+          0.07439441233873367,
+          0.05870737135410309,
+          0.15058976411819458
+        ]
+      }
+    },
+    "710_blocking": {
+      "complete": true,
+      "iteration": 80,
+      "steady_samples": 61,
+      "steady_real_transitions_s_mean": 2799.6031869413555,
+      "steady_imagined_transitions_s_mean": 179174.60396424675,
+      "steady_iterations_s_mean": 1.3669937436237087,
+      "actual_optimizer_steps": {
+        "wm": 292,
+        "actor": 64,
+        "critic": 1280
+      },
+      "torch_peak_allocated_mib": 3261.36279296875,
+      "torch_peak_reserved_mib": 3330.0,
+      "sampled_host_gpu_peak": {
+        "host_gpu_used_mib": 6926,
+        "host_gpu_free_mib": 5074,
+        "gpu_utilization_percent": 68,
+        "driver_version": "535.230.02"
+      },
+      "warp_cuda_pool_high_water_mib": 2771.9907779693604,
+      "sampled_process_non_torch_peak_mib": 3046.0,
+      "mean_sampled_steady_gpu_utilization_percent": 54.595238095238095,
+      "mean_process_cpu_percent": 99.42277041845615,
+      "host_process_peak_rss_mib": 2753.86328125,
+      "first_policy_s": 1.9743712730123661,
+      "elapsed_s_since_first_physics_step": 54.89812167803757,
+      "physics_cuda_graph": false,
+      "medians": {
+        "actor_optimizer": {
+          "samples": 8,
+          "median_ms": 0.9157175081782043
+        },
+        "actor_rollout_backward": {
+          "samples": 8,
+          "median_ms": 292.04861298785545
+        },
+        "apply_action": {
+          "samples": 32,
+          "median_ms": 0.08924701251089573
+        },
+        "critic_minibatch": {
+          "samples": 160,
+          "median_ms": 2.109548484440893
+        },
+        "environment_reset": {
+          "samples": 2,
+          "median_ms": 8.688999543664977
+        },
+        "imagination_rollout": {
+          "samples": 32,
+          "median_ms": 33.975002996157855
+        },
+        "observation": {
+          "samples": 8,
+          "median_ms": 1.693530473858118
+        },
+        "physical_step": {
+          "samples": 8,
+          "median_ms": 267.29354151757434
+        },
+        "physics_forward": {
+          "samples": 8,
+          "median_ms": 49.33226903085597
+        },
+        "physics_substep": {
+          "samples": 32,
+          "median_ms": 49.5675659913104
+        },
+        "policy_update": {
+          "samples": 8,
+          "median_ms": 366.5906724927481
+        },
+        "process_action": {
+          "samples": 8,
+          "median_ms": 0.11609101784415543
+        },
+        "replay_add": {
+          "samples": 8,
+          "median_ms": 0.15798251843079925
+        },
+        "replay_sample": {
+          "samples": 72,
+          "median_ms": 0.35628399928100407
+        },
+        "replay_wm_sample": {
+          "samples": 32,
+          "median_ms": 2.6951015170197934
+        },
+        "reward": {
+          "samples": 8,
+          "median_ms": 13.13200601725839
+        },
+        "termination": {
+          "samples": 8,
+          "median_ms": 0.7452224963344634
+        },
+        "wm_update": {
+          "samples": 32,
+          "median_ms": 18.69265947607346
+        }
+      },
+      "training_config": {
+        "reference_sha": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+        "project_base_sha": "2fd5cf5e32882d6fa285f39b56ecb37b1f37ff24",
+        "resolved_config": {
+          "num_envs": 2048,
+          "iterations": 40080,
+          "buffer_len": 512,
+          "history": 5,
+          "wm_window": 8,
+          "wm_batch": 2048,
+          "wm_updates": 4,
+          "imag_batch": 4096,
+          "horizon": 32,
+          "warmup": 16,
+          "critic_epochs": 5,
+          "save_interval": 40080,
+          "log_interval": 16,
+          "seed": 0,
+          "num_steps_per_env": 1,
+          "critic_minibatches": 4,
+          "archive_size": 100000,
+          "actor_ramp_iterations": 1000,
+          "lr_decay_iterations": 20000,
+          "actor_hold_iterations": 20000,
+          "actor_schedule_start": 0,
+          "lr": 0.0002,
+          "action_noise": 0.15,
+          "gamma": 0.99,
+          "lam": 0.95,
+          "execution": "queued",
+          "precision": "fp32",
+          "compile_learning": "all",
+          "imag_micro_batch": 1024,
+          "wm_micro_batch": 2048,
+          "compile_imagination": true,
+          "prioritized_replay": true,
+          "actor_lr_scale": 0.3,
+          "lr_final_frac": 0.2,
+          "actor_grad_clip_element": 0.1,
+          "wm_hidden": [
+            512,
+            512,
+            512
+          ],
+          "actor_hidden": [
+            256,
+            128,
+            64
+          ],
+          "critic_hidden": [
+            256,
+            128,
+            64
+          ],
+          "device": "cuda:0",
+          "teacher_task": null,
+          "level": null,
+          "terrain": true,
+          "terrain_revision": 7,
+          "command_curriculum": true,
+          "command_curriculum_start": 0,
+          "init_actor": "",
+          "resume": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/acceleration-lj9UiL53/terrain_mixed.pt",
+          "output": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/acceleration-debug-tyWS2Jc8/710_blocking"
+        },
+        "input_file_sha256": {
+          "train.py": "533b3e65a26b38b8681cdca5b81ed8446af52dda4d37403af45a8068f8604b69",
+          "reference_source.py": "9a07373bd269e59c5ec7304bff0872873d09aea5b69f7af3d48b04bdaabfd31f",
+          "aligned_training.patch": "2eee54a9580b4cf963dbbd3c2e7bff65fb860893235805d31bc5b4de13f50bc7",
+          "training_accumulation.py": "c6cc9eef92bf1867fcd43499b38e40d0fbd67c68f32890669c6bf3548f1dec64",
+          "blind_training_config.json": "8a33409d9d52b7531b7da155f5cfc6b9edff9e22e4397a9b08029eb5afc0c6aa",
+          "accelerated_training.patch": "230a1196914c7465bac731e9ed32155ab9a84bc7a436f982b09522284ce26985",
+          "training_acceleration.py": "6aeba8916a048c57ba9fa3fa0164cd084c22ec91b2d3dc971aaa086ca6f2c746"
+        },
+        "dependency_versions": {
+          "torch": "2.11.0+cu126",
+          "mjlab": "1.6.1",
+          "mujoco": "3.11.0",
+          "mujoco-warp": "3.11.0",
+          "warp-lang": "1.16.0"
+        },
+        "audited_package_versions": {
+          "unilab": "1.5.9",
+          "unisim-core": "2.7.1",
+          "mjbatch-uni": "0.2.5"
+        },
+        "replay_resume": "Replay is rebuilt during warmup. Simulator state is reset.",
+        "performance": {
+          "environment_backend": "mjlab",
+          "execution": "queued",
+          "precision": "fp32",
+          "compile_learning": "all",
+          "profile_every": 8,
+          "profile_stages": true
+        },
+        "precision": "fp32",
+        "target_critic_tau": 0.02
+      },
+      "expected_update_counts": {
+        "wm": 292,
+        "actor": 64,
+        "critic": 1280
+      },
+      "update_counts_match": true,
+      "last_log": {
+        "step": 40080,
+        "wm_loss": 0.12393001466989517,
+        "actor_loss": -9.708781242370605,
+        "critic_loss": 0.0017270233947783709,
+        "reward": 0.09111347794532776,
+        "nonwheel_terminations": 10,
+        "invalid_env_resets": 0,
+        "skipped_updates": 0,
+        "terrain_level_mean": 2.4931640625,
+        "terrain_level_max": 5,
+        "velocity_mae": [
+          0.0879807323217392,
+          0.05797797441482544,
+          0.12889021635055542
+        ]
+      },
+      "sampled_steady_memory": {
+        "first_torch_reserved_mib": 2382.0,
+        "last_torch_reserved_mib": 3330.0,
+        "min_torch_allocated_mib": 1923.8759765625,
+        "max_torch_allocated_mib": 2781.30908203125
+      }
+    },
+    "capture_online": {
+      "complete": true,
+      "iteration": 32,
+      "steady_samples": 0,
+      "steady_real_transitions_s_mean": null,
+      "steady_imagined_transitions_s_mean": null,
+      "steady_iterations_s_mean": null,
+      "actual_optimizer_steps": {
+        "wm": 100,
+        "actor": 0,
+        "critic": 0
+      },
+      "torch_peak_allocated_mib": 2362.5673828125,
+      "torch_peak_reserved_mib": 2424.0,
+      "sampled_host_gpu_peak": {
+        "host_gpu_used_mib": 5975,
+        "host_gpu_free_mib": 6026,
+        "gpu_utilization_percent": 71,
+        "driver_version": "535.230.02"
+      },
+      "warp_cuda_pool_high_water_mib": 2771.9907779693604,
+      "sampled_process_non_torch_peak_mib": 2832.0,
+      "mean_sampled_steady_gpu_utilization_percent": null,
+      "mean_process_cpu_percent": 99.5917823674533,
+      "host_process_peak_rss_mib": 2753.34765625,
+      "first_policy_s": null,
+      "elapsed_s_since_first_physics_step": 10.969611164997332,
+      "physics_cuda_graph": false,
+      "medians": {
+        "actor_optimizer": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "actor_rollout_backward": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "critic_minibatch": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "imagination_rollout": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "physical_step": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "policy_update": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "wm_update": {
+          "samples": 0,
+          "median_ms": null
+        }
+      },
+      "training_config": {
+        "reference_sha": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+        "project_base_sha": "2fd5cf5e32882d6fa285f39b56ecb37b1f37ff24",
+        "resolved_config": {
+          "num_envs": 2048,
+          "iterations": 40032,
+          "buffer_len": 512,
+          "history": 5,
+          "wm_window": 8,
+          "wm_batch": 2048,
+          "wm_updates": 4,
+          "imag_batch": 4096,
+          "horizon": 32,
+          "warmup": 300,
+          "critic_epochs": 5,
+          "save_interval": 40032,
+          "log_interval": 16,
+          "seed": 0,
+          "num_steps_per_env": 1,
+          "critic_minibatches": 4,
+          "archive_size": 100000,
+          "actor_ramp_iterations": 1000,
+          "lr_decay_iterations": 20000,
+          "actor_hold_iterations": 20000,
+          "actor_schedule_start": 0,
+          "lr": 0.0002,
+          "action_noise": 0.15,
+          "gamma": 0.99,
+          "lam": 0.95,
+          "imag_micro_batch": 1024,
+          "wm_micro_batch": 2048,
+          "compile_imagination": true,
+          "prioritized_replay": true,
+          "actor_lr_scale": 0.3,
+          "lr_final_frac": 0.2,
+          "actor_grad_clip_element": 0.1,
+          "wm_hidden": [
+            512,
+            512,
+            512
+          ],
+          "actor_hidden": [
+            256,
+            128,
+            64
+          ],
+          "critic_hidden": [
+            256,
+            128,
+            64
+          ],
+          "device": "cuda:0",
+          "teacher_task": null,
+          "level": null,
+          "terrain": true,
+          "terrain_revision": 7,
+          "command_curriculum": true,
+          "command_curriculum_start": 0,
+          "init_actor": "",
+          "resume": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/acceleration-lj9UiL53/terrain_mixed.pt",
+          "output": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/acceleration-debug-tyWS2Jc8/capture_online"
+        },
+        "input_file_sha256": {
+          "train.py": "2c8d46651ab6e25a1c0216dc28d246c7501c75bb840a91e753682d4e88fb05c2",
+          "reference_source.py": "9a07373bd269e59c5ec7304bff0872873d09aea5b69f7af3d48b04bdaabfd31f",
+          "aligned_training.patch": "2eee54a9580b4cf963dbbd3c2e7bff65fb860893235805d31bc5b4de13f50bc7",
+          "training_accumulation.py": "c6cc9eef92bf1867fcd43499b38e40d0fbd67c68f32890669c6bf3548f1dec64",
+          "blind_training_config.json": "8a33409d9d52b7531b7da155f5cfc6b9edff9e22e4397a9b08029eb5afc0c6aa"
+        },
+        "dependency_versions": {
+          "torch": "2.11.0+cu126",
+          "mjlab": "1.6.1",
+          "mujoco": "3.11.0",
+          "mujoco-warp": "3.11.0",
+          "warp-lang": "1.16.0"
+        },
+        "audited_package_versions": {
+          "unilab": "1.5.9",
+          "unisim-core": "2.7.1",
+          "mjbatch-uni": "0.2.5"
+        },
+        "replay_resume": "Replay is rebuilt during warmup. Simulator state is reset.",
+        "performance": {
+          "environment_backend": "mjlab",
+          "execution": "reference",
+          "precision": "fp32",
+          "compile_learning": "imagination",
+          "profile_every": 0,
+          "profile_stages": false
+        },
+        "precision": "fp32",
+        "target_critic_tau": 0.02
+      },
+      "expected_update_counts": {
+        "wm": 100,
+        "actor": 0,
+        "critic": 0
+      },
+      "update_counts_match": true,
+      "last_log": {
+        "step": 40032,
+        "wm_loss": 0.0879918709397316,
+        "actor_loss": null,
+        "critic_loss": null,
+        "reward": 0.09082423150539398,
+        "nonwheel_terminations": 0,
+        "invalid_env_resets": 0,
+        "skipped_updates": 0,
+        "terrain_level_mean": 2.498046875,
+        "terrain_level_max": 5,
+        "velocity_mae": [
+          0.06393105536699295,
+          0.05318515747785568,
+          0.1170002743601799
+        ]
+      }
+    },
+    "fixed_warmup": {
+      "complete": true,
+      "iteration": 32,
+      "steady_samples": 0,
+      "steady_real_transitions_s_mean": null,
+      "steady_imagined_transitions_s_mean": null,
+      "steady_iterations_s_mean": null,
+      "actual_optimizer_steps": {
+        "wm": 100,
+        "actor": 0,
+        "critic": 0
+      },
+      "torch_peak_allocated_mib": 2306.6513671875,
+      "torch_peak_reserved_mib": 2368.0,
+      "sampled_host_gpu_peak": {
+        "host_gpu_used_mib": 5930,
+        "host_gpu_free_mib": 6070,
+        "gpu_utilization_percent": 87,
+        "driver_version": "535.230.02"
+      },
+      "warp_cuda_pool_high_water_mib": 2771.9907779693604,
+      "sampled_process_non_torch_peak_mib": 2544.0,
+      "mean_sampled_steady_gpu_utilization_percent": null,
+      "mean_process_cpu_percent": 99.74075635396764,
+      "host_process_peak_rss_mib": 2757.796875,
+      "first_policy_s": null,
+      "elapsed_s_since_first_physics_step": 9.512848776008468,
+      "physics_cuda_graph": false,
+      "medians": {
+        "actor_optimizer": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "actor_rollout_backward": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "critic_minibatch": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "imagination_rollout": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "physical_step": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "policy_update": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "wm_update": {
+          "samples": 0,
+          "median_ms": null
+        }
+      },
+      "training_config": {
+        "reference_sha": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+        "project_base_sha": "2fd5cf5e32882d6fa285f39b56ecb37b1f37ff24",
+        "resolved_config": {
+          "num_envs": 2048,
+          "iterations": 40032,
+          "buffer_len": 512,
+          "history": 5,
+          "wm_window": 8,
+          "wm_batch": 2048,
+          "wm_updates": 4,
+          "imag_batch": 4096,
+          "horizon": 32,
+          "warmup": 300,
+          "critic_epochs": 5,
+          "save_interval": 40032,
+          "log_interval": 16,
+          "seed": 0,
+          "num_steps_per_env": 1,
+          "critic_minibatches": 4,
+          "archive_size": 100000,
+          "actor_ramp_iterations": 1000,
+          "lr_decay_iterations": 20000,
+          "actor_hold_iterations": 20000,
+          "actor_schedule_start": 0,
+          "lr": 0.0002,
+          "action_noise": 0.15,
+          "gamma": 0.99,
+          "lam": 0.95,
+          "execution": "queued",
+          "precision": "fp32",
+          "compile_learning": "wm",
+          "imag_micro_batch": 1024,
+          "wm_micro_batch": 2048,
+          "compile_imagination": true,
+          "prioritized_replay": true,
+          "actor_lr_scale": 0.3,
+          "lr_final_frac": 0.2,
+          "actor_grad_clip_element": 0.1,
+          "wm_hidden": [
+            512,
+            512,
+            512
+          ],
+          "actor_hidden": [
+            256,
+            128,
+            64
+          ],
+          "critic_hidden": [
+            256,
+            128,
+            64
+          ],
+          "device": "cuda:0",
+          "teacher_task": null,
+          "level": null,
+          "terrain": true,
+          "terrain_revision": 7,
+          "command_curriculum": true,
+          "command_curriculum_start": 0,
+          "init_actor": "",
+          "resume": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/acceleration-lj9UiL53/terrain_mixed.pt",
+          "output": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/acceleration-debug-tyWS2Jc8/fixed_warmup"
+        },
+        "input_file_sha256": {
+          "train.py": "2c8d46651ab6e25a1c0216dc28d246c7501c75bb840a91e753682d4e88fb05c2",
+          "reference_source.py": "9a07373bd269e59c5ec7304bff0872873d09aea5b69f7af3d48b04bdaabfd31f",
+          "aligned_training.patch": "2eee54a9580b4cf963dbbd3c2e7bff65fb860893235805d31bc5b4de13f50bc7",
+          "training_accumulation.py": "c6cc9eef92bf1867fcd43499b38e40d0fbd67c68f32890669c6bf3548f1dec64",
+          "blind_training_config.json": "8a33409d9d52b7531b7da155f5cfc6b9edff9e22e4397a9b08029eb5afc0c6aa",
+          "accelerated_training.patch": "230a1196914c7465bac731e9ed32155ab9a84bc7a436f982b09522284ce26985",
+          "training_acceleration.py": "ec37ce59146daee14459c243912e03130603466bec0a81bd2a7961bca25c9d8f"
+        },
+        "dependency_versions": {
+          "torch": "2.11.0+cu126",
+          "mjlab": "1.6.1",
+          "mujoco": "3.11.0",
+          "mujoco-warp": "3.11.0",
+          "warp-lang": "1.16.0"
+        },
+        "audited_package_versions": {
+          "unilab": "1.5.9",
+          "unisim-core": "2.7.1",
+          "mjbatch-uni": "0.2.5"
+        },
+        "replay_resume": "Replay is rebuilt during warmup. Simulator state is reset.",
+        "performance": {
+          "environment_backend": "mjlab",
+          "execution": "queued",
+          "precision": "fp32",
+          "compile_learning": "wm",
+          "profile_every": 0,
+          "profile_stages": false
+        },
+        "precision": "fp32",
+        "target_critic_tau": 0.02
+      },
+      "expected_update_counts": {
+        "wm": 100,
+        "actor": 0,
+        "critic": 0
+      },
+      "update_counts_match": true,
+      "last_log": {
+        "step": 40032,
+        "wm_loss": 0.08655646443367004,
+        "actor_loss": null,
+        "critic_loss": null,
+        "reward": 0.09082233160734177,
+        "nonwheel_terminations": 0,
+        "invalid_env_resets": 0,
+        "skipped_updates": 0,
+        "terrain_level_mean": 2.498046875,
+        "terrain_level_max": 5,
+        "velocity_mae": [
+          0.0639255940914154,
+          0.053215496242046356,
+          0.116996169090271
+        ]
+      }
+    },
+    "fixed_failure_repro": {
+      "complete": true,
+      "iteration": 80,
+      "steady_samples": 61,
+      "steady_real_transitions_s_mean": 4340.896765763303,
+      "steady_imagined_transitions_s_mean": 277817.3930088514,
+      "steady_iterations_s_mean": 2.1195784989078628,
+      "actual_optimizer_steps": {
+        "wm": 292,
+        "actor": 64,
+        "critic": 1280
+      },
+      "torch_peak_allocated_mib": 3261.3193359375,
+      "torch_peak_reserved_mib": 3318.0,
+      "sampled_host_gpu_peak": {
+        "host_gpu_used_mib": 6827,
+        "host_gpu_free_mib": 5173,
+        "gpu_utilization_percent": 80,
+        "driver_version": "535.230.02"
+      },
+      "warp_cuda_pool_high_water_mib": 2771.9907779693604,
+      "sampled_process_non_torch_peak_mib": 2930.0,
+      "mean_sampled_steady_gpu_utilization_percent": 83.32142857142857,
+      "mean_process_cpu_percent": 99.27159771929206,
+      "host_process_peak_rss_mib": 2765.203125,
+      "first_policy_s": 1.7116620690212585,
+      "elapsed_s_since_first_physics_step": 37.12763347802684,
+      "physics_cuda_graph": false,
+      "medians": {
+        "actor_optimizer": {
+          "samples": 8,
+          "median_ms": 0.6224184762686491
+        },
+        "actor_rollout_backward": {
+          "samples": 8,
+          "median_ms": 146.7574009730015
+        },
+        "apply_action": {
+          "samples": 32,
+          "median_ms": 0.06710202433168888
+        },
+        "critic_minibatch": {
+          "samples": 160,
+          "median_ms": 1.602901960723102
+        },
+        "environment_reset": {
+          "samples": 1,
+          "median_ms": 6.96205097483471
+        },
+        "imagination_rollout": {
+          "samples": 32,
+          "median_ms": 18.432064476655796
+        },
+        "observation": {
+          "samples": 8,
+          "median_ms": 1.1065745202358812
+        },
+        "physical_step": {
+          "samples": 8,
+          "median_ms": 220.32495398889296
+        },
+        "physics_forward": {
+          "samples": 8,
+          "median_ms": 40.942282998003066
+        },
+        "physics_substep": {
+          "samples": 32,
+          "median_ms": 41.79727751761675
+        },
+        "policy_update": {
+          "samples": 8,
+          "median_ms": 203.29966151621193
+        },
+        "process_action": {
+          "samples": 8,
+          "median_ms": 0.07261650171130896
+        },
+        "replay_add": {
+          "samples": 8,
+          "median_ms": 0.08988904301077127
+        },
+        "replay_sample": {
+          "samples": 72,
+          "median_ms": 0.16828448860906065
+        },
+        "replay_wm_sample": {
+          "samples": 32,
+          "median_ms": 1.4395795005839318
+        },
+        "reward": {
+          "samples": 8,
+          "median_ms": 6.49417849490419
+        },
+        "termination": {
+          "samples": 8,
+          "median_ms": 0.5777149926871061
+        },
+        "wm_update": {
+          "samples": 32,
+          "median_ms": 10.283187526511028
+        }
+      },
+      "training_config": {
+        "reference_sha": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+        "project_base_sha": "2fd5cf5e32882d6fa285f39b56ecb37b1f37ff24",
+        "resolved_config": {
+          "num_envs": 2048,
+          "iterations": 40080,
+          "buffer_len": 512,
+          "history": 5,
+          "wm_window": 8,
+          "wm_batch": 2048,
+          "wm_updates": 4,
+          "imag_batch": 4096,
+          "horizon": 32,
+          "warmup": 16,
+          "critic_epochs": 5,
+          "save_interval": 40080,
+          "log_interval": 16,
+          "seed": 0,
+          "num_steps_per_env": 1,
+          "critic_minibatches": 4,
+          "archive_size": 100000,
+          "actor_ramp_iterations": 1000,
+          "lr_decay_iterations": 20000,
+          "actor_hold_iterations": 20000,
+          "actor_schedule_start": 0,
+          "lr": 0.0002,
+          "action_noise": 0.15,
+          "gamma": 0.99,
+          "lam": 0.95,
+          "execution": "queued",
+          "precision": "fp32",
+          "compile_learning": "all",
+          "imag_micro_batch": 1024,
+          "wm_micro_batch": 2048,
+          "compile_imagination": true,
+          "prioritized_replay": true,
+          "actor_lr_scale": 0.3,
+          "lr_final_frac": 0.2,
+          "actor_grad_clip_element": 0.1,
+          "wm_hidden": [
+            512,
+            512,
+            512
+          ],
+          "actor_hidden": [
+            256,
+            128,
+            64
+          ],
+          "critic_hidden": [
+            256,
+            128,
+            64
+          ],
+          "device": "cuda:0",
+          "teacher_task": null,
+          "level": null,
+          "terrain": true,
+          "terrain_revision": 7,
+          "command_curriculum": true,
+          "command_curriculum_start": 0,
+          "init_actor": "",
+          "resume": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/acceleration-lj9UiL53/terrain_mixed.pt",
+          "output": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/acceleration-debug-tyWS2Jc8/fixed_failure_repro"
+        },
+        "input_file_sha256": {
+          "train.py": "2c8d46651ab6e25a1c0216dc28d246c7501c75bb840a91e753682d4e88fb05c2",
+          "reference_source.py": "9a07373bd269e59c5ec7304bff0872873d09aea5b69f7af3d48b04bdaabfd31f",
+          "aligned_training.patch": "2eee54a9580b4cf963dbbd3c2e7bff65fb860893235805d31bc5b4de13f50bc7",
+          "training_accumulation.py": "c6cc9eef92bf1867fcd43499b38e40d0fbd67c68f32890669c6bf3548f1dec64",
+          "blind_training_config.json": "8a33409d9d52b7531b7da155f5cfc6b9edff9e22e4397a9b08029eb5afc0c6aa",
+          "accelerated_training.patch": "230a1196914c7465bac731e9ed32155ab9a84bc7a436f982b09522284ce26985",
+          "training_acceleration.py": "ec37ce59146daee14459c243912e03130603466bec0a81bd2a7961bca25c9d8f"
+        },
+        "dependency_versions": {
+          "torch": "2.11.0+cu126",
+          "mjlab": "1.6.1",
+          "mujoco": "3.11.0",
+          "mujoco-warp": "3.11.0",
+          "warp-lang": "1.16.0"
+        },
+        "audited_package_versions": {
+          "unilab": "1.5.9",
+          "unisim-core": "2.7.1",
+          "mjbatch-uni": "0.2.5"
+        },
+        "replay_resume": "Replay is rebuilt during warmup. Simulator state is reset.",
+        "performance": {
+          "environment_backend": "mjlab",
+          "execution": "queued",
+          "precision": "fp32",
+          "compile_learning": "all",
+          "profile_every": 8,
+          "profile_stages": true
+        },
+        "precision": "fp32",
+        "target_critic_tau": 0.02
+      },
+      "expected_update_counts": {
+        "wm": 292,
+        "actor": 64,
+        "critic": 1280
+      },
+      "update_counts_match": true,
+      "last_log": {
+        "step": 40080,
+        "wm_loss": 0.1036539375782013,
+        "actor_loss": -9.698871612548828,
+        "critic_loss": 0.0018346421420574188,
+        "reward": 0.09139874577522278,
+        "nonwheel_terminations": 11,
+        "invalid_env_resets": 0,
+        "skipped_updates": 0,
+        "terrain_level_mean": 2.49267578125,
+        "terrain_level_max": 5,
+        "velocity_mae": [
+          0.08577507734298706,
+          0.05744535103440285,
+          0.13088586926460266
+        ]
+      },
+      "sampled_steady_memory": {
+        "first_torch_reserved_mib": 2370.0,
+        "last_torch_reserved_mib": 3318.0,
+        "min_torch_allocated_mib": 1923.56591796875,
+        "max_torch_allocated_mib": 3100.67724609375
+      }
+    },
+    "fixed_mixed": {
+      "complete": true,
+      "iteration": 650,
+      "steady_samples": 347,
+      "steady_real_transitions_s_mean": 4291.968861412552,
+      "steady_imagined_transitions_s_mean": 274686.0071304033,
+      "steady_iterations_s_mean": 2.0956879206115975,
+      "actual_optimizer_steps": {
+        "wm": 2572,
+        "actor": 350,
+        "critic": 7000
+      },
+      "torch_peak_allocated_mib": 3262.72802734375,
+      "torch_peak_reserved_mib": 3344.0,
+      "sampled_host_gpu_peak": {
+        "host_gpu_used_mib": 7067,
+        "host_gpu_free_mib": 4934,
+        "gpu_utilization_percent": 71,
+        "driver_version": "535.230.02"
+      },
+      "warp_cuda_pool_high_water_mib": 2771.9907779693604,
+      "sampled_process_non_torch_peak_mib": 3026.0,
+      "mean_sampled_steady_gpu_utilization_percent": 81.00649350649351,
+      "mean_process_cpu_percent": 99.66369304076915,
+      "host_process_peak_rss_mib": 2750.515625,
+      "first_policy_s": 1.7284411489963531,
+      "elapsed_s_since_first_physics_step": 250.34433659701608,
+      "physics_cuda_graph": false,
+      "medians": {
+        "actor_optimizer": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "actor_rollout_backward": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "critic_minibatch": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "imagination_rollout": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "physical_step": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "policy_update": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "wm_update": {
+          "samples": 0,
+          "median_ms": null
+        }
+      },
+      "training_config": {
+        "reference_sha": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+        "project_base_sha": "2fd5cf5e32882d6fa285f39b56ecb37b1f37ff24",
+        "resolved_config": {
+          "num_envs": 2048,
+          "iterations": 40650,
+          "buffer_len": 512,
+          "history": 5,
+          "wm_window": 8,
+          "wm_batch": 2048,
+          "wm_updates": 4,
+          "imag_batch": 4096,
+          "horizon": 32,
+          "warmup": 300,
+          "critic_epochs": 5,
+          "save_interval": 40650,
+          "log_interval": 50,
+          "seed": 0,
+          "num_steps_per_env": 1,
+          "critic_minibatches": 4,
+          "archive_size": 100000,
+          "actor_ramp_iterations": 1000,
+          "lr_decay_iterations": 20000,
+          "actor_hold_iterations": 20000,
+          "actor_schedule_start": 0,
+          "lr": 0.0002,
+          "action_noise": 0.15,
+          "gamma": 0.99,
+          "lam": 0.95,
+          "execution": "queued",
+          "precision": "fp32",
+          "compile_learning": "all",
+          "imag_micro_batch": 1024,
+          "wm_micro_batch": 2048,
+          "compile_imagination": true,
+          "prioritized_replay": true,
+          "actor_lr_scale": 0.3,
+          "lr_final_frac": 0.2,
+          "actor_grad_clip_element": 0.1,
+          "wm_hidden": [
+            512,
+            512,
+            512
+          ],
+          "actor_hidden": [
+            256,
+            128,
+            64
+          ],
+          "critic_hidden": [
+            256,
+            128,
+            64
+          ],
+          "device": "cuda:0",
+          "teacher_task": null,
+          "level": null,
+          "terrain": true,
+          "terrain_revision": 7,
+          "command_curriculum": true,
+          "command_curriculum_start": 0,
+          "init_actor": "",
+          "resume": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/acceleration-lj9UiL53/terrain_mixed.pt",
+          "output": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/acceleration-debug-tyWS2Jc8/fixed_mixed"
+        },
+        "input_file_sha256": {
+          "train.py": "2c8d46651ab6e25a1c0216dc28d246c7501c75bb840a91e753682d4e88fb05c2",
+          "reference_source.py": "9a07373bd269e59c5ec7304bff0872873d09aea5b69f7af3d48b04bdaabfd31f",
+          "aligned_training.patch": "2eee54a9580b4cf963dbbd3c2e7bff65fb860893235805d31bc5b4de13f50bc7",
+          "training_accumulation.py": "c6cc9eef92bf1867fcd43499b38e40d0fbd67c68f32890669c6bf3548f1dec64",
+          "blind_training_config.json": "8a33409d9d52b7531b7da155f5cfc6b9edff9e22e4397a9b08029eb5afc0c6aa",
+          "accelerated_training.patch": "230a1196914c7465bac731e9ed32155ab9a84bc7a436f982b09522284ce26985",
+          "training_acceleration.py": "ec37ce59146daee14459c243912e03130603466bec0a81bd2a7961bca25c9d8f"
+        },
+        "dependency_versions": {
+          "torch": "2.11.0+cu126",
+          "mjlab": "1.6.1",
+          "mujoco": "3.11.0",
+          "mujoco-warp": "3.11.0",
+          "warp-lang": "1.16.0"
+        },
+        "audited_package_versions": {
+          "unilab": "1.5.9",
+          "unisim-core": "2.7.1",
+          "mjbatch-uni": "0.2.5"
+        },
+        "replay_resume": "Replay is rebuilt during warmup. Simulator state is reset.",
+        "performance": {
+          "environment_backend": "mjlab",
+          "execution": "queued",
+          "precision": "fp32",
+          "compile_learning": "all",
+          "profile_every": 0,
+          "profile_stages": false
+        },
+        "precision": "fp32",
+        "target_critic_tau": 0.02
+      },
+      "expected_update_counts": {
+        "wm": 2572,
+        "actor": 350,
+        "critic": 7000
+      },
+      "update_counts_match": true,
+      "last_log": {
+        "step": 40650,
+        "wm_loss": 0.29057708382606506,
+        "actor_loss": -9.603529930114746,
+        "critic_loss": 0.004144914448261261,
+        "reward": 0.0896148830652237,
+        "nonwheel_terminations": 93,
+        "invalid_env_resets": 1,
+        "skipped_updates": 0,
+        "terrain_level_mean": 2.51220703125,
+        "terrain_level_max": 5,
+        "velocity_mae": [
+          0.08771473914384842,
+          0.0639863908290863,
+          0.13178175687789917
+        ]
+      },
+      "sampled_steady_memory": {
+        "first_torch_reserved_mib": 2538.0,
+        "last_torch_reserved_mib": 3344.0,
+        "min_torch_allocated_mib": 2143.96728515625,
+        "max_torch_allocated_mib": 3111.4833984375
+      }
+    },
+    "baseline_mixed": {
+      "complete": true,
+      "iteration": 650,
+      "steady_samples": 347,
+      "steady_real_transitions_s_mean": 3377.442446450631,
+      "steady_imagined_transitions_s_mean": 216156.31657284038,
+      "steady_iterations_s_mean": 1.6491418195559722,
+      "actual_optimizer_steps": {
+        "wm": 2572,
+        "actor": 350,
+        "critic": 7000
+      },
+      "torch_peak_allocated_mib": 3297.52490234375,
+      "torch_peak_reserved_mib": 3386.0,
+      "sampled_host_gpu_peak": {
+        "host_gpu_used_mib": 7110,
+        "host_gpu_free_mib": 4890,
+        "gpu_utilization_percent": 78,
+        "driver_version": "535.230.02"
+      },
+      "warp_cuda_pool_high_water_mib": 2771.9907779693604,
+      "sampled_process_non_torch_peak_mib": 3024.0,
+      "mean_sampled_steady_gpu_utilization_percent": 75.68877551020408,
+      "mean_process_cpu_percent": 99.69174033652362,
+      "host_process_peak_rss_mib": 2760.5234375,
+      "first_policy_s": 2.0367502630106173,
+      "elapsed_s_since_first_physics_step": 322.7416307919775,
+      "physics_cuda_graph": false,
+      "medians": {
+        "actor_optimizer": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "actor_rollout_backward": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "critic_minibatch": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "imagination_rollout": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "physical_step": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "policy_update": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "wm_update": {
+          "samples": 0,
+          "median_ms": null
+        }
+      },
+      "training_config": {
+        "reference_sha": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+        "project_base_sha": "2fd5cf5e32882d6fa285f39b56ecb37b1f37ff24",
+        "resolved_config": {
+          "num_envs": 2048,
+          "iterations": 40650,
+          "buffer_len": 512,
+          "history": 5,
+          "wm_window": 8,
+          "wm_batch": 2048,
+          "wm_updates": 4,
+          "imag_batch": 4096,
+          "horizon": 32,
+          "warmup": 300,
+          "critic_epochs": 5,
+          "save_interval": 40650,
+          "log_interval": 50,
+          "seed": 0,
+          "num_steps_per_env": 1,
+          "critic_minibatches": 4,
+          "archive_size": 100000,
+          "actor_ramp_iterations": 1000,
+          "lr_decay_iterations": 20000,
+          "actor_hold_iterations": 20000,
+          "actor_schedule_start": 0,
+          "lr": 0.0002,
+          "action_noise": 0.15,
+          "gamma": 0.99,
+          "lam": 0.95,
+          "imag_micro_batch": 1024,
+          "wm_micro_batch": 2048,
+          "compile_imagination": true,
+          "prioritized_replay": true,
+          "actor_lr_scale": 0.3,
+          "lr_final_frac": 0.2,
+          "actor_grad_clip_element": 0.1,
+          "wm_hidden": [
+            512,
+            512,
+            512
+          ],
+          "actor_hidden": [
+            256,
+            128,
+            64
+          ],
+          "critic_hidden": [
+            256,
+            128,
+            64
+          ],
+          "device": "cuda:0",
+          "teacher_task": null,
+          "level": null,
+          "terrain": true,
+          "terrain_revision": 7,
+          "command_curriculum": true,
+          "command_curriculum_start": 0,
+          "init_actor": "",
+          "resume": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/acceleration-lj9UiL53/terrain_mixed.pt",
+          "output": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/acceleration-debug-tyWS2Jc8/baseline_mixed"
+        },
+        "input_file_sha256": {
+          "train.py": "24412c05385ae0542a577c1686d0364bb6026dc195b554a2aaaf4b706cd80b71",
+          "reference_source.py": "9a07373bd269e59c5ec7304bff0872873d09aea5b69f7af3d48b04bdaabfd31f",
+          "aligned_training.patch": "2eee54a9580b4cf963dbbd3c2e7bff65fb860893235805d31bc5b4de13f50bc7",
+          "training_accumulation.py": "c6cc9eef92bf1867fcd43499b38e40d0fbd67c68f32890669c6bf3548f1dec64",
+          "blind_training_config.json": "8a33409d9d52b7531b7da155f5cfc6b9edff9e22e4397a9b08029eb5afc0c6aa"
+        },
+        "dependency_versions": {
+          "torch": "2.11.0+cu126",
+          "mjlab": "1.6.1",
+          "mujoco": "3.11.0",
+          "mujoco-warp": "3.11.0",
+          "warp-lang": "1.16.0"
+        },
+        "audited_package_versions": {
+          "unilab": "1.5.9",
+          "unisim-core": "2.7.1",
+          "mjbatch-uni": "0.2.5"
+        },
+        "replay_resume": "Replay is rebuilt during warmup. Simulator state is reset.",
+        "performance": {
+          "environment_backend": "mjlab",
+          "execution": "reference",
+          "precision": "fp32",
+          "compile_learning": "imagination",
+          "profile_every": 0,
+          "profile_stages": false,
+          "debug_wm": false,
+          "capture_wm_batches": 0,
+          "sync_after": null
+        },
+        "precision": "fp32",
+        "target_critic_tau": 0.02
+      },
+      "expected_update_counts": {
+        "wm": 2572,
+        "actor": 350,
+        "critic": 7000
+      },
+      "update_counts_match": true,
+      "last_log": {
+        "step": 40650,
+        "wm_loss": 0.3000625967979431,
+        "actor_loss": -9.607806205749512,
+        "critic_loss": 0.004783191718161106,
+        "reward": 0.08971641957759857,
+        "nonwheel_terminations": 93,
+        "invalid_env_resets": 1,
+        "skipped_updates": 0,
+        "terrain_level_mean": 2.51171875,
+        "terrain_level_max": 5,
+        "velocity_mae": [
+          0.08796987682580948,
+          0.06424760073423386,
+          0.13317112624645233
+        ]
+      },
+      "sampled_steady_memory": {
+        "first_torch_reserved_mib": 2638.0,
+        "last_torch_reserved_mib": 3386.0,
+        "min_torch_allocated_mib": 2145.1259765625,
+        "max_torch_allocated_mib": 3148.3505859375
+      }
+    },
+    "fixed_high": {
+      "complete": true,
+      "iteration": 650,
+      "steady_samples": 347,
+      "steady_real_transitions_s_mean": 4210.65768239817,
+      "steady_imagined_transitions_s_mean": 269482.0916734829,
+      "steady_iterations_s_mean": 2.0559851964834817,
+      "actual_optimizer_steps": {
+        "wm": 2572,
+        "actor": 350,
+        "critic": 7000
+      },
+      "torch_peak_allocated_mib": 3262.72802734375,
+      "torch_peak_reserved_mib": 3344.0,
+      "sampled_host_gpu_peak": {
+        "host_gpu_used_mib": 7068,
+        "host_gpu_free_mib": 4932,
+        "gpu_utilization_percent": 84,
+        "driver_version": "535.230.02"
+      },
+      "warp_cuda_pool_high_water_mib": 2771.9907779693604,
+      "sampled_process_non_torch_peak_mib": 3026.0,
+      "mean_sampled_steady_gpu_utilization_percent": 80.20382165605096,
+      "mean_process_cpu_percent": 99.63212693378776,
+      "host_process_peak_rss_mib": 2754.0,
+      "first_policy_s": 1.7918939859955572,
+      "elapsed_s_since_first_physics_step": 255.52395060198614,
+      "physics_cuda_graph": false,
+      "medians": {
+        "actor_optimizer": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "actor_rollout_backward": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "critic_minibatch": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "imagination_rollout": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "physical_step": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "policy_update": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "wm_update": {
+          "samples": 0,
+          "median_ms": null
+        }
+      },
+      "training_config": {
+        "reference_sha": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+        "project_base_sha": "2fd5cf5e32882d6fa285f39b56ecb37b1f37ff24",
+        "resolved_config": {
+          "num_envs": 2048,
+          "iterations": 40650,
+          "buffer_len": 512,
+          "history": 5,
+          "wm_window": 8,
+          "wm_batch": 2048,
+          "wm_updates": 4,
+          "imag_batch": 4096,
+          "horizon": 32,
+          "warmup": 300,
+          "critic_epochs": 5,
+          "save_interval": 40650,
+          "log_interval": 50,
+          "seed": 0,
+          "num_steps_per_env": 1,
+          "critic_minibatches": 4,
+          "archive_size": 100000,
+          "actor_ramp_iterations": 1000,
+          "lr_decay_iterations": 20000,
+          "actor_hold_iterations": 20000,
+          "actor_schedule_start": 0,
+          "lr": 0.0002,
+          "action_noise": 0.15,
+          "gamma": 0.99,
+          "lam": 0.95,
+          "execution": "queued",
+          "precision": "fp32",
+          "compile_learning": "all",
+          "imag_micro_batch": 1024,
+          "wm_micro_batch": 2048,
+          "compile_imagination": true,
+          "prioritized_replay": true,
+          "actor_lr_scale": 0.3,
+          "lr_final_frac": 0.2,
+          "actor_grad_clip_element": 0.1,
+          "wm_hidden": [
+            512,
+            512,
+            512
+          ],
+          "actor_hidden": [
+            256,
+            128,
+            64
+          ],
+          "critic_hidden": [
+            256,
+            128,
+            64
+          ],
+          "device": "cuda:0",
+          "teacher_task": null,
+          "level": null,
+          "terrain": true,
+          "terrain_revision": 7,
+          "command_curriculum": true,
+          "command_curriculum_start": 0,
+          "init_actor": "",
+          "resume": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/acceleration-lj9UiL53/terrain_high.pt",
+          "output": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/acceleration-debug-tyWS2Jc8/fixed_high"
+        },
+        "input_file_sha256": {
+          "train.py": "24412c05385ae0542a577c1686d0364bb6026dc195b554a2aaaf4b706cd80b71",
+          "reference_source.py": "9a07373bd269e59c5ec7304bff0872873d09aea5b69f7af3d48b04bdaabfd31f",
+          "aligned_training.patch": "2eee54a9580b4cf963dbbd3c2e7bff65fb860893235805d31bc5b4de13f50bc7",
+          "training_accumulation.py": "c6cc9eef92bf1867fcd43499b38e40d0fbd67c68f32890669c6bf3548f1dec64",
+          "blind_training_config.json": "8a33409d9d52b7531b7da155f5cfc6b9edff9e22e4397a9b08029eb5afc0c6aa",
+          "accelerated_training.patch": "230a1196914c7465bac731e9ed32155ab9a84bc7a436f982b09522284ce26985",
+          "training_acceleration.py": "ec37ce59146daee14459c243912e03130603466bec0a81bd2a7961bca25c9d8f"
+        },
+        "dependency_versions": {
+          "torch": "2.11.0+cu126",
+          "mjlab": "1.6.1",
+          "mujoco": "3.11.0",
+          "mujoco-warp": "3.11.0",
+          "warp-lang": "1.16.0"
+        },
+        "audited_package_versions": {
+          "unilab": "1.5.9",
+          "unisim-core": "2.7.1",
+          "mjbatch-uni": "0.2.5"
+        },
+        "replay_resume": "Replay is rebuilt during warmup. Simulator state is reset.",
+        "performance": {
+          "environment_backend": "mjlab",
+          "execution": "queued",
+          "precision": "fp32",
+          "compile_learning": "all",
+          "profile_every": 0,
+          "profile_stages": false,
+          "debug_wm": false,
+          "capture_wm_batches": 0,
+          "sync_after": null
+        },
+        "precision": "fp32",
+        "target_critic_tau": 0.02
+      },
+      "expected_update_counts": {
+        "wm": 2572,
+        "actor": 350,
+        "critic": 7000
+      },
+      "update_counts_match": true,
+      "last_log": {
+        "step": 40650,
+        "wm_loss": 0.410316526889801,
+        "actor_loss": -9.447722434997559,
+        "critic_loss": 0.010618956759572029,
+        "reward": 0.08803603798151016,
+        "nonwheel_terminations": 362,
+        "invalid_env_resets": 4,
+        "skipped_updates": 0,
+        "terrain_level_mean": 4.82275390625,
+        "terrain_level_max": 5,
+        "velocity_mae": [
+          0.1033288910984993,
+          0.07306881248950958,
+          0.14591030776500702
+        ]
+      },
+      "sampled_steady_memory": {
+        "first_torch_reserved_mib": 2538.0,
+        "last_torch_reserved_mib": 3344.0,
+        "min_torch_allocated_mib": 2143.9345703125,
+        "max_torch_allocated_mib": 3110.5849609375
+      }
+    },
+    "fixed_scratch": {
+      "complete": true,
+      "iteration": 1000,
+      "steady_samples": 697,
+      "steady_real_transitions_s_mean": 4246.542657569504,
+      "steady_imagined_transitions_s_mean": 271778.73008444824,
+      "steady_iterations_s_mean": 2.0735071570163592,
+      "actual_optimizer_steps": {
+        "wm": 3972,
+        "actor": 700,
+        "critic": 14000
+      },
+      "torch_peak_allocated_mib": 3260.30859375,
+      "torch_peak_reserved_mib": 3318.0,
+      "sampled_host_gpu_peak": {
+        "host_gpu_used_mib": 7037,
+        "host_gpu_free_mib": 4963,
+        "gpu_utilization_percent": 79,
+        "driver_version": "535.230.02"
+      },
+      "warp_cuda_pool_high_water_mib": 2771.9907779693604,
+      "sampled_process_non_torch_peak_mib": 3026.0,
+      "mean_sampled_steady_gpu_utilization_percent": 80.56913183279742,
+      "mean_process_cpu_percent": 99.64543037518654,
+      "host_process_peak_rss_mib": 2749.74609375,
+      "first_policy_s": 1.730994910991285,
+      "elapsed_s_since_first_physics_step": 423.4406057180022,
+      "physics_cuda_graph": false,
+      "medians": {
+        "actor_optimizer": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "actor_rollout_backward": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "critic_minibatch": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "imagination_rollout": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "physical_step": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "policy_update": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "wm_update": {
+          "samples": 0,
+          "median_ms": null
+        }
+      },
+      "training_config": {
+        "reference_sha": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+        "project_base_sha": "2fd5cf5e32882d6fa285f39b56ecb37b1f37ff24",
+        "resolved_config": {
+          "num_envs": 2048,
+          "iterations": 1000,
+          "buffer_len": 512,
+          "history": 5,
+          "wm_window": 8,
+          "wm_batch": 2048,
+          "wm_updates": 4,
+          "imag_batch": 4096,
+          "horizon": 32,
+          "warmup": 300,
+          "critic_epochs": 5,
+          "save_interval": 1000,
+          "log_interval": 50,
+          "seed": 0,
+          "num_steps_per_env": 1,
+          "critic_minibatches": 4,
+          "archive_size": 100000,
+          "actor_ramp_iterations": 1000,
+          "lr_decay_iterations": 20000,
+          "actor_hold_iterations": 20000,
+          "actor_schedule_start": 0,
+          "lr": 0.0002,
+          "action_noise": 0.15,
+          "gamma": 0.99,
+          "lam": 0.95,
+          "execution": "queued",
+          "precision": "fp32",
+          "compile_learning": "all",
+          "imag_micro_batch": 1024,
+          "wm_micro_batch": 2048,
+          "compile_imagination": true,
+          "prioritized_replay": true,
+          "actor_lr_scale": 0.3,
+          "lr_final_frac": 0.2,
+          "actor_grad_clip_element": 0.1,
+          "wm_hidden": [
+            512,
+            512,
+            512
+          ],
+          "actor_hidden": [
+            256,
+            128,
+            64
+          ],
+          "critic_hidden": [
+            256,
+            128,
+            64
+          ],
+          "device": "cuda:0",
+          "teacher_task": null,
+          "level": null,
+          "terrain": true,
+          "terrain_revision": 7,
+          "command_curriculum": true,
+          "command_curriculum_start": 0,
+          "init_actor": "",
+          "resume": "",
+          "output": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/acceleration-debug-tyWS2Jc8/fixed_scratch"
+        },
+        "input_file_sha256": {
+          "train.py": "f85ed2b292b849f2b2b28d7dd665ef280478612e38e66967518ad0184ed990b5",
+          "reference_source.py": "9a07373bd269e59c5ec7304bff0872873d09aea5b69f7af3d48b04bdaabfd31f",
+          "aligned_training.patch": "2eee54a9580b4cf963dbbd3c2e7bff65fb860893235805d31bc5b4de13f50bc7",
+          "training_accumulation.py": "c6cc9eef92bf1867fcd43499b38e40d0fbd67c68f32890669c6bf3548f1dec64",
+          "blind_training_config.json": "8a33409d9d52b7531b7da155f5cfc6b9edff9e22e4397a9b08029eb5afc0c6aa",
+          "accelerated_training.patch": "230a1196914c7465bac731e9ed32155ab9a84bc7a436f982b09522284ce26985",
+          "training_acceleration.py": "ec37ce59146daee14459c243912e03130603466bec0a81bd2a7961bca25c9d8f"
+        },
+        "dependency_versions": {
+          "torch": "2.11.0+cu126",
+          "mjlab": "1.6.1",
+          "mujoco": "3.11.0",
+          "mujoco-warp": "3.11.0",
+          "warp-lang": "1.16.0"
+        },
+        "audited_package_versions": {
+          "unilab": "1.5.9",
+          "unisim-core": "2.7.1",
+          "mjbatch-uni": "0.2.5"
+        },
+        "replay_resume": "Replay is rebuilt during warmup. Simulator state is reset.",
+        "performance": {
+          "environment_backend": "mjlab",
+          "execution": "queued",
+          "precision": "fp32",
+          "compile_learning": "all",
+          "profile_every": 0,
+          "profile_stages": false,
+          "debug_wm": false,
+          "capture_wm_batches": 0,
+          "sync_after": null
+        },
+        "precision": "fp32",
+        "target_critic_tau": 0.02
+      },
+      "expected_update_counts": {
+        "wm": 3972,
+        "actor": 700,
+        "critic": 14000
+      },
+      "update_counts_match": true,
+      "last_log": {
+        "step": 1000,
+        "wm_loss": 1.3360027074813843,
+        "actor_loss": -6.7065277099609375,
+        "critic_loss": 0.02288769744336605,
+        "reward": 0.07298669964075089,
+        "nonwheel_terminations": 13905,
+        "invalid_env_resets": 0,
+        "skipped_updates": 0,
+        "terrain_level_mean": 0.00048828125,
+        "terrain_level_max": 1,
+        "velocity_mae": [
+          0.1981397271156311,
+          0.08916201442480087,
+          0.2106216996908188
+        ]
+      },
+      "sampled_steady_memory": {
+        "first_torch_reserved_mib": 2368.0,
+        "last_torch_reserved_mib": 3318.0,
+        "min_torch_allocated_mib": 1923.76123046875,
+        "max_torch_allocated_mib": 3196.3115234375
+      }
+    },
+    "legacy_debug_B": {
+      "complete": true,
+      "iteration": 32,
+      "steady_samples": 0,
+      "steady_real_transitions_s_mean": null,
+      "steady_imagined_transitions_s_mean": null,
+      "steady_iterations_s_mean": null,
+      "actual_optimizer_steps": {
+        "wm": 100,
+        "actor": 0,
+        "critic": 0
+      },
+      "torch_peak_allocated_mib": 2362.58544921875,
+      "torch_peak_reserved_mib": 2434.0,
+      "sampled_host_gpu_peak": {
+        "host_gpu_used_mib": 5851,
+        "host_gpu_free_mib": 6149,
+        "gpu_utilization_percent": 73,
+        "driver_version": "535.230.02"
+      },
+      "warp_cuda_pool_high_water_mib": 2771.9907779693604,
+      "sampled_process_non_torch_peak_mib": 3034.0,
+      "mean_sampled_steady_gpu_utilization_percent": null,
+      "mean_process_cpu_percent": 99.43806806330008,
+      "host_process_peak_rss_mib": 2750.72265625,
+      "first_policy_s": null,
+      "elapsed_s_since_first_physics_step": 10.689084765035659,
+      "physics_cuda_graph": false,
+      "medians": {
+        "actor_optimizer": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "actor_rollout_backward": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "critic_minibatch": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "imagination_rollout": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "physical_step": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "policy_update": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "wm_update": {
+          "samples": 0,
+          "median_ms": null
+        }
+      },
+      "training_config": {
+        "reference_sha": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+        "project_base_sha": "a8b1069a5a2b2eacdff1de0c50b77d2eb67400f0",
+        "resolved_config": {
+          "num_envs": 2048,
+          "iterations": 40032,
+          "buffer_len": 512,
+          "history": 5,
+          "wm_window": 8,
+          "wm_batch": 2048,
+          "wm_updates": 4,
+          "imag_batch": 4096,
+          "horizon": 32,
+          "warmup": 300,
+          "critic_epochs": 5,
+          "save_interval": 40032,
+          "log_interval": 16,
+          "seed": 0,
+          "num_steps_per_env": 1,
+          "critic_minibatches": 4,
+          "archive_size": 100000,
+          "actor_ramp_iterations": 1000,
+          "lr_decay_iterations": 20000,
+          "actor_hold_iterations": 20000,
+          "actor_schedule_start": 0,
+          "lr": 0.0002,
+          "action_noise": 0.15,
+          "gamma": 0.99,
+          "lam": 0.95,
+          "execution": "queued",
+          "precision": "fp32",
+          "compile_learning": "imagination",
+          "imag_micro_batch": 1024,
+          "wm_micro_batch": 2048,
+          "compile_imagination": true,
+          "prioritized_replay": true,
+          "actor_lr_scale": 0.3,
+          "lr_final_frac": 0.2,
+          "actor_grad_clip_element": 0.1,
+          "wm_hidden": [
+            512,
+            512,
+            512
+          ],
+          "actor_hidden": [
+            256,
+            128,
+            64
+          ],
+          "critic_hidden": [
+            256,
+            128,
+            64
+          ],
+          "device": "cuda:0",
+          "teacher_task": null,
+          "level": null,
+          "terrain": true,
+          "terrain_revision": 7,
+          "command_curriculum": true,
+          "command_curriculum_start": 0,
+          "init_actor": "",
+          "resume": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/acceleration-lj9UiL53/terrain_mixed.pt",
+          "output": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/acceleration-debug-tyWS2Jc8/legacy_debug_B"
+        },
+        "input_file_sha256": {
+          "train.py": "f85ed2b292b849f2b2b28d7dd665ef280478612e38e66967518ad0184ed990b5",
+          "reference_source.py": "9a07373bd269e59c5ec7304bff0872873d09aea5b69f7af3d48b04bdaabfd31f",
+          "aligned_training.patch": "2eee54a9580b4cf963dbbd3c2e7bff65fb860893235805d31bc5b4de13f50bc7",
+          "training_accumulation.py": "c6cc9eef92bf1867fcd43499b38e40d0fbd67c68f32890669c6bf3548f1dec64",
+          "blind_training_config.json": "8a33409d9d52b7531b7da155f5cfc6b9edff9e22e4397a9b08029eb5afc0c6aa",
+          "accelerated_training.patch": "230a1196914c7465bac731e9ed32155ab9a84bc7a436f982b09522284ce26985",
+          "training_acceleration.py": "ec37ce59146daee14459c243912e03130603466bec0a81bd2a7961bca25c9d8f",
+          "wm_diagnostics.py": "8b564cbd7b5c19e32b56057bb3e88d1a14f5520c19f01383b061964e4252d188"
+        },
+        "dependency_versions": {
+          "torch": "2.11.0+cu126",
+          "mjlab": "1.6.1",
+          "mujoco": "3.11.0",
+          "mujoco-warp": "3.11.0",
+          "warp-lang": "1.16.0"
+        },
+        "audited_package_versions": {
+          "unilab": "1.5.9",
+          "unisim-core": "2.7.1",
+          "mjbatch-uni": "0.2.5"
+        },
+        "replay_resume": "Replay is rebuilt during warmup. Simulator state is reset.",
+        "performance": {
+          "environment_backend": "mjlab",
+          "execution": "queued",
+          "precision": "fp32",
+          "compile_learning": "imagination",
+          "profile_every": 0,
+          "profile_stages": false,
+          "debug_wm": true,
+          "capture_wm_batches": 0,
+          "sync_after": null
+        },
+        "precision": "fp32",
+        "target_critic_tau": 0.02
+      },
+      "expected_update_counts": {
+        "wm": 100,
+        "actor": 0,
+        "critic": 0
+      },
+      "update_counts_match": true,
+      "last_log": {
+        "step": 40032,
+        "wm_loss": 0.8154016137123108,
+        "actor_loss": null,
+        "critic_loss": null,
+        "reward": 0.08648910373449326,
+        "nonwheel_terminations": 0,
+        "invalid_env_resets": 0,
+        "skipped_updates": 0,
+        "terrain_level_mean": 2.498046875,
+        "terrain_level_max": 5,
+        "velocity_mae": [
+          0.07515878975391388,
+          0.06391379982233047,
+          0.15935657918453217
+        ]
+      }
+    },
+    "legacy_debug_D": {
+      "complete": true,
+      "iteration": 32,
+      "steady_samples": 0,
+      "steady_real_transitions_s_mean": null,
+      "steady_imagined_transitions_s_mean": null,
+      "steady_iterations_s_mean": null,
+      "actual_optimizer_steps": {
+        "wm": 100,
+        "actor": 0,
+        "critic": 0
+      },
+      "torch_peak_allocated_mib": 2306.6513671875,
+      "torch_peak_reserved_mib": 2380.0,
+      "sampled_host_gpu_peak": {
+        "host_gpu_used_mib": 5543,
+        "host_gpu_free_mib": 6458,
+        "gpu_utilization_percent": 88,
+        "driver_version": "535.230.02"
+      },
+      "warp_cuda_pool_high_water_mib": 2771.9907779693604,
+      "sampled_process_non_torch_peak_mib": 2852.0,
+      "mean_sampled_steady_gpu_utilization_percent": null,
+      "mean_process_cpu_percent": 99.28599182832953,
+      "host_process_peak_rss_mib": 2752.71484375,
+      "first_policy_s": null,
+      "elapsed_s_since_first_physics_step": 9.5928122010082,
+      "physics_cuda_graph": false,
+      "medians": {
+        "actor_optimizer": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "actor_rollout_backward": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "critic_minibatch": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "imagination_rollout": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "physical_step": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "policy_update": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "wm_update": {
+          "samples": 0,
+          "median_ms": null
+        }
+      },
+      "training_config": {
+        "reference_sha": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+        "project_base_sha": "a8b1069a5a2b2eacdff1de0c50b77d2eb67400f0",
+        "resolved_config": {
+          "num_envs": 2048,
+          "iterations": 40032,
+          "buffer_len": 512,
+          "history": 5,
+          "wm_window": 8,
+          "wm_batch": 2048,
+          "wm_updates": 4,
+          "imag_batch": 4096,
+          "horizon": 32,
+          "warmup": 300,
+          "critic_epochs": 5,
+          "save_interval": 40032,
+          "log_interval": 16,
+          "seed": 0,
+          "num_steps_per_env": 1,
+          "critic_minibatches": 4,
+          "archive_size": 100000,
+          "actor_ramp_iterations": 1000,
+          "lr_decay_iterations": 20000,
+          "actor_hold_iterations": 20000,
+          "actor_schedule_start": 0,
+          "lr": 0.0002,
+          "action_noise": 0.15,
+          "gamma": 0.99,
+          "lam": 0.95,
+          "execution": "queued",
+          "precision": "fp32",
+          "compile_learning": "wm",
+          "imag_micro_batch": 1024,
+          "wm_micro_batch": 2048,
+          "compile_imagination": true,
+          "prioritized_replay": true,
+          "actor_lr_scale": 0.3,
+          "lr_final_frac": 0.2,
+          "actor_grad_clip_element": 0.1,
+          "wm_hidden": [
+            512,
+            512,
+            512
+          ],
+          "actor_hidden": [
+            256,
+            128,
+            64
+          ],
+          "critic_hidden": [
+            256,
+            128,
+            64
+          ],
+          "device": "cuda:0",
+          "teacher_task": null,
+          "level": null,
+          "terrain": true,
+          "terrain_revision": 7,
+          "command_curriculum": true,
+          "command_curriculum_start": 0,
+          "init_actor": "",
+          "resume": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/acceleration-lj9UiL53/terrain_mixed.pt",
+          "output": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/acceleration-debug-tyWS2Jc8/legacy_debug_D"
+        },
+        "input_file_sha256": {
+          "train.py": "f85ed2b292b849f2b2b28d7dd665ef280478612e38e66967518ad0184ed990b5",
+          "reference_source.py": "9a07373bd269e59c5ec7304bff0872873d09aea5b69f7af3d48b04bdaabfd31f",
+          "aligned_training.patch": "2eee54a9580b4cf963dbbd3c2e7bff65fb860893235805d31bc5b4de13f50bc7",
+          "training_accumulation.py": "c6cc9eef92bf1867fcd43499b38e40d0fbd67c68f32890669c6bf3548f1dec64",
+          "blind_training_config.json": "8a33409d9d52b7531b7da155f5cfc6b9edff9e22e4397a9b08029eb5afc0c6aa",
+          "accelerated_training.patch": "230a1196914c7465bac731e9ed32155ab9a84bc7a436f982b09522284ce26985",
+          "training_acceleration.py": "ec37ce59146daee14459c243912e03130603466bec0a81bd2a7961bca25c9d8f",
+          "wm_diagnostics.py": "8b564cbd7b5c19e32b56057bb3e88d1a14f5520c19f01383b061964e4252d188"
+        },
+        "dependency_versions": {
+          "torch": "2.11.0+cu126",
+          "mjlab": "1.6.1",
+          "mujoco": "3.11.0",
+          "mujoco-warp": "3.11.0",
+          "warp-lang": "1.16.0"
+        },
+        "audited_package_versions": {
+          "unilab": "1.5.9",
+          "unisim-core": "2.7.1",
+          "mjbatch-uni": "0.2.5"
+        },
+        "replay_resume": "Replay is rebuilt during warmup. Simulator state is reset.",
+        "performance": {
+          "environment_backend": "mjlab",
+          "execution": "queued",
+          "precision": "fp32",
+          "compile_learning": "wm",
+          "profile_every": 0,
+          "profile_stages": false,
+          "debug_wm": true,
+          "capture_wm_batches": 0,
+          "sync_after": null
+        },
+        "precision": "fp32",
+        "target_critic_tau": 0.02
+      },
+      "expected_update_counts": {
+        "wm": 100,
+        "actor": 0,
+        "critic": 0
+      },
+      "update_counts_match": true,
+      "last_log": {
+        "step": 40032,
+        "wm_loss": 1.3080846071243286,
+        "actor_loss": null,
+        "critic_loss": null,
+        "reward": 0.08648452162742615,
+        "nonwheel_terminations": 0,
+        "invalid_env_resets": 0,
+        "skipped_updates": 0,
+        "terrain_level_mean": 2.498046875,
+        "terrain_level_max": 5,
+        "velocity_mae": [
+          0.07841619849205017,
+          0.06593696773052216,
+          0.142035573720932
+        ]
+      }
+    },
+    "reference_debug_C": {
+      "complete": true,
+      "iteration": 32,
+      "steady_samples": 0,
+      "steady_real_transitions_s_mean": null,
+      "steady_imagined_transitions_s_mean": null,
+      "steady_iterations_s_mean": null,
+      "actual_optimizer_steps": {
+        "wm": 100,
+        "actor": 0,
+        "critic": 0
+      },
+      "torch_peak_allocated_mib": 2306.634765625,
+      "torch_peak_reserved_mib": 2370.0,
+      "sampled_host_gpu_peak": {
+        "host_gpu_used_mib": 6088,
+        "host_gpu_free_mib": 5913,
+        "gpu_utilization_percent": 86,
+        "driver_version": "535.230.02"
+      },
+      "warp_cuda_pool_high_water_mib": 2771.9907779693604,
+      "sampled_process_non_torch_peak_mib": 3024.0,
+      "mean_sampled_steady_gpu_utilization_percent": null,
+      "mean_process_cpu_percent": 99.57853928798238,
+      "host_process_peak_rss_mib": 2749.9609375,
+      "first_policy_s": null,
+      "elapsed_s_since_first_physics_step": 9.664318130002357,
+      "physics_cuda_graph": false,
+      "medians": {
+        "actor_optimizer": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "actor_rollout_backward": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "critic_minibatch": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "imagination_rollout": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "physical_step": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "policy_update": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "wm_update": {
+          "samples": 0,
+          "median_ms": null
+        }
+      },
+      "training_config": {
+        "reference_sha": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+        "project_base_sha": "a8b1069a5a2b2eacdff1de0c50b77d2eb67400f0",
+        "resolved_config": {
+          "num_envs": 2048,
+          "iterations": 40032,
+          "buffer_len": 512,
+          "history": 5,
+          "wm_window": 8,
+          "wm_batch": 2048,
+          "wm_updates": 4,
+          "imag_batch": 4096,
+          "horizon": 32,
+          "warmup": 300,
+          "critic_epochs": 5,
+          "save_interval": 40032,
+          "log_interval": 16,
+          "seed": 0,
+          "num_steps_per_env": 1,
+          "critic_minibatches": 4,
+          "archive_size": 100000,
+          "actor_ramp_iterations": 1000,
+          "lr_decay_iterations": 20000,
+          "actor_hold_iterations": 20000,
+          "actor_schedule_start": 0,
+          "lr": 0.0002,
+          "action_noise": 0.15,
+          "gamma": 0.99,
+          "lam": 0.95,
+          "execution": "reference",
+          "precision": "fp32",
+          "compile_learning": "wm",
+          "imag_micro_batch": 1024,
+          "wm_micro_batch": 2048,
+          "compile_imagination": true,
+          "prioritized_replay": true,
+          "actor_lr_scale": 0.3,
+          "lr_final_frac": 0.2,
+          "actor_grad_clip_element": 0.1,
+          "wm_hidden": [
+            512,
+            512,
+            512
+          ],
+          "actor_hidden": [
+            256,
+            128,
+            64
+          ],
+          "critic_hidden": [
+            256,
+            128,
+            64
+          ],
+          "device": "cuda:0",
+          "teacher_task": null,
+          "level": null,
+          "terrain": true,
+          "terrain_revision": 7,
+          "command_curriculum": true,
+          "command_curriculum_start": 0,
+          "init_actor": "",
+          "resume": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/acceleration-lj9UiL53/terrain_mixed.pt",
+          "output": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/acceleration-debug-tyWS2Jc8/reference_debug_C"
+        },
+        "input_file_sha256": {
+          "train.py": "f85ed2b292b849f2b2b28d7dd665ef280478612e38e66967518ad0184ed990b5",
+          "reference_source.py": "9a07373bd269e59c5ec7304bff0872873d09aea5b69f7af3d48b04bdaabfd31f",
+          "aligned_training.patch": "2eee54a9580b4cf963dbbd3c2e7bff65fb860893235805d31bc5b4de13f50bc7",
+          "training_accumulation.py": "c6cc9eef92bf1867fcd43499b38e40d0fbd67c68f32890669c6bf3548f1dec64",
+          "blind_training_config.json": "8a33409d9d52b7531b7da155f5cfc6b9edff9e22e4397a9b08029eb5afc0c6aa",
+          "accelerated_training.patch": "230a1196914c7465bac731e9ed32155ab9a84bc7a436f982b09522284ce26985",
+          "training_acceleration.py": "ec37ce59146daee14459c243912e03130603466bec0a81bd2a7961bca25c9d8f",
+          "wm_diagnostics.py": "8b564cbd7b5c19e32b56057bb3e88d1a14f5520c19f01383b061964e4252d188"
+        },
+        "dependency_versions": {
+          "torch": "2.11.0+cu126",
+          "mjlab": "1.6.1",
+          "mujoco": "3.11.0",
+          "mujoco-warp": "3.11.0",
+          "warp-lang": "1.16.0"
+        },
+        "audited_package_versions": {
+          "unilab": "1.5.9",
+          "unisim-core": "2.7.1",
+          "mjbatch-uni": "0.2.5"
+        },
+        "replay_resume": "Replay is rebuilt during warmup. Simulator state is reset.",
+        "performance": {
+          "environment_backend": "mjlab",
+          "execution": "reference",
+          "precision": "fp32",
+          "compile_learning": "wm",
+          "profile_every": 0,
+          "profile_stages": false,
+          "debug_wm": true,
+          "capture_wm_batches": 0,
+          "sync_after": null
+        },
+        "precision": "fp32",
+        "target_critic_tau": 0.02
+      },
+      "expected_update_counts": {
+        "wm": 100,
+        "actor": 0,
+        "critic": 0
+      },
+      "update_counts_match": true,
+      "last_log": {
+        "step": 40032,
+        "wm_loss": 0.08767779171466827,
+        "actor_loss": null,
+        "critic_loss": null,
+        "reward": 0.09082036465406418,
+        "nonwheel_terminations": 0,
+        "invalid_env_resets": 0,
+        "skipped_updates": 0,
+        "terrain_level_mean": 2.498046875,
+        "terrain_level_max": 5,
+        "velocity_mae": [
+          0.06396010518074036,
+          0.053247034549713135,
+          0.11699052900075912
+        ]
+      }
+    }
+  }
+}

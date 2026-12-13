@@ -1,0 +1,720 @@
+{
+  "run": {
+    "event": "training_started",
+    "started_at": "2026-12-13T20:35:42.980557+08:00",
+    "deadline": "2026-12-13T22:35:42.980557+08:00",
+    "minutes": 120.0,
+    "git_commit": "451c27013eee6ed851a492c520f1bf8727d7ef25",
+    "ppo": {
+      "envs": 1024,
+      "rollout_steps": 64,
+      "epochs": 3,
+      "minibatches": 8,
+      "gamma": 0.99,
+      "gae_lambda": 0.95,
+      "clip": 0.2,
+      "actor_learning_rate": 8e-05,
+      "critic_learning_rate": 0.0003,
+      "value_weight": 0.04,
+      "entropy_weight": 0.0,
+      "gradient_clip": 1.0,
+      "std": [
+        0.034,
+        0.055,
+        0.06,
+        0.14
+      ]
+    },
+    "policy_contract": {
+      "velocity_command": "heading_trajectory",
+      "jaw_mode": "reference_residual",
+      "reference_clock": "safe_lift_plus_12_wait_v1+grasp_end_wait_v1+basket_heading_v1",
+      "action_mode": "fixed_prior_residual",
+      "fixed_action": {
+        "jaw_mode": "reference_residual",
+        "jaw_residual_scale_m": 0.005,
+        "mode": "fixed_prior_residual",
+        "leg_residual_scale_rad": 0.25,
+        "wheel_residual_scale_rad_s": 3.0,
+        "arm_residual_scale_rad": 0.15
+      },
+      "fixed_clock": {
+        "velocity_command": "heading_trajectory",
+        "grasp_wait_seconds": 5.0,
+        "basket_heading_gate": true,
+        "basket_heading_tolerance_deg": 20.0,
+        "basket_heading_wait_seconds": 5.0
+      },
+      "dynamics_prior": {
+        "version": "m1_bias_support_total_v2",
+        "source": "table_b",
+        "execution": "equivalent_position_v2",
+        "torque_bound_factor": 1.2
+      },
+      "physical_reward": "historical_teacher_physical_multiball",
+      "assist_hold": "physical_grasp_then_simulated_hold"
+    },
+    "online_workers": 1,
+    "prior_cache_load_s": 38.66518209700007,
+    "prior_references": 1000,
+    "prior_fallback_references": 0,
+    "output": "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/ppo_b120.QMkruPLP/train",
+    "assist_hold": true
+  },
+  "annotation": {
+    "references": 1000,
+    "frames": 5043337,
+    "qp_status": {
+      "solved": 5043337
+    },
+    "qp_success_rate": 1.0,
+    "fallback_references": 0,
+    "fallback_rate": 0.0,
+    "cache_hits": 2,
+    "total_worker_elapsed_s": 4606.9815212491085,
+    "force_error_p95_by_reference_n": [
+      8.141222515323205,
+      8.248433354330398,
+      9.127355251767884
+    ],
+    "moment_error_p95_by_reference_nm": [
+      3.826737774309427,
+      3.876957901788306,
+      4.291200548934206
+    ],
+    "plan_fk_disagreements": 0
+  },
+  "benchmark": {
+    "1024": {
+      "steps_per_s": [
+        14538.811451568392,
+        16994.42650607287,
+        17503.909582871012
+      ],
+      "median_steps_per_s": 16994.42650607287,
+      "gpu_peak_mib": 508.0,
+      "rss_peak_mib": 6826.4375
+    },
+    "2048": {
+      "steps_per_s": [
+        15103.168744131697,
+        16826.658520787754,
+        19261.228718744507
+      ],
+      "median_steps_per_s": 16826.658520787754,
+      "gpu_peak_mib": 984.0,
+      "rss_peak_mib": 6894.9765625
+    }
+  },
+  "checkpoints": {
+    "0": {
+      "file": "initial.pt",
+      "sha256": "a3f4add23c523a244f70a42cf1cca8a90b7f871cdf779b899ecf1303025a9fd8",
+      "elapsed_s": 0.0,
+      "steps": 0,
+      "iteration": 0,
+      "optimizer_steps": 0
+    },
+    "425": {
+      "file": "teacher_425.pt",
+      "sha256": "9eae7ee3ef1c573cb1f3757ab0d24ff3f9420cc4ccdc50c5bf1fdfbf04a33dad",
+      "elapsed_s": 1774.4738956990186,
+      "steps": 27852800,
+      "iteration": 425,
+      "optimizer_steps": 10200
+    },
+    "875": {
+      "file": "teacher_875.pt",
+      "sha256": "f66123f1fef50970cd95e05ae21ec29f1175cd7933b6a94cd871a7bfcf9ba326",
+      "elapsed_s": 3583.761016045988,
+      "steps": 57344000,
+      "iteration": 875,
+      "optimizer_steps": 21000
+    },
+    "1300": {
+      "file": "teacher_1300.pt",
+      "sha256": "a47b4c02b6531186281984d95ebcee2bed5e357a6a1e48e2785b86802c81d4b7",
+      "elapsed_s": 5353.68856176798,
+      "steps": 85196800,
+      "iteration": 1300,
+      "optimizer_steps": 31200
+    },
+    "1650": {
+      "file": "teacher_1650.pt",
+      "sha256": "7d56d000875423feb8d7d076ea5bc380ad9da0d6b14b1ad58fea19fbf25f2cd7",
+      "elapsed_s": 6899.925987467985,
+      "steps": 108134400,
+      "iteration": 1650,
+      "optimizer_steps": 39600
+    }
+  },
+  "last_saved_iteration": 1650,
+  "last_logged_iteration": 1656,
+  "last_logged_elapsed_s": 6948.179540031997,
+  "last_logged_steps": 108527616,
+  "last_logged_at": "2026-12-13T22:31:31.160097+08:00",
+  "annotated_checkpoints": 66,
+  "stop": "explicit_stop_signal",
+  "throughput_steps_per_s": 15671.756538737884,
+  "last_saved_bank": {
+    "bank_active": 1000,
+    "bank_retiring": 0,
+    "bank_reclaimed": 13,
+    "bank_eviction_count": 13,
+    "bank_mastered": 60,
+    "bank_full_start_success_rate": 0.4369080505130229,
+    "bank_unassisted_success_rate": 0.0,
+    "bank_reference_disk_bytes": 7602374994,
+    "bank_count_1_ball": 250,
+    "bank_count_2_ball": 250,
+    "bank_count_3_ball": 250,
+    "bank_count_4_ball": 250
+  },
+  "last_logged_bank": {
+    "bank_active": 1000,
+    "bank_retiring": 0,
+    "bank_reclaimed": 13,
+    "bank_eviction_count": 13,
+    "bank_mastered": 61,
+    "bank_full_start_success_rate": 0.4380441733484185,
+    "bank_unassisted_success_rate": 0.0,
+    "bank_reference_disk_bytes": 7602374994,
+    "bank_count_1_ball": 250,
+    "bank_count_2_ball": 250,
+    "bank_count_3_ball": 250,
+    "bank_count_4_ball": 250
+  },
+  "generation": {
+    "completed": 17,
+    "accepted": 13
+  },
+  "memory": {
+    "rss_peak_mib": 8406.46875,
+    "gpu_peak_mib": 508.0
+  },
+  "cpu_median_pct": 626.7281160062671,
+  "gpu_sampled_util_median_pct": 26,
+  "max_log_probability_check_error": 4.9591064453125e-05,
+  "windows": [
+    {
+      "start_iteration": 1,
+      "end_iteration": 25,
+      "transitions": 1638400,
+      "reward_mean": 6.681313381195069,
+      "updates": {
+        "policy_loss": -0.0008742203912697733,
+        "value_loss": 2639.2555493164064,
+        "actor_grad_norm": 1.303698844909668,
+        "critic_grad_norm": 363.4839078903198,
+        "clip_fraction": 0.014887288827449083,
+        "approx_kl": 0.0023045362858101727
+      },
+      "reward_components": {
+        "base_position": 0.8696985840797424,
+        "base_orientation": 0.5240514135360718,
+        "joints": 0.4452569270133972,
+        "tcp": 0.8087640047073364,
+        "linear_velocity": 0.6190468049049378,
+        "wheel_speed": 0.3216051208972931,
+        "wheel_center": 0.9364799952507019,
+        "slip": -0.0645938383648172,
+        "approach": 0.038574689775705336,
+        "lift": 1.2085490915272386,
+        "grasp": 0.00268310546875,
+        "carry_hold": 0.7209140284964815,
+        "carry_progress": 0.22993564557866195,
+        "carry_missing": -0.006263031291309744,
+        "rim": 0.001240234375,
+        "settle": 0.029310302734375,
+        "placement": 0.0015472412109375,
+        "collision": -0.002767333984375,
+        "fall": 0.0,
+        "action": -0.0012913852487690747,
+        "drop": -0.00142822265625
+      },
+      "physical_events": {
+        "bilateral_targets": 1163,
+        "lifted_targets": 1099,
+        "transported_above_rim": 254,
+        "drops": 156,
+        "basket_collision_steps": 2272
+      },
+      "residuals": {
+        "leg": {
+          "mean": 0.00014175843891280236,
+          "rms": 0.008512219563126564,
+          "saturation": 0.0,
+          "command_change_rms_per_s": 0.8358354353904724
+        },
+        "wheel": {
+          "mean": -0.002231543572852388,
+          "rms": 0.1648285287618637,
+          "saturation": 0.0,
+          "command_change_rms_per_s": 12.172933311462403
+        },
+        "arm": {
+          "mean": 0.0001858104154962348,
+          "rms": 0.008978078067302704,
+          "saturation": 0.0,
+          "command_change_rms_per_s": 0.8023217034339905
+        },
+        "jaw": {
+          "mean": 2.7809709690700403e-05,
+          "rms": 0.0006875023921020329,
+          "saturation": 0.0,
+          "command_change_rms_per_s": 0.05816690161824226
+        }
+      },
+      "ball_counts": {
+        "1": {
+          "episodes": 270,
+          "successes": 127,
+          "falls": 0,
+          "grasps": 327,
+          "hold_2s": 308,
+          "placements": 132
+        },
+        "2": {
+          "episodes": 128,
+          "successes": 0,
+          "falls": 0,
+          "grasps": 259,
+          "hold_2s": 251,
+          "placements": 29
+        },
+        "3": {
+          "episodes": 126,
+          "successes": 0,
+          "falls": 0,
+          "grasps": 280,
+          "hold_2s": 276,
+          "placements": 36
+        },
+        "4": {
+          "episodes": 115,
+          "successes": 0,
+          "falls": 0,
+          "grasps": 233,
+          "hold_2s": 225,
+          "placements": 31
+        }
+      }
+    },
+    {
+      "start_iteration": 401,
+      "end_iteration": 425,
+      "transitions": 1638400,
+      "reward_mean": 6.869689178466797,
+      "updates": {
+        "policy_loss": -0.00077423134498531,
+        "value_loss": 185.27363037109376,
+        "actor_grad_norm": 1.9220546531677245,
+        "critic_grad_norm": 53.40649314880371,
+        "clip_fraction": 0.09317627221345902,
+        "approx_kl": 0.007324519995599985
+      },
+      "reward_components": {
+        "base_position": 0.9246369743347168,
+        "base_orientation": 0.5756971168518067,
+        "joints": 0.46533364295959473,
+        "tcp": 0.9535087585449219,
+        "linear_velocity": 0.6489070439338684,
+        "wheel_speed": 0.33326104283332825,
+        "wheel_center": 0.9132074856758118,
+        "slip": -0.021923213750123977,
+        "approach": 0.028701566383242606,
+        "lift": 1.0328802585601806,
+        "grasp": 0.00183349609375,
+        "carry_hold": 0.6128312849998474,
+        "carry_progress": 0.31368546962738036,
+        "carry_missing": -0.0044821777753531935,
+        "rim": 0.0035400390625,
+        "settle": 0.0925732421875,
+        "placement": 0.00498046875,
+        "collision": -0.00797119140625,
+        "fall": 0.0,
+        "action": -0.0013382412400096656,
+        "drop": -0.0001739501953125
+      },
+      "physical_events": {
+        "bilateral_targets": 816,
+        "lifted_targets": 751,
+        "transported_above_rim": 725,
+        "drops": 19,
+        "basket_collision_steps": 6530
+      },
+      "residuals": {
+        "leg": {
+          "mean": -0.0028342143818736077,
+          "rms": 0.020876206830143927,
+          "saturation": 0.0,
+          "command_change_rms_per_s": 0.8559787178039551
+        },
+        "wheel": {
+          "mean": -0.11380667090415955,
+          "rms": 0.25194156229496,
+          "saturation": 0.0,
+          "command_change_rms_per_s": 11.977357330322265
+        },
+        "arm": {
+          "mean": -0.0009142222162336111,
+          "rms": 0.014777756035327912,
+          "saturation": 0.0,
+          "command_change_rms_per_s": 0.7549072766304016
+        },
+        "jaw": {
+          "mean": 0.00024222124193329364,
+          "rms": 0.0008154143206775188,
+          "saturation": 0.0,
+          "command_change_rms_per_s": 0.05344985365867615
+        }
+      },
+      "ball_counts": {
+        "1": {
+          "episodes": 167,
+          "successes": 128,
+          "falls": 0,
+          "grasps": 132,
+          "hold_2s": 131,
+          "placements": 129
+        },
+        "2": {
+          "episodes": 149,
+          "successes": 72,
+          "falls": 0,
+          "grasps": 174,
+          "hold_2s": 174,
+          "placements": 167
+        },
+        "3": {
+          "episodes": 119,
+          "successes": 16,
+          "falls": 0,
+          "grasps": 219,
+          "hold_2s": 223,
+          "placements": 190
+        },
+        "4": {
+          "episodes": 138,
+          "successes": 0,
+          "falls": 0,
+          "grasps": 226,
+          "hold_2s": 227,
+          "placements": 217
+        }
+      }
+    },
+    {
+      "start_iteration": 851,
+      "end_iteration": 875,
+      "transitions": 1638400,
+      "reward_mean": 7.113685894012451,
+      "updates": {
+        "policy_loss": -0.00013210121614974922,
+        "value_loss": 139.16798980712892,
+        "actor_grad_norm": 2.7273267936706542,
+        "critic_grad_norm": 62.491053619384765,
+        "clip_fraction": 0.13997965872287751,
+        "approx_kl": 0.010423892214894294
+      },
+      "reward_components": {
+        "base_position": 0.9564583039283753,
+        "base_orientation": 0.5803648066520691,
+        "joints": 0.46500683546066285,
+        "tcp": 0.990585720539093,
+        "linear_velocity": 0.6655983519554138,
+        "wheel_speed": 0.33740551233291627,
+        "wheel_center": 0.8204176425933838,
+        "slip": -0.014185648523271083,
+        "approach": 0.026347862109541893,
+        "lift": 1.1538214349746705,
+        "grasp": 0.00197265625,
+        "carry_hold": 0.6845653820037841,
+        "carry_progress": 0.35125229477882386,
+        "carry_missing": -0.004234436163678765,
+        "rim": 0.003818359375,
+        "settle": 0.100631103515625,
+        "placement": 0.0053558349609375,
+        "collision": -0.009886474609375,
+        "fall": 0.0,
+        "action": -0.0012434479920193553,
+        "drop": -0.0003662109375
+      },
+      "physical_events": {
+        "bilateral_targets": 850,
+        "lifted_targets": 808,
+        "transported_above_rim": 782,
+        "drops": 40,
+        "basket_collision_steps": 8099
+      },
+      "residuals": {
+        "leg": {
+          "mean": -0.005178455766290426,
+          "rms": 0.032674165666103365,
+          "saturation": 0.0,
+          "command_change_rms_per_s": 0.8709862685203552
+        },
+        "wheel": {
+          "mean": -0.12227866739034653,
+          "rms": 0.3195155572891235,
+          "saturation": 0.0,
+          "command_change_rms_per_s": 11.89841293334961
+        },
+        "arm": {
+          "mean": 0.004344016807153821,
+          "rms": 0.025125885531306267,
+          "saturation": 0.0,
+          "command_change_rms_per_s": 0.7031753635406495
+        },
+        "jaw": {
+          "mean": 0.0012714175553992391,
+          "rms": 0.0016990128345787524,
+          "saturation": 0.0,
+          "command_change_rms_per_s": 0.045267843902111055
+        }
+      },
+      "ball_counts": {
+        "1": {
+          "episodes": 85,
+          "successes": 71,
+          "falls": 0,
+          "grasps": 68,
+          "hold_2s": 70,
+          "placements": 78
+        },
+        "2": {
+          "episodes": 100,
+          "successes": 84,
+          "falls": 0,
+          "grasps": 149,
+          "hold_2s": 151,
+          "placements": 167
+        },
+        "3": {
+          "episodes": 95,
+          "successes": 79,
+          "falls": 0,
+          "grasps": 266,
+          "hold_2s": 260,
+          "placements": 252
+        },
+        "4": {
+          "episodes": 95,
+          "successes": 20,
+          "falls": 0,
+          "grasps": 325,
+          "hold_2s": 323,
+          "placements": 266
+        }
+      }
+    },
+    {
+      "start_iteration": 1276,
+      "end_iteration": 1300,
+      "transitions": 1638400,
+      "reward_mean": 7.168585739135742,
+      "updates": {
+        "policy_loss": 0.0008057344095141161,
+        "value_loss": 72.11325256347656,
+        "actor_grad_norm": 4.184197578430176,
+        "critic_grad_norm": 69.43800659179688,
+        "clip_fraction": 0.17030985832214354,
+        "approx_kl": 0.012926108650863171
+      },
+      "reward_components": {
+        "base_position": 0.9749538373947143,
+        "base_orientation": 0.585826621055603,
+        "joints": 0.47046023726463315,
+        "tcp": 1.0023727059364318,
+        "linear_velocity": 0.6700082874298096,
+        "wheel_speed": 0.33821564078330996,
+        "wheel_center": 0.7751665616035461,
+        "slip": -0.013777856193482875,
+        "approach": 0.023900027573108672,
+        "lift": 1.180660572052002,
+        "grasp": 0.00195556640625,
+        "carry_hold": 0.7011144495010376,
+        "carry_progress": 0.35818408727645873,
+        "carry_missing": -0.0023407897679135203,
+        "rim": 0.0039892578125,
+        "settle": 0.10338134765625,
+        "placement": 0.0056396484375,
+        "collision": -0.009913330078125,
+        "fall": 0.0,
+        "action": -0.0011928023118525743,
+        "drop": -1.8310546875e-05
+      },
+      "physical_events": {
+        "bilateral_targets": 820,
+        "lifted_targets": 801,
+        "transported_above_rim": 817,
+        "drops": 2,
+        "basket_collision_steps": 8121
+      },
+      "residuals": {
+        "leg": {
+          "mean": -0.0086461640894413,
+          "rms": 0.03597387373447418,
+          "saturation": 0.0,
+          "command_change_rms_per_s": 0.8791648101806641
+        },
+        "wheel": {
+          "mean": -0.10542411506175994,
+          "rms": 0.44551910281181334,
+          "saturation": 0.0,
+          "command_change_rms_per_s": 11.806386947631836
+        },
+        "arm": {
+          "mean": 0.003196588307619095,
+          "rms": 0.031424619480967524,
+          "saturation": 0.0,
+          "command_change_rms_per_s": 0.7090370798110962
+        },
+        "jaw": {
+          "mean": 0.001725983447395265,
+          "rms": 0.0021632845047861336,
+          "saturation": 0.0,
+          "command_change_rms_per_s": 0.040787898451089856
+        }
+      },
+      "ball_counts": {
+        "1": {
+          "episodes": 78,
+          "successes": 75,
+          "falls": 0,
+          "grasps": 80,
+          "hold_2s": 78,
+          "placements": 75
+        },
+        "2": {
+          "episodes": 91,
+          "successes": 85,
+          "falls": 0,
+          "grasps": 159,
+          "hold_2s": 157,
+          "placements": 155
+        },
+        "3": {
+          "episodes": 97,
+          "successes": 84,
+          "falls": 0,
+          "grasps": 228,
+          "hold_2s": 237,
+          "placements": 255
+        },
+        "4": {
+          "episodes": 83,
+          "successes": 63,
+          "falls": 0,
+          "grasps": 334,
+          "hold_2s": 325,
+          "placements": 317
+        }
+      }
+    },
+    {
+      "start_iteration": 1626,
+      "end_iteration": 1650,
+      "transitions": 1638400,
+      "reward_mean": 7.080594081878662,
+      "updates": {
+        "policy_loss": 0.0010108348866924644,
+        "value_loss": 100.57566436767578,
+        "actor_grad_norm": 4.127611904144287,
+        "critic_grad_norm": 99.62836776733398,
+        "clip_fraction": 0.18634644091129304,
+        "approx_kl": 0.01406099483370781
+      },
+      "reward_components": {
+        "base_position": 0.9715714406967163,
+        "base_orientation": 0.5853035712242126,
+        "joints": 0.4702326786518097,
+        "tcp": 0.9931158113479615,
+        "linear_velocity": 0.6718662905693055,
+        "wheel_speed": 0.33903467178344726,
+        "wheel_center": 0.7531595063209534,
+        "slip": -0.011631422080099582,
+        "approach": 0.023727487288415432,
+        "lift": 1.1502031707763671,
+        "grasp": 0.00191162109375,
+        "carry_hold": 0.6834821438789368,
+        "carry_progress": 0.34778865456581115,
+        "carry_missing": -0.0012370300467591732,
+        "rim": 0.0039990234375,
+        "settle": 0.1063232421875,
+        "placement": 0.0054290771484375,
+        "collision": -0.01247802734375,
+        "fall": 0.0,
+        "action": -0.001207796987146139,
+        "drop": 0.0
+      },
+      "physical_events": {
+        "bilateral_targets": 827,
+        "lifted_targets": 783,
+        "transported_above_rim": 819,
+        "drops": 0,
+        "basket_collision_steps": 10222
+      },
+      "residuals": {
+        "leg": {
+          "mean": -0.009981723986566066,
+          "rms": 0.039081586003303526,
+          "saturation": 0.0,
+          "command_change_rms_per_s": 0.8814779591560363
+        },
+        "wheel": {
+          "mean": -0.043251565396785735,
+          "rms": 0.5011058306694031,
+          "saturation": 0.0,
+          "command_change_rms_per_s": 11.73503807067871
+        },
+        "arm": {
+          "mean": 0.0021083876909688114,
+          "rms": 0.03536055013537407,
+          "saturation": 0.0,
+          "command_change_rms_per_s": 0.6895568704605103
+        },
+        "jaw": {
+          "mean": 0.0016069277469068766,
+          "rms": 0.002166642369702458,
+          "saturation": 0.0,
+          "command_change_rms_per_s": 0.04159080401062965
+        }
+      },
+      "ball_counts": {
+        "1": {
+          "episodes": 105,
+          "successes": 97,
+          "falls": 0,
+          "grasps": 88,
+          "hold_2s": 95,
+          "placements": 104
+        },
+        "2": {
+          "episodes": 94,
+          "successes": 67,
+          "falls": 0,
+          "grasps": 161,
+          "hold_2s": 163,
+          "placements": 165
+        },
+        "3": {
+          "episodes": 77,
+          "successes": 54,
+          "falls": 0,
+          "grasps": 233,
+          "hold_2s": 237,
+          "placements": 244
+        },
+        "4": {
+          "episodes": 102,
+          "successes": 64,
+          "falls": 0,
+          "grasps": 301,
+          "hold_2s": 296,
+          "placements": 294
+        }
+      }
+    }
+  ]
+}

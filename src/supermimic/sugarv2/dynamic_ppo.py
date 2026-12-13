@@ -2,10 +2,14 @@
 
 import argparse
 from dataclasses import asdict, dataclass, replace
+from datetime import datetime, timedelta
 import json
 from math import isfinite
 import os
 from pathlib import Path
+import shutil
+import subprocess
+from time import perf_counter, process_time
 
 import torch
 from torch import nn
@@ -26,7 +30,7 @@ from supermimic.sugarv2.dynamic_reference import (
 )
 from supermimic.sugarv2.dynamic_train import (
     PPO_SCHEMA, checkpoint, collect, from_index, policy_contract, require_unique_reference_ids,
-    summarize_episodes, verify_mastery,
+    process_resources, summarize_episodes, verify_mastery,
 )
 from supermimic.sugarv2.dynamic_unilab import BallCollectionLane
 from supermimic.sugarv2.interaction_train import save_checkpoint
@@ -89,7 +93,7 @@ def update(actor, critic, actor_opt, critic_opt, block, bootstrap, config, devic
     with torch.no_grad():
         initial_logp = torch.distributions.Normal(actor(*condition), std).log_prob(raw).sum(-1)
         initial_error = float((initial_logp - logp).abs().max())
-    if initial_error > .002 or not torch.isfinite(target).all():
+    if not isfinite(initial_error) or initial_error > .002 or not torch.isfinite(target).all():
         raise ValueError(f"Invalid PPO rollout likelihood or return (logp error {initial_error:g})")
     metrics = []
     for _ in range(config.epochs):
@@ -97,7 +101,8 @@ def update(actor, critic, actor_opt, critic_opt, block, bootstrap, config, devic
         for rows in order.tensor_split(config.minibatches):
             policy = torch.distributions.Normal(actor(*(x[rows] for x in condition)), std)
             difference = policy.log_prob(raw[rows]).sum(-1) - logp[rows]
-            ratio = difference.clamp(-12., 12.).exp()
+            log_ratio = difference.clamp(-12., 12.)
+            ratio = log_ratio.exp()
             clipped = ratio.clamp(1. - config.clip, 1. + config.clip)
             entropy = policy.entropy().sum(-1).mean()
             policy_loss = -torch.minimum(ratio * gain[rows], clipped * gain[rows]).mean()
@@ -110,9 +115,12 @@ def update(actor, critic, actor_opt, critic_opt, block, bootstrap, config, devic
             critic_norm = nn.utils.clip_grad_norm_(critic.parameters(), config.gradient_clip, error_if_nonfinite=True)
             actor_opt.step()
             critic_opt.step()
-            metrics.append(torch.stack((policy_loss.detach(), value_loss.detach(), actor_norm, critic_norm,
-                                        ((ratio - 1.).abs() > config.clip).float().mean().detach())))
-    names = "policy_loss", "value_loss", "actor_grad_norm", "critic_grad_norm", "clip_fraction"
+            with torch.no_grad():
+                clip_fraction = ((ratio - 1.).abs() > config.clip).float().mean()
+                approx_kl = (log_ratio.expm1() - log_ratio).mean()
+                metrics.append(torch.stack((policy_loss.detach(), value_loss.detach(), actor_norm, critic_norm,
+                                            clip_fraction, approx_kl)))
+    names = "policy_loss", "value_loss", "actor_grad_norm", "critic_grad_norm", "clip_fraction", "approx_kl"
     return dict(zip(names, torch.stack(metrics).mean(0).tolist(), strict=True),
                 optimizer_steps=len(metrics), initial_logp_max_error=initial_error,
                 mean_return=float(target.mean()))
@@ -145,6 +153,41 @@ def admit_online(pool, bank, curriculum, drives, iteration, output):
     pool.fill(curriculum.capacity - len(bank.ids), count=curriculum.generation_count(bank))
 
 
+def archive_reference(path, archive):
+    """Retain immutable source files independently of an active Bank handle."""
+    target = archive / path.name
+    if not target.is_dir():
+        temporary = target.with_name(f".{target.name}.tmp")
+        temporary.mkdir(parents=True)
+        try:
+            for name in ("episode.npz", "record.json", "scene.json", "events.json"):
+                try:
+                    os.link(path / name, temporary / name)
+                except OSError:
+                    shutil.copyfile(path / name, temporary / name)
+            temporary.rename(target)
+        finally:
+            if temporary.exists():
+                shutil.rmtree(temporary)
+    return str(target.resolve())
+
+
+def gpu_utilization(device):
+    if device.type != "cuda" or not shutil.which("nvidia-smi"):
+        return {}
+    try:
+        query = subprocess.run(
+            ["nvidia-smi", "--query-gpu=utilization.gpu,memory.used", "--format=csv,noheader,nounits"],
+            capture_output=True, text=True, check=True, timeout=2,
+        )
+        return {"gpu_devices": [
+            dict(utilization_pct=int(util), used_mib=int(mem))
+            for util, mem in (line.split(",") for line in query.stdout.splitlines())
+        ]}
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return {}
+
+
 def train(args):
     from tools.ball_collection.dynamic_bank import MULTIBALL_CONFIG, WorkerPool, count_probabilities, read_config
 
@@ -166,8 +209,11 @@ def train(args):
         cfg = TrainingConfig.from_dict(raw)
     if args.table is not None:
         cfg = replace(cfg, dynamics_prior=replace(cfg.dynamics_prior, source=args.table))
-    if args.prior_cache_dir is not None:
-        cfg = replace(cfg, dynamics_prior=replace(cfg.dynamics_prior, cache_dir=str(args.prior_cache_dir)))
+    cache_dir = args.prior_cache_dir or cfg.dynamics_prior.cache_dir
+    if cache_dir is not None:
+        cfg = replace(cfg, dynamics_prior=replace(cfg.dynamics_prior, cache_dir=str(Path(cache_dir).resolve())))
+    if args.envs is not None:
+        ppo = replace(ppo, envs=args.envs)
     if args.smoke and not saved:
         ppo = replace(ppo, envs=4, rollout_steps=8, epochs=1, minibatches=2)
     if args.smoke and args.resume and (ppo.envs * ppo.rollout_steps > 32 or ppo.epochs * ppo.minibatches > 2):
@@ -217,11 +263,14 @@ def train(args):
                          (critic_opt, "critic_optimizer")]:
             obj.load_state_dict(saved[key])
     args.output.mkdir(parents=True, exist_ok=False)
+    action_version = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
     lane = BallCollectionLane(bank, scene, args.output / "scene.xml", ppo.envs, args.cpu_ids,
                               *motor_coordinates(drives), rng, wheel_contacts=True)
     pool = None
     try:
+        cache_start = perf_counter()
         bank.attach_fixed_tables(lane.model, drives)
+        prior_load_s = perf_counter() - cache_start
         if saved and origin["prior_identity"] != bank.prior_identity:
             raise ValueError("PPO checkpoint prior data or model differs")
         bank.dynamics_tables.allow_compute = True  # For newly generated references only.
@@ -251,25 +300,42 @@ def train(args):
                   flush=True)
         del refs
 
+        elapsed_before = saved.get("training_elapsed_s", 0.) if saved else 0.
+        elapsed = elapsed_before
+        archived = {}
+        if saved and saved.get("reference_archive"):
+            archived.update(zip(origin["reference_ids"], origin["references"], strict=True))
+
         def save(name):
             active = [(key, i) for key, i in bank.ids.items() if key not in bank.retiring]
             prior = dict(control=bank.prior_identity["control"],
                          entries=[bank.prior_identity["entries"][i] for _, i in active])
+            for key, i in active:
+                if key not in archived:
+                    archived[key] = archive_reference(bank.paths[i], args.output / "references")
             metadata = dict(
                 source_scene=str(scene), action_definition=drives, assist_hold=True,
                 learning_config=asdict(cfg), ppo=asdict(ppo), policy_contract=policy_contract(cfg),
                 prior_identity=prior, bank_config=str(bank_config), next_seed=next_seed,
-                references=[str(bank.paths[i]) for _, i in active], reference_ids=[key for key, _ in active],
+                references=[archived[key] for key, _ in active], reference_ids=[key for key, _ in active],
                 dynamic_bank=curriculum.snapshot(bank),
             )
             save_checkpoint(args.output / name, schema=PPO_SCHEMA, teacher=actor.state_dict(),
                             critic=critic.state_dict(), actor_optimizer=actor_opt.state_dict(),
                             critic_optimizer=critic_opt.state_dict(), metadata=metadata,
                             rng_states=[g.get_state() for g in (rng, sample_rng, shuffle_rng)],
-                            steps=steps, iteration=iteration, optimizer_steps=optimizer_steps)
+                            steps=steps, iteration=iteration, optimizer_steps=optimizer_steps,
+                            training_elapsed_s=elapsed, reference_archive=True, git_commit=action_version)
+
+        def publish(name):
+            if not (args.output / name).exists():
+                save(name)
+            alias = args.output / ".teacher.link"
+            os.link(args.output / name, alias)
+            alias.replace(args.output / "teacher.pt")
 
         if not saved:
-            save("initial.pt")
+            publish("initial.pt")
         if args.online_workers:
             pool = WorkerPool(args.output / "online", bank_config, args.online_workers, next_seed,
                               attempts=args.online_attempts, cpu_ids=args.worker_cpus, managed=True)
@@ -278,7 +344,27 @@ def train(args):
         def sampler(mean):
             return sample_action(mean, sample_std, sample_rng)
 
-        for _ in range(args.iterations or 1):
+        initial_stats_count = len(curriculum.stats)
+        initial_fallbacks = sum("fallback_from" in item for item in bank.prior_identity["entries"])
+        start_time = datetime.now().astimezone()
+        stop_time = start_time + timedelta(minutes=args.minutes) if args.minutes else None
+        run = dict(
+            event="training_started", started_at=start_time.isoformat(),
+            deadline=stop_time.isoformat() if stop_time else None, minutes=args.minutes,
+            git_commit=action_version, ppo=asdict(ppo), policy_contract=policy_contract(cfg),
+            online_workers=args.online_workers, prior_cache_load_s=prior_load_s,
+            prior_references=len(bank.ids), prior_fallback_references=initial_fallbacks,
+            output=str(args.output.resolve()), assist_hold=True,
+        )
+        (args.output / "run.json").write_text(json.dumps(run, indent=2) + "\n")
+        print(json.dumps(run, allow_nan=False), flush=True)
+        start = last = perf_counter()
+        last_cpu = process_time()
+        max_iterations = 1 if args.smoke else args.iterations
+        for_run = 0
+        while (max_iterations is None or for_run < max_iterations) and (
+            args.minutes is None or perf_counter() - start < args.minutes * 60.
+        ):
             if pool is not None:
                 if iteration % 25 == 0 and (key := curriculum.candidate()):
                     if collector is not actor:
@@ -298,20 +384,44 @@ def train(args):
                 ppo_sample=sampler, physical_reward=reward,
             )
             learning = update(actor, critic, actor_opt, critic_opt, block, bootstrap, ppo, device, shuffle_rng)
+            if not all(isfinite(value) for value in learning.values()):
+                raise ValueError("Non-finite PPO diagnostics")
             iteration += 1
-            steps += block["reward"].numel()
+            for_run += 1
+            transitions = block["reward"].numel()
+            steps += transitions
             optimizer_steps += learning["optimizer_steps"]
             if samples:
                 curriculum.sample(bank, torch.cat(samples), iteration)
+            elapsed = elapsed_before + perf_counter() - start
+            if iteration % args.checkpoint_every == 0:
+                publish(f"teacher_{iteration}.pt")
+            stamp = perf_counter()
+            cpu = process_time()
+            duration = stamp - last
+            resources = dict(**process_resources(), cpu_pct=100. * (cpu - last_cpu) / duration)
+            if device.type == "cuda":
+                resources.update(gpu_peak_mib=torch.cuda.max_memory_reserved(device) / 2**20,
+                                 gpu_reserved_mib=torch.cuda.memory_reserved(device) / 2**20)
+            if for_run == 1 or iteration % args.checkpoint_every == 0:
+                resources.update(gpu_utilization(device))
             row = dict(iteration=iteration, steps=steps, optimizer_steps=optimizer_steps,
+                       elapsed_s=elapsed_before + stamp - start, iteration_s=duration,
+                       steps_per_s=transitions / duration, resources=resources,
                        reward=float(block["reward"].mean()), learning=learning, timing=timing,
-                       ball_counts=summarize_episodes(metrics))
+                       ball_counts=summarize_episodes(metrics), motion_bank=curriculum.metrics(bank),
+                       prior_fallback_references=sum("fallback_from" in item for item in bank.prior_identity["entries"]),
+                       admitted_references=len(curriculum.stats) - initial_stats_count)
             with (args.output / "progress.jsonl").open("a") as stream:
                 stream.write(json.dumps(row, allow_nan=False) + "\n")
             print(json.dumps(row, allow_nan=False), flush=True)
-            if iteration % args.checkpoint_every == 0:
-                save("teacher.pt")
-        save("teacher.pt")
+            last, last_cpu = stamp, cpu
+            del block
+        elapsed = elapsed_before + perf_counter() - start
+        publish(f"teacher_{iteration}.pt")
+        print(json.dumps(dict(event="training_finished", iteration=iteration, steps=steps,
+                              elapsed_s=elapsed, time_budget_s=args.minutes * 60. if args.minutes else None)),
+              flush=True)
     finally:
         try:
             if pool is not None:
@@ -328,6 +438,7 @@ def main():
     budget = parser.add_mutually_exclusive_group(required=True)
     budget.add_argument("--smoke", action="store_true")
     budget.add_argument("--iterations", type=int)
+    budget.add_argument("--minutes", type=float, help="Wall clock budget after initialization")
     parser.add_argument("--learning-config", type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--table", choices=("table_a", "table_b"))
@@ -341,11 +452,16 @@ def main():
     parser.add_argument("--worker-cpus", nargs="+", type=int)
     parser.add_argument("--cpu-ids", nargs="+", type=int, default=[min(os.sched_getaffinity(0))])
     parser.add_argument("--device", default="cuda:0")
+    parser.add_argument("--envs", type=int)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--checkpoint-every", type=int, default=25)
     args = parser.parse_args()
     if (args.iterations is not None and args.iterations < 1) or args.checkpoint_every <= 0:
         parser.error("Expected a positive rollout budget and checkpoint interval")
+    if args.minutes is not None and (not isfinite(args.minutes * 60.) or args.minutes <= 0):
+        parser.error("--minutes must be finite and positive")
+    if args.envs is not None and (args.envs < 1 or args.resume or args.smoke):
+        parser.error("--envs requires a positive count, a fresh run and a regular budget")
     if args.online_workers < 0 or (args.online_attempts is not None and args.online_attempts < 1):
         parser.error("Invalid generation worker or attempt count")
     if args.smoke and args.online_workers:

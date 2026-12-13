@@ -7,9 +7,9 @@ reward:
   wheel_contact_softness_m: 0.003
 action:
   mode: fixed_prior_residual
-  leg_residual_scale_rad: 0.10
-  wheel_residual_scale_rad_s: 1.5
-  arm_residual_scale_rad: 0.10
+  leg_residual_scale_rad: 0.25
+  wheel_residual_scale_rad_s: 3.0
+  arm_residual_scale_rad: 0.15
   jaw_mode: reference_residual
   jaw_residual_scale_m: 0.005
 task:
@@ -21,7 +21,7 @@ task:
 motion_bank:
   dynamic_replacement: true
 dynamics_prior:
-  source: table_a
+  source: table_b
   cache_dir: logs/m1_dual_head_prior_cache
 ppo:
   envs: 1024
@@ -36,4 +36,4 @@ ppo:
   value_weight: 0.04
   entropy_weight: 0.0
   gradient_clip: 1.0
-  std: [0.085, 0.11, 0.09, 0.14]
+  std: [0.034, 0.055, 0.060, 0.14]

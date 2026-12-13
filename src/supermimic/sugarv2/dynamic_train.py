@@ -24,6 +24,7 @@ from supermimic.kinematics.rotations import (
     quat_mul,
 )
 from supermimic.robots.spec import M1_JOINTS
+from supermimic.sugarv2.ball_task import JAW_TRAVEL
 from supermimic.sugarv2.ball_teacher import (
     ACTIONS,
     BALL,
@@ -206,6 +207,7 @@ def collect(lane, actor, critic, steps, exploration, reward_config, curriculum=N
     block = {key: [] for key in ("state", "next", "clip", "frame", "gate", "last", "action", "done", "value", "reward",
                                 "ball_id", "mode", "target_switch", "model_valid")}
     ppo_rows, physical_parts = [], []
+    task_event_counts = torch.zeros(5, dtype=torch.long)
     assisted = []
     timing = {key: 0. for key in ("gather_s", "forward_s", "physics_s", "critic_forward_s")}
     resets, samples = [], []
@@ -291,6 +293,13 @@ def collect(lane, actor, critic, steps, exploration, reward_config, curriculum=N
             reward, parts = physical_reward(state, following, clip, reward_frame, gate, action, last,
                                             events, done, switch, stationary=stationary)
             physical_parts.append(parts)
+            bilateral = (following[:, CONTACT] > .5).all(-1)
+            task_event_counts += torch.stack((
+                (bilateral & ~lane.seen_finger_contact[:, 1]).sum(), grasp.sum(),
+                (parts["rim"] > 0).sum(), (parts["drop"] < 0).sum(), lane.robot_basket_contact.sum(),
+            ))
+            lane.seen_finger_contact[:, 1] |= bilateral
+            lane.seen_finger_contact[switch] = False
         else:
             reward = bank.dense_reward(following, clip, reward_frame, reward_gate, action, last, events,
                                        **reward_kwargs, stationary=stationary, grasp_stationary=grasp_stationary,
@@ -369,6 +378,25 @@ def collect(lane, actor, critic, steps, exploration, reward_config, curriculum=N
         timing["reward_components"] = {
             name: float(torch.stack([row[name] for row in physical_parts]).mean()) for name in physical_parts[0]
         }
+        timing["physical_events"] = dict(zip(
+            ("bilateral_targets", "lifted_targets", "transported_above_rim", "drops", "basket_collision_steps"),
+            task_event_counts.tolist(), strict=True,
+        ))
+        raw = data["ppo"][-2]
+        residual = raw.tanh()
+        action_change = (data["action"] - data["last"]) * torch.cat((
+            bank.execution_spec.motor_scale, raw.new_tensor([JAW_TRAVEL / 2]),
+        ))
+        residual_metrics = {}
+        for name, group in (("leg", bank.legs), ("wheel", bank.wheels), ("arm", bank.arms), ("jaw", [-1])):
+            bounded = residual[..., group]
+            delta = bounded * bank.execution_spec.action_residual_scale[group]
+            residual_metrics[name] = dict(
+                mean=float(delta.mean()), rms=float(delta.square().mean().sqrt()),
+                saturation=float((bounded.abs() > .98).float().mean()),
+                command_change_rms_per_s=float((action_change[..., group] / DT).square().mean().sqrt()),
+            )
+        timing["residuals"] = residual_metrics
     else:
         wheel_reward, squared = zip(*wheel_metrics, strict=True)
         mse = torch.stack(squared).mean((0, 1, 2))

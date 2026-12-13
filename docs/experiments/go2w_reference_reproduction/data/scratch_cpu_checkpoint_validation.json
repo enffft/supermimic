@@ -1,0 +1,178 @@
+{
+  "100": {
+    "step": 100,
+    "policy_updates": 0,
+    "skipped_updates": 0,
+    "normalizers": {
+      "actor": [
+        "norm.count",
+        "norm.mean",
+        "norm.var"
+      ],
+      "critic": [
+        "norm.count",
+        "norm.mean",
+        "norm.var"
+      ],
+      "target_critic": [
+        "norm.count",
+        "norm.mean",
+        "norm.var"
+      ],
+      "world_model": [
+        "input_norm.count",
+        "input_norm.mean",
+        "input_norm.var",
+        "output_norm.count",
+        "output_norm.mean",
+        "output_norm.var"
+      ]
+    },
+    "adam_parameter_steps": [
+      [
+        372
+      ],
+      [],
+      []
+    ],
+    "scheduler_last_lr": 6e-06,
+    "scheduler_next_lr": 6.0600000000000004e-06,
+    "command_stage": 0,
+    "terrain_state_size": 16,
+    "rng_roundtrip_cpu": true,
+    "replay_restore": "rebuild_during_resume_warmup"
+  },
+  "200": {
+    "step": 200,
+    "policy_updates": 0,
+    "skipped_updates": 0,
+    "normalizers": {
+      "actor": [
+        "norm.count",
+        "norm.mean",
+        "norm.var"
+      ],
+      "critic": [
+        "norm.count",
+        "norm.mean",
+        "norm.var"
+      ],
+      "target_critic": [
+        "norm.count",
+        "norm.mean",
+        "norm.var"
+      ],
+      "world_model": [
+        "input_norm.count",
+        "input_norm.mean",
+        "input_norm.var",
+        "output_norm.count",
+        "output_norm.mean",
+        "output_norm.var"
+      ]
+    },
+    "adam_parameter_steps": [
+      [
+        772
+      ],
+      [],
+      []
+    ],
+    "scheduler_last_lr": 1.2e-05,
+    "scheduler_next_lr": 1.2060000000000001e-05,
+    "command_stage": 0,
+    "terrain_state_size": 16,
+    "rng_roundtrip_cpu": true,
+    "replay_restore": "rebuild_during_resume_warmup"
+  },
+  "300": {
+    "step": 300,
+    "policy_updates": 0,
+    "skipped_updates": 0,
+    "normalizers": {
+      "actor": [
+        "norm.count",
+        "norm.mean",
+        "norm.var"
+      ],
+      "critic": [
+        "norm.count",
+        "norm.mean",
+        "norm.var"
+      ],
+      "target_critic": [
+        "norm.count",
+        "norm.mean",
+        "norm.var"
+      ],
+      "world_model": [
+        "input_norm.count",
+        "input_norm.mean",
+        "input_norm.var",
+        "output_norm.count",
+        "output_norm.mean",
+        "output_norm.var"
+      ]
+    },
+    "adam_parameter_steps": [
+      [
+        1172
+      ],
+      [],
+      []
+    ],
+    "scheduler_last_lr": 1.8e-05,
+    "scheduler_next_lr": 1.806e-05,
+    "command_stage": 0,
+    "terrain_state_size": 16,
+    "rng_roundtrip_cpu": true,
+    "replay_restore": "rebuild_during_resume_warmup"
+  },
+  "400": {
+    "step": 400,
+    "policy_updates": 100,
+    "skipped_updates": 0,
+    "normalizers": {
+      "actor": [
+        "norm.count",
+        "norm.mean",
+        "norm.var"
+      ],
+      "critic": [
+        "norm.count",
+        "norm.mean",
+        "norm.var"
+      ],
+      "target_critic": [
+        "norm.count",
+        "norm.mean",
+        "norm.var"
+      ],
+      "world_model": [
+        "input_norm.count",
+        "input_norm.mean",
+        "input_norm.var",
+        "output_norm.count",
+        "output_norm.mean",
+        "output_norm.var"
+      ]
+    },
+    "adam_parameter_steps": [
+      [
+        1572
+      ],
+      [
+        100
+      ],
+      [
+        2000
+      ]
+    ],
+    "scheduler_last_lr": 2.4e-05,
+    "scheduler_next_lr": 2.4060000000000003e-05,
+    "command_stage": 0,
+    "terrain_state_size": 16,
+    "rng_roundtrip_cpu": true,
+    "replay_restore": "rebuild_during_resume_warmup"
+  }
+}

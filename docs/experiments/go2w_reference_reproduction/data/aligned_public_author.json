@@ -1,0 +1,1629 @@
+{
+  "checkpoint": "/home/yifeiy/ws_go2_unilab/go2w-supermimic-reference/logs/go2w_terrain_v7_40000/model_40000.pt",
+  "step": 40000,
+  "configuration": {
+    "num_envs": 4096,
+    "iterations": 40000,
+    "buffer_len": 512,
+    "history": 5,
+    "wm_window": 8,
+    "wm_batch": 2048,
+    "wm_updates": 4,
+    "imag_batch": 8192,
+    "horizon": 32,
+    "warmup": 300,
+    "critic_epochs": 5,
+    "save_interval": 500,
+    "log_interval": 50,
+    "seed": 0,
+    "num_steps_per_env": 1,
+    "critic_minibatches": 4,
+    "archive_size": 100000,
+    "actor_ramp_iterations": 1000,
+    "lr_decay_iterations": 20000,
+    "actor_hold_iterations": 20000,
+    "actor_schedule_start": 0,
+    "lr": 0.0002,
+    "action_noise": 0.15,
+    "gamma": 0.99,
+    "lam": 0.95,
+    "compile_imagination": true,
+    "prioritized_replay": true,
+    "actor_lr_scale": 0.3,
+    "lr_final_frac": 0.2,
+    "actor_grad_clip_element": 0.1,
+    "wm_hidden": [
+      512,
+      512,
+      512
+    ],
+    "actor_hidden": [
+      256,
+      128,
+      64
+    ],
+    "critic_hidden": [
+      256,
+      128,
+      64
+    ],
+    "device": "cuda:0",
+    "terrain": true,
+    "terrain_revision": 7,
+    "command_curriculum": true,
+    "command_curriculum_start": 0,
+    "init_actor": "",
+    "resume": "",
+    "output": "/root/gpufree-data/go2w-supermimic/logs/2026-10-29_13-56-03_v7_collision_scratch_seed0"
+  },
+  "backend": "original MJLab play config, CPU",
+  "shared_flat_reset": false,
+  "trials": [
+    {
+      "case": "stop",
+      "terrain": "flat",
+      "skill": "stop",
+      "level": 0,
+      "height_cm": null,
+      "seed": 2026,
+      "steps": 500,
+      "duration_s": 10.0,
+      "pass": true,
+      "fall": false,
+      "nonwheel_collision": false,
+      "course_exit": false,
+      "crossing_s": null,
+      "single_step_up": false,
+      "single_step_down_after_up": false,
+      "phases": [
+        {
+          "observations": 500,
+          "rmse": [
+            0.010047600567426896,
+            0.0024166359916251378,
+            0.021360815101017987
+          ],
+          "steady_bias": [
+            -0.005884700417518616,
+            4.3621709655553784e-05,
+            0.0016064146389253439
+          ],
+          "steady_rmse": [
+            0.005884744860902528,
+            5.922280549352137e-05,
+            0.0016129315838612618
+          ],
+          "steady_mean_velocity": [
+            -0.005884700417518616,
+            4.3621709655553784e-05,
+            0.0016064146389253439
+          ],
+          "non_target_steady_bias": [
+            -0.005884700417518616,
+            4.3621709655553784e-05,
+            0.0016064146389253439
+          ],
+          "response_s": 0.18,
+          "pass": true
+        }
+      ],
+      "final_position_from_origin": [
+        -0.13728594779968262,
+        -0.052973873913288116,
+        0.37234222888946533
+      ],
+      "forward_progress_m": -0.06778217852115631,
+      "peak_nonwheel_force_n": 0.0,
+      "mean_abs_leg_speed_rad_s": 0.023725813684161826,
+      "mean_abs_wheel_speed_rad_s": 0.08553807112966752
+    },
+    {
+      "case": "stop",
+      "terrain": "flat",
+      "skill": "stop",
+      "level": 0,
+      "height_cm": null,
+      "seed": 2027,
+      "steps": 500,
+      "duration_s": 10.0,
+      "pass": true,
+      "fall": false,
+      "nonwheel_collision": false,
+      "course_exit": false,
+      "crossing_s": null,
+      "single_step_up": false,
+      "single_step_down_after_up": false,
+      "phases": [
+        {
+          "observations": 500,
+          "rmse": [
+            0.010016432779023912,
+            0.002784586961245974,
+            0.01246327970688866
+          ],
+          "steady_bias": [
+            -0.006383418243378401,
+            0.00011736772661970462,
+            0.001796362311579287
+          ],
+          "steady_rmse": [
+            0.006383453434600393,
+            0.00012160033918612278,
+            0.0017980114521116107
+          ],
+          "steady_mean_velocity": [
+            -0.006383418243378401,
+            0.00011736772661970462,
+            0.001796362311579287
+          ],
+          "non_target_steady_bias": [
+            -0.006383418243378401,
+            0.00011736772661970462,
+            0.001796362311579287
+          ],
+          "response_s": 0.16,
+          "pass": true
+        }
+      ],
+      "final_position_from_origin": [
+        -0.13262198865413666,
+        0.010892095044255257,
+        0.369998037815094
+      ],
+      "forward_progress_m": -0.07286562398076057,
+      "peak_nonwheel_force_n": 0.0,
+      "mean_abs_leg_speed_rad_s": 0.021057703174497875,
+      "mean_abs_wheel_speed_rad_s": 0.08698012547507825
+    },
+    {
+      "case": "stop",
+      "terrain": "flat",
+      "skill": "stop",
+      "level": 0,
+      "height_cm": null,
+      "seed": 2028,
+      "steps": 500,
+      "duration_s": 10.0,
+      "pass": true,
+      "fall": false,
+      "nonwheel_collision": false,
+      "course_exit": false,
+      "crossing_s": null,
+      "single_step_up": false,
+      "single_step_down_after_up": false,
+      "phases": [
+        {
+          "observations": 500,
+          "rmse": [
+            0.010039694780911322,
+            0.002549220448359207,
+            0.020089177510381254
+          ],
+          "steady_bias": [
+            -0.005913604745641351,
+            3.192630929379447e-05,
+            0.0016083277584984898
+          ],
+          "steady_rmse": [
+            0.0059136475865266885,
+            5.365160459420356e-05,
+            0.001614612034378871
+          ],
+          "steady_mean_velocity": [
+            -0.005913604745641351,
+            3.192630929379447e-05,
+            0.0016083277584984898
+          ],
+          "non_target_steady_bias": [
+            -0.005913604745641351,
+            3.192630929379447e-05,
+            0.0016083277584984898
+          ],
+          "response_s": 0.18,
+          "pass": true
+        }
+      ],
+      "final_position_from_origin": [
+        -0.03869345411658287,
+        0.007238725665956736,
+        0.3723079562187195
+      ],
+      "forward_progress_m": -0.06827721372246742,
+      "peak_nonwheel_force_n": 0.0,
+      "mean_abs_leg_speed_rad_s": 0.02368546336394191,
+      "mean_abs_wheel_speed_rad_s": 0.08592098707296827
+    },
+    {
+      "case": "forward_+0.30",
+      "terrain": "flat",
+      "skill": "forward",
+      "level": 0,
+      "height_cm": null,
+      "seed": 2026,
+      "steps": 500,
+      "duration_s": 10.0,
+      "pass": true,
+      "fall": false,
+      "nonwheel_collision": false,
+      "course_exit": false,
+      "crossing_s": null,
+      "single_step_up": false,
+      "single_step_down_after_up": false,
+      "phases": [
+        {
+          "observations": 500,
+          "rmse": [
+            0.05225431025283977,
+            0.004103664494207646,
+            0.014485650936624541
+          ],
+          "steady_bias": [
+            -0.03962404572963719,
+            0.0002839483434217982,
+            -0.00170936919702217
+          ],
+          "steady_rmse": [
+            0.03963024101309455,
+            0.0002897006485943695,
+            0.0017100626552002216
+          ],
+          "steady_mean_velocity": [
+            0.2603759542703628,
+            0.0002839483434217982,
+            -0.00170936919702217
+          ],
+          "non_target_steady_bias": [
+            null,
+            0.0002839483434217982,
+            -0.00170936919702217
+          ],
+          "response_s": 0.18,
+          "pass": true
+        }
+      ],
+      "final_position_from_origin": [
+        2.494664430618286,
+        -0.061509810388088226,
+        0.3756789267063141
+      ],
+      "forward_progress_m": 2.5641681998968124,
+      "peak_nonwheel_force_n": 0.0,
+      "mean_abs_leg_speed_rad_s": 0.021182097346883096,
+      "mean_abs_wheel_speed_rad_s": 3.0478918446600436
+    },
+    {
+      "case": "forward_+0.30",
+      "terrain": "flat",
+      "skill": "forward",
+      "level": 0,
+      "height_cm": null,
+      "seed": 2027,
+      "steps": 500,
+      "duration_s": 10.0,
+      "pass": true,
+      "fall": false,
+      "nonwheel_collision": false,
+      "course_exit": false,
+      "crossing_s": null,
+      "single_step_up": false,
+      "single_step_down_after_up": false,
+      "phases": [
+        {
+          "observations": 500,
+          "rmse": [
+            0.04925955191937998,
+            0.003009417340031215,
+            0.009279010990909704
+          ],
+          "steady_bias": [
+            -0.03668479800224303,
+            0.0003035491908085533,
+            -0.0016183934854343534
+          ],
+          "steady_rmse": [
+            0.03669637823014045,
+            0.0003120375282136819,
+            0.0016200892766049136
+          ],
+          "steady_mean_velocity": [
+            0.26331520199775693,
+            0.0003035491908085533,
+            -0.0016183934854343534
+          ],
+          "non_target_steady_bias": [
+            null,
+            0.0003035491908085533,
+            -0.0016183934854343534
+          ],
+          "response_s": 0.18,
+          "pass": true
+        }
+      ],
+      "final_position_from_origin": [
+        2.5254814624786377,
+        0.16974999010562897,
+        0.37550878524780273
+      ],
+      "forward_progress_m": 2.585237827152014,
+      "peak_nonwheel_force_n": 0.0,
+      "mean_abs_leg_speed_rad_s": 0.01864077990784396,
+      "mean_abs_wheel_speed_rad_s": 3.070297385960817
+    },
+    {
+      "case": "forward_+0.30",
+      "terrain": "flat",
+      "skill": "forward",
+      "level": 0,
+      "height_cm": null,
+      "seed": 2028,
+      "steps": 500,
+      "duration_s": 10.0,
+      "pass": true,
+      "fall": false,
+      "nonwheel_collision": false,
+      "course_exit": false,
+      "crossing_s": null,
+      "single_step_up": false,
+      "single_step_down_after_up": false,
+      "phases": [
+        {
+          "observations": 500,
+          "rmse": [
+            0.053232138850541524,
+            0.0036099846721322133,
+            0.013040139525520047
+          ],
+          "steady_bias": [
+            -0.04048204994201666,
+            0.0003043626456928905,
+            -0.0019219852406531573
+          ],
+          "steady_rmse": [
+            0.040486421896936,
+            0.00031104241562491007,
+            0.001922345354896975
+          ],
+          "steady_mean_velocity": [
+            0.25951795005798334,
+            0.0003043626456928905,
+            -0.0019219852406531573
+          ],
+          "non_target_steady_bias": [
+            null,
+            0.0003043626456928905,
+            -0.0019219852406531573
+          ],
+          "response_s": 0.18,
+          "pass": true
+        }
+      ],
+      "final_position_from_origin": [
+        2.587341070175171,
+        -0.004218976944684982,
+        0.3757731318473816
+      ],
+      "forward_progress_m": 2.5577573105692863,
+      "peak_nonwheel_force_n": 0.0,
+      "mean_abs_leg_speed_rad_s": 0.021725685870264612,
+      "mean_abs_wheel_speed_rad_s": 3.043184948280454
+    },
+    {
+      "case": "backward_-0.30",
+      "terrain": "flat",
+      "skill": "backward",
+      "level": 0,
+      "height_cm": null,
+      "seed": 2026,
+      "steps": 500,
+      "duration_s": 10.0,
+      "pass": true,
+      "fall": false,
+      "nonwheel_collision": false,
+      "course_exit": false,
+      "crossing_s": null,
+      "single_step_up": false,
+      "single_step_down_after_up": false,
+      "phases": [
+        {
+          "observations": 500,
+          "rmse": [
+            0.030194028649123083,
+            0.0030679329260934803,
+            0.012788737942513114
+          ],
+          "steady_bias": [
+            0.006002595424652131,
+            -0.0004043599343858659,
+            0.0023583242120221257
+          ],
+          "steady_rmse": [
+            0.00646965620069796,
+            0.000407023417824139,
+            0.0023627114886123264
+          ],
+          "steady_mean_velocity": [
+            -0.29399740457534784,
+            -0.0004043599343858659,
+            0.0023583242120221257
+          ],
+          "non_target_steady_bias": [
+            null,
+            -0.0004043599343858659,
+            0.0023583242120221257
+          ],
+          "response_s": 0.14,
+          "pass": true
+        }
+      ],
+      "final_position_from_origin": [
+        -2.959437608718872,
+        -0.10602052509784698,
+        0.38828882575035095
+      ],
+      "forward_progress_m": -2.8899338394403458,
+      "peak_nonwheel_force_n": 0.0,
+      "mean_abs_leg_speed_rad_s": 0.02766847921920453,
+      "mean_abs_wheel_speed_rad_s": 3.4799350998997687
+    },
+    {
+      "case": "backward_-0.30",
+      "terrain": "flat",
+      "skill": "backward",
+      "level": 0,
+      "height_cm": null,
+      "seed": 2027,
+      "steps": 500,
+      "duration_s": 10.0,
+      "pass": true,
+      "fall": false,
+      "nonwheel_collision": false,
+      "course_exit": false,
+      "crossing_s": null,
+      "single_step_up": false,
+      "single_step_down_after_up": false,
+      "phases": [
+        {
+          "observations": 500,
+          "rmse": [
+            0.028948808708421425,
+            0.004744921341231978,
+            0.011901676646624238
+          ],
+          "steady_bias": [
+            0.008729470610618599,
+            -0.00033373580552870406,
+            0.0026813628487288954
+          ],
+          "steady_rmse": [
+            0.008865480065399844,
+            0.0003461629654825074,
+            0.0026839555716683294
+          ],
+          "steady_mean_velocity": [
+            -0.2912705293893814,
+            -0.00033373580552870406,
+            0.0026813628487288954
+          ],
+          "non_target_steady_bias": [
+            null,
+            -0.00033373580552870406,
+            0.0026813628487288954
+          ],
+          "response_s": 0.14,
+          "pass": true
+        }
+      ],
+      "final_position_from_origin": [
+        -2.921726942062378,
+        -0.21527846157550812,
+        0.3874662518501282
+      ],
+      "forward_progress_m": -2.861970577389002,
+      "peak_nonwheel_force_n": 0.0,
+      "mean_abs_leg_speed_rad_s": 0.02622707247377332,
+      "mean_abs_wheel_speed_rad_s": 3.4581817805171013
+    },
+    {
+      "case": "backward_-0.30",
+      "terrain": "flat",
+      "skill": "backward",
+      "level": 0,
+      "height_cm": null,
+      "seed": 2028,
+      "steps": 500,
+      "duration_s": 10.0,
+      "pass": true,
+      "fall": false,
+      "nonwheel_collision": false,
+      "course_exit": false,
+      "crossing_s": null,
+      "single_step_up": false,
+      "single_step_down_after_up": false,
+      "phases": [
+        {
+          "observations": 500,
+          "rmse": [
+            0.03098153067400356,
+            0.005335551057019126,
+            0.013785277663963078
+          ],
+          "steady_bias": [
+            0.004454409480094939,
+            -0.00041435728862416,
+            0.0020223948266357185
+          ],
+          "steady_rmse": [
+            0.005259399003548369,
+            0.0004157630386355367,
+            0.0020269353703390226
+          ],
+          "steady_mean_velocity": [
+            -0.29554559051990503,
+            -0.00041435728862416,
+            0.0020223948266357185
+          ],
+          "non_target_steady_bias": [
+            null,
+            -0.00041435728862416,
+            0.0020223948266357185
+          ],
+          "response_s": 0.14,
+          "pass": true
+        }
+      ],
+      "final_position_from_origin": [
+        -2.869777202606201,
+        -0.04093693196773529,
+        0.3885347247123718
+      ],
+      "forward_progress_m": -2.8993609622120857,
+      "peak_nonwheel_force_n": 0.0,
+      "mean_abs_leg_speed_rad_s": 0.028359927757167582,
+      "mean_abs_wheel_speed_rad_s": 3.4895907039642333
+    },
+    {
+      "case": "lateral_+0.20",
+      "terrain": "flat",
+      "skill": "lateral",
+      "level": 0,
+      "height_cm": null,
+      "seed": 2026,
+      "steps": 500,
+      "duration_s": 10.0,
+      "pass": true,
+      "fall": false,
+      "nonwheel_collision": false,
+      "course_exit": false,
+      "crossing_s": null,
+      "single_step_up": false,
+      "single_step_down_after_up": false,
+      "phases": [
+        {
+          "observations": 500,
+          "rmse": [
+            0.020752495580259225,
+            0.02783330303880259,
+            0.05219362260011649
+          ],
+          "steady_bias": [
+            0.012623417109483852,
+            -0.0021075930595397985,
+            0.004925629542674869
+          ],
+          "steady_rmse": [
+            0.015471384060640187,
+            0.01908949434335862,
+            0.04681143896814758
+          ],
+          "steady_mean_velocity": [
+            0.012623417109483852,
+            0.1978924069404602,
+            0.004925629542674869
+          ],
+          "non_target_steady_bias": [
+            0.012623417109483852,
+            null,
+            0.004925629542674869
+          ],
+          "response_s": 0.44,
+          "pass": true
+        }
+      ],
+      "final_position_from_origin": [
+        -0.04026992246508598,
+        1.8934367895126343,
+        0.3894192576408386
+      ],
+      "forward_progress_m": 0.029233846813440323,
+      "peak_nonwheel_force_n": 0.0,
+      "mean_abs_leg_speed_rad_s": 0.6515031859275187,
+      "mean_abs_wheel_speed_rad_s": 1.7357527124672196
+    },
+    {
+      "case": "lateral_+0.20",
+      "terrain": "flat",
+      "skill": "lateral",
+      "level": 0,
+      "height_cm": null,
+      "seed": 2027,
+      "steps": 500,
+      "duration_s": 10.0,
+      "pass": true,
+      "fall": false,
+      "nonwheel_collision": false,
+      "course_exit": false,
+      "crossing_s": null,
+      "single_step_up": false,
+      "single_step_down_after_up": false,
+      "phases": [
+        {
+          "observations": 500,
+          "rmse": [
+            0.017955114529873428,
+            0.028051196404321695,
+            0.051532618723794776
+          ],
+          "steady_bias": [
+            0.01256421928605414,
+            -0.0025175915956497175,
+            0.004768507316883188
+          ],
+          "steady_rmse": [
+            0.015789347614640816,
+            0.019747173098325778,
+            0.04741281797065629
+          ],
+          "steady_mean_velocity": [
+            0.01256421928605414,
+            0.1974824084043503,
+            0.004768507316883188
+          ],
+          "non_target_steady_bias": [
+            0.01256421928605414,
+            null,
+            0.004768507316883188
+          ],
+          "response_s": 0.28,
+          "pass": true
+        }
+      ],
+      "final_position_from_origin": [
+        -0.10000872611999512,
+        1.9613046646118164,
+        0.3841899335384369
+      ],
+      "forward_progress_m": -0.040252361446619034,
+      "peak_nonwheel_force_n": 0.0,
+      "mean_abs_leg_speed_rad_s": 0.6485828115322316,
+      "mean_abs_wheel_speed_rad_s": 1.7411450163219124
+    },
+    {
+      "case": "lateral_+0.20",
+      "terrain": "flat",
+      "skill": "lateral",
+      "level": 0,
+      "height_cm": null,
+      "seed": 2028,
+      "steps": 500,
+      "duration_s": 10.0,
+      "pass": true,
+      "fall": false,
+      "nonwheel_collision": false,
+      "course_exit": false,
+      "crossing_s": null,
+      "single_step_up": false,
+      "single_step_down_after_up": false,
+      "phases": [
+        {
+          "observations": 500,
+          "rmse": [
+            0.020454327776711412,
+            0.02796553340358493,
+            0.051220219035762765
+          ],
+          "steady_bias": [
+            0.012136651706590782,
+            -0.002968708276748651,
+            0.00519934405956883
+          ],
+          "steady_rmse": [
+            0.015423650952673224,
+            0.01962136661373933,
+            0.04732429844159329
+          ],
+          "steady_mean_velocity": [
+            0.012136651706590782,
+            0.19703129172325137,
+            0.00519934405956883
+          ],
+          "non_target_steady_bias": [
+            0.012136651706590782,
+            null,
+            0.00519934405956883
+          ],
+          "response_s": 0.44,
+          "pass": true
+        }
+      ],
+      "final_position_from_origin": [
+        0.07000445574522018,
+        1.9496599435806274,
+        0.3869225084781647
+      ],
+      "forward_progress_m": 0.04042069613933563,
+      "peak_nonwheel_force_n": 0.0,
+      "mean_abs_leg_speed_rad_s": 0.654355680921714,
+      "mean_abs_wheel_speed_rad_s": 1.737547992400825
+    },
+    {
+      "case": "lateral_-0.20",
+      "terrain": "flat",
+      "skill": "lateral",
+      "level": 0,
+      "height_cm": null,
+      "seed": 2026,
+      "steps": 500,
+      "duration_s": 10.0,
+      "pass": true,
+      "fall": false,
+      "nonwheel_collision": false,
+      "course_exit": false,
+      "crossing_s": null,
+      "single_step_up": false,
+      "single_step_down_after_up": false,
+      "phases": [
+        {
+          "observations": 500,
+          "rmse": [
+            0.017994054444240844,
+            0.02410445580289994,
+            0.06132949062772886
+          ],
+          "steady_bias": [
+            0.007135243375319987,
+            0.0042564656734466405,
+            0.006837117646122351
+          ],
+          "steady_rmse": [
+            0.015452742476941062,
+            0.015863189154325615,
+            0.06018584733538995
+          ],
+          "steady_mean_velocity": [
+            0.007135243375319987,
+            -0.19574353432655336,
+            0.006837117646122351
+          ],
+          "non_target_steady_bias": [
+            0.007135243375319987,
+            null,
+            0.006837117646122351
+          ],
+          "response_s": 0.22,
+          "pass": true
+        }
+      ],
+      "final_position_from_origin": [
+        0.06488610804080963,
+        -1.9728524684906006,
+        0.3840439021587372
+      ],
+      "forward_progress_m": 0.13438987731933594,
+      "peak_nonwheel_force_n": 0.0,
+      "mean_abs_leg_speed_rad_s": 0.602808404254727,
+      "mean_abs_wheel_speed_rad_s": 2.8313427203409374
+    },
+    {
+      "case": "lateral_-0.20",
+      "terrain": "flat",
+      "skill": "lateral",
+      "level": 0,
+      "height_cm": null,
+      "seed": 2027,
+      "steps": 500,
+      "duration_s": 10.0,
+      "pass": true,
+      "fall": false,
+      "nonwheel_collision": false,
+      "course_exit": false,
+      "crossing_s": null,
+      "single_step_up": false,
+      "single_step_down_after_up": false,
+      "phases": [
+        {
+          "observations": 500,
+          "rmse": [
+            0.01793459640881947,
+            0.02380354640956241,
+            0.06254748150104918
+          ],
+          "steady_bias": [
+            0.0069328381590312346,
+            0.004958675563335394,
+            0.007488866701489315
+          ],
+          "steady_rmse": [
+            0.015393579523123561,
+            0.01569759889673766,
+            0.060640904698647594
+          ],
+          "steady_mean_velocity": [
+            0.0069328381590312346,
+            -0.1950413244366646,
+            0.007488866701489315
+          ],
+          "non_target_steady_bias": [
+            0.0069328381590312346,
+            null,
+            0.007488866701489315
+          ],
+          "response_s": 0.22,
+          "pass": true
+        }
+      ],
+      "final_position_from_origin": [
+        0.21093986928462982,
+        -1.879729151725769,
+        0.38325896859169006
+      ],
+      "forward_progress_m": 0.2706962339580059,
+      "peak_nonwheel_force_n": 0.0,
+      "mean_abs_leg_speed_rad_s": 0.5990813454158294,
+      "mean_abs_wheel_speed_rad_s": 2.8197764717191456
+    },
+    {
+      "case": "lateral_-0.20",
+      "terrain": "flat",
+      "skill": "lateral",
+      "level": 0,
+      "height_cm": null,
+      "seed": 2028,
+      "steps": 500,
+      "duration_s": 10.0,
+      "pass": true,
+      "fall": false,
+      "nonwheel_collision": false,
+      "course_exit": false,
+      "crossing_s": null,
+      "single_step_up": false,
+      "single_step_down_after_up": false,
+      "phases": [
+        {
+          "observations": 500,
+          "rmse": [
+            0.017633454770611737,
+            0.02476320009053979,
+            0.06210222932511042
+          ],
+          "steady_bias": [
+            0.006759714038955281,
+            0.004924110710620859,
+            0.005978086782968603
+          ],
+          "steady_rmse": [
+            0.015351117498638866,
+            0.016028948899512382,
+            0.06053884322446086
+          ],
+          "steady_mean_velocity": [
+            0.006759714038955281,
+            -0.19507588928937916,
+            0.005978086782968603
+          ],
+          "non_target_steady_bias": [
+            0.006759714038955281,
+            null,
+            0.005978086782968603
+          ],
+          "response_s": 0.24,
+          "pass": true
+        }
+      ],
+      "final_position_from_origin": [
+        0.17070835828781128,
+        -1.9129419326782227,
+        0.3834226727485657
+      ],
+      "forward_progress_m": 0.14112459868192673,
+      "peak_nonwheel_force_n": 0.0,
+      "mean_abs_leg_speed_rad_s": 0.6031063779015094,
+      "mean_abs_wheel_speed_rad_s": 2.8297253394946456
+    },
+    {
+      "case": "yaw_+0.40",
+      "terrain": "flat",
+      "skill": "yaw",
+      "level": 0,
+      "height_cm": null,
+      "seed": 2026,
+      "steps": 500,
+      "duration_s": 10.0,
+      "pass": true,
+      "fall": false,
+      "nonwheel_collision": false,
+      "course_exit": false,
+      "crossing_s": null,
+      "single_step_up": false,
+      "single_step_down_after_up": false,
+      "phases": [
+        {
+          "observations": 500,
+          "rmse": [
+            0.012300825362129328,
+            0.01690132846958135,
+            0.03524822847168844
+          ],
+          "steady_bias": [
+            -0.003915369195863604,
+            0.013323212272953243,
+            0.00248721122741697
+          ],
+          "steady_rmse": [
+            0.009866308200543543,
+            0.015985854551811254,
+            0.03392267146689686
+          ],
+          "steady_mean_velocity": [
+            -0.003915369195863604,
+            0.013323212272953243,
+            0.402487211227417
+          ],
+          "non_target_steady_bias": [
+            -0.003915369195863604,
+            0.013323212272953243,
+            null
+          ],
+          "response_s": 0.26,
+          "pass": true
+        }
+      ],
+      "final_position_from_origin": [
+        -0.10918399691581726,
+        -0.09562993794679642,
+        0.3757431209087372
+      ],
+      "forward_progress_m": -0.039680227637290955,
+      "peak_nonwheel_force_n": 0.0,
+      "mean_abs_leg_speed_rad_s": 0.28065844481178404,
+      "mean_abs_wheel_speed_rad_s": 1.3710612695808522
+    },
+    {
+      "case": "yaw_+0.40",
+      "terrain": "flat",
+      "skill": "yaw",
+      "level": 0,
+      "height_cm": null,
+      "seed": 2027,
+      "steps": 500,
+      "duration_s": 10.0,
+      "pass": true,
+      "fall": false,
+      "nonwheel_collision": false,
+      "course_exit": false,
+      "crossing_s": null,
+      "single_step_up": false,
+      "single_step_down_after_up": false,
+      "phases": [
+        {
+          "observations": 500,
+          "rmse": [
+            0.011015253876030076,
+            0.015918156485401576,
+            0.034368163978629344
+          ],
+          "steady_bias": [
+            -0.004157663879450411,
+            0.0130244788962882,
+            0.002311447978019692
+          ],
+          "steady_rmse": [
+            0.009885042344899493,
+            0.015673104705064587,
+            0.03339005143391913
+          ],
+          "steady_mean_velocity": [
+            -0.004157663879450411,
+            0.0130244788962882,
+            0.4023114479780197
+          ],
+          "non_target_steady_bias": [
+            -0.004157663879450411,
+            0.0130244788962882,
+            null
+          ],
+          "response_s": 0.2,
+          "pass": true
+        }
+      ],
+      "final_position_from_origin": [
+        -0.10300146043300629,
+        -0.02617955394089222,
+        0.3753845989704132
+      ],
+      "forward_progress_m": -0.0432450957596302,
+      "peak_nonwheel_force_n": 0.0,
+      "mean_abs_leg_speed_rad_s": 0.2784853290303533,
+      "mean_abs_wheel_speed_rad_s": 1.3637310837375698
+    },
+    {
+      "case": "yaw_+0.40",
+      "terrain": "flat",
+      "skill": "yaw",
+      "level": 0,
+      "height_cm": null,
+      "seed": 2028,
+      "steps": 500,
+      "duration_s": 10.0,
+      "pass": true,
+      "fall": false,
+      "nonwheel_collision": false,
+      "course_exit": false,
+      "crossing_s": null,
+      "single_step_up": false,
+      "single_step_down_after_up": false,
+      "phases": [
+        {
+          "observations": 500,
+          "rmse": [
+            0.01258586303020796,
+            0.016692813029094648,
+            0.03488010660316166
+          ],
+          "steady_bias": [
+            -0.004064952468499541,
+            0.012937639283016325,
+            0.002171045422553994
+          ],
+          "steady_rmse": [
+            0.009860852039585397,
+            0.015677631364281467,
+            0.03358999585109037
+          ],
+          "steady_mean_velocity": [
+            -0.004064952468499541,
+            0.012937639283016325,
+            0.402171045422554
+          ],
+          "non_target_steady_bias": [
+            -0.004064952468499541,
+            0.012937639283016325,
+            null
+          ],
+          "response_s": 0.2,
+          "pass": true
+        }
+      ],
+      "final_position_from_origin": [
+        -0.009568946436047554,
+        -0.03408079221844673,
+        0.37510600686073303
+      ],
+      "forward_progress_m": -0.039152706041932106,
+      "peak_nonwheel_force_n": 0.0,
+      "mean_abs_leg_speed_rad_s": 0.28107155676997114,
+      "mean_abs_wheel_speed_rad_s": 1.371437086478807
+    },
+    {
+      "case": "yaw_-0.40",
+      "terrain": "flat",
+      "skill": "yaw",
+      "level": 0,
+      "height_cm": null,
+      "seed": 2026,
+      "steps": 500,
+      "duration_s": 10.0,
+      "pass": true,
+      "fall": false,
+      "nonwheel_collision": false,
+      "course_exit": false,
+      "crossing_s": null,
+      "single_step_up": false,
+      "single_step_down_after_up": false,
+      "phases": [
+        {
+          "observations": 500,
+          "rmse": [
+            0.014066074372551316,
+            0.013666303852667773,
+            0.052380363431699724
+          ],
+          "steady_bias": [
+            -0.0004677287360536866,
+            -0.001730863812379539,
+            0.017845484733581524
+          ],
+          "steady_rmse": [
+            0.010470948646156142,
+            0.006528234698450653,
+            0.040109910699745274
+          ],
+          "steady_mean_velocity": [
+            -0.0004677287360536866,
+            -0.001730863812379539,
+            -0.3821545152664185
+          ],
+          "non_target_steady_bias": [
+            -0.0004677287360536866,
+            -0.001730863812379539,
+            null
+          ],
+          "response_s": 0.58,
+          "pass": true
+        }
+      ],
+      "final_position_from_origin": [
+        -0.08347296714782715,
+        -0.028536736965179443,
+        0.38493531942367554
+      ],
+      "forward_progress_m": -0.013969197869300842,
+      "peak_nonwheel_force_n": 0.0,
+      "mean_abs_leg_speed_rad_s": 0.2702721676523312,
+      "mean_abs_wheel_speed_rad_s": 1.856928799327463
+    },
+    {
+      "case": "yaw_-0.40",
+      "terrain": "flat",
+      "skill": "yaw",
+      "level": 0,
+      "height_cm": null,
+      "seed": 2027,
+      "steps": 500,
+      "duration_s": 10.0,
+      "pass": true,
+      "fall": false,
+      "nonwheel_collision": false,
+      "course_exit": false,
+      "crossing_s": null,
+      "single_step_up": false,
+      "single_step_down_after_up": false,
+      "phases": [
+        {
+          "observations": 500,
+          "rmse": [
+            0.014072189326564857,
+            0.0110702653385645,
+            0.04855277212166873
+          ],
+          "steady_bias": [
+            0.00039981538010761144,
+            -0.0014594106539152563,
+            0.018693934917449955
+          ],
+          "steady_rmse": [
+            0.010387280203856167,
+            0.006711000581550189,
+            0.041142176118516324
+          ],
+          "steady_mean_velocity": [
+            0.00039981538010761144,
+            -0.0014594106539152563,
+            -0.38130606508255005
+          ],
+          "non_target_steady_bias": [
+            0.00039981538010761144,
+            -0.0014594106539152563,
+            null
+          ],
+          "response_s": 0.18,
+          "pass": true
+        }
+      ],
+      "final_position_from_origin": [
+        -0.07417429238557816,
+        0.030527222901582718,
+        0.3840869963169098
+      ],
+      "forward_progress_m": -0.014417927712202072,
+      "peak_nonwheel_force_n": 0.0,
+      "mean_abs_leg_speed_rad_s": 0.2689953035960207,
+      "mean_abs_wheel_speed_rad_s": 1.8581222240813076
+    },
+    {
+      "case": "yaw_-0.40",
+      "terrain": "flat",
+      "skill": "yaw",
+      "level": 0,
+      "height_cm": null,
+      "seed": 2028,
+      "steps": 500,
+      "duration_s": 10.0,
+      "pass": true,
+      "fall": false,
+      "nonwheel_collision": false,
+      "course_exit": false,
+      "crossing_s": null,
+      "single_step_up": false,
+      "single_step_down_after_up": false,
+      "phases": [
+        {
+          "observations": 500,
+          "rmse": [
+            0.01416085217513772,
+            0.014096213536321817,
+            0.05281804632874691
+          ],
+          "steady_bias": [
+            0.00012778646452352404,
+            -0.0016038111289963127,
+            0.018667698979377745
+          ],
+          "steady_rmse": [
+            0.010337161772179205,
+            0.006702315519725118,
+            0.04018999537976979
+          ],
+          "steady_mean_velocity": [
+            0.00012778646452352404,
+            -0.0016038111289963127,
+            -0.38133230102062227
+          ],
+          "non_target_steady_bias": [
+            0.00012778646452352404,
+            -0.0016038111289963127,
+            null
+          ],
+          "response_s": 0.58,
+          "pass": true
+        }
+      ],
+      "final_position_from_origin": [
+        0.017365191131830215,
+        0.02865513227880001,
+        0.3852010667324066
+      ],
+      "forward_progress_m": -0.012218568474054337,
+      "peak_nonwheel_force_n": 0.0,
+      "mean_abs_leg_speed_rad_s": 0.2727823585313551,
+      "mean_abs_wheel_speed_rad_s": 1.8614254218228161
+    },
+    {
+      "case": "up_L5",
+      "terrain": "up",
+      "skill": "up",
+      "level": 5,
+      "height_cm": 20.0,
+      "seed": 2026,
+      "steps": 324,
+      "duration_s": 6.48,
+      "pass": true,
+      "fall": false,
+      "nonwheel_collision": false,
+      "course_exit": false,
+      "crossing_s": 6.48,
+      "single_step_up": false,
+      "single_step_down_after_up": false,
+      "phases": [
+        {
+          "observations": 324,
+          "rmse": [
+            0.10124391420032786,
+            0.03503942042635881,
+            0.09842754577200163
+          ],
+          "steady_bias": [
+            0.02015297096452595,
+            0.0016623932026027712,
+            0.02110840052252716
+          ],
+          "steady_rmse": [
+            0.04425915663417731,
+            0.04034211143580818,
+            0.10704160490143844
+          ],
+          "steady_mean_velocity": [
+            0.520152970964526,
+            0.0016623932026027712,
+            0.02110840052252716
+          ],
+          "non_target_steady_bias": [
+            null,
+            0.0016623932026027712,
+            0.02110840052252716
+          ],
+          "response_s": 0.16,
+          "pass": true
+        }
+      ],
+      "final_position_from_origin": [
+        2.8035480976104736,
+        0.028775691986083984,
+        1.383046269416809
+      ],
+      "forward_progress_m": 2.873051866889,
+      "peak_nonwheel_force_n": 0.0,
+      "mean_abs_leg_speed_rad_s": 0.9752460804636381,
+      "mean_abs_wheel_speed_rad_s": 8.73532679485571
+    },
+    {
+      "case": "up_L5",
+      "terrain": "up",
+      "skill": "up",
+      "level": 5,
+      "height_cm": 20.0,
+      "seed": 2027,
+      "steps": 328,
+      "duration_s": 6.5600000000000005,
+      "pass": true,
+      "fall": false,
+      "nonwheel_collision": false,
+      "course_exit": false,
+      "crossing_s": 6.5600000000000005,
+      "single_step_up": false,
+      "single_step_down_after_up": false,
+      "phases": [
+        {
+          "observations": 328,
+          "rmse": [
+            0.0905260818309976,
+            0.0425405658197033,
+            0.10278065987317749
+          ],
+          "steady_bias": [
+            0.0038827081642499785,
+            0.013651463116175586,
+            0.008945786596840906
+          ],
+          "steady_rmse": [
+            0.04144170247343043,
+            0.046759010842011665,
+            0.11708240764633335
+          ],
+          "steady_mean_velocity": [
+            0.50388270816425,
+            0.013651463116175586,
+            0.008945786596840906
+          ],
+          "non_target_steady_bias": [
+            null,
+            0.013651463116175586,
+            0.008945786596840906
+          ],
+          "response_s": 0.16,
+          "pass": false
+        }
+      ],
+      "final_position_from_origin": [
+        2.808948040008545,
+        0.37821757793426514,
+        1.3827186822891235
+      ],
+      "forward_progress_m": 2.868704404681921,
+      "peak_nonwheel_force_n": 0.0,
+      "mean_abs_leg_speed_rad_s": 0.9832180566192606,
+      "mean_abs_wheel_speed_rad_s": 8.60680117392231
+    },
+    {
+      "case": "up_L5",
+      "terrain": "up",
+      "skill": "up",
+      "level": 5,
+      "height_cm": 20.0,
+      "seed": 2028,
+      "steps": 318,
+      "duration_s": 6.36,
+      "pass": true,
+      "fall": false,
+      "nonwheel_collision": false,
+      "course_exit": false,
+      "crossing_s": 6.36,
+      "single_step_up": false,
+      "single_step_down_after_up": false,
+      "phases": [
+        {
+          "observations": 318,
+          "rmse": [
+            0.10107391217132854,
+            0.036449519797909544,
+            0.10676839447814716
+          ],
+          "steady_bias": [
+            0.004930839223681756,
+            0.0050200085104779935,
+            0.021074358432088047
+          ],
+          "steady_rmse": [
+            0.05603079786425857,
+            0.040120337933665096,
+            0.11337153795023401
+          ],
+          "steady_mean_velocity": [
+            0.5049308392236818,
+            0.0050200085104779935,
+            0.021074358432088047
+          ],
+          "non_target_steady_bias": [
+            null,
+            0.0050200085104779935,
+            0.021074358432088047
+          ],
+          "response_s": 0.16,
+          "pass": false
+        }
+      ],
+      "final_position_from_origin": [
+        2.803014039993286,
+        0.08200153708457947,
+        1.3823518753051758
+      ],
+      "forward_progress_m": 2.7734302803874016,
+      "peak_nonwheel_force_n": 0.0,
+      "mean_abs_leg_speed_rad_s": 1.010450133711328,
+      "mean_abs_wheel_speed_rad_s": 8.860205126421103
+    },
+    {
+      "case": "down_L5",
+      "terrain": "down",
+      "skill": "down",
+      "level": 5,
+      "height_cm": 20.0,
+      "seed": 2026,
+      "steps": 318,
+      "duration_s": 6.36,
+      "pass": true,
+      "fall": false,
+      "nonwheel_collision": false,
+      "course_exit": false,
+      "crossing_s": 6.36,
+      "single_step_up": false,
+      "single_step_down_after_up": false,
+      "phases": [
+        {
+          "observations": 318,
+          "rmse": [
+            0.09563064524085177,
+            0.02455225675013899,
+            0.07446885285711419
+          ],
+          "steady_bias": [
+            0.0005869604881454563,
+            -0.011534120633454303,
+            0.024653336327558138
+          ],
+          "steady_rmse": [
+            0.07708973660769751,
+            0.026060661892280294,
+            0.09512438472295383
+          ],
+          "steady_mean_velocity": [
+            0.5005869604881454,
+            -0.011534120633454303,
+            0.024653336327558138
+          ],
+          "non_target_steady_bias": [
+            null,
+            -0.011534120633454303,
+            0.024653336327558138
+          ],
+          "response_s": 0.16,
+          "pass": true
+        }
+      ],
+      "final_position_from_origin": [
+        2.8061184883117676,
+        -0.1117769330739975,
+        -0.6097893118858337
+      ],
+      "forward_progress_m": 2.875622257590294,
+      "peak_nonwheel_force_n": 0.0,
+      "mean_abs_leg_speed_rad_s": 0.4381558393523345,
+      "mean_abs_wheel_speed_rad_s": 5.13753498212651
+    },
+    {
+      "case": "down_L5",
+      "terrain": "down",
+      "skill": "down",
+      "level": 5,
+      "height_cm": 20.0,
+      "seed": 2027,
+      "steps": 317,
+      "duration_s": 6.34,
+      "pass": true,
+      "fall": false,
+      "nonwheel_collision": false,
+      "course_exit": false,
+      "crossing_s": 6.34,
+      "single_step_up": false,
+      "single_step_down_after_up": false,
+      "phases": [
+        {
+          "observations": 317,
+          "rmse": [
+            0.09205879941498755,
+            0.03864873989899235,
+            0.08866929863688593
+          ],
+          "steady_bias": [
+            -0.0026750941321534933,
+            -0.021888069872914244,
+            0.047700244581192125
+          ],
+          "steady_rmse": [
+            0.07466112119071652,
+            0.05030286063138472,
+            0.11504158150281243
+          ],
+          "steady_mean_velocity": [
+            0.4973249058678465,
+            -0.021888069872914244,
+            0.047700244581192125
+          ],
+          "non_target_steady_bias": [
+            null,
+            -0.021888069872914244,
+            0.047700244581192125
+          ],
+          "response_s": 0.16,
+          "pass": true
+        }
+      ],
+      "final_position_from_origin": [
+        2.802682399749756,
+        0.15026909112930298,
+        -0.610010027885437
+      ],
+      "forward_progress_m": 2.862438764423132,
+      "peak_nonwheel_force_n": 0.0,
+      "mean_abs_leg_speed_rad_s": 0.4577755998623302,
+      "mean_abs_wheel_speed_rad_s": 5.198449244687469
+    },
+    {
+      "case": "down_L5",
+      "terrain": "down",
+      "skill": "down",
+      "level": 5,
+      "height_cm": 20.0,
+      "seed": 2028,
+      "steps": 304,
+      "duration_s": 6.08,
+      "pass": true,
+      "fall": false,
+      "nonwheel_collision": false,
+      "course_exit": false,
+      "crossing_s": 6.08,
+      "single_step_up": false,
+      "single_step_down_after_up": false,
+      "phases": [
+        {
+          "observations": 304,
+          "rmse": [
+            0.09579531888731707,
+            0.02831667524446128,
+            0.0869801092396749
+          ],
+          "steady_bias": [
+            0.006709595063799306,
+            -0.005255070504445987,
+            0.0031054287422816024
+          ],
+          "steady_rmse": [
+            0.07431866348553547,
+            0.032301423703476675,
+            0.11518413302019137
+          ],
+          "steady_mean_velocity": [
+            0.5067095950637993,
+            -0.005255070504445987,
+            0.0031054287422816024
+          ],
+          "non_target_steady_bias": [
+            null,
+            -0.005255070504445987,
+            0.0031054287422816024
+          ],
+          "response_s": 0.16,
+          "pass": true
+        }
+      ],
+      "final_position_from_origin": [
+        2.8026316165924072,
+        -0.10878609865903854,
+        -0.6096063256263733
+      ],
+      "forward_progress_m": 2.7730478569865227,
+      "peak_nonwheel_force_n": 0.0,
+      "mean_abs_leg_speed_rad_s": 0.44519343312221166,
+      "mean_abs_wheel_speed_rad_s": 5.169341644168047
+    }
+  ]
+}

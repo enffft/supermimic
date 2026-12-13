@@ -140,15 +140,22 @@ def compare(original, aligned, output):
     include = torch.cat((torch.ones_like(prefix[:, :1]), prefix[:, :-1]), 1)
     labels = wm["collision"].squeeze(-1) * wm["collision_valid"].squeeze(-1) * include
     stairs = b["stair_envs"]
-    forward = (b["trace"]["pose"][:, stairs, 0] - b["trace"]["pose"][0, stairs, 0]).abs()
+    pose_x = b["trace"]["pose"][:, stairs, 0]
+    forward = (pose_x - pose_x[:1]).abs()
+    done = (b["trace"]["termination"] | b["trace"]["truncation"])[:, stairs]
+    before_reset = (~done).cumprod(0).bool()
+    contacts = b["trace"]["contacts"][:, stairs, :4].any(-1)
+    stair_contacts = before_reset & contacts & (forward >= .80) & (forward <= 2.80)
     result = {
         "steps": len(a["trace"]["state"]), "environments": len(stairs),
-        "stair_environments": int(stairs.sum()), "max_stair_travel_m": forward.max().item(),
+        "stair_environments": int(stairs.sum()),
+        "max_stair_travel_before_first_reset_m": forward[before_reset].max().item(),
+        "stair_contact_env_steps_before_first_reset": int(stair_contacts.sum()),
         "max_absolute_difference": differences, "compiled_physics": b["physics"],
         "compiled_physics_equal": a["physics"] == b["physics"],
         "sampled_wm_collision_positives_after_mask": int(labels.sum()),
         "sampled_wm_valid_steps_after_mask": int(prefix.sum()),
-        "physical_nonwheel_terminations": int((a["trace"]["nonwheel_peak"] > 10).sum()),
+        "physical_nonwheel_peak_over_10n_samples": int((a["trace"]["nonwheel_peak"] > 10).sum()),
     }
     output.write_text(json.dumps(result, indent=2) + "\n")
     if any(differences.values()) or not result["compiled_physics_equal"]:

@@ -193,7 +193,7 @@
      began = time.monotonic()
      print(f"Go2W replay storage: {sum(t.numel() * t.element_size() for t in replay.data.values()) / 2**20:.1f} MiB", flush=True)
 +    if args.resume and learner.rng_state is not None:
-+      restore_rng(learner.rng_state)
++      restore_rng(learner.rng_state, args.device)
      with (output / "metrics.jsonl").open("a") as log:
        for step in range(start, args.iterations):
          for group in learner.optimizers[1].param_groups:

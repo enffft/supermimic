@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import resource
 import sys
 from pathlib import Path
 from time import perf_counter
@@ -50,6 +51,8 @@ def validate(cli, source):
     args.compile_imagination = cli.compile
     batch = fixture["wm"]
     seed = fixture["seed"]
+    if cli.scale_smoke:
+        return check_scale(cli, train, args, field, fixture)
     if cli.batch != 256:
         batch = {k: v[:cli.batch] for k, v in batch.items()}
         seed = {k: v[:cli.batch] for k, v in seed.items()}
@@ -190,6 +193,60 @@ def validate(cli, source):
         raise SystemExit("Gradient equivalence exceeded the numerical tolerance")
 
 
+def check_scale(cli, train, args, field, fixture):
+    """Exercise the full learner update with fixed-size sampled tensors, without a simulator."""
+    torch.manual_seed(5707)
+    args.imag_batch, args.imag_micro_batch = cli.batch, cli.micros[0]
+    args.wm_batch, args.wm_micro_batch = 2048, 512
+    learner = train.Learner(args, field)
+    start = learner.load(cli.checkpoint, fixture["order"], fixture["dt"])
+    initial_updates = learner.policy_updates
+    for group in learner.optimizers[1].param_groups:
+        group["lr"] = train.actor_learning_rate(args, start)
+    recorded = [0, 0, 0]
+    original_finish = train.finish_update
+
+    def finish(optimizer, *call_args):
+        ok = original_finish(optimizer, *call_args)
+        recorded[learner.optimizers.index(optimizer)] += int(ok)
+        return ok
+
+    def sample(pool, count):
+        # Reuse real replay rows. This exercises shapes and update counts without
+        # making claims about diverse training data or simulator memory.
+        ids = torch.randint(len(pool["state"]), (count,), device=cli.device)
+        return {key: value[ids] for key, value in pool.items()}
+
+    timings = {}
+    with patch.object(train, "finish_update", finish):
+        began = perf_counter()
+        wm_loss = learner.fit(sample(fixture["wm"], args.wm_batch))
+        timings["wm_update_s"] = perf_counter() - began
+        began = perf_counter()
+        actor_loss, critic_loss = learner.improve(
+            sample(fixture["seed"], args.imag_batch), fixture["constants"], fixture["weights"],
+            fixture["order"], fixture["dt"],
+        )
+        timings["actor_and_critic_s"] = perf_counter() - began
+    passed = recorded == [1, 1, 20] and learner.policy_updates == initial_updates + 1
+    cli.output.write_text(json.dumps({
+        "device": cli.device, "compiled": cli.compile, "precision": "float32",
+        "effective_actor_batch": args.imag_batch, "actor_micro_batch": args.imag_micro_batch,
+        "effective_wm_batch": args.wm_batch, "wm_micro_batch": args.wm_micro_batch,
+        "horizon": args.horizon, "wm_window": args.wm_window,
+        "sample": "with replacement from 256 fixed real Replay windows or imagination starts",
+        "actor_loss": actor_loss, "critic_loss": critic_loss, "wm_loss": wm_loss,
+        "optimizer_steps": dict(zip(("wm", "actor", "critic"), recorded)),
+        "process_peak_rss_mib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024,
+        "torch_peak_allocated_mib": torch.cuda.max_memory_allocated() / 2**20
+        if cli.device.startswith("cuda") else None,
+        **timings, "passed": passed,
+    }, indent=2, allow_nan=False) + "\n")
+    print(args.imag_batch, args.imag_micro_batch, "passed", passed, timings, flush=True)
+    if not passed:
+        raise SystemExit("Scale smoke did not complete all optimizer updates")
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--reference", type=Path, required=True)
@@ -200,11 +257,16 @@ def main():
     p.add_argument("--compile", action="store_true")
     p.add_argument("--batch", type=int, default=256)
     p.add_argument("--micros", type=int, nargs="+", default=[128, 64, 32])
+    p.add_argument("--scale-smoke", action="store_true", help="Run one full update at the requested scale")
     p.add_argument("--stress-masks", action="store_true")
     p.add_argument("--zero-masks", action="store_true")
     args = p.parse_args()
-    if args.output.exists() or not 1 <= args.batch <= 256 or any(m < 1 or m >= args.batch for m in args.micros):
-        p.error("Use a new output and micro batches smaller than the effective batch (at most 256)")
+    if args.output.exists() or not 1 <= args.batch or any(m < 1 or m >= args.batch for m in args.micros):
+        p.error("Use a new output and micro batches smaller than the effective batch")
+    if args.scale_smoke and len(args.micros) != 1:
+        p.error("Specify one micro batch for a scale smoke")
+    if not args.scale_smoke and args.batch > 256:
+        p.error("Equivalence uses at most 256 rows from the fixed Replay fixture")
     with aligned_source(args.reference) as source:
         validate(args, source)
 

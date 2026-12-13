@@ -1,0 +1,5887 @@
+{
+  "resolved": {
+    "reference_sha": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+    "project_base_sha": "88e75ea98d50a484447499d5527e744fd0c1fdf6",
+    "resolved_config": {
+      "num_envs": 16,
+      "iterations": 400,
+      "buffer_len": 512,
+      "history": 5,
+      "wm_window": 8,
+      "wm_batch": 128,
+      "wm_updates": 4,
+      "imag_batch": 128,
+      "horizon": 32,
+      "warmup": 300,
+      "critic_epochs": 5,
+      "save_interval": 100,
+      "log_interval": 25,
+      "seed": 0,
+      "num_steps_per_env": 1,
+      "critic_minibatches": 4,
+      "archive_size": 100000,
+      "actor_ramp_iterations": 1000,
+      "lr_decay_iterations": 20000,
+      "actor_hold_iterations": 20000,
+      "actor_schedule_start": 0,
+      "lr": 0.0002,
+      "action_noise": 0.15,
+      "gamma": 0.99,
+      "lam": 0.95,
+      "imag_micro_batch": 64,
+      "wm_micro_batch": 64,
+      "compile_imagination": true,
+      "prioritized_replay": true,
+      "actor_lr_scale": 0.3,
+      "lr_final_frac": 0.2,
+      "actor_grad_clip_element": 0.1,
+      "wm_hidden": [
+        512,
+        512,
+        512
+      ],
+      "actor_hidden": [
+        256,
+        128,
+        64
+      ],
+      "critic_hidden": [
+        256,
+        128,
+        64
+      ],
+      "device": "cpu",
+      "teacher_task": null,
+      "level": null,
+      "terrain": true,
+      "terrain_revision": 7,
+      "command_curriculum": true,
+      "command_curriculum_start": 0,
+      "init_actor": "",
+      "resume": "",
+      "output": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/alignment-20261213-152159-przW/scratch_cpu_seed0"
+    },
+    "input_file_sha256": {
+      "train.py": "304b575c10d51fc4b4849f3c102cf1038cd3aaf120d8d61d9921c5f77350bd5d",
+      "reference_source.py": "428ccd9482f20f3c867b45ac797f94afcdae71a44f620518a9ae752e7d85672e",
+      "aligned_training.patch": "132f9c51b893ec028ff94356fa86c7ba3ff7faeb0de117e6c7089144dd1f06e8",
+      "training_accumulation.py": "1fbd56d4be1519ad9f8e7f73299d3b9bb355318d873ca9dfd7f197f520d77b54",
+      "blind_training_config.json": "8a33409d9d52b7531b7da155f5cfc6b9edff9e22e4397a9b08029eb5afc0c6aa"
+    },
+    "dependency_versions": {
+      "torch": "2.11.0+cu126",
+      "mjlab": "1.6.1",
+      "mujoco": "3.11.0",
+      "mujoco-warp": "3.11.0",
+      "warp-lang": "1.16.0"
+    },
+    "replay_resume": "Replay is rebuilt during warmup. Simulator state is reset.",
+    "precision": "float32",
+    "target_critic_tau": 0.02
+  },
+  "performance": {
+    "complete": true,
+    "steady_iteration_ms": 1385.317292995751,
+    "steady_real_transitions_s": 11.54970062158105,
+    "steady_imagined_transitions_s": 2956.7233591247486,
+    "first_policy_overhead_s": 30.61713064200012,
+    "sampled_host_gpu_peak": {},
+    "sampled_process_non_torch_peak_mib": 0.0,
+    "iteration": 400,
+    "checkpoint_count": 4,
+    "elapsed_s_since_first_physics_step": 408.11002309201285,
+    "first_policy_s": 31.21682300401153,
+    "profile_every": 20,
+    "calls": {
+      "physical_step": 400,
+      "wm_update": 1572,
+      "policy_update": 100,
+      "actor_rollout_backward": 100,
+      "imagination_rollout": 200,
+      "actor_optimizer": 100,
+      "critic_minibatch": 2000
+    },
+    "pure_flat_lateral_cap_m_s": null,
+    "medians": {
+      "actor_optimizer": {
+        "samples": 5,
+        "median_ms": 0.8525890298187733
+      },
+      "actor_rollout_backward": {
+        "samples": 5,
+        "median_ms": 445.3947370056994
+      },
+      "critic_minibatch": {
+        "samples": 100,
+        "median_ms": 3.993078542407602
+      },
+      "imagination_rollout": {
+        "samples": 10,
+        "median_ms": 95.47099249903113
+      },
+      "physical_step": {
+        "samples": 5,
+        "median_ms": 433.33132698899135
+      },
+      "policy_update": {
+        "samples": 5,
+        "median_ms": 599.6923620114103
+      },
+      "wm_update": {
+        "samples": 20,
+        "median_ms": 79.3313744943589
+      }
+    },
+    "torch_peak_allocated_mib": null,
+    "torch_peak_reserved_mib": null,
+    "last_device_sample": null,
+    "critic_phase_ms_including_batch_preparation": 154.3704819632694,
+    "checkpoint": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/alignment-20261213-152159-przW/scratch_cpu_seed0/model_400.pt"
+  },
+  "metrics": [
+    {
+      "step": 25,
+      "actor_lr": 1.5e-06,
+      "archive_windows": 116,
+      "env_steps": 25,
+      "total_transitions": 400,
+      "num_steps_per_env": 1,
+      "wm_loss": 4.858128070831299,
+      "actor_loss": null,
+      "critic_loss": null,
+      "reward": 0.05913887545466423,
+      "falls": 3,
+      "interval_steps": 25,
+      "velocity_mae": [
+        0.3055301606655121,
+        0.0918373316526413,
+        0.3756912052631378
+      ],
+      "policy_updates": 0,
+      "skipped_updates": 0,
+      "invalid_env_resets": 0,
+      "elapsed_s": 17.34868323802948,
+      "nonwheel_terminations": 3,
+      "contact_bce": 0.5810397863388062,
+      "contact_force_loss": 0.03714514896273613,
+      "collision_bce": 0.012867769226431847,
+      "collision_label_rate": 0.0009765625,
+      "collision_prediction_mean": 0.008274471387267113,
+      "collision_label_count": 1024.0,
+      "terrain_level_mean": 0.0,
+      "terrain_level_max": 0,
+      "weighted_reward_terms": {
+        "track_linear_velocity": 1.2783844470977783,
+        "track_angular_velocity": 1.5102366209030151,
+        "upright": 0.9778263568878174,
+        "leg_posture": -0.0861964225769043,
+        "standstill": -0.3965487778186798,
+        "action_rate_l2": -0.0018000096315518022,
+        "joint_torques_l2": -0.005549383349716663,
+        "dof_pos_limits": 0.0,
+        "terminated": -0.15000000596046448,
+        "unnecessary_wheel_lift": -0.06263919919729233,
+        "rolling_leg_motion": -0.10676984488964081,
+        "obstacle_progress": 0.0
+      },
+      "terrain_details": {
+        "flat": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              1.0,
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "up": {
+          "level_counts": [
+            5,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "down": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "platform": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "slope": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "rubble": {
+          "level_counts": [
+            3,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        }
+      },
+      "success_archive_windows": 0,
+      "next_command_stage": 0,
+      "command_stage": 0,
+      "command_ranges": [
+        [
+          -0.3,
+          0.8
+        ],
+        [
+          -0.2,
+          0.2
+        ],
+        [
+          -0.8,
+          0.8
+        ]
+      ],
+      "command_negative_vx_fraction": 0.1875,
+      "command_abs_max": [
+        0.4611364006996155,
+        0.13777612149715424,
+        0.5521832704544067
+      ]
+    },
+    {
+      "step": 50,
+      "actor_lr": 3e-06,
+      "archive_windows": 200,
+      "env_steps": 50,
+      "total_transitions": 800,
+      "num_steps_per_env": 1,
+      "wm_loss": 2.829507827758789,
+      "actor_loss": null,
+      "critic_loss": null,
+      "reward": 0.04280686378479004,
+      "falls": 8,
+      "interval_steps": 25,
+      "velocity_mae": [
+        0.39410901069641113,
+        0.09599462151527405,
+        0.46257105469703674
+      ],
+      "policy_updates": 0,
+      "skipped_updates": 0,
+      "invalid_env_resets": 0,
+      "elapsed_s": 39.594141599023715,
+      "nonwheel_terminations": 11,
+      "contact_bce": 0.3734366297721863,
+      "contact_force_loss": 0.017965324223041534,
+      "collision_bce": 0.045787323266267776,
+      "collision_label_rate": 0.015479875728487968,
+      "collision_prediction_mean": 0.022890126332640648,
+      "collision_label_count": 969.0,
+      "terrain_level_mean": 0.0,
+      "terrain_level_max": 0,
+      "weighted_reward_terms": {
+        "track_linear_velocity": 1.0717358589172363,
+        "track_angular_velocity": 1.2996898889541626,
+        "upright": 0.9534618258476257,
+        "leg_posture": -0.1854223608970642,
+        "standstill": -0.464944988489151,
+        "action_rate_l2": -0.001790463225916028,
+        "joint_torques_l2": -0.007098293863236904,
+        "dof_pos_limits": 0.0,
+        "terminated": -0.4000000059604645,
+        "unnecessary_wheel_lift": -0.04597114399075508,
+        "rolling_leg_motion": -0.0793168917298317,
+        "obstacle_progress": 0.0
+      },
+      "terrain_details": {
+        "flat": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              2.0,
+              0.0,
+              2.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "up": {
+          "level_counts": [
+            5,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              2.0,
+              0.0,
+              2.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "down": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              1.0,
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "platform": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              1.0,
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "slope": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              2.0,
+              0.0,
+              2.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "rubble": {
+          "level_counts": [
+            3,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        }
+      },
+      "success_archive_windows": 0,
+      "next_command_stage": 0,
+      "command_stage": 0,
+      "command_ranges": [
+        [
+          -0.3,
+          0.8
+        ],
+        [
+          -0.2,
+          0.2
+        ],
+        [
+          -0.8,
+          0.8
+        ]
+      ],
+      "command_negative_vx_fraction": 0.125,
+      "command_abs_max": [
+        0.7578600645065308,
+        0.19943168759346008,
+        0.6402799487113953
+      ]
+    },
+    {
+      "step": 75,
+      "actor_lr": 4.5e-06,
+      "archive_windows": 292,
+      "env_steps": 75,
+      "total_transitions": 1200,
+      "num_steps_per_env": 1,
+      "wm_loss": 2.6291913986206055,
+      "actor_loss": null,
+      "critic_loss": null,
+      "reward": 0.044617924839258194,
+      "falls": 6,
+      "interval_steps": 25,
+      "velocity_mae": [
+        0.4024296998977661,
+        0.09286443889141083,
+        0.5532084107398987
+      ],
+      "policy_updates": 0,
+      "skipped_updates": 0,
+      "invalid_env_resets": 0,
+      "elapsed_s": 60.022505233006086,
+      "nonwheel_terminations": 17,
+      "contact_bce": 0.3186006247997284,
+      "contact_force_loss": 0.013983877375721931,
+      "collision_bce": 0.05608599632978439,
+      "collision_label_rate": 0.02575107291340828,
+      "collision_prediction_mean": 0.03486107662320137,
+      "collision_label_count": 932.0,
+      "terrain_level_mean": 0.0,
+      "terrain_level_max": 0,
+      "weighted_reward_terms": {
+        "track_linear_velocity": 1.060907244682312,
+        "track_angular_velocity": 1.1803138256072998,
+        "upright": 0.9350041151046753,
+        "leg_posture": -0.21647119522094727,
+        "standstill": -0.3361967206001282,
+        "action_rate_l2": -0.0018028122140094638,
+        "joint_torques_l2": -0.007854420691728592,
+        "dof_pos_limits": 0.0,
+        "terminated": -0.30000001192092896,
+        "unnecessary_wheel_lift": -0.02350934036076069,
+        "rolling_leg_motion": -0.059494443237781525,
+        "obstacle_progress": 0.0
+      },
+      "terrain_details": {
+        "flat": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              3.0,
+              0.0,
+              3.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "up": {
+          "level_counts": [
+            5,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              2.0,
+              0.0,
+              2.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "down": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              1.0,
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "platform": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              2.0,
+              0.0,
+              2.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "slope": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              3.0,
+              0.0,
+              3.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "rubble": {
+          "level_counts": [
+            3,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              1.0,
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        }
+      },
+      "success_archive_windows": 0,
+      "next_command_stage": 0,
+      "command_stage": 0,
+      "command_ranges": [
+        [
+          -0.3,
+          0.8
+        ],
+        [
+          -0.2,
+          0.2
+        ],
+        [
+          -0.8,
+          0.8
+        ]
+      ],
+      "command_negative_vx_fraction": 0.1875,
+      "command_abs_max": [
+        0.6069508194923401,
+        0.16511695086956024,
+        0.7136526107788086
+      ]
+    },
+    {
+      "step": 100,
+      "actor_lr": 6e-06,
+      "archive_windows": 384,
+      "env_steps": 100,
+      "total_transitions": 1600,
+      "num_steps_per_env": 1,
+      "wm_loss": 2.3772473335266113,
+      "actor_loss": null,
+      "critic_loss": null,
+      "reward": 0.04785618931055069,
+      "falls": 8,
+      "interval_steps": 25,
+      "velocity_mae": [
+        0.3180254399776459,
+        0.0970912054181099,
+        0.4749544858932495
+      ],
+      "policy_updates": 0,
+      "skipped_updates": 0,
+      "invalid_env_resets": 0,
+      "elapsed_s": 79.18424309801776,
+      "nonwheel_terminations": 25,
+      "contact_bce": 0.3154386579990387,
+      "contact_force_loss": 0.015233488753437996,
+      "collision_bce": 0.08559046685695648,
+      "collision_label_rate": 0.04503464326262474,
+      "collision_prediction_mean": 0.04785965755581856,
+      "collision_label_count": 866.0,
+      "terrain_level_mean": 0.0,
+      "terrain_level_max": 0,
+      "weighted_reward_terms": {
+        "track_linear_velocity": 1.2523573637008667,
+        "track_angular_velocity": 1.2749543190002441,
+        "upright": 0.9502156972885132,
+        "leg_posture": -0.19743011891841888,
+        "standstill": -0.35359764099121094,
+        "action_rate_l2": -0.0017844102112576365,
+        "joint_torques_l2": -0.007227421272546053,
+        "dof_pos_limits": 0.0,
+        "terminated": -0.4000000059604645,
+        "unnecessary_wheel_lift": -0.04805772006511688,
+        "rolling_leg_motion": -0.07662077248096466,
+        "obstacle_progress": 0.0
+      },
+      "terrain_details": {
+        "flat": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              5.0,
+              0.0,
+              5.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "up": {
+          "level_counts": [
+            5,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              3.0,
+              0.0,
+              3.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "down": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              2.0,
+              0.0,
+              2.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "platform": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              3.0,
+              0.0,
+              3.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "slope": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              4.0,
+              0.0,
+              4.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "rubble": {
+          "level_counts": [
+            3,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              2.0,
+              0.0,
+              2.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        }
+      },
+      "success_archive_windows": 0,
+      "next_command_stage": 0,
+      "command_stage": 0,
+      "command_ranges": [
+        [
+          -0.3,
+          0.8
+        ],
+        [
+          -0.2,
+          0.2
+        ],
+        [
+          -0.8,
+          0.8
+        ]
+      ],
+      "command_negative_vx_fraction": 0.0625,
+      "command_abs_max": [
+        0.5629175305366516,
+        0.16511695086956024,
+        0.6569642424583435
+      ]
+    },
+    {
+      "step": 125,
+      "actor_lr": 7.5e-06,
+      "archive_windows": 451,
+      "env_steps": 125,
+      "total_transitions": 2000,
+      "num_steps_per_env": 1,
+      "wm_loss": 2.382009506225586,
+      "actor_loss": null,
+      "critic_loss": null,
+      "reward": 0.04292762279510498,
+      "falls": 6,
+      "interval_steps": 25,
+      "velocity_mae": [
+        0.3784990906715393,
+        0.12082313001155853,
+        0.5547363758087158
+      ],
+      "policy_updates": 0,
+      "skipped_updates": 0,
+      "invalid_env_resets": 0,
+      "elapsed_s": 99.14334008202422,
+      "nonwheel_terminations": 31,
+      "contact_bce": 0.31894543766975403,
+      "contact_force_loss": 0.013919200748205185,
+      "collision_bce": 0.05191735923290253,
+      "collision_label_rate": 0.025236593559384346,
+      "collision_prediction_mean": 0.03583495318889618,
+      "collision_label_count": 951.0,
+      "terrain_level_mean": 0.0,
+      "terrain_level_max": 0,
+      "weighted_reward_terms": {
+        "track_linear_velocity": 1.1008621454238892,
+        "track_angular_velocity": 1.2170240879058838,
+        "upright": 0.9397326707839966,
+        "leg_posture": -0.28046920895576477,
+        "standstill": -0.4338167905807495,
+        "action_rate_l2": -0.0018495423719286919,
+        "joint_torques_l2": -0.008985459804534912,
+        "dof_pos_limits": 0.0,
+        "terminated": -0.30000001192092896,
+        "unnecessary_wheel_lift": -0.029564838856458664,
+        "rolling_leg_motion": -0.05655193328857422,
+        "obstacle_progress": 0.0
+      },
+      "terrain_details": {
+        "flat": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              6.0,
+              0.0,
+              6.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "up": {
+          "level_counts": [
+            5,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              6.0,
+              0.0,
+              6.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "down": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              2.0,
+              0.0,
+              2.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "platform": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              4.0,
+              0.0,
+              4.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "slope": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              4.0,
+              0.0,
+              4.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "rubble": {
+          "level_counts": [
+            3,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              2.0,
+              0.0,
+              2.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        }
+      },
+      "success_archive_windows": 0,
+      "next_command_stage": 0,
+      "command_stage": 0,
+      "command_ranges": [
+        [
+          -0.3,
+          0.8
+        ],
+        [
+          -0.2,
+          0.2
+        ],
+        [
+          -0.8,
+          0.8
+        ]
+      ],
+      "command_negative_vx_fraction": 0.125,
+      "command_abs_max": [
+        0.4531492292881012,
+        0.16511695086956024,
+        0.6569642424583435
+      ]
+    },
+    {
+      "step": 150,
+      "actor_lr": 9e-06,
+      "archive_windows": 528,
+      "env_steps": 150,
+      "total_transitions": 2400,
+      "num_steps_per_env": 1,
+      "wm_loss": 1.8872073888778687,
+      "actor_loss": null,
+      "critic_loss": null,
+      "reward": 0.05179198086261749,
+      "falls": 5,
+      "interval_steps": 25,
+      "velocity_mae": [
+        0.2898038327693939,
+        0.08669480681419373,
+        0.38376346230506897
+      ],
+      "policy_updates": 0,
+      "skipped_updates": 0,
+      "invalid_env_resets": 0,
+      "elapsed_s": 119.91095239704009,
+      "nonwheel_terminations": 36,
+      "contact_bce": 0.2889474928379059,
+      "contact_force_loss": 0.012247332371771336,
+      "collision_bce": 0.05860787257552147,
+      "collision_label_rate": 0.032608695328235626,
+      "collision_prediction_mean": 0.040663618594408035,
+      "collision_label_count": 920.0,
+      "terrain_level_mean": 0.0,
+      "terrain_level_max": 0,
+      "weighted_reward_terms": {
+        "track_linear_velocity": 1.3120779991149902,
+        "track_angular_velocity": 1.4627221822738647,
+        "upright": 0.965626060962677,
+        "leg_posture": -0.18561077117919922,
+        "standstill": -0.6124034523963928,
+        "action_rate_l2": -0.0017992444336414337,
+        "joint_torques_l2": -0.007397011388093233,
+        "dof_pos_limits": 0.0,
+        "terminated": -0.25,
+        "unnecessary_wheel_lift": -0.024597037583589554,
+        "rolling_leg_motion": -0.06901994347572327,
+        "obstacle_progress": 0.0
+      },
+      "terrain_details": {
+        "flat": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              7.0,
+              0.0,
+              7.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "up": {
+          "level_counts": [
+            5,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              6.0,
+              0.0,
+              6.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "down": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              2.0,
+              0.0,
+              2.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "platform": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              4.0,
+              0.0,
+              4.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "slope": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              5.0,
+              0.0,
+              5.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "rubble": {
+          "level_counts": [
+            3,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              3.0,
+              0.0,
+              3.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        }
+      },
+      "success_archive_windows": 0,
+      "next_command_stage": 0,
+      "command_stage": 0,
+      "command_ranges": [
+        [
+          -0.3,
+          0.8
+        ],
+        [
+          -0.2,
+          0.2
+        ],
+        [
+          -0.8,
+          0.8
+        ]
+      ],
+      "command_negative_vx_fraction": 0.125,
+      "command_abs_max": [
+        0.4192259907722473,
+        0.18540804088115692,
+        0.5369094014167786
+      ]
+    },
+    {
+      "step": 175,
+      "actor_lr": 1.05e-05,
+      "archive_windows": 608,
+      "env_steps": 175,
+      "total_transitions": 2800,
+      "num_steps_per_env": 1,
+      "wm_loss": 1.7397453784942627,
+      "actor_loss": null,
+      "critic_loss": null,
+      "reward": 0.04288347065448761,
+      "falls": 8,
+      "interval_steps": 25,
+      "velocity_mae": [
+        0.40094083547592163,
+        0.12474524974822998,
+        0.46011102199554443
+      ],
+      "policy_updates": 0,
+      "skipped_updates": 0,
+      "invalid_env_resets": 0,
+      "elapsed_s": 139.67731874104356,
+      "nonwheel_terminations": 44,
+      "contact_bce": 0.32277822494506836,
+      "contact_force_loss": 0.011383452452719212,
+      "collision_bce": 0.0500323660671711,
+      "collision_label_rate": 0.026483051478862762,
+      "collision_prediction_mean": 0.03374643996357918,
+      "collision_label_count": 944.0,
+      "terrain_level_mean": 0.0,
+      "terrain_level_max": 0,
+      "weighted_reward_terms": {
+        "track_linear_velocity": 0.9871194362640381,
+        "track_angular_velocity": 1.3121947050094604,
+        "upright": 0.9325405359268188,
+        "leg_posture": -0.22649404406547546,
+        "standstill": -0.34648939967155457,
+        "action_rate_l2": -0.0018030733335763216,
+        "joint_torques_l2": -0.00801516231149435,
+        "dof_pos_limits": 0.0,
+        "terminated": -0.4000000059604645,
+        "unnecessary_wheel_lift": -0.036539476364851,
+        "rolling_leg_motion": -0.068340003490448,
+        "obstacle_progress": 0.0
+      },
+      "terrain_details": {
+        "flat": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              7.0,
+              0.0,
+              7.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "up": {
+          "level_counts": [
+            5,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              8.0,
+              0.0,
+              8.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "down": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              3.0,
+              0.0,
+              3.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "platform": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              6.0,
+              0.0,
+              6.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "slope": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              6.0,
+              0.0,
+              6.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "rubble": {
+          "level_counts": [
+            3,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              4.0,
+              0.0,
+              4.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        }
+      },
+      "success_archive_windows": 0,
+      "next_command_stage": 0,
+      "command_stage": 0,
+      "command_ranges": [
+        [
+          -0.3,
+          0.8
+        ],
+        [
+          -0.2,
+          0.2
+        ],
+        [
+          -0.8,
+          0.8
+        ]
+      ],
+      "command_negative_vx_fraction": 0.0625,
+      "command_abs_max": [
+        0.6313227415084839,
+        0.18540804088115692,
+        0.7864871025085449
+      ]
+    },
+    {
+      "step": 200,
+      "actor_lr": 1.2e-05,
+      "archive_windows": 678,
+      "env_steps": 200,
+      "total_transitions": 3200,
+      "num_steps_per_env": 1,
+      "wm_loss": 1.6409730911254883,
+      "actor_loss": null,
+      "critic_loss": null,
+      "reward": 0.04091710224747658,
+      "falls": 4,
+      "interval_steps": 25,
+      "velocity_mae": [
+        0.4610687792301178,
+        0.13016748428344727,
+        0.5406033396720886
+      ],
+      "policy_updates": 0,
+      "skipped_updates": 0,
+      "invalid_env_resets": 0,
+      "elapsed_s": 159.53191481699469,
+      "nonwheel_terminations": 48,
+      "contact_bce": 0.2554329037666321,
+      "contact_force_loss": 0.009777949191629887,
+      "collision_bce": 0.06988044083118439,
+      "collision_label_rate": 0.0382513664662838,
+      "collision_prediction_mean": 0.04495028033852577,
+      "collision_label_count": 915.0,
+      "terrain_level_mean": 0.0,
+      "terrain_level_max": 0,
+      "weighted_reward_terms": {
+        "track_linear_velocity": 0.8958141207695007,
+        "track_angular_velocity": 1.18604576587677,
+        "upright": 0.9585440158843994,
+        "leg_posture": -0.18965959548950195,
+        "standstill": -0.4878222346305847,
+        "action_rate_l2": -0.0018159422324970365,
+        "joint_torques_l2": -0.007422050926834345,
+        "dof_pos_limits": 0.0,
+        "terminated": -0.20000000298023224,
+        "unnecessary_wheel_lift": -0.030252845957875252,
+        "rolling_leg_motion": -0.07757628709077835,
+        "obstacle_progress": -8.731149137020111e-10
+      },
+      "terrain_details": {
+        "flat": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              9.0,
+              0.0,
+              9.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "up": {
+          "level_counts": [
+            5,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              10.0,
+              0.0,
+              10.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "down": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              3.0,
+              0.0,
+              3.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "platform": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              6.0,
+              0.0,
+              6.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "slope": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              6.0,
+              0.0,
+              6.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "rubble": {
+          "level_counts": [
+            3,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              4.0,
+              0.0,
+              4.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        }
+      },
+      "success_archive_windows": 0,
+      "next_command_stage": 0,
+      "command_stage": 0,
+      "command_ranges": [
+        [
+          -0.3,
+          0.8
+        ],
+        [
+          -0.2,
+          0.2
+        ],
+        [
+          -0.8,
+          0.8
+        ]
+      ],
+      "command_negative_vx_fraction": 0.125,
+      "command_abs_max": [
+        0.6313227415084839,
+        0.13479581475257874,
+        0.7864871025085449
+      ]
+    },
+    {
+      "step": 225,
+      "actor_lr": 1.3500000000000001e-05,
+      "archive_windows": 754,
+      "env_steps": 225,
+      "total_transitions": 3600,
+      "num_steps_per_env": 1,
+      "wm_loss": 1.5827980041503906,
+      "actor_loss": null,
+      "critic_loss": null,
+      "reward": 0.044482216238975525,
+      "falls": 6,
+      "interval_steps": 25,
+      "velocity_mae": [
+        0.4395892024040222,
+        0.10264195501804352,
+        0.48395758867263794
+      ],
+      "policy_updates": 0,
+      "skipped_updates": 0,
+      "invalid_env_resets": 0,
+      "elapsed_s": 178.8228291220148,
+      "nonwheel_terminations": 54,
+      "contact_bce": 0.26814600825309753,
+      "contact_force_loss": 0.010271431878209114,
+      "collision_bce": 0.04655320569872856,
+      "collision_label_rate": 0.03131749480962753,
+      "collision_prediction_mean": 0.03475486487150192,
+      "collision_label_count": 926.0,
+      "terrain_level_mean": 0.0,
+      "terrain_level_max": 0,
+      "weighted_reward_terms": {
+        "track_linear_velocity": 0.9269033670425415,
+        "track_angular_velocity": 1.279953956604004,
+        "upright": 0.9341597557067871,
+        "leg_posture": -0.24274896085262299,
+        "standstill": -0.27581048011779785,
+        "action_rate_l2": -0.001831528265029192,
+        "joint_torques_l2": -0.008315383456647396,
+        "dof_pos_limits": 0.0,
+        "terminated": -0.30000001192092896,
+        "unnecessary_wheel_lift": -0.0310543030500412,
+        "rolling_leg_motion": -0.05714530870318413,
+        "obstacle_progress": -2.3152271211301922e-09
+      },
+      "terrain_details": {
+        "flat": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              10.0,
+              0.0,
+              10.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "up": {
+          "level_counts": [
+            5,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              12.0,
+              0.0,
+              12.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "down": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              3.0,
+              0.0,
+              3.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "platform": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              7.0,
+              0.0,
+              7.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "slope": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              7.0,
+              0.0,
+              7.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "rubble": {
+          "level_counts": [
+            3,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              4.0,
+              0.0,
+              4.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        }
+      },
+      "success_archive_windows": 0,
+      "next_command_stage": 0,
+      "command_stage": 0,
+      "command_ranges": [
+        [
+          -0.3,
+          0.8
+        ],
+        [
+          -0.2,
+          0.2
+        ],
+        [
+          -0.8,
+          0.8
+        ]
+      ],
+      "command_negative_vx_fraction": 0.0625,
+      "command_abs_max": [
+        0.5383914113044739,
+        0.1748659461736679,
+        0.7864871025085449
+      ]
+    },
+    {
+      "step": 250,
+      "actor_lr": 1.5e-05,
+      "archive_windows": 817,
+      "env_steps": 250,
+      "total_transitions": 4000,
+      "num_steps_per_env": 1,
+      "wm_loss": 1.3278616666793823,
+      "actor_loss": null,
+      "critic_loss": null,
+      "reward": 0.03863447159528732,
+      "falls": 10,
+      "interval_steps": 25,
+      "velocity_mae": [
+        0.5162350535392761,
+        0.11336363106966019,
+        0.5393491387367249
+      ],
+      "policy_updates": 0,
+      "skipped_updates": 0,
+      "invalid_env_resets": 0,
+      "elapsed_s": 198.62524971703533,
+      "nonwheel_terminations": 64,
+      "contact_bce": 0.24632830917835236,
+      "contact_force_loss": 0.009852638468146324,
+      "collision_bce": 0.06756576895713806,
+      "collision_label_rate": 0.049368541687726974,
+      "collision_prediction_mean": 0.04980998858809471,
+      "collision_label_count": 871.0,
+      "terrain_level_mean": 0.0,
+      "terrain_level_max": 0,
+      "weighted_reward_terms": {
+        "track_linear_velocity": 0.7921099662780762,
+        "track_angular_velocity": 1.2336012125015259,
+        "upright": 0.9368389248847961,
+        "leg_posture": -0.20241302251815796,
+        "standstill": -0.21435363590717316,
+        "action_rate_l2": -0.0018591482657939196,
+        "joint_torques_l2": -0.00705388467758894,
+        "dof_pos_limits": 0.0,
+        "terminated": -0.5,
+        "unnecessary_wheel_lift": -0.046155914664268494,
+        "rolling_leg_motion": -0.057283755391836166,
+        "obstacle_progress": -0.0017068827291950583
+      },
+      "terrain_details": {
+        "flat": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              12.0,
+              0.0,
+              12.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "up": {
+          "level_counts": [
+            5,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              14.0,
+              0.0,
+              14.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "down": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              5.0,
+              0.0,
+              5.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "platform": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              8.0,
+              0.0,
+              8.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "slope": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              8.0,
+              0.0,
+              8.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "rubble": {
+          "level_counts": [
+            3,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              6.0,
+              0.0,
+              6.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        }
+      },
+      "success_archive_windows": 0,
+      "next_command_stage": 0,
+      "command_stage": 0,
+      "command_ranges": [
+        [
+          -0.3,
+          0.8
+        ],
+        [
+          -0.2,
+          0.2
+        ],
+        [
+          -0.8,
+          0.8
+        ]
+      ],
+      "command_negative_vx_fraction": 0.0,
+      "command_abs_max": [
+        0.7322514057159424,
+        0.1748659461736679,
+        0.7864871025085449
+      ]
+    },
+    {
+      "step": 275,
+      "actor_lr": 1.65e-05,
+      "archive_windows": 883,
+      "env_steps": 275,
+      "total_transitions": 4400,
+      "num_steps_per_env": 1,
+      "wm_loss": 1.2153242826461792,
+      "actor_loss": null,
+      "critic_loss": null,
+      "reward": 0.035772182047367096,
+      "falls": 5,
+      "interval_steps": 25,
+      "velocity_mae": [
+        0.4388044774532318,
+        0.08428254723548889,
+        0.4965602159500122
+      ],
+      "policy_updates": 0,
+      "skipped_updates": 0,
+      "invalid_env_resets": 0,
+      "elapsed_s": 218.0101391270291,
+      "nonwheel_terminations": 69,
+      "contact_bce": 0.27270054817199707,
+      "contact_force_loss": 0.010142018087208271,
+      "collision_bce": 0.045403946191072464,
+      "collision_label_rate": 0.026595745235681534,
+      "collision_prediction_mean": 0.02922690287232399,
+      "collision_label_count": 940.0,
+      "terrain_level_mean": 0.0,
+      "terrain_level_max": 0,
+      "weighted_reward_terms": {
+        "track_linear_velocity": 1.0111494064331055,
+        "track_angular_velocity": 1.2857991456985474,
+        "upright": 0.9462022185325623,
+        "leg_posture": -0.18209856748580933,
+        "standstill": -0.9129396677017212,
+        "action_rate_l2": -0.0017871654126793146,
+        "joint_torques_l2": -0.007166470400989056,
+        "dof_pos_limits": 0.0,
+        "terminated": -0.25,
+        "unnecessary_wheel_lift": -0.014328083023428917,
+        "rolling_leg_motion": -0.07930895686149597,
+        "obstacle_progress": -0.00691296998411417
+      },
+      "terrain_details": {
+        "flat": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              13.0,
+              0.0,
+              13.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "up": {
+          "level_counts": [
+            5,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              16.0,
+              0.0,
+              16.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "down": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              5.0,
+              0.0,
+              5.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "platform": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              8.0,
+              0.0,
+              8.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "slope": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              8.0,
+              0.0,
+              8.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "rubble": {
+          "level_counts": [
+            3,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              7.0,
+              0.0,
+              7.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        }
+      },
+      "success_archive_windows": 0,
+      "next_command_stage": 0,
+      "command_stage": 0,
+      "command_ranges": [
+        [
+          -0.3,
+          0.8
+        ],
+        [
+          -0.2,
+          0.2
+        ],
+        [
+          -0.8,
+          0.8
+        ]
+      ],
+      "command_negative_vx_fraction": 0.0625,
+      "command_abs_max": [
+        0.5060935020446777,
+        0.15032120048999786,
+        0.7864871025085449
+      ]
+    },
+    {
+      "step": 300,
+      "actor_lr": 1.8e-05,
+      "archive_windows": 981,
+      "env_steps": 300,
+      "total_transitions": 4800,
+      "num_steps_per_env": 1,
+      "wm_loss": 1.2323520183563232,
+      "actor_loss": null,
+      "critic_loss": null,
+      "reward": 0.04769273102283478,
+      "falls": 5,
+      "interval_steps": 25,
+      "velocity_mae": [
+        0.469017893075943,
+        0.0889551192522049,
+        0.5377666354179382
+      ],
+      "policy_updates": 0,
+      "skipped_updates": 0,
+      "invalid_env_resets": 0,
+      "elapsed_s": 237.12383365602,
+      "nonwheel_terminations": 74,
+      "contact_bce": 0.2798718214035034,
+      "contact_force_loss": 0.009132656268775463,
+      "collision_bce": 0.05323878303170204,
+      "collision_label_rate": 0.03610503301024437,
+      "collision_prediction_mean": 0.03669813647866249,
+      "collision_label_count": 914.0,
+      "terrain_level_mean": 0.0,
+      "terrain_level_max": 0,
+      "weighted_reward_terms": {
+        "track_linear_velocity": 0.9145112037658691,
+        "track_angular_velocity": 1.3189001083374023,
+        "upright": 0.9510982632637024,
+        "leg_posture": -0.21193429827690125,
+        "standstill": -0.23119205236434937,
+        "action_rate_l2": -0.001807669410482049,
+        "joint_torques_l2": -0.006904292851686478,
+        "dof_pos_limits": 0.0,
+        "terminated": -0.25,
+        "unnecessary_wheel_lift": -0.0395611897110939,
+        "rolling_leg_motion": -0.05993525683879852,
+        "obstacle_progress": 0.0014619507128372788
+      },
+      "terrain_details": {
+        "flat": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              14.0,
+              0.0,
+              14.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "up": {
+          "level_counts": [
+            5,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              16.0,
+              0.0,
+              16.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "down": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              6.0,
+              0.0,
+              6.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "platform": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              8.0,
+              0.0,
+              8.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "slope": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              9.0,
+              0.0,
+              9.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "rubble": {
+          "level_counts": [
+            3,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              8.0,
+              0.0,
+              8.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        }
+      },
+      "success_archive_windows": 0,
+      "next_command_stage": 0,
+      "command_stage": 0,
+      "command_ranges": [
+        [
+          -0.3,
+          0.8
+        ],
+        [
+          -0.2,
+          0.2
+        ],
+        [
+          -0.8,
+          0.8
+        ]
+      ],
+      "command_negative_vx_fraction": 0.0625,
+      "command_abs_max": [
+        0.7153877019882202,
+        0.15032120048999786,
+        0.7864871025085449
+      ]
+    },
+    {
+      "step": 325,
+      "actor_lr": 1.95e-05,
+      "archive_windows": 1042,
+      "env_steps": 325,
+      "total_transitions": 5200,
+      "num_steps_per_env": 1,
+      "wm_loss": 1.215136170387268,
+      "actor_loss": -1.4201991558074951,
+      "critic_loss": 0.03416384011507034,
+      "reward": 0.04619823023676872,
+      "falls": 8,
+      "interval_steps": 25,
+      "velocity_mae": [
+        0.39325985312461853,
+        0.12050691992044449,
+        0.4380232095718384
+      ],
+      "policy_updates": 25,
+      "skipped_updates": 0,
+      "invalid_env_resets": 0,
+      "elapsed_s": 303.3415563090239,
+      "nonwheel_terminations": 82,
+      "contact_bce": 0.22649851441383362,
+      "contact_force_loss": 0.009354413487017155,
+      "collision_bce": 0.05131591856479645,
+      "collision_label_rate": 0.03748621791601181,
+      "collision_prediction_mean": 0.03427525609731674,
+      "collision_label_count": 907.0,
+      "terrain_level_mean": 0.0,
+      "terrain_level_max": 0,
+      "weighted_reward_terms": {
+        "track_linear_velocity": 1.0479514598846436,
+        "track_angular_velocity": 1.40867280960083,
+        "upright": 0.942740797996521,
+        "leg_posture": -0.17066574096679688,
+        "standstill": -0.3999994993209839,
+        "action_rate_l2": -0.0017738210735842586,
+        "joint_torques_l2": -0.007351457607001066,
+        "dof_pos_limits": 0.0,
+        "terminated": -0.4000000059604645,
+        "unnecessary_wheel_lift": -0.023371029645204544,
+        "rolling_leg_motion": -0.07516041398048401,
+        "obstacle_progress": -0.01113131269812584
+      },
+      "terrain_details": {
+        "flat": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              15.0,
+              0.0,
+              15.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "up": {
+          "level_counts": [
+            5,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              19.0,
+              0.0,
+              19.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "down": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              6.0,
+              0.0,
+              6.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "platform": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              9.0,
+              0.0,
+              9.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "slope": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              10.0,
+              0.0,
+              10.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "rubble": {
+          "level_counts": [
+            3,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              10.0,
+              0.0,
+              10.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        }
+      },
+      "success_archive_windows": 0,
+      "next_command_stage": 0,
+      "command_stage": 0,
+      "command_ranges": [
+        [
+          -0.3,
+          0.8
+        ],
+        [
+          -0.2,
+          0.2
+        ],
+        [
+          -0.8,
+          0.8
+        ]
+      ],
+      "command_negative_vx_fraction": 0.125,
+      "command_abs_max": [
+        0.5060935020446777,
+        0.17428623139858246,
+        0.7769460678100586
+      ]
+    },
+    {
+      "step": 350,
+      "actor_lr": 2.1e-05,
+      "archive_windows": 1130,
+      "env_steps": 350,
+      "total_transitions": 5600,
+      "num_steps_per_env": 1,
+      "wm_loss": 1.11558198928833,
+      "actor_loss": -1.5787198543548584,
+      "critic_loss": 0.03058653697371483,
+      "reward": 0.05246487259864807,
+      "falls": 4,
+      "interval_steps": 25,
+      "velocity_mae": [
+        0.2952774167060852,
+        0.1294160932302475,
+        0.41750219464302063
+      ],
+      "policy_updates": 50,
+      "skipped_updates": 0,
+      "invalid_env_resets": 0,
+      "elapsed_s": 340.23392774700187,
+      "nonwheel_terminations": 86,
+      "contact_bce": 0.2544971704483032,
+      "contact_force_loss": 0.009403083473443985,
+      "collision_bce": 0.05908649042248726,
+      "collision_label_rate": 0.04137931019067764,
+      "collision_prediction_mean": 0.05151804909110069,
+      "collision_label_count": 870.0,
+      "terrain_level_mean": 0.0,
+      "terrain_level_max": 0,
+      "weighted_reward_terms": {
+        "track_linear_velocity": 1.2272721529006958,
+        "track_angular_velocity": 1.3889344930648804,
+        "upright": 0.9265848398208618,
+        "leg_posture": -0.19562876224517822,
+        "standstill": -0.4495852291584015,
+        "action_rate_l2": -0.001784559222869575,
+        "joint_torques_l2": -0.00750757334753871,
+        "dof_pos_limits": 0.0,
+        "terminated": -0.20000000298023224,
+        "unnecessary_wheel_lift": -0.008884994313120842,
+        "rolling_leg_motion": -0.05615689605474472,
+        "obstacle_progress": 0.0
+      },
+      "terrain_details": {
+        "flat": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              17.0,
+              0.0,
+              17.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "up": {
+          "level_counts": [
+            5,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              19.0,
+              0.0,
+              19.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "down": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              6.0,
+              0.0,
+              6.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "platform": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              9.0,
+              0.0,
+              9.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "slope": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              10.0,
+              0.0,
+              10.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "rubble": {
+          "level_counts": [
+            3,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              10.0,
+              0.0,
+              10.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        }
+      },
+      "success_archive_windows": 0,
+      "next_command_stage": 0,
+      "command_stage": 0,
+      "command_ranges": [
+        [
+          -0.3,
+          0.8
+        ],
+        [
+          -0.2,
+          0.2
+        ],
+        [
+          -0.8,
+          0.8
+        ]
+      ],
+      "command_negative_vx_fraction": 0.0625,
+      "command_abs_max": [
+        0.5060935020446777,
+        0.17428623139858246,
+        0.7815675139427185
+      ]
+    },
+    {
+      "step": 375,
+      "actor_lr": 2.25e-05,
+      "archive_windows": 1201,
+      "env_steps": 375,
+      "total_transitions": 6000,
+      "num_steps_per_env": 1,
+      "wm_loss": 1.2073194980621338,
+      "actor_loss": -1.6535131931304932,
+      "critic_loss": 0.06729234755039215,
+      "reward": 0.04537190496921539,
+      "falls": 7,
+      "interval_steps": 25,
+      "velocity_mae": [
+        0.2569834887981415,
+        0.10079965740442276,
+        0.5399252772331238
+      ],
+      "policy_updates": 75,
+      "skipped_updates": 0,
+      "invalid_env_resets": 0,
+      "elapsed_s": 375.11407800001325,
+      "nonwheel_terminations": 93,
+      "contact_bce": 0.2414913773536682,
+      "contact_force_loss": 0.008826996199786663,
+      "collision_bce": 0.06766384094953537,
+      "collision_label_rate": 0.03504928946495056,
+      "collision_prediction_mean": 0.043457236140966415,
+      "collision_label_count": 913.0,
+      "terrain_level_mean": 0.0,
+      "terrain_level_max": 0,
+      "weighted_reward_terms": {
+        "track_linear_velocity": 1.3828952312469482,
+        "track_angular_velocity": 1.1823550462722778,
+        "upright": 0.9397966265678406,
+        "leg_posture": -0.2462739497423172,
+        "standstill": -0.5326365828514099,
+        "action_rate_l2": -0.0017971423221752048,
+        "joint_torques_l2": -0.00866677239537239,
+        "dof_pos_limits": 0.0,
+        "terminated": -0.3499999940395355,
+        "unnecessary_wheel_lift": -0.041423577815294266,
+        "rolling_leg_motion": -0.05565338581800461,
+        "obstacle_progress": 0.0
+      },
+      "terrain_details": {
+        "flat": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              17.0,
+              0.0,
+              17.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "up": {
+          "level_counts": [
+            5,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              21.0,
+              0.0,
+              21.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "down": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              6.0,
+              0.0,
+              6.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "platform": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              10.0,
+              0.0,
+              10.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "slope": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              12.0,
+              0.0,
+              12.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "rubble": {
+          "level_counts": [
+            3,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              11.0,
+              0.0,
+              11.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        }
+      },
+      "success_archive_windows": 0,
+      "next_command_stage": 0,
+      "command_stage": 0,
+      "command_ranges": [
+        [
+          -0.3,
+          0.8
+        ],
+        [
+          -0.2,
+          0.2
+        ],
+        [
+          -0.8,
+          0.8
+        ]
+      ],
+      "command_negative_vx_fraction": 0.0625,
+      "command_abs_max": [
+        0.5060935020446777,
+        0.17428623139858246,
+        0.7815675139427185
+      ]
+    },
+    {
+      "step": 400,
+      "actor_lr": 2.4e-05,
+      "archive_windows": 1267,
+      "env_steps": 400,
+      "total_transitions": 6400,
+      "num_steps_per_env": 1,
+      "wm_loss": 0.8775085210800171,
+      "actor_loss": -2.0744552612304688,
+      "critic_loss": 0.027311647310853004,
+      "reward": 0.051508769392967224,
+      "falls": 3,
+      "interval_steps": 25,
+      "velocity_mae": [
+        0.32708314061164856,
+        0.09796778857707977,
+        0.3977591097354889
+      ],
+      "policy_updates": 100,
+      "skipped_updates": 0,
+      "invalid_env_resets": 0,
+      "elapsed_s": 408.0879196409951,
+      "nonwheel_terminations": 96,
+      "contact_bce": 0.22963246703147888,
+      "contact_force_loss": 0.008626137860119343,
+      "collision_bce": 0.03645305708050728,
+      "collision_label_rate": 0.0322234146296978,
+      "collision_prediction_mean": 0.02980904094874859,
+      "collision_label_count": 931.0,
+      "terrain_level_mean": 0.0,
+      "terrain_level_max": 0,
+      "weighted_reward_terms": {
+        "track_linear_velocity": 1.211079478263855,
+        "track_angular_velocity": 1.409552812576294,
+        "upright": 0.9506871104240417,
+        "leg_posture": -0.2277039885520935,
+        "standstill": -0.5285932421684265,
+        "action_rate_l2": -0.001822340884245932,
+        "joint_torques_l2": -0.008157801814377308,
+        "dof_pos_limits": 0.0,
+        "terminated": -0.15000000596046448,
+        "unnecessary_wheel_lift": -0.016975469887256622,
+        "rolling_leg_motion": -0.0626278966665268,
+        "obstacle_progress": 0.0
+      },
+      "terrain_details": {
+        "flat": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              17.0,
+              0.0,
+              17.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "up": {
+          "level_counts": [
+            5,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              22.0,
+              0.0,
+              22.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "down": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              6.0,
+              0.0,
+              6.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "platform": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              11.0,
+              0.0,
+              11.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "slope": {
+          "level_counts": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              12.0,
+              0.0,
+              12.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        },
+        "rubble": {
+          "level_counts": [
+            3,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "episodes_by_level": [
+            [
+              12.0,
+              0.0,
+              12.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ]
+        }
+      },
+      "success_archive_windows": 0,
+      "next_command_stage": 0,
+      "command_stage": 0,
+      "command_ranges": [
+        [
+          -0.3,
+          0.8
+        ],
+        [
+          -0.2,
+          0.2
+        ],
+        [
+          -0.8,
+          0.8
+        ]
+      ],
+      "command_negative_vx_fraction": 0.0625,
+      "command_abs_max": [
+        0.5060935020446777,
+        0.19537125527858734,
+        0.7815675139427185
+      ]
+    }
+  ]
+}

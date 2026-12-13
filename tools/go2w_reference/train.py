@@ -64,10 +64,11 @@ def run(args, training_args):
                 command.vel_command_b[selected, 1] *= args.lateral_cap / limit
 
         MixedVelocityCommand._resample_command = resample
-    if Path(sizes.output).exists() or args.profile.exists():
+    output = Path(sizes.output)
+    if args.profile.exists() or (output / "metrics.jsonl").exists() or (args.aligned and output.exists()):
         raise FileExistsError("Use new paths for the run and profile")
     if args.aligned:
-        output = Path(sizes.output)
+        torch.set_float32_matmul_precision("highest")
         output.mkdir(parents=True, exist_ok=False)
         source_sha = subprocess.check_output(
             ["git", "-C", str(Path(__file__).resolve().parent), "rev-parse", "HEAD"], text=True
@@ -146,7 +147,7 @@ def run(args, training_args):
                 pid, used = (part.strip() for part in line.split(",", maxsplit=1))
                 if pid == str(os.getpid()) and used.isdecimal():
                     peak_process_non_torch = max(peak_process_non_torch,
-                                                 int(used) - torch.cuda.memory_reserved() / 2**20)
+                                                 int(used) - torch.cuda.memory_reserved(sizes.device) / 2**20)
             sampler_stop.wait(1.)
 
     def snapshot(final):
@@ -157,17 +158,34 @@ def run(args, training_args):
                       if iteration >= max(sizes.warmup + 3, 12)]
             sample_stats[name] = {"samples": len(values),
                                   "median_ms": median(values) * 1000 if values else None}
+        actor_times = dict(timings["actor_rollout_backward"])
+        if not actor_times:
+            actor_times = dict(timings["imagination_rollout"])
+            for iteration, duration in timings["actor_optimizer"]:
+                if iteration in actor_times:
+                    actor_times[iteration] += duration
+        critic_phase = [duration - actor_times[iteration] for iteration, duration in timings["policy_update"]
+                        if iteration in actor_times and iteration >= max(sizes.warmup + 3, 12)]
         stable_iterations = [duration for iteration, duration in timings["full_iteration"]
                              if iteration >= max(sizes.warmup + 3, 12)]
         stable = median(stable_iterations) if stable_iterations else None
+        warp_pool_peak = None
+        if args.aligned and cuda and started is not None:
+            import warp as wp
+
+            if wp.is_mempool_enabled(sizes.device):
+                warp_pool_peak = wp.get_mempool_used_mem_high(sizes.device) / 2**20
         record = {
             "complete": final, "steady_iteration_ms": stable * 1e3 if stable else None,
             "steady_real_transitions_s": sizes.num_envs * sizes.num_steps_per_env / stable if stable else None,
             "steady_imagined_transitions_s": sizes.imag_batch * sizes.horizon / stable if stable else None,
             "first_policy_overhead_s": (first_policy_s - sample_stats["policy_update"]["median_ms"] / 1e3
                                         if first_policy_s and sample_stats["policy_update"]["median_ms"] else None),
-            "sampled_host_gpu_peak": peak_device,
-            "sampled_process_non_torch_peak_mib": peak_process_non_torch, "iteration": step, "checkpoint_count": save_count,
+            "critic_phase_ms_including_batch_preparation": median(critic_phase) * 1000 if critic_phase else None,
+            "sampled_host_gpu_peak": peak_device if cuda else None,
+            "warp_cuda_pool_high_water_mib": warp_pool_peak,
+            "sampled_process_non_torch_peak_mib": peak_process_non_torch if cuda else None,
+            "iteration": step, "checkpoint_count": save_count,
             "elapsed_s_since_first_physics_step": elapsed, "first_policy_s": first_policy_s,
             "profile_every": args.profile_every, "calls": dict(updates),
             "pure_flat_lateral_cap_m_s": args.lateral_cap,

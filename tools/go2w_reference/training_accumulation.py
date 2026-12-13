@@ -105,10 +105,10 @@ def capture_rng(device):
     }
 
 
-def restore_rng(state):
+def restore_rng(state, device):
     random.setstate(state["python"])
     name, keys, pos, has_gaussian, cached = state["numpy"]
     np.random.set_state((name, np.array(keys, dtype=np.uint32), pos, has_gaussian, cached))
     torch.set_rng_state(state["torch"].cpu())
-    if state["cuda"] is not None and torch.cuda.is_available():
-        torch.cuda.set_rng_state(state["cuda"].cpu())
+    if state["cuda"] is not None and str(device).startswith("cuda"):
+        torch.cuda.set_rng_state(state["cuda"].cpu(), device)

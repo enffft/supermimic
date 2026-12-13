@@ -91,6 +91,7 @@ GATE_SIZE = 10
 BASKET_WAIT = GATE_SIZE
 GATE_WAIT_FRAMES = 50
 MAX_BALLS = 4
+CRITIC_TASK_FEATURES = 11
 IMPACT, GRASP_END, LIFT, RELEASE, SETTLED, RECOVER = range(6)
 EVENT_NAMES = "grasp_start", "grasp_end", "safe_lift", "release", "settled", "retract_end"
 INTERACTION_METRICS = ("reward_linear_velocity", "reward_yaw_rate", "reward_relative_position",
@@ -396,7 +397,7 @@ class MotionBank:
                                         state[..., QD].index_select(-1, self.legs), self.tread, self.signature[1])
 
     def execute(self, logits, clip, frame, diagnostics=None, *, gate=None, state=None, motor_diagnostics=None,
-                return_exec=False):
+                return_exec=False, movement_perturbation=None):
         if self.action_config.mode == "dual_head_total_ff_v1":
             if state is None or gate is None:
                 raise ValueError("Dual-head execution requires current physical/model state and gate")
@@ -424,7 +425,8 @@ class MotionBank:
                 table_valid = torch.ones_like(index, dtype=torch.bool)
             torque_logits = logits[1]
             executed = map_control(base, logits[0], torque_logits, self.execution_spec,
-                                   table_torque=table_torque, table_valid=table_valid)
+                                   table_torque=table_torque, table_valid=table_valid,
+                                   movement_perturbation=movement_perturbation)
             if diagnostics is not None:
                 diagnostics.append(torch.stack((executed.base23[:, 22], executed.residual23[:, 22],
                                                 executed.exec41[:, 22]), dim=-1))
@@ -589,7 +591,7 @@ class MotionBank:
     def normalize(self, state):
         return (state - self.model_state_origin) / self.model_state_scale
 
-    def condition(self, state, last, clip, frame, gate):
+    def actor_condition(self, state, last, clip, frame, gate):
         future = self.get_future(clip, frame, gate)
         heading = heading_quat(state[:, 3:7])
         headings = heading[:, None].expand(-1, len(FUTURE), -1)
@@ -624,6 +626,22 @@ class MotionBank:
             prior = prior_features(prior_ref, self.prior_support[prior_index], self.q_center, self.q_scale)
             return (*condition, prior)
         return condition
+
+    condition = actor_condition
+
+    def critic_condition(self, state, last, clip, frame, gate):
+        # Counters and indices are simulator bookkeeping, including in imagination.
+        marks = self.events[clip, gate[:, TASK]]
+        grasp_limit = self.grasp_wait_steps or GATE_WAIT_FRAMES
+        basket_wait = gate[:, BASKET_WAIT] if self.basket_wait_steps else torch.zeros_like(frame)
+        task = torch.stack((
+            gate[:, PLACE], gate[:, HOLD] / GRASP_HOLD_FRAMES, gate[:, WAIT] / grasp_limit,
+            gate[:, LOST] / 3, gate[:, RELEASED], gate[:, SETTLE] / GRASP_HOLD_FRAMES,
+            gate[:, TASK] / (MAX_BALLS - 1), gate[:, PLACED],
+            basket_wait / max(self.basket_wait_steps, 1),
+        ), dim=-1).clamp(0., 1.)
+        phase = ((frame[:, None] - marks[:, [IMPACT, RELEASE]]) * DT / 5.).clamp(-1., 1.)
+        return torch.cat((*self.actor_condition(state, last, clip, frame, gate), task, phase), dim=-1)
 
     def observation(self, state, last, gate):
         base = state[:, 3:7]
@@ -873,10 +891,17 @@ class CommandTeacher(nn.Module):
 
 
 class SingleBallWorldModel(nn.Module):
-    def __init__(self, hidden=(384, 384, 256), *, precision="fp32", canonical=False):
+    def __init__(self, hidden=(384, 384, 256), *, precision="fp32", canonical=False, structured_kinematics=False):
         super().__init__()
         self.prediction_start = 7 if canonical else 0
-        self.dynamics = DynamicsMLP(DYNAMIC_SIZE, ACTIONS, 0, hidden, DYNAMIC_SIZE - self.prediction_start)
+        self.structured_kinematics = structured_kinematics
+        self.kinematics = None
+        if structured_kinematics and not canonical:
+            raise ValueError("Structured kinematics requires canonical root twist")
+        channels = [*range(7, 13), *range(QD.start, QD.stop), *range(BALL.start, CONTACT.stop)]
+        self.register_buffer("kinematic_channels", torch.tensor(channels), persistent=False)
+        output_size = len(channels) if structured_kinematics else DYNAMIC_SIZE - self.prediction_start
+        self.dynamics = DynamicsMLP(DYNAMIC_SIZE, ACTIONS, 0, hidden, output_size)
         self.precision = precision
         self.canonical = canonical
         mask = torch.ones(DYNAMIC_SIZE)
@@ -909,28 +934,43 @@ class SingleBallWorldModel(nn.Module):
             ), dim=-1)
         with torch.autocast(state.device.type, dtype=torch.bfloat16, enabled=self.precision == "bf16"):
             prediction = self.dynamics(normalized, action, normalized[..., :0]).float()
-        delta = prediction * task.model_state_scale[self.prediction_start:]
+        if self.structured_kinematics:
+            delta = torch.zeros_like(state).index_copy(-1, self.kinematic_channels,
+                                                        prediction * task.model_state_scale[self.kinematic_channels])
+        else:
+            delta = prediction * task.model_state_scale[self.prediction_start:]
         if self.canonical:
             # Integrate the root twist over one 50 Hz control step. A learned
             # pose increment could rotate an unstable body upright without
             # predicting any corresponding angular velocity.
-            delta = torch.cat((torch.zeros_like(state[:, :7]), delta), dim=-1)
+            if not self.structured_kinematics:
+                delta = torch.cat((torch.zeros_like(state[:, :7]), delta), dim=-1)
             linear_velocity = state[:, 7:10] + quat_apply(heading, delta[:, 7:10])
             angular_velocity = state[:, 10:13] + quat_apply(heading, delta[:, 10:13])
             root_pos = origin + (.5 * DT) * (state[:, 7:10] + linear_velocity)
             average_omega = .5 * (state[:, 10:13] + angular_velocity)
             root_quat = quat_integrate(root, DT * quat_apply_inverse(root, average_omega))
 
-            tool_next = quat_mul(heading, quat_normalize(tool_orientation + delta[:, TOOL]))
+            joints_next = state[:, Q] + delta[:, Q]
+            joint_velocity = state[:, QD] + delta[:, QD]
+            tcp_next = state[:, TCP] + quat_apply(heading, delta[:, TCP])
+            tcp_velocity = state[:, TCP_VEL] + quat_apply(heading, delta[:, TCP_VEL])
+            if self.structured_kinematics:
+                if self.kinematics is None:
+                    raise RuntimeError("Structured M1 dynamics requires the scene TCP chain")
+                joints_next = state[:, Q] + (.5 * DT) * (state[:, QD] + joint_velocity)
+                tool_inputs = (root_pos, root_quat, linear_velocity, angular_velocity, joints_next, joint_velocity)
+                tcp_next, tool_next, tcp_velocity = self.kinematics(*tool_inputs)
+            else:
+                tool_next = quat_mul(heading, quat_normalize(tool_orientation + delta[:, TOOL]))
             tool_next = torch.where((tool_next * state[:, TOOL]).sum(-1, keepdim=True) < 0., -tool_next, tool_next)
             next_state = torch.cat((
                 root_pos, root_quat, linear_velocity, angular_velocity,
-                state[:, Q.start:TCP.start] + delta[:, Q.start:TCP.start],
-                state[:, TCP] + quat_apply(heading, delta[:, TCP]),
+                joints_next, joint_velocity, tcp_next,
                 state[:, BALL] + quat_apply(heading, delta[:, BALL]),
                 state[:, BALL_VEL] + quat_apply(heading, delta[:, BALL_VEL]),
                 state[:, CONTACT] + delta[:, CONTACT], tool_next,
-                state[:, TCP_VEL] + quat_apply(heading, delta[:, TCP_VEL]),
+                tcp_velocity,
             ), dim=-1) * self.output_mask
         else:
             next_state = state + delta

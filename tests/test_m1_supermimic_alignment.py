@@ -30,11 +30,14 @@ from supermimic.sugarv2.dynamic_control import (
 from supermimic.sugarv2.dynamic_exploration import ExplorationNoise, exploration_metrics
 from supermimic.sugarv2.dynamic_learning import (
     ActorConfig,
+    CriticConfig,
     ExplorationConfig,
     Replay,
     ReplaySchedule,
     TrainingConfig,
     actor_update,
+    critic_features,
+    fit_critic,
     gae,
     imagine_rollout,
     model_errors,
@@ -81,6 +84,7 @@ from supermimic.sugarv2.dynamic_train import (
     WM_REPRESENTATION,
     checkpoint,
     policy_contract,
+    real_critic_data,
     resolve_training_config,
 )
 from supermimic.sugarv2.dynamic_wheels import (
@@ -273,6 +277,40 @@ def test_soft_risk_gradient_and_gae_handoff():
     values, next_values, rewards = (torch.tensor(row) for row in ([0., 0., 0.], [5., 10., 20.], [1., 2., 3.]))
     result = gae(values, next_values, rewards, torch.tensor([.5, 1., 0.]), torch.tensor([1., 0., 0.]), .9, .95)
     assert result.tolist() == pytest.approx([1. + .9 * .5 * 5 + .9 * .95 * .5 * 11, 11., 3.])
+
+
+def test_mixed_critic_bootstrap_blocks_the_action_features_only(bank):
+    state, last, clip, frame, gate = starting_batch(2)
+    state.requires_grad_()
+    last.requires_grad_()
+    critic = nn.Linear(363, 1)
+    critic.task_conditioned = True
+    normal = critic_features(critic, bank, state, last, clip, frame, gate)
+    bootstrap = critic_features(critic, bank, state, last, clip, frame, gate, bootstrap=True)
+    torch.testing.assert_close(bootstrap, normal)
+    state_grad, action_grad = torch.autograd.grad(critic(bootstrap).sum(), (state, last), allow_unused=True)
+    assert state_grad.norm() > 0 and action_grad is None
+    assert torch.autograd.grad(critic(normal).sum(), last)[0].norm() > 0
+
+
+def test_mixed_critic_uses_physical_successors_and_twenty_steps(bank):
+    state, last, clip, frame, gate = starting_batch(2)
+    cfg = TrainingConfig(critic=CriticConfig(training_mode="mixed_gae"))
+    cfg = replace(cfg, learning=replace(cfg.learning, validation_envs=0, gamma=.9, gae_lambda=1.))
+    critic = nn.Linear(363, 1)
+    critic.task_conditioned = True
+    block = {key: value.unsqueeze(0).repeat(2, *([1] * value.ndim))
+             for key, value in zip(Replay.CONDITION, (state, last, clip, frame, gate), strict=True)}
+    block.update(value=torch.tensor([[50., 51.], [6., 7.]]), reward=torch.tensor([[1., 2.], [3., 4.]]),
+                 done=torch.tensor([[False, True], [False, True]]), target_switch=torch.tensor([[True, False], [False, False]]))
+    real = real_critic_data(bank, block, torch.tensor([8., 99.]), cfg, critic=critic)
+    torch.testing.assert_close(real[1], torch.tensor([1. + .9 * (3. + .9 * 8.), 2., 3. + .9 * 8., 4.]))
+    imagined = real[0], torch.zeros_like(real[1])
+    optimizer = torch.optim.Adam(critic.parameters(), lr=cfg.critic.learning_rate)
+    result = fit_critic(critic, optimizer, imagined, cfg.critic, real=real)
+    assert result["critic_optimizer_steps"] == 20
+    assert optimizer.state[critic.weight]["step"] == 20
+    assert not real[0].requires_grad and not real[1].requires_grad
 
 
 def test_actor_32_steps_micro_batch_and_frozen_parameters(bank):

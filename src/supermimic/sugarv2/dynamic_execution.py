@@ -203,7 +203,7 @@ def prior_features(reference, support_bits, q_center, q_scale):
 
 
 def map_control(base23, action_logits, torque_logits, spec: ExecutionSpec, *, table_torque=None,
-                table_valid=None) -> DualExec:
+                table_valid=None, movement_perturbation=None) -> DualExec:
     """Project two heads into safe, equivalent-position motor commands.
 
     ``base23`` is the fixed geometry controller plus the already-audited wheel,
@@ -221,6 +221,8 @@ def map_control(base23, action_logits, torque_logits, spec: ExecutionSpec, *, ta
 
     residual = spec.action_residual_scale * action_logits.tanh()
     requested = base23 + residual
+    if movement_perturbation is not None:
+        requested = requested + movement_perturbation
     if table_torque is None:
         torque = learned_torque(torque_logits, spec.torque_bound, spec.torque_default, spec.torque_residual_scale)
         torque_saturated = torque_logits.tanh().abs() > .98

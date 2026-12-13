@@ -10,7 +10,7 @@ import torch
 from torch import nn
 
 from supermimic.sugarv2.ball_teacher import ACTIONS, GOAL_SIZE
-from supermimic.sugarv2.dynamic_reference import CONTEXT_SIZE, OBS_SIZE
+from supermimic.sugarv2.dynamic_reference import CONTEXT_SIZE, CRITIC_TASK_FEATURES, OBS_SIZE
 from supermimic.world_model.dynamics import MLP
 
 
@@ -56,13 +56,15 @@ class DualHeadTeacher(nn.Module):
 class DualHeadCritic(nn.Module):
     """Value network over the 398D dual-head state/reference features."""
 
-    def __init__(self):
+    def __init__(self, *, task_conditioned=False):
         super().__init__()
-        self.network = MLP(DUAL_CRITIC_INPUT, (256, 192, 128), 1)
+        self.task_conditioned = task_conditioned
+        self.input_size = DUAL_CRITIC_INPUT + (CRITIC_TASK_FEATURES if task_conditioned else 0)
+        self.network = MLP(self.input_size, (256, 192, 128), 1)
 
     def forward(self, features):
-        if features.shape[-1] != DUAL_CRITIC_INPUT:
-            raise ValueError(f"DualHeadCritic expected 398D input, got {features.shape[-1]}")
+        if features.shape[-1] != self.input_size:
+            raise ValueError(f"DualHeadCritic expected {self.input_size}D input, got {features.shape[-1]}")
         return self.network(features)
 
 

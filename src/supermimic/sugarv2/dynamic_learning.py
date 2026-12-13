@@ -9,7 +9,9 @@ from torch import nn
 
 from supermimic.sugarv2.ball_teacher import BALL, BALL_VEL, CONTACT, QD, TCP, WHEELS, Q
 from supermimic.sugarv2.dynamic_control import ActionConfig, TaskConfig
-from supermimic.sugarv2.dynamic_execution import STANDING_RESIDUAL_TORQUE, ZERO_CENTERED_TORQUE, compose_motor23
+from supermimic.sugarv2.dynamic_execution import (
+    STANDING_RESIDUAL_TORQUE, ZERO_CENTERED_TORQUE, compose_motor23, learned_torque,
+)
 from supermimic.sugarv2.dynamic_priors import PRIOR_VERSION
 from supermimic.sugarv2.dynamic_reference import (
     ASSIST_ACTIVE,
@@ -35,6 +37,7 @@ class WorldModelConfig:
     effective_batch_size: int = 2048
     micro_batch_size: int = 512
     learning_rate: float = .0002
+    structured_kinematics: bool = False
 
 
 @dataclass(frozen=True)
@@ -56,6 +59,7 @@ class CriticConfig:
     learning_rate: float = .0002
     epochs: int = 5
     batches: int = 4
+    gradient_diagnostic_every: int = 0
 
 
 @dataclass(frozen=True)
@@ -72,6 +76,9 @@ class LearningConfig:
     height_softness_m: float = .025
     tilt_softness: float = .035
     precision: str = "fp32"
+    replay_device: str = "learner"
+    fixed_model_fraction: float = 0.
+    fixed_model_frames: int = 768
 
 
 @dataclass(frozen=True)
@@ -136,6 +143,12 @@ class DynamicsPriorConfig:
 
 
 @dataclass(frozen=True)
+class PriorRegularizationConfig:
+    action_weight: float = 0.
+    torque_weight: float = 0.
+
+
+@dataclass(frozen=True)
 class TrainingConfig:
     world_model: WorldModelConfig = field(default_factory=WorldModelConfig)
     actor: ActorConfig = field(default_factory=ActorConfig)
@@ -147,6 +160,7 @@ class TrainingConfig:
     task: TaskConfig = field(default_factory=TaskConfig)
     motion_bank: MotionBankConfig = field(default_factory=MotionBankConfig)
     dynamics_prior: DynamicsPriorConfig = field(default_factory=DynamicsPriorConfig)
+    prior_regularization: PriorRegularizationConfig = field(default_factory=PriorRegularizationConfig)
 
     @classmethod
     def from_dict(cls, raw):
@@ -155,7 +169,7 @@ class TrainingConfig:
         sections = dict(world_model=WorldModelConfig, actor=ActorConfig, critic=CriticConfig,
                         learning=LearningConfig, reward=RewardConfig, exploration=ExplorationConfig,
                         action=ActionConfig, task=TaskConfig, motion_bank=MotionBankConfig,
-                        dynamics_prior=DynamicsPriorConfig)
+                        dynamics_prior=DynamicsPriorConfig, prior_regularization=PriorRegularizationConfig)
         if extra := raw.keys() - sections.keys():
             raise ValueError(f"Unknown learning configuration sections: {sorted(extra)}")
         options = {key: section(**raw.get(key, {})) for key, section in sections.items()}
@@ -237,10 +251,25 @@ class TrainingConfig:
         if (not isfinite(noise.torque_std) or noise.torque_std < 0
                 or (noise.torque_std and prior.source != "learned")):
             raise ValueError("Torque exploration requires finite nonnegative std and the learned torque source")
-        if c.training_mode not in ("imagined_gae", "real_gae"):
-            raise ValueError("Critic training_mode must be imagined_gae or real_gae")
+        if c.training_mode not in ("imagined_gae", "real_gae", "mixed_gae"):
+            raise ValueError("Unknown Critic training_mode")
+        if c.training_mode == "mixed_gae" and self.action.mode != "dual_head_total_ff_v1":
+            raise ValueError("Mixed GAE requires the task-conditioned M1 dual-head Critic")
+        if type(c.gradient_diagnostic_every) is not int or c.gradient_diagnostic_every < 0:
+            raise ValueError("Critic gradient diagnostic interval must be a nonnegative integer")
         if learn.precision not in ("fp32", "bf16"):
             raise ValueError("Precision must be fp32 or bf16")
+        if learn.replay_device not in ("learner", "cpu") or not 0 <= learn.fixed_model_fraction < 1:
+            raise ValueError("Invalid Replay placement or fixed World Model fraction")
+        if type(learn.fixed_model_frames) is not int or learn.fixed_model_frames < w.horizon:
+            raise ValueError("Fixed Replay must be long enough for the World Model horizon")
+        regularization = tuple(vars(self.prior_regularization).values())
+        if any(not isfinite(weight) or weight < 0 for weight in regularization):
+            raise ValueError("Prior weights must be finite and nonnegative")
+        if (learn.fixed_model_fraction or any(regularization)) and c.training_mode != "mixed_gae":
+            raise ValueError("Fixed Replay and supervised priors require the aligned dual-head learner")
+        if any(regularization) and not learn.fixed_model_fraction:
+            raise ValueError("Supervised prior requires the fixed physical Replay")
         if learn.precision == "bf16" and (device.type != "cuda" or not torch.cuda.is_bf16_supported()):
             raise ValueError("BF16 requires a compatible CUDA device")
         if not 0 < learn.gamma < 1 or not 0 <= learn.gae_lambda <= 1 or not 0 <= a.beta2 < 1:
@@ -279,9 +308,10 @@ class Replay:
     CONDITION = ("state", "last", "clip", "frame", "gate")
     FIELDS = (*CONDITION, "action", "next", "done", "model_valid", "target_switch", "ball_id", "mode")
 
-    def __init__(self, capacity, validation_envs, device, *, assist_hold=False, dual_exec=False):
+    def __init__(self, capacity, validation_envs, device, *, assist_hold=False, dual_exec=False, sample_device=None):
         self.capacity, self.validation_envs, self.device = capacity, validation_envs, device
         self.fields = (*self.FIELDS, *(('exec41',) if dual_exec else ()), *(('assist_active',) if assist_hold else ()))
+        self.sample_device = device if sample_device is None else sample_device
         self.length = self.cursor = 0
         self.storage = {}
         self._contact_buckets = {}
@@ -315,9 +345,11 @@ class Replay:
         lo, hi = (split, rows) if validation else (0, split)
         return times, torch.randint(lo, hi, (size,), device=self.device)
 
-    def starts(self, size):
+    def starts(self, size, *, nominal_rows=False):
         time, row = self.indices(size)
-        return tuple(self.storage[key][time, row] for key in self.CONDITION)
+        if nominal_rows:
+            row = (row % ((self.storage["state"].shape[1] + 3) // 4)) * 4
+        return tuple(self.storage[key][time, row].to(self.sample_device) for key in self.CONDITION)
 
     def contact_buckets(self, horizon, validation):
         key = (horizon, validation)
@@ -366,7 +398,7 @@ class Replay:
             data += (self.storage["exec41"][times, row],)
         if "assist_active" in self.storage:
             data += (self.storage["assist_active"][times, row],)
-        return data
+        return tuple(value.to(self.sample_device) for value in data)
 
 
 def checked_replay_window(bank, sample):
@@ -469,6 +501,12 @@ def features_at(bank, state, last, clip, frame, gate):
     return torch.cat(bank.condition(state, last, clip, frame, gate), dim=-1)
 
 
+def critic_features(critic, bank, state, last, clip, frame, gate, *, bootstrap=False):
+    if getattr(critic, "task_conditioned", False):
+        return bank.critic_condition(state, last.detach() if bootstrap else last, clip, frame, gate)
+    return features_at(bank, state, last, clip, frame, gate)
+
+
 def gae(values, next_values, rewards, continuation, trace, gamma, lam):
     """Independent next values allow bootstrap at a normal, unmodelled ball handoff."""
     advantage, returns = 0., []
@@ -479,18 +517,23 @@ def gae(values, next_values, rewards, continuation, trace, gamma, lam):
     return torch.stack(returns[::-1])
 
 
-def imagine_rollout(bank, actor, critic, model, starts, config):
+def imagine_rollout(bank, actor, critic, model, starts, config, *, split_objective=False):
     state, last, clip, frame, gate = starts
     cfg = config.learning
     gamma, vmax = cfg.gamma, value_limit(config)
     survival = state.new_ones(len(state))
     alive = torch.ones_like(frame, dtype=torch.bool)
-    total = torch.zeros_like(survival)
+    reward_return = torch.zeros_like(survival)
+    value_return = torch.zeros_like(survival)
     trace, valid, observations, rewards, continuation, successor = [], [], [], [], [], []
     boundary_value = torch.zeros_like(survival)
     reward_kwargs = config.reward.dense_kwargs()
+    task_conditioned = getattr(critic, "task_conditioned", False)
     for t in range(config.actor.horizon):
         condition = bank.condition(state, last, clip, frame, gate)
+        if t == 0 or not task_conditioned:
+            current_features = (critic_features(critic, bank, state, last, clip, frame, gate)
+                                if task_conditioned else torch.cat(condition, dim=-1))
         with torch.autocast(state.device.type, dtype=torch.bfloat16, enabled=cfg.precision == "bf16"):
             output = actor(*condition)
         logits = tuple(value.float() for value in output) if isinstance(output, tuple) else output.float()
@@ -510,8 +553,8 @@ def imagine_rollout(bank, actor, critic, model, starts, config):
                                    grasp_stationary=bank.grasp_waiting(clip, frame, following_gate),
                                    wait_count=following_gate[:, WAIT],
                                    released=following_gate[:, RELEASED].bool(), **reward_kwargs)
-        total = total + gamma**t * alive * survival * reward
-        observations.append(torch.cat(condition, dim=-1).detach())
+        reward_return = reward_return + gamma**t * alive * survival * reward
+        observations.append(current_features.detach())
         rewards.append(reward.detach())
         valid.append(alive)
         trace.append(~switch)
@@ -532,30 +575,83 @@ def imagine_rollout(bank, actor, critic, model, starts, config):
                                     state[:, CONTACT.stop:]), dim=-1)
         successor_state = torch.where(switch[:, None], new_ball_state, state)
         successor_gate = torch.where(switch[:, None], next_gate, following_gate)
-        next_features = features_at(bank, successor_state, action, clip, frame + switch.long(), successor_gate)
+        next_features = critic_features(critic, bank, successor_state, action, clip, frame + switch.long(),
+                                        successor_gate, bootstrap=True)
         boundary_value = value_of(critic, next_features)
-        total = total + gamma**(t + 1) * (alive & switch) * survival * boundary_value.clamp(max=vmax)
+        value_return = value_return + gamma**(t + 1) * (alive & switch) * survival * boundary_value.clamp(max=vmax)
         successor.append(boundary_value.detach())
         alive = alive & ~(done | switch)
         last, gate = action, following_gate
-    total = total + gamma**config.actor.horizon * alive * survival * boundary_value.clamp(max=vmax)
+        current_features = next_features
+    value_return = value_return + gamma**config.actor.horizon * alive * survival * boundary_value.clamp(max=vmax)
     data = tuple(torch.stack(x) for x in (observations, rewards, continuation, trace, valid, successor))
-    return total, data
+    return ((reward_return, value_return) if split_objective else reward_return + value_return), data
 
 
-def actor_update(bank, actor, critic, model, optimizer, starts, config):
+def objective_gradients(actor, reward, value):
+    groups = {"action_head": tuple(actor.action_head.parameters()), "torque_head": tuple(actor.torque_head.parameters()),
+              "trunk": tuple(actor.trunk.parameters())}
+    parameters = [parameter for group in groups.values() for parameter in group if parameter.requires_grad]
+    gradients = [dict(zip(parameters, torch.autograd.grad(part.mean(), parameters, retain_graph=True,
+                                                         allow_unused=True), strict=True))
+                 for part in (reward, value)]
+    metrics = {}
+    for name, group in groups.items():
+        left, right = (torch.cat([(grads.get(p) if grads.get(p) is not None else torch.zeros_like(p)).flatten()
+                                  for p in group]) for grads in gradients)
+        rnorm, vnorm = left.norm(), right.norm()
+        metrics.update({f"{name}_reward_gradient_norm": float(rnorm), f"{name}_value_gradient_norm": float(vnorm),
+                        f"{name}_value_to_reward_gradient_ratio": float(vnorm / rnorm.clamp_min(1e-12)),
+                        f"{name}_reward_value_gradient_cosine": float(torch.nn.functional.cosine_similarity(left, right, dim=0))})
+    return metrics
+
+
+def actor_update(bank, actor, critic, model, optimizer, starts, config, *, diagnose_gradients=False,
+                 prior_actor=None, prior_starts=None):
     size = len(starts[0])
     vmax = value_limit(config)
     optimizer.zero_grad(set_to_none=True)
     total = starts[0].new_zeros(())
+    components = starts[0].new_zeros(2)
     datasets = []
+    gradient_metrics = {}
+    prior_totals = starts[0].new_zeros(2)
     model.requires_grad_(False)
     critic.requires_grad_(False)
     try:
         for offset in range(0, size, config.actor.micro_batch_size):
             part = tuple(x[offset:offset + config.actor.micro_batch_size] for x in starts)
-            returns, data = imagine_rollout(bank, actor, critic, model, part, config)
-            (-returns.sum() / size).backward()
+            if diagnose_gradients and offset == 0:
+                diagnostic = tuple(value[:128] for value in part)
+                (reward, value), _ = imagine_rollout(bank, actor, critic, model, diagnostic, config,
+                                                    split_objective=True)
+                gradient_metrics = objective_gradients(actor, reward, value)
+            (reward, value), data = imagine_rollout(bank, actor, critic, model, part, config, split_objective=True)
+            returns = reward + value
+            components += torch.stack((reward.detach().sum(), value.detach().sum())) / size
+            loss = -returns.sum() / size
+            if prior_actor is not None:
+                loss = loss / config.actor.horizon
+                conditions = bank.actor_condition(*(value[offset:offset + len(part[0])] for value in prior_starts))
+                action, torque = actor(*conditions)
+                with torch.no_grad():
+                    action_ref, torque_ref = prior_actor(*conditions)
+                spec = bank.execution_spec
+                torque_map = (spec.torque_bound, spec.torque_default, spec.torque_residual_scale)
+                action_error = (action.tanh() - action_ref.tanh()).square().mean(-1)
+                torque_error = ((learned_torque(torque, *torque_map) - learned_torque(torque_ref, *torque_map))
+                                / spec.torque_residual_scale).square().mean(-1)
+                errors = torch.stack((action_error.sum(), torque_error.sum())) / size
+                prior_totals += errors.detach()
+                weights = errors.new_tensor(tuple(vars(config.prior_regularization).values()))
+                prior_loss = errors.dot(weights)
+                if diagnose_gradients and offset == 0:
+                    parameters = tuple(parameter for parameter in actor.parameters() if parameter.requires_grad)
+                    grad = torch.autograd.grad(prior_loss, parameters, retain_graph=True, allow_unused=True)
+                    gradient_metrics["weighted_prior_gradient_norm"] = float(torch.stack(
+                        [value.detach().norm() for value in grad if value is not None]).norm() * size / len(part[0]))
+                loss = loss + prior_loss
+            loss.backward()
             total += returns.detach().sum() / size
             datasets.append(data)
         dual_gradients = ()
@@ -585,12 +681,18 @@ def actor_update(bank, actor, critic, model, optimizer, starts, config):
     obs, reward, continuation, trace, valid, next_value = (torch.cat(group, dim=1) for group in zip(*datasets, strict=True))
     values = next_value[valid]
     info = dict(actor_loss=float(-total), actor_grad=float(grad), imagined_return=float(total),
+                imagined_reward_return=float(components[0]), imagined_value_return=float(components[1]),
                 actor_optimizer_steps=1, actor_imagination_start_states=size,
                 actor_imagined_transitions=size * config.actor.horizon, actor_valid_imagined_transitions=len(values),
                 critic_value_min=float(values.min()), critic_value_mean=float(values.mean()),
                 critic_value_max=float(values.max()), critic_clamp_ratio=float((values > vmax).float().mean()),
-                **by_head)
-    if config.critic.training_mode != "imagined_gae":
+                **by_head, **gradient_metrics)
+    if prior_actor is not None:
+        action_mse, torque_mse = prior_totals.tolist()
+        p = config.prior_regularization
+        info.update(prior_action_mse=action_mse, prior_torque_mse=torque_mse,
+                    actor_loss=float(-total / config.actor.horizon) + p.action_weight * action_mse + p.torque_weight * torque_mse)
+    if config.critic.training_mode == "real_gae":
         return info, None
     return info, imagined_critic_data(critic, (obs, reward, continuation, trace, valid, next_value), config)
 
@@ -599,27 +701,39 @@ def actor_update(bank, actor, critic, model, optimizer, starts, config):
 def imagined_critic_data(critic, data, config):
     obs, reward, continuation, trace, valid, next_value = data
     values = value_of(critic, obs)
+    if config.critic.training_mode == "mixed_gae":
+        next_value = next_value.clamp(max=value_limit(config))
     targets = gae(values, next_value, reward, continuation, trace, config.learning.gamma, config.learning.gae_lambda)
     return obs[valid], targets[valid].clamp(max=value_limit(config))
 
 
-def fit_critic(critic, optimizer, data, cfg):
-    features, target = data
-    losses = []
+def fit_critic(critic, optimizer, data, cfg, *, real=None):
+    sources = (data,) if real is None else (data, real)
+    losses, source_losses = [], []
     for _ in range(cfg.epochs):
-        permutation = torch.randperm(len(target), device=target.device)
-        for idx in permutation.chunk(cfg.batches):
+        batches = [torch.randperm(len(target), device=target.device).tensor_split(cfg.batches)
+                   for _, target in sources]
+        for indices in zip(*batches, strict=True):
             optimizer.zero_grad(set_to_none=True)
-            loss = (value_of(critic, features[idx]) - target[idx]).square().mean()
+            parts = torch.stack([(value_of(critic, features[idx]) - target[idx]).square().mean()
+                                 for (features, target), idx in zip(sources, indices, strict=True)])
+            loss = parts.mean()
             loss.backward()
             nn.utils.clip_grad_norm_(critic.parameters(), 1., error_if_nonfinite=True)
             optimizer.step()
             losses.append(loss.detach())
-    return dict(critic_loss=float(torch.stack(losses).mean()), critic_optimizer_steps=len(losses))
+            source_losses.append(parts.detach())
+    metrics = dict(critic_loss=float(torch.stack(losses).mean()), critic_optimizer_steps=len(losses),
+                   critic_target_mean=sum(float(target.mean()) for _, target in sources) / len(sources))
+    if real is not None:
+        imag_loss, real_loss = torch.stack(source_losses).mean(0).tolist()
+        metrics.update(real_gae_target_mean=float(real[1].mean()), imagined_gae_target_mean=float(data[1].mean()),
+                       real_critic_loss=real_loss, imagined_critic_loss=imag_loss)
+    return metrics
 
 
 @torch.no_grad()
-def validate_model(bank, model, batch, horizons=(1, 5, 8, 16, 32), *, contacts=False):
+def validate_model(bank, model, batch, horizons=(1, 5, 8, 16, 32), *, contacts=False, kinematics=None):
     start, actions, target, mask, *assisted = batch
     prediction = rollout_model(bank, model, start, actions, *assisted)
     errors = model_errors(prediction, target, angle=True)
@@ -657,6 +771,17 @@ def validate_model(bank, model, batch, horizons=(1, 5, 8, 16, 32), *, contacts=F
                                          ("leg_command_above_half_scale", disturbed[i]), ("near_fall", distressed[i]))
                      for rows in (subset & select,)},
         )
+        if kinematics is not None:
+            for name, states in (("predicted", prediction), ("physical", target)):
+                following = states[i, subset]
+                previous = start[subset] if i == 0 else states[i - 1, subset]
+                index = list(POSITION_JOINTS) + [Q.stop - Q.start - 2, Q.stop - Q.start - 1]
+                displacement = (following[:, Q] - previous[:, Q])[:, index]
+                integral = (.5 * DT * (following[:, QD] + previous[:, QD]))[:, index]
+                summary[str(step)][name + "_kinematics"] = dict(
+                    tcp_fk_rmse_m=float((following[:, TCP] - kinematics.position(following)).square().sum(-1).mean().sqrt()),
+                    joint_integration_rmse=float((displacement - integral).square().mean().sqrt()),
+                )
         if contacts:
             truth = target[i, subset, CONTACT].gt(.5).all(-1)
             guess = prediction[i, subset, CONTACT].gt(.5).all(-1)

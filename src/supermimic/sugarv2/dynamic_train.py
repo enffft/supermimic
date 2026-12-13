@@ -5,7 +5,7 @@ import json
 import os
 import signal
 from contextlib import nullcontext
-from copy import deepcopy
+from copy import copy, deepcopy
 from dataclasses import asdict, replace
 from pathlib import Path
 from shutil import rmtree
@@ -48,8 +48,9 @@ from supermimic.sugarv2.dynamic_actions import (
 )
 from supermimic.sugarv2.dynamic_control import heading_velocity, roll_pitch, root_pose_errors
 from supermimic.sugarv2.dynamic_curriculum import DynamicCurriculum
-from supermimic.sugarv2.dynamic_exploration import ExplorationNoise, exploration_metrics
+from supermimic.sugarv2.dynamic_exploration import ExplorationNoise, GroupedMotorPulse, exploration_metrics
 from supermimic.sugarv2.dynamic_execution import ZERO_CENTERED_TORQUE
+from supermimic.sugarv2.dynamic_kinematics import TcpKinematics
 from supermimic.sugarv2.dynamic_dual_head import (
     DUAL_CHECKPOINT_SCHEMA, TORQUE_DIM,
     DualHeadCritic,
@@ -59,11 +60,11 @@ from supermimic.sugarv2.dynamic_dual_head import (
 from supermimic.sugarv2.dynamic_learning import (
     Replay,
     checked_replay_window,
+    critic_features,
     ReplaySchedule,
     RewardConfig,
     TrainingConfig,
     actor_update,
-    features_at,
     fit_critic,
     gae,
     imagined_critic_data,
@@ -115,6 +116,7 @@ INTERACTION_REWARD_VERSION = "m1_interaction_tracking_v3"
 STABILITY_REWARD_VERSION = "m1_stability_slip_wait_v4"
 VERSIONED_POLICY = (INTERACTION_REWARD_VERSION, STABILITY_REWARD_VERSION)
 WM_REPRESENTATION = "m1_heading_integrated_root_twist_v2"
+WM_STRUCTURED_REPRESENTATION = "m1_heading_integrated_root_and_joints_tcp_fk_v3"
 WM_ACTION_NORMALIZATION = "clipped_normalized_actuator_command_v1"
 
 EPISODE_FIELDS = ("steps", "episodes", "falls", "targets", "grasps", "hold_2s", "placements",
@@ -196,7 +198,7 @@ def summarize_episodes(metrics):
 
 
 @torch.no_grad()
-def collect(lane, actor, critic, steps, exploration, reward_config, curriculum=None, torque_exploration=None):
+def collect(lane, actor, critic, steps, exploration, reward_config, curriculum=None, torque_exploration=None, pulses=None):
     start = perf_counter()
     block = {key: [] for key in ("state", "next", "clip", "frame", "gate", "last", "action", "done", "value", "reward",
                                 "ball_id", "mode", "target_switch", "model_valid")}
@@ -242,14 +244,19 @@ def collect(lane, actor, critic, steps, exploration, reward_config, curriculum=N
         mean = (action_mean, torque_mean) if dual else action_mean
         jaw = []
         executed = bank.execute(mean, clip, frame, jaw, gate=gate, state=state,
-                                 motor_diagnostics=motor_metrics, return_exec=dual)
+                                 motor_diagnostics=motor_metrics, return_exec=dual,
+                                 movement_perturbation=pulses.sample() if pulses is not None else None)
         if dual:
             action, exec41 = executed
             block.setdefault("exec41", []).append(exec41)
         else:
             action = executed
         tick = perf_counter()
-        value = critic(torch.cat(condition, dim=-1)).squeeze(-1) if critic is not None else action_mean.new_zeros(len(action_mean))
+        value = action_mean.new_zeros(len(action_mean))
+        if critic is not None:
+            features = (critic_features(critic, bank, state, last, clip, frame, gate)
+                        if getattr(critic, "task_conditioned", False) else torch.cat(condition, dim=-1))
+            value = critic(features).squeeze(-1)
         timing["critic_forward_s"] += perf_counter() - tick
         tick = perf_counter()
         following, reward_frame, done, switch, events, long_hold = lane.step(action)
@@ -336,7 +343,7 @@ def collect(lane, actor, critic, steps, exploration, reward_config, curriculum=N
             metrics[:, EPISODE_FIELDS.index("targets")] += (bank.ball_count[lane.reference[ids]] - 1).bincount(minlength=MAX_BALLS)
     bootstrap = None
     if critic is not None:
-        features = features_at(bank, state, lane.last, lane.reference, lane.frame, lane.gate)
+        features = critic_features(critic, bank, state, lane.last, lane.reference, lane.frame, lane.gate)
         bootstrap = critic(features).squeeze(-1)
     data = {key: torch.stack(values) for key, values in block.items()}
     if assisted:
@@ -411,15 +418,97 @@ def dual_execution_metrics(bank, rows):
                 shoulder_bearing_singular_rate=float(rows["feedback"][..., 4].mean()))
 
 
-def real_critic_data(bank, block, bootstrap, config):
+@torch.no_grad()
+def real_critic_data(bank, block, bootstrap, config, *, critic=None, sample_size=None):
     learn = config.learning
     stop = block["state"].shape[1] - learn.validation_envs
     values, reward, survival = (block[key][:, :stop] for key in ("value", "reward", "done"))
     survival = (~survival).float()
     next_values = torch.cat((values[1:], bootstrap[None, :stop]))
+    if config.critic.training_mode == "mixed_gae":
+        next_values = next_values.clamp(max=value_limit(config))
+    # Collection advances to the real next goal on a switch. Only resets
+    # terminate the real trajectory, including a terminal sample at block end.
     targets = gae(values, next_values, reward, survival, survival, learn.gamma, learn.gae_lambda)
-    keys = (block[key][:, :stop].flatten(0, 1) for key in Replay.CONDITION)
-    return features_at(bank, *keys), targets.flatten().clamp(max=value_limit(config))
+    targets = targets.flatten().clamp(max=value_limit(config))
+    keys = tuple(block[key][:, :stop].flatten(0, 1) for key in Replay.CONDITION)
+    if sample_size is not None and len(targets) > sample_size:
+        chosen = torch.randperm(len(targets), device=targets.device)[:sample_size]
+        keys = tuple(key[chosen] for key in keys)
+        targets = targets[chosen]
+    return critic_features(critic, bank, *keys), targets
+
+
+def prefit_critic(bank, actor, critic, model, optimizer, replay, block, bootstrap, config):
+    needed = (*Replay.CONDITION, "done", "value", "reward")
+    real = real_critic_data(bank, {key: block[key].to(bank.device) for key in needed},
+                           bootstrap.to(bank.device), config, critic=critic,
+                           sample_size=config.actor.effective_batch_size if critic.task_conditioned else None)
+    if not getattr(critic, "task_conditioned", False):
+        real_fit = fit_critic(critic, optimizer, real, config.critic)
+    with torch.no_grad():
+        _, data = imagine_rollout(bank, actor, critic, model, replay.starts(config.actor.micro_batch_size), config)
+    imagined = imagined_critic_data(critic, data, config)
+    if critic.task_conditioned:
+        return fit_critic(critic, optimizer, imagined, config.critic, real=real)
+    imagined_fit = fit_critic(critic, optimizer, imagined, config.critic)
+    return dict(real_critic=real_fit, imagined_critic=imagined_fit,
+                critic_optimizer_steps=real_fit["critic_optimizer_steps"] + imagined_fit["critic_optimizer_steps"])
+
+
+def collect_fixed_replays(bank, scene, args, config, actor, action_meta, center, scale, device):
+    from tools.ball_collection.batch_generate import atomic_json
+
+    frames = config.learning.fixed_model_frames
+    count = min(args.envs, 64)
+    replays = []
+    report = {}
+    nominal = deepcopy(actor)
+    with torch.no_grad():
+        nominal.action_head.weight.zero_()
+        nominal.action_head.bias.zero_()
+    table_bank = copy(bank)
+    table_bank.prior_source = "table_a"
+    table_bank.execution_spec = None
+    for i, (name, source_bank, policy) in enumerate((("supervised", bank, actor), ("c1", table_bank, nominal))):
+        lane = BallCollectionLane(source_bank, scene, args.output / f"fixed_{name}.xml", count, args.cpu_ids,
+                                  center, scale, torch.Generator().manual_seed(args.seed + 100 + i),
+                                  evaluation=True, wheel_contacts=config.reward.root_tracking_split)
+        replay = Replay(frames, 0, torch.device("cpu"), dual_exec=True, sample_device=device)
+        total_metrics = torch.zeros(MAX_BALLS, len(EPISODE_FIELDS), dtype=torch.long)
+        try:
+            install_limits(lane, action_meta)
+            if source_bank is table_bank:
+                table_bank.attach_prior_sidecars(lane.model, action_meta)
+            lane.reset(lane.rows)
+            pulses = GroupedMotorPulse(source_bank, count, args.seed + 200 + i)
+            exploration = ExplorationNoise(replace(config.exploration, std=0., action_std=()))
+            for start in range(0, frames, args.steps):
+                block, _, metrics, *_ = collect(lane, policy, None, min(args.steps, frames - start), exploration,
+                                                config.reward, pulses=pulses)
+                replay.append(block)
+                total_metrics += metrics
+        finally:
+            lane.close()
+        bilateral = replay.storage["next"][..., CONTACT].gt(.5).all(-1)
+        carry = bilateral & replay.storage["gate"][..., PLACE].bool()
+        report[name] = dict(bytes=replay.nbytes, transitions=frames * count, bilateral_frames=int(bilateral.sum()),
+                            bilateral_transport_frames=int(carry.sum()),
+                            events=dict(zip(EPISODE_FIELDS, total_metrics.sum(0).tolist(), strict=True)))
+        replays.append(replay)
+    atomic_json(args.output / "fixed_replay.json", report)
+    return replays
+
+
+def wm_sample(replay, fixed, config):
+    size, horizon = config.world_model.effective_batch_size, config.world_model.horizon
+    n = round(size * config.learning.fixed_model_fraction)
+    if not fixed or not n:
+        return replay.windows(size, horizon, contact_fraction=.5 if "exec41" in replay.fields else 0.)
+    sources = (replay, *fixed)
+    counts = (size - n, n // 2, n - n // 2)
+    parts = [source.windows(count, horizon, contact_fraction=.35) for source, count in zip(sources, counts, strict=True)]
+    return tuple(torch.cat(fields, dim=0 if i == 0 else 1) for i, fields in enumerate(zip(*parts, strict=True)))
 
 
 def dual_contact_validation_passed(validation):
@@ -446,7 +535,7 @@ def dual_contact_validation_passed(validation):
     return True
 
 
-def held_out_windows(paths, bank, *, training_layouts=None, supervised_layouts=()):
+def held_out_windows(paths, bank, *, training_layouts=None, supervised_layouts=(), horizon=8):
     """Build independent physical windows without crossing a terminal or target switch."""
     from tools.ball_collection.batch_generate import scene_fingerprint
 
@@ -459,7 +548,6 @@ def held_out_windows(paths, bank, *, training_layouts=None, supervised_layouts=(
     batches, layouts, contact_layouts = [], set(), set()
     interventions = []
     rng = np.random.default_rng(42)
-    horizon = 8
     for path in paths:
         with np.load(path, allow_pickle=False) as archive:
             scene_layouts = archive["layout_hashes"]
@@ -477,13 +565,17 @@ def held_out_windows(paths, bank, *, training_layouts=None, supervised_layouts=(
             continues = alive & ~archive["control_done"] & ~archive["control_target_switch"]
             scores = alive & ~archive["control_target_switch"]
             if len(state) < horizon:
-                raise ValueError(f"{path}: trajectory must contain at least eight control steps")
+                raise ValueError(f"{path}: trajectory must contain at least {horizon} control steps")
             start = np.arange(len(state) - horizon + 1)
             time = start[:, None] + np.arange(horizon)[None, :]
             combined = np.concatenate((state[..., CONTACT], following[..., CONTACT]), axis=-1)
             distance = np.linalg.norm(state[..., TCP] - state[..., BALL], axis=-1)
-            nearby = (combined[time] > .5).any(axis=(1, 3)) | (distance[time] < .10).any(axis=1)
-            frame, row = np.nonzero(nearby & alive[start])
+            nearby = np.logical_or.reduce([(combined[shift:shift + len(start)] > .5).any(-1)
+                                           | (distance[shift:shift + len(start)] < .10) for shift in range(horizon)])
+            selected = nearby
+            if horizon > 8:
+                selected = (nearby & (rng.random(nearby.shape) < .35)) | (rng.random(nearby.shape) < .04)
+            frame, row = np.nonzero(selected & alive[start])
             contact_layouts.update(scene_layouts[(alive & (combined > .5).any(-1)).any(0)].tolist())
             prefix = np.vstack((np.ones(len(frame), dtype=bool),
                                 continues[time[frame, :-1].T, row])).cumprod(axis=0).astype(bool)
@@ -523,7 +615,7 @@ def checkpoint(path, *, training=False, metadata_only=False):
 
 def make_model(config, device):
     return SingleBallWorldModel(config.world_model.hidden_dims, precision=config.learning.precision,
-                                canonical=True).to(device)
+                                canonical=True, structured_kinematics=config.world_model.structured_kinematics).to(device)
 
 
 ORIGINAL_REWARD_KEYS = frozenset(("jaw_tracking_weight", "tcp_kernel", "wheel_position_weight", "wheel_position_sigma_m"))
@@ -577,7 +669,7 @@ def resolve_training_config(raw, metadata, std_override, allow_migration, allow_
     if metadata is not None:
         version = metadata["reward_version"]
         if (version not in (LEGACY_REWARD_VERSION, REWARD_VERSION, *VERSIONED_POLICY)
-                or metadata["wm_state_normalization"] != WM_REPRESENTATION
+                or metadata["wm_state_normalization"] not in (WM_REPRESENTATION, WM_STRUCTURED_REPRESENTATION)
                 or metadata["wm_action_normalization"] != WM_ACTION_NORMALIZATION):
             raise ValueError("Resume requires compatible reward and model representations")
         stored = deepcopy(metadata["learning_config"])
@@ -607,9 +699,16 @@ def resolve_training_config(raw, metadata, std_override, allow_migration, allow_
         stored["exploration"]["action_std"] = tuple(stored["exploration"].get("action_std", ()))
         stored["exploration"].setdefault("torque_std", 0.)
         stored.setdefault("actor", {})
+        stored["critic"].setdefault("gradient_diagnostic_every", 0)
+        stored["world_model"].setdefault("structured_kinematics", False)
+        stored.setdefault("prior_regularization", asdict(defaults.prior_regularization))
+        for key in ("replay_device", "fixed_model_fraction", "fixed_model_frames"):
+            stored["learning"].setdefault(key, getattr(defaults.learning, key))
         for key in ("freeze_backbone", "update_action", "update_torque"):
             stored["actor"].setdefault(key, getattr(defaults.actor, key))
         previous = policy_config({**metadata, "learning_config": stored})
+        if previous.world_model.structured_kinematics != (metadata["wm_state_normalization"] == WM_STRUCTURED_REPRESENTATION):
+            raise ValueError("Checkpoint WM representation and configuration disagree")
         if asdict(previous) != stored:
             raise ValueError("Checkpoint learning configuration is incomplete")
         if version not in VERSIONED_POLICY and interaction_settings(previous) != interaction_settings(TrainingConfig()):
@@ -713,6 +812,7 @@ def train(args):
     device = torch.device(args.device)
     torch.set_num_threads(args.torch_threads)
     saved = checkpoint(args.resume, training=True) if args.resume else None
+    warm_start = checkpoint(args.init_learner_from, training=True) if getattr(args, "init_learner_from", None) else None
     metadata = saved["metadata"] if saved else None
     old_bank = checkpoint(args.bank_from_checkpoint, metadata_only=True) if args.bank_from_checkpoint else None
     raw = yaml.safe_load(args.learning_config.read_text()) if args.learning_config else None
@@ -722,6 +822,16 @@ def train(args):
     if saved and ((saved["schema"] == DUAL_SCHEMA) != (cfg.action.mode == "dual_head_total_ff_v1")):
         raise ValueError("Checkpoint actor schema and configured action contract differ; start a fresh run")
     cfg.validate(args.envs, args.steps, device)
+    mixed_critic = cfg.critic.training_mode == "mixed_gae"
+    if warm_start is not None:
+        origin = warm_start["metadata"]
+        original_config = policy_config(origin)
+        if (saved or getattr(args, "init_supervised", None) or not mixed_critic
+                or warm_start["schema"] != DUAL_SCHEMA or warm_start["learning_totals"]["actor_optimizer_steps"]
+                or warm_start.get("timed_stages", {}).get("critic_warmed") is not True
+                or policy_contract(cfg) != policy_contract(original_config) or cfg.reward != original_config.reward
+                or cfg.world_model.hidden_dims != original_config.world_model.hidden_dims):
+            raise ValueError("Learner initialization requires a compatible pre-RL dual-head warmup checkpoint")
     if cfg.action.mode != "dual_head_total_ff_v1" and getattr(args, "wm_validation_trajectory", None):
         raise ValueError("Recorded contact validation requires dual-head mode")
     if cfg.action.mode == "dual_head_total_ff_v1" and args.online_workers:
@@ -773,6 +883,10 @@ def train(args):
         raise ValueError("--action-definition requires a fresh dual run without --birth-reference")
     if saved:
         action_meta = metadata["action_definition"]
+    elif warm_start is not None:
+        if [ref.record["id"] for ref in refs] != origin["reference_ids"]:
+            raise ValueError("Learner initialization requires the same annotated reference set")
+        action_meta = origin["action_definition"]
     elif explicit_definition is not None:
         action_meta = residual_action_definition(read_action_definition(explicit_definition))
     elif residual and old_bank and args.birth_reference is None:
@@ -843,7 +957,11 @@ def train(args):
         from supermimic.sugarv2.dynamic_supervision import load_supervised
 
         supervision = load_supervised(args.init_supervised, actor, action_meta, policy_contract(cfg))
+    if warm_start is not None:
+        actor.load_state_dict(warm_start["teacher"])
+        supervision = origin["supervision"]
     calibration = ((metadata or {}).get("torque_calibration") if saved
+                   else origin.get("torque_calibration") if warm_start is not None
                    else (supervision or {}).get("torque_calibration"))
     residual_torque = cfg.dynamics_prior.torque_parameterization != ZERO_CENTERED_TORQUE
     if dual and cfg.dynamics_prior.source == "learned" and residual_torque != (calibration is not None):
@@ -857,10 +975,22 @@ def train(args):
         torch.nn.init.zeros_(actor.actor.net[-1].weight)
         torch.nn.init.zeros_(actor.actor.net[-1].bias)
     model = make_model(cfg, device)
-    critic = (DualHeadCritic() if dual else MLP(CONTEXT_SIZE + GOAL_SIZE, (256, 192, 128), 1)).to(device)
+    critic = (DualHeadCritic(task_conditioned=mixed_critic) if dual else MLP(CONTEXT_SIZE + GOAL_SIZE, (256, 192, 128), 1)).to(device)
     actor_opt = torch.optim.Adam(actor.parameters(), lr=cfg.actor.learning_rate, betas=(.9, cfg.actor.beta2))
     model_opt = torch.optim.Adam(model.parameters(), lr=cfg.world_model.learning_rate)
     critic_opt = torch.optim.Adam(critic.parameters(), lr=cfg.critic.learning_rate)
+    if warm_start is not None and cfg.world_model.structured_kinematics == original_config.world_model.structured_kinematics:
+        model.load_state_dict(warm_start["model"])
+        model_opt.load_state_dict(warm_start["model_opt"])
+    prior_actor = None
+    if cfg.prior_regularization.action_weight or cfg.prior_regularization.torque_weight:
+        if warm_start is not None or getattr(args, "init_supervised", None):
+            prior_actor = deepcopy(actor).eval().requires_grad_(False)
+        elif saved and "prior_actor" in saved:
+            prior_actor = deepcopy(actor).eval().requires_grad_(False)
+            prior_actor.load_state_dict(saved["prior_actor"])
+        else:
+            raise ValueError("Prior regularization requires a frozen supervised Actor")
     networks = dict(teacher=actor, model=model, critic=critic, actor_opt=actor_opt, model_opt=model_opt, critic_opt=critic_opt)
     iteration = prior_steps = prior_attempts = 0
     if saved:
@@ -886,7 +1016,9 @@ def train(args):
     pool = None
     wm = cfg.world_model
     predictions = wm.horizon * wm.effective_batch_size
-    replay = Replay(learn.replay_frames, learn.validation_envs, device, assist_hold=args.assist_hold, dual_exec=dual)
+    replay_device = device if learn.replay_device == "learner" else torch.device("cpu")
+    replay = Replay(learn.replay_frames, learn.validation_envs, replay_device,
+                    assist_hold=args.assist_hold, dual_exec=dual, sample_device=device)
     schedule = ReplaySchedule(wm.num_batches * predictions, learn.replay_ratio, saved["replay_credit"] if saved else 0.)
     totals = dict.fromkeys((*LEARNING_COUNTS, *LEARNING_TIMES), 0)
     cycles = saved["learning_cycles"] if saved else 0
@@ -940,7 +1072,7 @@ def train(args):
                         policy_contract=policy_contract(cfg),
                         exploration_std_source=std_source, reward_exploration_migration=migration,
                         assist_hold=args.assist_hold,
-                        wm_state_normalization=WM_REPRESENTATION,
+                        wm_state_normalization=WM_STRUCTURED_REPRESENTATION if wm.structured_kinematics else WM_REPRESENTATION,
                         wm_action_normalization=WM_ACTION_NORMALIZATION, references=[str(path) for path in cpu_bank.paths],
                         reference_ids=list(cpu_bank.ids), initial_bank=base_count, next_seed=online_seed,
                         source_scene=str(scene.resolve()), online_attempted=prior_attempts + attempts,
@@ -963,6 +1095,7 @@ def train(args):
                         replay_credit=schedule.credit, learning_cycles=cycles, learning_totals=totals, validation=validation, actor_ready=actor_ready,
                         torch_rng=torch.get_rng_state(), reset_rng=rng.get_state(),
                         cuda_rng=torch.cuda.get_rng_state(device) if device.type == "cuda" else None,
+                        **({"prior_actor": prior_actor.state_dict()} if prior_actor is not None else {}),
                         **{key: obj.state_dict() for key, obj in networks.items()})
         if iterations and iterations % args.checkpoint_every == 0:
             archive = args.output / f"teacher_{iteration + iterations:06d}.pt"
@@ -975,12 +1108,14 @@ def train(args):
                     frame_features=GOAL_FRAME_SIZE, horizon_seconds=DT * max(FUTURE), encoder_input=GOAL_SIZE,
                     latent=LATENT_SIZE, action=ACTIONS, model_state=DYNAMIC_SIZE)
     if dual:
-        contract.update(prior_features=46, torque=18, exec=41, motor=23, critic_input=398,
+        contract.update(prior_features=46, torque=18, exec=41, motor=23, critic_input=critic.input_size,
                         checkpoint_schema=DUAL_SCHEMA, prior_source=cfg.dynamics_prior.source)
     lane = None
     try:
         lane = BallCollectionLane(cpu_bank, scene, args.output / "scene.xml", args.envs, args.cpu_ids, center, scale, rng,
                                   wheel_contacts=stability)
+        if wm.structured_kinematics:
+            model.kinematics = TcpKinematics(lane, device)
         held_out = None
         if dual:
             cpu_bank.attach_prior_sidecars(lane.model, action_meta, torque_calibration=calibration)
@@ -998,10 +1133,17 @@ def train(args):
             fitted = supervision if supervision is not None else (metadata or {}).get("supervision")
             fitted = fitted or {}
             seen_layouts = (*fitted.get("training_layouts", ()), *fitted.get("validation_layouts", ()))
-            held_out = held_out_windows(args.wm_validation_trajectory, bank, supervised_layouts=seen_layouts)
+            held_out = held_out_windows(args.wm_validation_trajectory, bank, supervised_layouts=seen_layouts,
+                                        horizon=32 if mixed_critic else 8)
         if stability:
             bank.tread = cpu_bank.tread.to(device)
         install_limits(lane, action_meta)
+        fixed_replays = []
+        if learn.fixed_model_fraction:
+            fixed_actor = deepcopy(prior_actor if prior_actor is not None else actor).cpu().eval()
+            fixed_replays = collect_fixed_replays(cpu_bank, scene, args, cfg, fixed_actor, action_meta, center, scale, device)
+            del fixed_actor
+        pulses = GroupedMotorPulse(cpu_bank, args.envs, args.seed + 300) if fixed_replays and staged else None
         diagnostics = lane.verify_reset()
         handoff = lane.verify_handoff()
         print(json.dumps(dict(contract=contract, reset_check=diagnostics, handoff_check=handoff, assist_hold=args.assist_hold)), flush=True)
@@ -1032,9 +1174,10 @@ def train(args):
                 from supermimic.sugarv2.dynamic_wm_probe import paired_action_response
 
                 sample, identities, interventions = held_out
-                initial_wm = validate_model(bank, model, sample, (1, 4, 8), contacts=True)
+                initial_wm = validate_model(bank, model, sample, (1, 4, 8, 16, 32) if mixed_critic else (1, 4, 8),
+                                            contacts=True, kinematics=model.kinematics)
                 initial_wm["held_out_layouts"] = len(identities)
-                initial_wm["paired_response"] = paired_action_response(lane, bank, model, interventions)
+                initial_wm["paired_response"] = paired_action_response(lane, bank, model, interventions, grouped=mixed_critic)
                 atomic_json(args.output / "wm_initial.json", initial_wm)
             board_start = start = perf_counter()
         last_rl_seconds = stage["rl_s"] if staged else 0.
@@ -1119,12 +1262,13 @@ def train(args):
                 if dest is not None:
                     dest.load_state_dict(source.state_dict())
             block, bootstrap, metrics, tracking, row, resets, samples, wait_lengths = collect(
-                lane, *actors, args.steps, exploration, cfg.reward, curriculum, torque_exploration)
+                lane, *actors, args.steps, exploration, cfg.reward, curriculum, torque_exploration,
+                pulses=pulses if not critic_warmed else None)
             waits_ended.extend(wait_lengths)
             counts += metrics
             tracking_totals += tracking
             was_paused = actor_paused is not None
-            if dual and not staged and not was_paused and totals["actor_optimizer_steps"]:
+            if dual and not mixed_critic and not staged and not was_paused and totals["actor_optimizer_steps"]:
                 if "bilateral_contact_episodes" in row:
                     without_bilateral_contact = (0 if row["bilateral_contact_episodes"]
                                                  else without_bilateral_contact + 1)
@@ -1158,8 +1302,7 @@ def train(args):
             while schedule.credit >= 1. - 1e-12 and replay.length >= wm.horizon and not stopping:
                 for _ in range(wm.num_batches):
                     tick = perf_counter()
-                    sample = replay.windows(wm.effective_batch_size, wm.horizon,
-                                            contact_fraction=.5 if dual else 0.)
+                    sample = wm_sample(replay, fixed_replays, cfg)
                     sample = checked_replay_window(bank, sample)
                     wm_metrics = model_update(bank, model, model_opt, sample, wm.micro_batch_size)
                     current["world_model_learning_time"] += perf_counter() - tick
@@ -1179,6 +1322,14 @@ def train(args):
                 validated = (learn.warmup_max_tilt_rmse is None or
                              (tilt_rmse is not None and tilt_rmse <= learn.warmup_max_tilt_rmse))
                 if staged:
+                    actor_ready = critic_warmed
+                elif mixed_critic:
+                    if not critic_warmed and fresh_cycles > learn.warmup_cycles and validated:
+                        metrics = prefit_critic(bank, actor, critic, model, critic_opt, replay, block, bootstrap, cfg)
+                        current["critic_optimizer_steps"] += metrics["critic_optimizer_steps"]
+                        atomic_json(args.output / "critic_prefit.json", metrics)
+                        critic_warmed = True
+                        continue
                     actor_ready = critic_warmed
                 elif dual:
                     contact_ready = held_out is not None and dual_contact_validation_passed(validation)
@@ -1204,15 +1355,25 @@ def train(args):
                     actor_ready |= cycles > learn.warmup_cycles and validated
                 if actor_ready and not stopping:
                     tick = perf_counter()
+                    interval = cfg.critic.gradient_diagnostic_every
+                    prior_starts = (fixed_replays[0].starts(cfg.actor.effective_batch_size, nominal_rows=True)
+                                    if prior_actor is not None else None)
                     actor_metrics, critic_data = actor_update(bank, actor, critic, model, actor_opt,
-                                                              replay.starts(cfg.actor.effective_batch_size), cfg)
+                                                              replay.starts(cfg.actor.effective_batch_size), cfg,
+                                                              prior_actor=prior_actor, prior_starts=prior_starts,
+                                                              diagnose_gradients=bool(interval and (
+                                                                  totals["actor_optimizer_steps"]
+                                                                  + current["actor_optimizer_steps"]) % interval == 0))
                     current["actor_learning_time"] += perf_counter() - tick
                     tick = perf_counter()
-                    if critic_data is None:
+                    real_data = None
+                    if critic_data is None or mixed_critic:
                         needed = (*Replay.CONDITION, "done", "value", "reward")
-                        critic_data = real_critic_data(bank, {key: block[key].to(device) for key in needed},
-                                                       bootstrap.to(device), cfg)
-                    critic_metrics = fit_critic(critic, critic_opt, critic_data, cfg.critic)
+                        real_data = real_critic_data(bank, {key: block[key].to(device) for key in needed},
+                                                     bootstrap.to(device), cfg, critic=critic,
+                                                     sample_size=cfg.actor.effective_batch_size if mixed_critic else None)
+                    critic_metrics = (fit_critic(critic, critic_opt, critic_data, cfg.critic, real=real_data)
+                                      if critic_data is not None else fit_critic(critic, critic_opt, real_data, cfg.critic))
                     current["critic_learning_time"] += perf_counter() - tick
                     for key, value in (actor_metrics | critic_metrics).items():
                         if key in current:
@@ -1242,9 +1403,10 @@ def train(args):
                     from supermimic.sugarv2.dynamic_wm_probe import paired_action_response
 
                     sample, identities, interventions = held_out
-                    validation = validate_model(bank, model, sample, (1, 4, 8), contacts=True)
+                    validation = validate_model(bank, model, sample, (1, 4, 8, 16, 32) if mixed_critic else (1, 4, 8),
+                                                contacts=True, kinematics=model.kinematics)
                     validation["held_out_layouts"] = len(identities)
-                    validation["paired_response"] = paired_action_response(lane, bank, model, interventions)
+                    validation["paired_response"] = paired_action_response(lane, bank, model, interventions, grouped=mixed_critic)
                 else:
                     # The validation RNG must leave subsequent training batches unchanged.
                     with torch.random.fork_rng(devices=[] if device.type == "cpu" else [device]):
@@ -1301,28 +1463,24 @@ def train(args):
                 # Preserve the current model and replay. Critic fitting sits outside both timed budgets.
                 stage = stage_seconds()
                 board_start = None
-                needed = (*Replay.CONDITION, "done", "value", "reward")
-                real = {key: block[key].to(device) for key in needed}
                 tick = perf_counter()
-                real_fit = fit_critic(critic, critic_opt, real_critic_data(bank, real, bootstrap.to(device), cfg),
-                                      cfg.critic)
-                with torch.no_grad():
-                    _, data = imagine_rollout(bank, actor, critic, model, replay.starts(cfg.actor.micro_batch_size), cfg)
-                imagined_fit = fit_critic(critic, critic_opt, imagined_critic_data(critic, data, cfg), cfg.critic)
-                totals["critic_optimizer_steps"] += real_fit["critic_optimizer_steps"] + imagined_fit["critic_optimizer_steps"]
+                critic_fit = prefit_critic(bank, actor, critic, model, critic_opt, replay, block, bootstrap, cfg)
+                totals["critic_optimizer_steps"] += critic_fit["critic_optimizer_steps"]
                 totals["critic_learning_time"] += perf_counter() - tick
                 critic_warmed = True
                 actor.requires_grad_(True)
                 save(len(timings))
                 os.link(args.output / "teacher.pt", args.output / "wm_030min.pt")
                 atomic_json(args.output / "wm_stage.json", dict(timing=stage_seconds(), validation=validation,
-                                                               real_critic=real_fit, imagined_critic=imagined_fit,
+                                                               **({"critic_fit": critic_fit} if mixed_critic else {
+                                                                   key: critic_fit[key] for key in ("real_critic", "imagined_critic")}),
                                                                totals=totals))
                 print(f"WM warmup completed after {stage['warmup_s'] / 60.:.3f} min. Starting joint RL.", flush=True)
                 board_start = perf_counter()
             if staged and critic_warmed:
                 current_rl_seconds = stage_seconds()["rl_s"]
-                marks = [minute for minute in (15, 30, 45, 60, 75, args.minutes)
+                regular_marks = (5, 10, 15, 30, 60, 90) if mixed_critic else (15, 30, 45, 60, 75)
+                marks = [minute for minute in (*regular_marks, args.minutes)
                          if last_rl_seconds < minute * 60. <= current_rl_seconds and minute <= args.minutes]
                 if marks:
                     save(len(timings))
@@ -1711,7 +1869,7 @@ def diagnose_world_model(args):
     meta = saved["metadata"]
     config = policy_config(meta)
     torch.set_num_threads(1)
-    model = SingleBallWorldModel(config.world_model.hidden_dims, canonical=True).eval()
+    model = make_model(config, torch.device("cpu")).eval()
     model.load_state_dict(saved["model"])
     refs = evaluation_references(saved, args.bank)
     if len(refs) > 32:
@@ -1724,6 +1882,8 @@ def diagnose_world_model(args):
     lane = BallCollectionLane(bank, Path(meta["source_scene"]), args.output.with_suffix(".xml"), len(refs),
                               args.cpu_ids, *motor_coordinates(drives), torch.Generator().manual_seed(0), evaluation=True)
     install_limits(lane, drives)
+    kinematics = TcpKinematics(lane, bank.device)
+    model.kinematics = kinematics
     try:
         results = {}
         if getattr(args, "trajectory", None):
@@ -1739,10 +1899,10 @@ def diagnose_world_model(args):
             fitted = meta.get("supervision") or {}
             fitted_layouts = (*fitted.get("training_layouts", ()), *fitted.get("validation_layouts", ()))
             sample, identities, interventions = held_out_windows(
-                args.trajectory, bank, training_layouts=training_layouts, supervised_layouts=fitted_layouts)
-            scores = validate_model(bank, model, sample, (1, 4, 8), contacts=True)
+                args.trajectory, bank, training_layouts=training_layouts, supervised_layouts=fitted_layouts, horizon=32)
+            scores = validate_model(bank, model, sample, (1, 4, 8, 16, 32), contacts=True, kinematics=kinematics)
             scores["held_out_layouts"] = len(identities)
-            scores["paired_response"] = paired_action_response(lane, bank, model, interventions)
+            scores["paired_response"] = paired_action_response(lane, bank, model, interventions, grouped=True)
             results["recorded_contacts"] = scores
         for name in ("standing", "straight", "turn", "leg_perturbation", "tilt_perturbation"):
             lane.reset(lane.rows, reference=lane.rows, frame=torch.zeros_like(lane.rows), jitter=False)
@@ -1900,6 +2060,8 @@ def main():
                           help="Freeze the supervised actor for this many minutes, then run the --minutes RL budget")
     learning.add_argument("--init-supervised", type=Path,
                           help="Initialize only the dual Actor from a matching supervised artifact")
+    learning.add_argument("--init-learner-from", type=Path,
+                          help="Initialize Actor and WM from a compatible pre-RL warmup checkpoint, with a new Critic")
     learning.add_argument("--wm-validation-trajectory", action="append", type=Path, default=[],
                           help="Held-out dual evaluation trajectory for contact validation")
     learning.add_argument("--allow-reward-exploration-migration", action="store_true")

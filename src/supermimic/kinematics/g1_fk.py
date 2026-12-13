@@ -50,19 +50,29 @@ class G1Kinematics:
         model: mujoco.MjModel,
         device: str | torch.device = "cpu",
         dtype: torch.dtype = torch.float32,
+        target_body: str | None = None,
     ):
         self.device = torch.device(device)
         self.dtype = dtype
-        self.nbody = model.nbody - 1  # exclude world
+        bodies = list(range(1, model.nbody))
+        if target_body is not None:
+            bodies = []
+            body = model.body(target_body).id
+            while body:
+                bodies.append(body)
+                body = int(model.body_parentid[body])
+            bodies.reverse()
+        self.nbody = len(bodies)
         self.nq = model.nq
         self.nv = model.nv
-        self.body_names = [mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_BODY, i) for i in range(1, model.nbody)]
+        self.body_names = [mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_BODY, i) for i in bodies]
         self.joint_names = [mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_JOINT, i) for i in range(model.njnt)]
 
         links: list[_BodyLink] = []
-        for b in range(1, model.nbody):
+        indices = {b: i for i, b in enumerate(bodies)}
+        for b in bodies:
             parent = int(model.body_parentid[b])
-            parent_index = -1 if parent == 0 else parent - 1
+            parent_index = indices.get(parent, -1)
             assert parent < b, "MuJoCo bodies are topologically ordered"
             njnt = int(model.body_jntnum[b])
             if njnt == 0:
@@ -77,8 +87,8 @@ class G1Kinematics:
         self.links = links
 
         t = lambda a: torch.as_tensor(np.asarray(a), dtype=dtype, device=self.device)  # noqa: E731
-        self.body_pos = t(model.body_pos[1:])  # (nb,3)
-        self.body_quat = t(model.body_quat[1:])  # (nb,4) wxyz
+        self.body_pos = t(model.body_pos[bodies])  # (nb,3)
+        self.body_quat = t(model.body_quat[bodies])  # (nb,4) wxyz
         jnt_pos = np.zeros((self.nbody, 3))
         jnt_axis = np.zeros((self.nbody, 3))
         qpos0 = np.zeros(self.nbody)

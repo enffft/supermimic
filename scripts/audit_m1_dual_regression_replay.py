@@ -48,9 +48,10 @@ def recording_lane(cfg, rows):
         def step(self, action):
             last, gate, clip = self.last.clone(), self.gate.clone(), self.reference.clone()
             ball = self.bank.target(clip, gate)
-            eq = self.hold_ids[ball]
-            prev_active = self.eq_active[self.rows, eq].clone()
-            prev_anchor = self.eq_data[self.rows, eq, :6].clone()
+            eq = self.hold_ids[ball] if self.assist else None
+            prev_active = (self.eq_active[self.rows, eq].clone() if self.assist else
+                           torch.zeros_like(ball, dtype=torch.bool))
+            prev_anchor = self.eq_data[self.rows, eq, :6].clone() if self.assist else self.qpos.new_zeros((len(ball), 6))
             before = self.normal[self.rows, ball].clone()
             result = super().step(action)
             following, frame, _, _, events, hold_2s = result
@@ -95,8 +96,8 @@ def recording_lane(cfg, rows):
                     "wheel_reward": wheel[0][0].numpy(),
                     "prior_eq_active": prev_active.numpy(),
                     "prior_eq_anchor": prev_anchor.numpy(),
-                    "applied_eq_active": self.eq_active[self.rows, eq].numpy(),
-                    "applied_eq_anchor": self.eq_data[self.rows, eq, :6].numpy(),
+                    "applied_eq_active": (self.eq_active[self.rows, eq] if self.assist else prev_active).numpy(),
+                    "applied_eq_anchor": (self.eq_data[self.rows, eq, :6] if self.assist else prev_anchor).numpy(),
                 }
             )
             return result
@@ -115,6 +116,7 @@ def main():
     p.add_argument("--supervised-torque", action="store_true")
     p.add_argument("--restore", choices=GROUPS)
     p.add_argument("--trace", action="store_true")
+    p.add_argument("--unassisted", action="store_true")
     p.add_argument("--cpu", type=int, nargs="+", default=[18, 19])
     p.add_argument("--bank", type=Path, action="append")
     args = p.parse_args()
@@ -134,7 +136,7 @@ def main():
         checkpoint=args.checkpoint,
         command="evaluate",
         bank=banks,
-        assist_hold=True,
+        assist_hold=not args.unassisted,
         output=output,
         steps=11100,
         cpu_ids=args.cpu,

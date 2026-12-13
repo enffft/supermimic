@@ -35,7 +35,7 @@ def response_examples(archive, rng):
 
 
 @torch.no_grad()
-def paired_action_response(lane, bank, model, examples):
+def paired_action_response(lane, bank, model, examples, *, grouped=False):
     """Perturb control for one step, then apply the same recorded suffix."""
     data = mujoco.MjData(lane.model)
     tool = lane.model.body(lane.body_names[0]).id
@@ -45,12 +45,23 @@ def paired_action_response(lane, bank, model, examples):
     tcp_offset = lane.tcp_offset.numpy().astype(np.float64)
     spec = bank.execution_spec
     # Express each intervention in the units saved in exec41.
-    directions = [
-        ([1, 5], .01, [QD.start + 1, QD.start + 5], .2),
-        (bank.wheels.tolist(), .15, [QD.start + i for i in bank.wheels.tolist()], .2),
-        ([16], .01, [QD.start + 16], .2),
-        ([24], 1., [QD.start + 1], .2),
-    ]
+    if grouped:
+        groups = (
+            ("leg", bank.legs.tolist(), .003, bank.legs.tolist()),
+            ("wheel", bank.wheels.tolist(), .04, bank.wheels.tolist()),
+            ("arm", bank.arms.tolist(), .003, bank.arms.tolist()),
+            ("jaw", [22], .00030, [22, 23]),
+        )
+        directions = [(f"{name}_{label}", inputs, factor * amp, [QD.start + i for i in outputs],
+                       .02 if name == "jaw" else .2)
+                      for name, inputs, amp, outputs in groups for label, factor in (("small", 1), ("medium", 4))]
+    else:
+        directions = [
+            ("leg", [1, 5], .01, [QD.start + 1, QD.start + 5], .2),
+            ("wheel", bank.wheels.tolist(), .15, [QD.start + i for i in bank.wheels.tolist()], .2),
+            ("arm", [16], .01, [QD.start + 16], .2),
+            ("torque", [24], 1., [QD.start + 1], .2),
+        ]
     summaries = defaultdict(list)
     if not examples:
         return {}
@@ -58,7 +69,7 @@ def paired_action_response(lane, bank, model, examples):
     for group, state, qpos, qvel, commands in examples:
         initial = torch.as_tensor(state, device=bank.device).expand(2 * len(directions), -1)
         decomposed = torch.as_tensor(commands, device=bank.device).unsqueeze(1).repeat(1, len(initial), 1)
-        for direction, (control_index, amplitude, _, _) in enumerate(directions):
+        for direction, (_, control_index, amplitude, _, _) in enumerate(directions):
             decomposed[0, 2 * direction, control_index] += amplitude
             decomposed[0, 2 * direction + 1, control_index] -= amplitude
         actions = compose_motor23(decomposed, spec)
@@ -92,7 +103,7 @@ def paired_action_response(lane, bank, model, examples):
 
         summaries[group, "force"].append(saturated / (len(initial) * 4 * lane.decimation * len(motor_ids)))
         for step in (0, 3):
-            for direction, (_, _, output_index, scale) in enumerate(directions):
+            for direction, (name, _, _, output_index, scale) in enumerate(directions):
                 plus, minus = 2 * direction, 2 * direction + 1
                 command_delta = np.linalg.norm(motors[0, plus] - motors[0, minus])
                 if command_delta < 1e-6:
@@ -109,6 +120,7 @@ def paired_action_response(lane, bank, model, examples):
                 channel = np.argmax(np.abs(real[:len(output_index)]))
                 agreed = real[channel] * imagined[channel] > 0
                 summaries[group, step + 1].append((cosine, gain, agreed))
+                summaries[group, step + 1, name].append((cosine, gain, agreed))
 
     phases = ("approach", "closing", "lift", "carry")
     report = {}
@@ -121,5 +133,14 @@ def paired_action_response(lane, bank, model, examples):
                 cosine, gain, signs = np.asarray(rows).T
                 metrics[str(step)] = dict(samples=len(rows), cosine=float(np.median(cosine)),
                                           gain=float(np.median(gain)), sign_rate=float(signs.mean()))
+                if grouped:
+                    metrics[str(step)]["controls"] = {}
+                    for name, *_ in directions:
+                        control = summaries[group, step, name]
+                        if control:
+                            cosine, gain, signs = np.asarray(control).T
+                            metrics[str(step)]["controls"][name] = dict(samples=len(control),
+                                cosine=float(np.median(cosine)), gain=float(np.median(gain)),
+                                sign_rate=float(signs.mean()))
         report[name] = metrics
     return report

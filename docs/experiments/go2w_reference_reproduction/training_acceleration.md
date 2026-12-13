@@ -2,7 +2,7 @@
 
 2026-12-13，Blind 参考实现性能适配。项目基点 `0a750fd314006c68e5d848063ab497c2450ea369`，参考 SHA `9d15569a8e7d688eda27b3ed2ae14315ea90bbd2`。CPU 试验在包含待提交改动的工作树执行，各运行的 `resolved_config.json` 保存项目基点、依赖版本、源码输入哈希和实际配置。完整输出位于本机 `artifacts/go2w_reference_reproduction/acceleration-lj9UiL53`。
 
-GPU 检查时另一训练进程 PID 1246013 持有约 4,426 MiB。该任务持续运行期间，本次执行使用 CPU；最新正式配置的 CUDA 基线与候选吞吐、GPU 显存、TF32/BF16 误差、CUDA Graph 探针和正式规模从零短训均待独占 GPU。7.25 小时和 14.51 小时是历史 3,136.66 真实 transitions/s 的预算参照，另计评测、编译与 checkpoint。当前正式配置的 40,000 / 80,000 轮分别包含 81,920,000 / 163,840,000 条真实转移，实测预算以对应转移数除以新稳态吞吐量。 [历史规模数据](data/scale_benchmarks.json)
+CPU 阶段记录到另一训练进程 PID 1246013 持有约 4,426 MiB。该训练结束后补跑 CUDA 基线、精简的候选对比和分阶段诊断。项目执行基点为 `c60df0bb1d1ce99d330c4ab239ac118a0974e471`；候选运行包含 Warp 初始化修复，元数据记录文件哈希。完整输出在本机 `artifacts/go2w_reference_reproduction/acceleration-gpu-FpbSCdYs`。40,000 / 80,000 轮分别包含 81,920,000 / 163,840,000 条真实转移。 [历史规模数据](data/scale_benchmarks.json)
 
 ## 源码迁移与选择
 
@@ -33,6 +33,33 @@ GPU 检查时另一训练进程 PID 1246013 持有约 4,426 MiB。该任务持�
 候选公开权重 CPU 评测为 **27/27**，与上一份对齐报告逐例记录相同。正负侧移全程目标轴 RMSE 均值为 0.02795 / 0.02422 m/s，20 cm 连续上楼 6.36–6.56 s、下楼 6.08–6.36 s。候选评测使用 2,048 环境续训派生文件，Actor 权重已与公开文件逐张量核对一致。 [逐例结果](data/acceleration_public_eval_cpu.json) · [CSV](data/acceleration_public_eval_cpu.csv)
 
 固定动作带含 Replay 的最大差异为 0。压力掩码的合并 FP32 梯度通过原阈值。全零 WM 掩码时，沿用的 imagination 编译与 eager 的 Actor 梯度相对 L2 为 2.83×10⁻⁴，超出 2×10⁻⁴ 阈值；两侧均使用原 imagination 编译时该用例的梯度误差为 0。保留这一独立复现，作为 CUDA 数值验收的检查项。 [物理对拍](backend_alignment.md) · [梯度明细](gradient_accumulation_validation.md)
+
+## CUDA 快速验收与 3,443.5 transitions/s 的瓶颈
+
+同一 2,048 环境混合地形 checkpoint，Actor 4,096/1,024 × H32，WM 2,048 × H8、每轮四次，Critic 五轮各四个 minibatch。正式基线续训 560 轮，包含原 300 轮 Replay 预热。快速 A/B 各续训 80 轮，预热 16 轮，使用相同 checkpoint、seed 和初始地形。吞吐采用实际计数除以稳态窗口累计 wall time。 [CUDA 原始计数与资源](data/acceleration_gpu_summary.json) · [逐轮时序](data/acceleration_gpu_iterations.csv)
+
+| 模式 | 稳态轮次 | 真实 transitions/s | 想象 transitions/s | 完整轮/s | PyTorch 分配/保留峰值 MiB | 整卡采样峰值 MiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| FP32 基线，正式预热 | 257 | 3,443.5 | 220,385 | 1.681 | 3,296 / 3,374 | 7,134 |
+| FP32 基线，快速 A/B | 61 | 3,440.3 | 220,179 | 1.680 | 3,297 / 3,406 | 6,546 |
+| FP32 queued + 全学习编译，快速 A/B | 61 | 4,253.7 | 272,237 | 2.077 | 3,259 / 3,334 | 6,817 |
+
+候选快速对比提速 23.6%。两组各完成 292 次 WM、64 次 Actor、1,280 次 Critic 更新，非有限更新跳过和无效环境恢复均为 0。正式基线完成 2,212 次 WM、260 次 Actor、5,200 次 Critic，0 次非有限更新跳过、1 次无效环境恢复。正式基线平均 GPU 利用率为 77.2%，进程 CPU 约 97.3%（约一核），估算非 PyTorch 峰值 3,026 MiB，Warp pool 高水位 2,772 MiB。候选首次策略更新耗时 15.57 s，含首次候选编译；已缓存的快速参考组约 1.99 s。 [CUDA 运行元数据](data/acceleration_gpu_summary.json)
+
+| FP32 基线分阶段诊断 | 中位数 |
+| --- | ---: |
+| 一次完整环境 step | 223.77 ms |
+| 其中单物理子步 / 最终 forward | 42.10 / 41.59 ms |
+| 一次 WM 更新 | 38.10 ms |
+| Actor H32 前后向和更新 | 168.14 ms |
+| Critic 全部更新与数据准备 | 70.15 ms |
+| Replay 写入 / 优先窗口采样 | 0.10 / 2.17 ms |
+
+独立 trace 在一个完整轮次捕获 43,832 次 GPU kernel 启动，其中 CUDA runtime 和 driver 各报告 32,952 与 10,880 次对应 launch；1,890 次 stream synchronize 的 host API 累计 73.12 ms，GPU memcpy 总计约 1.76 ms。同步阶段中位数与单轮 trace 均含诊断开销。结果指向两处主要成本：四次物理求解和一次额外 forward，以及 WM、四个 Actor 微批和 20 个 Critic minibatch 的学习计算与 kernel 调度。Replay 带宽占比很低。每轮包含 8,192 个环境物理子步、65,536 个 WM 自回归位置、131,072 个想象步和 655,360 个 Critic 样本访问。6,000/s 需要每轮约 341 ms，9,000/s 仅有约 228 ms，已接近当前完整环境 step 本身。 [阶段与 trace 摘要](data/acceleration_gpu_summary.json)
+
+实机确认物理 Graph 因驱动 CUDA 12.2 禁用，同时独立 PyTorch CUDA Graph 探针通过，原生 BF16 可用。CUDA 上的固定 Replay 压力掩码通过严格 FP32 梯度阈值。候选在线 WM loss 在第 80 轮约 1.250，参考为 0.154；两组在预热阶段已出现这个量级的差距。候选的 CUDA 固定动作带与在线 Replay 仍需对拍定位，CUDA 全尺寸梯度矩阵、混合精度、低/高地形压力和正式短训留待后续。当前生产建议沿用 FP32 基线，40,000 / 80,000 轮按新实测约 **6.61 / 13.22 小时**。候选快测折算为 5.35 / 10.70 小时，属于 61 轮规模的性能估计。 [CUDA 梯度](data/acceleration_gradient_cuda.json)
+
+候选的同步诊断在第 50 轮中止，Warp 碰撞阶段分配缓冲时报告设备侧断言（CUDA 710），实际触发断言的算子尚未定位。中止前单次 WM 中位数约 10.17 ms，参考约 38.10 ms；环境 step 两者约 221 / 224 ms。这个不完整的诊断只用于定位加速落在 WM 路径的证据。 [部分诊断记录](data/acceleration_gpu_summary.json)
 
 ## 独占 GPU 复验
 

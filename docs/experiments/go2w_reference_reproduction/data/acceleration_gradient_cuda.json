@@ -1,0 +1,399 @@
+{
+  "checkpoint": "/home/yifeiy/ws_go2_unilab/go2w-supermimic-reference/logs/go2w_terrain_v7_40000/model_40000.pt",
+  "device": "cuda:0",
+  "compiled": true,
+  "reference_sha": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+  "precision": "fp32",
+  "candidate_execution": "queued",
+  "reference_micro_batch": 64,
+  "candidate_compile_learning": "all",
+  "candidate_compile_imagination": false,
+  "effective_batch": 128,
+  "wm_batch": 128,
+  "wm_micro_batch_override": null,
+  "resampled_fixture_rows": false,
+  "horizon": 32,
+  "wm_window": 8,
+  "nonfinite_adam_unchanged": {
+    "loss": true,
+    "gradient": true
+  },
+  "replay_overwrite": {
+    "uniform_samples_equal": true,
+    "prioritized_samples_equal": true,
+    "chronological_windows": true,
+    "action_endpoint_and_reset_alignment": true,
+    "rng_equal": true
+  },
+  "stress_masks": true,
+  "zero_masks": false,
+  "compiler": {
+    "counters": {
+      "stats": {
+        "calls_captured": 1721,
+        "unique_graphs": 6
+      },
+      "inductor": {
+        "triton_bundler_load_static_autotuner": 108,
+        "async_compile_cache_miss": 506,
+        "async_compile_cache_hit": 302,
+        "pattern_matcher_count": 44,
+        "pattern_matcher_nodes": 60,
+        "extern_calls": 89,
+        "fxgraph_cache_hit": 4,
+        "benchmarking.InductorBenchmarker.benchmark_gpu": 99,
+        "pad_mm_bench": 4,
+        "fxgraph_cache_miss": 7,
+        "triton_bundler_save_kernel": 1000,
+        "triton_bundler_save_static_autotuner": 7,
+        "benchmarking.InductorBenchmarker.benchmark": 91
+      },
+      "aot_autograd": {
+        "total": 6,
+        "autograd_cache_hit": 2,
+        "ok": 6,
+        "autograd_cache_miss": 4,
+        "autograd_cache_saved": 4
+      },
+      "graph_break": {},
+      "aten_mm_info": {
+        "aten.addmm_64_512_350": 2,
+        "aten.addmm_64_512_512": 4,
+        "aten.mm_64_41_512": 2,
+        "aten.mm_64_16_512": 2,
+        "aten.mm_64_1_512": 2,
+        "aten.mm_64_512_1": 2,
+        "aten.mm_1_512_64": 2,
+        "aten.mm_64_512_16": 2,
+        "aten.mm_16_512_64": 2,
+        "aten.mm_64_512_41": 2,
+        "aten.mm_41_512_64": 2,
+        "aten.mm_64_512_512": 4,
+        "aten.mm_512_512_64": 4,
+        "aten.mm_64_350_512": 1,
+        "aten.mm_512_350_64": 2,
+        "aten.addmm_1024_256_337": 1,
+        "aten.addmm_1024_128_256": 1,
+        "aten.addmm_1024_64_128": 1,
+        "aten.mm_1024_1_64": 1,
+        "aten.mm_1024_64_1": 1,
+        "aten.mm_1_64_1024": 1,
+        "aten.mm_1024_128_64": 1,
+        "aten.mm_64_128_1024": 1,
+        "aten.mm_1024_256_128": 1,
+        "aten.mm_128_256_1024": 1,
+        "aten.mm_256_337_1024": 1
+      }
+    },
+    "guard_failure_count": 2,
+    "timing_totals_s": {
+      "_compile.compile_inner": 9.644456158,
+      "compile_attempt_0": 9.491669993,
+      "bytecode_tracing": 1.2299082239999999,
+      "get_fake_value": 0.656305347,
+      "create_proxy": 0.104209918,
+      "wrap_to_fake_tensor_and_record": 0.07534771999999999,
+      "variable_builder_call": 0.184102868,
+      "insert_deferred_runtime_asserts": 0.031951041,
+      "OutputGraph.call_user_compiler": 8.198789133,
+      "inductor_codecache_torch_key": 0.053800071,
+      "_recursive_pre_grad_passes": 0.009719723,
+      "pass.pre_grad_passes.group_batch_fusion_passes": 9.4151e-05,
+      "pass.pre_grad_passes.efficient_conv_bn_eval_pass": 0.001365769,
+      "pass.pre_grad_passes.apply_gumbel_max_trick_pass": 7.4008e-05,
+      "AOTAutogradCache.inductor_load": 0.18623843,
+      "TritonBundler.read_and_emit": 0.003978136,
+      "TritonBundler.load_cached_static_autotuners": 0.001762712,
+      "PyCodeCache.load_by_key_path": 4.5209642,
+      "StaticAutotunerFuture.warm_precompile": 0.022677086,
+      "async_compile.precompile": 0.083026684,
+      "async_compile.wait": 4.374214436,
+      "build_guards": 0.136776188,
+      "gc": 0.001760786,
+      "create_aot_dispatcher_function": 7.35931757,
+      "aot_collect_metadata": 0.404890712,
+      "aot_trace_joint_graph": 0.531701494,
+      "_recursive_joint_graph_passes": 0.42466952700000005,
+      "pass.joint_graph_passes.remove_noop_ops": 0.0021221770000000003,
+      "pass.joint_graph_passes.constant_fold_uniform_value": 0.031640354,
+      "pass.joint_graph_passes.pass_pattern_0": 0.28774552000000003,
+      "pass.joint_graph_passes.pass_pattern_1": 0.003310254,
+      "min_cut_rematerialization_partition": 0.21310823199999998,
+      "compile_fx.<locals>.fw_compiler_base": 5.624710497,
+      "compile_fx_inner": 8.258832829,
+      "fx_codegen_and_compile": 8.250302032,
+      "additional_fake_tensor_prop": 0.159259173,
+      "_recursive_post_grad_passes": 0.157018667,
+      "pass.post_grad_passes.remove_profiler_ops": 0.000266538,
+      "pass.post_grad_passes.post_grad_custom_pre_pass": 0.000120229,
+      "pass.post_grad_passes.remove_noop_ops": 0.003139537,
+      "pass.post_grad_passes.remove_assert_ops": 8.0042e-05,
+      "pass.post_grad_passes.pass_pattern_0": 4.6691e-05,
+      "pass.post_grad_passes.pass_pattern_1": 0.045374763,
+      "pass.post_grad_passes.pass_pattern_2": 0.024660869000000002,
+      "pass.post_grad_passes.stable_sort": 0.001183931,
+      "pass.post_grad_passes.move_constructors_to_cuda": 0.002521464,
+      "pass.post_grad_passes.reinplace_inplaceable_ops": 0.044854953999999995,
+      "pass.post_grad_passes.decompose_triton_kernel_wrapper_functional": 0.00032358,
+      "pass.post_grad_passes.decompose_auto_functionalized": 0.004354688,
+      "pass.post_grad_passes.decompose_scan_to_while_loop": 0.00017279600000000002,
+      "pass.post_grad_passes.decompose_map_to_while_loop": 0.00014155100000000001,
+      "GraphLowering.run": 0.769753734,
+      "GraphLowering.compile_to_fn": 6.969565278,
+      "GraphLowering.compile_to_module": 6.9693775559999995,
+      "GraphLowering.codegen": 2.57750258,
+      "Scheduler.__init__": 0.674061812,
+      "Scheduler.fused_nodes": 0.240735541,
+      "Scheduler.codegen": 1.8565273420000001,
+      "PythonWrapperCodegen.generate": 0.040975396000000004,
+      "TritonBundler.collect": 0.014893685,
+      "CachingAutotuner.benchmark_all_configs": 2.162212018,
+      "backward._backward_impl": 2.668129726,
+      "compile_fx.<locals>.bw_compiler": 2.6405472150000002,
+      "pass.post_grad_passes.reorder_for_locality": 0.000397177
+    }
+  },
+  "reference": {
+    "updates": {
+      "wm": 1,
+      "actor": 1,
+      "critic": 20
+    },
+    "wm_starting_steps": [
+      159972.0
+    ],
+    "actor_starting_steps": [
+      39700.0
+    ],
+    "critic_starting_steps": [
+      794000.0
+    ],
+    "wm_loss": 1.8489415645599365,
+    "actor_loss": -9.425865173339844,
+    "critic_loss": 0.04374386742711067,
+    "wm_post_update_state_rmse": 0.33716145157814026,
+    "wm_metrics": {
+      "contact_bce": 0.18294626474380493,
+      "contact_force_loss": 0.009589157067239285,
+      "collision_bce": 0.010389349423348904,
+      "collision_label_rate": 0.0017391304718330503,
+      "collision_prediction_mean": 0.0021549330558627844,
+      "collision_label_count": 575.0
+    },
+    "target_updates": 1,
+    "peak_allocated_mib": 124.2197265625,
+    "peak_reserved_mib": 134.0,
+    "normalizers_unchanged": true,
+    "wm_steps": [
+      159973.0
+    ],
+    "actor_steps": [
+      39701.0
+    ],
+    "critic_steps": [
+      794020.0
+    ],
+    "wall_seconds": 2.8106001400155947
+  },
+  "candidates": {
+    "64": {
+      "updates": {
+        "wm": 1,
+        "actor": 1,
+        "critic": 20
+      },
+      "wm_starting_steps": [
+        159972.0
+      ],
+      "actor_starting_steps": [
+        39700.0
+      ],
+      "critic_starting_steps": [
+        794000.0
+      ],
+      "wm_raw_gradient": {
+        "reference_norm": 46.14833890455379,
+        "candidate_norm": 46.14834198872473,
+        "relative_l2": 1.1292227292810268e-06,
+        "max_abs": 4.5299530029296875e-06,
+        "cosine": 0.999999999999319
+      },
+      "wm_clipped_gradient": {
+        "reference_norm": 0.9999999789001183,
+        "candidate_norm": 0.9999999587872238,
+        "relative_l2": 1.1275557596554942e-06,
+        "max_abs": 1.043081283569336e-07,
+        "cosine": 0.9999999999993252
+      },
+      "wm_loss": 1.8489418029785156,
+      "actor_raw_gradient": {
+        "reference_norm": 4.867735880842865,
+        "candidate_norm": 4.867748399848501,
+        "relative_l2": 2.799018755943335e-05,
+        "max_abs": 1.5795230865478516e-05,
+        "cosine": 0.9999999996115692
+      },
+      "actor_clipped_gradient": {
+        "reference_norm": 0.9999998040110716,
+        "candidate_norm": 0.9999997656833636,
+        "relative_l2": 2.7870268699984754e-05,
+        "max_abs": 3.3974647521972656e-06,
+        "cosine": 0.9999999996116078
+      },
+      "critic_inputs": {
+        "reference_norm": 1142.462964615524,
+        "candidate_norm": 1142.4630121789394,
+        "relative_l2": 6.606365110188182e-06,
+        "max_abs": 0.0019016265869140625,
+        "cosine": 0.9999999999781142
+      },
+      "critic_targets": {
+        "reference_norm": 616.6284396340807,
+        "candidate_norm": 616.6284413405021,
+        "relative_l2": 2.0749398445337202e-07,
+        "max_abs": 2.002716064453125e-05,
+        "cosine": 0.9999999999999807
+      },
+      "actor_loss": -9.425865173339844,
+      "critic_loss": 0.04374382644891739,
+      "wm_post_update_prediction": {
+        "reference_norm": 198.82050803603718,
+        "candidate_norm": 198.82050620320538,
+        "relative_l2": 9.826991859728755e-08,
+        "max_abs": 2.86102294921875e-06,
+        "cosine": 0.9999999999999953
+      },
+      "wm_post_update_state_rmse": 0.33716145157814026,
+      "wm_metrics": {
+        "contact_bce": 0.18294626474380493,
+        "contact_force_loss": 0.009589157067239285,
+        "collision_bce": 0.010389349423348904,
+        "collision_label_rate": 0.0017391304718330503,
+        "collision_prediction_mean": 0.0021549335215240717,
+        "collision_label_count": 575.0
+      },
+      "target_updates": 1,
+      "rng_equal": true,
+      "cuda_rng_equal": true,
+      "peak_allocated_mib": 119.7890625,
+      "peak_reserved_mib": 208.0,
+      "normalizers_unchanged": true,
+      "wm_parameters": {
+        "reference_norm": 64.62488279621846,
+        "candidate_norm": 64.62488279585061,
+        "relative_l2": 3.814700162280732e-09,
+        "max_abs": 2.9802322387695312e-08,
+        "cosine": 0.9999999999999438
+      },
+      "wm_parameter_update": {
+        "reference_norm": 0.03508796896953242,
+        "candidate_norm": 0.03508796800902058,
+        "relative_l2": 7.025899590718962e-06,
+        "max_abs": 2.9802322387695312e-08,
+        "cosine": 0.9999999999753499
+      },
+      "actor_parameters": {
+        "reference_norm": 17.361111202211664,
+        "candidate_norm": 17.361111202426752,
+        "relative_l2": 2.6216471862528243e-09,
+        "max_abs": 1.4901161193847656e-08,
+        "cosine": 0.9999999999999724
+      },
+      "actor_parameter_update": {
+        "reference_norm": 0.0001436786684055399,
+        "candidate_norm": 0.00014367915718830265,
+        "relative_l2": 0.0003167812510972969,
+        "max_abs": 1.4901161193847656e-08,
+        "cosine": 0.9999999498307768
+      },
+      "critic_parameters": {
+        "reference_norm": 93.7050379251903,
+        "candidate_norm": 93.70503787001878,
+        "relative_l2": 1.3051449200331644e-07,
+        "max_abs": 6.407499313354492e-07,
+        "cosine": 0.9999999999999705
+      },
+      "critic_parameter_update": {
+        "reference_norm": 1.0583895257097813,
+        "candidate_norm": 1.0583885775202233,
+        "relative_l2": 1.1555167178610255e-05,
+        "max_abs": 6.407499313354492e-07,
+        "cosine": 0.9999999999337025
+      },
+      "target_parameters": {
+        "reference_norm": 93.60991662908825,
+        "candidate_norm": 93.60991663641089,
+        "relative_l2": 9.11745131452292e-09,
+        "max_abs": 1.1920928955078125e-07,
+        "cosine": 0.99999999999998
+      },
+      "target_parameter_update": {
+        "reference_norm": 0.04403661185498708,
+        "candidate_norm": 0.04403659954248134,
+        "relative_l2": 1.9381232740973283e-05,
+        "max_abs": 1.1920928955078125e-07,
+        "cosine": 0.9999999998122251
+      },
+      "wm_steps": [
+        159973.0
+      ],
+      "wm_adam_first_moment": {
+        "reference_norm": 0.15420554460552377,
+        "candidate_norm": 0.1542055453792322,
+        "relative_l2": 7.34833328923931e-07,
+        "max_abs": 1.1175870895385742e-08,
+        "cosine": 0.9999999999996894
+      },
+      "wm_adam_second_moment": {
+        "reference_norm": 0.01235503203772711,
+        "candidate_norm": 0.012355032040335024,
+        "relative_l2": 1.3441809467199155e-08,
+        "max_abs": 1.1641532182693481e-10,
+        "cosine": 1.0000000000000053
+      },
+      "actor_steps": [
+        39701.0
+      ],
+      "actor_adam_first_moment": {
+        "reference_norm": 0.1788781586405078,
+        "candidate_norm": 0.17887864505647288,
+        "relative_l2": 1.558008602794181e-05,
+        "max_abs": 3.396999090909958e-07,
+        "cosine": 0.9999999998823121
+      },
+      "actor_adam_second_moment": {
+        "reference_norm": 0.014756290420050134,
+        "candidate_norm": 0.014756289837708082,
+        "relative_l2": 1.0646884238923855e-07,
+        "max_abs": 4.656612873077393e-10,
+        "cosine": 0.9999999999999954
+      },
+      "critic_steps": [
+        794020.0
+      ],
+      "critic_adam_first_moment": {
+        "reference_norm": 0.12276399102455607,
+        "candidate_norm": 0.12276637705074,
+        "relative_l2": 2.8284490304514375e-05,
+        "max_abs": 1.2675300240516663e-06,
+        "cosine": 0.9999999997888747
+      },
+      "critic_adam_second_moment": {
+        "reference_norm": 0.019450245909219597,
+        "candidate_norm": 0.019450236087681812,
+        "relative_l2": 1.196523064425385e-06,
+        "max_abs": 1.30385160446167e-08,
+        "cosine": 0.9999999999994117
+      },
+      "wall_seconds": 13.026747950003482,
+      "objective_absolute_errors": {
+        "wm_loss": 2.384185791015625e-07,
+        "actor_loss": 0.0,
+        "critic_loss": 4.0978193283081055e-08
+      },
+      "fp32_tolerance_met": true,
+      "passed": true
+    }
+  },
+  "passed": true
+}

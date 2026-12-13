@@ -63,3 +63,5 @@ CPU eager 取固定真实 Replay 窗口和 imagination 起点做有放回抽样�
 CPU 新缓存首次候选验证用时 48.20 秒，复用缓存后 3.66 秒，均含一次固定批学习更新和验证读回。Dynamo 捕获 6 张图，无 graph break。WM 与 imagination 的首步 pose 无梯度，后续步有梯度，各触发一次 guard 重编译。GPU 的 kernel 数、编译时间和缓存复用待 CUDA 验收。 [冷、热缓存与阶段数据](data/acceleration_cpu_summary.json)
 
 运行 CUDA 全批与微批、同步与 queued、FP32/TF32/BF16 及后端能力复验的入口见加速报告。混合精度报告误差与更新计数，正式采用还需固定指令和从零短训。 [复验命令](training_acceleration.md)
+
+CUDA 快速复验使用共同的已编译 imagination、Actor/WM 有效批 128 与微批 64，保留 H32/H8。在异长前缀和屏蔽 NaN 的固定 Replay 上，候选 Actor 梯度相对 L2 2.80×10⁻⁵、WM 1.13×10⁻⁶、TD target 2.07×10⁻⁷，更新计数与 RNG 对照均通过。真实物理采集链路的差异需独立验证。 [CUDA 梯度明细](data/acceleration_gradient_cuda.json)

@@ -27,6 +27,7 @@ def ordered_physics(execution, device):
 
     # Scope the entire simulator lifetime: MJLab's TorchArray caches a stream
     # when it first wraps a Warp array. Changing streams around step alone is unsafe.
+    wp.init()
     stream = torch.cuda.current_stream(device)
     return wp.ScopedStream(wp.stream_from_torch(stream), sync_exit=True)
 

@@ -1,0 +1,24 @@
+# Independent Mani Actor experiment, matched to the E reward profile.
+low_slope_starts: [15, 20, 30, 40, 15, 20, 30, 40]
+initial_std_rad: 0.075
+front_foot_ramp_friction: 0.65
+approach_progress_weight: 60.0
+brace_reward:
+  near_tracking_scale: 0.25
+  progress_mode: independent-mean
+  reach_mode: worst-foot
+  reach_sigma: 0.32
+  progress_weight: 10.0
+ppo:
+  rollout_steps: 32
+  learning_epochs: 5
+  minibatch_size: 4096
+  learning_rate: 0.0001
+  schedule: adaptive
+  min_learning_rate: 0.00001
+  max_learning_rate: 0.0003
+  desired_kl: 0.01
+  gamma: 0.99
+  gae_lambda: 0.95
+  clip_param: 0.2
+  entropy_coef: 0.01

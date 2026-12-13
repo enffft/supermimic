@@ -31,6 +31,16 @@ def main():
         help="Initialize protected walking + bracing + guided foot press",
     )
     mode.add_argument("--mani-rsi", choices=("brace", "press"))
+    mode.add_argument(
+        "--independent-mani",
+        action="store_true",
+        help="Train a randomly initialized Mani Actor and Critic on the RSI brace task",
+    )
+    train.add_argument(
+        "--mani-course",
+        choices=("low", "full"),
+        help="Initial slope mix for a new independent Mani run (default: low)",
+    )
     mode.add_argument("--loco-only", action="store_true", help="Stage 0 flat locomotion")
     train.add_argument("--mani-head-init", choices=("inherit", "loco"), default="inherit")
     train.add_argument("--no-rsi-resets", action="store_true")
@@ -76,6 +86,13 @@ def main():
             if args.resume
             else ppo.settings(full_mani=args.init_model is not None)
         )
+        if args.independent_mani:
+            if args.resume or args.init_model:
+                parser.error("--independent-mani starts fresh; --resume alone reads the saved mode")
+            ppo.configure_independent_mani(cfg, args.mani_course or "low")
+        elif args.mani_course:
+            parser.error("--mani-course applies to a new --independent-mani run")
+        brace_run = args.independent_mani or args.mani_rsi == "brace"
         if args.loco_only:
             if not args.init_model:
                 parser.error("--loco-only needs --init-model; resume reads the saved mode")
@@ -92,7 +109,7 @@ def main():
                 cfg["historical_loco"] = True
         if args.approach_progress_weight is not None:
             weight = args.approach_progress_weight
-            if args.mani_rsi != "brace" or not math.isfinite(weight) or weight <= 0:
+            if not brace_run or not math.isfinite(weight) or weight <= 0:
                 parser.error(
                     "--approach-progress-weight requires a positive value and a new RSI brace run"
                 )
@@ -103,8 +120,8 @@ def main():
             if getattr(args, name) is not None
         }
         if brace_reward:
-            if args.mani_rsi != "brace":
-                parser.error("Brace reward overrides apply to a new --mani-rsi brace run")
+            if not brace_run:
+                parser.error("Brace reward overrides apply to a new brace run")
             options = cfg["climbing"]["mani_rsi"]
             settings = {**BRACE_REWARD_DEFAULTS, **options.get("brace_reward", {}), **brace_reward}
             for name in ("near_tracking_scale", "reach_sigma", "progress_weight"):

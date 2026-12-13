@@ -79,6 +79,13 @@ def eval_rows(inputs):
                     "start": group["start"],
                     "sampled": group["sample_actions"],
                     "n": len(worlds),
+                    "approach_success": round(
+                        group["metrics"]["approach_success_rate"] * len(worlds)
+                    ),
+                    "brace_at_least_1s_clean": round(
+                        group["metrics"]["brace_success_rate"] * len(worlds)
+                    ),
+                    "max_hold_s": max(r["outcomes"]["hold_duration"] for r in worlds),
                     "FL_lift_count": sum(
                         r["first_lift_m_over_initial_at_2cm_crossing"][0] >= 0 for r in worlds
                     ),

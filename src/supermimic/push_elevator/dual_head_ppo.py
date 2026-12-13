@@ -186,12 +186,35 @@ class DualHeadPPO(PPO):
         protect_loco=False,
         freeze_mani=False,
         max_update_kl=None,
+        mani_only=False,
+        min_learning_rate=1e-5,
+        max_learning_rate=1e-2,
         **kwargs,
     ):
         super().__init__(actor, critic, storage, normalize_advantage_per_mini_batch=True, **kwargs)
         self.task_fixed = task_fixed
         self.protect_loco = protect_loco
         self.max_update_kl = max_update_kl
+        self.mani_only = mani_only
+        self.min_learning_rate = min_learning_rate
+        self.max_learning_rate = max_learning_rate
+        if not 0 < min_learning_rate <= max_learning_rate:
+            raise ValueError("Invalid adaptive learning-rate bounds")
+        if (
+            mani_only
+            and self.schedule == "adaptive"
+            and not min_learning_rate <= self.learning_rate <= max_learning_rate
+        ):
+            raise ValueError("Initial adaptive learning rate must be within bounds")
+        if mani_only and (
+            not task_fixed
+            or protect_loco
+            or freeze_mani
+            or max_update_kl is None
+            or not self.desired_kl
+            or self.desired_kl < 0
+        ):
+            raise ValueError("Independent Mani requires all-Mani routing and positive KL targets")
         if protect_loco:
             actor.mlp.requires_grad_(False)
             actor.loco_head.requires_grad_(False)
@@ -216,6 +239,17 @@ class DualHeadPPO(PPO):
             },
             batch_size=shape,
         )
+        if mani_only:
+            self.actor_heads = ((), tuple(actor.parameters()))
+            self.value_heads = ((), tuple(critic.parameters()))
+            self.gradient_layers = {
+                f"grad/{model_name}/{layer_name}_norm": tuple(layer.parameters())
+                for model_name, model in (("actor", actor), ("critic", critic))
+                for layer_name, layer in model.named_modules()
+                if isinstance(layer, nn.Linear)
+            }
+            self.gradient_layers["grad/actor/log_std_norm"] = (actor.log_std_mani,)
+            return
         self.actor_heads = (
             (*self.actor.loco_head.parameters(), self.actor.log_std_loco),
             (*self.actor.mani_head.parameters(), self.actor.log_std_mani),
@@ -279,9 +313,9 @@ class DualHeadPPO(PPO):
         if self.schedule == "adaptive" and self.desired_kl is not None:
             worst = float(kl.max())
             if worst > 2 * self.desired_kl:
-                self.learning_rate = max(1e-5, self.learning_rate / 1.5)
+                self.learning_rate = max(self.min_learning_rate, self.learning_rate / 1.5)
             elif 0 < worst < self.desired_kl / 2:
-                self.learning_rate = min(1e-2, self.learning_rate * 1.5)
+                self.learning_rate = min(self.max_learning_rate, self.learning_rate * 1.5)
             for group in self.optimizer.param_groups:
                 group["lr"] = self.learning_rate
 
@@ -318,13 +352,17 @@ class DualHeadPPO(PPO):
         peak_kl = torch.zeros(2, device=self.device)
         guarded = self.max_update_kl is not None
         optimized_parameters = [p for group in self.optimizer.param_groups for p in group["params"]]
-        track_geometry_grad = guarded and self.actor.mani_geometry_dim > 0
+        track_geometry_grad = guarded and not self.mani_only and self.actor.mani_geometry_dim > 0
+        if self.mani_only:
+            gradients = torch.zeros(len(self.gradient_layers), device=self.device)
         if guarded:
             saved_parameters = [p.detach().clone() for p in optimized_parameters]
             saved_optimizer = deepcopy(self.optimizer.state_dict())
             geometry_grad = 0.0
         rolled_back = False
         attempted_kl = 0.0
+        early_stop = False
+        used_minibatches = 0
         for epoch in range(self.num_learning_epochs):
             epoch_stats = torch.zeros_like(total_stats)
             for i, index in enumerate(stratified_batches(strata, self.num_mini_batches)):
@@ -345,6 +383,21 @@ class DualHeadPPO(PPO):
                     if not present:
                         for parameter in parameters:
                             parameter.grad = None
+                if self.mani_only:
+                    norms = torch.stack(
+                        [
+                            torch.linalg.vector_norm(
+                                torch.stack(
+                                    [
+                                        torch.linalg.vector_norm(parameter.grad.detach())
+                                        for parameter in layer
+                                    ]
+                                )
+                            )
+                            for layer in self.gradient_layers.values()
+                        ]
+                    )
+                    gradients = gradients.maximum(norms)
                 nn.utils.clip_grad_norm_(self.actor.parameters(), self.max_grad_norm)
                 nn.utils.clip_grad_norm_(self.critic.parameters(), self.max_grad_norm)
                 if track_geometry_grad:
@@ -367,21 +420,33 @@ class DualHeadPPO(PPO):
                                 parameter.copy_(saved)
                         self.optimizer.load_state_dict(saved_optimizer)
                         self.learning_rate *= 0.5
+                        if self.mani_only:
+                            self.learning_rate = max(self.min_learning_rate, self.learning_rate)
                         for group in self.optimizer.param_groups:
                             group["lr"] = self.learning_rate
                         rolled_back = True
                         break
                 epoch_stats.add_(stats * counts[i])
-            epoch_stats /= denominators
+                used_minibatches += 1
+                if self.mani_only and measured > 2 * self.desired_kl:
+                    # Accept the step under the hard limit and stop before more epochs.
+                    early_stop = True
+                    break
+            epoch_stats /= counts[: i + 1].sum(0).clamp_min(1) if self.mani_only else denominators
             if rolled_back:
                 total_stats.zero_()
                 peak_kl.zero_()
                 break
-            self._adapt_learning_rate(epoch_stats[2])
+            if not self.mani_only:
+                self._adapt_learning_rate(epoch_stats[2])
             peak_kl = peak_kl.maximum(epoch_stats[2])
             total_stats += epoch_stats
-            if self.protect_loco and float(epoch_stats[2].max()) > 3 * self.desired_kl:
+            if early_stop or (
+                self.protect_loco and float(epoch_stats[2].max()) > 3 * self.desired_kl
+            ):
                 break
+        if self.mani_only and not rolled_back:
+            self._adapt_learning_rate(peak_kl.new_tensor(attempted_kl))
         fields = ("policy_loss", "entropy", "kl", "clip_fraction", "value_loss")
         result = {
             f"ppo/{name}_{field}": value
@@ -408,6 +473,14 @@ class DualHeadPPO(PPO):
                         if track_geometry_grad
                         else {}
                     ),
+                }
+            )
+        if self.mani_only:
+            result.update(zip(self.gradient_layers, gradients.tolist(), strict=True))
+            result.update(
+                {
+                    "ppo/kl_early_stop": int(early_stop),
+                    "ppo/minibatches_accepted": 0 if rolled_back else used_minibatches,
                 }
             )
         st.clear()

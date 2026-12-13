@@ -12,8 +12,9 @@ from . import ppo_climbing as climbing
 from .button_task import ButtonTask
 from .dual_head_ppo import DualHeadActor
 from .dual_head_task import LOCO_HEAD, LOCO_TASK, MANI_HEAD, MANI_TASK, DualHeadTask
+from .independent_mani import IndependentManiActor
 from .loco_only import LocoOnlyTask
-from .mani_rsi import GEOMETRY_DIM, GEOMETRY_WIDTHS, ManiRSITask
+from .mani_rsi import BRACE_REWARD_DEFAULTS, GEOMETRY_DIM, GEOMETRY_WIDTHS, ManiRSITask
 from .scene import CONFIGS, ROOT
 from .unilab.env import read_settings
 from .unilab.model import FEET
@@ -48,6 +49,26 @@ def configure_mani_rsi(cfg, stage, *, use_rsi=True):
     cfg["climbing"]["mani_rsi"] = {**overrides, "stage": stage, "use_rsi": use_rsi}
 
 
+def configure_independent_mani(cfg, course):
+    configure_mani_rsi(cfg, "brace")
+    preset = yaml.safe_load((CONFIGS / "ppo_independent_mani.yaml").read_text())
+    cfg["ppo"].update(preset["ppo"])
+    cfg["exploration"]["mani_initial_std_rad"] = preset["initial_std_rad"]
+    cfg["front_foot_ramp_friction"] = preset["front_foot_ramp_friction"]
+    cfg["climbing"]["mani_rsi"].update(
+        independent_actor=True,
+        starting_course=course,
+        approach_progress_weight=preset["approach_progress_weight"],
+        brace_reward={**BRACE_REWARD_DEFAULTS, **preset["brace_reward"]},
+    )
+    if course == "low":
+        cfg["climbing"]["wall_brace"]["initial_slopes"] = preset["low_slope_starts"]
+
+
+def independent_mani(task):
+    return isinstance(task, ManiRSITask) and task.rsi.get("independent_actor", False)
+
+
 def configure_loco_only(cfg):
     overrides = yaml.safe_load((CONFIGS / "ppo_loco_only.yaml").read_text())
     cfg["ppo"].update(overrides.pop("ppo"))
@@ -57,7 +78,10 @@ def configure_loco_only(cfg):
 
 def model_groups(task):
     if isinstance(task, ManiRSITask):
-        return {**GROUPS, "critic": [*GROUPS["critic"], "mani_geometry"]}
+        groups = {**GROUPS, "critic": [*GROUPS["critic"], "mani_geometry"]}
+        if independent_mani(task):
+            groups["actor"] = ["proprio", "task", "mani_geometry"]
+        return groups
     return GROUPS
 
 
@@ -120,6 +144,13 @@ class DualHeadVector(climbing.ClimbingVector):
 
 def actor_options(task, cfg):
     noise = cfg["exploration"]
+    if independent_mani(task):
+        return {
+            "initial_action": (
+                (task.default - task.targets.midpoint) / task.targets.scale
+            ).tolist(),
+            "initial_std": (noise["mani_initial_std_rad"] / task.targets.scale).tolist(),
+        }
     return {
         **({"mani_geometry_dim": GEOMETRY_DIM} if isinstance(task, ManiRSITask) else {}),
         "initial_action": ((task.default - task.targets.midpoint) / task.targets.scale).tolist(),
@@ -140,6 +171,19 @@ def runner_config(vector, cfg):
     }
     config["critic"] = {"class_name": f"{module}:DualValueCritic"}
     config["algorithm"]["class_name"] = f"{module}:DualHeadPPO"
+    task = vector.unilab.task
+    if independent_mani(task):
+        network = "supermimic.push_elevator.independent_mani"
+        config["actor"]["class_name"] = f"{network}:IndependentManiActor"
+        config["critic"]["class_name"] = f"{network}:IndependentManiCritic"
+        config["algorithm"].update(
+            mani_only=True,
+            task_fixed=True,
+            max_update_kl=task.rsi["max_update_kl"],
+            min_learning_rate=cfg["ppo"]["min_learning_rate"],
+            max_learning_rate=cfg["ppo"]["max_learning_rate"],
+        )
+        return config
     if task_class(cfg) in (ButtonTask, WallBraceTask, ManiRSITask):
         config["algorithm"]["protect_loco"] = True
     if task_class(cfg) is ManiRSITask:
@@ -162,7 +206,12 @@ def policy_contract(task):
     return {
         **climbing.actor_contract(task),
         **(
-            {"mani_geometry": GEOMETRY_WIDTHS, "architecture": "frozen_loco_mani_rsi/1"}
+            {
+                "mani_geometry": GEOMETRY_WIDTHS,
+                "architecture": "independent_mani_rsi/1"
+                if independent_mani(task)
+                else "frozen_loco_mani_rsi/1",
+            }
             if isinstance(task, ManiRSITask)
             else {}
         ),
@@ -217,11 +266,47 @@ def load_policy(env, cfg, payload):
     ] != climbing.digest(climbing.BANK):
         raise ValueError("Dual-head PPO policy, switch rules or configuration bank differ")
     obs = DualHeadVector(env).get_observations()
-    actor = DualHeadActor(
-        obs, model_groups(env.task), "actor", 12, **actor_options(env.task, cfg)
-    ).to(env.device)
+    actor_type = IndependentManiActor if independent_mani(env.task) else DualHeadActor
+    actor = actor_type(obs, model_groups(env.task), "actor", 12, **actor_options(env.task, cfg)).to(
+        env.device
+    )
     actor.load_state_dict(payload["rsl"]["actor_state_dict"], strict=True)
     return actor.eval()
+
+
+@torch.no_grad()
+def initialize_independent_mani(args, runner, device):
+    vector, alg = runner.env, runner.alg
+    task = vector.unilab.task
+    if task.bank.fixed_key is None:
+        task.seed_course()
+        vector.unilab.reset()
+    if not task.mode.all() or not task.active_head.all() or alg.optimizer.state:
+        raise RuntimeError("Expected all Mani worlds and a fresh optimizer")
+    if not all(p.requires_grad for model in (alg.actor, alg.critic) for p in model.parameters()):
+        raise RuntimeError("Independent Mani must optimize all Actor and Critic parameters")
+    targets = task.decode_targets(alg.actor(vector.get_observations()))
+    error = float((targets - task.default).abs().max())
+    if error > 0.03:
+        raise RuntimeError(f"Initial mean target is {error:.3f} rad away from default stance")
+    std = alg.actor.exploration_std() * task.targets.scale
+    torch.testing.assert_close(std, torch.full_like(std, 0.075))
+    return {
+        "initialization": "independent_mani_from_scratch",
+        "initial_mani_worlds": task.n,
+        "initial_reset_counts": torch.bincount(task.reset_kind, minlength=3).tolist(),
+        "initial_slope_counts": dict(
+            zip(
+                map(str, task.slopes),
+                torch.bincount(task.terrain_level, minlength=len(task.slopes)).tolist(),
+                strict=True,
+            )
+        ),
+        "initial_mean_target_max_error_rad": error,
+        "initial_std_rad": std.tolist(),
+        "actor_parameters": sum(p.numel() for p in alg.actor.parameters()),
+        "critic_parameters": sum(p.numel() for p in alg.critic.parameters()),
+    }
 
 
 def train_from_scratch(args, runner, device):
@@ -438,6 +523,8 @@ def ppo_update(vector, runner, rollout_steps):
         )
         if isinstance(task, LocoOnlyTask):
             invalid_route |= head | mode | flags["next_active_head"]
+        if independent_mani(task):
+            invalid_route |= ~head | ~mode | ~flags["next_active_head"]
         if (
             invalid_route
             | (st.dones.squeeze(-1).bool() != (flags["terminated"] | flags["truncated"]))
@@ -446,21 +533,31 @@ def ppo_update(vector, runner, rollout_steps):
         if overflow := int(vector.unilab.overflow):
             raise RuntimeError(f"MJWarp buffer overflow mask {overflow:#x}")
 
-    probes = {
-        "actor_backbone": alg.actor.mlp[1].weight,
-        "loco_actor": alg.actor.loco_head[-1].weight,
-        "mani_actor": alg.actor.mani_head[-1].weight,
-        **(
-            {"mani_geometry": alg.actor.mani_head[0].weight[:, 512:]}
-            if isinstance(task, ManiRSITask)
-            else {}
-        ),
-        "critic_backbone": alg.critic.mlp[1].weight,
-        "loco_value": alg.critic.loco_value[-1].weight,
-        "mani_value": alg.critic.mani_value[-1].weight,
-        "loco_log_std": alg.actor.log_std_loco,
-        "mani_log_std": alg.actor.log_std_mani,
-    }
+    solo = independent_mani(task)
+    if solo:
+        probes = {
+            f"{kind}/{name}": layer.weight
+            for kind, model in (("actor", alg.actor), ("critic", alg.critic))
+            for name, layer in model.named_modules()
+            if isinstance(layer, torch.nn.Linear)
+        }
+        probes["mani_log_std"] = alg.actor.log_std_mani
+    else:
+        probes = {
+            "actor_backbone": alg.actor.mlp[1].weight,
+            "loco_actor": alg.actor.loco_head[-1].weight,
+            "mani_actor": alg.actor.mani_head[-1].weight,
+            **(
+                {"mani_geometry": alg.actor.mani_head[0].weight[:, 512:]}
+                if isinstance(task, ManiRSITask)
+                else {}
+            ),
+            "critic_backbone": alg.critic.mlp[1].weight,
+            "loco_value": alg.critic.loco_value[-1].weight,
+            "mani_value": alg.critic.mani_value[-1].weight,
+            "loco_log_std": alg.actor.log_std_loco,
+            "mani_log_std": alg.actor.log_std_mani,
+        }
     before = {key: value.detach().clone() for key, value in probes.items()}
     optimization_start = time.monotonic()
     stats = alg.update()
@@ -487,12 +584,17 @@ def ppo_update(vector, runner, rollout_steps):
             }
         )
         std = alg.actor.exploration_std()
-        normalized = std.mean(-1).tolist()
-        radians = (std * physical_action_scales(task)).mean(-1).tolist()
-        for i, name in enumerate(("loco", "mani")):
+        for name in ("loco", "mani"):
             stats[f"head/{name}_sample_fraction"] = stats[f"head/{name}_samples"] / transitions
-            stats[f"head/{name}_action_std"] = normalized[i]
-            stats[f"head/{name}_action_std_rad"] = radians[i]
+        if solo:
+            stats["head/mani_action_std"] = float(std.mean())
+            stats["head/mani_action_std_rad"] = float((std * task.targets.scale).mean())
+        else:
+            normalized = std.mean(-1).tolist()
+            radians = (std * physical_action_scales(task)).mean(-1).tolist()
+            for i, name in enumerate(("loco", "mani")):
+                stats[f"head/{name}_action_std"] = normalized[i]
+                stats[f"head/{name}_action_std_rad"] = radians[i]
         stats.update(
             {
                 "ppo/mean_reward": float(sums[0] / transitions),
@@ -520,7 +622,8 @@ def ppo_update(vector, runner, rollout_steps):
 
 def train(args, cfg):
     fixed = cfg.get("head_routing") == "task_fixed"
-    initial = train_from_scratch
+    solo = cfg["climbing"].get("mani_rsi", {}).get("independent_actor", False)
+    initial = initialize_independent_mani if solo else train_from_scratch
     if args.init_model:
 
         def initial(args, runner, device):
@@ -535,6 +638,8 @@ def train(args, cfg):
         schema=SCHEMA,
         algorithm_name="PPO (Loco only)"
         if loco_only
+        else "PPO (Independent Mani RSI)"
+        if solo
         else "PPO (Mani RSI)"
         if task_class(cfg) is ManiRSITask
         else "PPO (Wall brace)"

@@ -1,0 +1,185 @@
+{
+  "ppo_assisted_a": {
+    "reset": {
+      "basket_m": 2.3841857821338408e-08,
+      "ball_m": 0.0,
+      "root_m": 0.0,
+      "tcp_m": 2.731428025981586e-07,
+      "pick_goal_m": 2.384185791015625e-07,
+      "place_goal_m": 1.4901161193847656e-07,
+      "command": 0.0,
+      "reference_ids": 4,
+      "rsi_frames": 4,
+      "counts": [
+        4,
+        0,
+        0,
+        0
+      ],
+      "shapes": [
+        [
+          4,
+          93
+        ],
+        [
+          4,
+          4
+        ],
+        [
+          4,
+          3
+        ],
+        [
+          4,
+          252
+        ]
+      ]
+    },
+    "handoff": {
+      "counts": [
+        2,
+        3,
+        4
+      ],
+      "switched": 3,
+      "physics_state_change": 0.0
+    },
+    "motor23_max_error": 0.0,
+    "iteration": 1,
+    "steps": 32,
+    "optimizer_steps": 2,
+    "learning": {
+      "policy_loss": -6.23166561126709e-05,
+      "value_loss": 510.92694091796875,
+      "actor_grad_norm": 12.924375534057617,
+      "critic_grad_norm": 2.1543338298797607,
+      "clip_fraction": 0.0,
+      "optimizer_steps": 2,
+      "initial_logp_max_error": 3.814697265625e-06,
+      "mean_return": 20.554954528808594
+    },
+    "reward": 5.231417655944824
+  },
+  "ppo_assisted_b": {
+    "reset": {
+      "basket_m": 2.3841857821338408e-08,
+      "ball_m": 0.0,
+      "root_m": 0.0,
+      "tcp_m": 5.623090828521526e-07,
+      "pick_goal_m": 2.980232238769531e-07,
+      "place_goal_m": 5.960464477539062e-07,
+      "command": 0.0,
+      "reference_ids": 4,
+      "rsi_frames": 4,
+      "counts": [
+        4,
+        0,
+        0,
+        0
+      ],
+      "shapes": [
+        [
+          4,
+          93
+        ],
+        [
+          4,
+          4
+        ],
+        [
+          4,
+          3
+        ],
+        [
+          4,
+          252
+        ]
+      ]
+    },
+    "handoff": {
+      "counts": [
+        2,
+        3,
+        4
+      ],
+      "switched": 3,
+      "physics_state_change": 0.0
+    },
+    "motor23_max_error": 0.0,
+    "iteration": 1,
+    "steps": 32,
+    "optimizer_steps": 2,
+    "learning": {
+      "policy_loss": -3.526359796524048e-05,
+      "value_loss": 508.260986328125,
+      "actor_grad_norm": 12.937437057495117,
+      "critic_grad_norm": 2.169740676879883,
+      "clip_fraction": 0.0,
+      "optimizer_steps": 2,
+      "initial_logp_max_error": 3.814697265625e-06,
+      "mean_return": 20.504192352294922
+    },
+    "reward": 5.217288017272949
+  },
+  "ppo_assisted_resume": {
+    "reset": {
+      "basket_m": 2.3841857821338408e-08,
+      "ball_m": 0.0,
+      "root_m": 0.0,
+      "tcp_m": 2.731428025981586e-07,
+      "pick_goal_m": 2.384185791015625e-07,
+      "place_goal_m": 1.4901161193847656e-07,
+      "command": 0.0,
+      "reference_ids": 4,
+      "rsi_frames": 4,
+      "counts": [
+        4,
+        0,
+        0,
+        0
+      ],
+      "shapes": [
+        [
+          4,
+          93
+        ],
+        [
+          4,
+          4
+        ],
+        [
+          4,
+          3
+        ],
+        [
+          4,
+          252
+        ]
+      ]
+    },
+    "handoff": {
+      "counts": [
+        2,
+        3,
+        4
+      ],
+      "switched": 3,
+      "physics_state_change": 0.0
+    },
+    "motor23_max_error": 8.574128150939941e-05,
+    "iteration": 2,
+    "steps": 64,
+    "optimizer_steps": 4,
+    "learning": {
+      "policy_loss": -0.0011316239833831787,
+      "value_loss": 498.8908996582031,
+      "actor_grad_norm": 13.672353744506836,
+      "critic_grad_norm": 2.2719688415527344,
+      "clip_fraction": 0.0,
+      "optimizer_steps": 2,
+      "initial_logp_max_error": 0.0,
+      "mean_return": 20.383991241455078
+    },
+    "reward": 5.180571556091309
+  }
+}

@@ -14,6 +14,7 @@ from types import SimpleNamespace
 import mujoco
 import numpy as np
 import torch
+from time import perf_counter
 
 from supermimic.sugarv2.dynamic_priors import (
     FLAG_INVALID, FLAG_NO_SUPPORT, VALID_MASK, PRIOR_INDICES,
@@ -59,6 +60,7 @@ def main():
     parser.add_argument("--birth-reference", type=Path,
                         help="Verified birth reference required when the bank has multiple birth poses")
     parser.add_argument("--output", type=Path, required=True, help="External sidecar cache directory")
+    parser.add_argument("--source", choices=("table_a", "table_b"), default="table_a")
     parser.add_argument("--reference", type=Path, action="append", default=[])
     parser.add_argument("--index", type=Path, action="append", default=[],
                         help="Reference index directory containing index.json")
@@ -96,14 +98,40 @@ def main():
     fingerprint = model_fingerprint(model)
     kp = servo_parameters(model)[2][list(PRIOR_INDICES)]
     references = references[:args.limit_refs]
+    if args.source == "table_b":
+        from supermimic.sugarv2.dynamic_tables import DynamicsTables
+
+        provider = DynamicsTables(model, definition, args.source, args.output, allow_compute=True)
     rows = []
     for path in references:
         reference = Reference.load(path)
         floor = reference.record["scene"]["floor_height"]
         if args.floor_height_m is not None and args.floor_height_m != floor:
             raise ValueError(f"{path}: --floor-height-m disagrees with the reference")
+        if args.source == "table_b":
+            tick = perf_counter()
+            labels, identity, duration = provider.load(reference)
+            states, counts = np.unique(labels.qp_status, return_counts=True)
+            row = dict(
+                id=identity["id"], frames=len(reference.frames), fallback=bool(labels.fallback.any()),
+                qp_status=dict(zip(states.tolist(), counts.tolist(), strict=True)), annotated_s=duration,
+                elapsed_s=perf_counter() - tick,
+                force_error_p95_n=float(np.quantile(np.linalg.norm(labels.base_residual[:, :3], axis=1), .95)),
+                moment_error_p95_nm=float(np.quantile(np.linalg.norm(labels.base_residual[:, 3:], axis=1), .95)),
+                peak_feedforward_nm=float(np.abs(labels.tau_total_pre).max()),
+                peak_feedforward_step_nm=float(np.abs(np.diff(labels.tau_total_pre, axis=0)).max()),
+                max_contact_vxy_m_s=float(np.abs(labels.contact_velocity[..., :2][labels.support_weight > 0]).max(initial=0.)),
+                plan_fk_disagreements=int((labels.planned_support & (labels.support_weight == 0.)).sum()),
+                nominal_payload_frames=int(labels.payload_force.any(1).sum()),
+            )
+            if row["fallback"]:
+                provider.load(reference, "table_a")
+            rows.append(row)
+            print(json.dumps(row, sort_keys=True), flush=True)
+            continue
         manifest = prior_manifest(reference, model, definition, floor_height_m=floor, fingerprint=fingerprint)
         cache = cache_location(args.output, manifest)
+        tick = perf_counter()
         try:
             labels, _ = load_prior_cache(cache, manifest, kp)
             outcome = "cache_hit"
@@ -116,10 +144,13 @@ def main():
         rows.append({"id": reference.record["id"], "frames": len(reference.frames),
                      "valid_frames": valid_frames,
                      "no_support_frames": int(((labels.flags & FLAG_NO_SUPPORT) != 0).sum()),
-                     "invalid_frames": np.flatnonzero(labels.flags & FLAG_INVALID).tolist(), "cache": str(cache), "status": outcome})
+                     "invalid_frames": np.flatnonzero(labels.flags & FLAG_INVALID).tolist(), "cache": str(cache), "status": outcome,
+                     "elapsed_s": perf_counter() - tick,
+                     "peak_feedforward_nm": float(np.abs(labels.tau_total_pre).max()),
+                     "peak_feedforward_step_nm": float(np.abs(np.diff(labels.tau_total_pre, axis=0)).max(initial=0.))})
         print(json.dumps(rows[-1], sort_keys=True), flush=True)
     print(json.dumps({"scene": str(scene.resolve()), "references": len(rows),
-                      "valid_frames": sum(row["valid_frames"] for row in rows)}, sort_keys=True))
+                      "valid_frames": sum(row.get("valid_frames", 0) for row in rows)}, sort_keys=True))
 
 
 if __name__ == "__main__":

@@ -161,7 +161,7 @@ def _numbers(values):
     return " ".join(str(x) for x in values)
 
 
-def build_scene(clip, robot_xml: Path, output: Path, *, assist_constraints=True, contact_sensors=()):
+def build_scene(clip, robot_xml: Path, output: Path, *, assist_constraints=True, contact_sensors=(), basket_collision_sensors=()):
     # Reuse the archive's actual collision geometry and the tested original
     # UniLab robot. The AMP functions only instantiate the scene geometry.
     from tools.ball_collection.scene import add_ball_scene
@@ -226,6 +226,9 @@ def build_scene(clip, robot_xml: Path, output: Path, *, assist_constraints=True,
     sensors = ET.SubElement(root, "sensor")
     for name, geom1, geom2 in contact_sensors:
         ET.SubElement(sensors, "contact", name=name, geom1=geom1, geom2=geom2, data="found", reduce="mindist", num="1")
+    for name, geom in basket_collision_sensors:
+        ET.SubElement(sensors, "contact", name=name, subtree1="robot/BASE_LINK", geom2=geom,
+                      data="found", reduce="mindist", num="1")
     equality = ET.SubElement(root, "equality")
     for i, target in enumerate(clip.targets):
         for j, pad in enumerate(("piper_x_link7_pad", "piper_x_link8_pad")):

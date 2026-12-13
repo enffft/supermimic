@@ -48,7 +48,7 @@ class PolicyTrace:
             wait = torch.column_stack(wait)
         heading = lane.basket_wait_step
         heading = torch.zeros_like(wait) if heading is None else torch.column_stack(heading)
-        self.records.append((state, frame, alive.clone(), task, lane.extra_sensor_values > 0,
+        self.records.append((state, frame, alive.clone(), task, lane.wheel_ground_contacts,
                              jaw, logits[:, -1], grasp, lane.end_reason, wait, heading, release, placement))
 
     def _wheel_geometry(self, root, q):

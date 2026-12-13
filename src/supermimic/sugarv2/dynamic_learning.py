@@ -8,7 +8,7 @@ import torch
 from torch import nn
 
 from supermimic.sugarv2.ball_teacher import BALL, BALL_VEL, CONTACT, QD, TCP, WHEELS, Q
-from supermimic.sugarv2.dynamic_control import ActionConfig, TaskConfig
+from supermimic.sugarv2.dynamic_control import ActionConfig, TaskConfig, FIXED_PRIOR_RESIDUAL, TABLE_CONTROL_MODES
 from supermimic.sugarv2.dynamic_execution import (
     STANDING_RESIDUAL_TORQUE, ZERO_CENTERED_TORQUE, compose_motor23, learned_torque,
 )
@@ -197,8 +197,8 @@ class TrainingConfig:
             raise ValueError("TCP reward kernel must be exponential or cauchy")
         if self.action.jaw_mode not in ("direct", "reference_residual") or not 0 < self.action.jaw_residual_scale_m <= .05:
             raise ValueError("Invalid jaw action mode or residual scale")
-        if self.action.mode not in ("direct", "full_reference_residual", "dual_head_total_ff_v1") or (
-            self.action.mode in ("full_reference_residual", "dual_head_total_ff_v1")
+        if self.action.mode not in ("direct", "full_reference_residual", *TABLE_CONTROL_MODES) or (
+            self.action.mode in ("full_reference_residual", *TABLE_CONTROL_MODES)
             and self.action.jaw_mode != "reference_residual"
         ):
             raise ValueError("Reference-based action modes require the residual jaw")
@@ -216,15 +216,15 @@ class TrainingConfig:
         prior = self.dynamics_prior
         if prior.version != PRIOR_VERSION or prior.execution != "equivalent_position_v2":
             raise ValueError("Unsupported M1 dynamics-prior or execution contract")
-        if prior.source not in ("none", "table_a", "learned"):
-            raise ValueError("Dynamics-prior source must be none, table_a or learned")
+        if prior.source not in ("none", "table_a", "table_b", "learned"):
+            raise ValueError("Dynamics-prior source must be none, table_a, table_b or learned")
         if prior.torque_parameterization not in (ZERO_CENTERED_TORQUE, STANDING_RESIDUAL_TORQUE):
             raise ValueError("Unknown torque parameterization")
         if not isfinite(prior.torque_bound_factor) or prior.torque_bound_factor <= 0:
             raise ValueError("Dynamics torque bound factor must be finite and positive")
         if self.action.mode == "dual_head_total_ff_v1":
-            if prior.source == "table_a" and not prior.cache_dir:
-                raise ValueError("Table A requires a validated dynamics-prior cache directory")
+            if prior.source == "table_b" or (prior.source == "table_a" and not prior.cache_dir):
+                raise ValueError("Dual-head learning supports the original A table or learned prior")
             if self.motion_bank.dynamic_replacement:
                 raise ValueError("Dual-head sidecars currently require a fixed MotionBank")
             if not all(isinstance(value, bool) for value in
@@ -236,6 +236,9 @@ class TrainingConfig:
                 raise ValueError("Use a baseline evaluation for a fully frozen policy")
             if prior.source == "learned" and not self.actor.update_torque and not self.actor.freeze_backbone:
                 raise ValueError("Freeze the backbone to retain the supervised torque output")
+        elif self.action.mode == FIXED_PRIOR_RESIDUAL:
+            if prior.source not in ("table_a", "table_b") or not prior.cache_dir:
+                raise ValueError("Fixed-prior PPO requires table_a or table_b and its cache directory")
         elif prior.source != "none" or prior.cache_dir is not None:
             raise ValueError("Dynamics-prior configuration is only valid for dual-head mode")
         wait = self.task.grasp_wait_seconds

@@ -318,10 +318,10 @@ def validate_prior(labels, frame_count, kp, path):
         raise ValueError(f"{path}: valid prior has no support")
 
 
-def write_prior_cache(path, labels: PriorLabels, manifest: dict, kp) -> None:
+def write_prior_cache(path, labels: PriorLabels, manifest: dict, kp, *, validate=validate_prior) -> None:
     """Publish the data and its manifest together without replacing a valid entry."""
     path = Path(path)
-    validate_prior(labels, manifest["reference_frames"], kp, path)
+    validate(labels, manifest["reference_frames"], kp, path)
     path.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix=".prior-", dir=path.parent) as temporary:
         entry = Path(temporary) / "entry"
@@ -341,10 +341,10 @@ def write_prior_cache(path, labels: PriorLabels, manifest: dict, kp) -> None:
         except OSError:
             if not path.is_dir():
                 raise
-            load_prior_cache(path, manifest, kp)
+            load_prior_cache(path, manifest, kp, label_type=type(labels), validate=validate)
 
 
-def load_prior_cache(path, expected_manifest, kp):
+def load_prior_cache(path, expected_manifest, kp, *, label_type=PriorLabels, validate=validate_prior):
     path = Path(path)
     data = path / "labels.npz"
     manifest = json.loads((path / "manifest.json").read_text())
@@ -355,6 +355,6 @@ def load_prior_cache(path, expected_manifest, kp):
     if manifest.get("arrays_sha256") != digest:
         raise ValueError(f"{path}: prior cache checksum mismatch")
     with np.load(data, allow_pickle=False) as archive:
-        labels = PriorLabels(*(archive[key].copy() for key in PriorLabels.__dataclass_fields__))
-    validate_prior(labels, expected_manifest["reference_frames"], kp, path)
+        labels = label_type(*(archive[key].copy() for key in label_type.__dataclass_fields__))
+    validate(labels, expected_manifest["reference_frames"], kp, path)
     return labels, digest

@@ -77,6 +77,7 @@ def main():
     )
     parser.add_argument("--scenes", type=Path, default=Path("logs/m1_unilab_physics_benchmark"))
     parser.add_argument("--dataset", type=Path)
+    parser.add_argument("--assisted-only", action="store_true", help="Use only the historical assisted scene")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     torch.set_num_threads(1)
@@ -112,7 +113,7 @@ def main():
             path_m=float(np.linalg.norm(np.diff(root[:, :2], axis=0), axis=1).sum()),
             j4_rad=float(ref.joints[ref.grasp_frame, 19]),
         )
-    for assist in (False, True):
+    for assist in (True,) if args.assisted_only else (False, True):
         name = "assisted_scene" if assist else "scene"
         path = args.scenes / name / "scene.xml"
         results = data[name] = {"sha256": digest(path)}

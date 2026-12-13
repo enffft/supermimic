@@ -4,7 +4,7 @@ from dataclasses import replace
 from typing import NamedTuple
 
 import torch
-from supermimic.sugarv2.dynamic_control import basket_heading_error
+from supermimic.sugarv2.dynamic_control import FIXED_PRIOR_RESIDUAL, basket_heading_error
 
 from supermimic.kinematics.rotations import (
     heading_quat,
@@ -77,10 +77,14 @@ class BallCollectionLane(Lane):
         clip = replace(clip, targets=targets, scene={**clip.scene, "balls": balls})
         sensors = tuple((f"wheel_ground_{i}", f"robot/{link}_collision", "terrain")
                         for i, link in enumerate(WHEEL_LINKS)) if wheel_contacts else ()
-        build_scene(clip, source, output, assist_constraints=bank.assist_hold, contact_sensors=sensors)
+        basket_sensors = (tuple((f"robot_basket_{i}", f"basket_{i}") for i in range(5))
+                          if bank.action_config.mode == FIXED_PRIOR_RESIDUAL else ())
+        self.wheel_sensor_count = len(sensors)
+        build_scene(clip, source, output, assist_constraints=bank.assist_hold, contact_sensors=sensors,
+                    basket_collision_sensors=basket_sensors)
         super().__init__(clip, output, count, cpu_ids, center, scale, rng, assist=bank.assist_hold,
                          evaluation=evaluation, tcp_offset=bank.signature[-1], independent_references=True,
-                         extra_sensors=tuple(name for name, _, _ in sensors))
+                         extra_sensors=tuple(name for name, *_ in (*sensors, *basket_sensors)))
         if wheel_contacts:
             try:
                 bank.tread = wheel_tread(self.model).to(dtype=bank.frames.dtype, device=bank.device)
@@ -109,6 +113,14 @@ class BallCollectionLane(Lane):
             raise ValueError("Unexpected ball collection constraint topology")
         if self.assist:
             self.hold_ids = torch.tensor([self.model.equality(f"hold_{i}").id for i in range(MAX_BALLS)])
+
+    @property
+    def wheel_ground_contacts(self):
+        return self.extra_sensor_values[:, :self.wheel_sensor_count] > 0
+
+    @property
+    def robot_basket_contact(self):
+        return (self.extra_sensor_values[:, self.wheel_sensor_count:] > 0).any(-1)
 
     def reset(self, ids, *, reference=None, frame=None, jitter=True):
         if reference is None:

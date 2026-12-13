@@ -8,6 +8,10 @@ from supermimic.kinematics.rotations import heading_yaw, projected_gravity, wrap
 from supermimic.sugarv2.ball_task import JAW_TRAVEL
 
 
+FIXED_PRIOR_RESIDUAL = "fixed_prior_residual"
+TABLE_CONTROL_MODES = ("dual_head_total_ff_v1", FIXED_PRIOR_RESIDUAL)
+
+
 @dataclass(frozen=True)
 class ActionConfig:
     jaw_mode: str = "direct"

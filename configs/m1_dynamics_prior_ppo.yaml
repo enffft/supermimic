@@ -1,0 +1,39 @@
+reward:
+  wheel_position_weight: 1.0
+  wheel_position_sigma_m: 0.04
+  wheel_lateral_slip_weight: 0.5
+  wheel_lateral_slip_scale_m_s: 0.15
+  wheel_contact_height_m: 0.003
+  wheel_contact_softness_m: 0.003
+action:
+  mode: fixed_prior_residual
+  leg_residual_scale_rad: 0.10
+  wheel_residual_scale_rad_s: 1.5
+  arm_residual_scale_rad: 0.10
+  jaw_mode: reference_residual
+  jaw_residual_scale_m: 0.005
+task:
+  velocity_command: heading_trajectory
+  grasp_wait_seconds: 5.0
+  basket_heading_gate: true
+  basket_heading_tolerance_deg: 20.0
+  basket_heading_wait_seconds: 5.0
+motion_bank:
+  dynamic_replacement: true
+dynamics_prior:
+  source: table_a
+  cache_dir: logs/m1_dual_head_prior_cache
+ppo:
+  envs: 1024
+  rollout_steps: 64
+  epochs: 3
+  minibatches: 8
+  gamma: 0.99
+  gae_lambda: 0.95
+  clip: 0.2
+  actor_learning_rate: 0.00008
+  critic_learning_rate: 0.0003
+  value_weight: 0.04
+  entropy_weight: 0.0
+  gradient_clip: 1.0
+  std: [0.085, 0.11, 0.09, 0.14]

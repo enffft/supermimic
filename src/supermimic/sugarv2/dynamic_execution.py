@@ -207,15 +207,18 @@ def map_control(base23, action_logits, torque_logits, spec: ExecutionSpec, *, ta
     """Project two heads into safe, equivalent-position motor commands.
 
     ``base23`` is the fixed geometry controller plus the already-audited wheel,
-    J1 and jaw feedback.  A supplied ``table_torque`` selects the frozen A
+    J1 and jaw feedback.  A supplied ``table_torque`` selects the fixed table
     comparison; otherwise the learned head produces the complete 18D term.
     """
     if base23.shape[-1] != ACTION_DIM or action_logits.shape != base23.shape:
         raise ValueError("Dual movement inputs must both be [..., 23]")
-    if torque_logits.shape != (*base23.shape[:-1], TORQUE_DIM):
+    if torque_logits is None and table_torque is None:
+        raise ValueError("Expected learned torque logits or a fixed table")
+    if torque_logits is not None and torque_logits.shape != (*base23.shape[:-1], TORQUE_DIM):
         raise ValueError("Dual torque logits must be [..., 18]")
-    finite_rows = (torch.isfinite(base23).all(-1) & torch.isfinite(action_logits).all(-1)
-                   & torch.isfinite(torque_logits).all(-1))
+    finite_rows = torch.isfinite(base23).all(-1) & torch.isfinite(action_logits).all(-1)
+    if torque_logits is not None:
+        finite_rows = finite_rows & torch.isfinite(torque_logits).all(-1)
     _require(finite_rows,
              "Dual-head execution received non-finite inputs")
 

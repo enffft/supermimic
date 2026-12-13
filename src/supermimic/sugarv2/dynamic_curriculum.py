@@ -121,7 +121,7 @@ class DynamicCurriculum:
         if cpu_bank.ids != bank.ids or cpu_bank.retiring != bank.retiring:
             raise RuntimeError("CPU and learner reference handles diverged")
         real = lane.reference
-        cached = replay.reference_handles()
+        cached = replay.reference_handles() if replay is not None else None
         occupied = set(real.unique().tolist())
         if cached is not None:
             occupied.update(cached.unique().tolist())

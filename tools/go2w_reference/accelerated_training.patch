@@ -1,0 +1,335 @@
+diff --git a/go2w_supermimic/core/imagine.py b/go2w_supermimic/core/imagine.py
+index 15016ab..dbd960e 100644
+--- a/go2w_supermimic/core/imagine.py
++++ b/go2w_supermimic/core/imagine.py
+@@ -150,21 +150,30 @@ def rollout(model, actor, target_critic, seed, constants, weights, env_action_or
+   if step_fn is None:
+     step_fn = make_imagined_step(model, actor, constants, weights, env_action_order,
+                                  dt, noise, field)
++  shared_inputs = getattr(target_critic, "_share_rollout_inputs", False)
++  returns = getattr(target_critic, "_lambda_returns", lambda_returns)
+   rewards, continuations, inputs, next_inputs = [], [], [], []
+   scan = None if field is None else field.scan(state, pose)
+   course_args = (field.course(pose),) if getattr(actor, "scan_dim", 0) else ()
+   for t in range(horizon):
+     noise_args = {} if noise_draws is None else {"noise_draws": tuple(x[t] for x in noise_draws)}
+-    inputs.append(value_input(state, previous, scan).detach())
++    if not shared_inputs or t == 0:
++      inputs.append(value_input(state, previous, scan).detach())
+     state, previous, history, pose, scan, reward, cont = step_fn(
+       state, previous, history, pose, scan, command, context, bias, *course_args, **noise_args)
+     rewards.append(reward)
+     continuations.append(cont)
+-    next_inputs.append(value_input(state, previous, scan).detach())
+-  final_value = target_critic(value_input(state, previous, scan)).squeeze(-1)
++    endpoint = value_input(state, previous, scan)
++    if shared_inputs:
++      inputs.append(endpoint.detach())
++    else:
++      next_inputs.append(endpoint.detach())
++  final_value = target_critic(endpoint).squeeze(-1)
+   r, c = torch.stack(rewards), torch.stack(continuations)
+   objective = discounted_objective(r, c, final_value, gamma)
+   with torch.no_grad():
+-    next_values = target_critic(torch.stack(next_inputs)).squeeze(-1)
+-    targets = lambda_returns(r.detach(), c.detach(), next_values, gamma, lam)
+-  return -objective.mean(), torch.stack(inputs), targets
++    stacked = torch.stack(inputs)
++    next_batch = stacked[1:] if shared_inputs else torch.stack(next_inputs)
++    next_values = target_critic(next_batch).squeeze(-1)
++    targets = returns(r.detach(), c.detach(), next_values, gamma, lam)
++  return -objective.mean(), stacked[:-1] if shared_inputs else stacked, targets
+diff --git a/go2w_supermimic/core/policy.py b/go2w_supermimic/core/policy.py
+index 867d2b8..a6322b4 100644
+--- a/go2w_supermimic/core/policy.py
++++ b/go2w_supermimic/core/policy.py
+@@ -2,6 +2,7 @@
+
+ import torch
+ from torch import nn
++from .training_acceleration import autocast_mlp
+ from .world_model import RunningNorm, ANG_VEL, GRAVITY, LEG_POS, LEG_VEL
+
+ TERMS = (3, 3, 12, 12, 16, 3)
+@@ -49,7 +50,10 @@ class Network(nn.Module):
+     self.net = nn.Sequential(*layers)
+
+   def forward(self, x):
+-    return self.net(self.norm(x))
++    x = self.norm(x)
++    with autocast_mlp(self):
++      output = self.net(x)
++    return output.float()
+
+
+ class Actor(Network):
+diff --git a/go2w_supermimic/core/replay.py b/go2w_supermimic/core/replay.py
+index 4c0c056..5483a52 100644
+--- a/go2w_supermimic/core/replay.py
++++ b/go2w_supermimic/core/replay.py
+@@ -94,7 +94,12 @@ class Replay:
+       rare |= collision_events(candidates)
+     for archive, chosen in ((self.archive, rare), (self.success_archive, useful)):
+       chosen = chosen & (torch.rand_like(score) < keep_prob)
+-      archive.add({k:v[chosen] for k,v in candidates.items()})
++      if getattr(self, "queued", False):
++        # Compact once for all fields, preserving the reference row ordering.
++        indices = chosen.nonzero(as_tuple=True)[0]
++        archive.add({k:v.index_select(0, indices) for k,v in candidates.items()})
++      else:
++        archive.add({k:v[chosen] for k,v in candidates.items()})
+     n_success = batch // 8 if self.success_archive.size else 0
+     n_rare = batch // 8 if self.archive.size else 0
+     # At least half the batch is always uniform replay, including when sparse.
+diff --git a/go2w_supermimic/core/terrain_world_model.py b/go2w_supermimic/core/terrain_world_model.py
+index e1ea2f6..013c81c 100644
+--- a/go2w_supermimic/core/terrain_world_model.py
++++ b/go2w_supermimic/core/terrain_world_model.py
+@@ -2,6 +2,7 @@
+ import torch
+ from torch import nn
+ from .world_model import Go2WWorldModel, RunningNorm
++from .training_acceleration import autocast_mlp, fixed_wm_loss_parts
+ from .terrain import SCAN_DIM, advance_pose
+
+ FORMAT = "go2w-terrain-dynamics-v1"
+@@ -25,12 +26,16 @@ class TerrainWorldModel(Go2WWorldModel):
+   def forward_all(self, state, action, previous_action, context):
+     """Predict endpoint state, pose, and optional [logits4, asinh(force/100)12]."""
+     x = self.input_norm(self.inputs(state,action,previous_action,context))
+-    for layer in list(self.net.children())[:-1]:
+-      x = layer(x)
+-    delta = self.net[-1](x)*self.output_norm.scale+self.output_norm.mean
+-    contacts = self.contact_head(x) if self.predict_contacts else None
+-    collision = self.collision_head(x) if self.predict_collisions else None
+-    return state+delta[:,:38],delta[:,38:],contacts,collision
++    with autocast_mlp(self):
++      for layer in list(self.net.children())[:-1]:
++        x = layer(x)
++      delta = self.net[-1](x)
++      contacts = self.contact_head(x) if self.predict_contacts else None
++      collision = self.collision_head(x) if self.predict_collisions else None
++    delta = delta.float()*self.output_norm.scale+self.output_norm.mean
++    return (state+delta[:,:38], delta[:,38:],
++            None if contacts is None else contacts.float(),
++            None if collision is None else collision.float())
+
+   def forward_with_contacts(self, state, action, previous_action, context):
+     pred,delta,contacts,_ = self.forward_all(state,action,previous_action,context)
+@@ -54,6 +59,10 @@ class TerrainWorldModel(Go2WWorldModel):
+   def terrain_loss_parts(self, b, field):
+     state,pose=b["state"][:,0],b["world_pose"][:,0]
+     mask=b["valid"].squeeze(-1).bool().cumprod(1).bool()
++    # An all-terminal window can have absent state/contact gradients. Keep its
++    # eager path so that Adam does not advance those parameters using zero gradients.
++    if getattr(self, "_fixed_wm_step", None) is not None and mask.any():
++      return fixed_wm_loss_parts(self, b, field, mask)
+     # Include the first terminal transition for collision classification only.
+     prefix=torch.cat((torch.ones_like(mask[:,:1]),mask[:,:-1]),1)
+     total=next(self.parameters()).sum()*0.
+diff --git a/go2w_supermimic/core/train.py b/go2w_supermimic/core/train.py
+index 80e6299..054aa91 100644
+--- a/go2w_supermimic/core/train.py
++++ b/go2w_supermimic/core/train.py
+@@ -17,6 +17,7 @@ from .policy import Actor, Network, FRAME_DIM, CRITIC_DIM, POLICY_FORMAT, critic
+ from .replay import Replay
+ from .imagine import frozen, rollout, make_imagined_step
+ from .recovery import recover_invalid_envs
++from .training_acceleration import initialize_learner
+ from .training_accumulation import accumulated_actor, accumulated_dynamics, capture_rng, restore_rng
+
+
+@@ -100,6 +101,7 @@ class Learner:
+     self.terrain_state = None
+     self.env_steps = 0
+     self.imagined_step = None
++    initialize_learner(self)
+
+   def critic_input(self, state, command, context, previous, pose):
+     x = critic_input(state, command, context, previous)
+@@ -109,7 +111,8 @@ class Learner:
+     if self.field is not None:
+       if self.args.wm_micro_batch and self.args.wm_micro_batch < len(b["state"]):
+         loss = accumulated_dynamics(self.model, self.field, b, self.args.wm_micro_batch,
+-                                    self.optimizers[0], finish_update)
++                                    self.optimizers[0], finish_update,
++                                    return_tensor=self.args.execution == "queued")
+         if loss is None:
+           self.skipped_updates += 1
+         return loss
+@@ -117,13 +120,16 @@ class Learner:
+       if not update(self.optimizers[0], loss, self.model.parameters()):
+         self.skipped_updates += 1
+         return None
+-      return loss.item()
++      return self.metric(loss)
+     loss = self.model.loss(b["state"][:, 0], b["action"], b["previous"], b["context"][:, 0],
+                            b["next"], b["pose"], b["valid"].squeeze(-1))
+     if not update(self.optimizers[0], loss, self.model.parameters()):
+       self.skipped_updates += 1
+       return None
+-    return loss.item()
++    return self.metric(loss)
++
++  def metric(self, loss):
++    return loss.detach() if self.args.execution == "queued" else loss.item()
+
+   def improve(self, seed, constants, weights, env_order, dt):
+     args = self.args
+@@ -151,11 +157,10 @@ class Learner:
+     for _ in range(args.critic_epochs):
+       order = torch.randperm(len(x),device=x.device)
+       for indices in order.tensor_split(min(args.critic_minibatches,len(x))):
+-        value = self.critic(x[indices]).squeeze(-1)
+-        critic_loss = torch.nn.functional.mse_loss(value, y[indices])
++        critic_loss = self.critic_loss(self.critic, x, y, indices)
+         if not update(self.optimizers[2], critic_loss, self.critic.parameters()):
+           self.skipped_updates += 1
+-          return actor_loss.item(), None
++          return self.metric(actor_loss), None
+         critic_losses.append(critic_loss.detach())
+     with torch.no_grad():
+       for target, source in zip(self.target.parameters(), self.critic.parameters()):
+@@ -163,7 +168,7 @@ class Learner:
+       # Running normalization is a coordinate system, not an EMA weight.
+       self.target.norm.load_state_dict(self.critic.norm.state_dict())
+     self.policy_updates += 1
+-    return actor_loss.item(), torch.stack(critic_losses).mean().item()
++    return self.metric(actor_loss), self.metric(torch.stack(critic_losses).mean())
+
+   def save(self, path, step, env_order, dt):
+     checkpoint = {
+@@ -233,6 +238,9 @@ def parser():
+     p.add_argument("--" + name, type=int, default=default)
+   for name, default in (("lr", 2e-4), ("action-noise", 0.15), ("gamma", 0.99), ("lam", 0.95)):
+     p.add_argument("--" + name, type=float, default=default)
++  p.add_argument("--execution", choices=("reference", "queued"), default="reference")
++  p.add_argument("--precision", choices=("fp32", "tf32", "bf16"), default="fp32")
++  p.add_argument("--compile-learning", choices=("imagination", "wm", "all"), default="imagination")
+   p.add_argument("--imag-micro-batch", type=int)
+   p.add_argument("--wm-micro-batch", type=int)
+   p.add_argument("--compile-imagination", action="store_true")
+@@ -282,6 +290,9 @@ def main(argv=None):
+     p.error("Micro batch must be between 1 and its effective batch")
+   if (args.imag_micro_batch or args.wm_micro_batch) and (not args.terrain or args.terrain_revision != 7 or args.teacher_task):
+     p.error("Gradient accumulation is supported for the Blind terrain baseline")
++  if not args.terrain or args.terrain_revision != 7 or args.teacher_task:
++    p.error("Acceleration options require the Blind terrain training task")
++  queued = args.execution == "queued"
+   stair_training = args.terrain_revision >= 5 and not args.teacher_task
+   collision_targets = args.terrain_revision >= 7 and not args.teacher_task
+   positive = (args.archive_size, args.critic_minibatches, args.lr_decay_iterations, args.num_steps_per_env, args.num_envs, args.iterations, args.buffer_len, args.history, args.wm_window,
+@@ -354,6 +365,7 @@ def main(argv=None):
+     contact_targets = args.terrain and args.terrain_revision >= 4
+     replay = Replay(args.buffer_len, args.num_envs, args.device, FRAME_DIM * args.history,
+                     terrain=args.terrain, contacts=contact_targets, courses=stair_training, collisions=collision_targets)
++    replay.queued = queued
+     start = learner.load(args.resume, bridge.to_env, env.step_dt) if args.resume else 0
+     if args.command_curriculum:
+       set_command_stage(env.command_manager.get_term("twist").cfg,
+@@ -394,8 +406,8 @@ def main(argv=None):
+     totals = torch.zeros(6, device=args.device)
+     reward_totals = torch.zeros(len(env.reward_manager.active_terms), device=args.device)
+     interval_steps = 0
+-    nonwheel_terminations = 0
+-    invalid_env_resets = 0
++    nonwheel_terminations = torch.zeros((), device=args.device, dtype=torch.int64) if queued else 0
++    invalid_env_resets = torch.zeros_like(nonwheel_terminations) if queued else 0
+     began = time.monotonic()
+     print(f"Go2W replay storage: {sum(t.numel() * t.element_size() for t in replay.data.values()) / 2**20:.1f} MiB", flush=True)
+     if args.resume and learner.rng_state is not None:
+@@ -427,25 +439,32 @@ def main(argv=None):
+             obs, real_reward, terminated, truncated, _ = env.step(bridge.env_action(action))
+             terminated, truncated = terminated.clone(), truncated.clone()
+             obs, bad = recover_invalid_envs(env, obs, real_reward)
+-            invalid_env_resets += int(bad.sum())
++            invalid_env_resets += bad.sum() if queued else int(bad.sum())
+             valid = ~(terminated | truncated | bad)
+             real_reward = torch.where(bad, torch.zeros_like(real_reward), real_reward)
+-            nxt, delta = bridge.state(), pose_delta(pose, bridge.pose())
++            nxt, new_pose = bridge.state(), bridge.pose()
++            delta = pose_delta(pose, new_pose)
+             measured = torch.cat((nxt[:, 4:6], nxt[:, 9:10]), -1)
+-            reward_totals += env.reward_manager._step_reward[~bad].sum(0)
++            if queued:
++              reward_totals += torch.where(bad[:, None], 0., env.reward_manager._step_reward).sum(0)
++            else:
++              reward_totals += env.reward_manager._step_reward[~bad].sum(0)
+             totals[0] += real_reward.sum()
+             totals[1] += terminated.sum()
+             totals[2] += valid.sum()
+-            totals[3:] += (measured[valid] - command[valid]).abs().sum(0)
++            if queued:
++              totals[3:] += torch.where(valid[:, None], (measured - command).abs(), 0.).sum(0)
++            else:
++              totals[3:] += (measured[valid] - command[valid]).abs().sum(0)
+             interval_steps += 1
+             course_data = {}
+             if collision_targets:
+               label_valid = env._nonwheel_label_valid & ~bad & torch.isfinite(state).all(-1)
+               course_data.update(collision=env._nonwheel_hit[:,None].float(),
+                                  collision_valid=label_valid[:,None].float())
+-              nonwheel_terminations += int((env._nonwheel_hit & label_valid).sum())
++              hits = (env._nonwheel_hit & label_valid).sum()
++              nonwheel_terminations += hits if queued else int(hits)
+             if stair_training:
+-              new_pose = bridge.pose()
+               ground_rise = field.sample(new_pose[:,:2]) - field.sample(pose[:,:2])
+               forward_motion = (delta[:,:2] * command[:,:2]).sum(-1) > 0
+               offset = bridge.robot.data.root_link_pos_w - course_origins
+@@ -459,12 +478,19 @@ def main(argv=None):
+                        next=nxt, pose=delta, valid=valid[:, None], history=history,
+                        command=command, bias=bias, **({"world_pose": pose} if args.terrain else {}),
+                        **({"next_contacts":bridge.contacts()} if contact_targets else {}), **course_data)
+-            if valid.any():
++            # Reuse one compact index for all normalizer inputs.
++            rows = valid.nonzero(as_tuple=True)[0] if queued else valid
++            if (rows.numel() if queued else valid.any()):
+               model_context = context if field is None else torch.cat((context, scan), -1)
+-              learner.model.update_stats(state[valid], action[valid], previous[valid], model_context[valid],
+-                                          nxt[valid], delta[valid])
+-            previous = action.clone()
+-            previous[~valid], ou[~valid] = 0., 0.
++              learner.model.update_stats(state[rows], action[rows], previous[rows], model_context[rows],
++                                          nxt[rows], delta[rows])
++            if queued:
++              # Replay copies into its ring storage before either tensor is reused.
++              previous = action.masked_fill(~valid[:, None], 0.)
++              ou.masked_fill_(~valid[:, None], 0.)
++            else:
++              previous = action.clone()
++              previous[~valid], ou[~valid] = 0., 0.
+           learner.env_steps += 1
+         wm_loss = actor_loss = critic_loss = None
+         if replay.size >= args.wm_window:
+@@ -474,9 +500,16 @@ def main(argv=None):
+             wm_loss = learner.fit(batch)
+           # Replay is not checkpointed; refit it during warmup after every resume.
+           if step - start >= args.warmup:
+-            seed = {k: v[:, 0] for k, v in replay.sample(args.imag_batch, 1).items()}
++            keys = ("state", "previous", "history", "command", "context", "bias", "world_pose") if queued else None
++            seed = {k: v[:, 0] for k, v in replay.sample(args.imag_batch, 1, keys).items()}
+             actor_loss, critic_loss = learner.improve(seed, constants, weights, bridge.to_env, env.step_dt)
+         if (step + 1) % args.log_interval == 0 or step + 1 == args.iterations:
++          if queued:
++            losses = (wm_loss, actor_loss, critic_loss)
++            active = [loss for loss in losses if loss is not None]
++            if active:
++              values = iter(torch.stack(active).tolist())
++              wm_loss, actor_loss, critic_loss = (None if loss is None else next(values) for loss in losses)
+           row = dict(step=step + 1, actor_lr=learner.optimizers[1].param_groups[0]["lr"],
+                      archive_windows=0 if replay.archive is None else replay.archive.size, env_steps=learner.env_steps,
+                      total_transitions=learner.env_steps * args.num_envs,
+@@ -485,10 +518,10 @@ def main(argv=None):
+                      falls=int(totals[1]), interval_steps=interval_steps,
+                      velocity_mae=(totals[3:] / totals[2].clamp_min(1)).tolist(),
+                      policy_updates=learner.policy_updates,
+-                     skipped_updates=learner.skipped_updates, invalid_env_resets=invalid_env_resets,
++                     skipped_updates=learner.skipped_updates, invalid_env_resets=int(invalid_env_resets),
+                      elapsed_s=time.monotonic() - began)
+           if collision_targets:
+-            row['nonwheel_terminations'] = nonwheel_terminations
++            row['nonwheel_terminations'] = int(nonwheel_terminations)
+           if args.terrain:
+             row.update({k:v.item() for k,v in learner.model.last_contact_metrics.items()})
+             levels = env.scene.terrain.terrain_levels

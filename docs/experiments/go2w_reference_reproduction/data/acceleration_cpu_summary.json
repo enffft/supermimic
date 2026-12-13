@@ -1,0 +1,2174 @@
+{
+  "run_artifact_directory": "../artifacts/go2w_reference_reproduction/acceleration-lj9UiL53",
+  "gpu_status": {
+    "driver": "535.230.02",
+    "driver_cuda": "12.2",
+    "total_mib": 12282,
+    "concurrent_compute_pid": 1246013,
+    "concurrent_compute_mib": 4426
+  },
+  "public_checkpoint_sha256": "a24535ad340b48f2d2732a003f08ec94b7c9ff8cf906b388efa4f717e672ad63",
+  "runs": {
+    "cpu_reference_ab": {
+      "complete": true,
+      "steady_iteration_ms": 460.11227602139115,
+      "steady_real_transitions_s": 8.693530271759224,
+      "steady_imagined_transitions_s": 2225.5437495703613,
+      "steady_samples": 37,
+      "steady_iterations_s_mean": 2.1701974136792095,
+      "steady_real_transitions_s_mean": 8.680789654716838,
+      "steady_imagined_transitions_s_mean": 2222.2821516075105,
+      "actual_optimizer_steps": {
+        "wm": 180,
+        "actor": 40,
+        "critic": 800
+      },
+      "mean_sampled_steady_gpu_utilization_percent": null,
+      "mean_process_cpu_percent": 99.98263013048812,
+      "host_process_peak_rss_mib": 2584.47265625,
+      "first_policy_overhead_s": null,
+      "critic_phase_ms_including_batch_preparation": null,
+      "sampled_host_gpu_peak": null,
+      "warp_cuda_pool_high_water_mib": null,
+      "sampled_process_non_torch_peak_mib": null,
+      "iteration": 52,
+      "checkpoint_count": 1,
+      "elapsed_s_since_first_physics_step": 20.058584804006387,
+      "first_policy_s": 0.26641336805187166,
+      "profile_every": 0,
+      "calls": {
+        "physical_step": 52,
+        "wm_update": 180,
+        "policy_update": 40,
+        "actor_rollout_backward": 40,
+        "imagination_rollout": 80,
+        "actor_optimizer": 40,
+        "critic_minibatch": 800
+      },
+      "pure_flat_lateral_cap_m_s": null,
+      "flat_pure_lateral_samples_m_s": [],
+      "medians": {
+        "actor_optimizer": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "actor_rollout_backward": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "critic_minibatch": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "imagination_rollout": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "physical_step": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "policy_update": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "wm_update": {
+          "samples": 0,
+          "median_ms": null
+        }
+      },
+      "torch_peak_allocated_mib": null,
+      "torch_peak_reserved_mib": null,
+      "last_device_sample": null,
+      "train_config": {
+        "num_envs": 4,
+        "iterations": 52,
+        "buffer_len": 512,
+        "history": 5,
+        "wm_window": 8,
+        "wm_batch": 32,
+        "wm_updates": 4,
+        "imag_batch": 32,
+        "horizon": 32,
+        "warmup": 12,
+        "critic_epochs": 5,
+        "save_interval": 52,
+        "log_interval": 13,
+        "seed": 0,
+        "num_steps_per_env": 1,
+        "critic_minibatches": 4,
+        "archive_size": 100000,
+        "actor_ramp_iterations": 1000,
+        "lr_decay_iterations": 30000,
+        "actor_hold_iterations": 0,
+        "actor_schedule_start": 0,
+        "lr": 0.0002,
+        "action_noise": 0.15,
+        "gamma": 0.99,
+        "lam": 0.95,
+        "imag_micro_batch": 16,
+        "wm_micro_batch": 32,
+        "compile_imagination": false,
+        "prioritized_replay": true,
+        "actor_lr_scale": 0.3,
+        "lr_final_frac": 0.03,
+        "actor_grad_clip_element": 0.1,
+        "wm_hidden": [
+          512,
+          512,
+          512
+        ],
+        "actor_hidden": [
+          256,
+          128,
+          64
+        ],
+        "critic_hidden": [
+          256,
+          128,
+          64
+        ],
+        "device": "cpu",
+        "teacher_task": null,
+        "level": null,
+        "terrain": true,
+        "terrain_revision": 7,
+        "command_curriculum": true,
+        "command_curriculum_start": 0,
+        "init_actor": "",
+        "resume": "",
+        "output": "../artifacts/go2w_reference_reproduction/acceleration-lj9UiL53/cpu_reference_ab"
+      },
+      "resolved_config_metadata": {
+        "reference_sha": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+        "project_base_sha": "0a750fd314006c68e5d848063ab497c2450ea369",
+        "resolved_config": {
+          "num_envs": 4,
+          "iterations": 52,
+          "buffer_len": 512,
+          "history": 5,
+          "wm_window": 8,
+          "wm_batch": 32,
+          "wm_updates": 4,
+          "imag_batch": 32,
+          "horizon": 32,
+          "warmup": 12,
+          "critic_epochs": 5,
+          "save_interval": 52,
+          "log_interval": 13,
+          "seed": 0,
+          "num_steps_per_env": 1,
+          "critic_minibatches": 4,
+          "archive_size": 100000,
+          "actor_ramp_iterations": 1000,
+          "lr_decay_iterations": 30000,
+          "actor_hold_iterations": 0,
+          "actor_schedule_start": 0,
+          "lr": 0.0002,
+          "action_noise": 0.15,
+          "gamma": 0.99,
+          "lam": 0.95,
+          "imag_micro_batch": 16,
+          "wm_micro_batch": 32,
+          "compile_imagination": false,
+          "prioritized_replay": true,
+          "actor_lr_scale": 0.3,
+          "lr_final_frac": 0.03,
+          "actor_grad_clip_element": 0.1,
+          "wm_hidden": [
+            512,
+            512,
+            512
+          ],
+          "actor_hidden": [
+            256,
+            128,
+            64
+          ],
+          "critic_hidden": [
+            256,
+            128,
+            64
+          ],
+          "device": "cpu",
+          "teacher_task": null,
+          "level": null,
+          "terrain": true,
+          "terrain_revision": 7,
+          "command_curriculum": true,
+          "command_curriculum_start": 0,
+          "init_actor": "",
+          "resume": "",
+          "output": "../artifacts/go2w_reference_reproduction/acceleration-lj9UiL53/cpu_reference_ab"
+        },
+        "input_file_sha256": {
+          "train.py": "01f2b0130f445d36e9714beecc3f17dbae1907ad423a3ed955355843ddf77a3e",
+          "reference_source.py": "9a07373bd269e59c5ec7304bff0872873d09aea5b69f7af3d48b04bdaabfd31f",
+          "aligned_training.patch": "2eee54a9580b4cf963dbbd3c2e7bff65fb860893235805d31bc5b4de13f50bc7",
+          "training_accumulation.py": "c6cc9eef92bf1867fcd43499b38e40d0fbd67c68f32890669c6bf3548f1dec64",
+          "blind_training_config.json": "8a33409d9d52b7531b7da155f5cfc6b9edff9e22e4397a9b08029eb5afc0c6aa"
+        },
+        "dependency_versions": {
+          "torch": "2.11.0+cu126",
+          "mjlab": "1.6.1",
+          "mujoco": "3.11.0",
+          "mujoco-warp": "3.11.0",
+          "warp-lang": "1.16.0"
+        },
+        "replay_resume": "Replay is rebuilt during warmup. Simulator state is reset.",
+        "performance": {
+          "environment_backend": "mjlab",
+          "execution": "reference",
+          "precision": "fp32",
+          "compile_learning": "imagination",
+          "profile_every": 0,
+          "profile_stages": false
+        },
+        "precision": "fp32",
+        "target_critic_tau": 0.02
+      }
+    },
+    "cpu_queued_ab": {
+      "complete": true,
+      "steady_iteration_ms": 468.4455990209244,
+      "steady_real_transitions_s": 8.53887838493991,
+      "steady_imagined_transitions_s": 2185.952866544617,
+      "steady_samples": 37,
+      "steady_iterations_s_mean": 2.1402300392434745,
+      "steady_real_transitions_s_mean": 8.560920156973898,
+      "steady_imagined_transitions_s_mean": 2191.595560185318,
+      "actual_optimizer_steps": {
+        "wm": 180,
+        "actor": 40,
+        "critic": 800
+      },
+      "mean_sampled_steady_gpu_utilization_percent": null,
+      "mean_process_cpu_percent": 99.97680785011713,
+      "host_process_peak_rss_mib": 2582.7421875,
+      "first_policy_overhead_s": null,
+      "critic_phase_ms_including_batch_preparation": null,
+      "sampled_host_gpu_peak": null,
+      "warp_cuda_pool_high_water_mib": null,
+      "sampled_process_non_torch_peak_mib": null,
+      "iteration": 52,
+      "checkpoint_count": 1,
+      "elapsed_s_since_first_physics_step": 20.33972706098575,
+      "first_policy_s": 0.26572151004802436,
+      "profile_every": 0,
+      "calls": {
+        "physical_step": 52,
+        "wm_update": 180,
+        "policy_update": 40,
+        "actor_rollout_backward": 40,
+        "imagination_rollout": 80,
+        "actor_optimizer": 40,
+        "critic_minibatch": 800
+      },
+      "pure_flat_lateral_cap_m_s": null,
+      "flat_pure_lateral_samples_m_s": [],
+      "medians": {
+        "actor_optimizer": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "actor_rollout_backward": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "critic_minibatch": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "imagination_rollout": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "physical_step": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "policy_update": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "wm_update": {
+          "samples": 0,
+          "median_ms": null
+        }
+      },
+      "torch_peak_allocated_mib": null,
+      "torch_peak_reserved_mib": null,
+      "last_device_sample": null,
+      "train_config": {
+        "num_envs": 4,
+        "iterations": 52,
+        "buffer_len": 512,
+        "history": 5,
+        "wm_window": 8,
+        "wm_batch": 32,
+        "wm_updates": 4,
+        "imag_batch": 32,
+        "horizon": 32,
+        "warmup": 12,
+        "critic_epochs": 5,
+        "save_interval": 52,
+        "log_interval": 13,
+        "seed": 0,
+        "num_steps_per_env": 1,
+        "critic_minibatches": 4,
+        "archive_size": 100000,
+        "actor_ramp_iterations": 1000,
+        "lr_decay_iterations": 30000,
+        "actor_hold_iterations": 0,
+        "actor_schedule_start": 0,
+        "lr": 0.0002,
+        "action_noise": 0.15,
+        "gamma": 0.99,
+        "lam": 0.95,
+        "execution": "queued",
+        "precision": "fp32",
+        "compile_learning": "imagination",
+        "imag_micro_batch": 16,
+        "wm_micro_batch": 32,
+        "compile_imagination": false,
+        "prioritized_replay": true,
+        "actor_lr_scale": 0.3,
+        "lr_final_frac": 0.03,
+        "actor_grad_clip_element": 0.1,
+        "wm_hidden": [
+          512,
+          512,
+          512
+        ],
+        "actor_hidden": [
+          256,
+          128,
+          64
+        ],
+        "critic_hidden": [
+          256,
+          128,
+          64
+        ],
+        "device": "cpu",
+        "teacher_task": null,
+        "level": null,
+        "terrain": true,
+        "terrain_revision": 7,
+        "command_curriculum": true,
+        "command_curriculum_start": 0,
+        "init_actor": "",
+        "resume": "",
+        "output": "../artifacts/go2w_reference_reproduction/acceleration-lj9UiL53/cpu_queued_ab"
+      },
+      "resolved_config_metadata": {
+        "reference_sha": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+        "project_base_sha": "0a750fd314006c68e5d848063ab497c2450ea369",
+        "resolved_config": {
+          "num_envs": 4,
+          "iterations": 52,
+          "buffer_len": 512,
+          "history": 5,
+          "wm_window": 8,
+          "wm_batch": 32,
+          "wm_updates": 4,
+          "imag_batch": 32,
+          "horizon": 32,
+          "warmup": 12,
+          "critic_epochs": 5,
+          "save_interval": 52,
+          "log_interval": 13,
+          "seed": 0,
+          "num_steps_per_env": 1,
+          "critic_minibatches": 4,
+          "archive_size": 100000,
+          "actor_ramp_iterations": 1000,
+          "lr_decay_iterations": 30000,
+          "actor_hold_iterations": 0,
+          "actor_schedule_start": 0,
+          "lr": 0.0002,
+          "action_noise": 0.15,
+          "gamma": 0.99,
+          "lam": 0.95,
+          "execution": "queued",
+          "precision": "fp32",
+          "compile_learning": "imagination",
+          "imag_micro_batch": 16,
+          "wm_micro_batch": 32,
+          "compile_imagination": false,
+          "prioritized_replay": true,
+          "actor_lr_scale": 0.3,
+          "lr_final_frac": 0.03,
+          "actor_grad_clip_element": 0.1,
+          "wm_hidden": [
+            512,
+            512,
+            512
+          ],
+          "actor_hidden": [
+            256,
+            128,
+            64
+          ],
+          "critic_hidden": [
+            256,
+            128,
+            64
+          ],
+          "device": "cpu",
+          "teacher_task": null,
+          "level": null,
+          "terrain": true,
+          "terrain_revision": 7,
+          "command_curriculum": true,
+          "command_curriculum_start": 0,
+          "init_actor": "",
+          "resume": "",
+          "output": "../artifacts/go2w_reference_reproduction/acceleration-lj9UiL53/cpu_queued_ab"
+        },
+        "input_file_sha256": {
+          "train.py": "01f2b0130f445d36e9714beecc3f17dbae1907ad423a3ed955355843ddf77a3e",
+          "reference_source.py": "9a07373bd269e59c5ec7304bff0872873d09aea5b69f7af3d48b04bdaabfd31f",
+          "aligned_training.patch": "2eee54a9580b4cf963dbbd3c2e7bff65fb860893235805d31bc5b4de13f50bc7",
+          "training_accumulation.py": "c6cc9eef92bf1867fcd43499b38e40d0fbd67c68f32890669c6bf3548f1dec64",
+          "blind_training_config.json": "8a33409d9d52b7531b7da155f5cfc6b9edff9e22e4397a9b08029eb5afc0c6aa",
+          "accelerated_training.patch": "6e93cff4bdbc6fc18aab67d221dcc44e2d3fc408a8e7891df4e91a07d665e228",
+          "training_acceleration.py": "432a88fccfe915dc2fe8a61f87f463c67f1f244912c94cd375dc09c3f422a4ba"
+        },
+        "dependency_versions": {
+          "torch": "2.11.0+cu126",
+          "mjlab": "1.6.1",
+          "mujoco": "3.11.0",
+          "mujoco-warp": "3.11.0",
+          "warp-lang": "1.16.0"
+        },
+        "replay_resume": "Replay is rebuilt during warmup. Simulator state is reset.",
+        "performance": {
+          "environment_backend": "mjlab",
+          "execution": "queued",
+          "precision": "fp32",
+          "compile_learning": "imagination",
+          "profile_every": 0,
+          "profile_stages": false
+        },
+        "precision": "fp32",
+        "target_critic_tau": 0.02
+      }
+    },
+    "cpu_short_reference": {
+      "complete": true,
+      "steady_iteration_ms": 352.0948509685695,
+      "steady_real_transitions_s": 17.04086266383828,
+      "steady_imagined_transitions_s": 1454.1536139808666,
+      "steady_samples": 697,
+      "steady_iterations_s_mean": 2.8195196003929968,
+      "steady_real_transitions_s_mean": 16.91711760235798,
+      "steady_imagined_transitions_s_mean": 1443.5940354012143,
+      "actual_optimizer_steps": {
+        "wm": 3972,
+        "actor": 700,
+        "critic": 14000
+      },
+      "compiler": {
+        "counters": {
+          "stats": {
+            "calls_captured": 1407,
+            "unique_graphs": 2
+          },
+          "inductor": {
+            "pattern_matcher_count": 74,
+            "pattern_matcher_nodes": 84,
+            "fxgraph_cache_miss": 4,
+            "extern_calls": 43
+          },
+          "aot_autograd": {
+            "total": 3,
+            "autograd_cache_miss": 3,
+            "ok": 2,
+            "autograd_cache_saved": 2
+          },
+          "graph_break": {},
+          "aten_mm_info": {
+            "aten.addmm_8_256_245": 2,
+            "aten.addmm_8_128_256": 2,
+            "aten.addmm_8_64_128": 2,
+            "aten.addmm_8_16_64": 2,
+            "aten.addmm_8_512_350": 2,
+            "aten.addmm_8_512_512": 4,
+            "aten.addmm_8_41_512": 2,
+            "aten.addmm_8_1_512": 2,
+            "aten.mm_8_512_1": 2,
+            "aten.addmm_8_512_41": 2,
+            "aten.mm_8_512_512": 4,
+            "aten.mm_8_350_512": 2,
+            "aten.mm_8_64_16": 2,
+            "aten.mm_16_64_8": 2,
+            "aten.mm_8_128_64": 2,
+            "aten.mm_64_128_8": 2,
+            "aten.mm_8_256_128": 2,
+            "aten.mm_128_256_8": 2,
+            "aten.mm_8_245_256": 1,
+            "aten.mm_256_245_8": 2
+          }
+        },
+        "guard_failure_count": 1,
+        "timing_totals_s": {
+          "_compile.compile_inner": 15.164492535,
+          "compile_attempt_0": 6.382072593,
+          "bytecode_tracing": 0.91359732,
+          "get_fake_value": 0.384485341,
+          "create_proxy": 0.103723918,
+          "wrap_to_fake_tensor_and_record": 0.06343280800000001,
+          "variable_builder_call": 0.178511533,
+          "insert_deferred_runtime_asserts": 0.025857839,
+          "OutputGraph.call_user_compiler": 14.126655099,
+          "_recursive_pre_grad_passes": 0.007996281000000001,
+          "pass.pre_grad_passes.group_batch_fusion_passes": 5.8297999999999996e-05,
+          "pass.pre_grad_passes.efficient_conv_bn_eval_pass": 0.001070969,
+          "pass.pre_grad_passes.apply_gumbel_max_trick_pass": 3.9389e-05,
+          "inductor_codecache_torch_key": 0.058150641,
+          "create_aot_dispatcher_function": 13.473631206999999,
+          "aot_collect_metadata": 0.447087145,
+          "aot_trace_joint_graph": 1.851904835,
+          "compile_attempt_1": 8.703312011,
+          "_recursive_joint_graph_passes": 0.298479367,
+          "pass.joint_graph_passes.remove_noop_ops": 0.017126376,
+          "pass.joint_graph_passes.constant_fold_uniform_value": 0.092572109,
+          "pass.joint_graph_passes.pass_pattern_0": 0.076427884,
+          "pass.joint_graph_passes.pass_pattern_1": 0.007948153999999999,
+          "min_cut_rematerialization_partition": 0.366441764,
+          "compile_fx.<locals>.fw_compiler_base": 10.295140938,
+          "compile_fx_inner": 26.594970105,
+          "fx_codegen_and_compile": 26.565005402,
+          "additional_fake_tensor_prop": 0.556523242,
+          "_recursive_post_grad_passes": 0.265959252,
+          "pass.post_grad_passes.remove_profiler_ops": 0.00035818899999999997,
+          "pass.post_grad_passes.post_grad_custom_pre_pass": 6.3675e-05,
+          "pass.post_grad_passes.remove_noop_ops": 0.007652349,
+          "pass.post_grad_passes.remove_assert_ops": 5.361e-05,
+          "pass.post_grad_passes.pass_pattern_0": 2.6753e-05,
+          "pass.post_grad_passes.pass_pattern_1": 0.058193074,
+          "pass.post_grad_passes.pass_pattern_2": 0.014369991,
+          "pass.post_grad_passes.stable_sort": 0.002161708,
+          "pass.post_grad_passes.move_constructors_to_cuda": 0.002547316,
+          "pass.post_grad_passes.reinplace_inplaceable_ops": 0.13230677500000002,
+          "pass.post_grad_passes.decompose_triton_kernel_wrapper_functional": 0.000183206,
+          "pass.post_grad_passes.decompose_auto_functionalized": 0.002421259,
+          "pass.post_grad_passes.decompose_scan_to_while_loop": 0.00010656,
+          "pass.post_grad_passes.decompose_map_to_while_loop": 6.8957e-05,
+          "GraphLowering.run": 1.3795480850000001,
+          "GraphLowering.compile_to_fn": 24.173582941,
+          "GraphLowering.compile_to_module": 24.173425738,
+          "GraphLowering.codegen": 11.221309661,
+          "Scheduler.__init__": 1.239155546,
+          "Scheduler.fused_nodes": 0.357945467,
+          "Scheduler.codegen": 9.925862963,
+          "PythonWrapperCodegen.generate": 0.050704192,
+          "PyCodeCache.load_by_key_path": 12.948635465,
+          "compile_file": 12.870731524,
+          "TritonBundler.collect": 0.00017327100000000002,
+          "build_guards": 0.065587598,
+          "gc": 0.000932234,
+          "backward._backward_impl": 16.379061258,
+          "compile_fx.<locals>.bw_compiler": 16.300405285
+        }
+      },
+      "trace_summary": null,
+      "mean_sampled_steady_gpu_utilization_percent": null,
+      "mean_process_cpu_percent": 96.06606810112818,
+      "host_process_peak_rss_mib": 2475.31640625,
+      "first_policy_overhead_s": null,
+      "critic_phase_ms_including_batch_preparation": null,
+      "sampled_host_gpu_peak": null,
+      "warp_cuda_pool_high_water_mib": null,
+      "sampled_process_non_torch_peak_mib": null,
+      "iteration": 1000,
+      "checkpoint_count": 4,
+      "elapsed_s_since_first_physics_step": 349.6644668400404,
+      "first_policy_s": 31.74465596600203,
+      "profile_every": 0,
+      "calls": {
+        "physical_step": 1000,
+        "wm_update": 3972,
+        "policy_update": 700,
+        "actor_rollout_backward": 700,
+        "imagination_rollout": 1400,
+        "actor_optimizer": 700,
+        "critic_minibatch": 14000
+      },
+      "pure_flat_lateral_cap_m_s": null,
+      "flat_pure_lateral_samples_m_s": [],
+      "medians": {
+        "actor_optimizer": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "actor_rollout_backward": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "critic_minibatch": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "imagination_rollout": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "physical_step": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "policy_update": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "wm_update": {
+          "samples": 0,
+          "median_ms": null
+        }
+      },
+      "torch_peak_allocated_mib": null,
+      "torch_peak_reserved_mib": null,
+      "last_device_sample": null,
+      "train_config": {
+        "num_envs": 6,
+        "iterations": 1000,
+        "buffer_len": 512,
+        "history": 5,
+        "wm_window": 8,
+        "wm_batch": 16,
+        "wm_updates": 4,
+        "imag_batch": 16,
+        "horizon": 32,
+        "warmup": 300,
+        "critic_epochs": 5,
+        "save_interval": 300,
+        "log_interval": 50,
+        "seed": 0,
+        "num_steps_per_env": 1,
+        "critic_minibatches": 4,
+        "archive_size": 100000,
+        "actor_ramp_iterations": 1000,
+        "lr_decay_iterations": 20000,
+        "actor_hold_iterations": 20000,
+        "actor_schedule_start": 0,
+        "lr": 0.0002,
+        "action_noise": 0.15,
+        "gamma": 0.99,
+        "lam": 0.95,
+        "imag_micro_batch": 8,
+        "wm_micro_batch": 16,
+        "compile_imagination": true,
+        "prioritized_replay": true,
+        "actor_lr_scale": 0.3,
+        "lr_final_frac": 0.2,
+        "actor_grad_clip_element": 0.1,
+        "wm_hidden": [
+          512,
+          512,
+          512
+        ],
+        "actor_hidden": [
+          256,
+          128,
+          64
+        ],
+        "critic_hidden": [
+          256,
+          128,
+          64
+        ],
+        "device": "cpu",
+        "teacher_task": null,
+        "level": null,
+        "terrain": true,
+        "terrain_revision": 7,
+        "command_curriculum": true,
+        "command_curriculum_start": 0,
+        "init_actor": "",
+        "resume": "",
+        "output": "../artifacts/go2w_reference_reproduction/acceleration-lj9UiL53/cpu_short_reference"
+      },
+      "resolved_config_metadata": {
+        "reference_sha": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+        "project_base_sha": "0a750fd314006c68e5d848063ab497c2450ea369",
+        "resolved_config": {
+          "num_envs": 6,
+          "iterations": 1000,
+          "buffer_len": 512,
+          "history": 5,
+          "wm_window": 8,
+          "wm_batch": 16,
+          "wm_updates": 4,
+          "imag_batch": 16,
+          "horizon": 32,
+          "warmup": 300,
+          "critic_epochs": 5,
+          "save_interval": 300,
+          "log_interval": 50,
+          "seed": 0,
+          "num_steps_per_env": 1,
+          "critic_minibatches": 4,
+          "archive_size": 100000,
+          "actor_ramp_iterations": 1000,
+          "lr_decay_iterations": 20000,
+          "actor_hold_iterations": 20000,
+          "actor_schedule_start": 0,
+          "lr": 0.0002,
+          "action_noise": 0.15,
+          "gamma": 0.99,
+          "lam": 0.95,
+          "imag_micro_batch": 8,
+          "wm_micro_batch": 16,
+          "compile_imagination": true,
+          "prioritized_replay": true,
+          "actor_lr_scale": 0.3,
+          "lr_final_frac": 0.2,
+          "actor_grad_clip_element": 0.1,
+          "wm_hidden": [
+            512,
+            512,
+            512
+          ],
+          "actor_hidden": [
+            256,
+            128,
+            64
+          ],
+          "critic_hidden": [
+            256,
+            128,
+            64
+          ],
+          "device": "cpu",
+          "teacher_task": null,
+          "level": null,
+          "terrain": true,
+          "terrain_revision": 7,
+          "command_curriculum": true,
+          "command_curriculum_start": 0,
+          "init_actor": "",
+          "resume": "",
+          "output": "../artifacts/go2w_reference_reproduction/acceleration-lj9UiL53/cpu_short_reference"
+        },
+        "input_file_sha256": {
+          "train.py": "fd2d3fabed104bf2e7c28c7ec62e223ef8fe6bbdecec7b20ffcd1007ff08623d",
+          "reference_source.py": "9a07373bd269e59c5ec7304bff0872873d09aea5b69f7af3d48b04bdaabfd31f",
+          "aligned_training.patch": "2eee54a9580b4cf963dbbd3c2e7bff65fb860893235805d31bc5b4de13f50bc7",
+          "training_accumulation.py": "c6cc9eef92bf1867fcd43499b38e40d0fbd67c68f32890669c6bf3548f1dec64",
+          "blind_training_config.json": "8a33409d9d52b7531b7da155f5cfc6b9edff9e22e4397a9b08029eb5afc0c6aa"
+        },
+        "dependency_versions": {
+          "torch": "2.11.0+cu126",
+          "mjlab": "1.6.1",
+          "mujoco": "3.11.0",
+          "mujoco-warp": "3.11.0",
+          "warp-lang": "1.16.0"
+        },
+        "replay_resume": "Replay is rebuilt during warmup. Simulator state is reset.",
+        "performance": {
+          "environment_backend": "mjlab",
+          "execution": "reference",
+          "precision": "fp32",
+          "compile_learning": "imagination",
+          "profile_every": 0,
+          "profile_stages": false
+        },
+        "precision": "fp32",
+        "target_critic_tau": 0.02
+      }
+    },
+    "cpu_short_queued": {
+      "complete": true,
+      "steady_iteration_ms": 337.97521801898256,
+      "steady_real_transitions_s": 17.75278091443677,
+      "steady_imagined_transitions_s": 1514.903971365271,
+      "steady_samples": 697,
+      "steady_iterations_s_mean": 2.9431039261280705,
+      "steady_real_transitions_s_mean": 17.658623556768422,
+      "steady_imagined_transitions_s_mean": 1506.869210177572,
+      "actual_optimizer_steps": {
+        "wm": 3972,
+        "actor": 700,
+        "critic": 14000
+      },
+      "compiler": {
+        "counters": {
+          "stats": {
+            "calls_captured": 1955,
+            "unique_graphs": 6
+          },
+          "inductor": {
+            "pattern_matcher_count": 111,
+            "pattern_matcher_nodes": 141,
+            "fxgraph_cache_miss": 11,
+            "extern_calls": 89
+          },
+          "aot_autograd": {
+            "total": 7,
+            "autograd_cache_miss": 7,
+            "ok": 6,
+            "autograd_cache_saved": 6
+          },
+          "graph_break": {},
+          "aten_mm_info": {
+            "aten.addmm_16_512_350": 2,
+            "aten.addmm_16_512_512": 4,
+            "aten.addmm_16_41_512": 2,
+            "aten.addmm_16_16_512": 2,
+            "aten.addmm_16_1_512": 2,
+            "aten.mm_16_512_1": 2,
+            "aten.mm_1_512_16": 2,
+            "aten.mm_16_512_16": 2,
+            "aten.addmm_16_512_16": 2,
+            "aten.mm_41_512_16": 2,
+            "aten.addmm_16_512_41": 2,
+            "aten.mm_16_512_512": 4,
+            "aten.mm_512_512_16": 4,
+            "aten.mm_16_350_512": 1,
+            "aten.mm_512_350_16": 2,
+            "aten.addmm_8_256_245": 2,
+            "aten.addmm_8_128_256": 2,
+            "aten.addmm_8_64_128": 2,
+            "aten.addmm_8_16_64": 2,
+            "aten.addmm_8_512_350": 2,
+            "aten.addmm_8_512_512": 4,
+            "aten.addmm_8_41_512": 2,
+            "aten.addmm_8_1_512": 2,
+            "aten.mm_8_512_1": 2,
+            "aten.addmm_8_512_41": 2,
+            "aten.mm_8_512_512": 4,
+            "aten.mm_8_350_512": 2,
+            "aten.mm_8_64_16": 2,
+            "aten.mm_16_64_8": 2,
+            "aten.mm_8_128_64": 2,
+            "aten.mm_64_128_8": 2,
+            "aten.mm_8_256_128": 2,
+            "aten.mm_128_256_8": 2,
+            "aten.mm_8_245_256": 1,
+            "aten.mm_256_245_8": 2,
+            "aten.addmm_128_256_337": 1,
+            "aten.addmm_128_128_256": 1,
+            "aten.addmm_128_64_128": 1,
+            "aten.addmm_128_1_64": 1,
+            "aten.mm_128_64_1": 1,
+            "aten.mm_1_64_128": 1,
+            "aten.mm_128_128_64": 1,
+            "aten.mm_64_128_128": 1,
+            "aten.mm_128_256_128": 2,
+            "aten.mm_256_337_128": 1
+          }
+        },
+        "guard_failure_count": 2,
+        "timing_totals_s": {
+          "_compile.compile_inner": 23.122782675,
+          "compile_attempt_0": 15.922235903,
+          "bytecode_tracing": 1.305955134,
+          "get_fake_value": 0.610732249,
+          "create_proxy": 0.133013773,
+          "wrap_to_fake_tensor_and_record": 0.096537327,
+          "variable_builder_call": 0.238471544,
+          "insert_deferred_runtime_asserts": 0.037860767999999996,
+          "OutputGraph.call_user_compiler": 21.56555185,
+          "_recursive_pre_grad_passes": 0.01185254,
+          "pass.pre_grad_passes.group_batch_fusion_passes": 0.000115654,
+          "pass.pre_grad_passes.efficient_conv_bn_eval_pass": 0.0016199300000000001,
+          "pass.pre_grad_passes.apply_gumbel_max_trick_pass": 9.0115e-05,
+          "inductor_codecache_torch_key": 0.141140316,
+          "create_aot_dispatcher_function": 20.687133006,
+          "aot_collect_metadata": 0.631867807,
+          "aot_trace_joint_graph": 1.896872988,
+          "compile_attempt_1": 7.027644825,
+          "_recursive_joint_graph_passes": 0.46364280799999996,
+          "pass.joint_graph_passes.remove_noop_ops": 0.024988338,
+          "pass.joint_graph_passes.constant_fold_uniform_value": 0.159747854,
+          "pass.joint_graph_passes.pass_pattern_0": 0.132253179,
+          "pass.joint_graph_passes.pass_pattern_1": 0.013159541,
+          "min_cut_rematerialization_partition": 0.68802143,
+          "compile_fx.<locals>.fw_compiler_base": 16.617546146,
+          "compile_fx_inner": 31.968776852,
+          "fx_codegen_and_compile": 31.937979945000002,
+          "additional_fake_tensor_prop": 0.427932211,
+          "_recursive_post_grad_passes": 0.385688588,
+          "pass.post_grad_passes.remove_profiler_ops": 0.000693879,
+          "pass.post_grad_passes.post_grad_custom_pre_pass": 0.00016665700000000001,
+          "pass.post_grad_passes.remove_noop_ops": 0.009833571,
+          "pass.post_grad_passes.remove_assert_ops": 0.000148419,
+          "pass.post_grad_passes.pass_pattern_0": 8.2703e-05,
+          "pass.post_grad_passes.pass_pattern_1": 0.09462478,
+          "pass.post_grad_passes.pass_pattern_2": 0.030434243,
+          "pass.post_grad_passes.stable_sort": 0.003852391,
+          "pass.post_grad_passes.move_constructors_to_cuda": 0.003909561,
+          "pass.post_grad_passes.reinplace_inplaceable_ops": 0.172440222,
+          "pass.post_grad_passes.decompose_triton_kernel_wrapper_functional": 0.000506616,
+          "pass.post_grad_passes.decompose_auto_functionalized": 0.003894229,
+          "pass.post_grad_passes.decompose_scan_to_while_loop": 0.000268019,
+          "pass.post_grad_passes.decompose_map_to_while_loop": 0.000207056,
+          "GraphLowering.run": 2.478630102,
+          "GraphLowering.compile_to_fn": 28.323140351,
+          "GraphLowering.compile_to_module": 28.322712054,
+          "GraphLowering.codegen": 16.729683389999998,
+          "Scheduler.__init__": 2.323897281,
+          "Scheduler.fused_nodes": 0.497669635,
+          "Scheduler.codegen": 14.311710857,
+          "PythonWrapperCodegen.generate": 0.08362934699999999,
+          "PyCodeCache.load_by_key_path": 11.584565858,
+          "compile_file": 10.405653145,
+          "TritonBundler.collect": 0.000512102,
+          "build_guards": 0.153767848,
+          "gc": 0.0029374509999999998,
+          "backward._backward_impl": 15.46530735,
+          "compile_fx.<locals>.bw_compiler": 15.361299512,
+          "pass.post_grad_passes.reorder_for_locality": 0.00048613
+        }
+      },
+      "trace_summary": null,
+      "mean_sampled_steady_gpu_utilization_percent": null,
+      "mean_process_cpu_percent": 96.16640418151185,
+      "host_process_peak_rss_mib": 2470.8125,
+      "first_policy_overhead_s": null,
+      "critic_phase_ms_including_batch_preparation": null,
+      "sampled_host_gpu_peak": null,
+      "warp_cuda_pool_high_water_mib": null,
+      "sampled_process_non_torch_peak_mib": null,
+      "iteration": 1000,
+      "checkpoint_count": 4,
+      "elapsed_s_since_first_physics_step": 342.15823874098714,
+      "first_policy_s": 21.575379249989055,
+      "profile_every": 0,
+      "calls": {
+        "physical_step": 1000,
+        "wm_update": 3972,
+        "policy_update": 700,
+        "actor_rollout_backward": 700,
+        "imagination_rollout": 1400,
+        "actor_optimizer": 700,
+        "critic_minibatch": 14000
+      },
+      "pure_flat_lateral_cap_m_s": null,
+      "flat_pure_lateral_samples_m_s": [],
+      "medians": {
+        "actor_optimizer": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "actor_rollout_backward": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "critic_minibatch": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "imagination_rollout": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "physical_step": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "policy_update": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "wm_update": {
+          "samples": 0,
+          "median_ms": null
+        }
+      },
+      "torch_peak_allocated_mib": null,
+      "torch_peak_reserved_mib": null,
+      "last_device_sample": null,
+      "train_config": {
+        "num_envs": 6,
+        "iterations": 1000,
+        "buffer_len": 512,
+        "history": 5,
+        "wm_window": 8,
+        "wm_batch": 16,
+        "wm_updates": 4,
+        "imag_batch": 16,
+        "horizon": 32,
+        "warmup": 300,
+        "critic_epochs": 5,
+        "save_interval": 300,
+        "log_interval": 50,
+        "seed": 0,
+        "num_steps_per_env": 1,
+        "critic_minibatches": 4,
+        "archive_size": 100000,
+        "actor_ramp_iterations": 1000,
+        "lr_decay_iterations": 20000,
+        "actor_hold_iterations": 20000,
+        "actor_schedule_start": 0,
+        "lr": 0.0002,
+        "action_noise": 0.15,
+        "gamma": 0.99,
+        "lam": 0.95,
+        "execution": "queued",
+        "precision": "fp32",
+        "compile_learning": "all",
+        "imag_micro_batch": 8,
+        "wm_micro_batch": 16,
+        "compile_imagination": true,
+        "prioritized_replay": true,
+        "actor_lr_scale": 0.3,
+        "lr_final_frac": 0.2,
+        "actor_grad_clip_element": 0.1,
+        "wm_hidden": [
+          512,
+          512,
+          512
+        ],
+        "actor_hidden": [
+          256,
+          128,
+          64
+        ],
+        "critic_hidden": [
+          256,
+          128,
+          64
+        ],
+        "device": "cpu",
+        "teacher_task": null,
+        "level": null,
+        "terrain": true,
+        "terrain_revision": 7,
+        "command_curriculum": true,
+        "command_curriculum_start": 0,
+        "init_actor": "",
+        "resume": "",
+        "output": "../artifacts/go2w_reference_reproduction/acceleration-lj9UiL53/cpu_short_queued"
+      },
+      "resolved_config_metadata": {
+        "reference_sha": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+        "project_base_sha": "0a750fd314006c68e5d848063ab497c2450ea369",
+        "resolved_config": {
+          "num_envs": 6,
+          "iterations": 1000,
+          "buffer_len": 512,
+          "history": 5,
+          "wm_window": 8,
+          "wm_batch": 16,
+          "wm_updates": 4,
+          "imag_batch": 16,
+          "horizon": 32,
+          "warmup": 300,
+          "critic_epochs": 5,
+          "save_interval": 300,
+          "log_interval": 50,
+          "seed": 0,
+          "num_steps_per_env": 1,
+          "critic_minibatches": 4,
+          "archive_size": 100000,
+          "actor_ramp_iterations": 1000,
+          "lr_decay_iterations": 20000,
+          "actor_hold_iterations": 20000,
+          "actor_schedule_start": 0,
+          "lr": 0.0002,
+          "action_noise": 0.15,
+          "gamma": 0.99,
+          "lam": 0.95,
+          "execution": "queued",
+          "precision": "fp32",
+          "compile_learning": "all",
+          "imag_micro_batch": 8,
+          "wm_micro_batch": 16,
+          "compile_imagination": true,
+          "prioritized_replay": true,
+          "actor_lr_scale": 0.3,
+          "lr_final_frac": 0.2,
+          "actor_grad_clip_element": 0.1,
+          "wm_hidden": [
+            512,
+            512,
+            512
+          ],
+          "actor_hidden": [
+            256,
+            128,
+            64
+          ],
+          "critic_hidden": [
+            256,
+            128,
+            64
+          ],
+          "device": "cpu",
+          "teacher_task": null,
+          "level": null,
+          "terrain": true,
+          "terrain_revision": 7,
+          "command_curriculum": true,
+          "command_curriculum_start": 0,
+          "init_actor": "",
+          "resume": "",
+          "output": "../artifacts/go2w_reference_reproduction/acceleration-lj9UiL53/cpu_short_queued"
+        },
+        "input_file_sha256": {
+          "train.py": "fd2d3fabed104bf2e7c28c7ec62e223ef8fe6bbdecec7b20ffcd1007ff08623d",
+          "reference_source.py": "9a07373bd269e59c5ec7304bff0872873d09aea5b69f7af3d48b04bdaabfd31f",
+          "aligned_training.patch": "2eee54a9580b4cf963dbbd3c2e7bff65fb860893235805d31bc5b4de13f50bc7",
+          "training_accumulation.py": "c6cc9eef92bf1867fcd43499b38e40d0fbd67c68f32890669c6bf3548f1dec64",
+          "blind_training_config.json": "8a33409d9d52b7531b7da155f5cfc6b9edff9e22e4397a9b08029eb5afc0c6aa",
+          "accelerated_training.patch": "6e93cff4bdbc6fc18aab67d221dcc44e2d3fc408a8e7891df4e91a07d665e228",
+          "training_acceleration.py": "5d672da44ece440c144910bb58e111c1b3a305220c8b99fa22d22c474dd8817e"
+        },
+        "dependency_versions": {
+          "torch": "2.11.0+cu126",
+          "mjlab": "1.6.1",
+          "mujoco": "3.11.0",
+          "mujoco-warp": "3.11.0",
+          "warp-lang": "1.16.0"
+        },
+        "replay_resume": "Replay is rebuilt during warmup. Simulator state is reset.",
+        "performance": {
+          "environment_backend": "mjlab",
+          "execution": "queued",
+          "precision": "fp32",
+          "compile_learning": "all",
+          "profile_every": 0,
+          "profile_stages": false
+        },
+        "precision": "fp32",
+        "target_critic_tau": 0.02
+      }
+    },
+    "cpu_diagnostics": {
+      "complete": true,
+      "steady_iteration_ms": 480.63007602468133,
+      "steady_real_transitions_s": 8.322408853570353,
+      "steady_imagined_transitions_s": 1065.2683332570052,
+      "steady_samples": 7,
+      "steady_iterations_s_mean": 0.522522682952925,
+      "steady_real_transitions_s_mean": 2.0900907318117,
+      "steady_imagined_transitions_s_mean": 267.5316136718976,
+      "actual_optimizer_steps": {
+        "wm": 60,
+        "actor": 10,
+        "critic": 200
+      },
+      "compiler": {},
+      "trace_summary": {
+        "path": "../artifacts/go2w_reference_reproduction/acceleration-lj9UiL53/cpu_diagnostic_trace.json",
+        "local_iteration": 18,
+        "events_by_device": {
+          "DeviceType.CPU": 355736
+        },
+        "top_operators": "-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  \n                                                   Name    Self CPU %      Self CPU   CPU total %     CPU total  CPU time avg    # of Calls  \n-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  \n                                               aten::mm        10.38%      35.547ms        10.41%      35.663ms      26.261us          1358  \n                                            aten::addmm         9.25%      31.690ms         9.80%      33.559ms      36.007us           932  \n                                              aten::mul         6.01%      20.575ms         8.67%      29.706ms       1.635us         18169  \n                                            aten::copy_         3.65%      12.490ms         3.65%      12.490ms       0.501us         24926  \n                                         aten::_to_copy         2.86%       9.794ms         6.56%      22.464ms       1.267us         17730  \n                                            aten::index         2.74%       9.368ms         3.74%      12.801ms       6.139us          2085  \n                                              aten::add         2.72%       9.308ms         2.83%       9.693ms       1.805us          5371  \n                                              aten::div         2.60%       8.909ms         3.76%      12.888ms       2.738us          4707  \n                                            aten::slice         2.36%       8.081ms         2.98%      10.195ms       0.819us         12454  \n                                             aten::add_         2.36%       8.073ms         2.52%       8.634ms       1.080us          7991  \n      autograd::engine::evaluate_function: MulBackward0         2.17%       7.440ms         5.97%      20.448ms       3.816us          5358  \n                                              aten::sub         1.92%       6.575ms         3.00%      10.281ms       2.461us          4178  \n                                              aten::sum         1.73%       5.920ms         2.34%       8.016ms       2.340us          3426  \n                                              aten::cat         1.68%       5.770ms         2.18%       7.479ms       4.933us          1516  \n                                       aten::as_strided         1.67%       5.723ms         1.67%       5.723ms       0.173us         33160  \n                                    aten::empty_strided         1.61%       5.517ms         1.61%       5.517ms       0.299us         18468  \n                                            aten::empty         1.46%       5.000ms         1.46%       5.000ms       0.478us         10459  \n                                            aten::where         1.45%       4.982ms         1.86%       6.375ms       2.311us          2758  \n      autograd::engine::evaluate_function: AddBackward0         1.42%       4.869ms         1.71%       5.858ms       1.642us          3568  \n                                           aten::select         1.19%       4.091ms         1.48%       5.067ms       0.793us          6387  \n-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  \nSelf CPU time total: 342.519ms\n"
+      },
+      "mean_sampled_steady_gpu_utilization_percent": null,
+      "mean_process_cpu_percent": 99.94156824764602,
+      "host_process_peak_rss_mib": 3036.5625,
+      "first_policy_overhead_s": -0.021741712000221014,
+      "critic_phase_ms_including_batch_preparation": 29.826870013494045,
+      "sampled_host_gpu_peak": null,
+      "warp_cuda_pool_high_water_mib": null,
+      "sampled_process_non_torch_peak_mib": null,
+      "iteration": 22,
+      "checkpoint_count": 1,
+      "elapsed_s_since_first_physics_step": 16.364746269013267,
+      "first_policy_s": 0.2527467740001157,
+      "profile_every": 3,
+      "calls": {
+        "environment_reset": 1,
+        "physics_forward": 23,
+        "observation": 23,
+        "physical_step": 22,
+        "process_action": 22,
+        "apply_action": 88,
+        "physics_substep": 88,
+        "termination": 22,
+        "reward": 22,
+        "replay_add": 22,
+        "replay_wm_sample": 60,
+        "replay_sample": 130,
+        "wm_update": 60,
+        "policy_update": 10,
+        "actor_rollout_backward": 10,
+        "imagination_rollout": 20,
+        "actor_optimizer": 10,
+        "critic_minibatch": 200
+      },
+      "pure_flat_lateral_cap_m_s": null,
+      "flat_pure_lateral_samples_m_s": [],
+      "medians": {
+        "actor_optimizer": {
+          "samples": 3,
+          "median_ms": 0.88690803386271
+        },
+        "actor_rollout_backward": {
+          "samples": 3,
+          "median_ms": 244.66161598684266
+        },
+        "apply_action": {
+          "samples": 12,
+          "median_ms": 0.03407700569368899
+        },
+        "critic_minibatch": {
+          "samples": 60,
+          "median_ms": 0.9506350033916533
+        },
+        "environment_reset": {
+          "samples": 0,
+          "median_ms": null
+        },
+        "imagination_rollout": {
+          "samples": 6,
+          "median_ms": 53.318649996072054
+        },
+        "observation": {
+          "samples": 3,
+          "median_ms": 0.5366309778764844
+        },
+        "physical_step": {
+          "samples": 3,
+          "median_ms": 114.54842297825962
+        },
+        "physics_forward": {
+          "samples": 3,
+          "median_ms": 18.32030899822712
+        },
+        "physics_substep": {
+          "samples": 12,
+          "median_ms": 20.872032007900998
+        },
+        "policy_update": {
+          "samples": 3,
+          "median_ms": 274.4884860003367
+        },
+        "process_action": {
+          "samples": 3,
+          "median_ms": 0.04105200059711933
+        },
+        "replay_add": {
+          "samples": 3,
+          "median_ms": 0.03972899867221713
+        },
+        "replay_sample": {
+          "samples": 27,
+          "median_ms": 0.12135296128690243
+        },
+        "replay_wm_sample": {
+          "samples": 12,
+          "median_ms": 0.8187024795915931
+        },
+        "reward": {
+          "samples": 3,
+          "median_ms": 3.3945280010811985
+        },
+        "termination": {
+          "samples": 3,
+          "median_ms": 0.39123796159401536
+        },
+        "wm_update": {
+          "samples": 12,
+          "median_ms": 21.75618350156583
+        }
+      },
+      "torch_peak_allocated_mib": null,
+      "torch_peak_reserved_mib": null,
+      "last_device_sample": null,
+      "train_config": {
+        "num_envs": 4,
+        "iterations": 22,
+        "buffer_len": 512,
+        "history": 5,
+        "wm_window": 8,
+        "wm_batch": 16,
+        "wm_updates": 4,
+        "imag_batch": 16,
+        "horizon": 32,
+        "warmup": 12,
+        "critic_epochs": 5,
+        "save_interval": 22,
+        "log_interval": 11,
+        "seed": 0,
+        "num_steps_per_env": 1,
+        "critic_minibatches": 4,
+        "archive_size": 100000,
+        "actor_ramp_iterations": 1000,
+        "lr_decay_iterations": 30000,
+        "actor_hold_iterations": 0,
+        "actor_schedule_start": 0,
+        "lr": 0.0002,
+        "action_noise": 0.15,
+        "gamma": 0.99,
+        "lam": 0.95,
+        "execution": "queued",
+        "precision": "fp32",
+        "compile_learning": "imagination",
+        "imag_micro_batch": 8,
+        "wm_micro_batch": 16,
+        "compile_imagination": false,
+        "prioritized_replay": true,
+        "actor_lr_scale": 0.3,
+        "lr_final_frac": 0.03,
+        "actor_grad_clip_element": 0.1,
+        "wm_hidden": [
+          512,
+          512,
+          512
+        ],
+        "actor_hidden": [
+          256,
+          128,
+          64
+        ],
+        "critic_hidden": [
+          256,
+          128,
+          64
+        ],
+        "device": "cpu",
+        "teacher_task": null,
+        "level": null,
+        "terrain": true,
+        "terrain_revision": 7,
+        "command_curriculum": true,
+        "command_curriculum_start": 0,
+        "init_actor": "",
+        "resume": "",
+        "output": "../artifacts/go2w_reference_reproduction/acceleration-lj9UiL53/cpu_diagnostics"
+      },
+      "resolved_config_metadata": {
+        "reference_sha": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+        "project_base_sha": "0a750fd314006c68e5d848063ab497c2450ea369",
+        "resolved_config": {
+          "num_envs": 4,
+          "iterations": 22,
+          "buffer_len": 512,
+          "history": 5,
+          "wm_window": 8,
+          "wm_batch": 16,
+          "wm_updates": 4,
+          "imag_batch": 16,
+          "horizon": 32,
+          "warmup": 12,
+          "critic_epochs": 5,
+          "save_interval": 22,
+          "log_interval": 11,
+          "seed": 0,
+          "num_steps_per_env": 1,
+          "critic_minibatches": 4,
+          "archive_size": 100000,
+          "actor_ramp_iterations": 1000,
+          "lr_decay_iterations": 30000,
+          "actor_hold_iterations": 0,
+          "actor_schedule_start": 0,
+          "lr": 0.0002,
+          "action_noise": 0.15,
+          "gamma": 0.99,
+          "lam": 0.95,
+          "execution": "queued",
+          "precision": "fp32",
+          "compile_learning": "imagination",
+          "imag_micro_batch": 8,
+          "wm_micro_batch": 16,
+          "compile_imagination": false,
+          "prioritized_replay": true,
+          "actor_lr_scale": 0.3,
+          "lr_final_frac": 0.03,
+          "actor_grad_clip_element": 0.1,
+          "wm_hidden": [
+            512,
+            512,
+            512
+          ],
+          "actor_hidden": [
+            256,
+            128,
+            64
+          ],
+          "critic_hidden": [
+            256,
+            128,
+            64
+          ],
+          "device": "cpu",
+          "teacher_task": null,
+          "level": null,
+          "terrain": true,
+          "terrain_revision": 7,
+          "command_curriculum": true,
+          "command_curriculum_start": 0,
+          "init_actor": "",
+          "resume": "",
+          "output": "../artifacts/go2w_reference_reproduction/acceleration-lj9UiL53/cpu_diagnostics"
+        },
+        "input_file_sha256": {
+          "train.py": "ba6db0291bc26e8b3d752594eaa2e23284f4fc19848e8b7e23aef0c18a7118ea",
+          "reference_source.py": "9a07373bd269e59c5ec7304bff0872873d09aea5b69f7af3d48b04bdaabfd31f",
+          "aligned_training.patch": "2eee54a9580b4cf963dbbd3c2e7bff65fb860893235805d31bc5b4de13f50bc7",
+          "training_accumulation.py": "c6cc9eef92bf1867fcd43499b38e40d0fbd67c68f32890669c6bf3548f1dec64",
+          "blind_training_config.json": "8a33409d9d52b7531b7da155f5cfc6b9edff9e22e4397a9b08029eb5afc0c6aa",
+          "accelerated_training.patch": "6e93cff4bdbc6fc18aab67d221dcc44e2d3fc408a8e7891df4e91a07d665e228",
+          "training_acceleration.py": "00a7ecc5cc54705a0fdf78aee935cb479b01ac93782f8737fac1e4e8eac5c08e"
+        },
+        "dependency_versions": {
+          "torch": "2.11.0+cu126",
+          "mjlab": "1.6.1",
+          "mujoco": "3.11.0",
+          "mujoco-warp": "3.11.0",
+          "warp-lang": "1.16.0"
+        },
+        "replay_resume": "Replay is rebuilt during warmup. Simulator state is reset.",
+        "performance": {
+          "environment_backend": "mjlab",
+          "execution": "queued",
+          "precision": "fp32",
+          "compile_learning": "imagination",
+          "profile_every": 3,
+          "profile_stages": true
+        },
+        "precision": "fp32",
+        "target_critic_tau": 0.02
+      }
+    }
+  },
+  "fixed_replay_sample": {
+    "device": "cpu",
+    "compiled": false,
+    "precision": "fp32",
+    "compile_learning": "imagination",
+    "execution": "queued",
+    "effective_actor_batch": 32,
+    "actor_micro_batch": 16,
+    "effective_wm_batch": 32,
+    "wm_micro_batch": 32,
+    "horizon": 32,
+    "wm_window": 8,
+    "sample": "with replacement from 256 fixed real Replay windows or imagination starts",
+    "first_and_steady_phase_timings_s": [
+      [
+        0.10638482798822224,
+        0.34212967701023445
+      ],
+      [
+        0.09823924698866904,
+        0.32918040198273957
+      ],
+      [
+        0.09897888405248523,
+        0.33157979196403176
+      ]
+    ],
+    "wm_updates_per_iteration": 4,
+    "actor_loss": -9.43740463256836,
+    "critic_loss": 0.009365566074848175,
+    "wm_loss": 2.584624767303467,
+    "optimizer_steps": {
+      "wm": 12,
+      "actor": 3,
+      "critic": 60
+    },
+    "process_peak_rss_mib": 824.23828125,
+    "torch_peak_allocated_mib": null,
+    "wm_update_s": 0.10638482798822224,
+    "actor_and_critic_s": 0.34212967701023445,
+    "passed": true
+  },
+  "cold_compile": {
+    "checkpoint": "../go2w-supermimic-reference/logs/go2w_terrain_v7_40000/model_40000.pt",
+    "device": "cpu",
+    "compiled": false,
+    "reference_sha": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+    "precision": "fp32",
+    "candidate_execution": "queued",
+    "reference_micro_batch": 32,
+    "candidate_compile_learning": "all",
+    "candidate_compile_imagination": true,
+    "effective_batch": 64,
+    "wm_batch": 64,
+    "wm_micro_batch_override": null,
+    "resampled_fixture_rows": false,
+    "horizon": 32,
+    "wm_window": 8,
+    "nonfinite_adam_unchanged": {
+      "loss": true,
+      "gradient": true
+    },
+    "replay_overwrite": {
+      "uniform_samples_equal": true,
+      "prioritized_samples_equal": true,
+      "chronological_windows": true,
+      "action_endpoint_and_reset_alignment": true,
+      "rng_equal": true
+    },
+    "stress_masks": true,
+    "zero_masks": false,
+    "compiler": {
+      "counters": {
+        "stats": {
+          "calls_captured": 1721,
+          "unique_graphs": 6
+        },
+        "inductor": {
+          "pattern_matcher_count": 111,
+          "pattern_matcher_nodes": 141,
+          "fxgraph_cache_miss": 11,
+          "extern_calls": 89
+        },
+        "aot_autograd": {
+          "total": 6,
+          "autograd_cache_miss": 6,
+          "ok": 6,
+          "autograd_cache_saved": 6
+        },
+        "graph_break": {},
+        "aten_mm_info": {
+          "aten.addmm_32_512_350": 4,
+          "aten.addmm_32_512_512": 8,
+          "aten.addmm_32_41_512": 4,
+          "aten.addmm_32_16_512": 2,
+          "aten.addmm_32_1_512": 4,
+          "aten.mm_32_512_1": 4,
+          "aten.mm_1_512_32": 2,
+          "aten.mm_16_512_32": 2,
+          "aten.addmm_32_512_16": 2,
+          "aten.mm_41_512_32": 2,
+          "aten.addmm_32_512_41": 4,
+          "aten.mm_32_512_512": 8,
+          "aten.mm_512_512_32": 4,
+          "aten.mm_32_350_512": 3,
+          "aten.mm_512_350_32": 2,
+          "aten.addmm_32_256_245": 2,
+          "aten.addmm_32_128_256": 2,
+          "aten.addmm_32_64_128": 2,
+          "aten.addmm_32_16_64": 2,
+          "aten.mm_32_64_16": 2,
+          "aten.mm_16_64_32": 2,
+          "aten.mm_32_128_64": 2,
+          "aten.mm_64_128_32": 2,
+          "aten.mm_32_256_128": 2,
+          "aten.mm_128_256_32": 2,
+          "aten.mm_32_245_256": 1,
+          "aten.mm_256_245_32": 2,
+          "aten.addmm_512_256_337": 1,
+          "aten.addmm_512_128_256": 1,
+          "aten.addmm_512_64_128": 1,
+          "aten.addmm_512_1_64": 1,
+          "aten.mm_512_64_1": 1,
+          "aten.mm_1_64_512": 1,
+          "aten.mm_512_128_64": 1,
+          "aten.mm_64_128_512": 1,
+          "aten.mm_512_256_128": 1,
+          "aten.mm_128_256_512": 1,
+          "aten.mm_256_337_512": 1
+        }
+      },
+      "guard_failure_count": 2,
+      "timing_totals_s": {
+        "_compile.compile_inner": 27.255685227,
+        "compile_attempt_0": 27.103317056,
+        "bytecode_tracing": 1.140801321,
+        "get_fake_value": 0.538997004,
+        "create_proxy": 0.11171266299999999,
+        "wrap_to_fake_tensor_and_record": 0.074494464,
+        "variable_builder_call": 0.192384965,
+        "insert_deferred_runtime_asserts": 0.031733903,
+        "OutputGraph.call_user_compiler": 25.900366194,
+        "_recursive_pre_grad_passes": 0.00970851,
+        "pass.pre_grad_passes.group_batch_fusion_passes": 9.7349e-05,
+        "pass.pre_grad_passes.efficient_conv_bn_eval_pass": 0.001389571,
+        "pass.pre_grad_passes.apply_gumbel_max_trick_pass": 0.000163503,
+        "inductor_codecache_torch_key": 0.056906612,
+        "create_aot_dispatcher_function": 25.225955625,
+        "aot_collect_metadata": 0.553587786,
+        "aot_trace_joint_graph": 1.679591309,
+        "_recursive_joint_graph_passes": 0.411374754,
+        "pass.joint_graph_passes.remove_noop_ops": 0.01053619,
+        "pass.joint_graph_passes.constant_fold_uniform_value": 0.078349102,
+        "pass.joint_graph_passes.pass_pattern_0": 0.073780292,
+        "pass.joint_graph_passes.pass_pattern_1": 0.008588628,
+        "min_cut_rematerialization_partition": 0.917624196,
+        "compile_fx.<locals>.fw_compiler_base": 21.400764249,
+        "compile_fx_inner": 41.704792505,
+        "fx_codegen_and_compile": 41.681903959,
+        "additional_fake_tensor_prop": 0.469448675,
+        "_recursive_post_grad_passes": 0.503400682,
+        "pass.post_grad_passes.remove_profiler_ops": 0.000621495,
+        "pass.post_grad_passes.post_grad_custom_pre_pass": 0.000162671,
+        "pass.post_grad_passes.remove_noop_ops": 0.013759406,
+        "pass.post_grad_passes.remove_assert_ops": 0.000140117,
+        "pass.post_grad_passes.pass_pattern_0": 7.7645e-05,
+        "pass.post_grad_passes.pass_pattern_1": 0.184767323,
+        "pass.post_grad_passes.pass_pattern_2": 0.043618675,
+        "pass.post_grad_passes.stable_sort": 0.003553464,
+        "pass.post_grad_passes.move_constructors_to_cuda": 0.00491278,
+        "pass.post_grad_passes.reinplace_inplaceable_ops": 0.17964323499999998,
+        "pass.post_grad_passes.decompose_triton_kernel_wrapper_functional": 0.000481258,
+        "pass.post_grad_passes.decompose_auto_functionalized": 0.006859616,
+        "pass.post_grad_passes.decompose_scan_to_while_loop": 0.000292455,
+        "pass.post_grad_passes.decompose_map_to_while_loop": 0.00022121,
+        "GraphLowering.run": 2.42223167,
+        "GraphLowering.compile_to_fn": 37.944193735,
+        "GraphLowering.compile_to_module": 37.943780044,
+        "GraphLowering.codegen": 16.460785279,
+        "Scheduler.__init__": 2.054970286,
+        "Scheduler.fused_nodes": 0.490713291,
+        "Scheduler.codegen": 14.284049316,
+        "compile_file": 22.082087054,
+        "PythonWrapperCodegen.generate": 0.108276993,
+        "PyCodeCache.load_by_key_path": 21.475257646,
+        "TritonBundler.collect": 0.000391773,
+        "build_guards": 0.136685589,
+        "gc": 0.001444624,
+        "backward._backward_impl": 20.412015586,
+        "compile_fx.<locals>.bw_compiler": 20.311007993,
+        "pass.post_grad_passes.reorder_for_locality": 0.000444666
+      }
+    },
+    "reference": {
+      "updates": {
+        "wm": 1,
+        "actor": 1,
+        "critic": 20
+      },
+      "wm_starting_steps": [
+        159972.0
+      ],
+      "actor_starting_steps": [
+        39700.0
+      ],
+      "critic_starting_steps": [
+        794000.0
+      ],
+      "wm_loss": 1.4097683429718018,
+      "actor_loss": -9.27729320526123,
+      "critic_loss": 0.07575341314077377,
+      "wm_post_update_state_rmse": 0.3684077262878418,
+      "wm_metrics": {
+        "contact_bce": 0.16147571802139282,
+        "contact_force_loss": 0.008436468429863453,
+        "collision_bce": 0.016268290579319,
+        "collision_label_rate": 0.003496503457427025,
+        "collision_prediction_mean": 0.00032785971416160464,
+        "collision_label_count": 286.0
+      },
+      "target_updates": 1,
+      "normalizers_unchanged": true,
+      "wm_steps": [
+        159973.0
+      ],
+      "actor_steps": [
+        39701.0
+      ],
+      "critic_steps": [
+        794020.0
+      ],
+      "wall_seconds": 1.034669981978368
+    },
+    "candidates": {
+      "32": {
+        "updates": {
+          "wm": 1,
+          "actor": 1,
+          "critic": 20
+        },
+        "wm_starting_steps": [
+          159972.0
+        ],
+        "actor_starting_steps": [
+          39700.0
+        ],
+        "critic_starting_steps": [
+          794000.0
+        ],
+        "wm_raw_gradient": {
+          "reference_norm": 48.40944442247781,
+          "candidate_norm": 48.40944464880016,
+          "relative_l2": 2.101658233347316e-07,
+          "max_abs": 4.76837158203125e-07,
+          "cosine": 0.9999999999999308
+        },
+        "wm_clipped_gradient": {
+          "reference_norm": 1.000002872197763,
+          "candidate_norm": 1.0000030580599286,
+          "relative_l2": 2.8324514106717654e-07,
+          "max_abs": 2.9802322387695312e-08,
+          "cosine": 0.9999999999999352
+        },
+        "wm_loss": 1.4097683429718018,
+        "actor_raw_gradient": {
+          "reference_norm": 6.76980490545275,
+          "candidate_norm": 6.76984456046895,
+          "relative_l2": 9.507930828802511e-06,
+          "max_abs": 1.1324882507324219e-05,
+          "cosine": 0.9999999999719456
+        },
+        "actor_clipped_gradient": {
+          "reference_norm": 0.942558635267312,
+          "candidate_norm": 0.9425579493377756,
+          "relative_l2": 7.813308621997366e-06,
+          "max_abs": 8.717179298400879e-07,
+          "cosine": 0.9999999999697302
+        },
+        "critic_inputs": {
+          "reference_norm": 793.3669910385195,
+          "candidate_norm": 793.3669787232402,
+          "relative_l2": 2.1787063216533393e-06,
+          "max_abs": 0.0005173683166503906,
+          "cosine": 0.9999999999975848
+        },
+        "critic_targets": {
+          "reference_norm": 433.7475089396167,
+          "candidate_norm": 433.7475056649798,
+          "relative_l2": 1.9728492740571272e-07,
+          "max_abs": 1.7642974853515625e-05,
+          "cosine": 0.9999999999999853
+        },
+        "actor_loss": -9.277292251586914,
+        "critic_loss": 0.07575331628322601,
+        "wm_post_update_prediction": {
+          "reference_norm": 146.78148691328306,
+          "candidate_norm": 146.78148651042352,
+          "relative_l2": 8.832167865403482e-08,
+          "max_abs": 3.814697265625e-06,
+          "cosine": 0.9999999999999962
+        },
+        "wm_post_update_state_rmse": 0.3684077262878418,
+        "wm_metrics": {
+          "contact_bce": 0.16147571802139282,
+          "contact_force_loss": 0.008436469361186028,
+          "collision_bce": 0.016268290579319,
+          "collision_label_rate": 0.003496503457427025,
+          "collision_prediction_mean": 0.00032785971416160464,
+          "collision_label_count": 286.0
+        },
+        "target_updates": 1,
+        "rng_equal": true,
+        "normalizers_unchanged": true,
+        "wm_parameters": {
+          "reference_norm": 64.62500360085768,
+          "candidate_norm": 64.62500360103735,
+          "relative_l2": 1.8043897885471186e-09,
+          "max_abs": 1.4901161193847656e-08,
+          "cosine": 0.999999999999948
+        },
+        "wm_parameter_update": {
+          "reference_norm": 0.03626251097712181,
+          "candidate_norm": 0.03626251469369382,
+          "relative_l2": 3.2156818002972086e-06,
+          "max_abs": 1.4901161193847656e-08,
+          "cosine": 0.9999999999948648
+        },
+        "actor_parameters": {
+          "reference_norm": 17.361111770094478,
+          "candidate_norm": 17.36111177017281,
+          "relative_l2": 1.4761310354716862e-09,
+          "max_abs": 1.4901161193847656e-08,
+          "cosine": 0.9999999999999764
+        },
+        "actor_parameter_update": {
+          "reference_norm": 0.00013521134088810674,
+          "candidate_norm": 0.00013521113094898008,
+          "relative_l2": 0.00018953495857523464,
+          "max_abs": 1.4901161193847656e-08,
+          "cosine": 0.9999999820394273
+        },
+        "critic_parameters": {
+          "reference_norm": 93.70519483420718,
+          "candidate_norm": 93.70519478661284,
+          "relative_l2": 4.480684077320533e-07,
+          "max_abs": 1.955777406692505e-06,
+          "cosine": 0.9999999999998783
+        },
+        "critic_parameter_update": {
+          "reference_norm": 1.1242027431534216,
+          "candidate_norm": 1.1242018539346517,
+          "relative_l2": 3.7347679029020966e-05,
+          "max_abs": 1.955777406692505e-06,
+          "cosine": 0.9999999993029469
+        },
+        "target_parameters": {
+          "reference_norm": 93.60990884272248,
+          "candidate_norm": 93.6099088436861,
+          "relative_l2": 1.6540072810810593e-08,
+          "max_abs": 1.1920928955078125e-07,
+          "cosine": 0.9999999999999799
+        },
+        "target_parameter_update": {
+          "reference_norm": 0.044513040837312064,
+          "candidate_norm": 0.04451302692975491,
+          "relative_l2": 3.4783397276928255e-05,
+          "max_abs": 1.1920928955078125e-07,
+          "cosine": 0.9999999993951081
+        },
+        "wm_steps": [
+          159973.0
+        ],
+        "wm_adam_first_moment": {
+          "reference_norm": 0.14435650106673342,
+          "candidate_norm": 0.14435651631462054,
+          "relative_l2": 1.9941347591628947e-07,
+          "max_abs": 2.7939677238464355e-09,
+          "cosine": 0.9999999999999416
+        },
+        "wm_adam_second_moment": {
+          "reference_norm": 0.012344363047987474,
+          "candidate_norm": 0.012344363061219409,
+          "relative_l2": 1.0269902912953566e-08,
+          "max_abs": 1.1641532182693481e-10,
+          "cosine": 1.000000000000006
+        },
+        "actor_steps": [
+          39701.0
+        ],
+        "actor_adam_first_moment": {
+          "reference_norm": 0.1742978663431644,
+          "candidate_norm": 0.174297652029185,
+          "relative_l2": 4.226583228729727e-06,
+          "max_abs": 8.754432201385498e-08,
+          "cosine": 0.999999999991809
+        },
+        "actor_adam_second_moment": {
+          "reference_norm": 0.014766680258968082,
+          "candidate_norm": 0.014766680322244628,
+          "relative_l2": 3.00399904828803e-08,
+          "max_abs": 1.1641532182693481e-10,
+          "cosine": 0.9999999999999998
+        },
+        "critic_steps": [
+          794020.0
+        ],
+        "critic_adam_first_moment": {
+          "reference_norm": 0.13682299183114802,
+          "candidate_norm": 0.13684419868136094,
+          "relative_l2": 0.0003139958725554575,
+          "max_abs": 1.5428289771080017e-05,
+          "cosine": 0.9999999627207654
+        },
+        "critic_adam_second_moment": {
+          "reference_norm": 0.01911414179462916,
+          "candidate_norm": 0.019114201120782784,
+          "relative_l2": 2.044818159662915e-05,
+          "max_abs": 2.477318048477173e-07,
+          "cosine": 0.9999999997957533
+        },
+        "wall_seconds": 48.20066401298391,
+        "objective_absolute_errors": {
+          "wm_loss": 0.0,
+          "actor_loss": 9.5367431640625e-07,
+          "critic_loss": 9.685754776000977e-08
+        },
+        "fp32_tolerance_met": true,
+        "passed": true
+      }
+    },
+    "passed": true
+  },
+  "warm_compile": {
+    "checkpoint": "../go2w-supermimic-reference/logs/go2w_terrain_v7_40000/model_40000.pt",
+    "device": "cpu",
+    "compiled": false,
+    "reference_sha": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+    "precision": "fp32",
+    "candidate_execution": "queued",
+    "reference_micro_batch": 32,
+    "candidate_compile_learning": "all",
+    "candidate_compile_imagination": true,
+    "effective_batch": 64,
+    "wm_batch": 64,
+    "wm_micro_batch_override": null,
+    "resampled_fixture_rows": false,
+    "horizon": 32,
+    "wm_window": 8,
+    "nonfinite_adam_unchanged": {
+      "loss": true,
+      "gradient": true
+    },
+    "replay_overwrite": {
+      "uniform_samples_equal": true,
+      "prioritized_samples_equal": true,
+      "chronological_windows": true,
+      "action_endpoint_and_reset_alignment": true,
+      "rng_equal": true
+    },
+    "stress_masks": true,
+    "zero_masks": false,
+    "compiler": {
+      "counters": {
+        "stats": {
+          "calls_captured": 1721,
+          "unique_graphs": 6
+        },
+        "inductor": {
+          "extern_calls": 89,
+          "fxgraph_cache_hit": 11,
+          "pattern_matcher_count": 6,
+          "pattern_matcher_nodes": 12
+        },
+        "aot_autograd": {
+          "total": 6,
+          "autograd_cache_hit": 6,
+          "ok": 6
+        }
+      },
+      "guard_failure_count": 2,
+      "timing_totals_s": {
+        "_compile.compile_inner": 3.160853603,
+        "compile_attempt_0": 3.011540241,
+        "bytecode_tracing": 1.212638839,
+        "get_fake_value": 0.516540792,
+        "create_proxy": 0.105352962,
+        "wrap_to_fake_tensor_and_record": 0.07098916699999999,
+        "variable_builder_call": 0.182559741,
+        "insert_deferred_runtime_asserts": 0.029991773,
+        "OutputGraph.call_user_compiler": 1.74020089,
+        "_recursive_pre_grad_passes": 0.00926911,
+        "pass.pre_grad_passes.group_batch_fusion_passes": 9.5758e-05,
+        "pass.pre_grad_passes.efficient_conv_bn_eval_pass": 0.001292885,
+        "pass.pre_grad_passes.apply_gumbel_max_trick_pass": 0.000163122,
+        "inductor_codecache_torch_key": 0.055674733,
+        "AOTAutogradCache.inductor_load": 1.0812295360000002,
+        "TritonBundler.read_and_emit": 0.000248973,
+        "PyCodeCache.load_by_key_path": 1.074251099,
+        "compile_file": 0.074040546,
+        "build_guards": 0.13398722700000001,
+        "gc": 0.002337442
+      }
+    },
+    "reference": {
+      "updates": {
+        "wm": 1,
+        "actor": 1,
+        "critic": 20
+      },
+      "wm_starting_steps": [
+        159972.0
+      ],
+      "actor_starting_steps": [
+        39700.0
+      ],
+      "critic_starting_steps": [
+        794000.0
+      ],
+      "wm_loss": 1.4097683429718018,
+      "actor_loss": -9.27729320526123,
+      "critic_loss": 0.07575341314077377,
+      "wm_post_update_state_rmse": 0.3684077262878418,
+      "wm_metrics": {
+        "contact_bce": 0.16147571802139282,
+        "contact_force_loss": 0.008436468429863453,
+        "collision_bce": 0.016268290579319,
+        "collision_label_rate": 0.003496503457427025,
+        "collision_prediction_mean": 0.00032785971416160464,
+        "collision_label_count": 286.0
+      },
+      "target_updates": 1,
+      "normalizers_unchanged": true,
+      "wm_steps": [
+        159973.0
+      ],
+      "actor_steps": [
+        39701.0
+      ],
+      "critic_steps": [
+        794020.0
+      ],
+      "wall_seconds": 1.0342215489945374
+    },
+    "candidates": {
+      "32": {
+        "updates": {
+          "wm": 1,
+          "actor": 1,
+          "critic": 20
+        },
+        "wm_starting_steps": [
+          159972.0
+        ],
+        "actor_starting_steps": [
+          39700.0
+        ],
+        "critic_starting_steps": [
+          794000.0
+        ],
+        "wm_raw_gradient": {
+          "reference_norm": 48.40944442247781,
+          "candidate_norm": 48.40944464880016,
+          "relative_l2": 2.101658233347316e-07,
+          "max_abs": 4.76837158203125e-07,
+          "cosine": 0.9999999999999308
+        },
+        "wm_clipped_gradient": {
+          "reference_norm": 1.000002872197763,
+          "candidate_norm": 1.0000030580599286,
+          "relative_l2": 2.8324514106717654e-07,
+          "max_abs": 2.9802322387695312e-08,
+          "cosine": 0.9999999999999352
+        },
+        "wm_loss": 1.4097683429718018,
+        "actor_raw_gradient": {
+          "reference_norm": 6.76980490545275,
+          "candidate_norm": 6.76984456046895,
+          "relative_l2": 9.507930828802511e-06,
+          "max_abs": 1.1324882507324219e-05,
+          "cosine": 0.9999999999719456
+        },
+        "actor_clipped_gradient": {
+          "reference_norm": 0.942558635267312,
+          "candidate_norm": 0.9425579493377756,
+          "relative_l2": 7.813308621997366e-06,
+          "max_abs": 8.717179298400879e-07,
+          "cosine": 0.9999999999697302
+        },
+        "critic_inputs": {
+          "reference_norm": 793.3669910385195,
+          "candidate_norm": 793.3669787232402,
+          "relative_l2": 2.1787063216533393e-06,
+          "max_abs": 0.0005173683166503906,
+          "cosine": 0.9999999999975848
+        },
+        "critic_targets": {
+          "reference_norm": 433.7475089396167,
+          "candidate_norm": 433.7475056649798,
+          "relative_l2": 1.9728492740571272e-07,
+          "max_abs": 1.7642974853515625e-05,
+          "cosine": 0.9999999999999853
+        },
+        "actor_loss": -9.277292251586914,
+        "critic_loss": 0.07575331628322601,
+        "wm_post_update_prediction": {
+          "reference_norm": 146.78148691328306,
+          "candidate_norm": 146.78148651042352,
+          "relative_l2": 8.832167865403482e-08,
+          "max_abs": 3.814697265625e-06,
+          "cosine": 0.9999999999999962
+        },
+        "wm_post_update_state_rmse": 0.3684077262878418,
+        "wm_metrics": {
+          "contact_bce": 0.16147571802139282,
+          "contact_force_loss": 0.008436469361186028,
+          "collision_bce": 0.016268290579319,
+          "collision_label_rate": 0.003496503457427025,
+          "collision_prediction_mean": 0.00032785971416160464,
+          "collision_label_count": 286.0
+        },
+        "target_updates": 1,
+        "rng_equal": true,
+        "normalizers_unchanged": true,
+        "wm_parameters": {
+          "reference_norm": 64.62500360085768,
+          "candidate_norm": 64.62500360103735,
+          "relative_l2": 1.8043897885471186e-09,
+          "max_abs": 1.4901161193847656e-08,
+          "cosine": 0.999999999999948
+        },
+        "wm_parameter_update": {
+          "reference_norm": 0.03626251097712181,
+          "candidate_norm": 0.03626251469369382,
+          "relative_l2": 3.2156818002972086e-06,
+          "max_abs": 1.4901161193847656e-08,
+          "cosine": 0.9999999999948648
+        },
+        "actor_parameters": {
+          "reference_norm": 17.361111770094478,
+          "candidate_norm": 17.36111177017281,
+          "relative_l2": 1.4761310354716862e-09,
+          "max_abs": 1.4901161193847656e-08,
+          "cosine": 0.9999999999999764
+        },
+        "actor_parameter_update": {
+          "reference_norm": 0.00013521134088810674,
+          "candidate_norm": 0.00013521113094898008,
+          "relative_l2": 0.00018953495857523464,
+          "max_abs": 1.4901161193847656e-08,
+          "cosine": 0.9999999820394273
+        },
+        "critic_parameters": {
+          "reference_norm": 93.70519483420718,
+          "candidate_norm": 93.70519478661284,
+          "relative_l2": 4.480684077320533e-07,
+          "max_abs": 1.955777406692505e-06,
+          "cosine": 0.9999999999998783
+        },
+        "critic_parameter_update": {
+          "reference_norm": 1.1242027431534216,
+          "candidate_norm": 1.1242018539346517,
+          "relative_l2": 3.7347679029020966e-05,
+          "max_abs": 1.955777406692505e-06,
+          "cosine": 0.9999999993029469
+        },
+        "target_parameters": {
+          "reference_norm": 93.60990884272248,
+          "candidate_norm": 93.6099088436861,
+          "relative_l2": 1.6540072810810593e-08,
+          "max_abs": 1.1920928955078125e-07,
+          "cosine": 0.9999999999999799
+        },
+        "target_parameter_update": {
+          "reference_norm": 0.044513040837312064,
+          "candidate_norm": 0.04451302692975491,
+          "relative_l2": 3.4783397276928255e-05,
+          "max_abs": 1.1920928955078125e-07,
+          "cosine": 0.9999999993951081
+        },
+        "wm_steps": [
+          159973.0
+        ],
+        "wm_adam_first_moment": {
+          "reference_norm": 0.14435650106673342,
+          "candidate_norm": 0.14435651631462054,
+          "relative_l2": 1.9941347591628947e-07,
+          "max_abs": 2.7939677238464355e-09,
+          "cosine": 0.9999999999999416
+        },
+        "wm_adam_second_moment": {
+          "reference_norm": 0.012344363047987474,
+          "candidate_norm": 0.012344363061219409,
+          "relative_l2": 1.0269902912953566e-08,
+          "max_abs": 1.1641532182693481e-10,
+          "cosine": 1.000000000000006
+        },
+        "actor_steps": [
+          39701.0
+        ],
+        "actor_adam_first_moment": {
+          "reference_norm": 0.1742978663431644,
+          "candidate_norm": 0.174297652029185,
+          "relative_l2": 4.226583228729727e-06,
+          "max_abs": 8.754432201385498e-08,
+          "cosine": 0.999999999991809
+        },
+        "actor_adam_second_moment": {
+          "reference_norm": 0.014766680258968082,
+          "candidate_norm": 0.014766680322244628,
+          "relative_l2": 3.00399904828803e-08,
+          "max_abs": 1.1641532182693481e-10,
+          "cosine": 0.9999999999999998
+        },
+        "critic_steps": [
+          794020.0
+        ],
+        "critic_adam_first_moment": {
+          "reference_norm": 0.13682299183114802,
+          "candidate_norm": 0.13684419868136094,
+          "relative_l2": 0.0003139958725554575,
+          "max_abs": 1.5428289771080017e-05,
+          "cosine": 0.9999999627207654
+        },
+        "critic_adam_second_moment": {
+          "reference_norm": 0.01911414179462916,
+          "candidate_norm": 0.019114201120782784,
+          "relative_l2": 2.044818159662915e-05,
+          "max_abs": 2.477318048477173e-07,
+          "cosine": 0.9999999997957533
+        },
+        "wall_seconds": 3.6597764839534648,
+        "objective_absolute_errors": {
+          "wm_loss": 0.0,
+          "actor_loss": 9.5367431640625e-07,
+          "critic_loss": 9.685754776000977e-08
+        },
+        "fp32_tolerance_met": true,
+        "passed": true
+      }
+    },
+    "passed": true
+  }
+}

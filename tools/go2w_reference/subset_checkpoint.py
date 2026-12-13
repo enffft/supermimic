@@ -1,4 +1,4 @@
-"""Resize only the per-environment terrain state of a local continuation checkpoint."""
+"""Prepare a continuation checkpoint by changing only its per-environment terrain state."""
 
 import argparse
 import json
@@ -13,6 +13,8 @@ def main():
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--envs", type=int, required=True)
+    parser.add_argument("--terrain-profile", choices=("saved", "low", "mixed", "high"), default="saved",
+                        help="Benchmark initialization; the original curriculum still runs")
     args = parser.parse_args()
     checksum_file = args.output.with_suffix(".json")
     if args.output.exists() or checksum_file.exists():
@@ -28,6 +30,13 @@ def main():
         raise ValueError("Expected a subset of the original terrain states")
     indices = torch.arange(args.envs, dtype=torch.long) * original // args.envs
     checkpoint["terrain_state"] = {key: tensor[indices] for key, tensor in terrain.items()}
+    levels = checkpoint["terrain_state"]["levels"]
+    if args.terrain_profile == "low":
+        levels.zero_()
+    elif args.terrain_profile == "mixed":
+        levels.copy_(torch.arange(args.envs, dtype=levels.dtype) % 6)
+    elif args.terrain_profile == "high":
+        levels.fill_(5)
     checkpoint["config"] = {**checkpoint["config"], "num_envs": args.envs}
     partial = args.output.with_suffix(".tmp")
     torch.save(checkpoint, partial)
@@ -40,6 +49,7 @@ def main():
         "source": str(args.source), "sha256": source_sha,
         "derived_sha256": output_sha, "source_envs": original, "envs": args.envs,
         "selection": "index floor(i * source_envs / envs)",
+        "terrain_profile": args.terrain_profile,
         "step": checkpoint["step"], "env_steps": checkpoint["env_steps"],
         "original_types": torch.bincount(terrain["types"]).tolist(),
         "subset_types": torch.bincount(checkpoint["terrain_state"]["types"]).tolist(),

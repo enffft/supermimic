@@ -50,7 +50,7 @@ def accumulated_actor(rollout, learner, seed, constants, weights, order, dt, fin
     return None
 
 
-def accumulated_dynamics(model, field, batch, micro_batch, optimizer, finish_update):
+def accumulated_dynamics(model, field, batch, micro_batch, optimizer, finish_update, *, return_tensor=False):
     # Match the reference prefix even if a window contains later valid rows after a reset.
     valid = batch["valid"].squeeze(-1).bool().cumprod(dim=1).bool()
     count = valid.sum().clamp_min(1)
@@ -91,7 +91,7 @@ def accumulated_dynamics(model, field, batch, micro_batch, optimizer, finish_upd
             collision_label_count=num_labels,
         )
     if finish_update(optimizer, list(model.parameters())):
-        return total_loss.item()
+        return total_loss if return_tensor else total_loss.item()
     return None
 
 

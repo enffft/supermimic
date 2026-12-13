@@ -7,10 +7,11 @@ from pathlib import Path
 
 import torch
 from reference_source import aligned_source
+from training_acceleration import ordered_physics
 
 
 @torch.no_grad()
-def capture(source, checkpoint, output, tape=None):
+def capture(source, checkpoint, output, tape=None, *, execution="reference", device="cpu"):
     sys.path.insert(0, str(source))
     from go2w_supermimic.core.bridge import pose_delta
     from go2w_supermimic.core.command_curriculum import set_command_stage
@@ -24,11 +25,11 @@ def capture(source, checkpoint, output, tape=None):
     torch.set_num_threads(1)
     torch.manual_seed(2026)
     data = torch.load(checkpoint, map_location="cpu", weights_only=True)
-    actor = load_actor(data)
+    actor = load_actor(data, device)
     cfg = go2w_velocity_terrain_env_cfg(seed=0, revision=data["config"]["terrain_revision"])
     set_command_stage(cfg.commands["twist"], 0, stage=data["curriculum_state"]["stage"])
     cfg.seed, cfg.scene.num_envs = 2026, 18
-    env = ManagerBasedRlEnv(cfg=cfg, device="cpu")
+    env = ManagerBasedRlEnv(cfg=cfg, device=device)
     try:
         field = TerrainField.from_env(env)
         bridge = TerrainBridge(env, field)
@@ -40,16 +41,18 @@ def capture(source, checkpoint, output, tape=None):
         # Flat probes and stair approaches are evaluated side by side on the same backend.
         twist = env.command_manager.get_term("twist")
         stairs = (terrain.terrain_types == 1) | (terrain.terrain_types == 2)
-        replay = Replay(320, cfg.scene.num_envs, "cpu", FRAME_DIM * actor.history,
+        replay = Replay(320, cfg.scene.num_envs, device, FRAME_DIM * actor.history,
                         terrain=True, contacts=True, courses=True, collisions=True)
-        previous = torch.zeros(cfg.scene.num_envs, 16)
-        random_tape = torch.rand((320, *previous.shape), generator=torch.Generator().manual_seed(44))
+        replay.queued = execution == "queued"
+        previous = torch.zeros(cfg.scene.num_envs, 16, device=device)
+        random_tape = torch.rand((320, *previous.shape), generator=torch.Generator().manual_seed(44)).to(device)
+        tape = tape.to(device) if tape is not None else None
         trace = []
         first_obs = obs["actor"].clone()
         first_action = actor(first_obs)
         steps = 320
         for step in range(steps):
-            twist.vel_command_b[stairs] = torch.tensor([0.50, 0., 0.])
+            twist.vel_command_b[stairs] = previous.new_tensor([0.50, 0., 0.])
             command = twist.vel_command_b.clone()
             state, pose, context = bridge.state(), bridge.pose(), bridge.context()
             history = obs["actor"].clone()
@@ -67,7 +70,7 @@ def capture(source, checkpoint, output, tape=None):
                 probe[:, 12:] = 0.20
             elif step < 64:
                 probe.zero_()
-                probe[:, 12:] = torch.tensor([0.20, -0.20, 0.20, -0.20])
+                probe[:, 12:] = previous.new_tensor([0.20, -0.20, 0.20, -0.20])
             elif step < 104:
                 probe.copy_((random_tape[step, ~stairs] * 2 - 1) * 0.25)
             action[~stairs] = probe
@@ -103,6 +106,7 @@ def capture(source, checkpoint, output, tape=None):
         wheel = bridge.geoms.tolist()
         torch.save({
             "wm": wm, "seed": start, "first_observation": first_obs, "first_action": first_action,
+            "execution": execution, "device": device,
             "field": (field.h, tuple(map(float, field.origin)), field.res),
             "constants": constants_from_bridge(bridge), "weights": {k: v.weight for k, v in cfg.rewards.items()},
             "order": bridge.to_env, "dt": env.step_dt,
@@ -135,6 +139,9 @@ def compare(original, aligned, output):
         differences[k] = (x.float() - y.float()).abs().max().item()
     differences["first_observation"] = (a["first_observation"] - b["first_observation"]).abs().max().item()
     differences["first_action"] = (a["first_action"] - b["first_action"]).abs().max().item()
+    for sample in ("wm", "seed"):
+        for key in a[sample]:
+            differences[f"{sample}.{key}"] = (a[sample][key].float() - b[sample][key].float()).abs().max().item()
     wm = b["wm"]
     prefix = wm["valid"].squeeze(-1).cumprod(1)
     include = torch.cat((torch.ones_like(prefix[:, :1]), prefix[:, :-1]), 1)
@@ -153,6 +160,7 @@ def compare(original, aligned, output):
         "stair_contact_env_steps_before_first_reset": int(stair_contacts.sum()),
         "max_absolute_difference": differences, "compiled_physics": b["physics"],
         "compiled_physics_equal": a["physics"] == b["physics"],
+        "execution": b.get("execution", "reference"), "device": b.get("device", "cpu"),
         "sampled_wm_collision_positives_after_mask": int(labels.sum()),
         "sampled_wm_valid_steps_after_mask": int(prefix.sum()),
         "physical_nonwheel_peak_over_10n_samples": int((a["trace"]["nonwheel_peak"] > 10).sum()),
@@ -167,6 +175,8 @@ def main():
     p.add_argument("--reference", type=Path)
     p.add_argument("--checkpoint", type=Path)
     p.add_argument("--aligned", action="store_true")
+    p.add_argument("--device", default="cpu")
+    p.add_argument("--execution", choices=("reference", "queued"), default="reference")
     p.add_argument("--action-tape", type=Path, help="Replay the canonical actions from an earlier capture")
     p.add_argument("--compare", type=Path, nargs=2, metavar=("ORIGINAL", "ALIGNED"))
     p.add_argument("--output", type=Path, required=True)
@@ -180,11 +190,14 @@ def main():
     else:
         tape = (torch.load(a.action_tape, map_location="cpu", weights_only=True)["trace"]["canonical_action"]
                 if a.action_tape else None)
-        if a.aligned:
-            with aligned_source(a.reference) as source:
-                capture(source, a.checkpoint, a.output, tape)
-        else:
-            capture(a.reference, a.checkpoint, a.output, tape)
+        if a.execution == "queued" and not a.aligned:
+            p.error("Queued capture requires --aligned")
+        with ordered_physics(a.execution, a.device):
+            if a.aligned:
+                with aligned_source(a.reference, accelerated=a.execution == "queued") as source:
+                    capture(source, a.checkpoint, a.output, tape, execution=a.execution, device=a.device)
+            else:
+                capture(a.reference, a.checkpoint, a.output, tape, device=a.device)
 
 
 if __name__ == "__main__":

@@ -276,7 +276,7 @@ def run(args):
     checkpoint = torch.load(args.checkpoint, map_location="cpu", weights_only=True)
     if checkpoint["format"] != "go2w-terrain-policy-v1":
         raise ValueError("Expected the Blind terrain policy format")
-    actor = load_actor(checkpoint, "cpu")
+    actor = load_actor(checkpoint, args.device)
     selected = [case for case in cases(args.compact)
                 if not args.select or case.name in args.select]
     if not selected or args.select and set(args.select) != {case.name for case in selected}:
@@ -292,7 +292,7 @@ def run(args):
         for (kind, level), group in groupby(selected, key=lambda case: (case.terrain, case.level)):
             group = list(group)
             render = any(case.name == args.video_case for case in group)
-            env = ManagerBasedRlEnv(cfg=configure(checkpoint, kind, level, controls), device="cpu",
+            env = ManagerBasedRlEnv(cfg=configure(checkpoint, kind, level, controls), device=args.device,
                                     render_mode="rgb_array" if render and not args.native else None)
             try:
                 bridge = Go2WBridge(env)
@@ -323,7 +323,8 @@ def run(args):
                 env.close()
     output = {"checkpoint": str(args.checkpoint.resolve()), "step": checkpoint["step"],
               "configuration": checkpoint["config"],
-              "backend": "native MuJoCo from MJLab scene" if args.native else "original MJLab play config, CPU",
+              "backend": "native MuJoCo from MJLab scene" if args.native else "MJLab/Warp play config",
+              "device": args.device, "execution": args.execution,
               "shared_flat_reset": args.shared_flat,
               "trials": records}
     (args.output / "results.json").write_text(json.dumps(output, indent=2, allow_nan=False) + "\n")
@@ -339,6 +340,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reference", type=Path, required=True)
     parser.add_argument("--aligned", action="store_true", help="Evaluate the pinned training package")
+    parser.add_argument("--device", default="cpu")
+    parser.add_argument("--execution", choices=("reference", "queued"), default="reference")
     parser.add_argument("--checkpoint", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--seeds", type=int, nargs="+", default=[2026, 2027, 2028])
@@ -352,14 +355,21 @@ def main():
     args = parser.parse_args()
     if args.shared_flat and not args.native:
         parser.error("--shared-flat requires --native")
-    if args.aligned:
-        from reference_source import aligned_source
+    if args.native and (args.device != "cpu" or args.execution != "reference"):
+        parser.error("--native uses CPU reference execution")
+    if args.execution == "queued" and not args.aligned:
+        parser.error("Queued evaluation requires --aligned")
+    from training_acceleration import ordered_physics
 
-        with aligned_source(args.reference) as source:
-            args.reference = source
+    with ordered_physics(args.execution, args.device):
+        if args.aligned:
+            from reference_source import aligned_source
+
+            with aligned_source(args.reference, accelerated=args.execution == "queued") as source:
+                args.reference = source
+                run(args)
+        else:
             run(args)
-    else:
-        run(args)
 
 
 if __name__ == "__main__":

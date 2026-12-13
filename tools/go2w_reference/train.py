@@ -4,15 +4,16 @@ import argparse
 import hashlib
 import json
 import os
+import resource
 import subprocess
 import sys
 from collections import defaultdict
 from functools import wraps
-from importlib.metadata import version
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from statistics import median
 from threading import Event, Thread
-from time import perf_counter
+from time import perf_counter, process_time
 
 from reference_source import REFERENCE_SHA, TOOL_DIR, aligned_source
 
@@ -69,12 +70,24 @@ def run(args, training_args):
         raise FileExistsError("Use new paths for the run and profile")
     if args.aligned:
         torch.set_float32_matmul_precision("highest")
+        if args.accelerated:
+            from training_acceleration import set_precision
+
+            set_precision(args.precision, sizes.device)
         output.mkdir(parents=True, exist_ok=False)
         source_sha = subprocess.check_output(
             ["git", "-C", str(Path(__file__).resolve().parent), "rev-parse", "HEAD"], text=True
         ).strip()
         fingerprint_files = ("train.py", "reference_source.py", "aligned_training.patch",
                              "training_accumulation.py", "blind_training_config.json")
+        if args.accelerated:
+            fingerprint_files += ("accelerated_training.patch", "training_acceleration.py")
+        audit_versions = {}
+        for name in ("unilab", "unisim-core", "mjbatch-uni"):
+            try:
+                audit_versions[name] = version(name)
+            except PackageNotFoundError:
+                pass
         metadata = {
             "reference_sha": REFERENCE_SHA, "project_base_sha": source_sha,
             "resolved_config": vars(sizes),
@@ -82,8 +95,12 @@ def run(args, training_args):
                                   for name in fingerprint_files},
             "dependency_versions": {name: version(name) for name in
                                     ("torch", "mjlab", "mujoco", "mujoco-warp", "warp-lang")},
+            "audited_package_versions": audit_versions,
             "replay_resume": "Replay is rebuilt during warmup. Simulator state is reset.",
-            "precision": "float32", "target_critic_tau": 0.02,
+            "performance": {"environment_backend": "mjlab", "execution": args.execution,
+                            "precision": args.precision, "compile_learning": args.compile_learning,
+                            "profile_every": args.profile_every, "profile_stages": args.profile_stages},
+            "precision": args.precision, "target_critic_tau": 0.02,
         }
         (output / "resolved_config.json").write_text(json.dumps(metadata, indent=2) + "\n")
     cuda = sizes.device.startswith("cuda")
@@ -91,9 +108,11 @@ def run(args, training_args):
                  "actor_rollout_backward", "critic_minibatch", "policy_update"}
     timings = defaultdict(list)
     updates = defaultdict(int)
+    optimizer_steps = defaultdict(int)
     lateral_samples = []
     watched = {}
     started = None
+    cpu_started = None
     first_policy = None
     first_policy_s = None
     step = 0
@@ -101,7 +120,14 @@ def run(args, training_args):
     iteration_start = None
     peak_device = {}
     peak_process_non_torch = 0.
+    gpu_utilization = []
+    resource_samples = []
+    min_steady_iteration = max(sizes.warmup + 3, 12) * sizes.num_steps_per_env
     sampler_stop = Event()
+    profiler = None
+    trace_summary = None
+    imagination_counts = defaultdict(int)
+    physics_graph = None
 
     def timed(name, function, *call_args, **call_kwargs):
         updates[name] += 1
@@ -127,18 +153,30 @@ def run(args, training_args):
 
     def sample_device():
         query = subprocess.check_output([
-            "nvidia-smi", "--query-gpu=memory.used,memory.free",
+            "nvidia-smi", "--query-gpu=memory.used,memory.free,utilization.gpu,driver_version",
             "--format=csv,noheader,nounits",
-        ], text=True).splitlines()[0]
-        used, free = (int(value.strip()) for value in query.split(","))
-        return {"host_gpu_used_mib": used, "host_gpu_free_mib": free}
+        ], text=True).splitlines()
+        # Translate CUDA's visible index to the nvidia-smi device ordering.
+        index = torch.device(sizes.device).index or 0
+        visible = os.environ.get("CUDA_VISIBLE_DEVICES", "").split(",")
+        if index < len(visible) and visible[index].isdecimal():
+            index = int(visible[index])
+        used, free, util, driver = (value.strip() for value in query[index].split(","))
+        return {"host_gpu_used_mib": int(used), "host_gpu_free_mib": int(free),
+                "gpu_utilization_percent": int(util) if util.isdecimal() else None,
+                "driver_version": driver}
 
     def sample_memory():
         nonlocal peak_device, peak_process_non_torch
         while not sampler_stop.is_set():
             point = sample_device()
+            reserved = torch.cuda.memory_reserved(sizes.device) / 2**20
+            resource_samples.append({"physical_step": step, **point, "torch_reserved_mib": reserved,
+                                     "torch_allocated_mib": torch.cuda.memory_allocated(sizes.device) / 2**20})
             if point["host_gpu_used_mib"] > peak_device.get("host_gpu_used_mib", 0):
                 peak_device = point
+            if step >= min_steady_iteration and point["gpu_utilization_percent"] is not None:
+                gpu_utilization.append(point["gpu_utilization_percent"])
             query = subprocess.check_output([
                 "nvidia-smi", "--query-compute-apps=pid,used_memory",
                 "--format=csv,noheader,nounits",
@@ -146,8 +184,7 @@ def run(args, training_args):
             for line in query.splitlines():
                 pid, used = (part.strip() for part in line.split(",", maxsplit=1))
                 if pid == str(os.getpid()) and used.isdecimal():
-                    peak_process_non_torch = max(peak_process_non_torch,
-                                                 int(used) - torch.cuda.memory_reserved(sizes.device) / 2**20)
+                    peak_process_non_torch = max(peak_process_non_torch, int(used) - reserved)
             sampler_stop.wait(1.)
 
     def snapshot(final):
@@ -155,7 +192,7 @@ def run(args, training_args):
         sample_stats = {}
         for name in sorted(supported):
             values = [duration for iteration, duration in timings[name]
-                      if iteration >= max(sizes.warmup + 3, 12)]
+                      if iteration >= min_steady_iteration]
             sample_stats[name] = {"samples": len(values),
                                   "median_ms": median(values) * 1000 if values else None}
         actor_times = dict(timings["actor_rollout_backward"])
@@ -165,20 +202,46 @@ def run(args, training_args):
                 if iteration in actor_times:
                     actor_times[iteration] += duration
         critic_phase = [duration - actor_times[iteration] for iteration, duration in timings["policy_update"]
-                        if iteration in actor_times and iteration >= max(sizes.warmup + 3, 12)]
+                        if iteration in actor_times and iteration >= min_steady_iteration]
         stable_iterations = [duration for iteration, duration in timings["full_iteration"]
-                             if iteration >= max(sizes.warmup + 3, 12)]
+                             if iteration >= min_steady_iteration]
         stable = median(stable_iterations) if stable_iterations else None
+        steady_elapsed = sum(stable_iterations)
+        steady_throughput = len(stable_iterations) / steady_elapsed if stable_iterations else None
+        steady_imagined = sum(imagination_counts[iteration] for iteration, _ in timings["full_iteration"]
+                              if iteration >= min_steady_iteration)
         warp_pool_peak = None
         if args.aligned and cuda and started is not None:
             import warp as wp
 
             if wp.is_mempool_enabled(sizes.device):
                 warp_pool_peak = wp.get_mempool_used_mem_high(sizes.device) / 2**20
+        compiler = {}
+        if sizes.compile_imagination or args.compile_learning != "imagination":
+            from torch._dynamo.utils import compilation_time_metrics, counters, guard_failures
+
+            compiler = {
+                "counters": {key: dict(values) for key, values in counters.items()},
+                "guard_failure_count": sum(map(len, guard_failures.values())),
+                "timing_totals_s": {key: sum(values) for key, values in compilation_time_metrics.items()},
+            }
         record = {
             "complete": final, "steady_iteration_ms": stable * 1e3 if stable else None,
             "steady_real_transitions_s": sizes.num_envs * sizes.num_steps_per_env / stable if stable else None,
             "steady_imagined_transitions_s": sizes.imag_batch * sizes.horizon / stable if stable else None,
+            "steady_samples": len(stable_iterations),
+            "steady_iterations_s_mean": steady_throughput,
+            "steady_real_transitions_s_mean": (sizes.num_envs * sizes.num_steps_per_env * steady_throughput
+                                               if steady_throughput else None),
+            "steady_imagined_transitions_s_mean": steady_imagined / steady_elapsed if steady_elapsed else None,
+            "observed_imagined_transitions": sum(imagination_counts.values()),
+            "actual_optimizer_steps": dict(optimizer_steps),
+            "compiler": compiler, "trace_summary": trace_summary,
+            "physics_cuda_graph": physics_graph, "resource_samples": resource_samples.copy(),
+            "mean_sampled_steady_gpu_utilization_percent": (
+                sum(gpu_utilization) / len(gpu_utilization) if gpu_utilization else None),
+            "mean_process_cpu_percent": 100 * (process_time() - cpu_started) / elapsed if elapsed else None,
+            "host_process_peak_rss_mib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024,
             "first_policy_overhead_s": (first_policy_s - sample_stats["policy_update"]["median_ms"] / 1e3
                                         if first_policy_s and sample_stats["policy_update"]["median_ms"] else None),
             "critic_phase_ms_including_batch_preparation": median(critic_phase) * 1000 if critic_phase else None,
@@ -200,16 +263,47 @@ def run(args, training_args):
         pending.replace(args.profile)
 
     original_step = ManagerBasedRlEnv.step
+    original_init = train.Learner.__init__
     original_fit = train.Learner.fit
     original_improve = train.Learner.improve
     original_update = train.update
     original_save = train.Learner.save
+    original_rollout = train.rollout
+
+    def finish_trace():
+        nonlocal profiler, trace_summary
+        if profiler is None:
+            return
+        active, profiler = profiler, None
+        active.stop()
+        active.export_chrome_trace(str(args.trace))
+        events = active.events()
+        activities = defaultdict(int)
+        for event in events:
+            activities[str(event.device_type)] += 1
+        trace_summary = {"path": str(args.trace), "local_iteration": args.trace_iteration,
+                         "events_by_device": dict(activities),
+                         "top_operators": active.key_averages().table(
+                             sort_by="self_device_time_total" if cuda else "self_cpu_time_total",
+                             row_limit=20)}
 
     def physical_step(env, action):
-        nonlocal started, step, iteration_start
+        nonlocal started, cpu_started, step, iteration_start, profiler, physics_graph
+        if args.trace is not None and step % sizes.num_steps_per_env == 0:
+            iteration = step // sizes.num_steps_per_env + 1
+            if iteration == args.trace_iteration + 1:
+                finish_trace()
+            if iteration == args.trace_iteration:
+                activities = [torch.profiler.ProfilerActivity.CPU]
+                if cuda:
+                    activities.append(torch.profiler.ProfilerActivity.CUDA)
+                profiler = torch.profiler.profile(activities=activities)
+                profiler.start()
         now = perf_counter()
         if started is None:
             started = now
+            cpu_started = process_time()
+            physics_graph = env.sim.use_cuda_graph
         if step % sizes.num_steps_per_env == 0:
             if iteration_start is not None:
                 timings["full_iteration"].append((step, now - iteration_start))
@@ -222,6 +316,16 @@ def run(args, training_args):
             selected = v[(env.scene.terrain.terrain_types == flat) & pure, 1]
             lateral_samples.extend(selected.tolist())
         return timed("physical_step", original_step, env, action)
+
+    def learner_init(learner, *call_args, **call_kwargs):
+        original_init(learner, *call_args, **call_kwargs)
+        for name, optimizer in zip(("wm", "actor", "critic"), learner.optimizers):
+            optimizer_steps[name] = 0
+
+            def count_step(*_, key=name):
+                optimizer_steps[key] += 1
+
+            optimizer.register_step_post_hook(count_step)
 
     def improve(learner, *call_args, **call_kwargs):
         nonlocal first_policy, first_policy_s
@@ -239,6 +343,11 @@ def run(args, training_args):
             return timed(name, original_update, optimizer, *call_args, **call_kwargs)
         return original_update(optimizer, *call_args, **call_kwargs)
 
+    def rollout(model, actor, target, seed, *call_args, **call_kwargs):
+        result = timed("imagination_rollout", original_rollout, model, actor, target, seed, *call_args, **call_kwargs)
+        imagination_counts[step] += len(seed["state"]) * call_kwargs.get("horizon", 16)
+        return result
+
     def save(learner, *call_args, **call_kwargs):
         nonlocal save_count
         result = original_save(learner, *call_args, **call_kwargs)
@@ -253,10 +362,11 @@ def run(args, training_args):
         return result
 
     ManagerBasedRlEnv.step = physical_step
+    train.Learner.__init__ = learner_init
     train.Learner.fit = wrap("wm_update", original_fit)
     train.Learner.improve = improve
     train.Learner.save = save
-    train.rollout = wrap("imagination_rollout", train.rollout)
+    train.rollout = rollout
     train.update = update
     if args.aligned:
         train.accumulated_actor = wrap("actor_rollout_backward", train.accumulated_actor)
@@ -268,21 +378,43 @@ def run(args, training_args):
             return original_finish(optimizer, *call_args, **call_kwargs)
 
         train.finish_update = finish_update
+    if args.profile_stages:
+        from mjlab.managers import ActionManager, ObservationManager, RewardManager, TerminationManager
+        from mjlab.sim import Simulation
+
+        for owner, methods in (
+            (Simulation, {"step": "physics_substep", "forward": "physics_forward"}),
+            (ManagerBasedRlEnv, {"_reset_idx": "environment_reset"}),
+            (ActionManager, {"process_action": "process_action", "apply_action": "apply_action"}),
+            (ObservationManager, {"compute": "observation"}),
+            (RewardManager, {"compute": "reward"}),
+            (TerminationManager, {"compute": "termination"}),
+            (train.Replay, {"add": "replay_add", "sample_world_model": "replay_wm_sample",
+                            "sample": "replay_sample"}),
+        ):
+            for method, label in methods.items():
+                supported.add(label)
+                setattr(owner, method, wrap(label, getattr(owner, method)))
     sampler = None
     if args.aligned and cuda:
         sampler = Thread(target=sample_memory, name="gpu-memory", daemon=True)
         sampler.start()
     try:
-        train.main(training_args)
+        from training_acceleration import ordered_physics
+
+        with ordered_physics(args.execution, sizes.device):
+            train.main(training_args)
     except BudgetReachedError:
         print(f"Budget reached at checkpoint {step}.", flush=True)
     except BaseException:
+        finish_trace()
         snapshot(False)
         raise
     finally:
         if sampler is not None:
             sampler_stop.set()
             sampler.join()
+    finish_trace()
     snapshot(True)
 
 
@@ -294,6 +426,14 @@ def main():
     parser.add_argument("--profile", type=Path, required=True)
     parser.add_argument("--profile-every", type=int, default=1,
                         help="One profiled iteration per N, 0 disables sync timing")
+    parser.add_argument("--profile-stages", action="store_true",
+                        help="Synchronize additional simulation, reset and replay diagnostics")
+    parser.add_argument("--trace", type=Path, help="Write a diagnostic torch.profiler trace")
+    parser.add_argument("--trace-iteration", type=int, help="Local iteration to trace, starting at one")
+    parser.add_argument("--execution", choices=("reference", "queued"), default="reference")
+    parser.add_argument("--precision", choices=("fp32", "tf32", "bf16"), default="fp32")
+    parser.add_argument("--compile-learning", choices=("imagination", "wm", "all"), default="imagination")
+    parser.add_argument("--imagination", choices=("config", "eager", "compiled"), default="config")
     parser.add_argument("--seconds", type=float, help="Stop at the first checkpoint after this time")
     parser.add_argument("--lateral-cap", type=float,
                         help="Rescale only pure lateral commands on flat terrain to this range")
@@ -304,12 +444,31 @@ def main():
     if (options.profile_every < 0 or options.seconds is not None and options.seconds <= 0
             or options.lateral_cap is not None and options.lateral_cap <= 0):
         parser.error("Invalid timing interval or budget")
+    if options.profile_stages and options.profile_every == 0:
+        parser.error("--profile-stages needs a positive --profile-every")
+    if (options.trace is None) != (options.trace_iteration is None):
+        parser.error("--trace and --trace-iteration must be used together")
+    if options.trace and (options.trace_iteration < 1 or options.trace.exists()
+                          or not options.trace.parent.is_dir()
+                          or options.trace.resolve() == options.profile.resolve()):
+        parser.error("Use a new, distinct trace in an existing directory and a positive iteration")
     training_args = config_flags(options.config) if options.config else []
     training_args.extend(sys.argv[split + 1:])
+    if options.imagination != "config":
+        training_args = [arg for arg in training_args if arg != "--compile-imagination"]
+        if options.imagination == "compiled":
+            training_args.append("--compile-imagination")
+    options.accelerated = (options.execution != "reference" or options.precision != "fp32"
+                           or options.compile_learning != "imagination")
+    if options.accelerated:
+        if not options.aligned:
+            parser.error("Acceleration options require --aligned")
+        training_args.extend(("--execution", options.execution, "--precision", options.precision,
+                              "--compile-learning", options.compile_learning))
     if options.aligned:
         if options.lateral_cap is not None:
             parser.error("The aligned baseline uses the reference command distribution")
-        with aligned_source(options.reference) as source:
+        with aligned_source(options.reference, accelerated=options.accelerated) as source:
             options.reference = source
             run(options, training_args)
     else:

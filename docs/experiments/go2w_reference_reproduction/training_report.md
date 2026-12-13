@@ -68,3 +68,21 @@ run="$out/blind_locomotion_$(date +%Y%m%d-%H%M%S)_seed0"
 "$py" -B tools/go2w_reference/train.py --aligned --reference "$ref" --config "$cfg" \
   --profile "$run.json" --profile-every 25 -- --output "$run"
 ```
+
+## 性能适配后的 CPU 从零短训
+
+两组均从 seed 0 开始，6 个 CPU 环境、Actor 有效批 16/微批 8、WM 16/16、H32/H8、300 轮 warmup，沿用正式模型宽度、课程、奖励、每轮 4 次 WM 和 5×4 Critic。参考组使用原 imagination 编译；候选组启用 queued、WM、TD(lambda) 及 Critic 编译。各完成 1,000 轮、6,000 真实转移、3,972 次 WM、700 次 Actor/Target Critic 和 14,000 次 Critic 更新。两组非有限更新与无效环境恢复均为 0。 [训练数据](data/acceleration_short_training.csv) · [训练曲线](figures/acceleration_short_training.png)
+
+| 第 1,000 轮与最后日志区间 | 参考 | 候选 |
+| --- | ---: | ---: |
+| WM loss | 1.3281 | 1.1042 |
+| Actor objective | −5.8013 | −5.5752 |
+| Critic loss | 0.00554 | 0.01376 |
+| vx/vy/wz MAE | .279/.158/.383 | .167/.094/.318 |
+| 50 轮内终止 | 2 | 0 |
+| 累计非轮碰撞终止 | 60 | 59 |
+| 整段循环耗时 | 349.66 s | 342.15 s |
+
+两条训练轨迹在预热阶段一致到 FP32 容差，进入学习后逐渐分离。候选 Critic loss 在 600 轮约 0.396，随后回落。1,000 轮固定指令抽检使用种子 2026，参考与候选的停止、前进和正向侧移均为 0/3。训练 MAE 来自采集命令分布，固定命令结果反映独立闭环能力。两组用较小并发和批量，且在同一台 CPU 上并行运行，耗时只记录本次短训。 [小规模能力结果](data/acceleration_short_evaluation_cpu.json)
+
+GPU 被已有任务占用期间未执行 2,048 环境 CUDA 短训、显存压力测试或正式 40,000 轮。该规模预算仍以历史约 7.25 小时为参照，等独占稳态数据后更新。 [加速阶段与复验](training_acceleration.md)

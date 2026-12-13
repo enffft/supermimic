@@ -1,0 +1,307 @@
+{
+  "steps": 320,
+  "environments": 18,
+  "stair_environments": 8,
+  "max_stair_travel_before_first_reset_m": 3.816509246826172,
+  "stair_contact_env_steps_before_first_reset": 1268,
+  "max_absolute_difference": {
+    "canonical_action": 0.0,
+    "leg_target": 0.0,
+    "wheel_target": 0.0,
+    "actuator_force": 0.0,
+    "ctrl": 0.0,
+    "state": 0.0,
+    "pose": 0.0,
+    "contacts": 0.0,
+    "termination": 0.0,
+    "truncation": 0.0,
+    "reward": 0.0,
+    "nonwheel_peak": 0.0,
+    "first_observation": 0.0,
+    "first_action": 0.0,
+    "wm.state": 0.0,
+    "wm.action": 0.0,
+    "wm.previous": 0.0,
+    "wm.context": 0.0,
+    "wm.next": 0.0,
+    "wm.pose": 0.0,
+    "wm.valid": 0.0,
+    "wm.world_pose": 0.0,
+    "wm.next_contacts": 0.0,
+    "wm.collision": 0.0,
+    "wm.collision_valid": 0.0,
+    "wm.course": 0.0,
+    "seed.state": 0.0,
+    "seed.action": 0.0,
+    "seed.previous": 0.0,
+    "seed.context": 0.0,
+    "seed.next": 0.0,
+    "seed.pose": 0.0,
+    "seed.valid": 0.0,
+    "seed.world_pose": 0.0,
+    "seed.next_contacts": 0.0,
+    "seed.collision": 0.0,
+    "seed.collision_valid": 0.0,
+    "seed.course": 0.0,
+    "seed.history": 0.0,
+    "seed.command": 0.0,
+    "seed.bias": 0.0
+  },
+  "compiled_physics": {
+    "mass_kg": 19.126408,
+    "physics_timestep_s": 0.005,
+    "impratio": 10.0,
+    "wheel_radius_m": [
+      0.086,
+      0.086,
+      0.086,
+      0.086
+    ],
+    "wheel_condim": [
+      3,
+      3,
+      3,
+      3
+    ],
+    "wheel_friction": [
+      [
+        0.8,
+        0.02,
+        0.001
+      ],
+      [
+        0.8,
+        0.02,
+        0.001
+      ],
+      [
+        0.8,
+        0.02,
+        0.001
+      ],
+      [
+        0.8,
+        0.02,
+        0.001
+      ]
+    ],
+    "actions": [
+      "joint_pos",
+      "wheel_vel"
+    ],
+    "wheel_action_scale": 35.0,
+    "leg_action_scale": {
+      ".*_hip_joint": 0.25,
+      ".*_thigh_joint": 0.6,
+      ".*_calf_joint": 0.8
+    },
+    "default_joint_pos": [
+      -0.10000000149011612,
+      0.8999999761581421,
+      -1.7999999523162842,
+      0.0,
+      0.10000000149011612,
+      0.8999999761581421,
+      -1.7999999523162842,
+      0.0,
+      -0.10000000149011612,
+      0.8999999761581421,
+      -1.7999999523162842,
+      0.0,
+      0.10000000149011612,
+      0.8999999761581421,
+      -1.7999999523162842,
+      0.0
+    ],
+    "actuator_gain": [
+      2.0,
+      2.0,
+      2.0,
+      2.0,
+      20.0,
+      20.0,
+      20.0,
+      20.0,
+      20.0,
+      20.0,
+      20.0,
+      20.0,
+      40.0,
+      40.0,
+      40.0,
+      40.0
+    ],
+    "actuator_bias": [
+      [
+        0.0,
+        0.0,
+        -2.0
+      ],
+      [
+        0.0,
+        0.0,
+        -2.0
+      ],
+      [
+        0.0,
+        0.0,
+        -2.0
+      ],
+      [
+        0.0,
+        0.0,
+        -2.0
+      ],
+      [
+        0.0,
+        -20.0,
+        -1.0
+      ],
+      [
+        0.0,
+        -20.0,
+        -1.0
+      ],
+      [
+        0.0,
+        -20.0,
+        -1.0
+      ],
+      [
+        0.0,
+        -20.0,
+        -1.0
+      ],
+      [
+        0.0,
+        -20.0,
+        -1.0
+      ],
+      [
+        0.0,
+        -20.0,
+        -1.0
+      ],
+      [
+        0.0,
+        -20.0,
+        -1.0
+      ],
+      [
+        0.0,
+        -20.0,
+        -1.0
+      ],
+      [
+        0.0,
+        -40.0,
+        -2.0
+      ],
+      [
+        0.0,
+        -40.0,
+        -2.0
+      ],
+      [
+        0.0,
+        -40.0,
+        -2.0
+      ],
+      [
+        0.0,
+        -40.0,
+        -2.0
+      ]
+    ],
+    "force_range": [
+      [
+        -45.0,
+        45.0
+      ],
+      [
+        -45.0,
+        45.0
+      ],
+      [
+        -45.0,
+        45.0
+      ],
+      [
+        -45.0,
+        45.0
+      ],
+      [
+        -23.5,
+        23.5
+      ],
+      [
+        -23.5,
+        23.5
+      ],
+      [
+        -23.5,
+        23.5
+      ],
+      [
+        -23.5,
+        23.5
+      ],
+      [
+        -23.5,
+        23.5
+      ],
+      [
+        -23.5,
+        23.5
+      ],
+      [
+        -23.5,
+        23.5
+      ],
+      [
+        -23.5,
+        23.5
+      ],
+      [
+        -45.0,
+        45.0
+      ],
+      [
+        -45.0,
+        45.0
+      ],
+      [
+        -45.0,
+        45.0
+      ],
+      [
+        -45.0,
+        45.0
+      ]
+    ],
+    "joint_names": [
+      "FL_hip_joint",
+      "FL_thigh_joint",
+      "FL_calf_joint",
+      "FL_wheel_joint",
+      "FR_hip_joint",
+      "FR_thigh_joint",
+      "FR_calf_joint",
+      "FR_wheel_joint",
+      "RL_hip_joint",
+      "RL_thigh_joint",
+      "RL_calf_joint",
+      "RL_wheel_joint",
+      "RR_hip_joint",
+      "RR_thigh_joint",
+      "RR_calf_joint",
+      "RR_wheel_joint"
+    ]
+  },
+  "compiled_physics_equal": true,
+  "execution": "queued",
+  "device": "cpu",
+  "sampled_wm_collision_positives_after_mask": 13,
+  "sampled_wm_valid_steps_after_mask": 2010,
+  "physical_nonwheel_peak_over_10n_samples": 21
+}

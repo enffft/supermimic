@@ -9,7 +9,8 @@ from time import perf_counter
 from unittest.mock import patch
 
 import torch
-from reference_source import aligned_source
+from reference_source import REFERENCE_SHA, aligned_source
+from training_acceleration import ordered_physics, set_precision
 
 
 def vector(tensors):
@@ -35,6 +36,69 @@ def optimizer_state(optimizer):
     }
 
 
+def check_nonfinite_update(train, device):
+    parameter = torch.nn.Parameter(torch.tensor(1., device=device))
+    optimizer = torch.optim.Adam([parameter])
+    assert train.update(optimizer, parameter.square(), [parameter])
+    previous = parameter.detach().clone()
+    old_step, old_mean, old_square = (optimizer.state[parameter][key].clone()
+                                      for key in ("step", "exp_avg", "exp_avg_sq"))
+    invalid_loss = parameter * float("nan")
+    finite_loss_with_invalid_grad = (parameter - parameter.detach()).sqrt()
+    checks = {}
+    for name, loss in (("loss", invalid_loss), ("gradient", finite_loss_with_invalid_grad)):
+        state = optimizer.state[parameter]
+        checks[name] = (not train.update(optimizer, loss, [parameter])
+                        and parameter.grad is None and torch.equal(parameter, previous)
+                        and torch.equal(state["step"], old_step)
+                        and torch.equal(state["exp_avg"], old_mean)
+                        and torch.equal(state["exp_avg_sq"], old_square))
+    return checks
+
+
+def check_replay_overwrite(train, device):
+    """Compare exact sampled rows after circular overwrite and archive overwrite."""
+    variants = []
+    for queued in (False, True):
+        torch.manual_seed(7519)
+        replay = train.Replay(12, 3, device, 245, terrain=True, contacts=True, courses=True, collisions=True)
+        replay.queued = queued
+        for t in range(20):
+            row = {key: torch.zeros_like(value[0]) for key, value in replay.data.items()}
+            stamp = 10 * t + torch.arange(3, device=device)
+            row["state"][:, 0] = stamp
+            row["action"][:, 0] = stamp + 1000
+            row["next"][:, 0] = stamp + 2000
+            row["valid"][:, 0] = (stamp % 7 != 0)
+            row["course"][:, 0] = 1
+            row["course"][:, 2] = 1
+            row["pose"][:, 0] = .1
+            row["collision"][:, 0] = (stamp % 7 == 0)
+            row["collision_valid"].fill_(1)
+            replay.add(**row)
+        uniform = replay.sample(128, 8)
+        for _ in range(3):
+            prioritized = replay.sample_world_model(32, 8, capacity=16, keep_prob=1.)
+        variants.append((uniform, prioritized, torch.get_rng_state().clone(),
+                         torch.cuda.get_rng_state(device) if torch.device(device).type == "cuda" else None))
+    uniform, prioritized, cpu_rng, cuda_rng = variants[0]
+    other_uniform, other_prioritized, other_cpu_rng, other_cuda_rng = variants[1]
+    state = uniform["state"][:, :, 0]
+    return {
+        "uniform_samples_equal": all(torch.equal(value, other_uniform[key]) for key, value in uniform.items()),
+        "prioritized_samples_equal": all(torch.equal(value, other_prioritized[key])
+                                         for key, value in prioritized.items()),
+        "chronological_windows": bool((state.diff(dim=1) == 10).all() and state.min() >= 80),
+        "action_endpoint_and_reset_alignment": all(
+            bool((sample["action"][:, :, 0] == sample["state"][:, :, 0] + 1000).all()
+                 and (sample["next"][:, :, 0] == sample["state"][:, :, 0] + 2000).all()
+                 and (sample["valid"][:, :, 0].bool() == (sample["state"][:, :, 0] % 7 != 0)).all())
+            for sample in (uniform, prioritized)),
+        "rng_equal": torch.equal(cpu_rng, other_cpu_rng) and (
+            cuda_rng is None or torch.equal(cuda_rng, other_cuda_rng)),
+    }
+
+
 def validate(cli, source):
     sys.path.insert(0, str(source))
     from go2w_supermimic.core import train
@@ -53,14 +117,28 @@ def validate(cli, source):
     seed = fixture["seed"]
     if cli.scale_smoke:
         return check_scale(cli, train, args, field, fixture)
-    if cli.batch != 256:
-        batch = {k: v[:cli.batch] for k, v in batch.items()}
-        seed = {k: v[:cli.batch] for k, v in seed.items()}
+    def rows(pool, size):
+        count = len(pool["state"])
+        if size <= count:
+            return {key: value[:size] for key, value in pool.items()}
+        indices = torch.randint(count, (size,), generator=torch.Generator().manual_seed(8877))
+        indices = indices.to(cli.device)
+        return {key: value[indices] for key, value in pool.items()}
+
+    wm_batch = cli.wm_batch if cli.wm_batch is not None else cli.batch
+    batch, seed = rows(batch, wm_batch), rows(seed, cli.batch)
+    args.wm_batch, args.imag_batch = wm_batch, cli.batch
     if cli.stress_masks:
         # Force an uneven prefix and test both a genuine negative label and unusable labels.
         batch["valid"][::4, 2, 0] = 0
         batch["collision_valid"][::3, :, 0] = 0
         batch["next_contacts"][::5, 1, :] = float("nan")
+        if cli.candidate:
+            # Inputs and endpoints beyond the first terminal transition have
+            # no effect, even when those Replay slots contain non-finite data.
+            for key in ("action", "previous", "next", "pose", "collision"):
+                batch[key][::4, 3:] = float("nan")
+            batch["next"][::4, 2] = float("nan")
     if cli.zero_masks:
         batch["valid"].zero_()
         batch["collision_valid"].zero_()
@@ -69,14 +147,24 @@ def validate(cli, source):
     original_accumulated = train.accumulated_actor
     original_finish = train.finish_update
     records = {}
-    micros = [cli.batch, *cli.micros] if cli.compile else [None, *cli.micros]
-    for micro in micros:
+    reference_micro = cli.micros[0] if cli.match_micro else cli.batch if cli.compile else None
+    trials = [("reference", reference_micro), *[(str(micro), micro) for micro in cli.micros]]
+    for trial, micro in trials:
+        candidate = trial != "reference"
+        args.compile_imagination = cli.compile or candidate and cli.candidate_compile_imagination
+        precision = cli.candidate_precision if candidate else "fp32"
+        execution = cli.candidate_execution if candidate else "reference"
+        if cli.candidate:
+            args.execution = execution
+            args.precision = precision
+            args.compile_learning = cli.candidate_compile_learning if candidate else "imagination"
+            set_precision(precision, cli.device)
         if cli.device.startswith("cuda"):
             torch.cuda.empty_cache()
             torch.cuda.reset_peak_memory_stats()
         began = perf_counter()
         args.imag_micro_batch = micro
-        args.wm_micro_batch = micro
+        args.wm_micro_batch = cli.wm_micro_batch if cli.wm_micro_batch is not None else micro
         torch.manual_seed(5432)
         learner = train.Learner(args, field)
         iteration = learner.load(cli.checkpoint, fixture["order"], fixture["dt"])
@@ -87,7 +175,7 @@ def validate(cli, source):
         names = dict(zip(learner.optimizers, ("wm", "actor", "critic")))
         initial = [vector(module.parameters()) for module in modules]
         normalizers = [vector(module.buffers()) for module in modules]
-        records[micro] = result = {"updates": {name: 0 for name in names.values()}}
+        records[trial] = result = {"updates": {key: 0 for key in names.values()}}
         for name, optimizer in zip(names.values(), learner.optimizers):
             result[f"{name}_starting_steps"] = optimizer_state(optimizer)["steps"]
 
@@ -105,29 +193,45 @@ def validate(cli, source):
             return output
 
         def record_finish(optimizer, parameters, element_clip=None):
-            name = names[optimizer]
-            result["updates"][name] += 1
-            if name != "critic":
-                result[f"{name}_raw_gradient"] = vector(p.grad for p in parameters if p.grad is not None)
+            key = names[optimizer]
+            if key != "critic":
+                result[f"{key}_raw_gradient"] = vector(p.grad for p in parameters if p.grad is not None)
             success = original_finish(optimizer, parameters, element_clip)
-            if name != "critic":
-                result[f"{name}_clipped_gradient"] = vector(p.grad for p in parameters if p.grad is not None)
+            result["updates"][key] += int(success)
+            if success and key != "critic":
+                result[f"{key}_clipped_gradient"] = vector(p.grad for p in parameters if p.grad is not None)
             return success
 
         torch.manual_seed(5707)
-        with (patch.object(train, "rollout", record_rollout),
+        with (ordered_physics(execution, cli.device),
+              patch.object(train, "rollout", record_rollout),
               patch.object(train, "accumulated_actor", record_accumulated),
               patch.object(train, "finish_update", record_finish)):
             result["wm_loss"] = learner.fit(batch)
             result["actor_loss"], result["critic_loss"] = learner.improve(
                 seed, fixture["constants"], fixture["weights"], fixture["order"], fixture["dt"]
             )
+            for key in ("wm_loss", "actor_loss", "critic_loss"):
+                if result[key] is not None:
+                    result[key] = float(result[key])
+            if cli.candidate:
+                with torch.no_grad():
+                    rows = batch["valid"][:, 0, 0].bool()
+                    if rows.any():
+                        state, pose = batch["state"][rows, 0], batch["world_pose"][rows, 0]
+                        context = torch.cat((batch["context"][rows, 0], field.scan(state, pose)), -1)
+                        pred, delta, *_ = learner.model.forward_all(
+                            state, batch["action"][rows, 0], batch["previous"][rows, 0], context,
+                        )
+                        result["wm_post_update_prediction"] = vector((pred, delta))
+                        result["wm_post_update_state_rmse"] = (pred - batch["next"][rows, 0]).square().mean().sqrt().item()
         result["wm_metrics"] = {k: v.item() for k, v in learner.model.last_contact_metrics.items()}
         result["target_updates"] = learner.policy_updates - starting_policy_updates
         result["rng_equal_tensor"] = torch.get_rng_state()
         if cli.device.startswith("cuda"):
             result["cuda_rng_equal_tensor"] = torch.cuda.get_rng_state()
             result["peak_allocated_mib"] = torch.cuda.max_memory_allocated() / 2**20
+            result["peak_reserved_mib"] = torch.cuda.max_memory_reserved() / 2**20
         result["normalizers_unchanged"] = all(torch.equal(a, vector(m.buffers()))
                                              for a, m in zip(normalizers, modules))
         for name, module, before in zip(("wm", "actor", "critic", "target"), modules, initial):
@@ -139,10 +243,10 @@ def validate(cli, source):
             result[f"{name}_adam_first_moment"] = state["exp_avg"]
             result[f"{name}_adam_second_moment"] = state["exp_avg_sq"]
         result["wall_seconds"] = perf_counter() - began
-        print(f"micro={micro} actor={result['actor_loss']:.7f} wm={result['wm_loss']:.7f} "
+        print(f"{trial} micro={micro} actor={result['actor_loss']:.7f} wm={result['wm_loss']:.7f} "
               f"critic={result['critic_loss']:.7f} seconds={result['wall_seconds']:.1f}", flush=True)
 
-    reference = records.pop(micros[0])
+    reference = records.pop("reference")
     reports = {}
     passed = reference["updates"] == {"wm": 1, "actor": 1, "critic": 20}
     for micro, result in records.items():
@@ -168,23 +272,40 @@ def validate(cli, source):
                 update_counts_ok &= any(new - old == steps for old, new in zip(before, after))
             else:
                 update_counts_ok &= all(new - old == steps for old, new in zip(before, after))
+        comparison["fp32_tolerance_met"] = (
+            all(comparison[f"{name}_{stage}_gradient"]["cosine"] >= .9999
+                and comparison[f"{name}_{stage}_gradient"]["relative_l2"] <= 2e-4
+                for name in ("actor", "wm") for stage in ("raw", "clipped")
+                if comparison[f"{name}_{stage}_gradient"]["reference_norm"] > 0)
+            and comparison["critic_targets"]["relative_l2"] <= 2e-4
+        )
         comparison["passed"] = (
             update_counts_ok and result["target_updates"] == reference["target_updates"] == 1
             and result["normalizers_unchanged"]
             and all(comparison[k] for k in comparison if k.endswith("rng_equal"))
-            and all(comparison[f"{name}_{stage}_gradient"]["cosine"] >= .9999
-                    and comparison[f"{name}_{stage}_gradient"]["relative_l2"] <= 2e-4
-                    for name in ("actor", "wm") for stage in ("raw", "clipped")
-                    if comparison[f"{name}_{stage}_gradient"]["reference_norm"] > 0)
             and (not cli.zero_masks or comparison["wm_raw_gradient"]["max_abs"] == 0.)
-            and comparison["critic_targets"]["relative_l2"] <= 2e-4
+            and (cli.candidate_precision != "fp32" or comparison["fp32_tolerance_met"])
         )
         reports[str(micro)] = comparison
         passed &= comparison["passed"]
+    nonfinite = check_nonfinite_update(train, cli.device)
+    overwrite = check_replay_overwrite(train, cli.device) if cli.candidate else {}
+    passed &= all(nonfinite.values()) and all(overwrite.values())
+    from torch._dynamo.utils import compilation_time_metrics, counters, guard_failures
+
     cli.output.write_text(json.dumps({
         "checkpoint": str(cli.checkpoint), "device": cli.device, "compiled": cli.compile,
-        "precision": "float32", "effective_batch": cli.batch, "horizon": 32, "wm_window": 8,
+        "reference_sha": REFERENCE_SHA, "precision": cli.candidate_precision,
+        "candidate_execution": cli.candidate_execution, "reference_micro_batch": reference_micro,
+        "candidate_compile_learning": cli.candidate_compile_learning,
+        "candidate_compile_imagination": cli.candidate_compile_imagination,
+        "effective_batch": cli.batch, "wm_batch": wm_batch, "wm_micro_batch_override": cli.wm_micro_batch,
+        "resampled_fixture_rows": cli.batch > len(fixture["seed"]["state"]) or wm_batch > len(fixture["wm"]["state"]),
+        "horizon": 32, "wm_window": 8, "nonfinite_adam_unchanged": nonfinite, "replay_overwrite": overwrite,
         "stress_masks": cli.stress_masks, "zero_masks": cli.zero_masks,
+        "compiler": {"counters": {key: dict(values) for key, values in counters.items()},
+                     "guard_failure_count": sum(map(len, guard_failures.values())),
+                     "timing_totals_s": {key: sum(values) for key, values in compilation_time_metrics.items()}},
         "reference": {k: sorted(set(v)) if k.endswith("_steps") else v
                       for k, v in reference.items() if not isinstance(v, torch.Tensor)},
         "candidates": reports, "passed": passed,
@@ -194,15 +315,22 @@ def validate(cli, source):
 
 
 def check_scale(cli, train, args, field, fixture):
-    """Exercise the full learner update with fixed-size sampled tensors, without a simulator."""
+    """Exercise a fixed Replay workload without a simulator."""
+    if cli.candidate:
+        args.execution = cli.candidate_execution
+        args.precision = cli.candidate_precision
+        args.compile_learning = cli.candidate_compile_learning
+        args.compile_imagination |= cli.candidate_compile_imagination
+        set_precision(args.precision, cli.device)
     torch.manual_seed(5707)
     args.imag_batch, args.imag_micro_batch = cli.batch, cli.micros[0]
-    args.wm_batch, args.wm_micro_batch = 2048, 512
+    args.wm_batch = cli.wm_batch if cli.wm_batch is not None else 2048
+    args.wm_micro_batch = cli.wm_micro_batch if cli.wm_micro_batch is not None else min(args.wm_batch, 512)
+    repetitions = cli.replay_iterations if cli.replay_iterations is not None else 1
+    wm_updates = 4 if cli.replay_iterations is not None else 1
     learner = train.Learner(args, field)
     start = learner.load(cli.checkpoint, fixture["order"], fixture["dt"])
     initial_updates = learner.policy_updates
-    for group in learner.optimizers[1].param_groups:
-        group["lr"] = train.actor_learning_rate(args, start)
     recorded = [0, 0, 0]
     original_finish = train.finish_update
 
@@ -217,25 +345,44 @@ def check_scale(cli, train, args, field, fixture):
         ids = torch.randint(len(pool["state"]), (count,), device=cli.device)
         return {key: value[ids] for key, value in pool.items()}
 
-    timings = {}
-    with patch.object(train, "finish_update", finish):
-        began = perf_counter()
-        wm_loss = learner.fit(sample(fixture["wm"], args.wm_batch))
-        timings["wm_update_s"] = perf_counter() - began
-        began = perf_counter()
-        actor_loss, critic_loss = learner.improve(
-            sample(fixture["seed"], args.imag_batch), fixture["constants"], fixture["weights"],
-            fixture["order"], fixture["dt"],
-        )
-        timings["actor_and_critic_s"] = perf_counter() - began
-    passed = recorded == [1, 1, 20] and learner.policy_updates == initial_updates + 1
+    def sync():
+        if torch.device(cli.device).type == "cuda":
+            torch.cuda.current_stream(cli.device).synchronize()
+
+    batches = [sample(fixture["wm"], args.wm_batch) for _ in range(wm_updates)]
+    seed = sample(fixture["seed"], args.imag_batch)
+    samples = []
+    with (ordered_physics(cli.candidate_execution, cli.device),
+          patch.object(train, "finish_update", finish)):
+        sync()
+        for iteration in range(repetitions):
+            for group in learner.optimizers[1].param_groups:
+                group["lr"] = train.actor_learning_rate(args, start + iteration)
+            began = perf_counter()
+            for batch in batches:
+                wm_loss = learner.fit(batch)
+            sync()
+            after_wm = perf_counter()
+            actor_loss, critic_loss = learner.improve(
+                seed, fixture["constants"], fixture["weights"], fixture["order"], fixture["dt"],
+            )
+            sync()
+            samples.append((after_wm - began, perf_counter() - after_wm))
+    timings = dict(zip(("wm_update_s", "actor_and_critic_s"), samples[0]))
+    expected = [wm_updates * repetitions, repetitions, 20 * repetitions]
+    passed = recorded == expected and learner.policy_updates == initial_updates + repetitions
     cli.output.write_text(json.dumps({
-        "device": cli.device, "compiled": cli.compile, "precision": "float32",
+        "device": cli.device, "compiled": args.compile_imagination,
+        "precision": cli.candidate_precision, "compile_learning": cli.candidate_compile_learning,
+        "execution": cli.candidate_execution,
         "effective_actor_batch": args.imag_batch, "actor_micro_batch": args.imag_micro_batch,
         "effective_wm_batch": args.wm_batch, "wm_micro_batch": args.wm_micro_batch,
         "horizon": args.horizon, "wm_window": args.wm_window,
         "sample": "with replacement from 256 fixed real Replay windows or imagination starts",
-        "actor_loss": actor_loss, "critic_loss": critic_loss, "wm_loss": wm_loss,
+        "first_and_steady_phase_timings_s": samples, "wm_updates_per_iteration": wm_updates,
+        "actor_loss": None if actor_loss is None else float(actor_loss),
+        "critic_loss": None if critic_loss is None else float(critic_loss),
+        "wm_loss": None if wm_loss is None else float(wm_loss),
         "optimizer_steps": dict(zip(("wm", "actor", "critic"), recorded)),
         "process_peak_rss_mib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024,
         "torch_peak_allocated_mib": torch.cuda.max_memory_allocated() / 2**20
@@ -256,18 +403,37 @@ def main():
     p.add_argument("--device", default="cpu")
     p.add_argument("--compile", action="store_true")
     p.add_argument("--batch", type=int, default=256)
+    p.add_argument("--wm-batch", type=int)
+    p.add_argument("--wm-micro-batch", type=int, help="Use this WM micro batch for every trial")
     p.add_argument("--micros", type=int, nargs="+", default=[128, 64, 32])
     p.add_argument("--scale-smoke", action="store_true", help="Run one full update at the requested scale")
+    p.add_argument("--replay-iterations", type=int, help="Run full learner iterations on the same fixture")
     p.add_argument("--stress-masks", action="store_true")
     p.add_argument("--zero-masks", action="store_true")
+    p.add_argument("--match-micro", action="store_true", help="Compare both modes at the same micro batch")
+    p.add_argument("--candidate-execution", choices=("reference", "queued"), default="reference")
+    p.add_argument("--candidate-precision", choices=("fp32", "tf32", "bf16"), default="fp32")
+    p.add_argument("--candidate-compile-learning", choices=("imagination", "wm", "all"), default="imagination")
+    p.add_argument("--candidate-compile-imagination", action="store_true")
     args = p.parse_args()
-    if args.output.exists() or not 1 <= args.batch or any(m < 1 or m >= args.batch for m in args.micros):
-        p.error("Use a new output and micro batches smaller than the effective batch")
+    args.candidate = (args.candidate_execution != "reference" or args.candidate_precision != "fp32"
+                      or args.candidate_compile_learning != "imagination" or args.candidate_compile_imagination)
+    if args.output.exists() or not 1 <= args.batch or any(m < 1 or m > args.batch for m in args.micros):
+        p.error("Use a new output and micro batches up to the effective batch")
+    if args.match_micro and len(args.micros) != 1:
+        p.error("--match-micro requires one micro batch")
+    if args.replay_iterations is not None:
+        if args.replay_iterations < 1:
+            p.error("--replay-iterations must be positive")
+        args.scale_smoke = True
+    if args.scale_smoke and args.match_micro:
+        p.error("--match-micro applies to comparisons of two updates")
     if args.scale_smoke and len(args.micros) != 1:
         p.error("Specify one micro batch for a scale smoke")
-    if not args.scale_smoke and args.batch > 256:
-        p.error("Equivalence uses at most 256 rows from the fixed Replay fixture")
-    with aligned_source(args.reference) as source:
+    wm_batch = args.wm_batch if args.wm_batch is not None else (2048 if args.scale_smoke else args.batch)
+    if wm_batch < 1 or args.wm_micro_batch is not None and not 1 <= args.wm_micro_batch <= wm_batch:
+        p.error("WM batch and micro batch must be positive and the micro batch must fit")
+    with aligned_source(args.reference, accelerated=args.candidate) as source:
         validate(args, source)
 
 

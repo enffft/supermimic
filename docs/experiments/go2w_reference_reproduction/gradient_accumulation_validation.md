@@ -43,3 +43,23 @@ CPU eager 取固定真实 Replay 窗口和 imagination 起点做有放回抽样�
 ```
 
 主机在实验窗口有另一项持续 GPU 训练。CPU Inductor 验证了编译路径，CUDA 数值与 2,048 环境的整卡显存验收仍须在该 GPU 空闲后执行。历史整批数据见原报告。 [历史显存及吞吐](data/scale_benchmarks.json)
+
+## 性能适配阶段的 CPU 梯度与边界验证
+
+固定公开 checkpoint 和真实 Replay，Actor 有效批 64、微批 32、H32，WM 有效批 64、微批 32、H8。每个样本对比一次 WM 和 Actor 更新、20 次 Critic 更新及一次 Target Critic 更新。运行原始阈值为有效梯度余弦 ≥0.9999、相对 L2 ≤2×10⁻⁴。 [逐项梯度及 Adam 数据](data/acceleration_gradient_cpu.json)
+
+| 对照 | Actor 梯度相对 L2 | WM 梯度相对 L2 | TD target 相对 L2 | 结果 |
+| --- | ---: | ---: | ---: | --- |
+| 仅 queued，异长有效前缀及屏蔽 NaN | 0 | 0 | 0 | 通过 |
+| eager 对合并编译，异长有效前缀及屏蔽 NaN | 9.51×10⁻⁶ | 2.10×10⁻⁷ | 1.97×10⁻⁷ | 通过 |
+| 原 imagination 编译两侧一致，WM 与碰撞掩码全零 | 0 | 0 | 0 | 通过 |
+| eager 对合并编译，WM 与碰撞掩码全零 | 2.83×10⁻⁴ | 0 | 1.23×10⁻⁷ | Actor 超阈值 |
+| eager 对仅原 imagination 编译，WM 与碰撞掩码全零 | 2.83×10⁻⁴ | 0 | 1.23×10⁻⁷ | 同样超过阈值 |
+
+最后两项裁剪后 Actor 梯度相对 L2 均为 2.96×10⁻⁴，裁剪前余弦 0.9999999601，原始阈值保留。单独复现定位在参考已有的 eager 与编译 imagination 差异；保持两侧 imagination 模式一致后，此角例的梯度、更新计数、Critic target 及 RNG 一致。全零 WM 的 loss 和 WM 梯度为零，仍保留原版 Adam 对有梯度参数推进一步的行为。
+
+混合掩码合并编译组的 WM loss 差为 0，Actor objective 差为 9.54×10⁻⁷。WM 一步状态预测 RMSE 两侧约 0.3684。记录了裁剪前后梯度、Adam 一二阶矩和参数增量。Replay 12 槽写入 20 步并反复覆盖两个小 archive 后，普通和优先采样全字段、动作/端点及 reset 时间对齐和 RNG 均一致。用非零历史动量触发非有限 loss 和有限 loss 的非有限梯度，Adam 参数、step、一阶矩和二阶矩均保持原值。
+
+CPU 新缓存首次候选验证用时 48.20 秒，复用缓存后 3.66 秒，均含一次固定批学习更新和验证读回。Dynamo 捕获 6 张图，无 graph break。WM 与 imagination 的首步 pose 无梯度，后续步有梯度，各触发一次 guard 重编译。GPU 的 kernel 数、编译时间和缓存复用待 CUDA 验收。 [冷、热缓存与阶段数据](data/acceleration_cpu_summary.json)
+
+运行 CUDA 全批与微批、同步与 queued、FP32/TF32/BF16 及后端能力复验的入口见加速报告。混合精度报告误差与更新计数，正式采用还需固定指令和从零短训。 [复验命令](training_acceleration.md)

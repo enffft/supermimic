@@ -1,0 +1,126 @@
+"""Opt-in execution and learner kernels for the pinned Go2W Blind task."""
+
+from contextlib import nullcontext
+
+import torch
+from torch.nn import functional as F
+
+
+def set_precision(precision, device):
+    if precision != "fp32" and torch.device(device).type != "cuda":
+        raise ValueError("TF32 and BF16 require CUDA")
+    if precision == "bf16":
+        with torch.cuda.device(device):
+            if not torch.cuda.is_bf16_supported(including_emulation=False):
+                raise ValueError("Native BF16 is unavailable on this CUDA device")
+    # This PyTorch build's Inductor cache key still calls the legacy precision
+    # getter. A backend-specific precision override raises in that getter.
+    torch.set_float32_matmul_precision("high" if precision == "tf32" else "highest")
+    torch.backends.cudnn.allow_tf32 = False
+
+
+def ordered_physics(execution, device):
+    """Bind zero-copy Warp reads and writes to the same stream as their Torch consumers."""
+    if execution != "queued" or torch.device(device).type != "cuda":
+        return nullcontext()
+    import warp as wp
+
+    # Scope the entire simulator lifetime: MJLab's TorchArray caches a stream
+    # when it first wraps a Warp array. Changing streams around step alone is unsafe.
+    stream = torch.cuda.current_stream(device)
+    return wp.ScopedStream(wp.stream_from_torch(stream), sync_exit=True)
+
+
+def autocast_mlp(module):
+    if getattr(module, "_bf16_mlp", False):
+        # The Actor, target and WM weights can be frozen/unfrozen each iteration.
+        # Recreate their BF16 casts in each MLP call.
+        return torch.autocast("cuda", dtype=torch.bfloat16, cache_enabled=False)
+    return nullcontext()
+
+
+def compile_kernel(fn):
+    # Keep the learner independent of MJLab's separate CUDA Graph support.
+    return torch.compile(fn, dynamic=False, fullgraph=True, options={"triton.cudagraphs": False})
+
+
+def initialize_learner(learner):
+    args = learner.args
+    learner.target._share_rollout_inputs = args.execution == "queued"
+    if args.precision == "bf16":
+        for module in (learner.actor, learner.critic, learner.target, learner.model):
+            module._bf16_mlp = True
+    if args.compile_learning in ("wm", "all"):
+        learner.model._fixed_wm_step = compile_kernel(fixed_wm_step)
+    learner.critic_loss = compile_kernel(critic_loss) if args.compile_learning == "all" else critic_loss
+    if args.compile_learning == "all":
+        from .imagine import lambda_returns
+        learner.target._lambda_returns = compile_kernel(lambda_returns)
+
+
+def critic_loss(critic, inputs, targets, indices):
+    return F.mse_loss(critic(inputs[indices]).squeeze(-1), targets[indices])
+
+
+def mask_rows(tensor, mask):
+    return torch.where(mask[:, None], tensor, 0.)
+
+
+def fixed_wm_step(model, field, state, pose, context, action, previous,
+                  next_state, pose_delta, contacts, label,
+                  current, collision_prefix, label_valid):
+    """One autoregressive WM step for the Blind contact and collision heads."""
+    from .terrain import advance_pose
+
+    usable = collision_prefix & label_valid & torch.isfinite(label).all(-1)
+    active = current | usable
+    state = mask_rows(state, active)
+    pose = mask_rows(pose, active)
+    context = torch.cat((mask_rows(context, active), field.scan(state, pose)), -1)
+    pred, delta, contact, collision = model.forward_all(
+        state, mask_rows(action, active), mask_rows(previous, active), context,
+    )
+
+    error = torch.cat((mask_rows(pred, current) - mask_rows(next_state, current),
+                       mask_rows(delta, current) - mask_rows(pose_delta, current)), -1)
+    dynamics = (error / model.output_norm.scale).square().mean(-1).sum()
+
+    finite_contacts = current & torch.isfinite(contacts).all(-1)
+    contact_output = mask_rows(contact, finite_contacts)
+    contacts = mask_rows(contacts, finite_contacts)
+    classification = F.binary_cross_entropy_with_logits(
+        contact_output[:, :4], contacts[:, :4], reduction="none",
+    ).mean(-1)
+    force = F.smooth_l1_loss(
+        contact_output[:, 4:], torch.asinh(contacts[:, 4:] / 100.), reduction="none",
+    ).mean(-1)
+    auxiliary = torch.where(finite_contacts, classification + force, 0.).sum()
+    logits = mask_rows(collision, usable)
+    labels = mask_rows(label, usable)
+    collision_loss = F.binary_cross_entropy_with_logits(logits, labels, reduction="none")
+    collision_loss = mask_rows(collision_loss, usable).sum()
+    next_pose = advance_pose(mask_rows(pose, current), mask_rows(delta, current))
+    return (
+        mask_rows(pred, current), next_pose, dynamics + .1 * auxiliary, collision_loss,
+        torch.where(finite_contacts, classification.detach(), 0.).sum(),
+        torch.where(finite_contacts, force.detach(), 0.).sum(),
+        usable.sum(), labels.sum(), mask_rows(logits.detach().sigmoid(), usable).sum(),
+    )
+
+
+def fixed_wm_loss_parts(model, batch, field, valid):
+    """Reduce over exactly the reference valid prefix and first collision label."""
+    prefix = torch.cat((torch.ones_like(valid[:, :1]), valid[:, :-1]), 1)
+    state, pose = batch["state"][:, 0], batch["world_pose"][:, 0]
+    context = batch["context"][:, 0]
+    total = next(model.parameters()).sum() * 0.
+    totals = (total,) + (total.detach(),) * 6
+    for t in range(valid.shape[1]):
+        state, pose, *values = model._fixed_wm_step(
+            model, field, state, pose, context, batch["action"][:, t], batch["previous"][:, t],
+            batch["next"][:, t], batch["pose"][:, t], batch["next_contacts"][:, t],
+            batch["collision"][:, t], valid[:, t], prefix[:, t],
+            batch["collision_valid"][:, t, 0].bool(),
+        )
+        totals = tuple(a + b for a, b in zip(totals, values))
+    return (*totals, valid.sum())

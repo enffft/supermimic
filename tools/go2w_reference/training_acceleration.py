@@ -1,6 +1,6 @@
 """Opt-in execution and learner kernels for the pinned Go2W Blind task."""
 
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
 
 import torch
 from torch.nn import functional as F
@@ -19,17 +19,32 @@ def set_precision(precision, device):
     torch.backends.cudnn.allow_tf32 = False
 
 
+@contextmanager
 def ordered_physics(execution, device):
     """Bind zero-copy Warp reads and writes to the same stream as their Torch consumers."""
     if execution != "queued" or torch.device(device).type != "cuda":
-        return nullcontext()
+        yield
+        return
     import warp as wp
 
-    # Scope the entire simulator lifetime: MJLab's TorchArray caches a stream
-    # when it first wraps a Warp array. Changing streams around step alone is unsafe.
+    # MJLab caches ExternalStream(warp_stream.cuda_stream) when wrapping arrays.
+    # ExternalStream(0) selects a pooled Torch stream on this runtime, so binding
+    # Warp to Torch's default stream separates control writes from physics.
+    # Use Warp's existing explicit, blocking stream. Warp's asynchronous allocator
+    # frees on the legacy stream outside capture and relies on blocking-stream ordering.
     wp.init()
-    stream = torch.cuda.current_stream(device)
-    return wp.ScopedStream(wp.stream_from_torch(stream), sync_exit=True)
+    caller = torch.cuda.current_stream(device)
+    warp_stream = wp.get_stream(str(caller.device))
+    if not warp_stream.cuda_stream or not warp_stream.is_blocking:
+        raise RuntimeError("Queued MJLab execution requires an explicit blocking Warp stream")
+    stream = wp.stream_to_torch(warp_stream)
+    if stream.cuda_stream != warp_stream.cuda_stream:
+        raise RuntimeError("Torch failed to wrap the Warp simulator stream")
+    stream.wait_stream(caller)
+    # Keep Torch there for simulator construction, stepping, learner and teardown.
+    with torch.cuda.stream(stream):
+        yield
+    caller.wait_stream(stream)
 
 
 def autocast_mlp(module):

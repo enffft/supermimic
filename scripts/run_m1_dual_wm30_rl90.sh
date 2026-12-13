@@ -35,15 +35,16 @@ for n in 1 2 3 4; do
     fixed+=(--bank "logs/m1_multiball/eval_$n")
 done
 common=(-B -m supermimic.sugarv2.dynamic_train evaluate --checkpoint "$m1_source" --learning-config "$m1_cfg")
+# The fixed C1 trajectory supplies labels for the unassisted WM training distribution.
 if [[ ! -f "$m1_root/eval/c1.fixed.npz" ]]; then
     "$m1_python" "${common[@]}" --dual-baseline table_a "${fixed[@]}" --cpu-ids 14 15 16 17 \
         --output "$m1_root/eval/c1.fixed.json" --trajectory "$m1_root/eval/c1.fixed.npz" \
         > "$m1_root/eval/c1.fixed.log"
 fi
-if [[ ! -f "$m1_root/eval/supervised.fixed.json" ]]; then
+if [[ ! -f "$m1_root/eval/supervised.fixed.assisted.json" ]]; then
     "$m1_python" "${common[@]}" --supervised-checkpoint "$m1_root/supervised.pt" "${fixed[@]}" \
-        --cpu-ids 14 15 16 17 --output "$m1_root/eval/supervised.fixed.json" \
-        > "$m1_root/eval/supervised.fixed.log"
+        --assist-hold --cpu-ids 14 15 16 17 --output "$m1_root/eval/supervised.fixed.assisted.json" \
+        > "$m1_root/eval/supervised.fixed.assisted.log"
 fi
 
 exec "$m1_python" -B -m supermimic.sugarv2.dynamic_train train \

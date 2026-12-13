@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Evaluate fixed and random layouts with the same physical rollout budget per set.
+# Evaluate assisted physical rollouts on fixed and random layouts.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 export PYTHONPATH="$PWD/src:$PWD:$PWD/logs/m1_dynamic_deps${PYTHONPATH:+:$PYTHONPATH}"
@@ -29,10 +29,8 @@ for policy in "${policies[@]}"; do
         *) printf 'Unknown policy %s\n' "$policy" >&2; exit 2;;
     esac
     sets=(fixed)
-    modes=(unassisted)
     if [[ "$policy" != rl_015 && "$policy" != rl_045 && "$policy" != rl_075 ]]; then
         sets+=(random)
-        modes+=(assisted)
     fi
     for set in "${sets[@]}"; do
         banks=()
@@ -43,13 +41,9 @@ for policy in "${policies[@]}"; do
                 banks+=(--bank "$m1_random/random_$n")
             fi
         done
-        for mode in "${modes[@]}"; do
-            assist=()
-            [[ "$mode" != assisted ]] || assist=(--assist-hold)
-            output="$m1_root/paired/$policy.$set.$mode"
-            [[ ! -s "$output.json" ]] || continue
-            "$m1_python" -B -m supermimic.sugarv2.dynamic_train evaluate "${weights[@]}" "${banks[@]}" \
-                "${assist[@]}" --cpu-ids "${m1_eval_cpus[@]}" --steps 11100 --output "$output.json" > "$output.log"
-        done
+        output="$m1_root/paired/$policy.$set.assisted"
+        [[ ! -s "$output.json" ]] || continue
+        "$m1_python" -B -m supermimic.sugarv2.dynamic_train evaluate "${weights[@]}" "${banks[@]}" \
+            --assist-hold --cpu-ids "${m1_eval_cpus[@]}" --steps 11100 --output "$output.json" > "$output.log"
     done
 done

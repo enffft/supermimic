@@ -419,7 +419,10 @@ class MotionBank:
 
                 table_torque = self.prior_torque[index]
                 table_valid = self.prior_flags[index].bitwise_and(FLAG_INVALID) == 0
-            torque_logits = logits[1] if self.prior_source == "learned" else torch.zeros_like(logits[1])
+            elif self.prior_source == "none":
+                table_torque = torch.zeros_like(logits[1])
+                table_valid = torch.ones_like(index, dtype=torch.bool)
+            torque_logits = logits[1]
             executed = map_control(base, logits[0], torque_logits, self.execution_spec,
                                    table_torque=table_torque, table_valid=table_valid)
             if diagnostics is not None:
@@ -464,7 +467,8 @@ class MotionBank:
                   self.prior_torque, self.prior_valid, self.prior_support, self.prior_flags)
         return sum(value.nbytes for value in arrays if value is not None)
 
-    def attach_prior_sidecars(self, model, action_definition, *, source_bank=None, baseline=False, geometry_only=False):
+    def attach_prior_sidecars(self, model, action_definition, *, source_bank=None, baseline=False, geometry_only=False,
+                              torque_calibration=None):
         """Validate the fixed CPU bank once and share its verified data with the learner."""
         if self.action_config.mode != "dual_head_total_ff_v1" or self.execution_spec is not None:
             raise ValueError("Expected an uninitialized dual-head MotionBank")
@@ -487,6 +491,8 @@ class MotionBank:
                 value = getattr(source_bank, name)
                 setattr(self, name, None if value is None else value.to(self.device))
             self.prior_identity = source_bank.prior_identity
+            if torque_calibration is not None:
+                spec = spec.with_torque_calibration(torque_calibration, self.prior_identity["control"])
             self.execution_spec = spec
             return
 
@@ -505,6 +511,8 @@ class MotionBank:
                               stacklevel=2)
 
         self.prior_identity = dict(control=control_fingerprint(model, action_definition), entries=[])
+        if torque_calibration is not None:
+            spec = spec.with_torque_calibration(torque_calibration, self.prior_identity["control"])
         if geometry_only or (baseline and self.prior_source == "none"):
             self.execution_spec = spec
             return

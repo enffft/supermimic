@@ -9,6 +9,7 @@ import numpy as np
 import torch
 
 from supermimic.sugarv2.dynamic_dual_head import DUAL_CHECKPOINT_SCHEMA, DUAL_FEATURES, DualHeadTeacher
+from supermimic.sugarv2.dynamic_execution import STANDING_RESIDUAL_TORQUE, ZERO_CENTERED_TORQUE, learned_torque
 from supermimic.sugarv2.dynamic_priors import (
     FLAG_SUPPORT_SWITCH,
     VALID_MASK,
@@ -25,6 +26,7 @@ CONDITION_WIDTHS = (93, 4, 3, 252, 46)
 def shared_policy_contract(contract):
     result = deepcopy(contract)
     result["dynamics_prior"].pop("source")
+    result["dynamics_prior"].pop("torque_parameterization", None)
     return result
 
 
@@ -57,6 +59,11 @@ def load_supervised(path, actor, action, contract):
     meta = artifact["metadata"]
     if meta["action"] != action_fingerprint(action) or meta["policy"] != shared_policy_contract(contract):
         raise ValueError("Supervision action coordinates or policy contract differ")
+    requested = contract["dynamics_prior"].get("torque_parameterization", ZERO_CENTERED_TORQUE)
+    calibration = meta.get("torque_calibration")
+    parameterization = calibration["version"] if calibration else ZERO_CENTERED_TORQUE
+    if requested != parameterization:
+        raise ValueError("Supervised artifact uses a different torque parameterization")
     scale = artifact["torque_scale"]
     if not isinstance(scale, torch.Tensor) or scale.shape != (18,) or not (torch.isfinite(scale) & (scale > 0)).all():
         raise ValueError("Invalid supervised torque scales")
@@ -116,7 +123,21 @@ def fit_supervision(args):
     bound = target.new_tensor(meta["torque_bound"])
     if bound.shape != (18,) or not (torch.isfinite(bound) & (bound > 0)).all():
         raise ValueError("Invalid torque bounds")
-    actor = DualHeadTeacher().to(device)
+    calibration = None
+    center = residual_scale = None
+    if args.torque_calibration:
+        calibration = json.loads(args.torque_calibration.read_text())["calibration"]
+        if (calibration.get("version") != STANDING_RESIDUAL_TORQUE or calibration.get("control") != meta["control"]
+                or not torch.allclose(bound, target.new_tensor(calibration["torque_bound"]), rtol=1e-6, atol=1e-6)):
+            raise ValueError("Standing torque calibration differs from supervision control")
+        center = target.new_tensor(calibration["torque_default"])
+        residual_scale = target.new_tensor(calibration["torque_residual_scale"])
+        if (center.shape != bound.shape or residual_scale.shape != bound.shape
+                or not (torch.isfinite(center) & torch.isfinite(residual_scale)
+                        & (center.abs() <= bound) & (residual_scale > 0)).all()):
+            raise ValueError("Invalid standing torque calibration")
+        meta["torque_calibration"] = calibration
+    actor = DualHeadTeacher(standing_residual=calibration is not None).to(device)
     optimizer = torch.optim.AdamW(actor.parameters(), lr=3e-4, weight_decay=1e-4)
     rng = np.random.default_rng(args.split_seed)
     bins = [[np.flatnonzero(fit & (rows["phase"] == phase) & (rows["ball_count"] == n))
@@ -130,15 +151,21 @@ def fit_supervision(args):
         move_loss = torch.stack([move[:, indices].mean() for indices in
                                  ([0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14], [3, 7, 11, 15],
                                   slice(16, 22), slice(22, 23))]).mean()
-        scaled = ((bound * torque.tanh() - target[index]) / scale).square()
+        predicted = learned_torque(torque, bound, center, residual_scale)
+        scaled = ((predicted - target[index]) / scale).square()
         weighted = (scaled * weight[index, None]).mean(0)
         return move_loss, (weighted[:12].mean() + weighted[12:].mean()) * .5
 
     best, stale = float("inf"), 0
+    print(json.dumps(dict(training_examples=int(fit.sum()), validation_examples=int(held_out.sum()),
+                          training_layouts=len(training_layouts), validation_layouts=len(validation_layouts))),
+          flush=True)
     validation = np.flatnonzero(held_out)
     for epoch in range(args.epochs):
         actor.train()
-        for _ in range(max(1, (int(fit.sum()) + args.batch_size - 1) // args.batch_size)):
+        train_totals = torch.zeros(2, device=device)
+        batches = max(1, (int(fit.sum()) + args.batch_size - 1) // args.batch_size)
+        for _ in range(batches):
             phase_batches = []
             for phase in bins:
                 for bucket in phase:
@@ -146,7 +173,9 @@ def fit_supervision(args):
                     phase_batches.append(rng.choice(bucket, count, replace=True))
             index = torch.as_tensor(np.concatenate(phase_batches), device=device)
             optimizer.zero_grad(set_to_none=True)
-            sum(losses(index)).backward()
+            terms = torch.stack(losses(index))
+            train_totals += terms.detach()
+            terms.sum().backward()
             torch.nn.utils.clip_grad_norm_(actor.parameters(), 1., error_if_nonfinite=True)
             optimizer.step()
         actor.eval()
@@ -157,7 +186,9 @@ def fit_supervision(args):
                 sums += torch.stack(losses(index)) * len(index)
             move_loss, torque_loss = (sums / len(validation)).tolist()
         score = move_loss + torque_loss
-        metrics = dict(epoch=epoch + 1, validation_action_loss=move_loss, validation_torque_loss=torque_loss)
+        train_move, train_torque = (train_totals / batches).tolist()
+        metrics = dict(epoch=epoch + 1, train_action_loss=train_move, train_torque_loss=train_torque,
+                       validation_action_loss=move_loss, validation_torque_loss=torque_loss)
         print(json.dumps(metrics), flush=True)
         if score < best:
             best, stale = score, 0
@@ -177,6 +208,7 @@ def main():
     parser.add_argument("--batch-size", type=int, default=4096)
     parser.add_argument("--epochs", type=int, default=20)
     parser.add_argument("--patience", type=int, default=4)
+    parser.add_argument("--torque-calibration", type=Path)
     parser.add_argument("--split-seed", type=int, default=20261212)
     args = parser.parse_args()
     if min(args.batch_size, args.epochs, args.patience) <= 0 or args.output.exists():

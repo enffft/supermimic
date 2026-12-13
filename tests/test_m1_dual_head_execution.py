@@ -96,3 +96,30 @@ def test_cache_rejects_shape_and_partial_valid_rows_and_keeps_no_support_feedfor
     loaded, _ = load_prior_cache(entry, metadata, kp)
     np.testing.assert_array_equal(loaded.tau_total_pre, torque)
     np.testing.assert_array_equal(loaded.valid_bits, valid)
+
+
+def test_standing_torque_mapping_keeps_full_torque_and_legacy_table():
+    from supermimic.sugarv2.dynamic_execution import STANDING_RESIDUAL_TORQUE, TORQUE_JOINT_NAMES
+
+    legacy = execution_spec()
+    spec = legacy.with_torque_calibration(
+        dict(version=STANDING_RESIDUAL_TORQUE, control="test", joint_names=TORQUE_JOINT_NAMES,
+             kp=legacy.kp.tolist(), torque_bound=legacy.torque_bound.tolist(),
+             torque_default=[3.] * 18, torque_residual_scale=[8.] * 17 + [35.]), "test")
+    base = torch.zeros(2, 23)
+    base[:, -1] = .025
+    torque = torch.zeros(2, 18, requires_grad=True)
+    motion = torch.zeros_like(base, requires_grad=True)
+    action = map_control(base, motion, torque, spec)
+    torch.testing.assert_close(action.exec41[:, 23:], torch.full((2, 18), 3.))
+    torch.testing.assert_close(action.motor23, compose_motor23(action.exec41, spec))
+    assert all(grad.ne(0).all() for grad in torch.autograd.grad(action.motor23.sum(), (motion, torque)))
+    saturated = map_control(base, motion, torch.full_like(torque, 10.), spec)
+    assert (saturated.torque_pre.abs() <= spec.torque_bound).all()
+    assert saturated.torque_saturated[:, -1].all()
+    table = torch.full((2, 18), 2.)
+    validity = torch.ones(2, dtype=torch.bool)
+    old = map_control(base, motion, torque, legacy, table_torque=table, table_valid=validity)
+    new = map_control(base, motion, torque, spec, table_torque=table, table_valid=validity)
+    torch.testing.assert_close(new.motor23, old.motor23)
+    assert map_control(base, motion, torque, legacy).torque_pre.count_nonzero() == 0

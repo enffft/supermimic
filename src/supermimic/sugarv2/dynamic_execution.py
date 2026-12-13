@@ -7,11 +7,12 @@ evaluation on one differentiable command mapping without changing legacy v3.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import torch
 
 from supermimic.kinematics.rotations import heading_yaw, projected_gravity, quat_apply_inverse, wrap_to_pi
+from supermimic.robots.spec import M1_JOINTS
 from supermimic.sugarv2.ball_task import JAW_TRAVEL
 from supermimic.sugarv2.ball_teacher import ACTIONS, WHEELS
 from supermimic.sugarv2.dynamic_dual_head import TORQUE_DIM
@@ -23,6 +24,17 @@ ACTION_DIM = ACTIONS
 EXEC_DIM = 41
 MOTOR_DIM = 23
 TORQUE_INDICES = tuple(POSITION_JOINTS)
+TORQUE_JOINT_NAMES = tuple(M1_JOINTS[i] for i in TORQUE_INDICES)
+ZERO_CENTERED_TORQUE = "zero_centered_v1"
+STANDING_RESIDUAL_TORQUE = "standing_residual_v1"
+
+
+def learned_torque(logits, bound, default=None, residual_scale=None):
+    residual = logits.tanh()
+    if default is None:
+        return bound * residual
+    return (default + residual_scale * residual).clamp(-bound, bound)
+
 
 
 def _require(condition, message):
@@ -44,6 +56,24 @@ class ExecutionSpec:
     action_residual_scale: torch.Tensor  # [23], A23 order
     torque_bound: torch.Tensor  # [18], TORQUE_INDICES order
     torque_bound_factor: float = 1.2
+    torque_default: torch.Tensor | None = None
+    torque_residual_scale: torch.Tensor | None = None
+
+    def with_torque_calibration(self, calibration, control_signature):
+        if (calibration.get("version") != STANDING_RESIDUAL_TORQUE
+                or calibration.get("control") != control_signature
+                or tuple(calibration.get("joint_names", ())) != TORQUE_JOINT_NAMES):
+            raise ValueError("Standing torque calibration does not match the execution contract")
+        default = self.kp.new_tensor(calibration["torque_default"])
+        scale = self.kp.new_tensor(calibration["torque_residual_scale"])
+        kp = self.kp.new_tensor(calibration["kp"])
+        bound = self.kp.new_tensor(calibration["torque_bound"])
+        if any(value.shape != self.kp.shape for value in (default, scale, kp, bound)):
+            raise ValueError("Standing torque calibration requires 18 ordered joint values")
+        if (not torch.equal(kp, self.kp) or not torch.allclose(bound, self.torque_bound, rtol=1e-6, atol=1e-6)
+                or not (torch.isfinite(default) & torch.isfinite(scale) & (default.abs() <= bound) & (scale > 0)).all()):
+            raise ValueError("Invalid standing torque gains, center, or residual scales")
+        return replace(self, torque_default=default, torque_residual_scale=scale)
 
     @classmethod
     def from_action_definition(cls, meta, kp, device=None, action_config=None, torque_bound_factor=1.2):
@@ -192,8 +222,10 @@ def map_control(base23, action_logits, torque_logits, spec: ExecutionSpec, *, ta
     residual = spec.action_residual_scale * action_logits.tanh()
     requested = base23 + residual
     if table_torque is None:
-        torque = spec.torque_bound * torque_logits.tanh()
-        torque_saturated = (torque_logits.tanh().abs() > .98)
+        torque = learned_torque(torque_logits, spec.torque_bound, spec.torque_default, spec.torque_residual_scale)
+        torque_saturated = torque_logits.tanh().abs() > .98
+        if spec.torque_default is not None:
+            torque_saturated = torque_saturated | (torque.abs() >= spec.torque_bound)
         invalid_torque = torch.zeros_like(torque_saturated[..., 0])
     else:
         if table_torque.shape != (*base23.shape[:-1], TORQUE_DIM):

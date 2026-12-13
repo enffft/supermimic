@@ -5,7 +5,7 @@ import torch
 
 from supermimic.kinematics.rotations import heading_yaw, quat_apply
 from supermimic.sugarv2.ball_teacher import BALL, CONTACT, TCP, Q
-from supermimic.sugarv2.dynamic_control import heading_velocity
+from supermimic.sugarv2.dynamic_control import heading_velocity, roll_pitch
 from supermimic.sugarv2.dynamic_reference import EVENT_NAMES, JOINTS, REF_TCP
 from supermimic.sugarv2.dynamic_unilab import END_REASONS
 from supermimic.sugarv2.dynamic_wheels import wheel_position_fk, wheel_soft_contact, wheel_tread
@@ -118,6 +118,11 @@ def tracking_metrics(trace):
                    base_yaw_rate_rmse_rad_s=twist[..., 2]**2,
                    wheel_position_rmse_m=np.mean(np.sum(wheel**2, axis=-1), axis=-1),
                    tcp_rmse_m=np.sum((actual[..., TCP] - ref[..., REF_TCP][..., :3])**2, axis=-1))
+    axes = (roll_pitch(torch.from_numpy(actual[..., 3:7])) - roll_pitch(torch.from_numpy(ref[..., 3:7]))).numpy()
+    squared.update(base_z_rmse_m=(actual[..., 2] - ref[..., 2])**2,
+                   base_roll_rmse_rad=axes[..., 0]**2, base_pitch_rmse_rad=axes[..., 1]**2,
+                   arm_rmse_rad=np.square(actual[..., Q.start + 16:Q.start + 22] -
+                                          ref[..., JOINTS.start + 16:JOINTS.start + 22]).mean(-1))
     grasp_frozen = trace["grasp_clock_frozen"]
     basket_frozen = trace["basket_heading_frozen"]
     frozen = grasp_frozen | basket_frozen
@@ -132,9 +137,13 @@ def tracking_metrics(trace):
         durations = trace["grasp_wait_duration_steps"][keep, i]
         durations = durations[durations > 0]
         contacts = trace["finger_contact"][keep, i]
+        first = trace["tracking_task"][:, i] == 0
+        first_live = keep & first
         rows.append(dict(**rmse(keep, i), min_tcp_ball_m=float(closest[i]),
                          termination=END_REASONS[int(trace["end_reason"][keep, i][-1])],
                          bilateral_contact_steps=int(contacts.all(-1).sum()), any_contact_steps=int(contacts.any(-1).sum()),
+                         first_ball_bilateral=bool(trace["finger_contact"][first_live, i].all(-1).any()),
+                         first_ball_lifted=bool(trace["true_grasp"][first_live, i].any()),
                          normal_tracking=rmse(keep & ~(wait | basket_wait), i), grasp_wait_tracking=rmse(keep & wait, i),
                          basket_heading_wait_tracking=rmse(keep & basket_wait, i),
                          basket_heading_entries=int(trace["basket_heading_entry"][keep, i].sum()),
@@ -151,5 +160,14 @@ def tracking_metrics(trace):
     totals["normal_tracking"] = rmse(alive & ~frozen)
     totals["grasp_wait_tracking"] = rmse(alive & grasp_frozen)
     totals["basket_heading_wait_tracking"] = rmse(alive & basket_frozen)
+    turn = alive & (np.abs(trace["reference_base_yaw_rate_rad_s"]) >= .2)
+    airborne = turn[..., None] & (trace["reference_wheel_contact_planned"] == 0)
+    errors = trace["wheel_clearance_m"] - trace["reference_wheel_clearance_m"]
+    totals["turn_wheel_lift_samples"] = int(airborne.sum())
+    totals["turn_wheel_lift_rmse_m"] = float(np.sqrt(np.mean(errors[airborne] ** 2))) if airborne.any() else None
+    totals["ground_slip"] = slip_statistics(trace["wheel_lateral_slip_m_s"],
+                                            alive[..., None] & trace["wheel_ground_contact"])
+    totals["turn_ground_slip"] = slip_statistics(trace["wheel_lateral_slip_m_s"],
+                                                 turn[..., None] & trace["wheel_ground_contact"])
     totals["event_names"] = EVENT_NAMES
     return rows, totals

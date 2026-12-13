@@ -9,7 +9,7 @@ from torch import nn
 
 from supermimic.sugarv2.ball_teacher import BALL, BALL_VEL, CONTACT, QD, TCP, WHEELS, Q
 from supermimic.sugarv2.dynamic_control import ActionConfig, TaskConfig
-from supermimic.sugarv2.dynamic_execution import compose_motor23
+from supermimic.sugarv2.dynamic_execution import STANDING_RESIDUAL_TORQUE, ZERO_CENTERED_TORQUE, compose_motor23
 from supermimic.sugarv2.dynamic_priors import PRIOR_VERSION
 from supermimic.sugarv2.dynamic_reference import (
     ASSIST_ACTIVE,
@@ -117,6 +117,7 @@ class ExplorationConfig:
     std: float = .12
     rho: float = .95
     action_std: tuple[float, ...] = ()
+    torque_std: float = 0.
 
 
 @dataclass(frozen=True)
@@ -131,6 +132,7 @@ class DynamicsPriorConfig:
     cache_dir: str | None = None
     execution: str = "equivalent_position_v2"
     torque_bound_factor: float = 1.2
+    torque_parameterization: str = ZERO_CENTERED_TORQUE
 
 
 @dataclass(frozen=True)
@@ -159,7 +161,7 @@ class TrainingConfig:
         options = {key: section(**raw.get(key, {})) for key, section in sections.items()}
         exploration = options["exploration"]
         options["exploration"] = ExplorationConfig(exploration.mode, exploration.std, exploration.rho,
-                                                   tuple(exploration.action_std))
+                                                   tuple(exploration.action_std), exploration.torque_std)
         wm = options["world_model"]
         options["world_model"] = WorldModelConfig(**{**vars(wm), "hidden_dims": tuple(wm.hidden_dims)})
         return cls(**options)
@@ -202,6 +204,8 @@ class TrainingConfig:
             raise ValueError("Unsupported M1 dynamics-prior or execution contract")
         if prior.source not in ("none", "table_a", "learned"):
             raise ValueError("Dynamics-prior source must be none, table_a or learned")
+        if prior.torque_parameterization not in (ZERO_CENTERED_TORQUE, STANDING_RESIDUAL_TORQUE):
+            raise ValueError("Unknown torque parameterization")
         if not isfinite(prior.torque_bound_factor) or prior.torque_bound_factor <= 0:
             raise ValueError("Dynamics torque bound factor must be finite and positive")
         if self.action.mode == "dual_head_total_ff_v1":
@@ -230,6 +234,9 @@ class TrainingConfig:
                                  or len(noise.action_std) != 4
                                  or any(not isfinite(value) or value < 0 for value in noise.action_std)):
             raise ValueError("Grouped exploration requires four nonnegative std values and scalar std=0 in dual mode")
+        if (not isfinite(noise.torque_std) or noise.torque_std < 0
+                or (noise.torque_std and prior.source != "learned")):
+            raise ValueError("Torque exploration requires finite nonnegative std and the learned torque source")
         if c.training_mode not in ("imagined_gae", "real_gae"):
             raise ValueError("Critic training_mode must be imagined_gae or real_gae")
         if learn.precision not in ("fp32", "bf16"):
@@ -568,7 +575,10 @@ def actor_update(bank, actor, critic, model, optimizer, starts, config):
             nn.utils.clip_grad_value_(actor.parameters(), config.actor.clip_value)
         by_head.update({f"{name}_grad": float(param.grad.norm()) if param.grad is not None else 0.
                         for name, param in dual_gradients})
+        previous_weights = [(name, param, param.detach().clone()) for name, param in dual_gradients]
         optimizer.step()
+        by_head.update({f"{name}_weight_delta": float((param.detach() - before).norm())
+                        for name, param, before in previous_weights})
     finally:
         model.requires_grad_(True)
         critic.requires_grad_(True)

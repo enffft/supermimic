@@ -24,7 +24,7 @@ DUAL_CHECKPOINT_SCHEMA = "m1_dynamic_dual_total_ff_v2"
 class DualHeadTeacher(nn.Module):
     """Shared future encoder and trunk with independent 23D/18D output heads."""
 
-    def __init__(self):
+    def __init__(self, *, standing_residual=False):
         super().__init__()
         self.encoder = MLP(GOAL_SIZE, (192, 128), 64)
         self.trunk = nn.Sequential(
@@ -36,7 +36,10 @@ class DualHeadTeacher(nn.Module):
         self.torque_head = nn.Linear(128, TORQUE_DIM)
         nn.init.zeros_(self.action_head.weight)
         nn.init.zeros_(self.action_head.bias)
-        nn.init.orthogonal_(self.torque_head.weight, gain=0.01)
+        if standing_residual:
+            nn.init.zeros_(self.torque_head.weight)
+        else:
+            nn.init.orthogonal_(self.torque_head.weight, gain=0.01)
         nn.init.zeros_(self.torque_head.bias)
 
     def forward(self, observation, goal, command, future, prior_features):

@@ -47,6 +47,13 @@ def run(args, training_args):
     sizes = train.parser().parse_args(training_args)
     if not sizes.output or not args.profile.parent.is_dir():
         raise ValueError("Use an explicit --output and an existing directory for --profile")
+    cuda = torch.device(sizes.device).type == "cuda"
+    if args.sync_after and not cuda:
+        raise ValueError("--sync-after is a CUDA diagnostic")
+    if (args.debug_wm or args.capture_wm_batches) and (
+        not sizes.terrain or sizes.terrain_revision != 7 or sizes.teacher_task
+    ):
+        raise ValueError("WM diagnostics require the aligned Blind terrain task")
     if args.lateral_cap is not None:
         from go2w_supermimic.core.mixed_commands import MixedVelocityCommand
 
@@ -82,6 +89,8 @@ def run(args, training_args):
                              "training_accumulation.py", "blind_training_config.json")
         if args.accelerated:
             fingerprint_files += ("accelerated_training.patch", "training_acceleration.py")
+        if args.debug_wm or args.capture_wm_batches:
+            fingerprint_files += ("wm_diagnostics.py",)
         audit_versions = {}
         for name in ("unilab", "unisim-core", "mjbatch-uni"):
             try:
@@ -99,11 +108,17 @@ def run(args, training_args):
             "replay_resume": "Replay is rebuilt during warmup. Simulator state is reset.",
             "performance": {"environment_backend": "mjlab", "execution": args.execution,
                             "precision": args.precision, "compile_learning": args.compile_learning,
-                            "profile_every": args.profile_every, "profile_stages": args.profile_stages},
+                            "profile_every": args.profile_every, "profile_stages": args.profile_stages,
+                            "debug_wm": args.debug_wm, "capture_wm_batches": args.capture_wm_batches,
+                            "sync_after": args.sync_after},
             "precision": args.precision, "target_critic_tau": 0.02,
         }
         (output / "resolved_config.json").write_text(json.dumps(metadata, indent=2) + "\n")
-    cuda = sizes.device.startswith("cuda")
+    wm_diagnostics = None
+    if args.debug_wm or args.capture_wm_batches:
+        from wm_diagnostics import WMDiagnostics
+
+        wm_diagnostics = WMDiagnostics(output, args.capture_wm_batches)
     supported = {"physical_step", "wm_update", "imagination_rollout", "actor_optimizer",
                  "actor_rollout_backward", "critic_minibatch", "policy_update"}
     timings = defaultdict(list)
@@ -135,7 +150,9 @@ def run(args, training_args):
             step % args.profile_every == 0 or step <= sizes.warmup + 2
         )
         if not sample:
-            return function(*call_args, **call_kwargs)
+            result = function(*call_args, **call_kwargs)
+            sync_after(name)
+            return result
         if cuda:
             torch.cuda.synchronize(sizes.device)
         began = perf_counter()
@@ -144,6 +161,13 @@ def run(args, training_args):
             torch.cuda.synchronize(sizes.device)
         timings[name].append((step, perf_counter() - began))
         return result
+
+    def sync_after(name):
+        if args.sync_after == name:
+            try:
+                torch.cuda.synchronize(sizes.device)
+            except RuntimeError as error:
+                raise RuntimeError(f"Diagnostic boundary {name} at local step {step}") from error
 
     def wrap(name, function):
         @wraps(function)
@@ -289,6 +313,8 @@ def run(args, training_args):
 
     def physical_step(env, action):
         nonlocal started, cpu_started, step, iteration_start, profiler, physics_graph
+        if wm_diagnostics is not None and step % sizes.num_steps_per_env == 0:
+            wm_diagnostics.iteration(step // sizes.num_steps_per_env, optimizer_steps["wm"])
         if args.trace is not None and step % sizes.num_steps_per_env == 0:
             iteration = step // sizes.num_steps_per_env + 1
             if iteration == args.trace_iteration + 1:
@@ -319,6 +345,8 @@ def run(args, training_args):
 
     def learner_init(learner, *call_args, **call_kwargs):
         original_init(learner, *call_args, **call_kwargs)
+        if wm_diagnostics is not None:
+            wm_diagnostics.learner = learner
         for name, optimizer in zip(("wm", "actor", "critic"), learner.optimizers):
             optimizer_steps[name] = 0
 
@@ -350,6 +378,8 @@ def run(args, training_args):
 
     def save(learner, *call_args, **call_kwargs):
         nonlocal save_count
+        if wm_diagnostics is not None:
+            wm_diagnostics.iteration(step // sizes.num_steps_per_env, optimizer_steps["wm"])
         result = original_save(learner, *call_args, **call_kwargs)
         save_count += 1
         snapshot(False)
@@ -363,7 +393,15 @@ def run(args, training_args):
 
     ManagerBasedRlEnv.step = physical_step
     train.Learner.__init__ = learner_init
-    train.Learner.fit = wrap("wm_update", original_fit)
+    measured_fit = wrap("wm_update", original_fit)
+
+    def fit(learner, batch):
+        watched[learner.optimizers[0]] = "wm_optimizer"
+        if wm_diagnostics is not None:
+            return wm_diagnostics.fit(measured_fit, learner, batch, step // sizes.num_steps_per_env)
+        return measured_fit(learner, batch)
+
+    train.Learner.fit = fit
     train.Learner.improve = improve
     train.Learner.save = save
     train.rollout = rollout
@@ -372,12 +410,34 @@ def run(args, training_args):
         train.accumulated_actor = wrap("actor_rollout_backward", train.accumulated_actor)
         original_finish = train.finish_update
 
-        def finish_update(optimizer, *call_args, **call_kwargs):
+        def finish_update(optimizer, parameters, *call_args, **call_kwargs):
+            name = watched.get(optimizer)
+            if name == "wm_optimizer":
+                sync_after("wm_backward")
+                if wm_diagnostics is not None:
+                    wm_diagnostics.gradients(parameters, step // sizes.num_steps_per_env)
+            if name == "actor_optimizer":
+                sync_after("actor_backward")
             if watched.get(optimizer) == "actor_optimizer" and sizes.imag_micro_batch:
-                return timed("actor_optimizer", original_finish, optimizer, *call_args, **call_kwargs)
-            return original_finish(optimizer, *call_args, **call_kwargs)
+                return timed("actor_optimizer", original_finish, optimizer, parameters, *call_args, **call_kwargs)
+            result = original_finish(optimizer, parameters, *call_args, **call_kwargs)
+            if name == "wm_optimizer":
+                sync_after("wm_optimizer")
+            return result
 
         train.finish_update = finish_update
+    if args.sync_after == "wm_forward":
+        from go2w_supermimic.core.terrain_world_model import TerrainWorldModel
+
+        TerrainWorldModel.terrain_loss_parts = wrap("wm_forward", TerrainWorldModel.terrain_loss_parts)
+    if args.sync_after == "state_read":
+        from go2w_supermimic.core.terrain import TerrainBridge
+
+        TerrainBridge.state = wrap("state_read", TerrainBridge.state)
+        TerrainBridge.contacts = wrap("state_read", TerrainBridge.contacts)
+    if args.sync_after in ("replay_add", "replay_wm_sample") and not args.profile_stages:
+        method = "add" if args.sync_after == "replay_add" else "sample_world_model"
+        setattr(train.Replay, method, wrap(args.sync_after, getattr(train.Replay, method)))
     if args.profile_stages:
         from mjlab.managers import ActionManager, ObservationManager, RewardManager, TerminationManager
         from mjlab.sim import Simulation
@@ -395,6 +455,13 @@ def run(args, training_args):
             for method, label in methods.items():
                 supported.add(label)
                 setattr(owner, method, wrap(label, getattr(owner, method)))
+    if wm_diagnostics is not None:
+        original_sample = train.Replay.sample_world_model
+
+        def sample(replay, *call_args, **call_kwargs):
+            return wm_diagnostics.sample(original_sample, replay, *call_args, **call_kwargs)
+
+        train.Replay.sample_world_model = sample
     sampler = None
     if args.aligned and cuda:
         sampler = Thread(target=sample_memory, name="gpu-memory", daemon=True)
@@ -408,7 +475,12 @@ def run(args, training_args):
         print(f"Budget reached at checkpoint {step}.", flush=True)
     except BaseException:
         finish_trace()
-        snapshot(False)
+        try:
+            snapshot(False)
+        except RuntimeError as diagnostic_error:
+            # A failed CUDA context can also reject memory queries. Preserve
+            # the original failure and its earliest available stack.
+            print(f"Could not save the diagnostic profile: {diagnostic_error}", file=sys.stderr)
         raise
     finally:
         if sampler is not None:
@@ -434,6 +506,11 @@ def main():
     parser.add_argument("--precision", choices=("fp32", "tf32", "bf16"), default="fp32")
     parser.add_argument("--compile-learning", choices=("imagination", "wm", "all"), default="imagination")
     parser.add_argument("--imagination", choices=("config", "eager", "compiled"), default="config")
+    parser.add_argument("--debug-wm", action="store_true", help="Record early WM loss and normalizer diagnostics")
+    parser.add_argument("--capture-wm-batches", type=int, default=0, help="Save first N real WM batches for replay")
+    parser.add_argument("--sync-after", choices=("physical_step", "state_read", "replay_add", "replay_wm_sample", "wm_forward",
+                        "wm_backward", "wm_optimizer", "imagination_rollout", "actor_backward",
+                        "actor_optimizer", "critic_minibatch"), help="Synchronize one diagnostic phase only")
     parser.add_argument("--seconds", type=float, help="Stop at the first checkpoint after this time")
     parser.add_argument("--lateral-cap", type=float,
                         help="Rescale only pure lateral commands on flat terrain to this range")
@@ -446,6 +523,11 @@ def main():
         parser.error("Invalid timing interval or budget")
     if options.profile_stages and options.profile_every == 0:
         parser.error("--profile-stages needs a positive --profile-every")
+    if options.capture_wm_batches < 0 or ((options.debug_wm or options.capture_wm_batches or options.sync_after)
+                                        and not options.aligned):
+        parser.error("Diagnostic options require --aligned and a non-negative batch count")
+    if options.sync_after and options.profile_every:
+        parser.error("--sync-after requires --profile-every 0 to isolate the selected boundary")
     if (options.trace is None) != (options.trace_iteration is None):
         parser.error("--trace and --trace-iteration must be used together")
     if options.trace and (options.trace_iteration < 1 or options.trace.exists()

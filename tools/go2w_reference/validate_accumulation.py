@@ -76,16 +76,41 @@ def check_replay_overwrite(train, device):
             row["collision"][:, 0] = (stamp % 7 == 0)
             row["collision_valid"].fill_(1)
             replay.add(**row)
-        uniform = replay.sample(128, 8)
-        for _ in range(3):
-            prioritized = replay.sample_world_model(32, 8, capacity=16, keep_prob=1.)
-        variants.append((uniform, prioritized, torch.get_rng_state().clone(),
+        draws = []
+        randint = torch.randint
+
+        def sample_indices(*args, **kwargs):
+            selected = randint(*args, **kwargs)
+            draws.append(selected.cpu())
+            return selected
+
+        with patch.object(torch, "randint", sample_indices):
+            uniform = replay.sample(128, 8)
+            empty = replay.sample_world_model(32, 8, capacity=2, keep_prob=0.)
+            empty_sizes = (replay.archive.size, replay.success_archive.size)
+            for _ in range(3):
+                prioritized = replay.sample_world_model(32, 8, capacity=2, keep_prob=1.)
+        archives = [
+            (archive.size, archive.cursor, archive.data)
+            for archive in (replay.archive, replay.success_archive)
+        ]
+        variants.append((uniform, empty, prioritized, empty_sizes, archives, draws, torch.get_rng_state().clone(),
                          torch.cuda.get_rng_state(device) if torch.device(device).type == "cuda" else None))
-    uniform, prioritized, cpu_rng, cuda_rng = variants[0]
-    other_uniform, other_prioritized, other_cpu_rng, other_cuda_rng = variants[1]
+    uniform, empty, prioritized, empty_sizes, archives, draws, cpu_rng, cuda_rng = variants[0]
+    other_uniform, other_empty, other_prioritized, other_sizes, other_archives, other_draws, other_cpu_rng, other_cuda_rng = (
+        variants[1]
+    )
     state = uniform["state"][:, :, 0]
     return {
         "uniform_samples_equal": all(torch.equal(value, other_uniform[key]) for key, value in uniform.items()),
+        "empty_archives_equal": empty_sizes == other_sizes == (0, 0) and all(
+            torch.equal(value, other_empty[key]) for key, value in empty.items()),
+        "archive_slots_and_cursors_equal": all(
+            size == other_size == 1 and cursor == other_cursor
+            and all(torch.equal(value, other_data[key]) for key, value in data.items())
+            for (size, cursor, data), (other_size, other_cursor, other_data) in zip(archives, other_archives)),
+        "sampling_indices_equal": len(draws) == len(other_draws)
+        and all(torch.equal(left, right) for left, right in zip(draws, other_draws)),
         "prioritized_samples_equal": all(torch.equal(value, other_prioritized[key])
                                          for key, value in prioritized.items()),
         "chronological_windows": bool((state.diff(dim=1) == 10).all() and state.min() >= 80),

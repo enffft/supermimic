@@ -11,7 +11,7 @@ from training_acceleration import ordered_physics
 
 
 @torch.no_grad()
-def capture(source, checkpoint, output, tape=None, *, execution="reference", device="cpu"):
+def capture(source, checkpoint, output, tape=None, *, execution="reference", device="cpu", detailed=False):
     sys.path.insert(0, str(source))
     from go2w_supermimic.core.bridge import pose_delta
     from go2w_supermimic.core.command_curriculum import set_command_stage
@@ -38,6 +38,39 @@ def capture(source, checkpoint, output, tape=None, *, execution="reference", dev
         terrain.terrain_levels.fill_(5)
         terrain.env_origins.copy_(terrain.terrain_origins[terrain.terrain_levels, terrain.terrain_types])
         obs, _ = env.reset(seed=2026)
+        diagnostic = {}
+        if detailed:
+            qpos, qvel = env.sim.data.qpos, env.sim.data.qvel
+            diagnostic["initial"] = {
+                "qpos": qpos.clone(), "qvel": qvel.clone(), "context": bridge.context(),
+                "encoder_bias": bridge.robot.data.encoder_bias.clone(),
+                "terrain_levels": terrain.terrain_levels.clone(), "terrain_types": terrain.terrain_types.clone(),
+            }
+            diagnostic["contact_capacity"] = {
+                name: int(getattr(env.sim.wp_data, name)) for name in ("naconmax", "naccdmax", "njmax")
+            }
+            if torch.device(device).type == "cuda":
+                import warp as wp
+
+                diagnostic["streams"] = {
+                    "warp": wp.get_stream(device).cuda_stream,
+                    "torch": torch.cuda.current_stream(device).cuda_stream,
+                    "cached_qpos_writer": qpos._torch_stream.cuda_stream,
+                    "cached_ctrl_writer": env.sim.data.ctrl._torch_stream.cuda_stream,
+                    "zero_copy_ctrl": env.sim.data.ctrl.wp_array.ptr == env.sim.data.ctrl.data_ptr(),
+                }
+            reset_rows = torch.zeros(cfg.scene.num_envs, dtype=torch.bool, device=device)
+            reset_qpos = torch.zeros_like(qpos)
+            reset_qvel = torch.zeros_like(qvel)
+            original_pre_reset = env.recorder_manager.record_pre_reset
+
+            def record_pre_reset(ids):
+                reset_rows[ids] = True
+                reset_qpos[ids] = qpos[ids]
+                reset_qvel[ids] = qvel[ids]
+                return original_pre_reset(ids)
+
+            env.recorder_manager.record_pre_reset = record_pre_reset
         # Flat probes and stair approaches are evaluated side by side on the same backend.
         twist = env.command_manager.get_term("twist")
         stairs = (terrain.terrain_types == 1) | (terrain.terrain_types == 2)
@@ -78,6 +111,10 @@ def capture(source, checkpoint, output, tape=None, *, execution="reference", dev
                 action[stairs, :12] = (random_tape[step, stairs, :12] * 2 - 1)
             if tape is not None:
                 action = tape[step]
+            if detailed:
+                reset_rows.zero_()
+                reset_qpos.zero_()
+                reset_qvel.zero_()
             obs, reward, term, trunc, _ = env.step(bridge.env_action(action))
             nxt, end, contacts = bridge.state(), bridge.pose(), bridge.contacts()
             course = torch.stack((terrain.terrain_types, terrain.terrain_levels), -1)
@@ -98,6 +135,21 @@ def capture(source, checkpoint, output, tape=None, *, execution="reference", dev
                 "termination": term.clone(), "truncation": trunc.clone(), "reward": reward.clone(),
                 "nonwheel_peak": env._nonwheel_peak.clone(),
             })
+            if detailed:
+                replay_slot = (replay.cursor - 1) % replay.length
+                trace[-1].update({f"replay.{key}": value[replay_slot].clone() for key, value in replay.data.items()})
+                trace[-1].update(
+                    next_observation=obs["actor"].clone(),
+                    qpos=qpos.clone(), qvel=qvel.clone(),
+                    reset_rows=reset_rows.clone(), reset_qpos=reset_qpos.clone(), reset_qvel=reset_qvel.clone(),
+                    normalizer_context=torch.cat((context, field.scan(state, pose)), dim=-1),
+                    nacon=env.sim.data.nacon.clone(),
+                )
+                if torch.device(device).type == "cuda" and execution == "queued":
+                    actual = (wp.get_stream(device).cuda_stream, torch.cuda.current_stream(device).cuda_stream,
+                              qpos._torch_stream.cuda_stream, env.sim.data.ctrl._torch_stream.cuda_stream)
+                    if len(set(actual)) != 1:
+                        raise RuntimeError(f"Stream mismatch at control step {step}: {actual}")
             previous = action.clone()
             previous[term | trunc] = 0
         wm = replay.sample_world_model(256, 8, capacity=2048)
@@ -126,6 +178,7 @@ def capture(source, checkpoint, output, tape=None, *, execution="reference", dev
                 "joint_names": list(bridge.robot.joint_names),
             },
             "stair_envs": stairs,
+            **diagnostic,
         }, output)
     finally:
         env.close()
@@ -134,9 +187,15 @@ def capture(source, checkpoint, output, tape=None, *, execution="reference", dev
 def compare(original, aligned, output):
     a, b = (torch.load(path, map_location="cpu", weights_only=True) for path in (original, aligned))
     differences = {}
+    first_differences = {}
     for k, x in a["trace"].items():
         y = b["trace"][k]
-        differences[k] = (x.float() - y.float()).abs().max().item()
+        error = (x.float() - y.float()).abs()
+        differences[k] = error.max().item()
+        unequal = (x != y).nonzero()
+        if len(unequal):
+            index = tuple(unequal[0].tolist())
+            first_differences[k] = {"index": index, "reference": x[index].item(), "candidate": y[index].item()}
     differences["first_observation"] = (a["first_observation"] - b["first_observation"]).abs().max().item()
     differences["first_action"] = (a["first_action"] - b["first_action"]).abs().max().item()
     for sample in ("wm", "seed"):
@@ -159,6 +218,7 @@ def compare(original, aligned, output):
         "max_stair_travel_before_first_reset_m": forward[before_reset].max().item(),
         "stair_contact_env_steps_before_first_reset": int(stair_contacts.sum()),
         "max_absolute_difference": differences, "compiled_physics": b["physics"],
+        "first_trace_differences": first_differences,
         "compiled_physics_equal": a["physics"] == b["physics"],
         "execution": b.get("execution", "reference"), "device": b.get("device", "cpu"),
         "sampled_wm_collision_positives_after_mask": int(labels.sum()),
@@ -177,6 +237,7 @@ def main():
     p.add_argument("--aligned", action="store_true")
     p.add_argument("--device", default="cpu")
     p.add_argument("--execution", choices=("reference", "queued"), default="reference")
+    p.add_argument("--detailed", action="store_true", help="Save Replay rows, reset states and CUDA stream handles")
     p.add_argument("--action-tape", type=Path, help="Replay the canonical actions from an earlier capture")
     p.add_argument("--compare", type=Path, nargs=2, metavar=("ORIGINAL", "ALIGNED"))
     p.add_argument("--output", type=Path, required=True)
@@ -195,9 +256,10 @@ def main():
         with ordered_physics(a.execution, a.device):
             if a.aligned:
                 with aligned_source(a.reference, accelerated=a.execution == "queued") as source:
-                    capture(source, a.checkpoint, a.output, tape, execution=a.execution, device=a.device)
+                    capture(source, a.checkpoint, a.output, tape, execution=a.execution, device=a.device,
+                            detailed=a.detailed)
             else:
-                capture(a.reference, a.checkpoint, a.output, tape, device=a.device)
+                capture(a.reference, a.checkpoint, a.output, tape, device=a.device, detailed=a.detailed)
 
 
 if __name__ == "__main__":

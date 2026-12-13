@@ -338,6 +338,7 @@ def run(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reference", type=Path, required=True)
+    parser.add_argument("--aligned", action="store_true", help="Evaluate the pinned training package")
     parser.add_argument("--checkpoint", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--seeds", type=int, nargs="+", default=[2026, 2027, 2028])
@@ -351,7 +352,14 @@ def main():
     args = parser.parse_args()
     if args.shared_flat and not args.native:
         parser.error("--shared-flat requires --native")
-    run(args)
+    if args.aligned:
+        from reference_source import aligned_source
+
+        with aligned_source(args.reference) as source:
+            args.reference = source
+            run(args)
+    else:
+        run(args)
 
 
 if __name__ == "__main__":

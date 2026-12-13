@@ -1,0 +1,31 @@
+"""Materialize the pinned upstream package and apply the tracked training edits."""
+
+import contextlib
+import io
+import shutil
+import subprocess
+import tarfile
+import tempfile
+from pathlib import Path
+
+REFERENCE_SHA = "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2"
+TOOL_DIR = Path(__file__).resolve().parent
+
+
+@contextlib.contextmanager
+def aligned_source(reference):
+    """Use committed upstream files even if the supplied clone has local edits."""
+    archive = subprocess.check_output(
+        ["git", "-C", str(reference.resolve()), "archive", REFERENCE_SHA, "LICENSE", "go2w_supermimic", "scripts/play_keyboard.py"]
+    )
+    with tempfile.TemporaryDirectory(prefix="go2w-aligned-") as tmp:
+        root = Path(tmp)
+        with tarfile.open(fileobj=io.BytesIO(archive)) as source:
+            source.extractall(
+                root, members=(m for m in source if "__pycache__" not in Path(m.name).parts),
+                filter="data",
+            )
+        subprocess.run(["git", "apply", str(TOOL_DIR / "aligned_training.patch")], cwd=root, check=True)
+        shutil.copyfile(TOOL_DIR / "training_accumulation.py",
+                        root / "go2w_supermimic/core/training_accumulation.py")
+        yield root

@@ -108,7 +108,10 @@ for count in 1 2 3 4; do
 done
 
 scripts/run_m1_dual_wm30_rl90.sh "$m1_root" > "$m1_root/train.log" 2>&1
+scripts/eval_m1_dual_wm30_rl90.sh "$m1_root" rl_015 rl_045 rl_075
 scripts/eval_m1_dual_wm30_rl90.sh "$m1_root"
+"$M1_TEACHER_PYTHON" -B scripts/report_m1_dual_wm30_rl90.py "$m1_root" \
+  --output "$m1_root/final_report.md"
 ```
 
 运行脚本先生成站立尺度、监督权重和监督闭环评估，再执行单进程 `--wm-only-minutes 30 --minutes 90 --envs 2048 --steps 24`。阶段转换保留 Replay、模型、优化器和运行中的物理环境。用同一份真实轨迹评估 1/4/8 步 WM 预测。接触预测质量、响应方向、饱和和接触覆盖作为诊断，非有限数值和执行命令不一致会报错。

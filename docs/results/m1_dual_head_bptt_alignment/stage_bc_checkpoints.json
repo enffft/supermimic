@@ -1,0 +1,164 @@
+{
+  "bc_aligned/wm_030min.pt": {
+    "iteration": 40,
+    "cumulative_physics_steps": 1966080,
+    "joint_rl_physics_steps": 0,
+    "timing": {
+      "warmup_budget_s": 1800.0,
+      "rl_budget_s": 5400.0,
+      "warmup_s": 1831.4524719660403,
+      "rl_s": 0.0,
+      "critic_warmed": true
+    },
+    "learning_totals": {
+      "world_model_optimizer_steps": 1920,
+      "world_model_sampled_windows": 3932160,
+      "world_model_predicted_transitions": 31457280,
+      "world_model_valid_transitions": 31391475,
+      "actor_optimizer_steps": 0,
+      "actor_imagination_start_states": 0,
+      "actor_imagined_transitions": 0,
+      "actor_valid_imagined_transitions": 0,
+      "critic_optimizer_steps": 20,
+      "physical_collection_time": 114.00912451912882,
+      "world_model_learning_time": 1701.7809178362368,
+      "actor_learning_time": 0,
+      "critic_learning_time": 0.6250412059598602
+    }
+  },
+  "c_resumed/rl_005min.pt": {
+    "iteration": 44,
+    "cumulative_physics_steps": 2162688,
+    "joint_rl_physics_steps": 196608,
+    "timing": {
+      "warmup_budget_s": 1800.0,
+      "rl_budget_s": 5400.0,
+      "warmup_s": 1831.4524719660403,
+      "rl_s": 313.36213386501186,
+      "critic_warmed": true
+    },
+    "learning_totals": {
+      "world_model_optimizer_steps": 2110,
+      "world_model_sampled_windows": 4321280,
+      "world_model_predicted_transitions": 34570240,
+      "world_model_valid_transitions": 34502392,
+      "actor_optimizer_steps": 19,
+      "actor_imagination_start_states": 77824,
+      "actor_imagined_transitions": 2490368,
+      "actor_valid_imagined_transitions": 2490064,
+      "critic_optimizer_steps": 400,
+      "physical_collection_time": 123.93664134724531,
+      "world_model_learning_time": 1858.1786798343528,
+      "actor_learning_time": 140.3983792779036,
+      "critic_learning_time": 2.4597472319728695
+    }
+  },
+  "c_resumed/rl_010min.pt": {
+    "iteration": 48,
+    "cumulative_physics_steps": 2359296,
+    "joint_rl_physics_steps": 393216,
+    "timing": {
+      "warmup_budget_s": 1800.0,
+      "rl_budget_s": 5400.0,
+      "warmup_s": 1831.4524719660403,
+      "rl_s": 619.3856028059963,
+      "critic_warmed": true
+    },
+    "learning_totals": {
+      "world_model_optimizer_steps": 2300,
+      "world_model_sampled_windows": 4710400,
+      "world_model_predicted_transitions": 37683200,
+      "world_model_valid_transitions": 37612803,
+      "actor_optimizer_steps": 38,
+      "actor_imagination_start_states": 155648,
+      "actor_imagined_transitions": 4980736,
+      "actor_valid_imagined_transitions": 4976487,
+      "critic_optimizer_steps": 780,
+      "physical_collection_time": 134.0767526421696,
+      "world_model_learning_time": 2013.2428864951362,
+      "actor_learning_time": 279.39895075408276,
+      "critic_learning_time": 4.192071774043143
+    }
+  },
+  "c_resumed/rl_015min.pt": {
+    "iteration": 52,
+    "cumulative_physics_steps": 2555904,
+    "joint_rl_physics_steps": 589824,
+    "timing": {
+      "warmup_budget_s": 1800.0,
+      "rl_budget_s": 5400.0,
+      "warmup_s": 1831.4524719660403,
+      "rl_s": 925.6472752830014,
+      "critic_warmed": true
+    },
+    "learning_totals": {
+      "world_model_optimizer_steps": 2490,
+      "world_model_sampled_windows": 5099520,
+      "world_model_predicted_transitions": 40796160,
+      "world_model_valid_transitions": 40720846,
+      "actor_optimizer_steps": 57,
+      "actor_imagination_start_states": 233472,
+      "actor_imagined_transitions": 7471104,
+      "actor_valid_imagined_transitions": 7452971,
+      "critic_optimizer_steps": 1160,
+      "physical_collection_time": 144.75493087014183,
+      "world_model_learning_time": 2168.6397508124937,
+      "actor_learning_time": 417.75478633726016,
+      "critic_learning_time": 5.843100862111896
+    }
+  },
+  "c_resumed/rl_030min.pt": {
+    "iteration": 64,
+    "cumulative_physics_steps": 3145728,
+    "joint_rl_physics_steps": 1179648,
+    "timing": {
+      "warmup_budget_s": 1800.0,
+      "rl_budget_s": 5400.0,
+      "warmup_s": 1831.4524719660403,
+      "rl_s": 1861.6461546079954,
+      "critic_warmed": true
+    },
+    "learning_totals": {
+      "world_model_optimizer_steps": 3070,
+      "world_model_sampled_windows": 6287360,
+      "world_model_predicted_transitions": 50298880,
+      "world_model_valid_transitions": 50201022,
+      "actor_optimizer_steps": 115,
+      "actor_imagination_start_states": 471040,
+      "actor_imagined_transitions": 15073280,
+      "actor_valid_imagined_transitions": 14920379,
+      "critic_optimizer_steps": 2320,
+      "physical_collection_time": 176.31334153813077,
+      "world_model_learning_time": 2643.008541590534,
+      "actor_learning_time": 842.239485977334,
+      "critic_learning_time": 11.158900715294294
+    }
+  },
+  "c_resumed/teacher.pt": {
+    "iteration": 65,
+    "cumulative_physics_steps": 3194880,
+    "joint_rl_physics_steps": 1228800,
+    "timing": {
+      "warmup_budget_s": 1800.0,
+      "rl_budget_s": 5400.0,
+      "warmup_s": 1831.4524719660403,
+      "rl_s": 1868.9458206320414,
+      "critic_warmed": true
+    },
+    "learning_totals": {
+      "world_model_optimizer_steps": 3070,
+      "world_model_sampled_windows": 6287360,
+      "world_model_predicted_transitions": 50298880,
+      "world_model_valid_transitions": 50201022,
+      "actor_optimizer_steps": 115,
+      "actor_imagination_start_states": 471040,
+      "actor_imagined_transitions": 15073280,
+      "actor_valid_imagined_transitions": 14920379,
+      "critic_optimizer_steps": 2320,
+      "physical_collection_time": 178.89593816612614,
+      "world_model_learning_time": 2643.008541590534,
+      "actor_learning_time": 842.239485977334,
+      "critic_learning_time": 11.158900715294294
+    }
+  }
+}

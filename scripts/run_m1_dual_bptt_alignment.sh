@@ -39,7 +39,7 @@ case "${1:-}" in
         done
         case "$m1_assist" in
             assisted) assist=(--assist-hold);;
-            unassisted) assist=(--no-assist-hold);;
+            unassisted) assist=();;
             *) exit 2;;
         esac
         mkdir -p "$m1_root/eval"

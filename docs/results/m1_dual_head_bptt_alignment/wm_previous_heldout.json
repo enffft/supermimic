@@ -1,0 +1,485 @@
+{
+  "1": {
+    "samples": 1877,
+    "fall_tp": 0,
+    "fall_fp": 0,
+    "fall_fn": 0,
+    "fall_tn": 1877,
+    "recall": null,
+    "precision": null,
+    "false_positive_rate": 0.0,
+    "miss_rate": null,
+    "tilt_rmse": 2.2235617507249117e-05,
+    "group_rmse": {
+      "root_position": 4.4403521314961836e-05,
+      "root_orientation": 0.0003218111232854426,
+      "root_linear_velocity": 0.0031805133912712336,
+      "root_angular_velocity": 0.013911818154156208,
+      "leg_position": 0.0011550685157999396,
+      "leg_velocity": 0.05224834382534027,
+      "wheel_velocity": 0.06482122093439102,
+      "arm_position": 0.0013345573097467422,
+      "arm_velocity": 0.05920000374317169,
+      "gripper_position": 0.00033125499612651765,
+      "gripper_velocity": 0.019274132326245308,
+      "tcp_position": 0.0002823281683959067,
+      "tcp_orientation": 0.0026163405273109674,
+      "ball_position": 0.0003299005620647222,
+      "ball_velocity": 0.017788205295801163,
+      "contact": 0.08325091004371643,
+      "tcp_velocity": 0.011648830026388168
+    },
+    "regimes": {
+      "stationary": {
+        "samples": 94,
+        "root_orientation_rmse_rad": 0.00038964280975051224
+      },
+      "moving": {
+        "samples": 1783,
+        "root_orientation_rmse_rad": 0.0003178335609845817
+      },
+      "turning": {
+        "samples": 68,
+        "root_orientation_rmse_rad": 0.0011825214605778456
+      },
+      "leg_command_above_half_scale": {
+        "samples": 0,
+        "root_orientation_rmse_rad": null
+      },
+      "near_fall": {
+        "samples": 0,
+        "root_orientation_rmse_rad": null
+      }
+    },
+    "predicted_kinematics": {
+      "tcp_fk_rmse_m": 0.0007529899012297392,
+      "joint_integration_rmse": 0.0012119992170482874
+    },
+    "physical_kinematics": {
+      "tcp_fk_rmse_m": 2.180951668151465e-07,
+      "joint_integration_rmse": 0.00041778551531024277
+    },
+    "bilateral_contact": {
+      "positives": 821,
+      "negatives": 1056,
+      "recall": 0.9987819732034104,
+      "precision": 0.9903381642512077,
+      "touch": 6,
+      "leave": 8,
+      "touch_hits": 5,
+      "leave_hits": 0,
+      "positive_tcp_rmse_m": 0.000372692767996341,
+      "positive_ball_height_rmse_m": 0.00021075305994600058
+    }
+  },
+  "4": {
+    "samples": 1856,
+    "fall_tp": 0,
+    "fall_fp": 0,
+    "fall_fn": 0,
+    "fall_tn": 1856,
+    "recall": null,
+    "precision": null,
+    "false_positive_rate": 0.0,
+    "miss_rate": null,
+    "tilt_rmse": 0.00013364099140744656,
+    "group_rmse": {
+      "root_position": 0.00035293662222102284,
+      "root_orientation": 0.002176314126700163,
+      "root_linear_velocity": 0.006850071717053652,
+      "root_angular_velocity": 0.02524731308221817,
+      "leg_position": 0.00365400779992342,
+      "leg_velocity": 0.09217578917741776,
+      "wheel_velocity": 0.10241463780403137,
+      "arm_position": 0.004210686776787043,
+      "arm_velocity": 0.09766194969415665,
+      "gripper_position": 0.0005560382269322872,
+      "gripper_velocity": 0.024848734959959984,
+      "tcp_position": 0.0012616822496056557,
+      "tcp_orientation": 0.008161433041095734,
+      "ball_position": 0.0013049873523414135,
+      "ball_velocity": 0.027697250247001648,
+      "contact": 0.07989416271448135,
+      "tcp_velocity": 0.024790674448013306
+    },
+    "regimes": {
+      "stationary": {
+        "samples": 94,
+        "root_orientation_rmse_rad": 0.002981803845614195
+      },
+      "moving": {
+        "samples": 1762,
+        "root_orientation_rmse_rad": 0.0021247798576951027
+      },
+      "turning": {
+        "samples": 68,
+        "root_orientation_rmse_rad": 0.007438338361680508
+      },
+      "leg_command_above_half_scale": {
+        "samples": 0,
+        "root_orientation_rmse_rad": null
+      },
+      "near_fall": {
+        "samples": 0,
+        "root_orientation_rmse_rad": null
+      }
+    },
+    "predicted_kinematics": {
+      "tcp_fk_rmse_m": 0.0023047265131026506,
+      "joint_integration_rmse": 0.001177026191726327
+    },
+    "physical_kinematics": {
+      "tcp_fk_rmse_m": 2.2002846833402145e-07,
+      "joint_integration_rmse": 0.00043065371573902667
+    },
+    "bilateral_contact": {
+      "positives": 825,
+      "negatives": 1031,
+      "recall": 0.9975757575757576,
+      "precision": 0.9939613526570048,
+      "touch": 7,
+      "leave": 5,
+      "touch_hits": 6,
+      "leave_hits": 1,
+      "positive_tcp_rmse_m": 0.0018081585876643658,
+      "positive_ball_height_rmse_m": 0.0011299803154543042
+    }
+  },
+  "8": {
+    "samples": 1833,
+    "fall_tp": 0,
+    "fall_fp": 0,
+    "fall_fn": 0,
+    "fall_tn": 1833,
+    "recall": null,
+    "precision": null,
+    "false_positive_rate": 0.0,
+    "miss_rate": null,
+    "tilt_rmse": 0.000238326087128371,
+    "group_rmse": {
+      "root_position": 0.000771918857935816,
+      "root_orientation": 0.004145772662013769,
+      "root_linear_velocity": 0.008795153349637985,
+      "root_angular_velocity": 0.027575965970754623,
+      "leg_position": 0.005816260818392038,
+      "leg_velocity": 0.09856438636779785,
+      "wheel_velocity": 0.11399111896753311,
+      "arm_position": 0.007784033194184303,
+      "arm_velocity": 0.11651390045881271,
+      "gripper_position": 0.0006217967602424324,
+      "gripper_velocity": 0.026556720957159996,
+      "tcp_position": 0.002763324184343219,
+      "tcp_orientation": 0.014241381548345089,
+      "ball_position": 0.0028830741066485643,
+      "ball_velocity": 0.03405895084142685,
+      "contact": 0.10606338083744049,
+      "tcp_velocity": 0.03114033304154873
+    },
+    "regimes": {
+      "stationary": {
+        "samples": 94,
+        "root_orientation_rmse_rad": 0.0058542275801301
+      },
+      "moving": {
+        "samples": 1739,
+        "root_orientation_rmse_rad": 0.004032857716083527
+      },
+      "turning": {
+        "samples": 68,
+        "root_orientation_rmse_rad": 0.012933450751006603
+      },
+      "leg_command_above_half_scale": {
+        "samples": 0,
+        "root_orientation_rmse_rad": null
+      },
+      "near_fall": {
+        "samples": 0,
+        "root_orientation_rmse_rad": null
+      }
+    },
+    "predicted_kinematics": {
+      "tcp_fk_rmse_m": 0.004245444666594267,
+      "joint_integration_rmse": 0.0012388863833621144
+    },
+    "physical_kinematics": {
+      "tcp_fk_rmse_m": 2.2099956709098478e-07,
+      "joint_integration_rmse": 0.00045239453902468085
+    },
+    "bilateral_contact": {
+      "positives": 817,
+      "negatives": 1016,
+      "recall": 0.99265605875153,
+      "precision": 0.9878197320341048,
+      "touch": 5,
+      "leave": 8,
+      "touch_hits": 5,
+      "leave_hits": 7,
+      "positive_tcp_rmse_m": 0.003779962658882141,
+      "positive_ball_height_rmse_m": 0.0022448960226029158
+    }
+  },
+  "16": {
+    "samples": 1784,
+    "fall_tp": 0,
+    "fall_fp": 0,
+    "fall_fn": 0,
+    "fall_tn": 1784,
+    "recall": null,
+    "precision": null,
+    "false_positive_rate": 0.0,
+    "miss_rate": null,
+    "tilt_rmse": 0.0004626203153748065,
+    "group_rmse": {
+      "root_position": 0.0018316250061616302,
+      "root_orientation": 0.008435271680355072,
+      "root_linear_velocity": 0.011199142783880234,
+      "root_angular_velocity": 0.038642216473817825,
+      "leg_position": 0.009000351652503014,
+      "leg_velocity": 0.1085360050201416,
+      "wheel_velocity": 0.15748964250087738,
+      "arm_position": 0.014750990085303783,
+      "arm_velocity": 0.14784954488277435,
+      "gripper_position": 0.0009397757239639759,
+      "gripper_velocity": 0.02575197070837021,
+      "tcp_position": 0.0054028513841331005,
+      "tcp_orientation": 0.02782370150089264,
+      "ball_position": 0.0071172695606946945,
+      "ball_velocity": 0.05073142796754837,
+      "contact": 0.23956532776355743,
+      "tcp_velocity": 0.04629996418952942
+    },
+    "regimes": {
+      "stationary": {
+        "samples": 93,
+        "root_orientation_rmse_rad": 0.010690305382013321
+      },
+      "moving": {
+        "samples": 1691,
+        "root_orientation_rmse_rad": 0.008293482474982738
+      },
+      "turning": {
+        "samples": 68,
+        "root_orientation_rmse_rad": 0.025772586464881897
+      },
+      "leg_command_above_half_scale": {
+        "samples": 0,
+        "root_orientation_rmse_rad": null
+      },
+      "near_fall": {
+        "samples": 0,
+        "root_orientation_rmse_rad": null
+      }
+    },
+    "predicted_kinematics": {
+      "tcp_fk_rmse_m": 0.008158259093761444,
+      "joint_integration_rmse": 0.0013965043472126126
+    },
+    "physical_kinematics": {
+      "tcp_fk_rmse_m": 2.2191125026438385e-07,
+      "joint_integration_rmse": 0.0004407233791425824
+    },
+    "bilateral_contact": {
+      "positives": 825,
+      "negatives": 959,
+      "recall": 0.8884848484848484,
+      "precision": 0.9838926174496644,
+      "touch": 9,
+      "leave": 4,
+      "touch_hits": 2,
+      "leave_hits": 0,
+      "positive_tcp_rmse_m": 0.007700272835791111,
+      "positive_ball_height_rmse_m": 0.007279746234416962
+    }
+  },
+  "32": {
+    "samples": 1676,
+    "fall_tp": 0,
+    "fall_fp": 0,
+    "fall_fn": 0,
+    "fall_tn": 1676,
+    "recall": null,
+    "precision": null,
+    "false_positive_rate": 0.0,
+    "miss_rate": null,
+    "tilt_rmse": 0.001192124211229384,
+    "group_rmse": {
+      "root_position": 0.004169386811554432,
+      "root_orientation": 0.020044196397066116,
+      "root_linear_velocity": 0.013285194523632526,
+      "root_angular_velocity": 0.044361043721437454,
+      "leg_position": 0.01405686791986227,
+      "leg_velocity": 0.12585656344890594,
+      "wheel_velocity": 0.20257464051246643,
+      "arm_position": 0.02463526464998722,
+      "arm_velocity": 0.14318186044692993,
+      "gripper_position": 0.001022691954858601,
+      "gripper_velocity": 0.021256867796182632,
+      "tcp_position": 0.010052339173853397,
+      "tcp_orientation": 0.05557830631732941,
+      "ball_position": 0.017355846241116524,
+      "ball_velocity": 0.06358836591243744,
+      "contact": 0.2414727360010147,
+      "tcp_velocity": 0.05452483892440796
+    },
+    "regimes": {
+      "stationary": {
+        "samples": 90,
+        "root_orientation_rmse_rad": 0.026251090690493584
+      },
+      "moving": {
+        "samples": 1586,
+        "root_orientation_rmse_rad": 0.019633229821920395
+      },
+      "turning": {
+        "samples": 68,
+        "root_orientation_rmse_rad": 0.04908068850636482
+      },
+      "leg_command_above_half_scale": {
+        "samples": 0,
+        "root_orientation_rmse_rad": null
+      },
+      "near_fall": {
+        "samples": 0,
+        "root_orientation_rmse_rad": null
+      }
+    },
+    "predicted_kinematics": {
+      "tcp_fk_rmse_m": 0.015985537320375443,
+      "joint_integration_rmse": 0.0017131586791947484
+    },
+    "physical_kinematics": {
+      "tcp_fk_rmse_m": 2.1554151885538886e-07,
+      "joint_integration_rmse": 0.00044096418423578143
+    },
+    "bilateral_contact": {
+      "positives": 823,
+      "negatives": 853,
+      "recall": 0.8955042527339003,
+      "precision": 0.9879356568364611,
+      "touch": 8,
+      "leave": 5,
+      "touch_hits": 0,
+      "leave_hits": 0,
+      "positive_tcp_rmse_m": 0.0173952579498291,
+      "positive_ball_height_rmse_m": 0.01750739850103855
+    }
+  },
+  "held_out_layouts": 20,
+  "paired_response": {
+    "jaw_medium": {
+      "sampled_actuator_force_limit_rate": 0.0,
+      "1": {
+        "samples": 128,
+        "cosine": 0.4748164877423865,
+        "gain": 0.19725057277454305,
+        "sign_rate": 0.828125,
+        "controls": {
+          "leg_small": {
+            "samples": 16,
+            "cosine": 0.14096273567027406,
+            "gain": 0.07335373166707765,
+            "sign_rate": 0.3125
+          },
+          "leg_medium": {
+            "samples": 16,
+            "cosine": 0.14090375895267143,
+            "gain": 0.0733551382386336,
+            "sign_rate": 0.3125
+          },
+          "wheel_small": {
+            "samples": 16,
+            "cosine": 0.8912818646514349,
+            "gain": 0.4004620299651629,
+            "sign_rate": 1.0
+          },
+          "wheel_medium": {
+            "samples": 16,
+            "cosine": 0.8912815882662105,
+            "gain": 0.4004622903717512,
+            "sign_rate": 1.0
+          },
+          "arm_small": {
+            "samples": 16,
+            "cosine": 0.05806781540385887,
+            "gain": 0.04304747704231822,
+            "sign_rate": 1.0
+          },
+          "arm_medium": {
+            "samples": 16,
+            "cosine": 0.05811535707427799,
+            "gain": 0.0430475147108087,
+            "sign_rate": 1.0
+          },
+          "jaw_small": {
+            "samples": 16,
+            "cosine": 0.9644129649184372,
+            "gain": 2.0528853276339665,
+            "sign_rate": 1.0
+          },
+          "jaw_medium": {
+            "samples": 16,
+            "cosine": 0.9622888330117549,
+            "gain": 2.186906159196994,
+            "sign_rate": 1.0
+          }
+        }
+      },
+      "4": {
+        "samples": 128,
+        "cosine": 0.4111616539639972,
+        "gain": 0.43078189086526375,
+        "sign_rate": 0.7890625,
+        "controls": {
+          "leg_small": {
+            "samples": 16,
+            "cosine": 0.40755729819126535,
+            "gain": 0.0876587893294932,
+            "sign_rate": 1.0
+          },
+          "leg_medium": {
+            "samples": 16,
+            "cosine": 0.4068834798586104,
+            "gain": 0.08771269106531654,
+            "sign_rate": 1.0
+          },
+          "wheel_small": {
+            "samples": 16,
+            "cosine": 0.7274445120798946,
+            "gain": 3.1916435395593616,
+            "sign_rate": 0.8125
+          },
+          "wheel_medium": {
+            "samples": 16,
+            "cosine": 0.7379008710553779,
+            "gain": 3.191602690809961,
+            "sign_rate": 0.8125
+          },
+          "arm_small": {
+            "samples": 16,
+            "cosine": -0.040210798875286946,
+            "gain": 0.09001195567183676,
+            "sign_rate": 0.375
+          },
+          "arm_medium": {
+            "samples": 16,
+            "cosine": -0.0242319131890384,
+            "gain": 0.09437519757329792,
+            "sign_rate": 0.4375
+          },
+          "jaw_small": {
+            "samples": 16,
+            "cosine": 0.8817130339374507,
+            "gain": 1.7967052508507322,
+            "sign_rate": 0.9375
+          },
+          "jaw_medium": {
+            "samples": 16,
+            "cosine": 0.886026048108007,
+            "gain": 1.880647139025843,
+            "sign_rate": 0.9375
+          }
+        }
+      }
+    }
+  }
+}

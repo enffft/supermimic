@@ -84,7 +84,7 @@ def sample_action(mean, std, generator):
 
 
 def update(actor, critic, actor_opt, critic_opt, block, bootstrap, config, device, shuffle,
-           *, std=None, auxiliary=None, beta=0.):
+           *, std=None, auxiliary=None, beta=0., measure_auxiliary=False):
     reward = block["reward"]
     if "truncation_value" in block:
         reward = reward + config.gamma * block["truncation_value"]
@@ -104,6 +104,7 @@ def update(actor, critic, actor_opt, critic_opt, block, bootstrap, config, devic
     if not isfinite(initial_error) or initial_error > .002 or not torch.isfinite(target).all():
         raise ValueError(f"Invalid PPO rollout likelihood or return (logp error {initial_error:g})")
     metrics, module_norms = [], []
+    auxiliary_norms = {}
     for _ in range(config.epochs):
         order = torch.randperm(len(target), generator=shuffle).to(device)
         for rows in order.tensor_split(config.minibatches):
@@ -118,6 +119,12 @@ def update(actor, critic, actor_opt, critic_opt, block, bootstrap, config, devic
             actor_opt.zero_grad(set_to_none=True)
             critic_opt.zero_grad(set_to_none=True)
             bc_loss = policy_loss.new_zeros(()) if auxiliary is None or not beta else auxiliary(actor)
+            if measure_auxiliary and beta and auxiliary is not None and not metrics:
+                params = tuple(actor.parameters())
+                for name, objective in (("ppo_policy_grad_norm", policy_loss),
+                                        ("weighted_bc_grad_norm", beta * bc_loss)):
+                    gradients = torch.autograd.grad(objective, params, retain_graph=True)
+                    auxiliary_norms[name] = float(torch.stack([grad.norm() for grad in gradients]).norm())
             (policy_loss - config.entropy_weight * entropy + beta * bc_loss).backward()
             (config.value_weight * value_loss).backward()
             if hasattr(actor, "decoder"):
@@ -142,6 +149,7 @@ def update(actor, critic, actor_opt, critic_opt, block, bootstrap, config, devic
     if module_norms:
         result.update(zip(("encoder_grad_norm", "decoder_grad_norm"),
                           torch.stack(module_norms).mean(0).tolist(), strict=True))
+    result.update(auxiliary_norms)
     return result
 
 

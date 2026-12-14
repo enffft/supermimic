@@ -291,11 +291,12 @@ class Batches:
         values = torch.from_numpy(data[index].copy()).to(device)
         return torch.tensor_split(values, widths.tolist(), dim=-1)
 
+    def correction_count(self, total):
+        return min(round(0.20 * total), 4 * sum(len(data) for data, _ in self.corrections))
+
     def batches(self, batch, limit, rng, device, *, shuffle=True):
         total = min(limit, self.rows)
-        correction_count = min(
-            round(0.20 * total), 4 * sum(len(data) for data, _ in self.corrections)
-        )
+        correction_count = self.correction_count(total)
         archive_count = total - correction_count
         remaining = archive_count
         remaining_rows = self.rows

@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from supermimic.sugarv2.ball_teacher import BALL, TCP
+from supermimic.sugarv2.ball_teacher import BALL, CONTACT, TCP
 from supermimic.sugarv2.command_latent import TeacherControl
 from supermimic.sugarv2.command_latent_data import (
     assets,
@@ -17,10 +17,11 @@ from supermimic.sugarv2.command_latent_data import (
     supervision,
     write_shard,
 )
+from supermimic.sugarv2.dynamic_control import heading_velocity
 from supermimic.sugarv2.dynamic_execution import compose_motion
 from supermimic.sugarv2.dynamic_ppo_reward import PhysicalTeacherReward
 from supermimic.sugarv2.dynamic_priors import OFFSET_LIMIT_RAD
-from supermimic.sugarv2.dynamic_reference import DT, REF_TCP
+from supermimic.sugarv2.dynamic_reference import COMMAND, DT, REF_TCP
 from supermimic.sugarv2.interaction_train import save_checkpoint
 from supermimic.sugarv2.learned_dynamics_data import episodes, write_json
 from supermimic.sugarv2.learned_dynamics_eval import episode_metrics, tracking
@@ -117,6 +118,7 @@ def physical_evaluate(
                 (execution[:, :23] != motion, execution[:, 23:] != torque), dim=-1
             ),
             "reference_errors": tracking(state, target),
+            "reference_velocity_error": heading_velocity(state) - target[:, COMMAND],
             "reference_root": target[:, :7],
             "reference_tcp": target[:, REF_TCP.start : REF_TCP.start + 3],
             "control_frame": lane.frame,
@@ -134,7 +136,10 @@ def physical_evaluate(
         if not (video or traces):
             diagnostics = {
                 k: diagnostics[k]
-                for k in ("feedforward", "limited", "projected", "reference_errors")
+                for k in (
+                    "feedforward", "limited", "projected", "reference_errors",
+                    "reference_velocity_error",
+                )
             }
         records.append({key: item.numpy() for key, item in diagnostics.items()})
         return motor, execution
@@ -154,6 +159,26 @@ def physical_evaluate(
                 ).tolist()
                 for seconds in (1, 3, 5)
             }
+            metrics["early_velocity_tracking"] = {
+                str(seconds): np.sqrt(
+                    (ep["reference_velocity_error"][: round(seconds / DT)] ** 2).mean(0)
+                ).tolist()
+                for seconds in (1, 3, 5)
+            }
+            metrics["per_target"] = []
+            for task in np.unique(ep["task"]):
+                mask = ep["task"] == task
+                metrics["per_target"].append(
+                    {
+                        "task": int(task),
+                        "contact": bool(ep["next_state"][mask, CONTACT].astype(bool).all(-1).any()),
+                        "lift": bool(ep["event"][mask, 1].any()),
+                        "held": bool(ep["event"][mask, 2].any()),
+                        "release": bool(ep["assist"][mask, 2].any()),
+                        "placed": bool(ep["event"][mask, 3].any()),
+                        "switched": bool(ep["switch"][mask].any()),
+                    }
+                )
             metrics["phase_steps"] = {
                 str(phase): int((ep["phase"] == phase).sum()) for phase in range(7)
             }

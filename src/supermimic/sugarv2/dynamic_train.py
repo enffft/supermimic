@@ -77,6 +77,7 @@ from supermimic.sugarv2.dynamic_learning import (
     value_limit,
 )
 from supermimic.sugarv2.dynamic_policy_trace import PolicyTrace, slip_statistics, tracking_metrics
+from supermimic.sugarv2.dynamic_priors import OFFSET_LIMIT_RAD
 from supermimic.sugarv2.dynamic_reference import (
     ASSIST_ACTIVE,
     GATE_WAIT_FRAMES,
@@ -224,6 +225,7 @@ def collect(lane, actor, critic, steps, exploration, reward_config, curriculum=N
     heading_steps = []
     dual = bank.action_config.mode == "dual_head_total_ff_v1"
     motion_steps, exploration_steps, truncation_values, truncation_masks = [], [], [], []
+    compensation = []
     motor_metrics = ([] if bank.action_config.mode in ("full_reference_residual", *TABLE_CONTROL_MODES)
                      and ppo_sample is None else None)
     reward_kwargs = reward_config.dense_kwargs()
@@ -257,6 +259,7 @@ def collect(lane, actor, critic, steps, exploration, reward_config, curriculum=N
         jaw = []
         if full_control is not None:
             torque = full_control.feedforward(state)
+            compensation.append(torque)
             action, execution = full_control.execute(mean, state, torque=torque)
             deterministic, _ = full_control.execute(output, state, torque=torque)
             exploration_steps.append(action - deterministic)
@@ -432,6 +435,15 @@ def collect(lane, actor, critic, steps, exploration, reward_config, curriculum=N
                 residual_metrics[name]["executed_exploration_rms_si"] = float(
                     physical_exploration[..., group].square().mean().sqrt())
         timing["motion_actions" if full_control is not None else "residuals"] = residual_metrics
+        if compensation:
+            offset = torch.stack(compensation) / full_control.spec.kp
+            timing["dynamics_compensation"] = {
+                name: {
+                    "rms_rad": float(offset[..., group].square().mean().sqrt()),
+                    "clip_rate": float((offset[..., group].abs() >= OFFSET_LIMIT_RAD - 1e-6).float().mean()),
+                }
+                for name, group in (("leg", slice(12)), ("arm", slice(12, 18)))
+            }
     else:
         wheel_reward, squared = zip(*wheel_metrics, strict=True)
         mse = torch.stack(squared).mean((0, 1, 2))

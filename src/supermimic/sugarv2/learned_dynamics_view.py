@@ -6,7 +6,7 @@ import mujoco
 import numpy as np
 
 from supermimic.sugarv2.ball_replay import render
-from supermimic.sugarv2.ball_teacher import TCP
+from supermimic.sugarv2.ball_teacher import QD, TCP, WHEELS
 from supermimic.sugarv2.dynamic_execution import TORQUE_INDICES, TORQUE_JOINT_NAMES
 from supermimic.sugarv2.dynamic_priors import servo_parameters
 from supermimic.sugarv2.dynamic_reference import DT
@@ -37,7 +37,7 @@ def visualize(directory, episode_id):
 
     time = np.arange(len(trace["state"])) * DT
     kp = servo_parameters(model)[2][list(TORQUE_INDICES)]
-    figure, axes = plt.subplots(3, 2, sharex=True, figsize=(11, 9), layout="constrained")
+    figure, axes = plt.subplots(4, 2, sharex=True, figsize=(11, 11), layout="constrained")
     for column, joint in enumerate((1, 13)):
         for key, label in (("table", "B table"), ("feedforward", "Applied before projection")):
             if key in trace:
@@ -57,8 +57,15 @@ def visualize(directory, episode_id):
     for index, label in ((0, "Base XY"), (2, "Height"), (6, "TCP")):
         axes[2, 1].plot(time, errors[:, index], label=label)
     for column, units in enumerate(("rad", "m")):
-        axes[2, column].set(xlabel="Time (s)", ylabel=f"Tracking error ({units})")
+        axes[2, column].set(ylabel=f"Tracking error ({units})")
         axes[2, column].legend()
+    wheels = list(WHEELS)
+    for axis, values, label in (
+        (axes[3, 0], trace["exec41"][:, wheels], "Wheel command"),
+        (axes[3, 1], trace["state"][:, QD][:, wheels], "Measured wheel speed"),
+    ):
+        axis.plot(time, values)
+        axis.set(xlabel="Time (s)", ylabel=f"{label} (rad/s)")
     if "perturbation_active" in trace:
         active = trace["perturbation_active"].astype(bool)
         starts = np.flatnonzero(active & ~np.r_[False, active[:-1]])

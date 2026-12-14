@@ -3,6 +3,7 @@
 import json
 from dataclasses import asdict, replace
 from pathlib import Path
+from shutil import copyfile
 from time import perf_counter
 
 import numpy as np
@@ -41,7 +42,12 @@ from supermimic.sugarv2.dynamic_ppo import (
     update,
 )
 from supermimic.sugarv2.dynamic_ppo_reward import PhysicalTeacherReward
-from supermimic.sugarv2.dynamic_train import collect, process_resources, summarize_episodes
+from supermimic.sugarv2.dynamic_train import (
+    TRACKING_FIELDS,
+    collect,
+    process_resources,
+    summarize_episodes,
+)
 from supermimic.sugarv2.interaction_train import save_checkpoint
 from supermimic.sugarv2.learned_dynamics_data import episodes, write_json
 from supermimic.sugarv2.student_rollout import Demonstrations
@@ -63,12 +69,33 @@ def metrics_row(parts):
     }
 
 
+@torch.inference_mode()
+def condition_sensitivity(actor, data, device):
+    observation, command, reference = data.random_batch(
+        min(data.rows, 4096), np.random.default_rng(731), device
+    )[:3]
+    _, latent = actor.encode(command, reference)
+    motion = actor.decoder(observation, command, latent)
+    variants = {
+        "permuted_command": actor.decoder(observation, command.roll(1, 0), latent),
+        "permuted_latent": actor.decoder(observation, command, latent.roll(1, 0)),
+    }
+    return {
+        name: {
+            group: float((alternative[:, indices] - motion[:, indices]).square().mean().sqrt())
+            for group, indices in ACTION_GROUPS.items()
+        }
+        for name, alternative in variants.items()
+    }
+
+
 def development_evaluation(args, scenes, actor, dynamics, selected, label):
     output = args.output / label
     output.mkdir()
     rows = physical_evaluate(scenes, actor, dynamics, selected, args.cpus, output, args.eval_steps)
-    write_json(output / "results.json", {"assist_hold": True, "scenes": rows})
-    return score(rows)
+    result = score(rows)
+    write_json(output / "results.json", {"assist_hold": True, "score": result, "scenes": rows})
+    return result
 
 
 def make_development_set(args):
@@ -159,6 +186,9 @@ def fit(args):
             "train": metrics_row(losses / sampled),
             "validation": metrics_row(val_total / val_samples),
         }
+        if args.online:
+            row["correction_samples"] = train.correction_count(sampled)
+            row["correction_fraction"] = row["correction_samples"] / sampled
         if epoch % args.eval_every == 0 or epoch == args.epochs:
             selected_score = development_evaluation(
                 args, scenes, actor, dynamics, selected, f"dev_{epoch:03d}"
@@ -275,6 +305,7 @@ def train_ppo(args, device, config, selected, scenes, lane, paths, identity):
     actor_optimizer = torch.optim.AdamW(actor.parameters(), lr=config.actor_learning_rate)
     critic_optimizer = torch.optim.AdamW(critic.parameters(), lr=config.critic_learning_rate)
     archive = Batches(args.data, identity, "train", online=args.online)
+    validation = Batches(args.data, identity, "validation")
     rng = np.random.default_rng(args.seed)
     sampling = torch.Generator().manual_seed(args.seed + 1)
     shuffle = torch.Generator().manual_seed(args.seed + 2)
@@ -387,10 +418,21 @@ def train_ppo(args, device, config, selected, scenes, lane, paths, identity):
         print(json.dumps(result), flush=True)
         return
 
-    started = perf_counter()
-    save("resume_start.pt" if args.resume else "initial.pt")
+    if args.resume:
+        save("resume_start.pt")
+    else:
+        actor.eval()
+        best = development_evaluation(args, scenes, actor, dynamics, selected, "dev_initial")
+        save("initial.pt")
+        copyfile(args.output / "initial.pt", args.output / "best.pt")
+        diagnostic = condition_sensitivity(actor, validation, device)
+        write_json(args.output / "dev_initial" / "conditioning.json", diagnostic)
+        print(json.dumps({"initial_dev_score": best}), flush=True)
     if handoff is not None:
         print(json.dumps({"handoff": handoff, "smoke": True}), flush=True)
+    started = perf_counter()
+    budget_seconds = args.max_minutes * 60 if args.max_minutes else float("inf")
+    stop_reason = "physical_step_budget"
     cap = min(args.max_steps, MAX_PHYSICAL_STEPS)
     if args.smoke:
         cap = steps + config.envs * config.rollout_steps
@@ -402,7 +444,7 @@ def train_ppo(args, device, config, selected, scenes, lane, paths, identity):
             collector.load_state_dict(actor.state_dict())
             value_net.load_state_dict(critic.state_dict())
         starts.full_fraction = 0.5 + 0.4 * min(steps / 25_000_000, 1.0)
-        block, bootstrap, episodes_by_count, _, timing, _, _, _ = collect(
+        block, bootstrap, episodes_by_count, tracking, timing, _, _, _ = collect(
             lane,
             collector,
             value_net,
@@ -429,6 +471,7 @@ def train_ppo(args, device, config, selected, scenes, lane, paths, identity):
             std=std,
             auxiliary=auxiliary,
             beta=beta,
+            measure_auxiliary=True,
         )
         previous = steps
         steps += block["reward"].numel()
@@ -442,6 +485,11 @@ def train_ppo(args, device, config, selected, scenes, lane, paths, identity):
             "total_seconds_since_start": elapsed,
             "sampling_steps_per_s": block["reward"].numel() / timing["collect_s"],
             "task_metrics": summarize_episodes(episodes_by_count),
+            "tracking": dict(zip(
+                TRACKING_FIELDS,
+                (tracking[:len(TRACKING_FIELDS)] / block["reward"].numel()).tolist(),
+                strict=True,
+            )),
             "reward": float(block["reward"].mean()),
             "beta": beta,
             "full_start_probability": starts.full_fraction,
@@ -456,14 +504,38 @@ def train_ppo(args, device, config, selected, scenes, lane, paths, identity):
         print(json.dumps(row, allow_nan=False), flush=True)
         if iteration % 25 == 0:
             save(f"teacher_{iteration}.pt")
-        last = cap - steps < config.envs or cap - steps < config.minibatches
+        physical_cap = cap - steps < config.envs or cap - steps < config.minibatches
+        time_cap = elapsed >= budget_seconds
+        last = physical_cap or time_cap
         if last or any(previous < mark <= steps for mark in DEVELOPMENT_STEPS):
             actor.eval()
-            current = development_evaluation(
-                args, scenes, actor, dynamics, selected, f"dev_{steps:09d}"
-            )
+            label = f"dev_{steps:09d}"
+            current = development_evaluation(args, scenes, actor, dynamics, selected, label)
+            diagnostic = condition_sensitivity(actor, validation, device)
+            write_json(args.output / label / "conditioning.json", diagnostic)
             if best is None or current > tuple(best):
                 best = current
                 save("best.pt")
+            if not last:
+                save(f"step_{steps}.pt")
+            print(json.dumps({"steps": steps, "dev_score": current, "best_dev_score": best}),
+                  flush=True)
             actor.train()
+        if last:
+            if time_cap and not physical_cap:
+                stop_reason = "wall_clock_budget"
+            break
     save("final.pt")
+    write_json(
+        args.output / "summary.json",
+        {
+            "steps": steps,
+            "iterations": iteration,
+            "optimizer_updates": updates,
+            "elapsed_s": perf_counter() - started,
+            "best_dev_score": best,
+            "max_minutes": args.max_minutes,
+            "max_steps": cap,
+            "stop_reason": stop_reason,
+        },
+    )

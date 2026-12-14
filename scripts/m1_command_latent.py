@@ -1,6 +1,7 @@
 """Prepare and train the M1 Command–Latent Teacher, or run bounded smoke tests."""
 
 import argparse
+from math import isfinite
 from pathlib import Path
 
 from supermimic.sugarv2.command_latent_data import prepare
@@ -65,6 +66,7 @@ def main():
     start.add_argument("--resume", type=Path)
     rl.add_argument("--envs", type=int)
     rl.add_argument("--max-steps", type=int, default=MAX_PHYSICAL_STEPS)
+    rl.add_argument("--max-minutes", type=float, help="Wall-clock budget after initial evaluation")
     rl.add_argument("--episode-limit", type=int, default=11100)
     rl.add_argument("--rsi", type=Path, nargs="*", default=[])
     rl.add_argument("--bc-weight", type=float, default=0.01)
@@ -100,11 +102,12 @@ def main():
         "recovery_steps",
         "envs",
         "max_steps",
+        "max_minutes",
         "episode_limit",
         "aux_batch",
     ):
-        if (value := getattr(args, option, None)) is not None and value <= 0:
-            parser.error(f"--{option.replace('_', '-')} must be positive")
+        if (value := getattr(args, option, None)) is not None and (value <= 0 or not isfinite(value)):
+            parser.error(f"--{option.replace('_', '-')} must be positive and finite")
     if getattr(args, "smoke", False) and args.command == "fit":
         args.epochs, args.samples, args.validation_samples, args.eval_steps = 1, 128, 128, 16
         args.batch = min(args.batch, 64)

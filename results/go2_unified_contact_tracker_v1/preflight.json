@@ -1,0 +1,238 @@
+{
+  "cpu32_final": {
+    "status": {
+      "state": "finished",
+      "update": 3,
+      "elapsed_seconds": 4.23701150494162
+    },
+    "updates": [
+      {
+        "update": 1,
+        "elapsed_seconds": 1.4022531069931574,
+        "ppo/minibatches_accepted": 5,
+        "ppo/minibatches_attempted": 5,
+        "ppo/rollback": 0,
+        "ppo/kl_early_stop": 0,
+        "ppo/attempted_minibatch_kl": 0.012913196347653866,
+        "ppo/value_loss": 1.502482295036316,
+        "ppo/action_std_max_rad": 0.050024498254060745,
+        "ppo/action_saturation": 0.0,
+        "grad/actor_total": 4.104593276977539,
+        "grad/critic_total": 0.9924651980400085,
+        "performance/contact_overflow": 0,
+        "performance/transitions_per_second": 730.2533293691585,
+        "performance/gpu_peak_allocated_bytes": 0,
+        "minimum_actor_layer_weight_change": 0.0005004963604733348,
+        "minimum_critic_layer_weight_change": 0.0005022287368774414
+      },
+      {
+        "update": 2,
+        "elapsed_seconds": 2.825974300969392,
+        "ppo/minibatches_accepted": 5,
+        "ppo/minibatches_attempted": 5,
+        "ppo/rollback": 0,
+        "ppo/kl_early_stop": 0,
+        "ppo/attempted_minibatch_kl": 0.010905026458203793,
+        "ppo/value_loss": 0.24548885226249695,
+        "ppo/action_std_max_rad": 0.05004732683300972,
+        "ppo/action_saturation": 0.0,
+        "grad/actor_total": 2.6197214126586914,
+        "grad/critic_total": 0.5738963484764099,
+        "performance/contact_overflow": 0,
+        "performance/transitions_per_second": 719.2419445131144,
+        "performance/gpu_peak_allocated_bytes": 0,
+        "minimum_actor_layer_weight_change": 0.0005018361262045801,
+        "minimum_critic_layer_weight_change": 0.0005044424906373024
+      },
+      {
+        "update": 3,
+        "elapsed_seconds": 4.23701150494162,
+        "ppo/minibatches_accepted": 5,
+        "ppo/minibatches_attempted": 5,
+        "ppo/rollback": 0,
+        "ppo/kl_early_stop": 0,
+        "ppo/attempted_minibatch_kl": 0.00702377874404192,
+        "ppo/value_loss": 0.05896378681063652,
+        "ppo/action_std_max_rad": 0.05006583407521248,
+        "ppo/action_saturation": 0.0,
+        "grad/actor_total": 4.522466659545898,
+        "grad/critic_total": 0.16403751075267792,
+        "performance/contact_overflow": 0,
+        "performance/transitions_per_second": 725.7073003584351,
+        "performance/gpu_peak_allocated_bytes": 0,
+        "minimum_actor_layer_weight_change": 0.0005097946268506348,
+        "minimum_critic_layer_weight_change": 0.00033466052263975143
+      }
+    ]
+  },
+  "gpu128_final": {
+    "status": {
+      "state": "finished",
+      "update": 3,
+      "elapsed_seconds": 5.692391776072327
+    },
+    "updates": [
+      {
+        "update": 1,
+        "elapsed_seconds": 2.205538028036244,
+        "ppo/minibatches_accepted": 5,
+        "ppo/minibatches_attempted": 5,
+        "ppo/rollback": 0,
+        "ppo/kl_early_stop": 0,
+        "ppo/attempted_minibatch_kl": 0.0077506317757070065,
+        "ppo/value_loss": 1.4183952808380127,
+        "ppo/action_std_max_rad": 0.05002463236451149,
+        "ppo/action_saturation": 0.0,
+        "grad/actor_total": 2.406235933303833,
+        "grad/critic_total": 0.47173166275024414,
+        "performance/contact_overflow": 0,
+        "performance/transitions_per_second": 1857.1432221674163,
+        "performance/gpu_peak_allocated_bytes": 328722944,
+        "performance/gpu_device_used_bytes": 1551958016,
+        "minimum_actor_layer_weight_change": 0.0004995521157979965,
+        "minimum_critic_layer_weight_change": 0.0005022361874580383
+      },
+      {
+        "update": 2,
+        "elapsed_seconds": 3.9565087590599433,
+        "ppo/minibatches_accepted": 5,
+        "ppo/minibatches_attempted": 5,
+        "ppo/rollback": 0,
+        "ppo/kl_early_stop": 0,
+        "ppo/attempted_minibatch_kl": 0.005536997690796852,
+        "ppo/value_loss": 0.22374041378498077,
+        "ppo/action_std_max_rad": 0.050048213452100754,
+        "ppo/action_saturation": 0.0,
+        "grad/actor_total": 1.6446088552474976,
+        "grad/critic_total": 0.4671121835708618,
+        "performance/contact_overflow": 0,
+        "performance/transitions_per_second": 2339.2738253284724,
+        "performance/gpu_peak_allocated_bytes": 357514752,
+        "performance/gpu_device_used_bytes": 1554907136,
+        "minimum_actor_layer_weight_change": 0.0005063808639533818,
+        "minimum_critic_layer_weight_change": 0.0005130339413881302
+      },
+      {
+        "update": 3,
+        "elapsed_seconds": 5.692391776072327,
+        "ppo/minibatches_accepted": 5,
+        "ppo/minibatches_attempted": 5,
+        "ppo/rollback": 0,
+        "ppo/kl_early_stop": 0,
+        "ppo/attempted_minibatch_kl": 0.004021779168397188,
+        "ppo/value_loss": 0.08372723311185837,
+        "ppo/action_std_max_rad": 0.05006013810634613,
+        "ppo/action_saturation": 0.0,
+        "grad/actor_total": 2.0893142223358154,
+        "grad/critic_total": 0.14452777802944183,
+        "performance/contact_overflow": 0,
+        "performance/transitions_per_second": 2359.606010230803,
+        "performance/gpu_peak_allocated_bytes": 357514752,
+        "performance/gpu_device_used_bytes": 1556873216,
+        "minimum_actor_layer_weight_change": 0.0005169176729395986,
+        "minimum_critic_layer_weight_change": 0.0004660803824663162
+      }
+    ]
+  },
+  "gpu4096_final": {
+    "status": {
+      "state": "finished",
+      "update": 3,
+      "elapsed_seconds": 36.93676585901994
+    },
+    "updates": [
+      {
+        "update": 1,
+        "elapsed_seconds": 12.600776423001662,
+        "ppo/minibatches_accepted": 160,
+        "ppo/minibatches_attempted": 160,
+        "ppo/rollback": 0,
+        "ppo/kl_early_stop": 0,
+        "ppo/attempted_minibatch_kl": 0.005667376331984997,
+        "ppo/value_loss": 1.2256978750228882,
+        "ppo/action_std_max_rad": 0.050236161798238754,
+        "ppo/action_saturation": 0.0,
+        "grad/actor_total": 4.159648418426514,
+        "grad/critic_total": 0.5830512046813965,
+        "performance/contact_overflow": 0,
+        "performance/transitions_per_second": 10401.898708458873,
+        "performance/gpu_peak_allocated_bytes": 542663168,
+        "performance/gpu_device_used_bytes": 1960443904,
+        "minimum_actor_layer_weight_change": 0.005012073554098606,
+        "minimum_critic_layer_weight_change": 0.0077104452066123486
+      },
+      {
+        "update": 2,
+        "elapsed_seconds": 24.865089112019632,
+        "ppo/minibatches_accepted": 160,
+        "ppo/minibatches_attempted": 160,
+        "ppo/rollback": 0,
+        "ppo/kl_early_stop": 0,
+        "ppo/attempted_minibatch_kl": 0.005306892096996307,
+        "ppo/value_loss": 0.18328827619552612,
+        "ppo/action_std_max_rad": 0.05015072226524353,
+        "ppo/action_saturation": 0.0,
+        "grad/actor_total": 2.8270328044891357,
+        "grad/critic_total": 0.7726589441299438,
+        "performance/contact_overflow": 0,
+        "performance/transitions_per_second": 10687.268281847371,
+        "performance/gpu_peak_allocated_bytes": 571005952,
+        "performance/gpu_device_used_bytes": 2077425664,
+        "minimum_actor_layer_weight_change": 0.003947385586798191,
+        "minimum_critic_layer_weight_change": 0.006253134459257126
+      },
+      {
+        "update": 3,
+        "elapsed_seconds": 36.93676585901994,
+        "ppo/minibatches_accepted": 160,
+        "ppo/minibatches_attempted": 160,
+        "ppo/rollback": 0,
+        "ppo/kl_early_stop": 0,
+        "ppo/attempted_minibatch_kl": 0.005453608930110931,
+        "ppo/value_loss": 0.06934813410043716,
+        "ppo/action_std_max_rad": 0.05030285567045212,
+        "ppo/action_saturation": 0.0,
+        "grad/actor_total": 2.981672525405884,
+        "grad/critic_total": 0.37005501985549927,
+        "performance/contact_overflow": 0,
+        "performance/transitions_per_second": 10857.812278030893,
+        "performance/gpu_peak_allocated_bytes": 571005952,
+        "performance/gpu_device_used_bytes": 2076835840,
+        "minimum_actor_layer_weight_change": 0.0033436391968280077,
+        "minimum_critic_layer_weight_change": 0.003436516970396042
+      }
+    ]
+  },
+  "cpu32_final_resume": {
+    "status": {
+      "state": "finished",
+      "update": 4,
+      "elapsed_seconds": 5.782311918970663
+    },
+    "updates": [
+      {
+        "update": 4,
+        "elapsed_seconds": 5.782311918970663,
+        "ppo/minibatches_accepted": 5,
+        "ppo/minibatches_attempted": 5,
+        "ppo/rollback": 0,
+        "ppo/kl_early_stop": 0,
+        "ppo/attempted_minibatch_kl": 0.011885668151080608,
+        "ppo/value_loss": 1.43442702293396,
+        "ppo/action_std_max_rad": 0.05007908493280411,
+        "ppo/action_saturation": 0.0,
+        "grad/actor_total": 4.475252628326416,
+        "grad/critic_total": 0.5670946836471558,
+        "performance/contact_overflow": 0,
+        "performance/transitions_per_second": 662.6543232005854,
+        "performance/gpu_peak_allocated_bytes": 0,
+        "minimum_actor_layer_weight_change": 0.0005265342770144343,
+        "minimum_critic_layer_weight_change": 0.00041217124089598656
+      }
+    ]
+  },
+  "regression_tests": {
+    "passed": 28,
+    "skipped": 7
+  }
+}

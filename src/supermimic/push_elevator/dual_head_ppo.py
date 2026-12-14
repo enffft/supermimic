@@ -173,6 +173,22 @@ def stratified_batches(strata, num_batches):
     return torch.cat(shuffled).reshape(-1, num_batches).transpose(0, 1)
 
 
+class PPOUpdateSnapshot:
+    """Restore the policy, value function and Adam moments after an unsafe update."""
+
+    def __init__(self, optimizer):
+        self.optimizer = optimizer
+        self.parameters = [p for group in optimizer.param_groups for p in group["params"]]
+        self.values = [p.detach().clone() for p in self.parameters]
+        self.state = deepcopy(optimizer.state_dict())
+
+    @torch.no_grad()
+    def restore(self):
+        for parameter, saved in zip(self.parameters, self.values, strict=True):
+            parameter.copy_(saved)
+        self.optimizer.load_state_dict(self.state)
+
+
 class DualHeadPPO(PPO):
     """Use upstream sampling, rollout tensors and GAE with routed objectives."""
 
@@ -351,13 +367,11 @@ class DualHeadPPO(PPO):
         total_stats = torch.zeros_like(denominators, dtype=torch.float32)
         peak_kl = torch.zeros(2, device=self.device)
         guarded = self.max_update_kl is not None
-        optimized_parameters = [p for group in self.optimizer.param_groups for p in group["params"]]
         track_geometry_grad = guarded and not self.mani_only and self.actor.mani_geometry_dim > 0
         if self.mani_only:
             gradients = torch.zeros(len(self.gradient_layers), device=self.device)
         if guarded:
-            saved_parameters = [p.detach().clone() for p in optimized_parameters]
-            saved_optimizer = deepcopy(self.optimizer.state_dict())
+            snapshot = PPOUpdateSnapshot(self.optimizer)
             geometry_grad = 0.0
         rolled_back = False
         attempted_kl = 0.0
@@ -413,12 +427,7 @@ class DualHeadPPO(PPO):
                         measured = float(kl.mean())
                     attempted_kl = max(attempted_kl, measured)
                     if not torch.isfinite(kl).all() or measured > self.max_update_kl:
-                        with torch.no_grad():
-                            for parameter, saved in zip(
-                                optimized_parameters, saved_parameters, strict=True
-                            ):
-                                parameter.copy_(saved)
-                        self.optimizer.load_state_dict(saved_optimizer)
+                        snapshot.restore()
                         self.learning_rate *= 0.5
                         if self.mani_only:
                             self.learning_rate = max(self.min_learning_rate, self.learning_rate)

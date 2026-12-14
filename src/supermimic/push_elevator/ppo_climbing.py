@@ -461,6 +461,8 @@ class TrainingRecipe:
     checkpoint_minutes: tuple[int, ...] = ()
     retain_initial_checkpoint: bool = False
     flat_loco: bool = False
+    validate: Callable | None = None
+    best_checkpoints: Callable | None = None
 
 
 SINGLE_HEAD_TRAINING = TrainingRecipe()
@@ -505,29 +507,28 @@ def train_in_directory(args, cfg, out, recipe):
     try:
         env = recipe.build(cfg, num_envs=cfg["num_envs"])
         task = env.task
-        local_rsi = env.device.type == "cpu" and cfg["climbing"].get("mani_rsi")
-        if (
-            not recipe.flat_loco
-            and not local_rsi
-            and not (
-                task.slopes == (15, 20, 30, 40, 50, 60, 70, 80, 90)
-                and task.successes_per_level == 2
-                and task.cfg["approach"]["slope_promotion"]
-                and task.cfg["approach"]["reset_probabilities"] == [0.5, 0.5, 0.0]
-                and task.config["curriculum"]["nominal_surface_distance"] == 0.75
-            )
-        ):
-            raise ValueError("Formal PPO requires the full 75 cm course and autonomous resets")
-        start_levels = cfg["climbing"].get("wall_brace", {}).get("initial_slopes", task.slopes[0])
-        if saved:
-            start_levels = "restored from checkpoint"
-        if recipe.flat_loco:
+        if recipe.validate is not None:
+            recipe.validate(env)
+            print(f"Algorithm: {recipe.algorithm_name} · {env.num_envs} worlds", flush=True)
+        elif recipe.flat_loco:
             if env.phase != "loco" or task.mode.any() or task.active_head.any():
                 raise RuntimeError("Stage 0 must start with all flat Loco worlds")
             print(
                 f"Algorithm: {recipe.algorithm_name} · {env.num_envs} flat Loco worlds", flush=True
             )
         else:
+            local_rsi = env.device.type == "cpu" and cfg["climbing"].get("mani_rsi")
+            if not local_rsi and not (
+                task.slopes == (15, 20, 30, 40, 50, 60, 70, 80, 90)
+                and task.successes_per_level == 2
+                and task.cfg["approach"]["slope_promotion"]
+                and task.cfg["approach"]["reset_probabilities"] == [0.5, 0.5, 0.0]
+                and task.config["curriculum"]["nominal_surface_distance"] == 0.75
+            ):
+                raise ValueError("Formal PPO requires the full 75 cm course and autonomous resets")
+            start_levels = cfg["climbing"].get("wall_brace", {}).get("initial_slopes", task.slopes[0])
+            if saved:
+                start_levels = "restored from checkpoint"
             print(
                 f"Algorithm: {recipe.algorithm_name}\nFull terrain curriculum: ENABLED\n"
                 f"Slope levels: {list(task.slopes)}\nInitial slope: {start_levels}\n"
@@ -600,6 +601,7 @@ def train_in_directory(args, cfg, out, recipe):
                     or (args.updates is not None and update - starting_update >= args.updates)
                 )
                 numbered = update == 1 or update % ppo["save_interval"] == 0 or boundary
+                best = recipe.best_checkpoints(task, stats) if recipe.best_checkpoints else ()
                 if recipe.checkpoint_minutes:
                     save_timed_checkpoint(
                         out,
@@ -612,6 +614,11 @@ def train_in_directory(args, cfg, out, recipe):
                 elif numbered:
                     save_checkpoint(out, payload())
                     last_saved_update = update
+                for name in best:
+                    temporary = out / f".checkpoint_best_{name}.tmp"
+                    temporary.unlink(missing_ok=True)
+                    os.link(out / "checkpoint.pt", temporary)
+                    temporary.replace(out / f"checkpoint_best_{name}.pt")
                 record = {"update": update, "elapsed_seconds": elapsed, **stats}
                 for key, value in stats.items():
                     writer.add_scalar(key, value, update)

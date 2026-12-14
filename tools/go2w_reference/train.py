@@ -45,6 +45,8 @@ def run(args, training_args):
     from mjlab.envs import ManagerBasedRlEnv
 
     sizes = train.parser().parse_args(training_args)
+    if args.optimization_config is not None:
+        sizes.precision_optimization_config = str(args.optimization_config)
     if not sizes.output or not args.profile.parent.is_dir():
         raise ValueError("Use an explicit --output and an existing directory for --profile")
     cuda = torch.device(sizes.device).type == "cuda"
@@ -91,6 +93,8 @@ def run(args, training_args):
             fingerprint_files += ("accelerated_training.patch", "training_acceleration.py")
         if args.debug_wm or args.capture_wm_batches:
             fingerprint_files += ("wm_diagnostics.py",)
+        if args.optimization_config is not None:
+            fingerprint_files += ("post_training.patch", "precision_post_training_config.json")
         audit_versions = {}
         for name in ("unilab", "unisim-core", "mjbatch-uni"):
             try:
@@ -102,6 +106,8 @@ def run(args, training_args):
             "resolved_config": vars(sizes),
             "input_file_sha256": {name: hashlib.sha256((TOOL_DIR / name).read_bytes()).hexdigest()
                                   for name in fingerprint_files},
+            "training_config_sha256": (
+                hashlib.sha256(args.config.read_bytes()).hexdigest() if args.config else None),
             "dependency_versions": {name: version(name) for name in
                                     ("torch", "mjlab", "mujoco", "mujoco-warp", "warp-lang")},
             "audited_package_versions": audit_versions,
@@ -110,7 +116,11 @@ def run(args, training_args):
                             "precision": args.precision, "compile_learning": args.compile_learning,
                             "profile_every": args.profile_every, "profile_stages": args.profile_stages,
                             "debug_wm": args.debug_wm, "capture_wm_batches": args.capture_wm_batches,
-                            "sync_after": args.sync_after},
+                            "sync_after": args.sync_after,
+                            "precision_optimization": args.optimization_config is not None},
+            "precision_optimization_config_sha256": (
+                hashlib.sha256(args.optimization_config.read_bytes()).hexdigest()
+                if args.optimization_config is not None else None),
             "precision": args.precision, "target_critic_tau": 0.02,
         }
         (output / "resolved_config.json").write_text(json.dumps(metadata, indent=2) + "\n")
@@ -505,6 +515,8 @@ def main():
     parser.add_argument("--execution", choices=("reference", "queued"), default="reference")
     parser.add_argument("--precision", choices=("fp32", "tf32", "bf16"), default="fp32")
     parser.add_argument("--compile-learning", choices=("imagination", "wm", "all"), default="imagination")
+    parser.add_argument("--optimization-config", type=Path,
+                        help="Opt into the isolated V7-to-V8 precision post-training patch")
     parser.add_argument("--imagination", choices=("config", "eager", "compiled"), default="config")
     parser.add_argument("--debug-wm", action="store_true", help="Record early WM loss and normalizer diagnostics")
     parser.add_argument("--capture-wm-batches", type=int, default=0, help="Save first N real WM batches for replay")
@@ -541,7 +553,15 @@ def main():
         if options.imagination == "compiled":
             training_args.append("--compile-imagination")
     options.accelerated = (options.execution != "reference" or options.precision != "fp32"
-                           or options.compile_learning != "imagination")
+                           or options.compile_learning != "imagination"
+                           or options.optimization_config is not None)
+    if options.optimization_config is not None:
+        options.optimization_config = options.optimization_config.resolve()
+        if not options.optimization_config.is_file():
+            parser.error("--optimization-config must name an existing JSON file")
+        if (not options.aligned or options.execution != "queued"
+                or options.compile_learning != "all" or options.precision != "fp32"):
+            parser.error("Precision post-training requires --aligned, queued FP32 execution and compile-learning=all")
     if options.accelerated:
         if not options.aligned:
             parser.error("Acceleration options require --aligned")
@@ -550,8 +570,12 @@ def main():
     if options.aligned:
         if options.lateral_cap is not None:
             parser.error("The aligned baseline uses the reference command distribution")
-        with aligned_source(options.reference, accelerated=options.accelerated) as source:
+        with aligned_source(options.reference, accelerated=options.accelerated,
+                            optimization_config=options.optimization_config) as source:
             options.reference = source
+            if options.optimization_config is not None:
+                training_args.extend(("--precision-optimization-config",
+                                      str(source / "precision_optimization_config.json")))
             run(options, training_args)
     else:
         run(options, training_args)

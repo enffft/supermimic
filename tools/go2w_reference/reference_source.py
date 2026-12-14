@@ -13,8 +13,10 @@ TOOL_DIR = Path(__file__).resolve().parent
 
 
 @contextlib.contextmanager
-def aligned_source(reference, *, accelerated=False):
+def aligned_source(reference, *, accelerated=False, optimization_config=None):
     """Use committed upstream files even if the supplied clone has local edits."""
+    if optimization_config is not None and not accelerated:
+        raise ValueError("Precision post-training requires the accelerated training stack")
     archive = subprocess.check_output(
         ["git", "-C", str(reference.resolve()), "archive", REFERENCE_SHA, "LICENSE", "go2w_supermimic", "scripts/play_keyboard.py"]
     )
@@ -33,4 +35,8 @@ def aligned_source(reference, *, accelerated=False):
                            cwd=root, check=True)
             shutil.copyfile(TOOL_DIR / "training_acceleration.py",
                             root / "go2w_supermimic/core/training_acceleration.py")
+        if optimization_config is not None:
+            subprocess.run(["git", "apply", str(TOOL_DIR / "post_training.patch")],
+                           cwd=root, check=True)
+            shutil.copyfile(optimization_config, root / "precision_optimization_config.json")
         yield root

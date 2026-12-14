@@ -1,0 +1,43 @@
+{
+  "project_branch": "experiment/go2w-reference-reproduction",
+  "project_base_sha": "970871fe3f461ba3ad27ecea413985aa7df690fd",
+  "upstream_reference_sha": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+  "terrain_revision_base": 7,
+  "terrain_revision_candidate": 8,
+  "training_started": false,
+  "new_policy_evaluation_completed": false,
+  "baseline_checkpoint": {
+    "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/blind_locomotion_20261214-020000_seed0/model_60000.pt",
+    "sha256": "f022f648f436b02232adfb76844df09096470c275e7535fa23d309284f802769"
+  },
+  "wheel_audit": {
+    "source_trace_repo_path": "docs/experiments/go2w_precision_benchmark/data/representative_traces.npz",
+    "source_trace_local_path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/precision-benchmark-6bVXkqvR/data/representative_traces.npz",
+    "source_trace_sha256": "348660b1bd68cd8f41a0e58ac207ec4d7d738a7c7ce7cad3a9f99d21d90a41ea",
+    "case": "vx_+0.300",
+    "discarded_start_s": 2.0,
+    "steady_samples": 400,
+    "control_dt_s": 0.02,
+    "result": "data/baseline_wheel_audit.json"
+  },
+  "configs": {
+    "optimization": "tools/go2w_reference/precision_optimization_config.json",
+    "optimization_sha256": "bc771b203a862f0fd567bc09c84987d8ceca5adb324c5f63f5aacb09111b303f",
+    "post_training": "tools/go2w_reference/precision_post_training_config.json",
+    "post_training_sha256": "b003994c6dee806884f27e444b4cb0639a67984b2dc10e3e4b33ea8dbd84bdfb",
+    "implementation_patch": "tools/go2w_reference/post_training.patch",
+    "implementation_patch_sha256": "4c1a1ec917a2fa7f100a6e3ea13560928d548905dcf68aa56d28ec5cb3f781ee",
+    "wheel_audit_script_sha256": "d5b19a62dd30094f2d9c39ab8dd0dc1973905175ad2fe2610ef46de3251940c4"
+  },
+  "validation_environment": {
+    "python": "3.12.15",
+    "torch": "2.11.0+cu126",
+    "mjlab": "1.6.1",
+    "mujoco": "3.11.0",
+    "mujoco_warp": "3.11.0",
+    "warp_lang": "1.16.0",
+    "triton": "3.6.0",
+    "gpu_used": false
+  },
+  "validation_scope": "CPU formulas, source materialization/compileall, config/parser and sampling checks only; no simulator or GPU training/evaluation"
+}

@@ -1,0 +1,63 @@
+{
+  "case": "vx_+0.300",
+  "discard_seconds": 2.0,
+  "samples": 400,
+  "window_seconds": 8.0,
+  "command_vx_m_s": 0.2999999523162842,
+  "body_vx_mean_m_s": 0.2772207260131836,
+  "wheel_radius_m": 0.086,
+  "theoretical_wheel_speed_rad_s": 3.4883713722229004,
+  "wheel_velocity_mean_rad_s_by_wheel": [
+    3.246849298477173,
+    3.2315146923065186,
+    3.248295545578003,
+    3.236929416656494
+  ],
+  "wheel_target_mean_rad_s_by_wheel": [
+    3.043260097503662,
+    3.2788655757904053,
+    3.3490607738494873,
+    3.9370105266571045
+  ],
+  "wheel_contact_fraction_by_wheel": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+  ],
+  "positive_joint_axis": {
+    "rmse_to_body_by_wheel_m_s": [
+      0.0020132933277636766,
+      0.0007588211447000504,
+      0.002138556679710746,
+      0.0011683607008308172
+    ],
+    "correlation_to_body_by_wheel": [
+      0.9994949918405159,
+      0.9972156693017274,
+      0.9956505779894786,
+      0.9941851901330848
+    ]
+  },
+  "negative_joint_axis": {
+    "rmse_to_body_by_wheel_m_s": [
+      0.5564548373222351,
+      0.5551368594169617,
+      0.556579053401947,
+      0.5556014776229858
+    ],
+    "correlation_to_body_by_wheel": [
+      -0.9994949918405159,
+      -0.9972156693017274,
+      -0.9956505779894786,
+      -0.9941851901330848
+    ]
+  },
+  "recommended_joint_velocity_signs": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+  ],
+  "trace_sha256": "348660b1bd68cd8f41a0e58ac207ec4d7d738a7c7ce7cad3a9f99d21d90a41ea"
+}

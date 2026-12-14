@@ -360,7 +360,9 @@ class ContactTrackerTask(TaskState):
     def refresh_contacts_on_reset(self):
         self.measure(record_events=False)
         rows = self.needs_goal.nonzero().flatten()
-        self.env.scene["robot"].data.write_ctrl(self.previous_target[rows], env_ids=rows)
+        # Match JointTargets.apply_actions and keep reset row indices on the sim device.
+        controls = self.previous_target[rows].index_select(1, self.actuator_order)
+        self.env._control.index_copy_(0, rows, controls)
         # The reset-time forward pass has no preceding PD action. Restore the
         # physical contact readings paired with the recovered sampling state.
         self.contact_force[rows, :2] = self.reset_force[self.sample[rows]]

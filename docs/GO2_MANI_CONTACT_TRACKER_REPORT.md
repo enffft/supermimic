@@ -1,6 +1,6 @@
 # Go2 Mani Contact Tracker
 
-2026-12-14，`feat/push-elevator`，实现提交 `27d2b8093b19d4a8df19b3dc0e4cfc34f2a8414b`。本轮完成 90° 垂直墙的独立 Mani PPO、CPU 短测和接管诊断。GPU 上有另一工作区的计算进程，4096 环境短测和 120 分钟正式训练待 GPU 空闲后执行。下文闭环成绩来自 CPU Update 0 和 Update 3。[上轮统一 Tracker 报告](GO2_UNIFIED_CONTACT_TRACKER_V1.md) · [90° 接触计划](GO2_CONTACT_PLANNING_V1.md)
+2026-12-14，`feat/push-elevator`，实现提交 `27d2b8093b19d4a8df19b3dc0e4cfc34f2a8414b`。本轮开发了 90° 垂直墙的独立 Mani PPO，完成 CPU 短测、接管诊断和 4096 环境 GPU 短测。120 分钟正式训练尚未启动。下文闭环成绩来自 CPU Update 0 和 Update 3。[上轮统一 Tracker 报告](GO2_UNIFIED_CONTACT_TRACKER_V1.md) · [90° 接触计划](GO2_CONTACT_PLANNING_V1.md)
 
 ## 接触指令和策略合同
 
@@ -43,6 +43,21 @@ Detach 对待转移足使用 (1-c_mathrm{old})，一旦有效到达新点便停�
 
 CPU Update 3 的三段回放由真实策略驱动 MuJoCo。正常站立视频取前 6 s，单足与双足 RSI 视频保留至碰撞终止。[正常站立](../results/go2_mani_contact_tracker/preflight/videos/autonomous.mp4) · [单足 RSI](../results/go2_mani_contact_tracker/preflight/videos/single_front_rsi.mp4) · [双足 RSI](../results/go2_mani_contact_tracker/preflight/videos/hold_rsi.mp4)
 
+### 4096 环境 GPU 短测
+
+首次运行在重置时失败。原执行器写入接口将 CUDA 行索引交给 NumPy。修复后按正常 PD 路径的执行器顺序排列关节目标，并在仿真设备上写入指定重置行。本次验证覆盖初始重置及 4,073 个 RSI 回合结束后的重置。
+
+RTX 4070 SUPER 使用 MJWarp 完成 3 次更新，累计更新用时 37.24 s。每轮均接受 160/160 个 minibatch，最高尝试 KL 为 0.00610，无 KL 提前停止、回滚或接触缓冲区溢出。吞吐为 10,394–10,684 控制步样本/s，PyTorch 峰值分配约 0.50 GiB。Actor 五层和 Critic 四层都发生参数更新。Update 0、Update 3 和最后 checkpoint 均可读取。此次只验证训练链路。[GPU 短测逐轮记录](../results/go2_mani_contact_tracker/preflight/gpu_smoke.json)
+
+```bash
+conda activate go2_unilab
+export PYTHONPATH=src:. OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+mkdir -p logs
+python -m supermimic.push_elevator.contact_tracker.cli train \
+  --backend mjwarp --envs 4096 --updates 3 \
+  --log-dir "$(mktemp -d logs/go2_mani_contact_tracker_gpu_smoke.XXXXXX)"
+```
+
 ## 正式训练与评估命令
 
 正式训练使用 4096 环境、32 步 rollout、5 epochs、4096 minibatch、初始学习率 1e-4、自适应 KL 目标 0.01。保留 0.02 KL 提前停止、0.05 KL 硬回滚，γ=0.99、GAE λ=0.95、clip=0.2、最大梯度范数 1.0。物理步长为 0.002 s，控制周期为 0.02 s。保存 Update 0、每 50 次更新、15/30/60/90/120 分钟及分组最佳 checkpoint。日志按起点记录接触、保持、实际阶段完成、目标误差、碰撞、跌倒、超时和 PPO 指标。
@@ -55,10 +70,6 @@ export PYTHONPATH=src:. OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 cli=supermimic.push_elevator.contact_tracker.cli
 run=logs/go2_mani_contact_tracker
 out=results/go2_mani_contact_tracker
-
-# GPU 短测
-python -m "$cli" train --backend mjwarp --envs 4096 --updates 3 \
-  --log-dir logs/go2_mani_contact_tracker_gpu_smoke
 
 # Train，120 分钟，结束后自动评估
 bash scripts/run_go2_contact_tracker.sh "$run" "$out"

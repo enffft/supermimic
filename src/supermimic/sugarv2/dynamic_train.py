@@ -202,7 +202,7 @@ def summarize_episodes(metrics):
 
 @torch.no_grad()
 def collect(lane, actor, critic, steps, exploration, reward_config, curriculum=None, torque_exploration=None,
-            pulses=None, *, ppo_sample=None, physical_reward=None):
+            pulses=None, *, ppo_sample=None, physical_reward=None, feedforward=None):
     start = perf_counter()
     block = {key: [] for key in ("state", "next", "clip", "frame", "gate", "last", "action", "done", "value", "reward",
                                 "ball_id", "mode", "target_switch", "model_valid")}
@@ -254,7 +254,8 @@ def collect(lane, actor, critic, steps, exploration, reward_config, curriculum=N
         jaw = []
         executed = bank.execute(mean, clip, frame, jaw, gate=gate, state=state,
                                  motor_diagnostics=motor_metrics, return_exec=dual,
-                                 movement_perturbation=pulses.sample() if pulses is not None else None)
+                                 movement_perturbation=pulses.sample() if pulses is not None else None,
+                                 feedforward=None if feedforward is None else feedforward(state, lane.elapsed == 0))
         if dual:
             action, exec41 = executed
             block.setdefault("exec41", []).append(exec41)

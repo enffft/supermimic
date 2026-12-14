@@ -17,7 +17,7 @@ def encoder_command(output, width, height, fps):
     ]
 
 
-def render(run_dir, rollout, output, episode=None):
+def render(run_dir, rollout, output, episode=None, *, anchor_geom=None):
     model = mujoco.MjModel.from_binary_path(str(run_dir / "scene.mjb"))
     data = mujoco.MjData(model)
     suffix = f"_{episode}" if episode else ""
@@ -33,8 +33,13 @@ def render(run_dir, rollout, output, episode=None):
     camera.elevation = -30.
     data.qpos[:] = poses[0]
     mujoco.mj_forward(model, data)
-    anchor = basket if len(balls) > 1 else balls[0]
-    ball_direction = data.xpos[anchor, :2] - data.xpos[robot, :2]
+    if anchor_geom is None:
+        anchor = basket if len(balls) > 1 else balls[0]
+        anchor_position = data.xpos[anchor]
+    else:
+        anchor_position = data.geom_xpos[model.geom(anchor_geom).id]
+        camera.distance = 2.35
+    ball_direction = anchor_position[:2] - data.xpos[robot, :2]
     camera.azimuth = np.degrees(np.arctan2(ball_direction[1], ball_direction[0])) + 130.
     command = encoder_command(output, width, height, fps)
     with mujoco.Renderer(model, height=height, width=width) as renderer:
@@ -43,7 +48,12 @@ def render(run_dir, rollout, output, episode=None):
                 for pose in poses:
                     data.qpos[:] = pose
                     mujoco.mj_forward(model, data)
-                    camera.lookat[:] = .62 * data.xpos[robot] + .38 * data.xpos[anchor]
+                    root_position = data.xpos[robot]
+                    if anchor_geom is None:
+                        camera.lookat[:] = .62 * root_position + .38 * anchor_position
+                    else:
+                        offset = anchor_position - root_position
+                        camera.lookat[:] = root_position + offset * min(.38, .30 / max(np.linalg.norm(offset), 1e-6))
                     camera.lookat[2] += .25
                     renderer.update_scene(data, camera=camera)
                     stream.write(renderer.render().tobytes())

@@ -78,7 +78,7 @@ class Demonstrations:
         self.actor.eval().requires_grad_(False)
         self.prior_entries = {row["id"]: row for row in meta["prior_identity"]["entries"]}
 
-    def open(self, paths, output, cpus):
+    def open(self, paths, output, cpus, *, replicas=None):
         refs = [Reference.load(path) for path in paths]
         meta, cfg = self.metadata, self.config
         drives = meta["action_definition"]
@@ -97,7 +97,7 @@ class Demonstrations:
             bank,
             Path(meta["source_scene"]),
             output,
-            len(refs),
+            len(refs) if replicas is None else replicas,
             cpus,
             *motor_coordinates(drives),
             torch.Generator().manual_seed(0),
@@ -113,7 +113,7 @@ class Demonstrations:
                     raise ValueError(f"Table identity changed for {entry['id']}")
             install_limits(lane, drives)
             lane.reset(
-                lane.rows, reference=lane.rows, frame=torch.zeros_like(lane.rows), jitter=False
+                lane.rows, reference=lane.rows % len(refs), frame=torch.zeros_like(lane.rows), jitter=False
             )
         except BaseException:
             lane.close()

@@ -423,8 +423,17 @@ class MotionBank:
         return wheel_contact_kinematics(state[..., ROOT], state[..., Q].index_select(-1, self.legs),
                                         state[..., QD].index_select(-1, self.legs), self.tread, self.signature[1])
 
+    def fixed_feedforward(self, clip, command_frame):
+        """Return the table's pre-projection torque and execution-valid rows."""
+        from supermimic.sugarv2.dynamic_priors import FLAG_INVALID
+
+        index = self.offset[clip] + command_frame
+        return self.prior_torque[index], self.prior_flags[index].bitwise_and(FLAG_INVALID) == 0
+
     def execute(self, logits, clip, frame, diagnostics=None, *, gate=None, state=None, motor_diagnostics=None,
-                return_exec=False, movement_perturbation=None):
+                return_exec=False, movement_perturbation=None, feedforward=None):
+        if feedforward is not None and self.action_config.mode != FIXED_PRIOR_RESIDUAL:
+            raise ValueError("Explicit feedforward requires fixed-prior residual control")
         if self.action_config.mode in TABLE_CONTROL_MODES:
             if state is None or gate is None:
                 raise ValueError("Dual-head execution requires current physical/model state and gate")
@@ -446,13 +455,13 @@ class MotionBank:
                                              self.execution_spec, basket_wait=basket_wait)
             index = self.offset[clip] + command_frame
             table_torque = table_valid = None
-            if self.prior_source in ("table_a", "table_b"):
-                from supermimic.sugarv2.dynamic_priors import FLAG_INVALID
-
-                table_torque = self.prior_torque[index]
-                table_valid = self.prior_flags[index].bitwise_and(FLAG_INVALID) == 0
+            if feedforward is not None:
+                table_torque = feedforward
+                table_valid = torch.ones_like(index, dtype=torch.bool)
+            elif self.prior_source in ("table_a", "table_b"):
+                table_torque, table_valid = self.fixed_feedforward(clip, command_frame)
             elif self.prior_source == "none":
-                table_torque = torch.zeros_like(logits[1])
+                table_torque = base.new_zeros((*base.shape[:-1], len(POSITION_JOINTS)))
                 table_valid = torch.ones_like(index, dtype=torch.bool)
             executed = map_control(base, movement, torque_logits, self.execution_spec,
                                    table_torque=table_torque, table_valid=table_valid,

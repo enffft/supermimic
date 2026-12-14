@@ -1,0 +1,100 @@
+{
+  "reward_comparison": [
+    {
+      "contact_plan_edge_index": 5,
+      "steps": 69,
+      "measured_transfer": {
+        "completed_event": true,
+        "return": 5.625688076019287,
+        "reward_terms": {
+          "detach": 0.6799998879432678,
+          "reach": 1.6727149486541748,
+          "hold": 2.6988935470581055,
+          "event": 0.6000000238418579,
+          "success": 0.0,
+          "action_rate": -3.368912439327687e-05,
+          "power": -0.019661681726574898,
+          "limits": 0.0,
+          "slip": -0.0062244548462331295,
+          "safety": 0.0,
+          "timeout": 0.0
+        }
+      },
+      "stationary_counterfactual": {
+        "completed_event": false,
+        "return": 4.108665943145752,
+        "reward_terms": {
+          "detach": 0.0,
+          "reach": 1.431043028831482,
+          "hold": 2.6776230335235596,
+          "event": 0.0,
+          "success": 0.0,
+          "action_rate": 0.0,
+          "power": 0.0,
+          "limits": 0.0,
+          "slip": 0.0,
+          "safety": 0.0,
+          "timeout": 0.0
+        }
+      }
+    },
+    {
+      "contact_plan_edge_index": 21,
+      "steps": 79,
+      "measured_transfer": {
+        "completed_event": true,
+        "return": 5.464145660400391,
+        "reward_terms": {
+          "detach": 0.7799997925758362,
+          "reach": 1.1519414186477661,
+          "hold": 3.0799779891967773,
+          "event": 0.6000000238418579,
+          "success": 0.0,
+          "action_rate": -0.000244650844251737,
+          "power": -0.13833126425743103,
+          "limits": 0.0,
+          "slip": -0.00919768214225769,
+          "safety": 0.0,
+          "timeout": 0.0
+        }
+      },
+      "stationary_counterfactual": {
+        "completed_event": false,
+        "return": 3.6936590671539307,
+        "reward_terms": {
+          "detach": 0.0,
+          "reach": 0.5819422602653503,
+          "hold": 3.1117167472839355,
+          "event": 0.0,
+          "success": 0.0,
+          "action_rate": 0.0,
+          "power": 0.0,
+          "limits": 0.0,
+          "slip": 0.0,
+          "safety": 0.0,
+          "timeout": 0.0
+        }
+      }
+    }
+  ],
+  "hold_takeover": {
+    "saved_pd": {
+      "worlds": 16,
+      "distinct_snapshots": 13,
+      "target_mae_rad": 4.513518891968715e-09,
+      "target_max_error_rad": 1.1920928955078125e-07,
+      "all_four_support_after_first_step": 16,
+      "stable_5s": 16,
+      "contact_overflow": 0
+    },
+    "actor": {
+      "worlds": 16,
+      "distinct_snapshots": 13,
+      "target_mae_rad": 0.33805951476097107,
+      "target_max_error_rad": 1.0555797815322876,
+      "all_four_support_after_first_step": 0,
+      "stable_5s": 0,
+      "contact_overflow": 0
+    }
+  }
+}

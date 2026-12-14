@@ -19,6 +19,13 @@ from supermimic.sugarv2.dynamic_reference import TASK, CommandTeacher, MotionBan
 from supermimic.sugarv2.dynamic_train import PPO_SCHEMA, checkpoint, policy_config, policy_contract
 from supermimic.sugarv2.dynamic_unilab import END_REASONS, BallCollectionLane
 from supermimic.sugarv2.student_bc import OBS_DIM, PHASES, physical_observation
+from supermimic.sugarv2.student_disturbance import (
+    STRENGTHS,
+    PhysicalDisturbance,
+    disturbance_summary,
+    select_layouts,
+    tracking_errors,
+)
 from tools.ball_collection.batch_generate import scene_fingerprint
 
 
@@ -142,7 +149,7 @@ def observation(lane, state):
 class RolloutTrace:
     """Store control-time observations and labels alongside ensuing physical events."""
 
-    def __init__(self, steps, count):
+    def __init__(self, steps, count, disturbed=False):
         shapes = {
             "obs": (OBS_DIM,),
             "exec41": (41,),
@@ -178,6 +185,15 @@ class RolloutTrace:
             key: np.empty((steps, count, *dims), dtype=np.uint8 if key in flags else np.float32)
             for key, dims in shapes.items()
         }
+        if disturbed:
+            self.rows["teacher_exec41"] = self.rows.pop("exec41")
+            self.rows["teacher_motor23"] = self.rows.pop("motor23")
+            for key in ("executed_motor23", "perturbation", "perturbation_requested"):
+                self.rows[key] = np.empty((steps, count, 23), np.float32)
+            for key in ("perturbation_active", "perturbation_group"):
+                self.rows[key] = np.empty((steps, count), np.uint8)
+            self.rows["perturbation_strength"] = np.empty((steps, count), np.float32)
+            self.rows["tracking_errors"] = np.empty((steps, count, 4), np.float32)
         self.length = np.zeros(count, dtype=np.int64)
 
     def append(
@@ -196,6 +212,7 @@ class RolloutTrace:
         switch,
         events,
         ball,
+        disturbance=None,
     ):
         _, _, lateral = lane.bank.wheel_contact(following)
         values = {
@@ -217,6 +234,10 @@ class RolloutTrace:
             "finger_force": lane.normal[lane.rows, ball],
             "basket_contact": lane.robot_basket_contact,
         }
+        if disturbance is not None:
+            values["teacher_exec41"] = values.pop("exec41")
+            values["teacher_motor23"] = values.pop("motor23")
+            values.update(disturbance)
         for key, value in values.items():
             self.rows[key][t] = value.numpy() if isinstance(value, torch.Tensor) else value
         self.length += alive.numpy()
@@ -248,17 +269,22 @@ def summarize(trace):
 
 
 @torch.inference_mode()
-def rollout(lane, command, steps, render=None):
+def rollout(lane, command, steps, render=None, disturbance=None):
     alive = torch.ones(lane.count, dtype=torch.bool)
-    trace = RolloutTrace(steps, lane.count)
-    reconstruction_max = 0.0
+    trace = RolloutTrace(steps, lane.count, disturbed=disturbance is not None)
+    reconstruction_max = execution_max = 0.0
     for t in range(steps):
         state = lane.state()
         task = lane.gate[:, TASK].clone()
         ball = lane.bank.target(lane.reference, lane.gate)
         obs, phase = observation(lane, state)
         motor, exec41 = command(lane, state, obs)
-        following, _, done, switch, events, _ = lane.step(motor)
+        actual, details = motor, None
+        if disturbance is not None:
+            actual, details = disturbance(t, phase, motor)
+            details.update(executed_motor23=actual, tracking_errors=tracking_errors(lane, state))
+        following, _, done, switch, events, _ = lane.step(actual)
+        execution_max = max(execution_max, float((actual - lane.last).abs().max()))
         trace.append(
             t,
             lane,
@@ -268,15 +294,16 @@ def rollout(lane, command, steps, render=None):
             task,
             state,
             exec41,
-            lane.last,
+            motor,
             following,
             done,
             switch,
             events,
             ball,
+            details,
         )
         reconstructed = compose_motor23(exec41, lane.bank.execution_spec)
-        reconstruction_max = max(reconstruction_max, float((reconstructed - lane.last).abs().max()))
+        reconstruction_max = max(reconstruction_max, float((reconstructed - motor).abs().max()))
         if render is not None and not render(lane):
             break
         alive &= ~done
@@ -286,6 +313,9 @@ def rollout(lane, command, steps, render=None):
         raise RuntimeError(
             f"exec41 reconstruction error {reconstruction_max:.3g} exceeds tolerance"
         )
+    if execution_max > 2e-6:
+        raise RuntimeError(f"Executed command disagrees with lane.last by {execution_max:.3g}")
+    trace.execution_error = execution_max
     return trace, reconstruction_max
 
 
@@ -307,18 +337,46 @@ def collect(args):
     torch.set_num_threads(1)
     teacher = Demonstrations(args.teacher, args.device)
     paths = [Path(path) for path in teacher.metadata["references"]]
+    selected = None
+    strength = None
+    if args.disturbance:
+        selected = select_layouts(args.clean_data, args.split, args.per_count, args.seed)
+        paths = [Path(row["path"]) for row in selected]
+        clean = json.loads((args.clean_data / "manifest.json").read_text())
+        if clean["teacher_sha256"] != sha256(args.teacher.read_bytes()).hexdigest():
+            raise ValueError("Clean demonstrations use different Teacher weights")
+        if not set(paths).issubset(map(Path, teacher.metadata["references"])):
+            raise ValueError("Requested layout is missing from the audited Teacher bank")
+        strength = STRENGTHS[args.disturbance] * args.disturbance_scale
     if args.limit:
         paths = paths[: args.limit]
+        if selected is not None:
+            selected = selected[: args.limit]
+    if not paths:
+        raise ValueError("No layouts selected for collection")
     output = args.output
     output.mkdir(parents=True, exist_ok=False)
-    split = split_references(paths, args.seed)
+    split = (
+        split_references(paths, args.seed)
+        if selected is None
+        else {row["path"]: (row["split"], row["layout"]) for row in selected}
+    )
     started = perf_counter()
     for offset in range(0, len(paths), args.batch):
         batch = paths[offset : offset + args.batch]
         lane = teacher.open(batch, output / "collection.xml", args.cpus)
         try:
+            disturbance = None
+            if strength is not None:
+                fingerprints = [scene_fingerprint(rec["scene"]) for rec in lane.bank.records]
+                if fingerprints != [split[str(path)][1] for path in batch]:
+                    raise ValueError("Physical layouts no longer match the clean split")
+                disturbance = PhysicalDisturbance(lane, fingerprints, args.seed, strength)
             trace, error = rollout(
-                lane, lambda lane, state, obs: teacher.command(lane, state), args.steps
+                lane,
+                lambda lane, state, obs: teacher.command(lane, state),
+                args.steps,
+                disturbance=disturbance,
             )
             rows = []
             for i, path in enumerate(batch):
@@ -332,6 +390,13 @@ def collect(args):
                     ball_count=int(lane.bank.ball_count[i]),
                     **summarize(episode),
                 )
+                if disturbance is not None:
+                    row.update(disturbance.birth[i], **disturbance_summary(episode))
+                    row["supervision_stop"] = (
+                        max(0, row["frames"] - 25)
+                        if row["falls"] or row["drops"]
+                        else row["frames"]
+                    )
                 emit_episode(output, row, episode)
                 rows.append(row)
             with (output / "episodes.jsonl").open("a") as stream:
@@ -358,6 +423,7 @@ def collect(args):
                     "frames": int(trace.length.sum()),
                     "successes": sum(row["success"] for row in rows),
                     "max_exec_error": error,
+                    "max_executed_error": trace.execution_error,
                     "elapsed_s": round(perf_counter() - started, 2),
                 }
             ),
@@ -377,6 +443,9 @@ def collect(args):
                 "split_seed": args.seed,
                 "max_steps": args.steps,
                 "episodes": len(paths),
+                "disturbance": args.disturbance,
+                "disturbance_strength": strength,
+                "clean_data": str(args.clean_data.resolve()) if args.clean_data else None,
             },
             indent=2,
         )

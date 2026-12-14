@@ -8,11 +8,13 @@ import mujoco
 import numpy as np
 import torch
 
+from supermimic.kinematics.rotations import heading_yaw, wrap_to_pi
 from supermimic.sugarv2.ball_teacher import BALL, QD, TCP, WHEELS
 from supermimic.sugarv2.dynamic_execution import TORQUE_INDICES, compose_motor23
 from supermimic.sugarv2.dynamic_reference import DT
 from supermimic.sugarv2.dynamic_train import from_index
 from supermimic.sugarv2.student_bc import PHASES
+from supermimic.sugarv2.student_disturbance import motor_units
 from supermimic.sugarv2.student_fit import load_student
 from supermimic.sugarv2.student_physics import StudentLane
 from supermimic.sugarv2.student_rollout import (
@@ -47,6 +49,54 @@ def physical_metrics(trace, spec, basket):
             trace["state"][release, BALL][:, :2] - basket[:2], axis=-1
         ).tolist(),
     }
+
+
+def survival_metrics(trace):
+    """Compare fall survival with the trajectory timing diagnostic reported separately."""
+    falls = np.flatnonzero(trace["event"][:, 0])
+    survival = {
+        f"survived_{seconds}s": bool(not (len(falls) and falls[0] < round(seconds / DT)))
+        if len(trace["event"]) >= round(seconds / DT) or len(falls) or trace["event"][:, 4].any()
+        else None
+        for seconds in (1, 3, 5)
+    }
+    survival["fall_time_s"] = float((falls[0] + 1) * DT) if len(falls) else None
+    state = trace["next_state"]
+    survival["first_5s_max_tilt_deg"] = float(
+        np.rad2deg(
+            2 * np.arcsin(np.linalg.norm(state[: round(5 / DT), 4:6], axis=-1).clip(0.0, 1.0))
+        ).max()
+    )
+    return survival
+
+
+def paired_motion(student, teacher, spec):
+    """Short comparisons at equal physical time, before either target switches."""
+    medians = {}
+    n = min(len(student["state"]), len(teacher["state"]))
+    for seconds in (1, 3, 5):
+        length = min(n, round(seconds / DT))
+        mask = student["task"][:length] == teacher["task"][:length]
+        student_state, teacher_state = (
+            student["state"][:length][mask],
+            teacher["state"][:length][mask],
+        )
+        yaw = yaw_error(student_state, teacher_state)
+        diff = (
+            student["motor23"][:length][mask] - teacher["motor23"][:length][mask]
+        ) * motor_units(spec).numpy()
+        medians[f"within_{seconds}s"] = {
+            "frames": int(mask.sum()),
+            "yaw_rms_rad": rms(yaw),
+            "leg_motor_rms_rad": rms(diff[:, TORQUE_INDICES[:12]]),
+            "wheel_motor_rms_rad_s": rms(diff[:, WHEELS]),
+        }
+    return medians
+
+
+def yaw_error(student, teacher):
+    s, t = torch.from_numpy(student[..., 3:7]), torch.from_numpy(teacher[..., 3:7])
+    return wrap_to_pi(heading_yaw(s) - heading_yaw(t)).numpy()
 
 
 def first_divergence(student, teacher, spec):
@@ -88,6 +138,15 @@ def first_divergence(student, teacher, spec):
         "wheel_target_rms_rad_s": rms(diff[list(WHEELS)]),
         "jaw_target_error_m": float(abs(components[22])),
         "torque_rms_nm": rms(components[23:]),
+        "action_leg_rms_rad": rms(components[list(TORQUE_INDICES[:12])]),
+        "action_wheel_rms_rad_s": rms(components[list(WHEELS)]),
+        "action_arm_rms_rad": rms(components[16:22]),
+        "base_yaw_error_rad": float(yaw_error(s[i], t[i])),
+        "triggered_by": {
+            "base": bool(base[i] > 0.1),
+            "tcp": bool(tcp[i] > 0.06),
+            "task": bool(tasks_differ[i]),
+        },
     }
 
 
@@ -191,6 +250,12 @@ def evaluate(args):
     if not selected or (args.viewer and len(selected) != 1):
         raise ValueError("Select at least one scene and exactly one for --viewer")
     teacher = Demonstrations(args.teacher, args.device) if args.teacher else None
+    teacher_indices = {}
+    if getattr(args, "teacher_results", None):
+        original = json.loads((args.teacher_results / "results.json").read_text())
+        if not original["assist_hold"]:
+            raise ValueError("Expected assisted Teacher evaluations")
+        teacher_indices = {row["reference"]: i for i, row in enumerate(original["scenes"])}
     student, metadata, spec = load_student(args.checkpoint, "cpu")
     student = student.to(args.device)
     layouts = metadata.get("layout_splits", {})
@@ -240,17 +305,32 @@ def evaluate(args):
             result["student"] = {
                 **summarize(imitation),
                 **physical_metrics(imitation, spec, basket),
+                **survival_metrics(imitation),
             }
             if args.demo_test and expert is None:
                 with np.load(
                     args.demo_test / f"{row['episode_id']:05d}.npz", allow_pickle=False
-                ) as archive:
-                    expert = {key: archive[key] for key in archive.files}
+                ) as source:
+                    expert = {key: source[key] for key in source.files}
+                result["teacher"] = {**summarize(expert), **physical_metrics(expert, spec, basket)}
+            if teacher_indices:
+                index = teacher_indices[row["reference"]]
+                with np.load(
+                    args.teacher_results / "teacher" / f"{index:05d}.npz", allow_pickle=False
+                ) as source:
+                    if str(source["layout"]) != row["layout"]:
+                        raise ValueError("Archived Teacher layout differs from Student scenario")
+                    expert = {key: source[key] for key in source.files}
                 result["teacher"] = {**summarize(expert), **physical_metrics(expert, spec, basket)}
             if expert is not None:
+                result["teacher"].update(survival_metrics(expert))
+                result["paired_short_motion"] = paired_motion(imitation, expert, spec)
                 result["first_divergence"] = first_divergence(imitation, expert, spec)
             if args.save_traces:
-                for policy, trace in (("teacher", expert), ("student", imitation)):
+                for policy, trace in (
+                    ("teacher", expert if not teacher_indices else None),
+                    ("student", imitation),
+                ):
                     if trace is not None:
                         directory = args.output / policy
                         directory.mkdir(exist_ok=True)

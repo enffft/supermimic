@@ -17,6 +17,7 @@ from supermimic.sugarv2.dynamic_reference import ASSIST_ACTIVE, PLACE, RELEASED,
 SCHEMA = "m1_recurrent_dual_head_bc"
 PHASES = ("approach", "turn", "grasp", "lift", "carry", "deposit", "retreat")
 OBS_DIM = 122
+LAST_ACTION = slice(61, 84)
 
 
 def physical_observation(

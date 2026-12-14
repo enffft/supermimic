@@ -105,3 +105,67 @@ def test_layout_split_keeps_duplicates_together(tmp_path):
     assignments = split_references(paths, 1300)
     assert assignments[str(paths[0])] == assignments[str(paths[-1])]
     assert {subset for subset, _ in assignments.values()} == {"train", "validation", "test"}
+
+
+def test_disturbance_projected_execution_keeps_expert_and_jaw_intact():
+
+    from supermimic.sugarv2.student_disturbance import PhysicalDisturbance, rng_for_layout
+
+    disturbance = PhysicalDisturbance.__new__(PhysicalDisturbance)
+    disturbance.rngs = [rng_for_layout(7, "layout")]
+    disturbance.strength = 1.0
+    disturbance.start = np.array([6])
+    disturbance.duration = np.zeros(1, dtype=np.int64)
+    disturbance.group = np.zeros(1, dtype=np.uint8)
+    disturbance.amplitude = np.zeros((1, 23), dtype=np.float32)
+    disturbance.low = torch.full((23,), -1.0)
+    disturbance.high = torch.full((23,), 1.0)
+    disturbance.units = torch.ones(23)
+    expert = torch.full((1, 23), 0.995)
+    labels = expert.clone()
+    frames = []
+    for tick in range(35):
+        motor, record = disturbance(tick, torch.tensor([0]), expert)
+        torch.testing.assert_close(expert, labels)
+        torch.testing.assert_close(motor[:, -1], expert[:, -1])
+        torch.testing.assert_close(record["perturbation"], motor - expert)
+        assert (motor.abs() <= 1.0).all()
+        if record["perturbation_active"][0]:
+            frames.append(tick)
+    assert 5 <= len(frames) <= 15
+    assert frames == list(range(6, 6 + len(frames)))
+
+
+def test_mapped_disturbance_uses_expert_targets_and_actual_history(tmp_path):
+    from supermimic.sugarv2.student_augmented_fit import MappedSequences
+    from supermimic.sugarv2.student_bc import LAST_ACTION
+
+    frames = 66
+    obs = np.zeros((frames, OBS_DIM), dtype=np.float32)
+    expert = np.zeros((frames, 23), dtype=np.float32)
+    actual = expert.copy()
+    actual[25:29, 0] = 0.04
+    obs[1:, LAST_ACTION] = actual[:-1]
+    active = np.arange(frames) >= 25
+    active &= np.arange(frames) < 29
+    np.savez(
+        tmp_path / "00000.npz",
+        reset=np.arange(frames) == 0,
+        done=np.arange(frames) == frames - 1,
+        phase=np.zeros(frames, np.uint8),
+        obs=obs,
+        teacher_exec41=np.zeros((frames, 41)),
+        teacher_motor23=expert,
+        executed_motor23=actual,
+        perturbation=actual - expert,
+        perturbation_active=active,
+    )
+    row = {"episode_id": 0, "reference": "test", "frames": frames, "falls": 0, "drops": 0}
+    packed = MappedSequences(tmp_path, [row], tmp_path / "packed", True, np.ones(23))
+    data, _, valid, previous, continuing, event = packed.batch(np.array([0, 1, 2]))
+    assert continuing.tolist() == [False, True, True]
+    assert valid.sum(axis=1).tolist() == [32, 32, 2]
+    assert event[0, 25:29].tolist() == [1] * 4
+    assert event[1, :12].tolist() == [2] * 12
+    np.testing.assert_array_equal(previous[1, 26:30, LAST_ACTION], actual[25:29])
+    assert not data[..., OBS_DIM:].any()

@@ -83,6 +83,13 @@ class Sequences:
         return self.data[steps], self.phase[steps].long(), valid, burn_in, (start != first)
 
 
+def sequence_prediction(model, obs, burn_in, continuation):
+    with torch.no_grad():
+        _, hidden = model(burn_in)
+        hidden = hidden * continuation[None, :, None]
+    return model(obs, hidden)[0]
+
+
 def pass_epoch(model, dataset, spec, normalizer, phase_weights, batch_size, rng, optimizer=None):
     train = optimizer is not None
     model.train(train)
@@ -98,11 +105,8 @@ def pass_epoch(model, dataset, spec, normalizer, phase_weights, batch_size, rng,
     for indices in order.split(batch_size):
         data, phases, valid, burn_in, continuation = dataset.batch(indices)
         obs, targets, motors = data.split((OBS_DIM, 41, 23), dim=-1)
-        with torch.no_grad():
-            _, hidden = model(burn_in)
-            hidden = hidden * continuation[None, :, None]
         with torch.set_grad_enabled(train):
-            predicted, _ = model(obs, hidden)
+            predicted = sequence_prediction(model, obs, burn_in, continuation)
             action, torque = (
                 ((predicted - targets) / normalizer[:41]).square().split((23, 18), dim=-1)
             )

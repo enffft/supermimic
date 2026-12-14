@@ -1,6 +1,6 @@
 # Go2 Unified Contact Tracker V1
 
-本轮训练一个随机初始化的 Go2 Actor，以逐足接触指令控制平地步态、墙前减速、非周期性接触转移和 90° 双前足支撑。四类起点共用同一个网络、12D 位置动作和接触奖励。首次正式训练使用 4096 个 MJWarp 环境，目标时长为 120 分钟。训练与评估入口在 [Contact Tracker CLI](../src/supermimic/push_elevator/contact_tracker/cli.py)。本报告记录启动前的实测，正式训练结束后，启动脚本会自动运行闭环评估并在结果目录写入指标和视频。
+本轮在 4096 个 MJWarp 环境中训练了一个随机初始化的 Go2 Actor。四类起点共用逐足接触指令、12D 位置动作和接触奖励。按指令在 **Update 494、累计更新用时 99.11 分钟**正常停止，最终 checkpoint 已保存。策略逐渐开始缓慢前移，训练中 45,118 个正常站立搭墙回合的墙前稳定停步和自主搭墙均为 0。对同一批双足搭墙起点，原位置 PD 目标保持 5 s 的成绩为 16/16，最终 Actor 为 0/16。
 
 ## 接触指令与动作
 
@@ -49,7 +49,7 @@ Actor 为 274→2048→1024→512→256→12，隐藏层 SiLU，均值 tanh。�
 
 ## PPO 与运行
 
-PPO 沿用 RSL-RL 采样、存储、GAE 与 Independent Mani 的 KL 回滚机制，采用单一目标优化。每轮 rollout 32 步、最多 5 epochs、minibatch 4096，初始学习率 1e-4，自适应范围 [1e-5,3e-4]，目标 KL 0.01。KL 大于 0.02 提前停止并保留已接受步，高于 0.05 回滚本轮模型参数及 Adam 状态。γ=0.99，GAE λ=0.95，clip=0.2，熵系数 0.001。更新数、每层梯度及参数变化、实际接受的 minibatch、吞吐和显存接入 JSONL 及 TensorBoard。训练从 Update 0 保存，另保留 15/30/60/90/120 min 的最近 checkpoint，以及平地、自主、过渡与保持四类最佳 checkpoint。[短测记录](../results/go2_unified_contact_tracker_v1/preflight.json)
+PPO 沿用 RSL-RL 采样、存储、GAE 与 Independent Mani 的 KL 回滚机制，采用单一目标优化。每轮 rollout 32 步、最多 5 epochs、minibatch 4096，初始学习率 1e-4，自适应范围 [1e-5,3e-4]，目标 KL 0.01。KL 大于 0.02 提前停止并保留已接受步，高于 0.05 回滚本轮模型参数及 Adam 状态。γ=0.99，GAE λ=0.95，clip=0.2，熵系数 0.001。更新数、每层梯度及参数变化、实际接受的 minibatch、吞吐和显存接入 JSONL 及 TensorBoard。实存 Update 0、15/30/60/90 min、最终 Update 494 和四类训练指标最佳 checkpoint。120 min 是原定里程碑。[短测记录](../results/go2_unified_contact_tracker_v1/preflight.json)
 
 | 短测后端 | PPO 更新 | 实际接受 minibatch | 接触溢出 |
 |---|---:|---:|---:|
@@ -59,16 +59,13 @@ PPO 沿用 RSL-RL 采样、存储、GAE 与 Independent Mani 的 KL 回滚机制
 
 4096 环境最后一轮为约 10,858 transitions/s，进程运行时 GPU 总显存占用峰值约 1.94 GiB，PyTorch 峰值约 0.53 GiB。三档所有线性层均有参数更新，均无硬回滚。CPU 从 Update 3 恢复至 Update 4。相关回归检查 28 项通过、7 项跳过。
 
-在仓库根目录的 `go2_unilab` 环境执行。启动脚本会在 PPO 跑完后评估各里程碑与最佳权重，包括确定性、原探索分布采样和 ±4 cm 横向偏移。每个时点的成绩按起点类型和接触阶段保存。
+在仓库根目录的 `go2_unilab` 环境执行。停训后的里程碑评估以 16 个 CPU MuJoCo 环境复跑，包括确定性动作、原探索分布采样和 ±4 cm 横向偏移。每个时点的成绩按起点类型和接触阶段保存。
 
 ```bash
 conda activate go2_unilab
 export PYTHONPATH=src:. OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 tracker=supermimic.push_elevator.contact_tracker.cli
 ckpt=logs/go2_unified_contact_tracker_v1_120min/checkpoint.pt
-
-# 启动正式训练及训练后评估
-scripts/run_go2_contact_tracker.sh
 
 # 用同一个 PPO Actor 驱动实际 MuJoCo 仿真
 python -m "$tracker" view "$ckpt" --mode flat
@@ -78,10 +75,46 @@ python -m "$tracker" view "$ckpt" --mode hold_rsi --sampled
 
 # 独立评估一个权重
 python -m "$tracker" evaluate "$ckpt" --mode wall --envs 16
+
+# 评估现有里程碑和最佳权重
+python -m "$tracker" evaluate-run logs/go2_unified_contact_tracker_v1_120min --envs 16 --skip-video
 ```
 
-蓝、橙、绿、紫分别对应 FL、FR、RL、RR。实心球标示当前支撑目标和真实脚位，淡色球表示下一落点，连线表示支撑误差。Viewer 支持 Space 暂停、R 重开、N 单步、C/F 切换目标、V 切视角。以下为 Update 0 随机策略的链路验收视频，正式结果由训练后评估写入同一结果目录。[Update 0 接近墙面](../results/go2_unified_contact_tracker_v1/videos/update0_wall.mp4)
+蓝、橙、绿、紫分别对应 FL、FR、RL、RR。实心球标示当前支撑目标和真实脚位，淡色球表示下一落点，连线表示支撑误差。Viewer 支持 Space 暂停、R 重开、N 单步、C/F 切换目标、V 切视角。[Update 0 墙前回放](../results/go2_unified_contact_tracker_v1/videos/update0_wall.mp4) · [Update 494 平地](../results/go2_unified_contact_tracker_v1/videos/update494_flat.mp4) · [Update 494 接近墙面](../results/go2_unified_contact_tracker_v1/videos/update494_wall.mp4) · [Update 494 双足保持接管](../results/go2_unified_contact_tracker_v1/videos/update494_hold_rsi.mp4)
 
-## 正式训练结果待自动评估
+## 正式训练结果
 
-初始策略和少量 PPO 更新只用于检查接口、接触推进和优化器。重点比较正常站立的对角接近与停步，第一前足到第二前足的转化，以及辅助和自主起点在确定性及采样动作下的 2 s、5 s 保持。若最常见首个障碍仍是第二只前足卸载时丢掉原有壁面支撑，优先检查该阶段的实测负载、接触时间和头部碰撞。历史独立 Mani 训练的坡度、奖励及起点不同，无法单凭两次训练的成功数归因探索效率变化。
+总计采集 64,749,568 个控制步样本。494 次 PPO 更新中，489 次接受全部 160 个 minibatch，5 次因 KL 提前停止，硬回滚和接触缓冲区溢出均为 0。尝试步的平均峰值 KL 为 0.01258，全程最大为 0.02238。最终平均探索标准差为 0.04650 rad，最大单关节标准差为 0.05249 rad。更新吞吐中位数为 10,919 transitions/s，PyTorch 峰值 0.53 GiB，整卡占用峰值 2.38 GiB。[训练统计](../results/go2_unified_contact_tracker_v1/training_progress.json)
+
+| 起点组 | 结束回合 | 记录到第一前足承载 | 记录到双前足承载 | 连续稳定 2 s / 5 s | 碰撞 | 接触事件超时 |
+|---|---:|---:|---:|---:|---:|---:|
+| 平地 | 90,233 | — | — | — | 1,130 | 88,623 |
+| 自主搭墙 | 45,118 | 0 | 0 | 0 / 0 | 2,363 | 42,766 |
+| 过渡 RSI | 45,590 | 4,870 | 0 | 0 / 0 | 10,230 | 35,367 |
+| 保持 RSI | 45,127 | 4,371 | 51 | 0 / 0 | 15,551 | 29,529 |
+
+训练中的 RSI 承载计数包含由初始化带入的实际受力。同一回合可同时记入碰撞和超时。平地组首末 10 分钟的逐轮平均前进速度从 −0.001 m/s 升至 0.053 m/s，实际对角支撑从 0.08% 升至 5.41%，全程完成时间表或稳定停步的回合数为 0。保持 RSI 的碰撞率由首段 100% 降至末段 11.7%。末段其余回合主要等待超时，仍未形成连续保持。
+
+### 停训后闭环评估
+
+评估使用相同的固定种子，逐个复跑 Update 0、15/30/60/90 min、四类训练指标最佳权重和 Update 494。每个权重覆盖连续平地步态、平地停步、墙前接近、完整墙面序列、过渡 RSI 和保持 RSI。连续平地的确定性回放重复使用同一普通初态。其他场景按固定种子从对应的接触序列或 RSI 快照抽取起点，采样动作使用该权重的探索标准差。[逐阶段对照表](../results/go2_unified_contact_tracker_v1/training_results.md) · [完整评估数据](../results/go2_unified_contact_tracker_v1/checkpoint_evaluation.json) · [横向偏移评估](../results/go2_unified_contact_tracker_v1/variation_evaluation.json)
+
+| Update 494，每场景每种动作 16 个回合 | 确定性 | 采样 |
+|---|---:|---:|
+| 连续平地平均前进速度 | 0.118 m/s | 0.159 m/s |
+| 连续平地实际对角支撑帧占比 | 7.6% | 14.9% |
+| 平地接触时间表完成 | 0/16 | 0/16 |
+| 平地稳定停步 | 0/16 | 0/16 |
+| 墙前稳定停步 | 0/16 | 0/16 |
+| 正常起点自主搭墙 | 0/16 | 0/16 |
+| 过渡 RSI 记录到单前足承载 | 1/16 | 5/16 |
+| 过渡 RSI 记录到双前足承载 | 0/16 | 0/16 |
+| 双足保持 RSI 连续稳定 2 s / 5 s | 0/16 / 0/16 | 0/16 / 0/16 |
+
+确定性平地速度在 60 min 为 −0.030 m/s，90 min 为 0.012 m/s，末段才出现明显前移。最终完整墙面场景中，确定性动作的 16/16 均在墙前阶段超时，采样动作有 13/16 超时、3/16 碰撞。±4 cm 横向偏移后的两种动作方式也没有完成墙前停步或全序列。
+
+### 双前足接管对照
+
+在同一批 16 个纯 PD 验证通过的双足搭墙快照上，最终确定性 Actor 第一控制步的关节目标平均偏离保存值 0.238 rad。首步结束后 16 个回合的双前足同时承载均丢失，2 s 和 5 s 稳定保持均为 0/16。保持同样的上一物理位置目标时，16/16 在第一个控制步具备双前足承载并连续稳定 5 s。这个对照直接定位到策略接管时的目标突变。[接管逐步统计](../results/go2_unified_contact_tracker_v1/hold_takeover.json)
+
+自主序列的首个实测障碍是普通接近及墙前停步。过渡 RSI 的首足受力有时能延续，第二只前足始终没有建立有效承载。后续可先用短序列分别验收平地接触时序和墙面 RSI 接管，再检验串联后的效果。历史独立 Mani 实验的坡度、奖励和起点均不同，这次结果无法量化统一接触奖励相对原方法的探索效率。

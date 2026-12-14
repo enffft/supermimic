@@ -1,0 +1,426 @@
+{
+  "status": {
+    "state": "stopped",
+    "update": 494,
+    "elapsed_seconds": 5946.760017540364
+  },
+  "termination": "User-requested graceful stop",
+  "training_branch": "feat/push-elevator",
+  "training_code_commit": "5cbea99",
+  "num_envs": 4096,
+  "planned_minutes": 120,
+  "rollout_steps": 32,
+  "training_transitions": 64749568,
+  "final_checkpoint_sha256": "bc433b3c8819f60b69b36d30d6913d380898108dae3f7d99e0ddcfdabfde8784",
+  "checkpoints_saved": [
+    "checkpoint_000000.pt",
+    "checkpoint_015min.pt",
+    "checkpoint_030min.pt",
+    "checkpoint_060min.pt",
+    "checkpoint_090min.pt",
+    "checkpoint_best_flat.pt",
+    "checkpoint_best_autonomous.pt",
+    "checkpoint_best_transition_rsi.pt",
+    "checkpoint_best_hold_rsi.pt",
+    "checkpoint_000494.pt"
+  ],
+  "whole_run": {
+    "first_update": 1,
+    "last_update": 494,
+    "groups": {
+      "flat": {
+        "finished_episodes": 90233,
+        "outcome_counts": {
+          "gait_approach": 0,
+          "wall_front_stand": 0,
+          "first_front": 0,
+          "second_front": 0,
+          "stable_2s": 0,
+          "stable_5s": 0,
+          "success": 0,
+          "stop_stable": 0,
+          "fall": 494,
+          "collision": 1130,
+          "head_collision": 278,
+          "calf_collision": 806,
+          "event_timeout": 88623
+        },
+        "update_means": {
+          "vx_mps": 0.0009404811452642912,
+          "diagonal_support": 0.010478383227374722,
+          "timing_mismatch_fraction": 0.8627291371311561,
+          "swing_sync_fl_rr": 0.19755904853243783,
+          "swing_sync_fr_rl": 0.2267673612160128,
+          "slip_mps": 0.05963238176414355,
+          "error_FL_m": 0.6634625467171118,
+          "error_FR_m": 0.6692713884871333,
+          "error_RL_m": 0.6843487223948034,
+          "error_RR_m": 0.6446849287644192
+        }
+      },
+      "autonomous": {
+        "finished_episodes": 45118,
+        "outcome_counts": {
+          "gait_approach": 0,
+          "wall_front_stand": 0,
+          "first_front": 0,
+          "second_front": 0,
+          "stable_2s": 0,
+          "stable_5s": 0,
+          "success": 0,
+          "stop_stable": 0,
+          "fall": 36,
+          "collision": 2363,
+          "head_collision": 487,
+          "calf_collision": 981,
+          "event_timeout": 42766
+        },
+        "update_means": {
+          "vx_mps": -0.005471651975110749,
+          "diagonal_support": 0.010475127895219042,
+          "timing_mismatch_fraction": 0.8808855027897011,
+          "swing_sync_fl_rr": 0.23707459388441635,
+          "swing_sync_fr_rl": 0.2562963483825825,
+          "slip_mps": 0.06067298108260897,
+          "error_FL_m": 0.8303035159068377,
+          "error_FR_m": 0.8413558798500821,
+          "error_RL_m": 0.8603353329151008,
+          "error_RR_m": 0.8043157900686541
+        }
+      },
+      "transition_rsi": {
+        "finished_episodes": 45590,
+        "outcome_counts": {
+          "gait_approach": 0,
+          "wall_front_stand": 0,
+          "first_front": 4870,
+          "second_front": 0,
+          "stable_2s": 0,
+          "stable_5s": 0,
+          "success": 0,
+          "stop_stable": 0,
+          "fall": 24,
+          "collision": 10230,
+          "head_collision": 7701,
+          "calf_collision": 2438,
+          "event_timeout": 35367
+        },
+        "update_means": {
+          "vx_mps": -0.01550260012688868,
+          "diagonal_support": 0.0011625846018377304,
+          "timing_mismatch_fraction": 0.49946859517561504,
+          "swing_sync_fl_rr": 0.01130339136351482,
+          "swing_sync_fr_rl": 0.013482722654037365,
+          "slip_mps": 0.07756593450665965,
+          "error_FL_m": 0.16736347567806323,
+          "error_FR_m": 0.14308736242244668,
+          "error_RL_m": 0.05125123249040099,
+          "error_RR_m": 0.1392794624537587
+        }
+      },
+      "hold_rsi": {
+        "finished_episodes": 45127,
+        "outcome_counts": {
+          "gait_approach": 0,
+          "wall_front_stand": 0,
+          "first_front": 4371,
+          "second_front": 51,
+          "stable_2s": 0,
+          "stable_5s": 0,
+          "success": 0,
+          "stop_stable": 0,
+          "fall": 196,
+          "collision": 15551,
+          "head_collision": 1913,
+          "calf_collision": 13435,
+          "event_timeout": 29529
+        },
+        "update_means": {
+          "vx_mps": -0.027982379126950542,
+          "diagonal_support": 0.0006379400426359124,
+          "timing_mismatch_fraction": 0.7169108884935018,
+          "swing_sync_fl_rr": 0.14731394890797267,
+          "swing_sync_fr_rl": 0.1905678674629469,
+          "slip_mps": 0.10881787751021045,
+          "error_FL_m": 0.506554258795497,
+          "error_FR_m": 0.5231631883560137,
+          "error_RL_m": 0.09310048182480721,
+          "error_RR_m": 0.07945174846764422
+        }
+      }
+    }
+  },
+  "first_10_minutes": {
+    "first_update": 1,
+    "last_update": 49,
+    "groups": {
+      "flat": {
+        "finished_episodes": 11179,
+        "outcome_counts": {
+          "gait_approach": 0,
+          "wall_front_stand": 0,
+          "first_front": 0,
+          "second_front": 0,
+          "stable_2s": 0,
+          "stable_5s": 0,
+          "success": 0,
+          "stop_stable": 0,
+          "fall": 0,
+          "collision": 0,
+          "head_collision": 0,
+          "calf_collision": 0,
+          "event_timeout": 11179
+        },
+        "update_means": {
+          "vx_mps": -0.0013501729182939077,
+          "diagonal_support": 0.0007474903370194522,
+          "timing_mismatch_fraction": 0.8711286797895582,
+          "swing_sync_fl_rr": 0.26688170687548357,
+          "swing_sync_fr_rl": 0.2567907996510356,
+          "slip_mps": 0.050377296939615436,
+          "error_FL_m": 0.5914523699880522,
+          "error_FR_m": 0.625915549501933,
+          "error_RL_m": 0.6211675381906253,
+          "error_RR_m": 0.6004055232301249
+        }
+      },
+      "autonomous": {
+        "finished_episodes": 5406,
+        "outcome_counts": {
+          "gait_approach": 0,
+          "wall_front_stand": 0,
+          "first_front": 0,
+          "second_front": 0,
+          "stable_2s": 0,
+          "stable_5s": 0,
+          "success": 0,
+          "stop_stable": 0,
+          "fall": 0,
+          "collision": 0,
+          "head_collision": 0,
+          "calf_collision": 0,
+          "event_timeout": 5406
+        },
+        "update_means": {
+          "vx_mps": -0.004087884275584012,
+          "diagonal_support": 0.0003548636844880835,
+          "timing_mismatch_fraction": 0.9022885258368759,
+          "swing_sync_fl_rr": 0.3618022670822198,
+          "swing_sync_fr_rl": 0.3810065446810788,
+          "slip_mps": 0.04828495649509841,
+          "error_FL_m": 0.8271343310203019,
+          "error_FR_m": 0.8728633148880375,
+          "error_RL_m": 0.8681267716282469,
+          "error_RR_m": 0.8429488688113678
+        }
+      },
+      "transition_rsi": {
+        "finished_episodes": 6588,
+        "outcome_counts": {
+          "gait_approach": 0,
+          "wall_front_stand": 0,
+          "first_front": 1105,
+          "second_front": 0,
+          "stable_2s": 0,
+          "stable_5s": 0,
+          "success": 0,
+          "stop_stable": 0,
+          "fall": 0,
+          "collision": 5738,
+          "head_collision": 4727,
+          "calf_collision": 1011,
+          "event_timeout": 851
+        },
+        "update_means": {
+          "vx_mps": -0.0005590552848741329,
+          "diagonal_support": 0.0013903719464154658,
+          "timing_mismatch_fraction": 0.591832371151091,
+          "swing_sync_fl_rr": 0.01832744278003065,
+          "swing_sync_fr_rl": 0.01830581208858459,
+          "slip_mps": 0.14083639014233817,
+          "error_FL_m": 0.07241080935491201,
+          "error_FR_m": 0.09897896788350545,
+          "error_RL_m": 0.08153042894035993,
+          "error_RR_m": 0.16762778099609205
+        }
+      },
+      "hold_rsi": {
+        "finished_episodes": 6843,
+        "outcome_counts": {
+          "gait_approach": 0,
+          "wall_front_stand": 0,
+          "first_front": 2741,
+          "second_front": 13,
+          "stable_2s": 0,
+          "stable_5s": 0,
+          "success": 0,
+          "stop_stable": 0,
+          "fall": 0,
+          "collision": 6843,
+          "head_collision": 0,
+          "calf_collision": 6843,
+          "event_timeout": 0
+        },
+        "update_means": {
+          "vx_mps": -0.16781748367890661,
+          "diagonal_support": 0.002025100873768386,
+          "timing_mismatch_fraction": 0.9425637251890441,
+          "swing_sync_fl_rr": 0.5657804991744474,
+          "swing_sync_fr_rl": 0.5966457445172997,
+          "slip_mps": 0.342111120998031,
+          "error_FL_m": 0.1915844870322795,
+          "error_FR_m": 0.21028811644804,
+          "error_RL_m": 0.11695011827946222,
+          "error_RR_m": 0.12337306355113295
+        }
+      }
+    }
+  },
+  "last_10_minutes": {
+    "first_update": 445,
+    "last_update": 494,
+    "groups": {
+      "flat": {
+        "finished_episodes": 8609,
+        "outcome_counts": {
+          "gait_approach": 0,
+          "wall_front_stand": 0,
+          "first_front": 0,
+          "second_front": 0,
+          "stable_2s": 0,
+          "stable_5s": 0,
+          "success": 0,
+          "stop_stable": 0,
+          "fall": 26,
+          "collision": 490,
+          "head_collision": 205,
+          "calf_collision": 278,
+          "event_timeout": 8095
+        },
+        "update_means": {
+          "vx_mps": 0.0525718889402859,
+          "diagonal_support": 0.05415141198514951,
+          "timing_mismatch_fraction": 0.8043006934725117,
+          "swing_sync_fl_rr": 0.26062172070075385,
+          "swing_sync_fr_rl": 0.1688034050709104,
+          "slip_mps": 0.0773519640531313,
+          "error_FL_m": 0.4922793913159414,
+          "error_FR_m": 0.509346036878767,
+          "error_RL_m": 0.5240437416129564,
+          "error_RR_m": 0.49454277496807164
+        }
+      },
+      "autonomous": {
+        "finished_episodes": 4530,
+        "outcome_counts": {
+          "gait_approach": 0,
+          "wall_front_stand": 0,
+          "first_front": 0,
+          "second_front": 0,
+          "stable_2s": 0,
+          "stable_5s": 0,
+          "success": 0,
+          "stop_stable": 0,
+          "fall": 0,
+          "collision": 662,
+          "head_collision": 459,
+          "calf_collision": 194,
+          "event_timeout": 3870
+        },
+        "update_means": {
+          "vx_mps": 0.05795727557828232,
+          "diagonal_support": 0.06105181522067431,
+          "timing_mismatch_fraction": 0.7983312490854841,
+          "swing_sync_fl_rr": 0.28177238602418336,
+          "swing_sync_fr_rl": 0.1823392416117776,
+          "slip_mps": 0.07939834418092193,
+          "error_FL_m": 0.549311504530675,
+          "error_FR_m": 0.5855793063793854,
+          "error_RL_m": 0.6112935628301027,
+          "error_RR_m": 0.5689749916516268
+        }
+      },
+      "transition_rsi": {
+        "finished_episodes": 4287,
+        "outcome_counts": {
+          "gait_approach": 0,
+          "wall_front_stand": 0,
+          "first_front": 515,
+          "second_front": 0,
+          "stable_2s": 0,
+          "stable_5s": 0,
+          "success": 0,
+          "stop_stable": 0,
+          "fall": 17,
+          "collision": 305,
+          "head_collision": 173,
+          "calf_collision": 111,
+          "event_timeout": 3982
+        },
+        "update_means": {
+          "vx_mps": -0.012317910890112724,
+          "diagonal_support": 0.0011871778890239226,
+          "timing_mismatch_fraction": 0.37453468117211514,
+          "swing_sync_fl_rr": 0.002426726472024186,
+          "swing_sync_fr_rl": 0.019069392847016656,
+          "slip_mps": 0.06543413426720719,
+          "error_FL_m": 0.17452619873426214,
+          "error_FR_m": 0.1446851910022315,
+          "error_RL_m": 0.03043954101974304,
+          "error_RR_m": 0.09750521434825149
+        }
+      },
+      "hold_rsi": {
+        "finished_episodes": 4195,
+        "outcome_counts": {
+          "gait_approach": 0,
+          "wall_front_stand": 0,
+          "first_front": 23,
+          "second_front": 0,
+          "stable_2s": 0,
+          "stable_5s": 0,
+          "success": 0,
+          "stop_stable": 0,
+          "fall": 0,
+          "collision": 492,
+          "head_collision": 5,
+          "calf_collision": 487,
+          "event_timeout": 3703
+        },
+        "update_means": {
+          "vx_mps": -0.0007964737379702702,
+          "diagonal_support": 0.00025832380948379805,
+          "timing_mismatch_fraction": 0.5386484653582557,
+          "swing_sync_fl_rr": 0.01445507713431786,
+          "swing_sync_fr_rl": 0.011553593851485697,
+          "slip_mps": 0.06678231036938433,
+          "error_FL_m": 0.5350085334841682,
+          "error_FR_m": 0.5859161137895332,
+          "error_RL_m": 0.058746020198526754,
+          "error_RR_m": 0.04060511303897245
+        }
+      }
+    }
+  },
+  "ppo": {
+    "median_throughput_transitions_per_s": 10919.44187849355,
+    "accepted_minibatches_distribution": {
+      "14": 1,
+      "17": 1,
+      "31": 1,
+      "59": 1,
+      "144": 1,
+      "160": 489
+    },
+    "mean_accepted_minibatches": 158.917004048583,
+    "kl_early_stops": 5,
+    "hard_rollbacks": 0,
+    "mean_attempted_minibatch_kl": 0.012579598580015755,
+    "peak_attempted_minibatch_kl": 0.022375043481588364,
+    "final_mean_std_rad": 0.04650451987981796,
+    "final_max_joint_std_rad": 0.05249345302581787,
+    "peak_torch_bytes": 571005952,
+    "peak_device_used_bytes": 2557935616,
+    "contact_overflow_updates": 0
+  }
+}

@@ -1,4 +1,4 @@
-"""Train and evaluate the Go2 Unified Contact Tracker."""
+"""Train and evaluate the Go2 Mani Contact Tracker."""
 
 import argparse
 

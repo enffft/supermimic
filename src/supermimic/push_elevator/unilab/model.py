@@ -37,7 +37,9 @@ def fixtures(config, key):
     return settings, surface, button, angle, wall, caps
 
 
-def build_model(config, path, key, *, dt, visual, impulse_sensors=False, audit_geoms=()):
+def build_model(
+    config, path, key, *, dt, visual, impulse_sensors=False, audit_geoms=(), track_com=False
+):
     root = ET.parse(ASSET).getroot()
     root.set("model", "Go2LocoMani")
     asset = root.find("asset")
@@ -57,6 +59,8 @@ def build_model(config, path, key, *, dt, visual, impulse_sensors=False, audit_g
             elif key is not None:
                 geom.set("conaffinity", "3")
     sensor = root.find("sensor")
+    if track_com:
+        ET.SubElement(sensor, "subtreecom", name="robot_com", body="robot/base")
     terrains = ["terrain"]
     if key is not None:
         settings, surface, button, angle, wall, caps = fixtures(config, key)

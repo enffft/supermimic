@@ -15,10 +15,10 @@ from ..contact_planning.cli import write
 from ..scene import LEGS
 from ..unilab.model import FEET
 from . import ppo
-from .data import OUTPUT, PHASES
+from .data import GROUPS, OUTPUT, PHASES
 from .task import OUTCOMES
 
-MODES = ("flat", "flat_stop", "approach", "wall", "transition_rsi", "hold_rsi")
+MODES = GROUPS
 
 
 class TrackerPlayback:
@@ -38,13 +38,12 @@ class TrackerPlayback:
         mj.mj_forward(self.model, self.data)
         frame = task._frame()
         actual = task.contact_status()[0][0].cpu().numpy()
-        offset = task.terrain_offset[0]
         desired = frame["desired"][0].cpu().numpy()
         current = SimpleNamespace(
-            contact_positions=(frame["anchor"][0] + offset).cpu().numpy(), contact_mask=desired
+            contact_positions=frame["anchor"][0].cpu().numpy(), contact_mask=desired
         )
         following = SimpleNamespace(
-            contact_positions=(frame["next_position"][0] + offset).cpu().numpy(),
+            contact_positions=frame["next_position"][0].cpu().numpy(),
             contact_mask=frame["valid"][0].cpu().numpy(),
         )
         return current, following, desired, actual, PHASES[int(frame["stage"][0])]
@@ -112,7 +111,7 @@ def evaluate(
             if seconds is None
             else min(env.max_episode_length, round(seconds / task.dt))
         )
-        reset_labels = [task.labels[index] for index in task.seq.tolist()]
+        reset_labels = [task.labels[index] for index in task.sample.tolist()]
         length = 0
 
         def run():
@@ -125,7 +124,7 @@ def evaluate(
                 action = actor(obs, stochastic_output=sampled)
                 obs, _, done, _ = vector.step(action)
                 length += 1
-                if video and (i % 2 == 0 or done[0]):
+                if video and (i % 2 == 0 or done[0] or i + 1 == max_steps):
                     status = (
                         (
                             "success"
@@ -147,7 +146,7 @@ def evaluate(
                     draw.rectangle((0, 0, last.width, 24), fill=(24, 29, 40))
                     draw.text((9, 5), playback.label(packet, i + 1, status), fill="white")
                     yield last
-                    if done[0]:
+                    if done[0] or i + 1 == max_steps:
                         last.save(video.with_suffix(".jpg"), quality=90)
                 if (task.last_episode_id > 0).all():
                     break
@@ -160,9 +159,7 @@ def evaluate(
             for _ in run():
                 pass
         stats = task.climbing_metrics()
-        group = {"flat_stop": "flat", "approach": "autonomous", "wall": "autonomous"}.get(
-            mode, mode
-        )
+        group = mode
         result = {
             key.removeprefix(group + "/"): value
             for key, value in stats.items()
@@ -254,27 +251,16 @@ def view(args):
 
 
 def suite(args):
-    """Evaluate each milestone under both action modes once training has finished."""
+    """Evaluate the initial and last policies in real physics, with both action modes."""
     run = args.run_dir
     output = args.output
     output.mkdir(parents=True, exist_ok=True)
-    milestones = [
-        run / "checkpoint_000000.pt",
-        *(run / f"checkpoint_{minute:03d}min.pt" for minute in (15, 30, 60, 90, 120)),
-        *(
-            run / f"checkpoint_best_{group}.pt"
-            for group in ("flat", "autonomous", "transition_rsi", "hold_rsi")
-        ),
-        run / "checkpoint.pt",
-    ]
     result = {}
-    cached = {}
-    for path in milestones:
-        if not path.exists():
-            continue
-        update = ppo.read_checkpoint(path)["update"]
-        if update not in cached:
-            cached[update] = [
+    for path in (run / "checkpoint_000000.pt", run / "checkpoint.pt"):
+        payload = ppo.read_checkpoint(path)
+        result[path.stem] = {
+            "update": payload["update"],
+            "cases": [
                 evaluate(
                     path,
                     mode,
@@ -285,91 +271,83 @@ def suite(args):
                 )
                 for sampled in (False, True)
                 for mode in MODES
-            ]
-        result[path.stem] = {"update": update, "cases": cached[update]}
+            ],
+        }
         write(output / "checkpoint_evaluation.json", result)
-        print(f"Evaluated {path.name} at update {update}", flush=True)
-    final = run / "checkpoint.pt"
-    varied = [
-        evaluate(
-            final,
-            mode,
-            envs=args.envs,
-            seed=args.seed + 3,
-            variation=0.04,
-            sampled=sampled,
-            backend=args.backend,
-        )
-        for sampled in (False, True)
-        for mode in ("approach", "wall")
-    ]
-    write(output / "variation_evaluation.json", varied)
-    write_training_summary(run, output, result)
+        print(f"Evaluated {path.name} at update {payload['update']}", flush=True)
+    write_training_summary(run, output)
     if not args.skip_video:
         videos = {}
-        for mode in MODES:
-            path = output / "videos" / f"final_{mode}.mp4"
-            videos[mode] = evaluate(final, mode, envs=1, seed=args.seed, video=path)
+        for mode in ("autonomous", "single_front_rsi", "hold_rsi"):
+            path = output / "videos" / f"{mode}.mp4"
+            videos[mode] = evaluate(run / "checkpoint.pt", mode, envs=1, seed=args.seed, video=path)
         write(output / "video_outcomes.json", videos)
 
 
-def write_training_summary(run, output, evaluations):
+def write_training_summary(run, output):
     status = json.loads((run / "status.json").read_text())
-    lines = [
-        "# Go2 Unified Contact Tracker V1 训练结果",
-        "",
-        f"训练在 Update {status['update']} 结束，累计更新用时 {status['elapsed_seconds'] / 60:.2f} 分钟。",
-        "",
-        "| 权重 | Update | 动作 | 平地速度 m/s | 对角支撑 | 墙前稳定 | 首前足 | 双前足 | 自主 2 s | 自主 5 s | 保持 RSI 5 s |",
-        "|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|",
-    ]
-    for name, entry in evaluations.items():
-        for sampled in (False, True):
-            selected = {
-                case["mode"]: case["metrics"]
-                for case in entry["cases"]
-                if case["sampled"] == sampled
-            }
-            flat, wall, hold = (selected[mode] for mode in ("flat", "wall", "hold_rsi"))
-            values = (
-                flat["diagonal_support"],
-                wall["wall_front_stand"],
-                wall["first_front"],
-                wall["second_front"],
-                wall["stable_2s"],
-                wall["stable_5s"],
-                hold["stable_5s"],
-            )
-            row = [
-                name,
-                str(entry["update"]),
-                "采样" if sampled else "确定性",
-                f"{flat['vx_mps']:.3f}",
-            ]
-            row.extend(f"{value:.1%}" for value in values)
-            lines.append("| " + " | ".join(row) + " |")
-    lines.extend(
-        (
-            "",
-            "完整逐足误差、接触时序、滑移、碰撞和各阶段超时数据见 [里程碑评估](checkpoint_evaluation.json)。",
-            "横向偏移评估见 [扰动评估](variation_evaluation.json)。",
-        )
+    cfg = json.loads((run / "resolved.json").read_text())["run_config"]
+    settings = cfg["ppo"]
+    rollout_size = cfg["num_envs"] * settings["rollout_steps"]
+    expected_minibatches = settings["learning_epochs"] * max(
+        1, rollout_size // settings["minibatch_size"]
     )
-    (output / "training_results.md").write_text("\n".join(lines) + "\n")
+    updates = [
+        json.loads(line) for line in (run / "metrics.jsonl").read_text().splitlines() if line
+    ]
+    outcomes = (
+        "first_front",
+        "second_front",
+        "stable_2s",
+        "stable_5s",
+        "success",
+        "fall",
+        "collision",
+        "head_collision",
+        "calf_collision",
+        "timeout",
+    )
+    groups = {}
+    for group in GROUPS:
+        counts = [(r[f"{group}/episodes"], r) for r in updates]
+        groups[group] = {
+            "episodes": int(sum(n for n, _ in counts)),
+            **{key: round(sum(n * r[f"{group}/{key}"] for n, r in counts)) for key in outcomes},
+            "phases": {
+                phase: {
+                    key: round(sum(r[f"{group}/phase/{phase}/{key}"] for r in updates))
+                    for key in ("entered", "completed", "timeout")
+                }
+                for phase in PHASES
+            },
+        }
+    write(
+        output / "training_summary.json",
+        {
+            **status,
+            "groups": groups,
+            "full_minibatch_updates": sum(
+                r["ppo/minibatches_accepted"] == expected_minibatches for r in updates
+            ),
+            "kl_early_stops": sum(r["ppo/kl_early_stop"] for r in updates),
+            "rollbacks": sum(r["ppo/rollback"] for r in updates),
+            "last_update": updates[-1] if updates else {},
+        },
+    )
 
 
 def add_arguments(sub):
     for name in ("view", "evaluate"):
         parser = sub.add_parser(name)
         parser.add_argument("checkpoint", type=Path)
-        parser.add_argument("--mode", choices=MODES, default="wall")
+        parser.add_argument("--mode", choices=MODES, default="autonomous")
         parser.add_argument("--seed", type=int, default=2027)
         parser.add_argument("--variation", type=float, default=0.0)
         parser.add_argument("--sampled", action="store_true")
         if name == "view":
             parser.set_defaults(entry=view)
         else:
-            parser.add_argument("--envs", type=int, default=8)
+            parser.add_argument("--envs", type=int, default=16)
             parser.add_argument("--backend", choices=("mujoco", "mjwarp"), default="mujoco")
             parser.add_argument("--video", type=Path)
             parser.add_argument("--output", type=Path)
@@ -378,7 +356,7 @@ def add_arguments(sub):
     parser = sub.add_parser("evaluate-run")
     parser.add_argument("run_dir", type=Path)
     parser.add_argument("--output", type=Path, default=OUTPUT)
-    parser.add_argument("--envs", type=int, default=8)
+    parser.add_argument("--envs", type=int, default=16)
     parser.add_argument("--seed", type=int, default=2027)
     parser.add_argument("--backend", choices=("mujoco", "mjwarp"), default="mujoco")
     parser.add_argument("--skip-video", action="store_true")

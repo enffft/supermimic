@@ -1,25 +1,29 @@
 seed: 2026
 num_envs: 4096
 training_minutes: 120
-data: results/go2_unified_contact_tracker_v1/contact_data.npz
-reset_mix: [0.40, 0.20, 0.20, 0.20]
+data: results/go2_mani_contact_tracker/contact_data.npz
+reset_mix: [0.50, 0.20, 0.30]
+control_dt: 0.02
 physics_dt: 0.002
-episode_seconds: 25.0
+episode_seconds: 40.0
 joint_margin_rad: 0.03
+action_scale_rad: 1.30
 initial_std_rad: 0.05
 minimum_std_rad: 0.02
 maximum_std_rad: 0.055
 timing_horizon_s: 1.5
-transition_grace_s: 0.08
+local_lookahead_m: 0.45
 position_tolerance_m: 0.08
-reach_sigma_m: 0.12
+contact_seconds: 0.10
+reach_sigma_m: 0.20
+hold_alpha: 1.0
+hold_sigma_m: 0.12
 rewards:
+  detach: 1.0
   reach: 2.0
-  contact: 2.0
-  timing: 1.0
-  hold: 1.5
+  hold: 1.0
   event: 0.6
-  sequence: 5.0
+  success: 5.0
   action_rate: 0.35
   power: 0.003
   limits: 2.0

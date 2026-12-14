@@ -17,9 +17,10 @@ from ..configuration_bank import TaskKey
 from ..dual_head_ppo import DualHeadPPO, PPOUpdateSnapshot, intermediate_layers, observation_scale
 from ..scene import CONFIGS, ROOT, load_config
 from ..unilab.env import make_env
+from .data import GROUPS
 from .task import ACTOR_GROUPS, AUDIT_GEOMS, ContactTrackerTask
 
-SCHEMA = "go2-contact-tracker/1"
+SCHEMA = "go2-mani-contact-tracker/1"
 SETTINGS = CONFIGS / "ppo_contact_tracker.yaml"
 read_checkpoint = partial(shared.read_checkpoint, schema=SCHEMA)
 OBS_GROUPS = {"actor": list(ACTOR_GROUPS), "critic": [*ACTOR_GROUPS, "privileged"]}
@@ -33,7 +34,6 @@ class ContactActor(MLPModel):
         obs_set,
         output_dim,
         *,
-        initial_action,
         scale,
         initial_std_rad,
         minimum_std_rad,
@@ -47,7 +47,7 @@ class ContactActor(MLPModel):
         )
         with torch.no_grad():
             nn.init.uniform_(self.mlp[-1].weight, -1e-3, 1e-3)
-            self.mlp[-1].bias.copy_(torch.tensor(initial_action).atanh())
+            nn.init.zeros_(self.mlp[-1].bias)
         scale = torch.tensor(scale)
         self.log_std = nn.Parameter((initial_std_rad / scale).log())
         self.register_buffer("min_log_std", (minimum_std_rad / scale).log())
@@ -226,6 +226,7 @@ def build_env(cfg, *, num_envs, backend, visual=False, evaluation=None, variatio
         num_envs=num_envs,
         fixed_key=TaskKey(90, 0.75, 0.0, "FL"),
         force_mani=True,
+        fixed_command=(0.0, 0.0, 0.0),
         full_start=True,
         visual=visual,
         sim_dt=cfg["physics_dt"],
@@ -233,6 +234,7 @@ def build_env(cfg, *, num_envs, backend, visual=False, evaluation=None, variatio
         episode_seconds=cfg["episode_seconds"],
         bank_path=shared.BANK,
         audit_geoms=AUDIT_GEOMS,
+        track_com=True,
         task_type=ContactTrackerTask,
         task_kwargs={
             "tracker": cfg,
@@ -251,7 +253,6 @@ def build_env(cfg, *, num_envs, backend, visual=False, evaluation=None, variatio
 
 def actor_options(task, cfg):
     return {
-        "initial_action": task.encode(task.default).tolist(),
         "scale": task.targets.scale.tolist(),
         **{key: cfg[key] for key in ("initial_std_rad", "minimum_std_rad", "maximum_std_rad")},
     }
@@ -278,10 +279,18 @@ def runner_config(vector, cfg):
     return config
 
 
+def actor_contract(task):
+    return {
+        **shared.actor_contract(task),
+        "mapping": "default_pose_residual_joint_clamp",
+        "action_scale_rad": task.targets.scale.tolist(),
+    }
+
+
 def contract(env, cfg, runner_cfg):
     task = env.task
     return {
-        "actor": shared.actor_contract(task),
+        "actor": actor_contract(task),
         "backend": env.backend.backend_type,
         "envs": env.num_envs,
         "physics_dt": env.physics_dt,
@@ -294,7 +303,7 @@ def contract(env, cfg, runner_cfg):
 
 
 def load_actor(env, cfg, checkpoint):
-    if checkpoint["contract"]["actor"] != shared.actor_contract(env.task) or checkpoint["contract"][
+    if checkpoint["contract"]["actor"] != actor_contract(env.task) or checkpoint["contract"][
         "data_sha256"
     ] != shared.digest(data_path(cfg)):
         raise ValueError("Checkpoint observation, physical action or contact data contract differs")
@@ -370,8 +379,13 @@ def initialize(args, runner, device):
 
 def validate(env):
     task = env.task
-    if sum(task.OBS_WIDTHS[name] for name in ACTOR_GROUPS) != 274 or task.dt != 0.02:
+    if (
+        sum(task.OBS_WIDTHS[name] for name in ACTOR_GROUPS) != 277
+        or task.dt != task.tracker["control_dt"]
+    ):
         raise ValueError("Invalid tracker policy observation or control period")
+    if not math.isclose(task.contact_steps * task.dt, task.tracker["contact_seconds"]):
+        raise ValueError("Contact duration must be an integer number of control steps")
     if not (
         0
         < task.tracker["minimum_std_rad"]
@@ -383,36 +397,15 @@ def validate(env):
 
 def best_checkpoints(task, stats):
     best = []
-    for group, metric in (
-        (
-            "flat",
-            stats["flat/stop_stable"]
-            + stats["flat/gait_approach"] * 2
-            + stats["flat/diagonal_support"],
-        ),
-        (
-            "autonomous",
-            stats["autonomous/success"] * 20
-            + stats["autonomous/stable_2s"] * 6
-            + stats["autonomous/second_front"] * 3
-            + stats["autonomous/first_front"] * 2
-            + stats["autonomous/wall_front_stand"]
-            + stats["autonomous/sequence_fraction"],
-        ),
-        (
-            "transition_rsi",
-            stats["transition_rsi/success"] * 10
-            + stats["transition_rsi/stable_2s"] * 5
-            + stats["transition_rsi/second_front"] * 2
-            + stats["transition_rsi/sequence_fraction"],
-        ),
-        (
-            "hold_rsi",
-            stats["hold_rsi/stable_5s"] * 10
-            + stats["hold_rsi/stable_2s"] * 5
-            + stats["hold_rsi/hold_peak_seconds"],
-        ),
-    ):
+    for group in GROUPS:
+        metric = (
+            stats[f"{group}/success"] * 20
+            + stats[f"{group}/stable_5s"] * 10
+            + stats[f"{group}/stable_2s"] * 5
+            + stats[f"{group}/second_front"] * 3
+            + stats[f"{group}/first_front"]
+            + stats[f"{group}/hold_peak_seconds"]
+        )
         if stats[f"{group}/episodes"] and metric > task.best_score.get(group, -1):
             task.best_score[group] = metric
             best.append(group)
@@ -427,7 +420,7 @@ def train(args):
         cfg["training_minutes"] = args.minutes
     recipe = shared.TrainingRecipe(
         schema=SCHEMA,
-        algorithm_name="PPO (Go2 Unified Contact Tracker)",
+        algorithm_name="PPO (Go2 Mani Contact Tracker)",
         build=partial(build_env, backend=args.backend),
         configure=runner_config,
         contract=contract,

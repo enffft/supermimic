@@ -1,0 +1,384 @@
+"""Collect deterministic PPO demonstrations using the audited physical controller."""
+
+import json
+from hashlib import sha256
+from pathlib import Path
+from time import perf_counter
+
+import numpy as np
+import torch
+
+from supermimic.sugarv2.ball_teacher import BALL, CONTACT, TCP
+from supermimic.sugarv2.dynamic_actions import (
+    install_limits,
+    motor_coordinates,
+    observation_coordinates,
+)
+from supermimic.sugarv2.dynamic_execution import compose_motor23
+from supermimic.sugarv2.dynamic_reference import TASK, CommandTeacher, MotionBank, Reference
+from supermimic.sugarv2.dynamic_train import PPO_SCHEMA, checkpoint, policy_config, policy_contract
+from supermimic.sugarv2.dynamic_unilab import END_REASONS, BallCollectionLane
+from supermimic.sugarv2.student_bc import OBS_DIM, PHASES, physical_observation
+from tools.ball_collection.batch_generate import scene_fingerprint
+
+
+def read_record(path):
+    return json.loads((path / "record.json").read_text())
+
+
+def split_references(paths, seed):
+    groups = {}
+    for path in paths:
+        record = read_record(path)
+        layout = scene_fingerprint(record["scene"])
+        groups.setdefault(layout, []).append(path)
+    rng = np.random.default_rng(seed)
+    split = {}
+    for ball_count in range(1, 5):
+        layouts = sorted(
+            key
+            for key, items in groups.items()
+            if len(read_record(items[0])["scene"]["balls"]) == ball_count
+        )
+        rng.shuffle(layouts)
+        n = len(layouts)
+        for key, subset in zip(
+            layouts,
+            ["train"] * (n - 2 * (n // 10)) + ["validation"] * (n // 10) + ["test"] * (n // 10),
+            strict=True,
+        ):
+            split.update({str(path): (subset, key) for path in groups[key]})
+    return split
+
+
+class Demonstrations:
+    def __init__(self, weights, device):
+        saved = checkpoint(weights)
+        self.metadata = meta = saved["metadata"]
+        self.config = cfg = policy_config(meta)
+        if (
+            saved["schema"] != PPO_SCHEMA
+            or not meta["assist_hold"]
+            or cfg.dynamics_prior.source != "table_b"
+            or meta["policy_contract"] != policy_contract(cfg)
+        ):
+            raise ValueError(
+                "Expected an assisted B-table PPO Teacher with its saved control contract"
+            )
+        self.device = torch.device(device)
+        self.actor = CommandTeacher().to(self.device)
+        self.actor.load_state_dict(saved["teacher"])
+        self.actor.eval().requires_grad_(False)
+        self.prior_entries = {row["id"]: row for row in meta["prior_identity"]["entries"]}
+
+    def open(self, paths, output, cpus):
+        refs = [Reference.load(path) for path in paths]
+        meta, cfg = self.metadata, self.config
+        drives = meta["action_definition"]
+        bank = MotionBank(
+            refs,
+            *observation_coordinates(drives),
+            "cpu",
+            assist_hold=True,
+            action=cfg.action,
+            task=cfg.task,
+            prior_source="table_b",
+            prior_cache_dir=cfg.dynamics_prior.cache_dir,
+        )
+        bank.set_action_bounds(drives)
+        lane = BallCollectionLane(
+            bank,
+            Path(meta["source_scene"]),
+            output,
+            len(refs),
+            cpus,
+            *motor_coordinates(drives),
+            torch.Generator().manual_seed(0),
+            evaluation=True,
+            wheel_contacts=True,
+        )
+        try:
+            bank.attach_fixed_tables(lane.model, drives)
+            if bank.prior_identity["control"] != meta["prior_identity"]["control"]:
+                raise ValueError("Teacher and collection actuator contracts differ")
+            for entry in bank.prior_identity["entries"]:
+                if entry["id"] in self.prior_entries and self.prior_entries[entry["id"]] != entry:
+                    raise ValueError(f"Table identity changed for {entry['id']}")
+            install_limits(lane, drives)
+            lane.reset(
+                lane.rows, reference=lane.rows, frame=torch.zeros_like(lane.rows), jitter=False
+            )
+        except BaseException:
+            lane.close()
+            raise
+        return lane
+
+    def command(self, lane, state):
+        bank = lane.bank
+        condition = bank.condition(state, lane.last, lane.reference, lane.frame, lane.gate)
+        logits = self.actor(*(x.to(self.device) for x in condition)).cpu()
+        return bank.execute(
+            logits, lane.reference, lane.frame, gate=lane.gate, state=state, return_exec=True
+        )
+
+
+def observation(lane, state):
+    bank = lane.bank
+    ball = bank.target(lane.reference, lane.gate)
+    return physical_observation(
+        state,
+        lane.last,
+        lane.gate,
+        bank.basket,
+        bank.half,
+        bank.rim,
+        lane.floor,
+        bank.radius,
+        bank.ball_count[lane.reference],
+        bank.scene[lane.reference, ball, 2],
+    )
+
+
+class RolloutTrace:
+    """Store control-time observations and labels alongside ensuing physical events."""
+
+    def __init__(self, steps, count):
+        shapes = {
+            "obs": (OBS_DIM,),
+            "exec41": (41,),
+            "motor23": (23,),
+            "state": (79,),
+            "next_state": (79,),
+            "event": (5,),
+            "phase": (),
+            "task": (),
+            "reset": (),
+            "done": (),
+            "switch": (),
+            "reason": (),
+            "assist": (4,),
+            "wheel_slip": (4,),
+            "wheel_contact": (4,),
+            "finger_force": (2,),
+            "basket_contact": (),
+        }
+        flags = {
+            "event",
+            "phase",
+            "task",
+            "reset",
+            "done",
+            "switch",
+            "reason",
+            "assist",
+            "wheel_contact",
+            "basket_contact",
+        }
+        self.rows = {
+            key: np.empty((steps, count, *dims), dtype=np.uint8 if key in flags else np.float32)
+            for key, dims in shapes.items()
+        }
+        self.length = np.zeros(count, dtype=np.int64)
+
+    def append(
+        self,
+        t,
+        lane,
+        alive,
+        obs,
+        phase,
+        task,
+        state,
+        exec41,
+        motor,
+        following,
+        done,
+        switch,
+        events,
+        ball,
+    ):
+        _, _, lateral = lane.bank.wheel_contact(following)
+        values = {
+            "obs": obs,
+            "exec41": exec41,
+            "motor23": motor,
+            "state": state,
+            "next_state": following,
+            "event": torch.stack(events, dim=-1),
+            "phase": phase,
+            "task": task,
+            "reset": (t == 0),
+            "done": done,
+            "switch": switch,
+            "reason": lane.end_reason,
+            "assist": lane.assist_step,
+            "wheel_slip": lateral,
+            "wheel_contact": lane.wheel_ground_contacts,
+            "finger_force": lane.normal[lane.rows, ball],
+            "basket_contact": lane.robot_basket_contact,
+        }
+        for key, value in values.items():
+            self.rows[key][t] = value.numpy() if isinstance(value, torch.Tensor) else value
+        self.length += alive.numpy()
+
+    def episode(self, i):
+        return {key: values[: self.length[i], i].copy() for key, values in self.rows.items()}
+
+
+def summarize(trace):
+    event, states = trace["event"], trace["next_state"]
+    task, contact = trace["task"], states[:, CONTACT].astype(bool).all(-1)
+    distance = np.linalg.norm(states[:, TCP] - states[:, BALL], axis=-1)
+    return {
+        "frames": len(event),
+        "phases": np.bincount(trace["phase"], minlength=len(PHASES)).tolist(),
+        "first_contact": bool((contact & (task == 0)).any()),
+        "first_lift": bool(event[task == 0, 1].any()),
+        "lifts": int(event[:, 1].sum()),
+        "placements": int(event[:, 3].sum()),
+        "success": bool(event[:, 4].any()),
+        "falls": int(event[:, 0].sum()),
+        "drops": int(trace["assist"][:, 3].sum() + (trace["reason"][-1] == 4)),
+        "basket_collision_frames": int(trace["basket_contact"].sum()),
+        "switches": int(trace["switch"].sum()),
+        "end_reason": END_REASONS[trace["reason"][-1]],
+        "min_tcp_to_ball_m": float(distance[task == 0].min()),
+        "grasp_tcp_to_ball_m": distance[event[:, 1].astype(bool)].tolist(),
+    }
+
+
+@torch.inference_mode()
+def rollout(lane, command, steps, render=None):
+    alive = torch.ones(lane.count, dtype=torch.bool)
+    trace = RolloutTrace(steps, lane.count)
+    reconstruction_max = 0.0
+    for t in range(steps):
+        state = lane.state()
+        task = lane.gate[:, TASK].clone()
+        ball = lane.bank.target(lane.reference, lane.gate)
+        obs, phase = observation(lane, state)
+        motor, exec41 = command(lane, state, obs)
+        following, _, done, switch, events, _ = lane.step(motor)
+        trace.append(
+            t,
+            lane,
+            alive,
+            obs,
+            phase,
+            task,
+            state,
+            exec41,
+            lane.last,
+            following,
+            done,
+            switch,
+            events,
+            ball,
+        )
+        reconstructed = compose_motor23(exec41, lane.bank.execution_spec)
+        reconstruction_max = max(reconstruction_max, float((reconstructed - lane.last).abs().max()))
+        if render is not None and not render(lane):
+            break
+        alive &= ~done
+        if not alive.any():
+            break
+    if reconstruction_max > 2e-6:
+        raise RuntimeError(
+            f"exec41 reconstruction error {reconstruction_max:.3g} exceeds tolerance"
+        )
+    return trace, reconstruction_max
+
+
+def emit_episode(output, row, episode):
+    target = output / f"{row['episode_id']:05d}.npz"
+    fields = {
+        **episode,
+        "episode_id": row["episode_id"],
+        "reference_id": row["reference"],
+        "layout": row["layout"],
+        "split": row["split"],
+    }
+    with target.with_suffix(".tmp").open("wb") as stream:
+        np.savez(stream, **fields)
+    target.with_suffix(".tmp").replace(target)
+
+
+def collect(args):
+    torch.set_num_threads(1)
+    teacher = Demonstrations(args.teacher, args.device)
+    paths = [Path(path) for path in teacher.metadata["references"]]
+    if args.limit:
+        paths = paths[: args.limit]
+    output = args.output
+    output.mkdir(parents=True, exist_ok=False)
+    split = split_references(paths, args.seed)
+    started = perf_counter()
+    for offset in range(0, len(paths), args.batch):
+        batch = paths[offset : offset + args.batch]
+        lane = teacher.open(batch, output / "collection.xml", args.cpus)
+        try:
+            trace, error = rollout(
+                lane, lambda lane, state, obs: teacher.command(lane, state), args.steps
+            )
+            rows = []
+            for i, path in enumerate(batch):
+                episode = trace.episode(i)
+                row = dict(
+                    episode_id=offset + i,
+                    path=str(path),
+                    reference=lane.bank.records[i]["id"],
+                    split=split[str(path)][0],
+                    layout=split[str(path)][1],
+                    ball_count=int(lane.bank.ball_count[i]),
+                    **summarize(episode),
+                )
+                emit_episode(output, row, episode)
+                rows.append(row)
+            with (output / "episodes.jsonl").open("a") as stream:
+                stream.writelines(json.dumps(row) + "\n" for row in rows)
+            spec = lane.bank.execution_spec
+            execution = {
+                key: getattr(spec, key).tolist()
+                for key in (
+                    "motor_center",
+                    "motor_scale",
+                    "motor_low",
+                    "motor_high",
+                    "kp",
+                    "action_residual_scale",
+                    "torque_bound",
+                )
+            }
+        finally:
+            lane.close()
+        print(
+            json.dumps(
+                {
+                    "episodes": offset + len(batch),
+                    "frames": int(trace.length.sum()),
+                    "successes": sum(row["success"] for row in rows),
+                    "max_exec_error": error,
+                    "elapsed_s": round(perf_counter() - started, 2),
+                }
+            ),
+            flush=True,
+        )
+    meta = teacher.metadata
+    (output / "manifest.json").write_text(
+        json.dumps(
+            {
+                "teacher": str(args.teacher.resolve()),
+                "teacher_sha256": sha256(args.teacher.read_bytes()).hexdigest(),
+                "action_definition": meta["action_definition"],
+                "source_scene": meta["source_scene"],
+                "execution": execution,
+                "control": meta["prior_identity"]["control"],
+                "assist_hold": True,
+                "split_seed": args.seed,
+                "max_steps": args.steps,
+                "episodes": len(paths),
+            },
+            indent=2,
+        )
+        + "\n"
+    )

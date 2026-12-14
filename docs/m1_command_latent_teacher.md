@@ -109,11 +109,49 @@ BC 用 Controller 编码器权重初始化兼容的 Reference Encoder。25 轮�
 
 ## PPO 启动复核
 
-本次交付截至 PPO 首轮更新。正式训练以 `dagger/best.pt` 初始化，设置约 90 分钟墙钟预算和 5,000 万控制步上限，并在主机后台独立运行。训练使用 1,024 个真实 MuJoCo 环境和冻结的单帧 Dynamics。独立从出生评估 `ppo/initial.pt` 时，8 场有 6 场真实双指接触、4 场抬升、2 场跌倒、0 场完成。该评估的动力学推理在 CPU，DAgger 训练内验证在 CUDA。两次回放的抓取和抬升计数一致，跌倒计数有差异。
+正式训练以 `dagger/best.pt` 初始化，设置约 90 分钟墙钟预算和 5,000 万控制步上限。训练使用 1,024 个真实 MuJoCo 环境和冻结的单帧 Dynamics。独立从出生评估 `ppo/initial.pt` 时，8 场有 6 场真实双指接触、4 场抬升、2 场跌倒、0 场完成。该评估的动力学推理在 CPU，DAgger 训练内验证在 CUDA。两次回放的抓取和抬升计数一致，跌倒计数有差异。
 
 首轮完成 65,536 个物理控制步和 24 个优化器更新，采样速度 17,716 步/s。原始动作的对数概率最大重算差为 4.12e-4，Encoder 和 Decoder 的平均梯度范数分别为 1.192 和 18.710。首个 minibatch 的 PPO 策略梯度范数为 74.809，乘上 0.01 权重后的 BC 梯度范数为 0.00393。初始化权重已纳入后续闭环最优比较。代码回归 18 项通过。
 
-训练入口日志为 `ppo.log`，逐轮监控为 `ppo/training.jsonl`。初始化权重为 `ppo/initial.pt`，当前最佳权重依据开发回放写入 `ppo/best.pt`。正式 PPO 的性能变化、最终 60 场配对指标、独立 100 场结果及对比录像有待训练结束后测量。[阶段数值摘要](results/m1_command_latent/launch_summary.json) · [BC 训练曲线](results/m1_command_latent/bc_training.png)
+训练入口日志为 `ppo.log`，逐轮监控为 `ppo/training.jsonl`。[阶段数值摘要](results/m1_command_latent/launch_summary.json) · [BC 训练曲线](results/m1_command_latent/bc_training.png)
+
+## 最终 PPO 与闭环结果
+
+PPO 完成了 741 轮、48,562,176 个进入更新的物理控制步和 17,784 次优化器更新，用时约 68 分 45 秒，采样吞吐中位数为 14,856 步/s。下一批动作对数概率最大重算差为 0.00200653，超过 0.002 阈值，训练在该批更新前中止。最后一份周期权重为 `ppo/teacher_725.pt`，对应 47,513,600 步。`ppo/best.pt` 与 `ppo/initial.pt` 的 SHA-256 相同，均保存第 0 步的 DAgger 初始化。
+
+| 开发评估权重 | 首球双指接触 | 首球抬升 | 完整成功 | 跌倒 |
+| --- | ---: | ---: | ---: | ---: |
+| 初始化 | 6/8 | 4/8 | 0/8 | 2 |
+| 2.03M 步 | 0/8 | 0/8 | 0/8 | 8 |
+| 10.03M 步 | 0/8 | 0/8 | 0/8 | 0 |
+| 25.03M 步 | 0/8 | 0/8 | 0/8 | 0 |
+| 47.51M 步 | 0/8 | 0/8 | 0/8 | 8 |
+
+配对评估使用固定 20 场和随机 40 场，逐场参考和布局 ID 与原 Controller 完全相同。各组从完整出生起步，使用抓后 CONNECT 辅助协议。10.03M 是开发评估中排名最高的已更新权重。
+
+| 策略 | 首球双指接触 | 首球抬升 | 完整成功 | 稳定落框 | 跌倒 | 掉球 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Controller + B 表 | 60/60 | 60/60 | 58/60 | 148 | 0 | 0 |
+| Controller + Dynamics | 60/60 | 60/60 | 59/60 | 148 | 0 | 0 |
+| Teacher BC | 0/60 | 0/60 | 0/60 | 0 | 46 | 0 |
+| Teacher DAgger / PPO 初始化 | 48/60 | 40/60 | 2/60 | 4 | 3 | 37 |
+| Teacher PPO 10.03M | 0/60 | 0/60 | 0/60 | 0 | 0 | 0 |
+| Teacher PPO 47.51M | 0/60 | 0/60 | 0/60 | 0 | 60 | 0 |
+
+| 策略 | Base XY RMSE，mm | Yaw RMSE，rad | TCP RMSE，mm | 腿 / 臂 RMSE，rad | 轮心 RMSE，mm | 侧滑，mm/s | 腿臂加速度，rad/s² |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Controller + B 表 | 33.5 | 0.049 | 41.5 | 0.041 / 0.048 | 22.7 | 9.7 | 4.84 |
+| Controller + Dynamics | 35.4 | 0.051 | 41.5 | 0.042 / 0.049 | 23.0 | 9.9 | 5.18 |
+| Teacher BC | 108.0 | 0.191 | 217.5 | 0.193 / 0.227 | 79.8 | 67.2 | 25.91 |
+| Teacher DAgger / PPO 初始化 | 43.0 | 0.076 | 48.3 | 0.056 / 0.056 | 26.5 | 18.1 | 7.67 |
+| Teacher PPO 10.03M | 376.4 | 0.258 | 466.5 | 0.298 / 0.441 | 129.8 | 50.1 | 24.87 |
+| Teacher PPO 47.51M | 84.1 | 0.208 | 715.7 | 1.078 / 0.947 | 387.1 | 121.0 | 142.20 |
+
+上表是逐场指标的中位数，按各自实际终止时刻计算。47.51M 权重的跌倒时间中位数为 0.66 秒。10.03M 权重的 60 场均在抓取等待超时。第 0 步权重的两场完整成功均为单球，全部四次落框均来自随机集。独立 100 场上，第 0 步权重取得 86 次首球接触、67 次抬升、2 场完整成功、2 次稳定落框、3 场跌倒和 65 场掉球。
+
+DAgger 恢复了接近和部分首球抬升能力，持球仍是主要失败环节。PPO 的首轮 approximate KL 为 10.389、clip fraction 为 95.81%，全程中位数分别为 9.348 和 95.12%。2.03M 步时已有明显的任务回归，远早于日志概率校验触发。当前 PPO 配置未保住初始化技能，尚未达到冻结 Decoder 供 Student 使用的闭环门槛。下轮应先验证小幅 PPO 更新能否维持 DAgger 的跟踪与抓取技能。[最终数值摘要](results/m1_command_latent/final_summary.json) · [逐场记录](results/m1_command_latent/final_scenes.json) · [PPO 训练曲线](results/m1_command_latent/ppo_training.png)
+
+单球参考 `e7eaee7d9066-ff576bae4ca8-1-00000000000b2784` 的实际和参考录像、轨迹与控制曲线位于本次实验的 `result_play/`。同一场景中 Controller + Dynamics 与 DAgger 初始化完整完成，BC 与 47.51M PPO 权重跌倒。
 
 ## 复现命令
 
@@ -185,3 +223,5 @@ MUJOCO_GL=egl MPLBACKEND=Agg "${cli[@]}" evaluate "${base[@]}" --weights "$run/p
   --video --output "$run/play"
 ffplay "$run/play/actual.mp4"
 ```
+
+配对结果中的已更新 PPO 权重为 `ppo/step_10027008.pt` 和 `ppo/teacher_725.pt`。替换上面评估命令的 `--weights` 并新建输出目录即可复测。代表场景的 `--bank` 为 `"$random_root/random_1"`，`--reference` 为 `e7eaee7d9066-ff576bae4ca8-1-00000000000b2784`。

@@ -1,0 +1,1524 @@
+{
+  "assisted_hold": true,
+  "train": {
+    "successful_steps": 48562176,
+    "attempted_steps_including_rejected_rollout": 48627712,
+    "iterations": 741,
+    "optimizer_updates": 17784,
+    "elapsed_s_through_last_update": 4125.251356588968,
+    "stop_reason": "raw_gaussian_log_probability_check",
+    "rejected_batch_max_logp_error": 0.00200653,
+    "logp_tolerance": 0.002,
+    "requested_max_steps": 50000000,
+    "requested_max_minutes": 90,
+    "latest_checkpoint": "logs/m1_multiball/command_latent.uoRAqiGr/ppo/teacher_725.pt",
+    "latest_checkpoint_steps": 47513600,
+    "selected_checkpoint": "logs/m1_multiball/command_latent.uoRAqiGr/ppo/best.pt",
+    "selected_checkpoint_steps": 0,
+    "selected_sha256": "3819b2020979d35443adb7a2226d6b3566f29f103740724215306cd89bff11ef",
+    "median_sampling_steps_per_s": 14856.390041318995,
+    "first_approx_kl": 10.38931655883789,
+    "first_clip_fraction": 0.9581146240234375,
+    "median_approx_kl": 9.348421096801758,
+    "median_clip_fraction": 0.9511515498161316
+  },
+  "development": {
+    "0": {
+      "score": [
+        0,
+        0,
+        4,
+        6,
+        -2,
+        -0.06920778620413577
+      ],
+      "scenes": 8,
+      "counts": {
+        "first_contact": 6,
+        "first_lift": 4,
+        "success": 0,
+        "placements": 0,
+        "falls": 2,
+        "drops": 4,
+        "legal_assisted_releases": 0
+      },
+      "termination": {
+        "safe_lift_timeout": 2,
+        "assist_drop": 4,
+        "fall": 2
+      },
+      "duration_median_s": 10.44,
+      "tracking_rms_median": {
+        "base_xy_m": 0.033166140044663214,
+        "base_yaw_rad": 0.05646209722369552,
+        "base_height_m": 0.01051587380518601,
+        "base_tilt_rad": 0.03776214928684529,
+        "leg_rad": 0.05440803355651451,
+        "arm_rad": 0.05059104653901806,
+        "tcp_m": 0.050527021854070736,
+        "wheel_center_body_m": 0.027421917906990587
+      },
+      "medians": {
+        "min_tcp_to_ball_m": 0.0105801522731781,
+        "stable_hold_s": 0.77,
+        "joint_acceleration_rms_rad_s2": 9.350945959052869,
+        "joint_target_rate_rms_rad_s": 0.7943904977599932,
+        "wheel_target_acceleration_rms_rad_s2": 5.018279022564544,
+        "lateral_slip_rms_m_s": 0.018287078759537462,
+        "output_clip_rate": 0.012594461669268715
+      },
+      "early_tracking_medians": {
+        "1": {
+          "base_xy_m": 0.007553395116701722,
+          "base_yaw_rad": 0.008099537109956145,
+          "base_height_m": 0.003472308279015124,
+          "base_tilt_rad": 0.009977407287806273,
+          "leg_rad": 0.03375214524567127,
+          "arm_rad": 0.027406050823628902,
+          "tcp_m": 0.007930127438157797,
+          "wheel_center_body_m": 0.020593727007508278
+        },
+        "3": {
+          "base_xy_m": 0.021441763266921043,
+          "base_yaw_rad": 0.04383467137813568,
+          "base_height_m": 0.006733689457178116,
+          "base_tilt_rad": 0.027607323601841927,
+          "leg_rad": 0.048823628574609756,
+          "arm_rad": 0.03138567693531513,
+          "tcp_m": 0.02598730567842722,
+          "wheel_center_body_m": 0.027315016835927963
+        },
+        "5": {
+          "base_xy_m": 0.034427568316459656,
+          "base_yaw_rad": 0.058416103944182396,
+          "base_height_m": 0.007234464166685939,
+          "base_tilt_rad": 0.042843909934163094,
+          "leg_rad": 0.05843394249677658,
+          "arm_rad": 0.036273807287216187,
+          "tcp_m": 0.03896168805658817,
+          "wheel_center_body_m": 0.028983917087316513
+        }
+      }
+    },
+    "2031616": {
+      "score": [
+        0,
+        0,
+        0,
+        0,
+        -8,
+        -0.21517464508973763
+      ],
+      "scenes": 8,
+      "counts": {
+        "first_contact": 0,
+        "first_lift": 0,
+        "success": 0,
+        "placements": 0,
+        "falls": 8,
+        "drops": 0,
+        "legal_assisted_releases": 0
+      },
+      "termination": {
+        "fall": 8
+      },
+      "duration_median_s": 1.02,
+      "tracking_rms_median": {
+        "base_xy_m": 0.1291439840782475,
+        "base_yaw_rad": 0.2858087294422925,
+        "base_height_m": 0.03937529639536531,
+        "base_tilt_rad": 0.30312227046458373,
+        "leg_rad": 0.20851472001765659,
+        "arm_rad": 0.25813816136808226,
+        "tcp_m": 0.21057861561578647,
+        "wheel_center_body_m": 0.11231654724263396
+      },
+      "medians": {
+        "min_tcp_to_ball_m": 1.5350669026374817,
+        "stable_hold_s": 0.0,
+        "joint_acceleration_rms_rad_s2": 16.617487023856448,
+        "joint_target_rate_rms_rad_s": 0.9875293846505584,
+        "wheel_target_acceleration_rms_rad_s2": 9.607944714232772,
+        "lateral_slip_rms_m_s": 0.10999096110521027,
+        "output_clip_rate": 0.047371794871794874
+      },
+      "early_tracking_medians": {
+        "1": {
+          "base_xy_m": 0.12322491407394409,
+          "base_yaw_rad": 0.2749164402484894,
+          "base_height_m": 0.03751082345843315,
+          "base_tilt_rad": 0.29426591098308563,
+          "leg_rad": 0.20803949236869812,
+          "arm_rad": 0.25813817977905273,
+          "tcp_m": 0.20787978172302246,
+          "wheel_center_body_m": 0.11093834415078163
+        },
+        "3": {
+          "base_xy_m": 0.12914398312568665,
+          "base_yaw_rad": 0.285808727145195,
+          "base_height_m": 0.039375295862555504,
+          "base_tilt_rad": 0.30312226712703705,
+          "leg_rad": 0.2085147202014923,
+          "arm_rad": 0.25813817977905273,
+          "tcp_m": 0.21057860553264618,
+          "wheel_center_body_m": 0.11231654509902
+        },
+        "5": {
+          "base_xy_m": 0.12914398312568665,
+          "base_yaw_rad": 0.285808727145195,
+          "base_height_m": 0.039375295862555504,
+          "base_tilt_rad": 0.30312226712703705,
+          "leg_rad": 0.2085147202014923,
+          "arm_rad": 0.25813817977905273,
+          "tcp_m": 0.21057860553264618,
+          "wheel_center_body_m": 0.11231654509902
+        }
+      }
+    },
+    "10027008": {
+      "score": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        -0.6191463549230818
+      ],
+      "scenes": 8,
+      "counts": {
+        "first_contact": 0,
+        "first_lift": 0,
+        "success": 0,
+        "placements": 0,
+        "falls": 0,
+        "drops": 0,
+        "legal_assisted_releases": 0
+      },
+      "termination": {
+        "grasp_end_timeout": 8
+      },
+      "duration_median_s": 15.030000000000001,
+      "tracking_rms_median": {
+        "base_xy_m": 0.40110070491203775,
+        "base_yaw_rad": 0.23916950579877327,
+        "base_height_m": 0.05119897265865724,
+        "base_tilt_rad": 0.1805442986131418,
+        "leg_rad": 0.30987497961052046,
+        "arm_rad": 0.4564058929998737,
+        "tcp_m": 0.4845757933988654,
+        "wheel_center_body_m": 0.13484348447522915
+      },
+      "medians": {
+        "min_tcp_to_ball_m": 0.5668144822120667,
+        "stable_hold_s": 0.0,
+        "joint_acceleration_rms_rad_s2": 25.171375782335005,
+        "joint_target_rate_rms_rad_s": 1.4814902833657617,
+        "wheel_target_acceleration_rms_rad_s2": 12.404426891323535,
+        "lateral_slip_rms_m_s": 0.049421517949419735,
+        "output_clip_rate": 0.020990651801789814
+      },
+      "early_tracking_medians": {
+        "1": {
+          "base_xy_m": 0.18764770030975342,
+          "base_yaw_rad": 0.25615962594747543,
+          "base_height_m": 0.04179922677576542,
+          "base_tilt_rad": 0.1589677780866623,
+          "leg_rad": 0.2796757370233536,
+          "arm_rad": 0.22708773612976074,
+          "tcp_m": 0.20838607847690582,
+          "wheel_center_body_m": 0.14282267540693283
+        },
+        "3": {
+          "base_xy_m": 0.29397957026958466,
+          "base_yaw_rad": 0.4369198977947235,
+          "base_height_m": 0.02955096773803234,
+          "base_tilt_rad": 0.1324087306857109,
+          "leg_rad": 0.26196621358394623,
+          "arm_rad": 0.2101624757051468,
+          "tcp_m": 0.2853808254003525,
+          "wheel_center_body_m": 0.13385578989982605
+        },
+        "5": {
+          "base_xy_m": 0.3292575776576996,
+          "base_yaw_rad": 0.3586570769548416,
+          "base_height_m": 0.03144905902445316,
+          "base_tilt_rad": 0.13689672201871872,
+          "leg_rad": 0.2627338021993637,
+          "arm_rad": 0.19213318079710007,
+          "tcp_m": 0.3091118782758713,
+          "wheel_center_body_m": 0.13523396849632263
+        }
+      }
+    },
+    "25034752": {
+      "score": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        -0.7086994994718845
+      ],
+      "scenes": 8,
+      "counts": {
+        "first_contact": 0,
+        "first_lift": 0,
+        "success": 0,
+        "placements": 0,
+        "falls": 0,
+        "drops": 0,
+        "legal_assisted_releases": 0
+      },
+      "termination": {
+        "grasp_end_timeout": 8
+      },
+      "duration_median_s": 15.030000000000001,
+      "tracking_rms_median": {
+        "base_xy_m": 0.500507940878651,
+        "base_yaw_rad": 0.5720345159661341,
+        "base_height_m": 0.10480480589064095,
+        "base_tilt_rad": 0.1749310835319404,
+        "leg_rad": 0.42558129387158106,
+        "arm_rad": 0.6704719000350281,
+        "tcp_m": 0.6746757200942295,
+        "wheel_center_body_m": 0.19756123991307178
+      },
+      "medians": {
+        "min_tcp_to_ball_m": 0.392185777425766,
+        "stable_hold_s": 0.0,
+        "joint_acceleration_rms_rad_s2": 99.72220720085893,
+        "joint_target_rate_rms_rad_s": 6.182606960459379,
+        "wheel_target_acceleration_rms_rad_s2": 70.48459034660243,
+        "lateral_slip_rms_m_s": 0.1562695334674914,
+        "output_clip_rate": 0.22231945524489632
+      },
+      "early_tracking_medians": {
+        "1": {
+          "base_xy_m": 0.047889960929751396,
+          "base_yaw_rad": 0.06362593173980713,
+          "base_height_m": 0.14631301909685135,
+          "base_tilt_rad": 0.166605643928051,
+          "leg_rad": 0.5379199087619781,
+          "arm_rad": 0.42219243943691254,
+          "tcp_m": 0.3498227745294571,
+          "wheel_center_body_m": 0.2759362906217575
+        },
+        "3": {
+          "base_xy_m": 0.13563691079616547,
+          "base_yaw_rad": 0.18012281507253647,
+          "base_height_m": 0.15222346782684326,
+          "base_tilt_rad": 0.1534586399793625,
+          "leg_rad": 0.5738042891025543,
+          "arm_rad": 0.43044163286685944,
+          "tcp_m": 0.38217924535274506,
+          "wheel_center_body_m": 0.278350368142128
+        },
+        "5": {
+          "base_xy_m": 0.24078179150819778,
+          "base_yaw_rad": 0.40010492503643036,
+          "base_height_m": 0.14829254150390625,
+          "base_tilt_rad": 0.16879332810640335,
+          "leg_rad": 0.5689195692539215,
+          "arm_rad": 0.4162837713956833,
+          "tcp_m": 0.5130414664745331,
+          "wheel_center_body_m": 0.27194489538669586
+        }
+      }
+    },
+    "47513600": {
+      "score": [
+        0,
+        0,
+        0,
+        0,
+        -8,
+        -0.7065491957500738
+      ],
+      "scenes": 8,
+      "counts": {
+        "first_contact": 0,
+        "first_lift": 0,
+        "success": 0,
+        "placements": 0,
+        "falls": 8,
+        "drops": 0,
+        "legal_assisted_releases": 0
+      },
+      "termination": {
+        "fall": 8
+      },
+      "duration_median_s": 0.64,
+      "tracking_rms_median": {
+        "base_xy_m": 0.08120746261039699,
+        "base_yaw_rad": 0.20421119041216318,
+        "base_height_m": 0.09880137800294755,
+        "base_tilt_rad": 0.5098591226653542,
+        "leg_rad": 1.0771334870274605,
+        "arm_rad": 0.9487466022030867,
+        "tcp_m": 0.7099619462994813,
+        "wheel_center_body_m": 0.38651131789312554
+      },
+      "medians": {
+        "min_tcp_to_ball_m": 1.8412481546401978,
+        "stable_hold_s": 0.0,
+        "joint_acceleration_rms_rad_s2": 145.51026842833738,
+        "joint_target_rate_rms_rad_s": 5.305471437101284,
+        "wheel_target_acceleration_rms_rad_s2": 37.732813665492145,
+        "lateral_slip_rms_m_s": 0.12192465059047003,
+        "output_clip_rate": 0.4959150326797386
+      },
+      "early_tracking_medians": {
+        "1": {
+          "base_xy_m": 0.08120746165513992,
+          "base_yaw_rad": 0.20421119034290314,
+          "base_height_m": 0.0988013781607151,
+          "base_tilt_rad": 0.5098591148853302,
+          "leg_rad": 1.0771335363388062,
+          "arm_rad": 0.9487465620040894,
+          "tcp_m": 0.7099619209766388,
+          "wheel_center_body_m": 0.38651132583618164
+        },
+        "3": {
+          "base_xy_m": 0.08120746165513992,
+          "base_yaw_rad": 0.20421119034290314,
+          "base_height_m": 0.0988013781607151,
+          "base_tilt_rad": 0.5098591148853302,
+          "leg_rad": 1.0771335363388062,
+          "arm_rad": 0.9487465620040894,
+          "tcp_m": 0.7099619209766388,
+          "wheel_center_body_m": 0.38651132583618164
+        },
+        "5": {
+          "base_xy_m": 0.08120746165513992,
+          "base_yaw_rad": 0.20421119034290314,
+          "base_height_m": 0.0988013781607151,
+          "base_tilt_rad": 0.5098591148853302,
+          "leg_rad": 1.0771335363388062,
+          "arm_rad": 0.9487465620040894,
+          "tcp_m": 0.7099619209766388,
+          "wheel_center_body_m": 0.38651132583618164
+        }
+      }
+    }
+  },
+  "paired_60": {
+    "table_b": {
+      "fixed": {
+        "scenes": 20,
+        "counts": {
+          "first_contact": 20,
+          "first_lift": 20,
+          "success": 19,
+          "placements": 49,
+          "falls": 0,
+          "drops": 0,
+          "legal_assisted_releases": 50
+        },
+        "termination": {
+          "task_completed": 19,
+          "placement_timeout": 1
+        },
+        "duration_median_s": 102.86,
+        "tracking_rms_median": {
+          "base_xy_m": 0.03355648364949245,
+          "base_yaw_rad": 0.05116013437637473,
+          "base_height_m": 0.005644990289512385,
+          "base_tilt_rad": 0.03009907470576798,
+          "leg_rad": 0.04095037610745254,
+          "arm_rad": 0.046553973788301256,
+          "tcp_m": 0.04149538760877976,
+          "wheel_center_body_m": 0.022952150058404296
+        },
+        "medians": {
+          "min_tcp_to_ball_m": 0.003615978639572859,
+          "stable_hold_s": 59.74000000000001,
+          "joint_acceleration_rms_rad_s2": 4.839808482466912,
+          "joint_target_rate_rms_rad_s": 0.5275579720015594,
+          "wheel_target_acceleration_rms_rad_s2": 2.2443877165081094,
+          "lateral_slip_rms_m_s": 0.009690249586170246,
+          "output_clip_rate": 0.0
+        }
+      },
+      "random": {
+        "scenes": 40,
+        "counts": {
+          "first_contact": 40,
+          "first_lift": 40,
+          "success": 39,
+          "placements": 99,
+          "falls": 0,
+          "drops": 0,
+          "legal_assisted_releases": 100
+        },
+        "termination": {
+          "task_completed": 39,
+          "placement_timeout": 1
+        },
+        "duration_median_s": 103.37,
+        "tracking_rms_median": {
+          "base_xy_m": 0.03353327078451569,
+          "base_yaw_rad": 0.04778848474375333,
+          "base_height_m": 0.005630759550518375,
+          "base_tilt_rad": 0.029206677239203976,
+          "leg_rad": 0.04072268192509314,
+          "arm_rad": 0.04778751193836507,
+          "tcp_m": 0.041611362406807975,
+          "wheel_center_body_m": 0.022541999924627416
+        },
+        "medians": {
+          "min_tcp_to_ball_m": 0.004057991551235318,
+          "stable_hold_s": 60.25,
+          "joint_acceleration_rms_rad_s2": 4.842811003156834,
+          "joint_target_rate_rms_rad_s": 0.5257757933717081,
+          "wheel_target_acceleration_rms_rad_s2": 2.237343400038491,
+          "lateral_slip_rms_m_s": 0.00966121300082981,
+          "output_clip_rate": 0.0
+        }
+      },
+      "all": {
+        "scenes": 60,
+        "counts": {
+          "first_contact": 60,
+          "first_lift": 60,
+          "success": 58,
+          "placements": 148,
+          "falls": 0,
+          "drops": 0,
+          "legal_assisted_releases": 150
+        },
+        "termination": {
+          "task_completed": 58,
+          "placement_timeout": 2
+        },
+        "duration_median_s": 103.07000000000001,
+        "tracking_rms_median": {
+          "base_xy_m": 0.03353327078451569,
+          "base_yaw_rad": 0.04894934962849759,
+          "base_height_m": 0.005635090501379932,
+          "base_tilt_rad": 0.029456713114061367,
+          "leg_rad": 0.04087217009192279,
+          "arm_rad": 0.04748203392708741,
+          "tcp_m": 0.041522973015978196,
+          "wheel_center_body_m": 0.02268761773116769
+        },
+        "medians": {
+          "min_tcp_to_ball_m": 0.003994551487267017,
+          "stable_hold_s": 60.02,
+          "joint_acceleration_rms_rad_s2": 4.839808482466912,
+          "joint_target_rate_rms_rad_s": 0.526312850196487,
+          "wheel_target_acceleration_rms_rad_s2": 2.240842071397463,
+          "lateral_slip_rms_m_s": 0.00966121300082981,
+          "output_clip_rate": 0.0
+        }
+      }
+    },
+    "learned_frame": {
+      "fixed": {
+        "scenes": 20,
+        "counts": {
+          "first_contact": 20,
+          "first_lift": 20,
+          "success": 20,
+          "placements": 50,
+          "falls": 0,
+          "drops": 0,
+          "legal_assisted_releases": 50
+        },
+        "termination": {
+          "task_completed": 20
+        },
+        "duration_median_s": 102.87,
+        "tracking_rms_median": {
+          "base_xy_m": 0.03682064784213074,
+          "base_yaw_rad": 0.05629282640169194,
+          "base_height_m": 0.0057608087822709625,
+          "base_tilt_rad": 0.029661975623206098,
+          "leg_rad": 0.04178492673577505,
+          "arm_rad": 0.04909749688701624,
+          "tcp_m": 0.0414334972347474,
+          "wheel_center_body_m": 0.023018992914737538
+        },
+        "medians": {
+          "min_tcp_to_ball_m": 0.0038035002071410418,
+          "stable_hold_s": 59.730000000000004,
+          "joint_acceleration_rms_rad_s2": 5.249108005002848,
+          "joint_target_rate_rms_rad_s": 0.5326768247991497,
+          "wheel_target_acceleration_rms_rad_s2": 2.2729962258001084,
+          "lateral_slip_rms_m_s": 0.01007871834593329,
+          "output_clip_rate": 0.0034951234730754574
+        }
+      },
+      "random": {
+        "scenes": 40,
+        "counts": {
+          "first_contact": 40,
+          "first_lift": 40,
+          "success": 39,
+          "placements": 98,
+          "falls": 0,
+          "drops": 0,
+          "legal_assisted_releases": 99
+        },
+        "termination": {
+          "task_completed": 39,
+          "placement_timeout": 1
+        },
+        "duration_median_s": 85.92,
+        "tracking_rms_median": {
+          "base_xy_m": 0.03351708310034868,
+          "base_yaw_rad": 0.049679891244332655,
+          "base_height_m": 0.0057616232470449925,
+          "base_tilt_rad": 0.02895940976454756,
+          "leg_rad": 0.04176657291264688,
+          "arm_rad": 0.04851244353803301,
+          "tcp_m": 0.04175983350283373,
+          "wheel_center_body_m": 0.02298289576807966
+        },
+        "medians": {
+          "min_tcp_to_ball_m": 0.003999537322670221,
+          "stable_hold_s": 49.03,
+          "joint_acceleration_rms_rad_s2": 5.124702890225616,
+          "joint_target_rate_rms_rad_s": 0.530407218943648,
+          "wheel_target_acceleration_rms_rad_s2": 2.265712853508921,
+          "lateral_slip_rms_m_s": 0.009786004093771547,
+          "output_clip_rate": 0.003258490205965539
+        }
+      },
+      "all": {
+        "scenes": 60,
+        "counts": {
+          "first_contact": 60,
+          "first_lift": 60,
+          "success": 59,
+          "placements": 148,
+          "falls": 0,
+          "drops": 0,
+          "legal_assisted_releases": 149
+        },
+        "termination": {
+          "task_completed": 59,
+          "placement_timeout": 1
+        },
+        "duration_median_s": 86.09,
+        "tracking_rms_median": {
+          "base_xy_m": 0.03538279926783975,
+          "base_yaw_rad": 0.05052727186720922,
+          "base_height_m": 0.0057616232470449925,
+          "base_tilt_rad": 0.02928757604666015,
+          "leg_rad": 0.04176657291264688,
+          "arm_rad": 0.04861775355106435,
+          "tcp_m": 0.04154741666263338,
+          "wheel_center_body_m": 0.023000644370890534
+        },
+        "medians": {
+          "min_tcp_to_ball_m": 0.003944379277527332,
+          "stable_hold_s": 49.03,
+          "joint_acceleration_rms_rad_s2": 5.180318728586029,
+          "joint_target_rate_rms_rad_s": 0.5311590041914449,
+          "wheel_target_acceleration_rms_rad_s2": 2.2700526045238605,
+          "lateral_slip_rms_m_s": 0.009881716812171142,
+          "output_clip_rate": 0.0033393906181877087
+        }
+      }
+    },
+    "bc": {
+      "fixed": {
+        "scenes": 20,
+        "counts": {
+          "first_contact": 0,
+          "first_lift": 0,
+          "success": 0,
+          "placements": 0,
+          "falls": 15,
+          "drops": 0,
+          "legal_assisted_releases": 0
+        },
+        "termination": {
+          "grasp_end_timeout": 5,
+          "fall": 15
+        },
+        "duration_median_s": 3.91,
+        "tracking_rms_median": {
+          "base_xy_m": 0.11072082656041125,
+          "base_yaw_rad": 0.18797518361906093,
+          "base_height_m": 0.039259654372528034,
+          "base_tilt_rad": 0.17008074885565805,
+          "leg_rad": 0.19955712899650457,
+          "arm_rad": 0.23470664219172793,
+          "tcp_m": 0.21873996734686885,
+          "wheel_center_body_m": 0.08212750352769305
+        },
+        "medians": {
+          "min_tcp_to_ball_m": 1.0835118293762207,
+          "stable_hold_s": 0.0,
+          "joint_acceleration_rms_rad_s2": 24.474965104844177,
+          "joint_target_rate_rms_rad_s": 1.5173052369022173,
+          "wheel_target_acceleration_rms_rad_s2": 20.610828465358075,
+          "lateral_slip_rms_m_s": 0.06363080867961185,
+          "output_clip_rate": 0.04004557327342137
+        },
+        "early_tracking_medians": {
+          "1": {
+            "base_xy_m": 0.011444996111094952,
+            "base_yaw_rad": 0.007257113698869944,
+            "base_height_m": 0.005390597740188241,
+            "base_tilt_rad": 0.013867451343685389,
+            "leg_rad": 0.03487089276313782,
+            "arm_rad": 0.03338983096182346,
+            "tcp_m": 0.01489340839907527,
+            "wheel_center_body_m": 0.021282031200826168
+          },
+          "3": {
+            "base_xy_m": 0.030425417236983776,
+            "base_yaw_rad": 0.15600229799747467,
+            "base_height_m": 0.026684663258492947,
+            "base_tilt_rad": 0.0628687497228384,
+            "leg_rad": 0.13907620310783386,
+            "arm_rad": 0.13735581189393997,
+            "tcp_m": 0.11826547980308533,
+            "wheel_center_body_m": 0.054041558876633644
+          },
+          "5": {
+            "base_xy_m": 0.07203381136059761,
+            "base_yaw_rad": 0.19602403789758682,
+            "base_height_m": 0.037009578198194504,
+            "base_tilt_rad": 0.16117693483829498,
+            "leg_rad": 0.18423408269882202,
+            "arm_rad": 0.21697118133306503,
+            "tcp_m": 0.1621873900294304,
+            "wheel_center_body_m": 0.07650485634803772
+          }
+        }
+      },
+      "random": {
+        "scenes": 40,
+        "counts": {
+          "first_contact": 0,
+          "first_lift": 0,
+          "success": 0,
+          "placements": 0,
+          "falls": 31,
+          "drops": 0,
+          "legal_assisted_releases": 0
+        },
+        "termination": {
+          "fall": 31,
+          "grasp_end_timeout": 9
+        },
+        "duration_median_s": 3.8000000000000003,
+        "tracking_rms_median": {
+          "base_xy_m": 0.10388998957933464,
+          "base_yaw_rad": 0.1928364803645103,
+          "base_height_m": 0.037987956931763336,
+          "base_tilt_rad": 0.186371696256376,
+          "leg_rad": 0.18983868060564818,
+          "arm_rad": 0.21890704934172778,
+          "tcp_m": 0.21754789102230904,
+          "wheel_center_body_m": 0.07706334422599162
+        },
+        "medians": {
+          "min_tcp_to_ball_m": 1.1533213257789612,
+          "stable_hold_s": 0.0,
+          "joint_acceleration_rms_rad_s2": 26.072813976041935,
+          "joint_target_rate_rms_rad_s": 1.6240167721467453,
+          "wheel_target_acceleration_rms_rad_s2": 19.965025356141496,
+          "lateral_slip_rms_m_s": 0.07084793436954237,
+          "output_clip_rate": 0.037099179716629384
+        },
+        "early_tracking_medians": {
+          "1": {
+            "base_xy_m": 0.011256572790443897,
+            "base_yaw_rad": 0.008039513137191534,
+            "base_height_m": 0.00536883226595819,
+            "base_tilt_rad": 0.01408684952184558,
+            "leg_rad": 0.03477037511765957,
+            "arm_rad": 0.033482227474451065,
+            "tcp_m": 0.014571201521903276,
+            "wheel_center_body_m": 0.021142703481018543
+          },
+          "3": {
+            "base_xy_m": 0.03491942398250103,
+            "base_yaw_rad": 0.1449478268623352,
+            "base_height_m": 0.032886091619729996,
+            "base_tilt_rad": 0.13547561317682266,
+            "leg_rad": 0.16127480566501617,
+            "arm_rad": 0.16677232086658478,
+            "tcp_m": 0.1193879097700119,
+            "wheel_center_body_m": 0.0666167251765728
+          },
+          "5": {
+            "base_xy_m": 0.0736011378467083,
+            "base_yaw_rad": 0.19256235659122467,
+            "base_height_m": 0.037433480843901634,
+            "base_tilt_rad": 0.1880047544836998,
+            "leg_rad": 0.18983867764472961,
+            "arm_rad": 0.21890706568956375,
+            "tcp_m": 0.15384990721940994,
+            "wheel_center_body_m": 0.0765913650393486
+          }
+        }
+      },
+      "all": {
+        "scenes": 60,
+        "counts": {
+          "first_contact": 0,
+          "first_lift": 0,
+          "success": 0,
+          "placements": 0,
+          "falls": 46,
+          "drops": 0,
+          "legal_assisted_releases": 0
+        },
+        "termination": {
+          "grasp_end_timeout": 14,
+          "fall": 46
+        },
+        "duration_median_s": 3.85,
+        "tracking_rms_median": {
+          "base_xy_m": 0.10800717558883625,
+          "base_yaw_rad": 0.1909332652772488,
+          "base_height_m": 0.03819603910360196,
+          "base_tilt_rad": 0.18310062470711658,
+          "leg_rad": 0.19264080084678697,
+          "arm_rad": 0.2270186139175751,
+          "tcp_m": 0.21754789102230904,
+          "wheel_center_body_m": 0.07980179251855113
+        },
+        "medians": {
+          "min_tcp_to_ball_m": 1.0933672785758972,
+          "stable_hold_s": 0.0,
+          "joint_acceleration_rms_rad_s2": 25.91378236030758,
+          "joint_target_rate_rms_rad_s": 1.6085801190356903,
+          "wheel_target_acceleration_rms_rad_s2": 20.4272313928305,
+          "lateral_slip_rms_m_s": 0.06722335860508516,
+          "output_clip_rate": 0.037942948177847505
+        },
+        "early_tracking_medians": {
+          "1": {
+            "base_xy_m": 0.011293135583400726,
+            "base_yaw_rad": 0.007857299176976085,
+            "base_height_m": 0.005380624206736684,
+            "base_tilt_rad": 0.014031270984560251,
+            "leg_rad": 0.034803833812475204,
+            "arm_rad": 0.03346699848771095,
+            "tcp_m": 0.014672541059553623,
+            "wheel_center_body_m": 0.02124014124274254
+          },
+          "3": {
+            "base_xy_m": 0.0326525904238224,
+            "base_yaw_rad": 0.14638378471136093,
+            "base_height_m": 0.031205978244543076,
+            "base_tilt_rad": 0.09493034705519676,
+            "leg_rad": 0.14295677840709686,
+            "arm_rad": 0.14890451729297638,
+            "tcp_m": 0.1193879097700119,
+            "wheel_center_body_m": 0.059139152988791466
+          },
+          "5": {
+            "base_xy_m": 0.07203381136059761,
+            "base_yaw_rad": 0.1946207880973816,
+            "base_height_m": 0.037433480843901634,
+            "base_tilt_rad": 0.18206077069044113,
+            "leg_rad": 0.18983867764472961,
+            "arm_rad": 0.21890706568956375,
+            "tcp_m": 0.15384990721940994,
+            "wheel_center_body_m": 0.0765913650393486
+          }
+        }
+      }
+    },
+    "ppo_initial": {
+      "fixed": {
+        "scenes": 20,
+        "counts": {
+          "first_contact": 14,
+          "first_lift": 10,
+          "success": 0,
+          "placements": 0,
+          "falls": 2,
+          "drops": 10,
+          "legal_assisted_releases": 0
+        },
+        "termination": {
+          "assist_drop": 10,
+          "grasp_end_timeout": 4,
+          "safe_lift_timeout": 4,
+          "fall": 2
+        },
+        "duration_median_s": 12.44,
+        "tracking_rms_median": {
+          "base_xy_m": 0.04198009460984348,
+          "base_yaw_rad": 0.07784004173582966,
+          "base_height_m": 0.010797634806615861,
+          "base_tilt_rad": 0.032751438588295455,
+          "leg_rad": 0.05108896604020957,
+          "arm_rad": 0.04869885890315176,
+          "tcp_m": 0.04376467649632374,
+          "wheel_center_body_m": 0.025053671681241757
+        },
+        "medians": {
+          "min_tcp_to_ball_m": 0.00757927680388093,
+          "stable_hold_s": 0.6900000000000001,
+          "joint_acceleration_rms_rad_s2": 7.301296130953793,
+          "joint_target_rate_rms_rad_s": 0.7101064888943341,
+          "wheel_target_acceleration_rms_rad_s2": 3.907166460343645,
+          "lateral_slip_rms_m_s": 0.017608755638993577,
+          "output_clip_rate": 0.009192202291978077
+        },
+        "early_tracking_medians": {
+          "1": {
+            "base_xy_m": 0.007572234375402331,
+            "base_yaw_rad": 0.007849681656807661,
+            "base_height_m": 0.0050127687864005566,
+            "base_tilt_rad": 0.009789283387362957,
+            "leg_rad": 0.03348510526120663,
+            "arm_rad": 0.027343236841261387,
+            "tcp_m": 0.008359724655747414,
+            "wheel_center_body_m": 0.020558565855026245
+          },
+          "3": {
+            "base_xy_m": 0.01892884075641632,
+            "base_yaw_rad": 0.04338614642620087,
+            "base_height_m": 0.007381871808320284,
+            "base_tilt_rad": 0.024866298772394657,
+            "leg_rad": 0.04671536758542061,
+            "arm_rad": 0.03149040602147579,
+            "tcp_m": 0.022666032426059246,
+            "wheel_center_body_m": 0.02627013623714447
+          },
+          "5": {
+            "base_xy_m": 0.03252064809203148,
+            "base_yaw_rad": 0.07462846860289574,
+            "base_height_m": 0.008028452284634113,
+            "base_tilt_rad": 0.032531481236219406,
+            "leg_rad": 0.050327712669968605,
+            "arm_rad": 0.03467043675482273,
+            "tcp_m": 0.032956141978502274,
+            "wheel_center_body_m": 0.027784697711467743
+          }
+        }
+      },
+      "random": {
+        "scenes": 40,
+        "counts": {
+          "first_contact": 34,
+          "first_lift": 30,
+          "success": 2,
+          "placements": 4,
+          "falls": 1,
+          "drops": 27,
+          "legal_assisted_releases": 4
+        },
+        "termination": {
+          "assist_drop": 27,
+          "grasp_end_timeout": 8,
+          "task_completed": 2,
+          "fall": 1,
+          "safe_lift_timeout": 2
+        },
+        "duration_median_s": 15.75,
+        "tracking_rms_median": {
+          "base_xy_m": 0.04311620854901476,
+          "base_yaw_rad": 0.07643279516392174,
+          "base_height_m": 0.01056885292315227,
+          "base_tilt_rad": 0.03371887728663803,
+          "leg_rad": 0.05752563701504873,
+          "arm_rad": 0.06378903523513696,
+          "tcp_m": 0.05018181120710777,
+          "wheel_center_body_m": 0.027584280680089265
+        },
+        "medians": {
+          "min_tcp_to_ball_m": 0.007220500847324729,
+          "stable_hold_s": 3.75,
+          "joint_acceleration_rms_rad_s2": 7.948717506111423,
+          "joint_target_rate_rms_rad_s": 0.7006283477470322,
+          "wheel_target_acceleration_rms_rad_s2": 4.783311753161333,
+          "lateral_slip_rms_m_s": 0.018472252517846052,
+          "output_clip_rate": 0.008716687979439072
+        },
+        "early_tracking_medians": {
+          "1": {
+            "base_xy_m": 0.007451263023540378,
+            "base_yaw_rad": 0.007601461606100202,
+            "base_height_m": 0.004102266160771251,
+            "base_tilt_rad": 0.009872515220195055,
+            "leg_rad": 0.03359341807663441,
+            "arm_rad": 0.02732934895902872,
+            "tcp_m": 0.008936994709074497,
+            "wheel_center_body_m": 0.020596876740455627
+          },
+          "3": {
+            "base_xy_m": 0.020450184121727943,
+            "base_yaw_rad": 0.04098825342953205,
+            "base_height_m": 0.00684430543333292,
+            "base_tilt_rad": 0.025680245831608772,
+            "leg_rad": 0.046713607385754585,
+            "arm_rad": 0.031873224303126335,
+            "tcp_m": 0.025096138939261436,
+            "wheel_center_body_m": 0.026488035917282104
+          },
+          "5": {
+            "base_xy_m": 0.029983137734234333,
+            "base_yaw_rad": 0.05904269777238369,
+            "base_height_m": 0.0072258273139595985,
+            "base_tilt_rad": 0.033122336491942406,
+            "leg_rad": 0.048666736111044884,
+            "arm_rad": 0.034083060920238495,
+            "tcp_m": 0.03465803153812885,
+            "wheel_center_body_m": 0.026997415348887444
+          }
+        }
+      },
+      "all": {
+        "scenes": 60,
+        "counts": {
+          "first_contact": 48,
+          "first_lift": 40,
+          "success": 2,
+          "placements": 4,
+          "falls": 3,
+          "drops": 37,
+          "legal_assisted_releases": 4
+        },
+        "termination": {
+          "assist_drop": 37,
+          "grasp_end_timeout": 12,
+          "safe_lift_timeout": 6,
+          "fall": 3,
+          "task_completed": 2
+        },
+        "duration_median_s": 13.6,
+        "tracking_rms_median": {
+          "base_xy_m": 0.042965505310954076,
+          "base_yaw_rad": 0.07643279516392174,
+          "base_height_m": 0.010679893172856739,
+          "base_tilt_rad": 0.033537807834352736,
+          "leg_rad": 0.05573427888146627,
+          "arm_rad": 0.05618450919109415,
+          "tcp_m": 0.04826004636730217,
+          "wheel_center_body_m": 0.02654346737899959
+        },
+        "medians": {
+          "min_tcp_to_ball_m": 0.007220500847324729,
+          "stable_hold_s": 1.46,
+          "joint_acceleration_rms_rad_s2": 7.669810713685518,
+          "joint_target_rate_rms_rad_s": 0.7006283477470322,
+          "wheel_target_acceleration_rms_rad_s2": 4.407433967362866,
+          "lateral_slip_rms_m_s": 0.018076458119957717,
+          "output_clip_rate": 0.009019304770351337
+        },
+        "early_tracking_medians": {
+          "1": {
+            "base_xy_m": 0.007536771008744836,
+            "base_yaw_rad": 0.00768319726921618,
+            "base_height_m": 0.00448889727704227,
+            "base_tilt_rad": 0.009789283387362957,
+            "leg_rad": 0.0335078164935112,
+            "arm_rad": 0.027340474538505077,
+            "tcp_m": 0.00871720677241683,
+            "wheel_center_body_m": 0.02057379111647606
+          },
+          "3": {
+            "base_xy_m": 0.019539278000593185,
+            "base_yaw_rad": 0.043025361374020576,
+            "base_height_m": 0.007222917163744569,
+            "base_tilt_rad": 0.02552884630858898,
+            "leg_rad": 0.04671536758542061,
+            "arm_rad": 0.03175771236419678,
+            "tcp_m": 0.023967486806213856,
+            "wheel_center_body_m": 0.02643321268260479
+          },
+          "5": {
+            "base_xy_m": 0.03084039967507124,
+            "base_yaw_rad": 0.06472308933734894,
+            "base_height_m": 0.007577687734737992,
+            "base_tilt_rad": 0.032531481236219406,
+            "leg_rad": 0.048986537382006645,
+            "arm_rad": 0.034083060920238495,
+            "tcp_m": 0.03458964265882969,
+            "wheel_center_body_m": 0.027339923195540905
+          }
+        }
+      }
+    },
+    "ppo_10m": {
+      "fixed": {
+        "scenes": 20,
+        "counts": {
+          "first_contact": 0,
+          "first_lift": 0,
+          "success": 0,
+          "placements": 0,
+          "falls": 0,
+          "drops": 0,
+          "legal_assisted_releases": 0
+        },
+        "termination": {
+          "grasp_end_timeout": 20
+        },
+        "duration_median_s": 15.33,
+        "tracking_rms_median": {
+          "base_xy_m": 0.37750136623017205,
+          "base_yaw_rad": 0.28994947826679696,
+          "base_height_m": 0.060546755349359695,
+          "base_tilt_rad": 0.18744818539366243,
+          "leg_rad": 0.30084392872395066,
+          "arm_rad": 0.4530774699665069,
+          "tcp_m": 0.47701423855018643,
+          "wheel_center_body_m": 0.13265373755489723
+        },
+        "medians": {
+          "min_tcp_to_ball_m": 0.5467581450939178,
+          "stable_hold_s": 0.0,
+          "joint_acceleration_rms_rad_s2": 24.754258153043402,
+          "joint_target_rate_rms_rad_s": 1.52160502958978,
+          "wheel_target_acceleration_rms_rad_s2": 12.386660343577738,
+          "lateral_slip_rms_m_s": 0.0481860293398046,
+          "output_clip_rate": 0.024129212787083035
+        },
+        "early_tracking_medians": {
+          "1": {
+            "base_xy_m": 0.1743854507803917,
+            "base_yaw_rad": 0.21585636585950851,
+            "base_height_m": 0.03692372888326645,
+            "base_tilt_rad": 0.15146901458501816,
+            "leg_rad": 0.2754189670085907,
+            "arm_rad": 0.22736355662345886,
+            "tcp_m": 0.20821867883205414,
+            "wheel_center_body_m": 0.142644464969635
+          },
+          "3": {
+            "base_xy_m": 0.29013989865779877,
+            "base_yaw_rad": 0.4560289978981018,
+            "base_height_m": 0.026094635017216206,
+            "base_tilt_rad": 0.11310772225260735,
+            "leg_rad": 0.2603362649679184,
+            "arm_rad": 0.22058232128620148,
+            "tcp_m": 0.2879686802625656,
+            "wheel_center_body_m": 0.1331326737999916
+          },
+          "5": {
+            "base_xy_m": 0.34650444984436035,
+            "base_yaw_rad": 0.3942386955022812,
+            "base_height_m": 0.0268139922991395,
+            "base_tilt_rad": 0.12206616252660751,
+            "leg_rad": 0.2533775717020035,
+            "arm_rad": 0.22459156811237335,
+            "tcp_m": 0.3150729686021805,
+            "wheel_center_body_m": 0.13038772344589233
+          }
+        }
+      },
+      "random": {
+        "scenes": 40,
+        "counts": {
+          "first_contact": 0,
+          "first_lift": 0,
+          "success": 0,
+          "placements": 0,
+          "falls": 0,
+          "drops": 0,
+          "legal_assisted_releases": 0
+        },
+        "termination": {
+          "grasp_end_timeout": 40
+        },
+        "duration_median_s": 14.86,
+        "tracking_rms_median": {
+          "base_xy_m": 0.3736293214771724,
+          "base_yaw_rad": 0.2507959895695607,
+          "base_height_m": 0.05351554004028965,
+          "base_tilt_rad": 0.17429363283776161,
+          "leg_rad": 0.29798715885897203,
+          "arm_rad": 0.418817406892697,
+          "tcp_m": 0.40420154646515694,
+          "wheel_center_body_m": 0.12978903383751916
+        },
+        "medians": {
+          "min_tcp_to_ball_m": 0.45413821935653687,
+          "stable_hold_s": 0.0,
+          "joint_acceleration_rms_rad_s2": 25.16663276088315,
+          "joint_target_rate_rms_rad_s": 1.4850825233840803,
+          "wheel_target_acceleration_rms_rad_s2": 12.838959001334423,
+          "lateral_slip_rms_m_s": 0.0506009852005532,
+          "output_clip_rate": 0.027475196726182274
+        },
+        "early_tracking_medians": {
+          "1": {
+            "base_xy_m": 0.17571761459112167,
+            "base_yaw_rad": 0.2014026716351509,
+            "base_height_m": 0.03732972592115402,
+            "base_tilt_rad": 0.15461929142475128,
+            "leg_rad": 0.2742709219455719,
+            "arm_rad": 0.2257121279835701,
+            "tcp_m": 0.20617468655109406,
+            "wheel_center_body_m": 0.14087291061878204
+          },
+          "3": {
+            "base_xy_m": 0.2853071987628937,
+            "base_yaw_rad": 0.434629425406456,
+            "base_height_m": 0.025571602396667004,
+            "base_tilt_rad": 0.11721283569931984,
+            "leg_rad": 0.26056794822216034,
+            "arm_rad": 0.21563322097063065,
+            "tcp_m": 0.27864567935466766,
+            "wheel_center_body_m": 0.13282079249620438
+          },
+          "5": {
+            "base_xy_m": 0.3357817977666855,
+            "base_yaw_rad": 0.4224027246236801,
+            "base_height_m": 0.027653719298541546,
+            "base_tilt_rad": 0.12839002162218094,
+            "leg_rad": 0.2580714374780655,
+            "arm_rad": 0.22260304540395737,
+            "tcp_m": 0.3103259950876236,
+            "wheel_center_body_m": 0.1314537450671196
+          }
+        }
+      },
+      "all": {
+        "scenes": 60,
+        "counts": {
+          "first_contact": 0,
+          "first_lift": 0,
+          "success": 0,
+          "placements": 0,
+          "falls": 0,
+          "drops": 0,
+          "legal_assisted_releases": 0
+        },
+        "termination": {
+          "grasp_end_timeout": 60
+        },
+        "duration_median_s": 14.92,
+        "tracking_rms_median": {
+          "base_xy_m": 0.37636070835839525,
+          "base_yaw_rad": 0.2577295270457235,
+          "base_height_m": 0.054632341320769974,
+          "base_tilt_rad": 0.1794793988712094,
+          "leg_rad": 0.29798715885897203,
+          "arm_rad": 0.4404574435011262,
+          "tcp_m": 0.4664787748156395,
+          "wheel_center_body_m": 0.12978903383751916
+        },
+        "medians": {
+          "min_tcp_to_ball_m": 0.5259256958961487,
+          "stable_hold_s": 0.0,
+          "joint_acceleration_rms_rad_s2": 24.866464794872336,
+          "joint_target_rate_rms_rad_s": 1.4850825233840803,
+          "wheel_target_acceleration_rms_rad_s2": 12.750989836860438,
+          "lateral_slip_rms_m_s": 0.05012791215994743,
+          "output_clip_rate": 0.02719003969003969
+        },
+        "early_tracking_medians": {
+          "1": {
+            "base_xy_m": 0.17553124576807022,
+            "base_yaw_rad": 0.2061169669032097,
+            "base_height_m": 0.03727154619991779,
+            "base_tilt_rad": 0.1541728675365448,
+            "leg_rad": 0.2742709219455719,
+            "arm_rad": 0.22619881480932236,
+            "tcp_m": 0.2065000906586647,
+            "wheel_center_body_m": 0.14151496440172195
+          },
+          "3": {
+            "base_xy_m": 0.28865179419517517,
+            "base_yaw_rad": 0.4388270080089569,
+            "base_height_m": 0.025571602396667004,
+            "base_tilt_rad": 0.11505934968590736,
+            "leg_rad": 0.2603362649679184,
+            "arm_rad": 0.21957887709140778,
+            "tcp_m": 0.28303107619285583,
+            "wheel_center_body_m": 0.13305049389600754
+          },
+          "5": {
+            "base_xy_m": 0.3375273495912552,
+            "base_yaw_rad": 0.4106617271900177,
+            "base_height_m": 0.027561835944652557,
+            "base_tilt_rad": 0.12521224468946457,
+            "leg_rad": 0.25493477284908295,
+            "arm_rad": 0.22376110404729843,
+            "tcp_m": 0.3125067204236984,
+            "wheel_center_body_m": 0.1314537450671196
+          }
+        }
+      }
+    },
+    "ppo_latest": {
+      "fixed": {
+        "scenes": 20,
+        "counts": {
+          "first_contact": 0,
+          "first_lift": 0,
+          "success": 0,
+          "placements": 0,
+          "falls": 20,
+          "drops": 0,
+          "legal_assisted_releases": 0
+        },
+        "termination": {
+          "fall": 20
+        },
+        "duration_median_s": 0.68,
+        "tracking_rms_median": {
+          "base_xy_m": 0.08489509389518196,
+          "base_yaw_rad": 0.20815164799099253,
+          "base_height_m": 0.09671595085183635,
+          "base_tilt_rad": 0.5172074786490409,
+          "leg_rad": 1.078173904285823,
+          "arm_rad": 0.9468675266362652,
+          "tcp_m": 0.7226209130659136,
+          "wheel_center_body_m": 0.38737664653994536
+        },
+        "medians": {
+          "min_tcp_to_ball_m": 1.7205790281295776,
+          "stable_hold_s": 0.0,
+          "joint_acceleration_rms_rad_s2": 140.44955647220533,
+          "joint_target_rate_rms_rad_s": 5.180319479873166,
+          "wheel_target_acceleration_rms_rad_s2": 36.24656534877694,
+          "lateral_slip_rms_m_s": 0.12153627250191913,
+          "output_clip_rate": 0.49326599326599324
+        },
+        "early_tracking_medians": {
+          "1": {
+            "base_xy_m": 0.08489509299397469,
+            "base_yaw_rad": 0.20815164595842361,
+            "base_height_m": 0.09671594947576523,
+            "base_tilt_rad": 0.5172074735164642,
+            "leg_rad": 1.0781739354133606,
+            "arm_rad": 0.9468675255775452,
+            "tcp_m": 0.7226209044456482,
+            "wheel_center_body_m": 0.38737665116786957
+          },
+          "3": {
+            "base_xy_m": 0.08489509299397469,
+            "base_yaw_rad": 0.20815164595842361,
+            "base_height_m": 0.09671594947576523,
+            "base_tilt_rad": 0.5172074735164642,
+            "leg_rad": 1.0781739354133606,
+            "arm_rad": 0.9468675255775452,
+            "tcp_m": 0.7226209044456482,
+            "wheel_center_body_m": 0.38737665116786957
+          },
+          "5": {
+            "base_xy_m": 0.08489509299397469,
+            "base_yaw_rad": 0.20815164595842361,
+            "base_height_m": 0.09671594947576523,
+            "base_tilt_rad": 0.5172074735164642,
+            "leg_rad": 1.0781739354133606,
+            "arm_rad": 0.9468675255775452,
+            "tcp_m": 0.7226209044456482,
+            "wheel_center_body_m": 0.38737665116786957
+          }
+        }
+      },
+      "random": {
+        "scenes": 40,
+        "counts": {
+          "first_contact": 0,
+          "first_lift": 0,
+          "success": 0,
+          "placements": 0,
+          "falls": 40,
+          "drops": 0,
+          "legal_assisted_releases": 0
+        },
+        "termination": {
+          "fall": 40
+        },
+        "duration_median_s": 0.66,
+        "tracking_rms_median": {
+          "base_xy_m": 0.0839833180286137,
+          "base_yaw_rad": 0.20757428275254658,
+          "base_height_m": 0.09651713085812905,
+          "base_tilt_rad": 0.5150518881800903,
+          "leg_rad": 1.0779798512867855,
+          "arm_rad": 0.9470195123080429,
+          "tcp_m": 0.7147519748483139,
+          "wheel_center_body_m": 0.3870709056788144
+        },
+        "medians": {
+          "min_tcp_to_ball_m": 1.7207574248313904,
+          "stable_hold_s": 0.0,
+          "joint_acceleration_rms_rad_s2": 143.4059019317667,
+          "joint_target_rate_rms_rad_s": 5.265191200683326,
+          "wheel_target_acceleration_rms_rad_s2": 37.10520735251421,
+          "lateral_slip_rms_m_s": 0.12073360758005865,
+          "output_clip_rate": 0.4930487672423156
+        },
+        "early_tracking_medians": {
+          "1": {
+            "base_xy_m": 0.08398331701755524,
+            "base_yaw_rad": 0.2075742855668068,
+            "base_height_m": 0.09651712700724602,
+            "base_tilt_rad": 0.5150518715381622,
+            "leg_rad": 1.077979862689972,
+            "arm_rad": 0.9470195174217224,
+            "tcp_m": 0.7147519588470459,
+            "wheel_center_body_m": 0.3870709091424942
+          },
+          "3": {
+            "base_xy_m": 0.08398331701755524,
+            "base_yaw_rad": 0.2075742855668068,
+            "base_height_m": 0.09651712700724602,
+            "base_tilt_rad": 0.5150518715381622,
+            "leg_rad": 1.077979862689972,
+            "arm_rad": 0.9470195174217224,
+            "tcp_m": 0.7147519588470459,
+            "wheel_center_body_m": 0.3870709091424942
+          },
+          "5": {
+            "base_xy_m": 0.08398331701755524,
+            "base_yaw_rad": 0.2075742855668068,
+            "base_height_m": 0.09651712700724602,
+            "base_tilt_rad": 0.5150518715381622,
+            "leg_rad": 1.077979862689972,
+            "arm_rad": 0.9470195174217224,
+            "tcp_m": 0.7147519588470459,
+            "wheel_center_body_m": 0.3870709091424942
+          }
+        }
+      },
+      "all": {
+        "scenes": 60,
+        "counts": {
+          "first_contact": 0,
+          "first_lift": 0,
+          "success": 0,
+          "placements": 0,
+          "falls": 60,
+          "drops": 0,
+          "legal_assisted_releases": 0
+        },
+        "termination": {
+          "fall": 60
+        },
+        "duration_median_s": 0.66,
+        "tracking_rms_median": {
+          "base_xy_m": 0.08409781773800937,
+          "base_yaw_rad": 0.20775590840408725,
+          "base_height_m": 0.09667177995690215,
+          "base_tilt_rad": 0.5157740158796034,
+          "leg_rad": 1.0781110602186226,
+          "arm_rad": 0.9470195123080429,
+          "tcp_m": 0.7157199176109648,
+          "wheel_center_body_m": 0.38713164766337915
+        },
+        "medians": {
+          "min_tcp_to_ball_m": 1.7205790281295776,
+          "stable_hold_s": 0.0,
+          "joint_acceleration_rms_rad_s2": 142.2020399149731,
+          "joint_target_rate_rms_rad_s": 5.252629952447066,
+          "wheel_target_acceleration_rms_rad_s2": 36.845842824516154,
+          "lateral_slip_rms_m_s": 0.12097189430353392,
+          "output_clip_rate": 0.49326599326599324
+        },
+        "early_tracking_medians": {
+          "1": {
+            "base_xy_m": 0.08409781754016876,
+            "base_yaw_rad": 0.207755908370018,
+            "base_height_m": 0.09667177870869637,
+            "base_tilt_rad": 0.5157739818096161,
+            "leg_rad": 1.0781111121177673,
+            "arm_rad": 0.9470195174217224,
+            "tcp_m": 0.7157198786735535,
+            "wheel_center_body_m": 0.38713163137435913
+          },
+          "3": {
+            "base_xy_m": 0.08409781754016876,
+            "base_yaw_rad": 0.207755908370018,
+            "base_height_m": 0.09667177870869637,
+            "base_tilt_rad": 0.5157739818096161,
+            "leg_rad": 1.0781111121177673,
+            "arm_rad": 0.9470195174217224,
+            "tcp_m": 0.7157198786735535,
+            "wheel_center_body_m": 0.38713163137435913
+          },
+          "5": {
+            "base_xy_m": 0.08409781754016876,
+            "base_yaw_rad": 0.207755908370018,
+            "base_height_m": 0.09667177870869637,
+            "base_tilt_rad": 0.5157739818096161,
+            "leg_rad": 1.0781111121177673,
+            "arm_rad": 0.9470195174217224,
+            "tcp_m": 0.7157198786735535,
+            "wheel_center_body_m": 0.38713163137435913
+          }
+        }
+      }
+    }
+  },
+  "selected_holdout_100": {
+    "scenes": 100,
+    "counts": {
+      "first_contact": 86,
+      "first_lift": 67,
+      "success": 2,
+      "placements": 2,
+      "falls": 3,
+      "drops": 65,
+      "legal_assisted_releases": 2
+    },
+    "termination": {
+      "safe_lift_timeout": 17,
+      "assist_drop": 65,
+      "grasp_end_timeout": 13,
+      "task_completed": 2,
+      "fall": 3
+    },
+    "duration_median_s": 12.61,
+    "tracking_rms_median": {
+      "base_xy_m": 0.03504414681332363,
+      "base_yaw_rad": 0.0635215784558372,
+      "base_height_m": 0.010008981057503455,
+      "base_tilt_rad": 0.033866154259607414,
+      "leg_rad": 0.0511277943592172,
+      "arm_rad": 0.05147722305657555,
+      "tcp_m": 0.04685400391574658,
+      "wheel_center_body_m": 0.025087585932081245
+    },
+    "medians": {
+      "min_tcp_to_ball_m": 0.0063508921302855015,
+      "stable_hold_s": 1.54,
+      "joint_acceleration_rms_rad_s2": 7.501359808056888,
+      "joint_target_rate_rms_rad_s": 0.6965411992441353,
+      "wheel_target_acceleration_rms_rad_s2": 4.209087716118576,
+      "lateral_slip_rms_m_s": 0.01822798016369083,
+      "output_clip_rate": 0.0100584807932255
+    },
+    "early_tracking_medians": {
+      "1": {
+        "base_xy_m": 0.007449486525729299,
+        "base_yaw_rad": 0.007530690636485815,
+        "base_height_m": 0.004233727930113673,
+        "base_tilt_rad": 0.009815320372581482,
+        "leg_rad": 0.033447885885834694,
+        "arm_rad": 0.02725417260080576,
+        "tcp_m": 0.009074960835278034,
+        "wheel_center_body_m": 0.0204399973154068
+      },
+      "3": {
+        "base_xy_m": 0.01888193190097809,
+        "base_yaw_rad": 0.04530015401542187,
+        "base_height_m": 0.007109004771336913,
+        "base_tilt_rad": 0.02488201390951872,
+        "leg_rad": 0.045953450724482536,
+        "arm_rad": 0.03134015575051308,
+        "tcp_m": 0.02332935854792595,
+        "wheel_center_body_m": 0.025892997160553932
+      },
+      "5": {
+        "base_xy_m": 0.02662577386945486,
+        "base_yaw_rad": 0.0564622487872839,
+        "base_height_m": 0.007181716151535511,
+        "base_tilt_rad": 0.029443287290632725,
+        "leg_rad": 0.04785009287297726,
+        "arm_rad": 0.03313862346112728,
+        "tcp_m": 0.03100439440459013,
+        "wheel_center_body_m": 0.02686897572129965
+      }
+    }
+  },
+  "training_log": "logs/m1_multiball/command_latent.uoRAqiGr/ppo/training.jsonl",
+  "run_log": "logs/m1_multiball/command_latent.uoRAqiGr/ppo.log"
+}

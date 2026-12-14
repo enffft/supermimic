@@ -1,0 +1,244 @@
+{
+  "experiment": "Go2W precision optimization V8 correctness-fix validation",
+  "project_base_sha": "e14895509ab52cdadf75d48276c4fbaab436f457",
+  "reference_sha": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+  "final_patch_sha256": "6495f6d3cdc0d1adcda33b60cfaa247a3e1cd2d7db751882a717804f2c1d9de1",
+  "training_runtime_patch_sha256": "5320c0f88259aa1f4eb27e7106a56188ce0caa4fa2582f1077bd75496ef66738",
+  "optimization_config_sha256": "bc771b203a862f0fd567bc09c84987d8ceca5adb324c5f63f5aacb09111b303f",
+  "baseline_checkpoint": {
+    "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/blind_locomotion_20261214-020000_seed0/model_60000.pt",
+    "sha256": "f022f648f436b02232adfb76844df09096470c275e7535fa23d309284f802769"
+  },
+  "training": {
+    "run_path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/precision_post_training_fix_20261214-1848_seed0",
+    "checkpoint_path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/precision_post_training_fix_20261214-1848_seed0/model_61000.pt",
+    "checkpoint_sha256": "ab1c03d3e9634625d7f361c17187de1b9c4687e36e45c7b7a954a6fe3919e416",
+    "iterations": 1000,
+    "start_step": 60000,
+    "end_step": 61000,
+    "num_envs": 2048,
+    "actor_effective_batch": 4096,
+    "actor_micro_batch": 1024,
+    "horizon": 32,
+    "wm_batch": 2048,
+    "wm_micro_batch": 2048,
+    "wm_updates_per_iteration": 4,
+    "warmup_actor_iterations": 300,
+    "precision": "fp32",
+    "execution": "queued",
+    "compile_learning": "all",
+    "elapsed_after_first_physics_s": 522.3932235100074,
+    "steady_real_transitions_s": 3903.088411347017,
+    "steady_imagined_transitions_s": 249797.6583262091,
+    "steady_iterations_per_s": 1.902043956765261,
+    "steady_iteration_median_ms": 524.7126849717461,
+    "steady_samples": 697,
+    "imagined_transitions_observed": 91750400,
+    "first_policy_overhead_s": 58.98309477698058,
+    "optimizer_steps": {
+      "wm": 3972,
+      "actor": 700,
+      "critic": 14000
+    },
+    "max_skipped_updates": 0,
+    "invalid_env_resets_total": 0,
+    "fall_terminations_total": 311,
+    "nonwheel_terminations_final": 308,
+    "loss_at_end": {
+      "wm": 0.3031458854675293,
+      "actor": -9.460884094238281,
+      "critic": 0.007894415408372879
+    },
+    "wm_loss_before_first_actor_update": [
+      {
+        "step": 60050,
+        "wm_loss": 0.07747656106948853
+      },
+      {
+        "step": 60100,
+        "wm_loss": 0.11514536291360855
+      },
+      {
+        "step": 60150,
+        "wm_loss": 0.16257965564727783
+      },
+      {
+        "step": 60200,
+        "wm_loss": 0.20116600394248962
+      },
+      {
+        "step": 60250,
+        "wm_loss": 0.21365010738372803
+      },
+      {
+        "step": 60300,
+        "wm_loss": 0.2181173413991928
+      }
+    ],
+    "low_speed_real_collection": {
+      "axis_order": [
+        "vx",
+        "vy",
+        "wz"
+      ],
+      "active_counts": [
+        587011,
+        216701,
+        154936
+      ],
+      "active_fraction_of_all_env_steps": [
+        0.28662646484375,
+        0.10581103515625,
+        0.07565234375
+      ],
+      "negative_positive_counts": {
+        "negative": [
+          291739,
+          104123,
+          80421
+        ],
+        "positive": [
+          295272,
+          112578,
+          74515
+        ]
+      },
+      "mean_zero_command_fraction": 0.11181201003491878
+    },
+    "low_speed_imagination_seeds": {
+      "axis_order": [
+        "vx",
+        "vy",
+        "wz"
+      ],
+      "counts": [
+        816044,
+        299252,
+        217332
+      ],
+      "fractions_of_700x4096": [
+        0.28461356026785717,
+        0.10437081473214285,
+        0.07579938616071429
+      ]
+    },
+    "terrain_level_max_seen": 6,
+    "resource_peak": {
+      "torch_allocated_mib": 3325.24462890625,
+      "torch_reserved_mib": 3396.0,
+      "warp_pool_high_water_mib": 2791.2364749908447,
+      "process_non_torch_gpu_mib": 3060.0,
+      "process_rss_mib": 3016.71484375,
+      "mean_steady_gpu_utilization_percent": 77.55131964809384,
+      "mean_process_cpu_percent": 97.58918152567381,
+      "physics_cuda_graph": false,
+      "gpu_device_memory_used_mib": 7100
+    }
+  },
+  "gpu_reward_parity": {
+    "device": "cuda:0",
+    "num_envs": 8,
+    "control_dt_s": 0.02,
+    "physics_dt_s": 0.005,
+    "finite_state_and_reward": true,
+    "terminated_or_truncated": 0,
+    "accumulated_motion_manager_weight": -0.3,
+    "accumulated_error_loss_monotone": {
+      "raw_loss_for_error_0.2": 0.003200000384822488,
+      "raw_loss_for_error_0.4": 0.012800001539289951,
+      "weighted_reward_for_error_0.2": -0.0009600001154467463,
+      "weighted_reward_for_error_0.4": -0.003840000461786985
+    },
+    "new_reward_weighted_rate_parity_max_abs": {
+      "fine_linear_velocity": 7.352411418289838e-19,
+      "fine_angular_velocity": 2.752244472503662e-05,
+      "wheel_velocity_tracking": 0.0,
+      "accumulated_motion_tracking": 1.4784745872020721e-07
+    },
+    "queued_imagination_sample_contains_course": true,
+    "nonflat_wheel_gate_zero": true,
+    "ideal_flat_wheel_reward": 1.0,
+    "low_speed_time_budget_s": {
+      "stair_0.05": 221.0,
+      "down_stair_0.10": 113.0,
+      "platform_0.20": 59.0,
+      "flat_0.05": 35.0
+    },
+    "geometry": {
+      "stair_level7_step_height_m": 0.25,
+      "stair_level7_total_rise_m": 1.25,
+      "platform_level9_height_m": 0.4,
+      "platform_level9_generated_top_m": 0.4
+    }
+  },
+  "checkpoint_migration": {
+    "v7_to_v8_step": 60000,
+    "v7_critic_input_width": 337,
+    "new_critic_weight_columns_zero": true,
+    "wm_and_actor_optimizers_loaded": true,
+    "critic_optimizer_fresh": true,
+    "v7_curriculum_reset": true,
+    "old_terrain_levels_restored_max": 5
+  },
+  "checkpoint_resume": {
+    "v8_to_v8_step": 61000,
+    "optimizer_parameter_states": [
+      12,
+      8,
+      8
+    ],
+    "optimizer_state_steps": {
+      "wm": [
+        243944,
+        243944
+      ],
+      "actor": [
+        60400,
+        60400
+      ],
+      "critic": [
+        14000,
+        14000
+      ]
+    },
+    "terrain_state_restored_max": 6,
+    "curriculum_stats_shape": [
+      6,
+      10,
+      4
+    ],
+    "curriculum_stats_exact": true,
+    "command_stage": 1
+  },
+  "environment": {
+    "python": "3.12.15",
+    "torch": "2.11.0+cu126",
+    "mjlab": "1.6.1",
+    "mujoco": "3.11.0",
+    "mujoco_warp": "3.11.0",
+    "warp_lang": "1.16.0",
+    "triton": "3.6.0",
+    "gpu": "RTX 4070 SUPER 12GB",
+    "driver": "535.230.02",
+    "cuda_reported_by_driver": "12.2",
+    "cuda_graphs_disabled": "driver CUDA 12.2 < 12.4"
+  },
+  "evaluation": {
+    "summary": "data/fixed_evaluation_comparison.json",
+    "summary_sha256": "e728eb0ff5225e37f13d90afdb9b134f551575be85ccb59de21ca7dbc8f3de41",
+    "baseline_passed": 27,
+    "baseline_trials": 27,
+    "candidate_passed": 27,
+    "candidate_trials": 27,
+    "seeds": [
+      2026,
+      2027,
+      2028
+    ],
+    "stairs_up_passed": 3,
+    "stairs_up_trials": 3,
+    "stairs_down_passed": 3,
+    "stairs_down_trials": 3,
+    "raw_results_local": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/precision_post_training_fix_20261214-1848_seed0"
+  }
+}

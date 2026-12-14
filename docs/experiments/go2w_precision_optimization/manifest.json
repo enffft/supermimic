@@ -1,11 +1,11 @@
 {
   "project_branch": "experiment/go2w-reference-reproduction",
-  "project_base_sha": "970871fe3f461ba3ad27ecea413985aa7df690fd",
+  "project_base_sha": "e14895509ab52cdadf75d48276c4fbaab436f457",
   "upstream_reference_sha": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
   "terrain_revision_base": 7,
   "terrain_revision_candidate": 8,
-  "training_started": false,
-  "new_policy_evaluation_completed": false,
+  "training_started": true,
+  "new_policy_evaluation_completed": true,
   "baseline_checkpoint": {
     "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/blind_locomotion_20261214-020000_seed0/model_60000.pt",
     "sha256": "f022f648f436b02232adfb76844df09096470c275e7535fa23d309284f802769"
@@ -26,7 +26,7 @@
     "post_training": "tools/go2w_reference/precision_post_training_config.json",
     "post_training_sha256": "b003994c6dee806884f27e444b4cb0639a67984b2dc10e3e4b33ea8dbd84bdfb",
     "implementation_patch": "tools/go2w_reference/post_training.patch",
-    "implementation_patch_sha256": "4c1a1ec917a2fa7f100a6e3ea13560928d548905dcf68aa56d28ec5cb3f781ee",
+    "implementation_patch_sha256": "6495f6d3cdc0d1adcda33b60cfaa247a3e1cd2d7db751882a717804f2c1d9de1",
     "wheel_audit_script_sha256": "d5b19a62dd30094f2d9c39ab8dd0dc1973905175ad2fe2610ef46de3251940c4"
   },
   "validation_environment": {
@@ -37,7 +37,26 @@
     "mujoco_warp": "3.11.0",
     "warp_lang": "1.16.0",
     "triton": "3.6.0",
-    "gpu_used": false
+    "gpu_used": true
   },
-  "validation_scope": "CPU formulas, source materialization/compileall, config/parser and sampling checks only; no simulator or GPU training/evaluation"
+  "validation_scope": "CUDA reward parity, V7-to-V8 migration, V8-to-V8 resume, 2048-environment 1000-iteration training, FP32 H32/microbatch fixed-Replay gradient validation, and paired 27-episode key-capability evaluation",
+  "training_validation_completed": true,
+  "post_training_validation": {
+    "summary": "data/post_training_validation.json",
+    "summary_sha256": "11daa5769503a4959bc223be9bf0aec3933c45282669a7d9e9a201240bb0add0",
+    "checkpoint_path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/precision_post_training_fix_20261214-1848_seed0/model_61000.pt",
+    "checkpoint_sha256": "ab1c03d3e9634625d7f361c17187de1b9c4687e36e45c7b7a954a6fe3919e416",
+    "iterations": 1000,
+    "start_step": 60000,
+    "end_step": 61000,
+    "elapsed_after_first_physics_s": 522.3932235100074,
+    "steady_real_transitions_s": 3903.088411347017,
+    "torch_peak_allocated_mib": 3325.24462890625,
+    "torch_peak_reserved_mib": 3396.0,
+    "gpu_memory_used_peak_mib": 7100,
+    "full_evaluation_summary": "data/fixed_evaluation_comparison.json",
+    "full_evaluation_summary_sha256": "e728eb0ff5225e37f13d90afdb9b134f551575be85ccb59de21ca7dbc8f3de41",
+    "full_evaluation_raw_directory": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/precision_post_training_fix_20261214-1848_seed0",
+    "full_evaluation_passed": "baseline 27/27; candidate 27/27; 20cm stair up/down 3/3 each"
+  }
 }

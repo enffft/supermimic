@@ -1,0 +1,310 @@
+{
+  "experiment": "V7 baseline vs 61000 V8 paired key-capability evaluation",
+  "environment": "MJLab/MuJoCo Warp, CUDA:0, queued; same evaluation script and seeds",
+  "seeds": [
+    2026,
+    2027,
+    2028
+  ],
+  "flat_cases": [
+    "stop",
+    "forward_+0.30",
+    "backward_-0.30",
+    "lateral_+0.20",
+    "lateral_-0.20",
+    "yaw_+0.40",
+    "yaw_-0.40"
+  ],
+  "terrain_cases": [
+    "up_L5",
+    "down_L5"
+  ],
+  "episodes_per_case": 3,
+  "episode_duration_flat_s": 10,
+  "models": {
+    "baseline": {
+      "checkpoint": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/blind_locomotion_20261214-020000_seed0/model_60000.pt",
+      "step": 60000,
+      "trials": 27,
+      "passed": 27,
+      "case_results": {
+        "stop": {
+          "passed": 3,
+          "trials": 3,
+          "seeds": [
+            2026,
+            2027,
+            2028
+          ],
+          "all_axes_whole_rmse_mean": [
+            0.009658700792323267,
+            0.001555491794792022,
+            0.022658908924730742
+          ],
+          "all_axes_steady_bias_mean": [
+            -0.00041807718010386454,
+            4.888715516992666e-05,
+            -0.0013198340420300762
+          ]
+        },
+        "forward_+0.30": {
+          "passed": 3,
+          "trials": 3,
+          "seeds": [
+            2026,
+            2027,
+            2028
+          ],
+          "target_axis_index": 0,
+          "target_axis_whole_rmse_mean": 0.04200171753502742,
+          "target_axis_steady_rmse_mean": 0.024643607468769965,
+          "target_axis_steady_bias_mean": -0.024639735579490556
+        },
+        "backward_-0.30": {
+          "passed": 3,
+          "trials": 3,
+          "seeds": [
+            2026,
+            2027,
+            2028
+          ],
+          "target_axis_index": 0,
+          "target_axis_whole_rmse_mean": 0.029644004933562347,
+          "target_axis_steady_rmse_mean": 0.003622047817189718,
+          "target_axis_steady_bias_mean": -0.00172186307112376
+        },
+        "lateral_+0.20": {
+          "passed": 3,
+          "trials": 3,
+          "seeds": [
+            2026,
+            2027,
+            2028
+          ],
+          "target_axis_index": 1,
+          "target_axis_whole_rmse_mean": 0.02679507425506327,
+          "target_axis_steady_rmse_mean": 0.01775240572868034,
+          "target_axis_steady_bias_mean": -0.007806043128172529
+        },
+        "lateral_-0.20": {
+          "passed": 3,
+          "trials": 3,
+          "seeds": [
+            2026,
+            2027,
+            2028
+          ],
+          "target_axis_index": 1,
+          "target_axis_whole_rmse_mean": 0.02092634666944052,
+          "target_axis_steady_rmse_mean": 0.01301539010587007,
+          "target_axis_steady_bias_mean": -0.0011925834814707327
+        },
+        "yaw_+0.40": {
+          "passed": 3,
+          "trials": 3,
+          "seeds": [
+            2026,
+            2027,
+            2028
+          ],
+          "target_axis_index": 2,
+          "target_axis_whole_rmse_mean": 0.038162011560294466,
+          "target_axis_steady_rmse_mean": 0.02934440657064377,
+          "target_axis_steady_bias_mean": 0.005396782279014594
+        },
+        "yaw_-0.40": {
+          "passed": 3,
+          "trials": 3,
+          "seeds": [
+            2026,
+            2027,
+            2028
+          ],
+          "target_axis_index": 2,
+          "target_axis_whole_rmse_mean": 0.028127506705780583,
+          "target_axis_steady_rmse_mean": 0.017062089553088664,
+          "target_axis_steady_bias_mean": 0.009205681999524396
+        },
+        "up_L5": {
+          "passed": 3,
+          "trials": 3,
+          "seeds": [
+            2026,
+            2027,
+            2028
+          ],
+          "crossing_time_s": [
+            6.46,
+            6.36,
+            6.4
+          ],
+          "mean_crossing_time_s": 6.406666666666667
+        },
+        "down_L5": {
+          "passed": 3,
+          "trials": 3,
+          "seeds": [
+            2026,
+            2027,
+            2028
+          ],
+          "crossing_time_s": [
+            6.48,
+            6.38,
+            6.4
+          ],
+          "mean_crossing_time_s": 6.42
+        }
+      },
+      "local_raw": {
+        "results_json": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/precision_post_training_fix_20261214-1848_seed0/evaluation_baseline_final/results.json",
+        "results_sha256": "f6dcef9c507fa6c5ddf785201d6da7c147fd4db30b6355355fab0643759d1be1",
+        "telemetry_jsonl": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/precision_post_training_fix_20261214-1848_seed0/evaluation_baseline_final/telemetry.jsonl",
+        "telemetry_sha256": "10815fe23397d6d1d9868a8859a0aab0a2793ceed44f34d66392c051a99f3e6f",
+        "telemetry_bytes": 18085636
+      }
+    },
+    "candidate": {
+      "checkpoint": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/precision_post_training_fix_20261214-1848_seed0/model_61000.pt",
+      "step": 61000,
+      "trials": 27,
+      "passed": 27,
+      "case_results": {
+        "stop": {
+          "passed": 3,
+          "trials": 3,
+          "seeds": [
+            2026,
+            2027,
+            2028
+          ],
+          "all_axes_whole_rmse_mean": [
+            0.011758178268555219,
+            0.002316366584656547,
+            0.022239354534046376
+          ],
+          "all_axes_steady_bias_mean": [
+            0.00399556464732935,
+            2.037178534047257e-05,
+            -0.0018591017842603226
+          ]
+        },
+        "forward_+0.30": {
+          "passed": 3,
+          "trials": 3,
+          "seeds": [
+            2026,
+            2027,
+            2028
+          ],
+          "target_axis_index": 0,
+          "target_axis_whole_rmse_mean": 0.03534827264898615,
+          "target_axis_steady_rmse_mean": 0.0014281079665059177,
+          "target_axis_steady_bias_mean": -0.00040429302056629743
+        },
+        "backward_-0.30": {
+          "passed": 3,
+          "trials": 3,
+          "seeds": [
+            2026,
+            2027,
+            2028
+          ],
+          "target_axis_index": 0,
+          "target_axis_whole_rmse_mean": 0.03121588765205787,
+          "target_axis_steady_rmse_mean": 0.009237360228670667,
+          "target_axis_steady_bias_mean": 0.009201640168825763
+        },
+        "lateral_+0.20": {
+          "passed": 3,
+          "trials": 3,
+          "seeds": [
+            2026,
+            2027,
+            2028
+          ],
+          "target_axis_index": 1,
+          "target_axis_whole_rmse_mean": 0.026021504536110893,
+          "target_axis_steady_rmse_mean": 0.020520864182884846,
+          "target_axis_steady_bias_mean": 0.013380616247653904
+        },
+        "lateral_-0.20": {
+          "passed": 3,
+          "trials": 3,
+          "seeds": [
+            2026,
+            2027,
+            2028
+          ],
+          "target_axis_index": 1,
+          "target_axis_whole_rmse_mean": 0.028036427771517367,
+          "target_axis_steady_rmse_mean": 0.022857567860214794,
+          "target_axis_steady_bias_mean": -0.01590171762307478
+        },
+        "yaw_+0.40": {
+          "passed": 3,
+          "trials": 3,
+          "seeds": [
+            2026,
+            2027,
+            2028
+          ],
+          "target_axis_index": 2,
+          "target_axis_whole_rmse_mean": 0.041351513170002574,
+          "target_axis_steady_rmse_mean": 0.036125242439797096,
+          "target_axis_steady_bias_mean": 0.02962004240353889
+        },
+        "yaw_-0.40": {
+          "passed": 3,
+          "trials": 3,
+          "seeds": [
+            2026,
+            2027,
+            2028
+          ],
+          "target_axis_index": 2,
+          "target_axis_whole_rmse_mean": 0.031413323391087974,
+          "target_axis_steady_rmse_mean": 0.02146335694039808,
+          "target_axis_steady_bias_mean": -0.01242716153462733
+        },
+        "up_L5": {
+          "passed": 3,
+          "trials": 3,
+          "seeds": [
+            2026,
+            2027,
+            2028
+          ],
+          "crossing_time_s": [
+            6.140000000000001,
+            6.0,
+            6.1000000000000005
+          ],
+          "mean_crossing_time_s": 6.08
+        },
+        "down_L5": {
+          "passed": 3,
+          "trials": 3,
+          "seeds": [
+            2026,
+            2027,
+            2028
+          ],
+          "crossing_time_s": [
+            5.92,
+            5.78,
+            5.82
+          ],
+          "mean_crossing_time_s": 5.84
+        }
+      },
+      "local_raw": {
+        "results_json": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/precision_post_training_fix_20261214-1848_seed0/evaluation_candidate_final/results.json",
+        "results_sha256": "a3ad6c5590a2a3c33fa4365c835bdcd95a84b8b9e6bb2704b8411b987b4cb2de",
+        "telemetry_jsonl": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/precision_post_training_fix_20261214-1848_seed0/evaluation_candidate_final/telemetry.jsonl",
+        "telemetry_sha256": "74e12c8b9a911cab6d4babd11a2a8cb5aa259214bd91fad6e435b6172e94d14c",
+        "telemetry_bytes": 17888134
+      }
+    }
+  }
+}

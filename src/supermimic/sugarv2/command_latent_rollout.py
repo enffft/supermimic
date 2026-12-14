@@ -1,0 +1,380 @@
+"""Physical evaluation and bounded corrective demonstrations."""
+
+import json
+from collections import defaultdict
+from pathlib import Path
+
+import numpy as np
+import torch
+
+from supermimic.sugarv2.ball_teacher import BALL, TCP
+from supermimic.sugarv2.command_latent import TeacherControl
+from supermimic.sugarv2.command_latent_data import (
+    assets,
+    identity_for,
+    load_actor,
+    load_dynamics,
+    supervision,
+    write_shard,
+)
+from supermimic.sugarv2.dynamic_execution import compose_motion
+from supermimic.sugarv2.dynamic_ppo_reward import PhysicalTeacherReward
+from supermimic.sugarv2.dynamic_priors import OFFSET_LIMIT_RAD
+from supermimic.sugarv2.dynamic_reference import DT, REF_TCP
+from supermimic.sugarv2.interaction_train import save_checkpoint
+from supermimic.sugarv2.learned_dynamics_data import episodes, write_json
+from supermimic.sugarv2.learned_dynamics_eval import episode_metrics, tracking
+from supermimic.sugarv2.student_evaluate import cases
+from supermimic.sugarv2.student_rollout import Demonstrations, rollout
+
+SNAPSHOT_FIELDS = (
+    "full_start",
+    "reference",
+    "frame",
+    "gate",
+    "elapsed",
+    "last",
+    "tool_velocity",
+    "completed_balls",
+    "stable_frames",
+    "held_2s",
+    "wait_released",
+    "seen_finger_contact",
+    "episode_assisted",
+    "episode_grasps",
+    "assist_step",
+    "eq_active",
+    "eq_data",
+)
+
+
+def capture(lane, rows):
+    return {name: getattr(lane, name)[rows].clone() for name in (*SNAPSHOT_FIELDS, "qpos", "qvel")}
+
+
+def restore(lane, rows, snapshot, *, restart=False):
+    lane.backend.set_state_tensor(rows, snapshot["qpos"], snapshot["qvel"])
+    for name in SNAPSHOT_FIELDS:
+        getattr(lane, name)[rows] = snapshot[name]
+    if restart:
+        lane.elapsed[rows] = 0
+        lane.full_start[rows] = False
+    lane.refresh()
+
+
+def balanced_layouts(clean, split, per_count, seed, *, smoke=False):
+    rng = np.random.default_rng(seed)
+    groups = defaultdict(list)
+    for row in episodes(clean):
+        if row["split"] == split:
+            groups[row["ball_count"]].append(row)
+    return [
+        row
+        for count in range(1, 5)
+        for row in (
+            groups[count][:1]
+            if smoke
+            else [groups[count][i] for i in rng.permutation(len(groups[count]))[:per_count]]
+        )
+    ]
+
+
+def score(rows):
+    return tuple(
+        sum(int(row[key]) for row in rows)
+        for key in ("success", "placements", "first_lift", "first_contact")
+    ) + (
+        -sum(row["falls"] for row in rows),
+        -float(np.mean([row["tracking"]["tcp_m"] for row in rows])),
+    )
+
+
+@torch.inference_mode()
+def physical_evaluate(
+    scenes, actor, dynamics, rows, cpus, output, steps, *, video=False, traces=False
+):
+    path = output / "scene.xml"
+    lane = scenes.open([Path(row["path"]) for row in rows], path, cpus, with_tables=False)
+    bank = lane.bank
+    device = next(actor.parameters()).device
+    control = TeacherControl(actor, dynamics, bank.execution_spec)
+    records = []
+
+    def command(lane, state, _):
+        obs, command_si, ref = control.condition(
+            bank, state, lane.last, lane.reference, lane.frame, lane.gate
+        )
+        obs_device, command_device, ref = (value.to(device) for value in (obs, command_si, ref))
+        _, latent = actor.encode(command_device, ref)
+        motion = actor.decoder(obs_device, command_device, latent).cpu()
+        torque = control.feedforward(state)
+        motor, execution = compose_motion(motion, torque, control.spec)
+        target = bank.at(lane.reference, lane.frame)
+        diagnostics = {
+            "feedforward": torque,
+            "limited": torque.abs() >= control.spec.kp * OFFSET_LIMIT_RAD,
+            "projected": torch.cat(
+                (execution[:, :23] != motion, execution[:, 23:] != torque), dim=-1
+            ),
+            "reference_errors": tracking(state, target),
+            "reference_root": target[:, :7],
+            "reference_tcp": target[:, REF_TCP.start : REF_TCP.start + 3],
+            "control_frame": lane.frame,
+            "command_frame": bank.command_frame(lane.reference, lane.frame, lane.gate),
+            "decoder_observation": obs,
+            "command": command_si,
+            "latent": latent.cpu(),
+            "motion": motion,
+            "last_motor": lane.last.clone(),
+        }
+        if video:
+            pose, _ = lane.reference_state(lane.rows, lane.reference, lane.frame)
+            pose[:, lane.ball_q] = lane.qpos[:, lane.ball_q]
+            diagnostics.update({"qpos": lane.qpos.clone(), "reference_qpos": pose})
+        if not (video or traces):
+            diagnostics = {
+                k: diagnostics[k]
+                for k in ("feedforward", "limited", "projected", "reference_errors")
+            }
+        records.append({key: item.numpy() for key, item in diagnostics.items()})
+        return motor, execution
+
+    try:
+        trace, reconstruction = rollout(lane, command, steps)
+        values = {k: np.stack([record[k] for record in records]) for k in records[0]}
+        results = []
+        for i, row in enumerate(rows):
+            ep = trace.episode(i)
+            n = len(ep["event"])
+            ep.update({key: data[:n, i] for key, data in values.items()})
+            metrics = episode_metrics(ep, bank)
+            metrics["early_tracking"] = {
+                str(seconds): np.sqrt(
+                    (ep["reference_errors"][: round(seconds / DT)] ** 2).mean(0)
+                ).tolist()
+                for seconds in (1, 3, 5)
+            }
+            metrics["phase_steps"] = {
+                str(phase): int((ep["phase"] == phase).sum()) for phase in range(7)
+            }
+            metrics["last_phase"] = int(ep["phase"][-1])
+            metrics["min_tcp_to_first_ball_m"] = float(
+                np.linalg.norm(
+                    ep["state"][ep["task"] == 0, BALL] - ep["state"][ep["task"] == 0, TCP], axis=-1
+                ).min()
+            )
+            results.append({**row, **metrics, "motor_reconstruction": reconstruction})
+            if traces or video:
+                np.savez(output / f"{row['episode_id']:04d}.npz", **ep)
+    finally:
+        lane.close()
+    return results
+
+
+@torch.no_grad()
+def evaluate(args):
+    torch.set_num_threads(1)
+    rows = cases(args)
+    if not rows or (args.video and len(rows) != 1):
+        raise ValueError("Select evaluation scenes, or exactly one scene for video")
+    args.output.mkdir(parents=True, exist_ok=False)
+    scenes = assets(args.controller)
+    spec_lane = scenes.open(
+        [Path(rows[0]["path"])], args.output / "scene.xml", args.cpus, with_tables=False
+    )
+    spec, signature = spec_lane.bank.execution_spec, spec_lane.bank.prior_identity["control"]
+    spec_lane.close()
+    dynamics = load_dynamics(args.dynamics, signature, spec, args.device)
+    actor, saved = load_actor(
+        args.weights,
+        spec,
+        dynamics,
+        identity_for(args.controller, args.dynamics, signature),
+        args.device,
+    )
+    actor.eval()
+    results = []
+    for offset in range(0, len(rows), args.batch):
+        results.extend(
+            physical_evaluate(
+                scenes,
+                actor,
+                dynamics,
+                rows[offset : offset + args.batch],
+                args.cpus,
+                args.output,
+                args.steps,
+                video=args.video,
+                traces=args.save_traces,
+            )
+        )
+    write_json(
+        args.output / "results.json",
+        {"stage": saved["stage"], "assist_hold": True, "scenes": results},
+    )
+    if args.video:
+        from supermimic.sugarv2.learned_dynamics_view import visualize
+
+        visualize(args.output, rows[0]["episode_id"])
+    print(json.dumps({"score": score(results), "scenes": len(results)}), flush=True)
+
+
+@torch.inference_mode()
+def expert_branch(expert, shadow, snapshot, reward, horizon):
+    restore(shadow, shadow.rows, snapshot)
+    restore_reward(reward, shadow.rows, snapshot)
+    original = shadow.state()
+    start = tracking(original, shadow.bank.at(shadow.reference, shadow.frame))
+    alive = torch.ones(shadow.count, dtype=torch.bool)
+    success = torch.zeros_like(alive)
+    first_motor = None
+    for _ in range(horizon):
+        state = shadow.state()
+        motor, _ = expert.command(shadow, state)
+        if first_motor is None:
+            first_motor = motor
+        done, events = step_with_reward(shadow, state, motor, reward)
+        success |= alive & events[-1]
+        alive &= ~done
+    finish = tracking(shadow.state(), shadow.bank.at(shadow.reference, shadow.frame))
+    columns = [0, 1, 4, 6]
+    floors = finish.new_tensor([0.08, 0.12, 0.08, 0.10])
+    recovered = (finish[:, columns] <= torch.maximum(0.9 * start[:, columns], floors)).all(-1)
+    credible = alive & recovered
+    return first_motor, success | credible, credible
+
+
+def capture_reward(reward, rows):
+    return {
+        "rim_rewarded": reward.cleared[rows].clone(),
+        "basket_touched": reward.touched_basket[rows].clone(),
+    }
+
+
+def restore_reward(reward, rows, snapshot):
+    reward.cleared[rows] = snapshot["rim_rewarded"]
+    reward.touched_basket[rows] = snapshot["basket_touched"]
+
+
+def step_with_reward(lane, state, motor, reward):
+    gate, last = lane.gate, lane.last.clone()
+    following, frame, done, switch, events, _ = lane.step(motor)
+    stationary = lane.bank.stationary(lane.reference, frame, lane.gate)
+    if lane.grasp_wait_step is not None:
+        stationary = lane.grasp_wait_step.frozen
+        if lane.basket_wait_step is not None:
+            stationary = stationary | lane.basket_wait_step.frozen
+    reward(
+        state,
+        following,
+        lane.reference,
+        frame,
+        gate,
+        motor,
+        last,
+        events,
+        done,
+        switch,
+        stationary=stationary,
+    )
+    return done, events
+
+
+@torch.inference_mode()
+def dagger(args):
+    torch.set_num_threads(1)
+    expert = Demonstrations(args.controller, "cpu")
+    identity = identity_for(
+        args.controller, args.dynamics, expert.metadata["prior_identity"]["control"]
+    )
+    args.output.mkdir(parents=True, exist_ok=False)
+    rows = balanced_layouts(args.clean, "train", args.per_count, args.seed, smoke=args.smoke)
+    paths = [Path(row["path"]) for row in rows]
+    lane = expert.open(paths, args.output / "teacher.xml", args.cpus, with_tables=False)
+    shadow = None
+    try:
+        shadow = expert.open(paths, args.output / "expert.xml", args.cpus)
+        reward = PhysicalTeacherReward(lane, expert.config.reward)
+        expert_reward = PhysicalTeacherReward(shadow, expert.config.reward)
+        spec, bank = lane.bank.execution_spec, lane.bank
+        dynamics = load_dynamics(args.dynamics, identity["control"], spec, args.device)
+        actor, _ = load_actor(args.weights, spec, dynamics, identity, args.device)
+        actor.eval()
+        control = TeacherControl(actor, dynamics, spec)
+        seen, kept, snapshots, records, alive = (
+            0,
+            [],
+            [],
+            [],
+            torch.ones(lane.count, dtype=torch.bool),
+        )
+        for t in range(args.steps):
+            state, last = lane.state(), lane.last.clone()
+            values = control.condition(bank, state, last, lane.reference, lane.frame, lane.gate)
+            raw = actor(*(x.to(args.device) for x in values)).cpu()
+            motor, _ = control.execute(raw, state)
+            if t % args.query_every == 0:
+                snapshot = capture(lane, lane.rows) | capture_reward(reward, lane.rows)
+                target, credible, continuing = expert_branch(
+                    expert, shadow, snapshot, expert_reward, args.recovery_steps
+                )
+                seen += int(alive.sum())
+                valid = alive & credible
+                labels, _, _ = supervision(
+                    bank, state, last, lane.reference, lane.frame, lane.gate, target, dynamics, spec
+                )
+                kept.append(tuple(x[valid].cpu() for x in labels))
+                if (alive & continuing).any():
+                    ready = shadow.rows[alive & continuing]
+                    snapshots.append(capture(shadow, ready) | capture_reward(expert_reward, ready))
+                if valid.any():
+                    records.append(
+                        {
+                            "state": state[valid],
+                            "last_motor": last[valid],
+                            "expert_motor": target[valid],
+                            "executed_motor": motor[valid],
+                            "episode_id": lane.rows[valid],
+                            "reference_frame": lane.frame[valid],
+                            "control_step": torch.full_like(lane.rows[valid], t),
+                        }
+                    )
+            done, _ = step_with_reward(lane, state, motor, reward)
+            alive &= ~done
+            if not alive.any():
+                break
+        accepted = sum(len(batch[0]) for batch in kept)
+        if accepted:
+            item = write_shard(
+                args.output, "online", [torch.cat(x) for x in zip(*kept, strict=True)]
+            )
+            save_checkpoint(
+                args.output / "queries.pt",
+                paths=[str(p.resolve()) for p in paths],
+                data={name: torch.cat([row[name] for row in records]) for name in records[0]},
+            )
+        if snapshots:
+            save_checkpoint(
+                args.output / "snapshots.pt",
+                identity=identity,
+                paths=[str(p.resolve()) for p in paths],
+                data={name: torch.cat([row[name] for row in snapshots]) for name in snapshots[0]},
+            )
+        write_json(
+            args.output / "manifest.json",
+            {
+                "identity": identity,
+                "layouts": {row["layout"]: "train" for row in rows},
+                "splits": {"train": [item] if accepted else []},
+                "queries": seen,
+                "kept": accepted,
+                "teacher_steps": t + 1,
+                "expert_recovery_steps_per_query": args.recovery_steps,
+                "assist_hold": True,
+            },
+        )
+        print(json.dumps({"queries": seen, "kept": accepted, "teacher_steps": t + 1}), flush=True)
+    finally:
+        if shadow is not None:
+            shadow.close()
+        lane.close()

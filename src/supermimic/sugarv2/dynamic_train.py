@@ -202,7 +202,8 @@ def summarize_episodes(metrics):
 
 @torch.no_grad()
 def collect(lane, actor, critic, steps, exploration, reward_config, curriculum=None, torque_exploration=None,
-            pulses=None, *, ppo_sample=None, physical_reward=None, feedforward=None):
+            pulses=None, *, ppo_sample=None, physical_reward=None, feedforward=None,
+            full_control=None, reset=None, episode_limit=None):
     start = perf_counter()
     block = {key: [] for key in ("state", "next", "clip", "frame", "gate", "last", "action", "done", "value", "reward",
                                 "ball_id", "mode", "target_switch", "model_valid")}
@@ -222,6 +223,7 @@ def collect(lane, actor, critic, steps, exploration, reward_config, curriculum=N
     wait_counts = torch.zeros(len(WAIT_METRICS), dtype=torch.long)
     heading_steps = []
     dual = bank.action_config.mode == "dual_head_total_ff_v1"
+    motion_steps, exploration_steps, truncation_values, truncation_masks = [], [], [], []
     motor_metrics = ([] if bank.action_config.mode in ("full_reference_residual", *TABLE_CONTROL_MODES)
                      and ppo_sample is None else None)
     reward_kwargs = reward_config.dense_kwargs()
@@ -230,7 +232,8 @@ def collect(lane, actor, critic, steps, exploration, reward_config, curriculum=N
         clip, frame, gate, last = lane.reference.clone(), lane.frame, lane.gate, lane.last.clone()
         ball = bank.target(clip, gate)
         tick = perf_counter()
-        condition = bank.condition(state, last, clip, frame, gate)
+        condition = (bank.condition(state, last, clip, frame, gate) if full_control is None
+                     else full_control.condition(bank, state, last, clip, frame, gate))
         timing["gather_s"] += perf_counter() - tick
         tick = perf_counter()
         output = actor(*condition)
@@ -252,15 +255,23 @@ def collect(lane, actor, critic, steps, exploration, reward_config, curriculum=N
             torque_mean = torque_mean + torque_exploration.sample(torque_mean)
         mean = (action_mean, torque_mean) if dual else action_mean
         jaw = []
-        executed = bank.execute(mean, clip, frame, jaw, gate=gate, state=state,
-                                 motor_diagnostics=motor_metrics, return_exec=dual,
-                                 movement_perturbation=pulses.sample() if pulses is not None else None,
-                                 feedforward=None if feedforward is None else feedforward(state, lane.elapsed == 0))
-        if dual:
-            action, exec41 = executed
-            block.setdefault("exec41", []).append(exec41)
+        if full_control is not None:
+            torque = full_control.feedforward(state)
+            action, execution = full_control.execute(mean, state, torque=torque)
+            deterministic, _ = full_control.execute(output, state, torque=torque)
+            exploration_steps.append(action - deterministic)
+            motion_steps.append(execution[..., :23])
+            jaw = [execution[..., 22]]
         else:
-            action = executed
+            executed = bank.execute(mean, clip, frame, jaw, gate=gate, state=state,
+                                     motor_diagnostics=motor_metrics, return_exec=dual,
+                                     movement_perturbation=pulses.sample() if pulses is not None else None,
+                                     feedforward=None if feedforward is None else feedforward(state, lane.elapsed == 0))
+            if dual:
+                action, exec41 = executed
+                block.setdefault("exec41", []).append(exec41)
+            else:
+                action = executed
         tick = perf_counter()
         value = action_mean.new_zeros(len(action_mean))
         if critic is not None:
@@ -320,6 +331,18 @@ def collect(lane, actor, critic, steps, exploration, reward_config, curriculum=N
             posture.append((following[:, :13], ref, closing))
             ground_contacts.append(lane.wheel_ground_contacts)
         jaw_metrics.append(torch.column_stack((jaw[0], following[:, Q.stop - 2:Q.stop].mean(-1), jaw_raw)))
+        if episode_limit is not None:
+            truncated = ~done & (lane.elapsed >= episode_limit)
+            term_value = torch.zeros_like(value)
+            if truncated.any():
+                post = lane.state()[truncated]
+                features = critic_features(critic, bank, post, action[truncated], lane.reference[truncated],
+                                           lane.frame[truncated], lane.gate[truncated])
+                term_value[truncated] = critic(features).squeeze(-1)
+                physical_reward.reset(truncated)
+            truncation_values.append(term_value)
+            truncation_masks.append(truncated)
+            done = done | truncated
         transition = (
             state, following, clip, frame, gate, last, action, done, value, reward, ball, gate[:, PLACE], switch, ~switch,
         )
@@ -356,7 +379,10 @@ def collect(lane, actor, critic, steps, exploration, reward_config, curriculum=N
                 curriculum.finish(bank, torch.column_stack((clip, lane.full_start, full_success,
                     lane.episode_assisted, lane.episode_grasps, lane.completed_balls.sum(-1), fall, timed_out))[ids].tolist())
             tick = perf_counter()
-            lane.reset(ids)
+            if reset is None:
+                lane.reset(ids)
+            else:
+                reset(ids)
             if exploration is not None:
                 exploration.reset(ids)
             if torque_exploration is not None:
@@ -373,6 +399,9 @@ def collect(lane, actor, critic, steps, exploration, reward_config, curriculum=N
     data = {key: torch.stack(values) for key, values in block.items()}
     if ppo_rows:
         data["ppo"] = tuple(torch.stack(values) for values in zip(*ppo_rows, strict=True))
+    if truncation_values:
+        data["truncation_value"] = torch.stack(truncation_values)
+        timing["truncated_episodes"] = int(torch.stack(truncation_masks).sum())
     if assisted:
         data["assist_active"] = torch.stack(assisted)
     if physical_parts:
@@ -384,20 +413,25 @@ def collect(lane, actor, critic, steps, exploration, reward_config, curriculum=N
             task_event_counts.tolist(), strict=True,
         ))
         raw = data["ppo"][-2]
-        residual = raw.tanh()
-        action_change = (data["action"] - data["last"]) * torch.cat((
-            bank.execution_spec.motor_scale, raw.new_tensor([JAW_TRAVEL / 2]),
-        ))
+        bounded_action = raw.tanh()
+        commanded_motion = torch.stack(motion_steps) if motion_steps else (
+            bounded_action * bank.execution_spec.action_residual_scale)
+        units = torch.cat((bank.execution_spec.motor_scale, raw.new_tensor([JAW_TRAVEL / 2])))
+        action_change = (data["action"] - data["last"]) * units
+        physical_exploration = torch.stack(exploration_steps) * units if exploration_steps else None
         residual_metrics = {}
         for name, group in (("leg", bank.legs), ("wheel", bank.wheels), ("arm", bank.arms), ("jaw", [-1])):
-            bounded = residual[..., group]
-            delta = bounded * bank.execution_spec.action_residual_scale[group]
+            bounded = bounded_action[..., group]
+            delta = commanded_motion[..., group]
             residual_metrics[name] = dict(
                 mean=float(delta.mean()), rms=float(delta.square().mean().sqrt()),
                 saturation=float((bounded.abs() > .98).float().mean()),
                 command_change_rms_per_s=float((action_change[..., group] / DT).square().mean().sqrt()),
             )
-        timing["residuals"] = residual_metrics
+            if physical_exploration is not None:
+                residual_metrics[name]["executed_exploration_rms_si"] = float(
+                    physical_exploration[..., group].square().mean().sqrt())
+        timing["motion_actions" if full_control is not None else "residuals"] = residual_metrics
     else:
         wheel_reward, squared = zip(*wheel_metrics, strict=True)
         mse = torch.stack(squared).mean((0, 1, 2))

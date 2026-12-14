@@ -83,19 +83,27 @@ def sample_action(mean, std, generator):
     return raw, distribution.log_prob(raw).sum(-1)
 
 
-def update(actor, critic, actor_opt, critic_opt, block, bootstrap, config, device, shuffle):
-    gain = advantages(block["reward"], block["value"], block["done"], bootstrap, config.gamma, config.gae_lambda)
+def update(actor, critic, actor_opt, critic_opt, block, bootstrap, config, device, shuffle,
+           *, std=None, auxiliary=None, beta=0.):
+    reward = block["reward"]
+    if "truncation_value" in block:
+        reward = reward + config.gamma * block["truncation_value"]
+    gain = advantages(reward, block["value"], block["done"], bootstrap, config.gamma, config.gae_lambda)
     target = (gain + block["value"]).flatten().detach().to(device)
     gain = gain.flatten().detach().to(device)
     gain = (gain - gain.mean()) / gain.std(unbiased=False).clamp_min(1e-6)
     *condition, critic_input, raw, logp = (x.flatten(0, 1).to(device) for x in block["ppo"])
-    std = config.exploration(device)
+    std = config.exploration(device) if std is None else std.to(device)
     with torch.no_grad():
-        initial_logp = torch.distributions.Normal(actor(*condition), std).log_prob(raw).sum(-1)
-        initial_error = float((initial_logp - logp).abs().max())
+        errors = []
+        for ids in torch.arange(len(raw), device=device).split(8192):
+            mean = actor(*(value[ids] for value in condition))
+            initial_logp = torch.distributions.Normal(mean, std).log_prob(raw[ids]).sum(-1)
+            errors.append((initial_logp - logp[ids]).abs().max())
+        initial_error = float(torch.stack(errors).max())
     if not isfinite(initial_error) or initial_error > .002 or not torch.isfinite(target).all():
         raise ValueError(f"Invalid PPO rollout likelihood or return (logp error {initial_error:g})")
-    metrics = []
+    metrics, module_norms = [], []
     for _ in range(config.epochs):
         order = torch.randperm(len(target), generator=shuffle).to(device)
         for rows in order.tensor_split(config.minibatches):
@@ -109,8 +117,14 @@ def update(actor, critic, actor_opt, critic_opt, block, bootstrap, config, devic
             value_loss = F.mse_loss(critic(critic_input[rows]).squeeze(-1), target[rows])
             actor_opt.zero_grad(set_to_none=True)
             critic_opt.zero_grad(set_to_none=True)
-            (policy_loss - config.entropy_weight * entropy).backward()
+            bc_loss = policy_loss.new_zeros(()) if auxiliary is None or not beta else auxiliary(actor)
+            (policy_loss - config.entropy_weight * entropy + beta * bc_loss).backward()
             (config.value_weight * value_loss).backward()
+            if hasattr(actor, "decoder"):
+                module_norms.append(torch.stack([
+                    torch.linalg.vector_norm(torch.stack([p.grad.detach().norm() for p in module.parameters()]))
+                    for module in (actor.encoder, actor.decoder)
+                ]))
             actor_norm = nn.utils.clip_grad_norm_(actor.parameters(), config.gradient_clip, error_if_nonfinite=True)
             critic_norm = nn.utils.clip_grad_norm_(critic.parameters(), config.gradient_clip, error_if_nonfinite=True)
             actor_opt.step()
@@ -119,11 +133,16 @@ def update(actor, critic, actor_opt, critic_opt, block, bootstrap, config, devic
                 clip_fraction = ((ratio - 1.).abs() > config.clip).float().mean()
                 approx_kl = (log_ratio.expm1() - log_ratio).mean()
                 metrics.append(torch.stack((policy_loss.detach(), value_loss.detach(), actor_norm, critic_norm,
-                                            clip_fraction, approx_kl)))
-    names = "policy_loss", "value_loss", "actor_grad_norm", "critic_grad_norm", "clip_fraction", "approx_kl"
-    return dict(zip(names, torch.stack(metrics).mean(0).tolist(), strict=True),
-                optimizer_steps=len(metrics), initial_logp_max_error=initial_error,
-                mean_return=float(target.mean()))
+                                            clip_fraction, approx_kl, bc_loss.detach())))
+    names = ("policy_loss", "value_loss", "actor_grad_norm", "critic_grad_norm", "clip_fraction", "approx_kl",
+             "bc_auxiliary_loss")
+    result = dict(zip(names, torch.stack(metrics).mean(0).tolist(), strict=True),
+                  optimizer_steps=len(metrics), initial_logp_max_error=initial_error,
+                  mean_return=float(target.mean()))
+    if module_norms:
+        result.update(zip(("encoder_grad_norm", "decoder_grad_norm"),
+                          torch.stack(module_norms).mean(0).tolist(), strict=True))
+    return result
 
 
 def admit_online(pool, bank, curriculum, drives, iteration, output):

@@ -40,7 +40,8 @@ def visualize(directory, episode_id):
     figure, axes = plt.subplots(3, 2, sharex=True, figsize=(11, 9), layout="constrained")
     for column, joint in enumerate((1, 13)):
         for key, label in (("table", "B table"), ("feedforward", "Applied before projection")):
-            axes[0, column].plot(time, trace[key][:, joint], label=label)
+            if key in trace:
+                axes[0, column].plot(time, trace[key][:, joint], label=label)
         axes[0, column].set(title=TORQUE_JOINT_NAMES[joint], ylabel="Feedforward (N m)")
         axes[0, column].legend()
         nominal = trace["exec41"][:, TORQUE_INDICES[joint]]

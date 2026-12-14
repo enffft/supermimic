@@ -254,10 +254,20 @@ def map_control(base23, action_logits, torque_logits, spec: ExecutionSpec, *, ta
         invalid_torque = ~valid_rows
         torque_saturated = torch.zeros_like(torque, dtype=torch.bool)
 
+    exec41, projected = _project_motion(requested, torque, spec)
+    motor23 = compose_motor23(exec41, spec)
+    action_saturated = action_logits.tanh().abs() > .98
+    clip_flags = torch.stack((action_saturated.any(-1), torque_saturated.any(-1),
+                              projected.any(-1), invalid_torque), dim=-1)
+    return DualExec(exec41, motor23, clip_flags, base23, residual, exec41[..., ACTION_DIM:],
+                    torque, action_saturated, torque_saturated, projected)
+
+
+def _project_motion(requested, torque, spec):
     p = list(TORQUE_INDICES)
-    low = spec.motor_low.to(dtype=base23.dtype, device=base23.device)
-    high = spec.motor_high.to(dtype=base23.dtype, device=base23.device)
-    kp = spec.kp.to(dtype=base23.dtype, device=base23.device)
+    low = spec.motor_low.to(requested)
+    high = spec.motor_high.to(requested)
+    kp = spec.kp.to(requested)
     target_req = requested[..., p]
     total_req = target_req + torque / kp
     position_target = target_req.clamp(low[p], high[p])
@@ -271,14 +281,21 @@ def map_control(base23, action_logits, torque_logits, spec: ExecutionSpec, *, ta
     position = torch.cat((motor_target, jaw_target), dim=-1)
     position[..., p] = position_target
     exec41 = torch.cat((position, torque_exec), dim=-1)
-    motor23 = compose_motor23(exec41, spec)
     projected = requested != position
     projected[..., p] |= total_req != total_target
-    action_saturated = action_logits.tanh().abs() > .98
-    clip_flags = torch.stack((action_saturated.any(-1), torque_saturated.any(-1),
-                              projected.any(-1), invalid_torque), dim=-1)
-    return DualExec(exec41, motor23, clip_flags, base23, residual, torque_exec,
-                    torque, action_saturated, torque_saturated, projected)
+    return exec41, projected
+
+
+def compose_motion(motion, torque, spec: ExecutionSpec):
+    """Project a complete 23D motion target and compose its independent feedforward."""
+    if motion.shape[-1] != ACTION_DIM or torque.shape != (*motion.shape[:-1], TORQUE_DIM):
+        raise ValueError("Expected complete motion [..., 23] and feedforward [..., 18]")
+    _require(torch.isfinite(motion), "Motion targets must be finite")
+    _require(torch.isfinite(torque), "Feedforward torque must be finite")
+    low = torch.cat((spec.motor_low, motion.new_zeros(1)))
+    high = torch.cat((spec.motor_high, motion.new_full((1,), JAW_TRAVEL)))
+    execution, _ = _project_motion(motion.clamp(low, high), torque, spec)
+    return compose_motor23(execution, spec), execution
 
 
 def compose_motor23(exec41, spec: ExecutionSpec):

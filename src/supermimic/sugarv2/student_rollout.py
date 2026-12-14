@@ -14,7 +14,8 @@ from supermimic.sugarv2.dynamic_actions import (
     motor_coordinates,
     observation_coordinates,
 )
-from supermimic.sugarv2.dynamic_execution import compose_motor23
+from supermimic.sugarv2.dynamic_execution import ExecutionSpec, compose_motor23
+from supermimic.sugarv2.dynamic_priors import control_fingerprint
 from supermimic.sugarv2.dynamic_reference import TASK, CommandTeacher, MotionBank, Reference
 from supermimic.sugarv2.dynamic_train import PPO_SCHEMA, checkpoint, policy_config, policy_contract
 from supermimic.sugarv2.dynamic_unilab import END_REASONS, BallCollectionLane
@@ -58,27 +59,21 @@ def split_references(paths, seed):
     return split
 
 
-class Demonstrations:
-    def __init__(self, weights, device):
-        saved = checkpoint(weights)
-        self.metadata = meta = saved["metadata"]
+class CollectionScenes:
+    def __init__(self, meta):
+        self.metadata = meta
         self.config = cfg = policy_config(meta)
         if (
-            saved["schema"] != PPO_SCHEMA
-            or not meta["assist_hold"]
+            not meta["assist_hold"]
             or cfg.dynamics_prior.source != "table_b"
             or meta["policy_contract"] != policy_contract(cfg)
         ):
             raise ValueError(
                 "Expected an assisted B-table PPO Teacher with its saved control contract"
             )
-        self.device = torch.device(device)
-        self.actor = CommandTeacher().to(self.device)
-        self.actor.load_state_dict(saved["teacher"])
-        self.actor.eval().requires_grad_(False)
         self.prior_entries = {row["id"]: row for row in meta["prior_identity"]["entries"]}
 
-    def open(self, paths, output, cpus, *, replicas=None):
+    def bank(self, paths, *, with_tables):
         refs = [Reference.load(path) for path in paths]
         meta, cfg = self.metadata, self.config
         drives = meta["action_definition"]
@@ -89,23 +84,33 @@ class Demonstrations:
             assist_hold=True,
             action=cfg.action,
             task=cfg.task,
-            prior_source="table_b",
+            prior_source="table_b" if with_tables else "none",
             prior_cache_dir=cfg.dynamics_prior.cache_dir,
         )
         bank.set_action_bounds(drives)
+        return bank
+
+    def open(self, paths, output, cpus, *, replicas=None, with_tables=True, seed=0, evaluation=True):
+        bank = self.bank(paths, with_tables=with_tables)
+        meta, cfg = self.metadata, self.config
+        drives = meta["action_definition"]
         lane = BallCollectionLane(
             bank,
             Path(meta["source_scene"]),
             output,
-            len(refs) if replicas is None else replicas,
+            len(paths) if replicas is None else replicas,
             cpus,
             *motor_coordinates(drives),
-            torch.Generator().manual_seed(0),
-            evaluation=True,
+            torch.Generator().manual_seed(seed),
+            evaluation=evaluation,
             wheel_contacts=True,
         )
         try:
-            bank.attach_fixed_tables(lane.model, drives)
+            if with_tables:
+                bank.attach_fixed_tables(lane.model, drives)
+            else:
+                bank.execution_spec = ExecutionSpec.from_model(drives, lane.model, action_config=cfg.action)
+                bank.prior_identity = {"control": control_fingerprint(lane.model, drives), "entries": []}
             if bank.prior_identity["control"] != meta["prior_identity"]["control"]:
                 raise ValueError("Teacher and collection actuator contracts differ")
             for entry in bank.prior_identity["entries"]:
@@ -113,12 +118,24 @@ class Demonstrations:
                     raise ValueError(f"Table identity changed for {entry['id']}")
             install_limits(lane, drives)
             lane.reset(
-                lane.rows, reference=lane.rows % len(refs), frame=torch.zeros_like(lane.rows), jitter=False
+                lane.rows, reference=lane.rows % len(paths), frame=torch.zeros_like(lane.rows), jitter=False
             )
         except BaseException:
             lane.close()
             raise
         return lane
+
+
+class Demonstrations(CollectionScenes):
+    def __init__(self, weights, device):
+        saved = checkpoint(weights)
+        if saved["schema"] != PPO_SCHEMA:
+            raise ValueError("Expected a fixed-prior PPO checkpoint")
+        super().__init__(saved["metadata"])
+        self.device = torch.device(device)
+        self.actor = CommandTeacher().to(self.device)
+        self.actor.load_state_dict(saved["teacher"])
+        self.actor.eval().requires_grad_(False)
 
     def command(self, lane, state):
         bank = lane.bank

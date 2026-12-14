@@ -675,8 +675,7 @@ class MotionBank:
     def normalize(self, state):
         return (state - self.model_state_origin) / self.model_state_scale
 
-    def actor_condition(self, state, last, clip, frame, gate):
-        future = self.get_future(clip, frame, gate)
+    def reference_features(self, state, future):
         heading = heading_quat(state[:, 3:7])
         headings = heading[:, None].expand(-1, len(FUTURE), -1)
         root = future[..., ROOT]
@@ -685,7 +684,7 @@ class MotionBank:
         up = root.new_tensor((0., 0., 1.)).expand_as(front)
         joints = (future[..., JOINTS] - self.q_center) / self.q_scale
         joints[..., self.wheels] = future[..., VELOCITIES][..., self.wheels] / 9.
-        features = torch.cat((
+        return torch.cat((
             quat_apply_inverse(headings, root[..., :3] - state[:, None, :3]),
             quat_apply_inverse(headings, quat_apply(ref_heading, front))[..., :2],
             quat_apply_inverse(headings, quat_apply(root[..., 3:7], up)),
@@ -695,6 +694,11 @@ class MotionBank:
             quat_apply_inverse(headings, future[..., REF_BALL] - state[:, None, BALL]),
             future[..., ATTACHED],
         ), dim=-1).flatten(1)
+
+    def actor_condition(self, state, last, clip, frame, gate):
+        future = self.get_future(clip, frame, gate)
+        features = self.reference_features(state, future)
+        heading = heading_quat(state[:, 3:7])
         mode = gate[:, PLACE:PLACE + 1].bool()
         target = torch.where(mode, self.release_points[clip, gate[:, TASK]], state[:, BALL])
         goal = torch.cat((quat_apply_inverse(heading, target - state[:, :3]), mode.to(state.dtype)), dim=1)

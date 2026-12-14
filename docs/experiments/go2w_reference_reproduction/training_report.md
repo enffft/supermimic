@@ -1,5 +1,7 @@
 # Go2W Blind 从零训练验证
 
+2026-12-14 正式尺寸从零训练在 60,000 轮按预算正常结束。全程 4,201.5 真实 transitions/s，终点权重通过固定评测 27/27。 [长训、课程与评测](long_run_evaluation.md)
+
 2026-12-13，运行源码提交 `88e75ea`，参考项目固定在 `9d15569a8e7d688eda27b3ed2ae14315ea90bbd2`。GPU 是 RTX 4070 SUPER 12 GB。检查时该卡有其他训练任务，CUDA 编译等价、2048 环境高地形显存压力测试和正式规模从零短训均待实测。此次另行执行了 CPU 训练链路验证，完整训练仍以原作者 MJLab/Warp GPU 后端为目标。 [对齐结果](implementation_alignment.md) · [梯度验证](gradient_accumulation_validation.md)
 
 ## CPU 从零短训与早期趋势

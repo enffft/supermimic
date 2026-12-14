@@ -1,0 +1,1039 @@
+{
+  "run": "blind_locomotion_20261214-020000_seed0",
+  "checkpoint": "model_60000.pt",
+  "checkpoint_sha256": "f022f648f436b02232adfb76844df09096470c275e7535fa23d309284f802769",
+  "metadata": {
+    "reference_sha": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+    "project_base_sha": "4e68f21ba275c4dd99d9330e7671e6b6e36f3c51",
+    "resolved_config": {
+      "num_envs": 2048,
+      "iterations": 80000,
+      "buffer_len": 512,
+      "history": 5,
+      "wm_window": 8,
+      "wm_batch": 2048,
+      "wm_updates": 4,
+      "imag_batch": 4096,
+      "horizon": 32,
+      "warmup": 300,
+      "critic_epochs": 5,
+      "save_interval": 5000,
+      "log_interval": 50,
+      "seed": 0,
+      "num_steps_per_env": 1,
+      "critic_minibatches": 4,
+      "archive_size": 100000,
+      "actor_ramp_iterations": 1000,
+      "lr_decay_iterations": 20000,
+      "actor_hold_iterations": 20000,
+      "actor_schedule_start": 0,
+      "lr": 0.0002,
+      "action_noise": 0.15,
+      "gamma": 0.99,
+      "lam": 0.95,
+      "execution": "queued",
+      "precision": "fp32",
+      "compile_learning": "all",
+      "imag_micro_batch": 1024,
+      "wm_micro_batch": 2048,
+      "compile_imagination": true,
+      "prioritized_replay": true,
+      "actor_lr_scale": 0.3,
+      "lr_final_frac": 0.2,
+      "actor_grad_clip_element": 0.1,
+      "wm_hidden": [
+        512,
+        512,
+        512
+      ],
+      "actor_hidden": [
+        256,
+        128,
+        64
+      ],
+      "critic_hidden": [
+        256,
+        128,
+        64
+      ],
+      "device": "cuda:0",
+      "teacher_task": null,
+      "level": null,
+      "terrain": true,
+      "terrain_revision": 7,
+      "command_curriculum": true,
+      "command_curriculum_start": 0,
+      "init_actor": "",
+      "resume": "",
+      "output": "blind_locomotion_20261214-020000_seed0"
+    },
+    "input_file_sha256": {
+      "train.py": "f85ed2b292b849f2b2b28d7dd665ef280478612e38e66967518ad0184ed990b5",
+      "reference_source.py": "9a07373bd269e59c5ec7304bff0872873d09aea5b69f7af3d48b04bdaabfd31f",
+      "aligned_training.patch": "2eee54a9580b4cf963dbbd3c2e7bff65fb860893235805d31bc5b4de13f50bc7",
+      "training_accumulation.py": "c6cc9eef92bf1867fcd43499b38e40d0fbd67c68f32890669c6bf3548f1dec64",
+      "blind_training_config.json": "8a33409d9d52b7531b7da155f5cfc6b9edff9e22e4397a9b08029eb5afc0c6aa",
+      "accelerated_training.patch": "230a1196914c7465bac731e9ed32155ab9a84bc7a436f982b09522284ce26985",
+      "training_acceleration.py": "ec37ce59146daee14459c243912e03130603466bec0a81bd2a7961bca25c9d8f"
+    },
+    "dependency_versions": {
+      "torch": "2.11.0+cu126",
+      "mjlab": "1.6.1",
+      "mujoco": "3.11.0",
+      "mujoco-warp": "3.11.0",
+      "warp-lang": "1.16.0"
+    },
+    "audited_package_versions": {
+      "unilab": "1.5.9",
+      "unisim-core": "2.7.1",
+      "mjbatch-uni": "0.2.5"
+    },
+    "replay_resume": "Replay is rebuilt during warmup. Simulator state is reset.",
+    "performance": {
+      "environment_backend": "mjlab",
+      "execution": "queued",
+      "precision": "fp32",
+      "compile_learning": "all",
+      "profile_every": 0,
+      "profile_stages": false,
+      "debug_wm": false,
+      "capture_wm_batches": 0,
+      "sync_after": null
+    },
+    "precision": "fp32",
+    "target_critic_tau": 0.02
+  },
+  "measured": {
+    "complete": true,
+    "iteration": 60000,
+    "checkpoint_count": 12,
+    "elapsed_s_since_first_physics_step": 29246.896476930007,
+    "steady_samples": 59697,
+    "steady_iteration_ms": 481.7583520198241,
+    "steady_real_transitions_s": 4251.0939175491985,
+    "steady_real_transitions_s_mean": 4198.89734920966,
+    "steady_imagined_transitions_s": 272070.0107231487,
+    "steady_imagined_transitions_s_mean": 268729.43034941825,
+    "observed_imagined_transitions": 7824998400,
+    "actual_optimizer_steps": {
+      "wm": 239972,
+      "actor": 59700,
+      "critic": 1194000
+    },
+    "mean_sampled_steady_gpu_utilization_percent": 79.29925733382845,
+    "torch_peak_allocated_mib": 3258.74560546875,
+    "torch_peak_reserved_mib": 3322.0,
+    "sampled_host_gpu_peak": {
+      "host_gpu_used_mib": 7441,
+      "host_gpu_free_mib": 4560,
+      "gpu_utilization_percent": 75,
+      "driver_version": "535.230.02"
+    },
+    "warp_cuda_pool_high_water_mib": 2771.9907779693604,
+    "sampled_process_non_torch_peak_mib": 3026.0,
+    "host_process_peak_rss_mib": 2858.91015625,
+    "mean_process_cpu_percent": 99.34909423917792,
+    "physics_cuda_graph": false,
+    "full_run_real_transitions_per_s": 4201.4714312312735,
+    "final_velocity_mae_ema": [
+      0.10032954905329275,
+      0.07288135302418883,
+      0.144811103728399
+    ]
+  },
+  "terminal_log": "Budget reached at checkpoint 60000.",
+  "terrain_episode_counters": [
+    "trials",
+    "passes",
+    "terminations",
+    "stuck"
+  ],
+  "training_points": [
+    {
+      "step": 300,
+      "elapsed_s": 102.7370203610044,
+      "total_transitions": 614400,
+      "policy_updates": 0,
+      "skipped_updates": 0,
+      "invalid_env_resets": 0,
+      "wm_loss": 2.074375629425049,
+      "actor_loss": null,
+      "critic_loss": null,
+      "reward": 0.0470750667154789,
+      "velocity_mae": [
+        0.3999413251876831,
+        0.11060529202222824,
+        0.4647914171218872
+      ],
+      "terrain_level_mean": 0.0,
+      "terrain_level_max": 0,
+      "command_stage": 0,
+      "next_command_stage": 0,
+      "command_ranges": [
+        [
+          -0.3,
+          0.8
+        ],
+        [
+          -0.2,
+          0.2
+        ],
+        [
+          -0.8,
+          0.8
+        ]
+      ],
+      "actor_lr": 1.8e-05,
+      "max_level_env_count": 0
+    },
+    {
+      "step": 1000,
+      "elapsed_s": 465.2646147739724,
+      "total_transitions": 2048000,
+      "policy_updates": 700,
+      "skipped_updates": 0,
+      "invalid_env_resets": 0,
+      "wm_loss": 1.3492522239685059,
+      "actor_loss": -6.737114429473877,
+      "critic_loss": 0.02642626129090786,
+      "reward": 0.07618922740221024,
+      "velocity_mae": [
+        0.18080857396125793,
+        0.09288179129362106,
+        0.21434006094932556
+      ],
+      "terrain_level_mean": 0.0,
+      "terrain_level_max": 0,
+      "command_stage": 0,
+      "next_command_stage": 0,
+      "command_ranges": [
+        [
+          -0.3,
+          0.8
+        ],
+        [
+          -0.2,
+          0.2
+        ],
+        [
+          -0.8,
+          0.8
+        ]
+      ],
+      "actor_lr": 6e-05,
+      "max_level_env_count": 0,
+      "wm_loss_mean_last_1000_iterations": 1.94987034201622
+    },
+    {
+      "step": 5000,
+      "elapsed_s": 2386.716459563002,
+      "total_transitions": 10240000,
+      "policy_updates": 4700,
+      "skipped_updates": 0,
+      "invalid_env_resets": 0,
+      "wm_loss": 0.9245895743370056,
+      "actor_loss": -9.507174491882324,
+      "critic_loss": 0.0011557404650375247,
+      "reward": 0.08636157959699631,
+      "velocity_mae": [
+        0.10629542171955109,
+        0.08213314414024353,
+        0.15669940412044525
+      ],
+      "terrain_level_mean": 0.8544921875,
+      "terrain_level_max": 5,
+      "command_stage": 1,
+      "next_command_stage": 1,
+      "command_ranges": [
+        [
+          -0.5,
+          1.0
+        ],
+        [
+          -0.4,
+          0.4
+        ],
+        [
+          -1.0,
+          1.0
+        ]
+      ],
+      "actor_lr": 6e-05,
+      "max_level_env_count": 1,
+      "wm_loss_mean_last_1000_iterations": 0.8771130174398423
+    },
+    {
+      "step": 10000,
+      "elapsed_s": 4791.675431262003,
+      "total_transitions": 20480000,
+      "policy_updates": 9700,
+      "skipped_updates": 0,
+      "invalid_env_resets": 0,
+      "wm_loss": 0.7353998422622681,
+      "actor_loss": -9.543636322021484,
+      "critic_loss": 0.003055749461054802,
+      "reward": 0.08748596906661987,
+      "velocity_mae": [
+        0.10122230648994446,
+        0.07558461278676987,
+        0.14871825277805328
+      ],
+      "terrain_level_mean": 1.77685546875,
+      "terrain_level_max": 5,
+      "command_stage": 1,
+      "next_command_stage": 1,
+      "command_ranges": [
+        [
+          -0.5,
+          1.0
+        ],
+        [
+          -0.4,
+          0.4
+        ],
+        [
+          -1.0,
+          1.0
+        ]
+      ],
+      "actor_lr": 6e-05,
+      "max_level_env_count": 60,
+      "wm_loss_mean_last_1000_iterations": 0.7519761174917221
+    },
+    {
+      "step": 15000,
+      "elapsed_s": 7196.7997290180065,
+      "total_transitions": 30720000,
+      "policy_updates": 14700,
+      "skipped_updates": 0,
+      "invalid_env_resets": 2,
+      "wm_loss": 0.6096268892288208,
+      "actor_loss": -9.538244247436523,
+      "critic_loss": 0.0033048868644982576,
+      "reward": 0.08725354075431824,
+      "velocity_mae": [
+        0.1049080416560173,
+        0.07499755918979645,
+        0.14723071455955505
+      ],
+      "terrain_level_mean": 2.5419921875,
+      "terrain_level_max": 5,
+      "command_stage": 1,
+      "next_command_stage": 1,
+      "command_ranges": [
+        [
+          -0.5,
+          1.0
+        ],
+        [
+          -0.4,
+          0.4
+        ],
+        [
+          -1.0,
+          1.0
+        ]
+      ],
+      "actor_lr": 6e-05,
+      "max_level_env_count": 222,
+      "wm_loss_mean_last_1000_iterations": 0.6049293369054795
+    },
+    {
+      "step": 20000,
+      "elapsed_s": 9601.831225572969,
+      "total_transitions": 40960000,
+      "policy_updates": 19700,
+      "skipped_updates": 0,
+      "invalid_env_resets": 7,
+      "wm_loss": 0.5108328461647034,
+      "actor_loss": -9.522764205932617,
+      "critic_loss": 0.002889605239033699,
+      "reward": 0.08714476972818375,
+      "velocity_mae": [
+        0.10561120510101318,
+        0.07299211621284485,
+        0.14881357550621033
+      ],
+      "terrain_level_mean": 3.0595703125,
+      "terrain_level_max": 5,
+      "command_stage": 1,
+      "next_command_stage": 1,
+      "command_ranges": [
+        [
+          -0.5,
+          1.0
+        ],
+        [
+          -0.4,
+          0.4
+        ],
+        [
+          -1.0,
+          1.0
+        ]
+      ],
+      "actor_lr": 6e-05,
+      "max_level_env_count": 374,
+      "wm_loss_mean_last_1000_iterations": 0.5299110740423203
+    },
+    {
+      "step": 25000,
+      "elapsed_s": 12008.567440912011,
+      "total_transitions": 51200000,
+      "policy_updates": 24700,
+      "skipped_updates": 0,
+      "invalid_env_resets": 16,
+      "wm_loss": 0.5060544013977051,
+      "actor_loss": -9.541465759277344,
+      "critic_loss": 0.003018188988789916,
+      "reward": 0.08794232457876205,
+      "velocity_mae": [
+        0.10060454905033112,
+        0.07313164323568344,
+        0.14802636206150055
+      ],
+      "terrain_level_mean": 3.44091796875,
+      "terrain_level_max": 5,
+      "command_stage": 1,
+      "next_command_stage": 1,
+      "command_ranges": [
+        [
+          -0.5,
+          1.0
+        ],
+        [
+          -0.4,
+          0.4
+        ],
+        [
+          -1.0,
+          1.0
+        ]
+      ],
+      "actor_lr": 5.297322826886315e-05,
+      "max_level_env_count": 525,
+      "wm_loss_mean_last_1000_iterations": 0.4928655207157135
+    },
+    {
+      "step": 30000,
+      "elapsed_s": 14415.611900966964,
+      "total_transitions": 61440000,
+      "policy_updates": 29700,
+      "skipped_updates": 0,
+      "invalid_env_resets": 22,
+      "wm_loss": 0.4647752046585083,
+      "actor_loss": -9.533079147338867,
+      "critic_loss": 0.003237159689888358,
+      "reward": 0.08724607527256012,
+      "velocity_mae": [
+        0.104302316904068,
+        0.07313138991594315,
+        0.14713658392429352
+      ],
+      "terrain_level_mean": 3.67138671875,
+      "terrain_level_max": 5,
+      "command_stage": 1,
+      "next_command_stage": 1,
+      "command_ranges": [
+        [
+          -0.5,
+          1.0
+        ],
+        [
+          -0.4,
+          0.4
+        ],
+        [
+          -1.0,
+          1.0
+        ]
+      ],
+      "actor_lr": 3.60037699111688e-05,
+      "max_level_env_count": 620,
+      "wm_loss_mean_last_1000_iterations": 0.44604108333587644
+    },
+    {
+      "step": 35000,
+      "elapsed_s": 16821.837934284995,
+      "total_transitions": 71680000,
+      "policy_updates": 34700,
+      "skipped_updates": 0,
+      "invalid_env_resets": 27,
+      "wm_loss": 0.4250946044921875,
+      "actor_loss": -9.497781753540039,
+      "critic_loss": 0.004959295969456434,
+      "reward": 0.08771026134490967,
+      "velocity_mae": [
+        0.10123094916343689,
+        0.07440762966871262,
+        0.14582081139087677
+      ],
+      "terrain_level_mean": 3.88720703125,
+      "terrain_level_max": 5,
+      "command_stage": 1,
+      "next_command_stage": 1,
+      "command_ranges": [
+        [
+          -0.5,
+          1.0
+        ],
+        [
+          -0.4,
+          0.4
+        ],
+        [
+          -1.0,
+          1.0
+        ]
+      ],
+      "actor_lr": 1.9032103190640718e-05,
+      "max_level_env_count": 771,
+      "wm_loss_mean_last_1000_iterations": 0.4200791075825691
+    },
+    {
+      "step": 40000,
+      "elapsed_s": 19228.670991592982,
+      "total_transitions": 81920000,
+      "policy_updates": 39700,
+      "skipped_updates": 0,
+      "invalid_env_resets": 29,
+      "wm_loss": 0.39358213543891907,
+      "actor_loss": -9.539937973022461,
+      "critic_loss": 0.010837874375283718,
+      "reward": 0.08821181207895279,
+      "velocity_mae": [
+        0.09934216737747192,
+        0.07345672696828842,
+        0.1479465812444687
+      ],
+      "terrain_level_mean": 3.978515625,
+      "terrain_level_max": 5,
+      "command_stage": 1,
+      "next_command_stage": 1,
+      "command_ranges": [
+        [
+          -0.5,
+          1.0
+        ],
+        [
+          -0.4,
+          0.4
+        ],
+        [
+          -1.0,
+          1.0
+        ]
+      ],
+      "actor_lr": 1.2000000296088133e-05,
+      "max_level_env_count": 815,
+      "wm_loss_mean_last_1000_iterations": 0.40622767955064776
+    },
+    {
+      "step": 45000,
+      "elapsed_s": 21633.690810944012,
+      "total_transitions": 92160000,
+      "policy_updates": 44700,
+      "skipped_updates": 0,
+      "invalid_env_resets": 37,
+      "wm_loss": 0.3942321538925171,
+      "actor_loss": -9.512847900390625,
+      "critic_loss": 0.005019595380872488,
+      "reward": 0.08813920617103577,
+      "velocity_mae": [
+        0.09958533197641373,
+        0.07370518893003464,
+        0.14646607637405396
+      ],
+      "terrain_level_mean": 4.07275390625,
+      "terrain_level_max": 5,
+      "command_stage": 1,
+      "next_command_stage": 1,
+      "command_ranges": [
+        [
+          -0.5,
+          1.0
+        ],
+        [
+          -0.4,
+          0.4
+        ],
+        [
+          -1.0,
+          1.0
+        ]
+      ],
+      "actor_lr": 1.2e-05,
+      "max_level_env_count": 885,
+      "wm_loss_mean_last_1000_iterations": 0.39242720901966094
+    },
+    {
+      "step": 50000,
+      "elapsed_s": 24165.519597387,
+      "total_transitions": 102400000,
+      "policy_updates": 49700,
+      "skipped_updates": 0,
+      "invalid_env_resets": 40,
+      "wm_loss": 0.3725101053714752,
+      "actor_loss": -9.513330459594727,
+      "critic_loss": 0.004531713668256998,
+      "reward": 0.08809534460306168,
+      "velocity_mae": [
+        0.10141758620738983,
+        0.07445701956748962,
+        0.14646126329898834
+      ],
+      "terrain_level_mean": 4.13134765625,
+      "terrain_level_max": 5,
+      "command_stage": 1,
+      "next_command_stage": 1,
+      "command_ranges": [
+        [
+          -0.5,
+          1.0
+        ],
+        [
+          -0.4,
+          0.4
+        ],
+        [
+          -1.0,
+          1.0
+        ]
+      ],
+      "actor_lr": 1.2e-05,
+      "max_level_env_count": 918,
+      "wm_loss_mean_last_1000_iterations": 0.3828418642282486
+    },
+    {
+      "step": 55000,
+      "elapsed_s": 26703.463602134958,
+      "total_transitions": 112640000,
+      "policy_updates": 54700,
+      "skipped_updates": 0,
+      "invalid_env_resets": 41,
+      "wm_loss": 0.37463897466659546,
+      "actor_loss": -9.506353378295898,
+      "critic_loss": 0.006852935533970594,
+      "reward": 0.08813063055276871,
+      "velocity_mae": [
+        0.09786400198936462,
+        0.07495952397584915,
+        0.14647358655929565
+      ],
+      "terrain_level_mean": 4.17626953125,
+      "terrain_level_max": 5,
+      "command_stage": 1,
+      "next_command_stage": 1,
+      "command_ranges": [
+        [
+          -0.5,
+          1.0
+        ],
+        [
+          -0.4,
+          0.4
+        ],
+        [
+          -1.0,
+          1.0
+        ]
+      ],
+      "actor_lr": 1.2e-05,
+      "max_level_env_count": 930,
+      "wm_loss_mean_last_1000_iterations": 0.3711880162358284
+    },
+    {
+      "step": 60000,
+      "elapsed_s": 29246.68038311001,
+      "total_transitions": 122880000,
+      "policy_updates": 59700,
+      "skipped_updates": 0,
+      "invalid_env_resets": 55,
+      "wm_loss": 0.37269628047943115,
+      "actor_loss": -9.494739532470703,
+      "critic_loss": 0.007347557228058577,
+      "reward": 0.08790425211191177,
+      "velocity_mae": [
+        0.09992585331201553,
+        0.0725071057677269,
+        0.14435593783855438
+      ],
+      "terrain_level_mean": 4.220703125,
+      "terrain_level_max": 5,
+      "terrain_details": {
+        "flat": {
+          "level_counts": [
+            0,
+            1,
+            1,
+            4,
+            14,
+            185
+          ],
+          "episodes_by_level": [
+            [
+              809.0,
+              174.0,
+              6.0,
+              0.0
+            ],
+            [
+              939.0,
+              206.0,
+              5.0,
+              0.0
+            ],
+            [
+              898.0,
+              203.0,
+              3.0,
+              0.0
+            ],
+            [
+              991.0,
+              199.0,
+              0.0,
+              0.0
+            ],
+            [
+              813.0,
+              188.0,
+              0.0,
+              0.0
+            ],
+            [
+              2934.0,
+              691.0,
+              3.0,
+              0.0
+            ]
+          ]
+        },
+        "up": {
+          "level_counts": [
+            0,
+            0,
+            3,
+            100,
+            323,
+            290
+          ],
+          "episodes_by_level": [
+            [
+              525.0,
+              365.0,
+              0.0,
+              0.0
+            ],
+            [
+              1750.0,
+              923.0,
+              24.0,
+              0.0
+            ],
+            [
+              2596.0,
+              1209.0,
+              232.0,
+              0.0
+            ],
+            [
+              5231.0,
+              2938.0,
+              388.0,
+              0.0
+            ],
+            [
+              9564.0,
+              4990.0,
+              1695.0,
+              0.0
+            ],
+            [
+              8553.0,
+              2580.0,
+              3633.0,
+              0.0
+            ]
+          ]
+        },
+        "down": {
+          "level_counts": [
+            0,
+            0,
+            0,
+            5,
+            45,
+            257
+          ],
+          "episodes_by_level": [
+            [
+              147.0,
+              112.0,
+              1.0,
+              0.0
+            ],
+            [
+              337.0,
+              256.0,
+              0.0,
+              0.0
+            ],
+            [
+              522.0,
+              379.0,
+              4.0,
+              0.0
+            ],
+            [
+              770.0,
+              568.0,
+              24.0,
+              0.0
+            ],
+            [
+              2460.0,
+              1940.0,
+              42.0,
+              0.0
+            ],
+            [
+              8746.0,
+              6546.0,
+              623.0,
+              0.0
+            ]
+          ]
+        },
+        "platform": {
+          "level_counts": [
+            0,
+            2,
+            27,
+            92,
+            61,
+            23
+          ],
+          "episodes_by_level": [
+            [
+              920.0,
+              182.0,
+              8.0,
+              0.0
+            ],
+            [
+              1101.0,
+              239.0,
+              16.0,
+              0.0
+            ],
+            [
+              1638.0,
+              326.0,
+              39.0,
+              0.0
+            ],
+            [
+              2416.0,
+              447.0,
+              150.0,
+              0.0
+            ],
+            [
+              1237.0,
+              226.0,
+              363.0,
+              0.0
+            ],
+            [
+              393.0,
+              44.0,
+              203.0,
+              0.0
+            ]
+          ]
+        },
+        "slope": {
+          "level_counts": [
+            0,
+            0,
+            4,
+            9,
+            19,
+            173
+          ],
+          "episodes_by_level": [
+            [
+              857.0,
+              165.0,
+              6.0,
+              0.0
+            ],
+            [
+              999.0,
+              212.0,
+              2.0,
+              0.0
+            ],
+            [
+              985.0,
+              203.0,
+              11.0,
+              0.0
+            ],
+            [
+              976.0,
+              196.0,
+              2.0,
+              0.0
+            ],
+            [
+              1027.0,
+              181.0,
+              4.0,
+              0.0
+            ],
+            [
+              2531.0,
+              466.0,
+              8.0,
+              0.0
+            ]
+          ]
+        },
+        "rubble": {
+          "level_counts": [
+            0,
+            7,
+            35,
+            149,
+            166,
+            53
+          ],
+          "episodes_by_level": [
+            [
+              1572.0,
+              356.0,
+              9.0,
+              0.0
+            ],
+            [
+              2063.0,
+              434.0,
+              19.0,
+              0.0
+            ],
+            [
+              2888.0,
+              580.0,
+              37.0,
+              0.0
+            ],
+            [
+              4347.0,
+              867.0,
+              212.0,
+              0.0
+            ],
+            [
+              3256.0,
+              532.0,
+              648.0,
+              0.0
+            ],
+            [
+              1067.0,
+              124.0,
+              479.0,
+              0.0
+            ]
+          ]
+        }
+      },
+      "command_stage": 1,
+      "next_command_stage": 1,
+      "command_ranges": [
+        [
+          -0.5,
+          1.0
+        ],
+        [
+          -0.4,
+          0.4
+        ],
+        [
+          -1.0,
+          1.0
+        ]
+      ],
+      "actor_lr": 1.2e-05,
+      "max_level_env_count": 981,
+      "wm_loss_mean_last_1000_iterations": 0.3559921309351921
+    }
+  ],
+  "steady_windows": [
+    {
+      "after_step": 30000,
+      "through_step": 40000,
+      "elapsed_s": 4813.059090626019,
+      "real_transitions": 20480000,
+      "real_transitions_per_s": 4255.090081874776,
+      "stairs_20cm": {
+        "up": {
+          "trials": 2040,
+          "passes": 650,
+          "terminations": 846,
+          "stuck": 0
+        },
+        "down": {
+          "trials": 1807,
+          "passes": 1364,
+          "terminations": 100,
+          "stuck": 0
+        }
+      }
+    },
+    {
+      "after_step": 40000,
+      "through_step": 50000,
+      "elapsed_s": 4936.848605794017,
+      "real_transitions": 20480000,
+      "real_transitions_per_s": 4148.395390525876,
+      "stairs_20cm": {
+        "up": {
+          "trials": 2307,
+          "passes": 720,
+          "terminations": 908,
+          "stuck": 0
+        },
+        "down": {
+          "trials": 1868,
+          "passes": 1426,
+          "terminations": 113,
+          "stuck": 0
+        }
+      }
+    },
+    {
+      "after_step": 50000,
+      "through_step": 60000,
+      "elapsed_s": 5081.160785723012,
+      "real_transitions": 20480000,
+      "real_transitions_per_s": 4030.5750720474093,
+      "stairs_20cm": {
+        "up": {
+          "trials": 2305,
+          "passes": 701,
+          "terminations": 912,
+          "stuck": 0
+        },
+        "down": {
+          "trials": 1857,
+          "passes": 1408,
+          "terminations": 94,
+          "stuck": 0
+        }
+      }
+    }
+  ]
+}

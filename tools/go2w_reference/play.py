@@ -1,0 +1,176 @@
+"""Play a Go2W Blind checkpoint with the reference robot's visual meshes."""
+
+import argparse
+import math
+import os
+import sys
+import threading
+import time
+from contextlib import contextmanager
+from pathlib import Path
+
+from evaluate import FixedCommand, HEIGHTS, configure
+from reference_source import aligned_source
+
+
+def show(args, source):
+    sys.path[:0] = [str(source), str(source / "scripts")]
+    import mujoco
+    import torch
+    from go2w_supermimic.core.bridge import Go2WBridge
+    from go2w_supermimic.core.policy import load_actor
+    from mjlab.envs import ManagerBasedRlEnv
+
+    torch.set_num_threads(1)
+    checkpoint = torch.load(args.checkpoint, map_location="cpu", weights_only=True)
+    actor = load_actor(checkpoint, args.device)
+    controls = FixedCommand()
+    controls.value = (args.vx, args.vy, args.wz)
+    cfg = configure(checkpoint, args.terrain_kind, args.terrain_level, controls)
+    cfg.auto_reset = True
+    cfg.commands["twist"].debug_vis = False
+    cfg.viewer.entity_name = "robot"
+    cfg.viewer.origin_type = cfg.viewer.OriginType.ASSET_ROOT
+    cfg.viewer.distance, cfg.viewer.elevation, cfg.viewer.azimuth = 2.4, -22.0, 138.0
+    cfg.viewer.width, cfg.viewer.height = 960, 720
+    cfg.viewer.geom_group = (1, 1, 1, int(args.collisions), 0, 0)
+    cfg.viewer.site_group = (0, 0, 0, 0, 0, 0)
+
+    env = ManagerBasedRlEnv(cfg=cfg, device=args.device,
+                            render_mode="rgb_array" if args.snapshot else None)
+    try:
+        bridge = Go2WBridge(env)
+        if checkpoint["env_action_order"] != bridge.to_env or abs(checkpoint["dt"] - env.step_dt) > 1e-8:
+            raise ValueError("Checkpoint action order or control timestep differs from this scene")
+        model = env.sim.mj_model
+        visual_meshes = [model.mesh(int(model.geom_dataid[i])).name.rsplit("/", 1)[-1]
+                         for i in range(model.ngeom)
+                         if model.geom_group[i] == 2 and model.geom_type[i] == mujoco.mjtGeom.mjGEOM_MESH
+                         and not model.geom_contype[i] and not model.geom_conaffinity[i]]
+        if visual_meshes.count("wheel") != 4 or visual_meshes.count("calf") + visual_meshes.count("calf_mirror") != 4:
+            raise RuntimeError("The reference Go2W wheel and calf visual meshes did not load")
+        step = checkpoint["step"]
+        del checkpoint
+        terrain = f"{args.terrain_kind} L{args.terrain_level}"
+        if args.terrain_kind in ("up", "down"):
+            terrain += f" ({HEIGHTS[args.terrain_level] * 100:.0f} cm)"
+        title = f"Go2W Blind | {step:,} iterations | {terrain}"
+        print(f"{title} | {len(visual_meshes)} robot visual meshes | command {controls.value}", flush=True)
+        obs, _ = env.reset(seed=args.seed)
+        with torch.inference_mode():
+            if args.snapshot:
+                from PIL import Image
+
+                for _ in range(args.steps):
+                    obs, *_ = env.step(bridge.env_action(actor(obs["actor"])))
+                with args.snapshot.open("xb") as output:
+                    Image.fromarray(env.render()).save(output, format="PNG")
+                print(f"Saved {args.snapshot}", flush=True)
+            else:
+                live_view(env, bridge, actor, obs, controls.value, title, args)
+    finally:
+        env.close()
+
+
+@contextmanager
+def passive_viewer(model, data, key_callback):
+    from mujoco import viewer
+
+    existing_threads = set(threading.enumerate())
+    handle = viewer.launch_passive(model, data, key_callback=key_callback,
+                                   show_left_ui=False, show_right_ui=False)
+    # MuJoCo 3.11 closes its passive viewer asynchronously. Join its render thread
+    # before Python's GLFW exit handler can tear down the display.
+    render_threads = [thread for thread in threading.enumerate()
+                      if thread not in existing_threads and thread.name.endswith(" (_launch_internal)")]
+    try:
+        yield handle
+    finally:
+        handle.close()
+        for thread in render_threads:
+            thread.join()
+
+
+def live_view(env, bridge, actor, obs, command, title, args):
+    from copy import copy
+
+    import mujoco
+
+    model = copy(env.sim.mj_model)
+    data = mujoco.MjData(model)
+    cfg = env.cfg.viewer
+    reset = threading.Event()
+    toggle_collisions = threading.Event()
+
+    def key_callback(key):
+        if key == ord("R"):
+            reset.set()
+        elif key == ord("C"):
+            toggle_collisions.set()
+
+    def render(viewer):
+        sim_data = env.sim.data
+        with viewer.lock():
+            data.qpos[:] = sim_data.qpos[0].cpu().numpy()
+            data.qvel[:] = sim_data.qvel[0].cpu().numpy()
+            mujoco.mj_forward(model, data)
+            if toggle_collisions.is_set():
+                toggle_collisions.clear()
+                viewer.opt.geomgroup[3] = not viewer.opt.geomgroup[3]
+        robot = bridge.robot.data
+        vx, vy = robot.root_link_lin_vel_b[0, :2].tolist()
+        wz = robot.root_link_ang_vel_b[0, 2].item()
+        viewer.set_texts((None, None, title,
+                          f"vx / vy / wz\nCommand {command[0]:+.2f}  {command[1]:+.2f}  {command[2]:+.2f}\n"
+                          f"Actual     {vx:+.2f}  {vy:+.2f}  {wz:+.2f}\nR reset  |  C collision overlay"))
+        viewer.sync()
+
+    with passive_viewer(model, data, key_callback) as viewer:
+        with viewer.lock():
+            viewer.opt.geomgroup[:] = cfg.geom_group
+            viewer.opt.sitegroup[:] = cfg.site_group
+            viewer.cam.type = mujoco.mjtCamera.mjCAMERA_TRACKING
+            viewer.cam.trackbodyid = int(bridge.base)
+            viewer.cam.distance, viewer.cam.elevation, viewer.cam.azimuth = cfg.distance, cfg.elevation, cfg.azimuth
+        render(viewer)
+        step = 0
+        while viewer.is_running() and (not args.steps or step < args.steps):
+            t0 = time.perf_counter()
+            if reset.is_set():
+                reset.clear()
+                obs, _ = env.reset(seed=args.seed)
+            obs, *_ = env.step(bridge.env_action(actor(obs["actor"])))
+            render(viewer)
+            step += 1
+            time.sleep(max(0.0, env.step_dt - (time.perf_counter() - t0)))
+    print(f"Played {step} control steps.", flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--reference", type=Path, required=True, help="Local reference repo containing the pinned commit")
+    parser.add_argument("--checkpoint", type=Path, required=True)
+    parser.add_argument("--device", default="cpu")
+    parser.add_argument("--terrain-kind", choices=("flat", "up", "down", "platform", "slope", "rubble"), default="up")
+    parser.add_argument("--terrain-level", type=int, choices=range(6), default=5)
+    parser.add_argument("--vx", type=float, default=0.5)
+    parser.add_argument("--vy", type=float, default=0.0)
+    parser.add_argument("--wz", type=float, default=0.0)
+    parser.add_argument("--seed", type=int, default=2026)
+    parser.add_argument("--collisions", action="store_true", help="Also draw the robot collision geoms")
+    parser.add_argument("--steps", type=int, default=0, help="Exit after N control steps (0 means until closed)")
+    parser.add_argument("--snapshot", type=Path, help="Save a headless PNG after --steps without opening a window")
+    args = parser.parse_args()
+    if not args.checkpoint.is_file():
+        parser.error(f"Checkpoint not found: {args.checkpoint}")
+    if not all(math.isfinite(v) for v in (args.vx, args.vy, args.wz)):
+        parser.error("Velocity commands must be finite")
+    if args.steps < 0 or args.snapshot and (not args.steps or args.snapshot.exists()):
+        parser.error("A snapshot requires positive --steps and a new file")
+    os.environ.setdefault("MUJOCO_GL", "egl" if args.snapshot else "glfw")
+    with aligned_source(args.reference) as source:
+        show(args, source)
+
+
+if __name__ == "__main__":
+    main()

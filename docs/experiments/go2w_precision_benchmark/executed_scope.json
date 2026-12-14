@@ -1,0 +1,131 @@
+{
+  "flat": {
+    "configuration": "experiment_config.json",
+    "conditions": 501,
+    "trials": 10020,
+    "seeds": [
+      2026,
+      2027,
+      2028,
+      2029,
+      2030,
+      2031,
+      2032,
+      2033,
+      2034,
+      2035,
+      2036,
+      2037,
+      2038,
+      2039,
+      2040,
+      2041,
+      2042,
+      2043,
+      2044,
+      2045
+    ],
+    "retained_first_batch_size": 240,
+    "continued_batch_size": 720
+  },
+  "terrain": {
+    "mark": "compact",
+    "total_trials": 126,
+    "batches": [
+      {
+        "label": "up",
+        "suite": "stairs",
+        "seeds": [
+          2026,
+          2027,
+          2028
+        ],
+        "pack_terrain_speeds": true,
+        "batch_size": 48,
+        "conditions": [
+          "up_2_0.1",
+          "up_2_0.3",
+          "up_2_0.5",
+          "up_4_0.1",
+          "up_4_0.3",
+          "up_4_0.5",
+          "up_5_0.05",
+          "up_5_0.1",
+          "up_5_0.15",
+          "up_5_0.2",
+          "up_5_0.3",
+          "up_5_0.4",
+          "up_5_0.5",
+          "up_5_0.6",
+          "up_5_0.8"
+        ]
+      },
+      {
+        "label": "down",
+        "suite": "stairs",
+        "seeds": [
+          2026,
+          2027,
+          2028
+        ],
+        "pack_terrain_speeds": true,
+        "batch_size": 48,
+        "conditions": [
+          "down_2_0.1",
+          "down_2_0.3",
+          "down_2_0.5",
+          "down_4_0.1",
+          "down_4_0.3",
+          "down_4_0.5",
+          "down_5_0.05",
+          "down_5_0.1",
+          "down_5_0.15",
+          "down_5_0.2",
+          "down_5_0.3",
+          "down_5_0.4",
+          "down_5_0.5",
+          "down_5_0.6",
+          "down_5_0.8"
+        ]
+      },
+      {
+        "label": "aux",
+        "suite": "aux",
+        "seeds": [
+          2026,
+          2027,
+          2028
+        ],
+        "pack_terrain_speeds": true,
+        "batch_size": 48,
+        "conditions": [
+          "rubble_2_0.3",
+          "rubble_2_+0.000_+0.100_+0.000",
+          "slope_2_0.3",
+          "slope_down_2_0.3",
+          "single_up_5_0.3",
+          "single_down_5_0.3"
+        ]
+      },
+      {
+        "label": "robust",
+        "suite": "robust",
+        "seeds": [
+          2026,
+          2027,
+          2028
+        ],
+        "pack_terrain_speeds": true,
+        "batch_size": 48,
+        "conditions": [
+          "up_5_0.5_yaw_-15",
+          "up_5_0.5_yaw_0",
+          "up_5_0.5_yaw_15",
+          "up_5_0.5_friction_0.6",
+          "up_5_0.5_friction_0.8",
+          "up_5_0.5_friction_1"
+        ]
+      }
+    ]
+  }
+}

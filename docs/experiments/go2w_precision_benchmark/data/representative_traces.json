@@ -1,0 +1,1312 @@
+{
+  "start_vx_+0.050": {
+    "trial": {
+      "condition": "start_vx_+0.050",
+      "family": "dynamic",
+      "kind": "flat",
+      "level": 0,
+      "seed": 2026,
+      "start": [
+        -0.01378430426120758,
+        0.04103892296552658,
+        0.4229898750782013
+      ],
+      "initial_quat": [
+        0.9998680353164673,
+        0.0,
+        -1.862645371275562e-09,
+        -0.01625228114426136
+      ],
+      "timeout_budget_s": 10.0,
+      "friction": 0.8,
+      "pose_offsets": [
+        -0.01378430426120758,
+        0.04103892296552658,
+        0.02298985794186592,
+        0.0,
+        0.0,
+        -0.03250587359070778
+      ],
+      "first_riser_contact_s": null,
+      "front_clear_s": null,
+      "rear_clear_s": null,
+      "crossing_s": null
+    },
+    "condition": {
+      "name": "start_vx_+0.050",
+      "family": "dynamic",
+      "kind": "flat",
+      "level": 0,
+      "command": [
+        0.05,
+        0.0,
+        0.0
+      ],
+      "seconds": 10.0,
+      "profile": "steps",
+      "phases": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.05,
+          0.0,
+          0.0
+        ]
+      ],
+      "sine_hz": 0.0,
+      "tread": 0.3,
+      "yaw_deg": null,
+      "wheel_friction": 0.8,
+      "spawn_x": 0.0,
+      "pitch_deg": 0.0,
+      "joint_randomization": false
+    },
+    "fields": {
+      "command": 3,
+      "velocity_body": 3,
+      "base_position": 3,
+      "base_quat_wxyz": 4,
+      "linear_velocity_world": 3,
+      "angular_velocity_body": 3,
+      "leg_position": 12,
+      "leg_velocity": 12,
+      "leg_torque": 12,
+      "wheel_velocity_target": 4,
+      "wheel_velocity": 4,
+      "wheel_torque": 4,
+      "action": 16,
+      "wheel_contact": 4,
+      "wheel_force_world": 12,
+      "wheel_position": 12,
+      "selected_contact_position": 12,
+      "selected_contact_normal": 12,
+      "slip_tangent_m_s": 4,
+      "nonwheel_peak_n": 1,
+      "termination": 1,
+      "termination_reason_mask": 1,
+      "nonwheel_collision": 1,
+      "first_crossing": 1
+    },
+    "control_dt_s": 0.02,
+    "outcome": "horizon"
+  },
+  "brake_vx": {
+    "trial": {
+      "condition": "brake_vx",
+      "family": "dynamic",
+      "kind": "flat",
+      "level": 0,
+      "seed": 2026,
+      "start": [
+        -0.01378430426120758,
+        0.04103892296552658,
+        0.4229898750782013
+      ],
+      "initial_quat": [
+        0.9998680353164673,
+        0.0,
+        -1.862645371275562e-09,
+        -0.01625228114426136
+      ],
+      "timeout_budget_s": 10.0,
+      "friction": 0.8,
+      "pose_offsets": [
+        -0.01378430426120758,
+        0.04103892296552658,
+        0.02298985794186592,
+        0.0,
+        0.0,
+        -0.03250587359070778
+      ],
+      "first_riser_contact_s": null,
+      "front_clear_s": null,
+      "rear_clear_s": null,
+      "crossing_s": null
+    },
+    "condition": {
+      "name": "brake_vx",
+      "family": "dynamic",
+      "kind": "flat",
+      "level": 0,
+      "command": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "seconds": 10.0,
+      "profile": "steps",
+      "phases": [
+        [
+          0.3,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "sine_hz": 0.0,
+      "tread": 0.3,
+      "yaw_deg": null,
+      "wheel_friction": 0.8,
+      "spawn_x": 0.0,
+      "pitch_deg": 0.0,
+      "joint_randomization": false
+    },
+    "fields": {
+      "command": 3,
+      "velocity_body": 3,
+      "base_position": 3,
+      "base_quat_wxyz": 4,
+      "linear_velocity_world": 3,
+      "angular_velocity_body": 3,
+      "leg_position": 12,
+      "leg_velocity": 12,
+      "leg_torque": 12,
+      "wheel_velocity_target": 4,
+      "wheel_velocity": 4,
+      "wheel_torque": 4,
+      "action": 16,
+      "wheel_contact": 4,
+      "wheel_force_world": 12,
+      "wheel_position": 12,
+      "selected_contact_position": 12,
+      "selected_contact_normal": 12,
+      "slip_tangent_m_s": 4,
+      "nonwheel_peak_n": 1,
+      "termination": 1,
+      "termination_reason_mask": 1,
+      "nonwheel_collision": 1,
+      "first_crossing": 1
+    },
+    "control_dt_s": 0.02,
+    "outcome": "horizon"
+  },
+  "reverse_vy_+1": {
+    "trial": {
+      "condition": "reverse_vy_+1",
+      "family": "dynamic",
+      "kind": "flat",
+      "level": 0,
+      "seed": 2026,
+      "start": [
+        -0.01378430426120758,
+        0.04103892296552658,
+        0.4229898750782013
+      ],
+      "initial_quat": [
+        0.9998680353164673,
+        0.0,
+        -1.862645371275562e-09,
+        -0.01625228114426136
+      ],
+      "timeout_budget_s": 10.0,
+      "friction": 0.8,
+      "pose_offsets": [
+        -0.01378430426120758,
+        0.04103892296552658,
+        0.02298985794186592,
+        0.0,
+        0.0,
+        -0.03250587359070778
+      ],
+      "first_riser_contact_s": null,
+      "front_clear_s": null,
+      "rear_clear_s": null,
+      "crossing_s": null
+    },
+    "condition": {
+      "name": "reverse_vy_+1",
+      "family": "dynamic",
+      "kind": "flat",
+      "level": 0,
+      "command": [
+        0.0,
+        -0.2,
+        0.0
+      ],
+      "seconds": 10.0,
+      "profile": "steps",
+      "phases": [
+        [
+          0.0,
+          0.2,
+          0.0
+        ],
+        [
+          0.0,
+          -0.2,
+          0.0
+        ]
+      ],
+      "sine_hz": 0.0,
+      "tread": 0.3,
+      "yaw_deg": null,
+      "wheel_friction": 0.8,
+      "spawn_x": 0.0,
+      "pitch_deg": 0.0,
+      "joint_randomization": false
+    },
+    "fields": {
+      "command": 3,
+      "velocity_body": 3,
+      "base_position": 3,
+      "base_quat_wxyz": 4,
+      "linear_velocity_world": 3,
+      "angular_velocity_body": 3,
+      "leg_position": 12,
+      "leg_velocity": 12,
+      "leg_torque": 12,
+      "wheel_velocity_target": 4,
+      "wheel_velocity": 4,
+      "wheel_torque": 4,
+      "action": 16,
+      "wheel_contact": 4,
+      "wheel_force_world": 12,
+      "wheel_position": 12,
+      "selected_contact_position": 12,
+      "selected_contact_normal": 12,
+      "slip_tangent_m_s": 4,
+      "nonwheel_peak_n": 1,
+      "termination": 1,
+      "termination_reason_mask": 1,
+      "nonwheel_collision": 1,
+      "first_crossing": 1
+    },
+    "control_dt_s": 0.02,
+    "outcome": "horizon"
+  },
+  "reverse_wz_+1": {
+    "trial": {
+      "condition": "reverse_wz_+1",
+      "family": "dynamic",
+      "kind": "flat",
+      "level": 0,
+      "seed": 2026,
+      "start": [
+        -0.01378430426120758,
+        0.04103892296552658,
+        0.4229898750782013
+      ],
+      "initial_quat": [
+        0.9998680353164673,
+        0.0,
+        -1.862645371275562e-09,
+        -0.01625228114426136
+      ],
+      "timeout_budget_s": 10.0,
+      "friction": 0.8,
+      "pose_offsets": [
+        -0.01378430426120758,
+        0.04103892296552658,
+        0.02298985794186592,
+        0.0,
+        0.0,
+        -0.03250587359070778
+      ],
+      "first_riser_contact_s": null,
+      "front_clear_s": null,
+      "rear_clear_s": null,
+      "crossing_s": null
+    },
+    "condition": {
+      "name": "reverse_wz_+1",
+      "family": "dynamic",
+      "kind": "flat",
+      "level": 0,
+      "command": [
+        0.0,
+        0.0,
+        -0.4
+      ],
+      "seconds": 10.0,
+      "profile": "steps",
+      "phases": [
+        [
+          0.0,
+          0.0,
+          0.4
+        ],
+        [
+          0.0,
+          0.0,
+          -0.4
+        ]
+      ],
+      "sine_hz": 0.0,
+      "tread": 0.3,
+      "yaw_deg": null,
+      "wheel_friction": 0.8,
+      "spawn_x": 0.0,
+      "pitch_deg": 0.0,
+      "joint_randomization": false
+    },
+    "fields": {
+      "command": 3,
+      "velocity_body": 3,
+      "base_position": 3,
+      "base_quat_wxyz": 4,
+      "linear_velocity_world": 3,
+      "angular_velocity_body": 3,
+      "leg_position": 12,
+      "leg_velocity": 12,
+      "leg_torque": 12,
+      "wheel_velocity_target": 4,
+      "wheel_velocity": 4,
+      "wheel_torque": 4,
+      "action": 16,
+      "wheel_contact": 4,
+      "wheel_force_world": 12,
+      "wheel_position": 12,
+      "selected_contact_position": 12,
+      "selected_contact_normal": 12,
+      "slip_tangent_m_s": 4,
+      "nonwheel_peak_n": 1,
+      "termination": 1,
+      "termination_reason_mask": 1,
+      "nonwheel_collision": 1,
+      "first_crossing": 1
+    },
+    "control_dt_s": 0.02,
+    "outcome": "horizon"
+  },
+  "switch_modes": {
+    "trial": {
+      "condition": "switch_modes",
+      "family": "dynamic",
+      "kind": "flat",
+      "level": 0,
+      "seed": 2026,
+      "start": [
+        -0.01378430426120758,
+        0.04103892296552658,
+        0.4229898750782013
+      ],
+      "initial_quat": [
+        0.9998680353164673,
+        0.0,
+        -1.862645371275562e-09,
+        -0.01625228114426136
+      ],
+      "timeout_budget_s": 20.0,
+      "friction": 0.8,
+      "pose_offsets": [
+        -0.01378430426120758,
+        0.04103892296552658,
+        0.02298985794186592,
+        0.0,
+        0.0,
+        -0.03250587359070778
+      ],
+      "first_riser_contact_s": null,
+      "front_clear_s": null,
+      "rear_clear_s": null,
+      "crossing_s": null
+    },
+    "condition": {
+      "name": "switch_modes",
+      "family": "dynamic",
+      "kind": "flat",
+      "level": 0,
+      "command": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "seconds": 20.0,
+      "profile": "steps",
+      "phases": [
+        [
+          0.3,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.2,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.4
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "sine_hz": 0.0,
+      "tread": 0.3,
+      "yaw_deg": null,
+      "wheel_friction": 0.8,
+      "spawn_x": 0.0,
+      "pitch_deg": 0.0,
+      "joint_randomization": false
+    },
+    "fields": {
+      "command": 3,
+      "velocity_body": 3,
+      "base_position": 3,
+      "base_quat_wxyz": 4,
+      "linear_velocity_world": 3,
+      "angular_velocity_body": 3,
+      "leg_position": 12,
+      "leg_velocity": 12,
+      "leg_torque": 12,
+      "wheel_velocity_target": 4,
+      "wheel_velocity": 4,
+      "wheel_torque": 4,
+      "action": 16,
+      "wheel_contact": 4,
+      "wheel_force_world": 12,
+      "wheel_position": 12,
+      "selected_contact_position": 12,
+      "selected_contact_normal": 12,
+      "slip_tangent_m_s": 4,
+      "nonwheel_peak_n": 1,
+      "termination": 1,
+      "termination_reason_mask": 1,
+      "nonwheel_collision": 1,
+      "first_crossing": 1
+    },
+    "control_dt_s": 0.02,
+    "outcome": "horizon"
+  },
+  "ramp_vx": {
+    "trial": {
+      "condition": "ramp_vx",
+      "family": "dynamic",
+      "kind": "flat",
+      "level": 0,
+      "seed": 2026,
+      "start": [
+        -0.01378430426120758,
+        0.04103892296552658,
+        0.4229898750782013
+      ],
+      "initial_quat": [
+        0.9998680353164673,
+        0.0,
+        -1.862645371275562e-09,
+        -0.01625228114426136
+      ],
+      "timeout_budget_s": 20.0,
+      "friction": 0.8,
+      "pose_offsets": [
+        -0.01378430426120758,
+        0.04103892296552658,
+        0.02298985794186592,
+        0.0,
+        0.0,
+        -0.03250587359070778
+      ],
+      "first_riser_contact_s": null,
+      "front_clear_s": null,
+      "rear_clear_s": null,
+      "crossing_s": null
+    },
+    "condition": {
+      "name": "ramp_vx",
+      "family": "dynamic",
+      "kind": "flat",
+      "level": 0,
+      "command": [
+        0.3,
+        0.0,
+        0.0
+      ],
+      "seconds": 20.0,
+      "profile": "ramp",
+      "phases": [],
+      "sine_hz": 0.0,
+      "tread": 0.3,
+      "yaw_deg": null,
+      "wheel_friction": 0.8,
+      "spawn_x": 0.0,
+      "pitch_deg": 0.0,
+      "joint_randomization": false
+    },
+    "fields": {
+      "command": 3,
+      "velocity_body": 3,
+      "base_position": 3,
+      "base_quat_wxyz": 4,
+      "linear_velocity_world": 3,
+      "angular_velocity_body": 3,
+      "leg_position": 12,
+      "leg_velocity": 12,
+      "leg_torque": 12,
+      "wheel_velocity_target": 4,
+      "wheel_velocity": 4,
+      "wheel_torque": 4,
+      "action": 16,
+      "wheel_contact": 4,
+      "wheel_force_world": 12,
+      "wheel_position": 12,
+      "selected_contact_position": 12,
+      "selected_contact_normal": 12,
+      "slip_tangent_m_s": 4,
+      "nonwheel_peak_n": 1,
+      "termination": 1,
+      "termination_reason_mask": 1,
+      "nonwheel_collision": 1,
+      "first_crossing": 1
+    },
+    "control_dt_s": 0.02,
+    "outcome": "horizon"
+  },
+  "sine_vx_0.25hz": {
+    "trial": {
+      "condition": "sine_vx_0.25hz",
+      "family": "dynamic",
+      "kind": "flat",
+      "level": 0,
+      "seed": 2026,
+      "start": [
+        -0.01378430426120758,
+        0.04103892296552658,
+        0.4229898750782013
+      ],
+      "initial_quat": [
+        0.9998680353164673,
+        0.0,
+        -1.862645371275562e-09,
+        -0.01625228114426136
+      ],
+      "timeout_budget_s": 20.0,
+      "friction": 0.8,
+      "pose_offsets": [
+        -0.01378430426120758,
+        0.04103892296552658,
+        0.02298985794186592,
+        0.0,
+        0.0,
+        -0.03250587359070778
+      ],
+      "first_riser_contact_s": null,
+      "front_clear_s": null,
+      "rear_clear_s": null,
+      "crossing_s": null
+    },
+    "condition": {
+      "name": "sine_vx_0.25hz",
+      "family": "dynamic",
+      "kind": "flat",
+      "level": 0,
+      "command": [
+        0.25,
+        0.0,
+        0.0
+      ],
+      "seconds": 20.0,
+      "profile": "sine",
+      "phases": [],
+      "sine_hz": 0.25,
+      "tread": 0.3,
+      "yaw_deg": null,
+      "wheel_friction": 0.8,
+      "spawn_x": 0.0,
+      "pitch_deg": 0.0,
+      "joint_randomization": false
+    },
+    "fields": {
+      "command": 3,
+      "velocity_body": 3,
+      "base_position": 3,
+      "base_quat_wxyz": 4,
+      "linear_velocity_world": 3,
+      "angular_velocity_body": 3,
+      "leg_position": 12,
+      "leg_velocity": 12,
+      "leg_torque": 12,
+      "wheel_velocity_target": 4,
+      "wheel_velocity": 4,
+      "wheel_torque": 4,
+      "action": 16,
+      "wheel_contact": 4,
+      "wheel_force_world": 12,
+      "wheel_position": 12,
+      "selected_contact_position": 12,
+      "selected_contact_normal": 12,
+      "slip_tangent_m_s": 4,
+      "nonwheel_peak_n": 1,
+      "termination": 1,
+      "termination_reason_mask": 1,
+      "nonwheel_collision": 1,
+      "first_crossing": 1
+    },
+    "control_dt_s": 0.02,
+    "outcome": "horizon"
+  },
+  "sine_vy_0.25hz": {
+    "trial": {
+      "condition": "sine_vy_0.25hz",
+      "family": "dynamic",
+      "kind": "flat",
+      "level": 0,
+      "seed": 2026,
+      "start": [
+        -0.01378430426120758,
+        0.04103892296552658,
+        0.4229898750782013
+      ],
+      "initial_quat": [
+        0.9998680353164673,
+        0.0,
+        -1.862645371275562e-09,
+        -0.01625228114426136
+      ],
+      "timeout_budget_s": 20.0,
+      "friction": 0.8,
+      "pose_offsets": [
+        -0.01378430426120758,
+        0.04103892296552658,
+        0.02298985794186592,
+        0.0,
+        0.0,
+        -0.03250587359070778
+      ],
+      "first_riser_contact_s": null,
+      "front_clear_s": null,
+      "rear_clear_s": null,
+      "crossing_s": null
+    },
+    "condition": {
+      "name": "sine_vy_0.25hz",
+      "family": "dynamic",
+      "kind": "flat",
+      "level": 0,
+      "command": [
+        0.0,
+        0.18,
+        0.0
+      ],
+      "seconds": 20.0,
+      "profile": "sine",
+      "phases": [],
+      "sine_hz": 0.25,
+      "tread": 0.3,
+      "yaw_deg": null,
+      "wheel_friction": 0.8,
+      "spawn_x": 0.0,
+      "pitch_deg": 0.0,
+      "joint_randomization": false
+    },
+    "fields": {
+      "command": 3,
+      "velocity_body": 3,
+      "base_position": 3,
+      "base_quat_wxyz": 4,
+      "linear_velocity_world": 3,
+      "angular_velocity_body": 3,
+      "leg_position": 12,
+      "leg_velocity": 12,
+      "leg_torque": 12,
+      "wheel_velocity_target": 4,
+      "wheel_velocity": 4,
+      "wheel_torque": 4,
+      "action": 16,
+      "wheel_contact": 4,
+      "wheel_force_world": 12,
+      "wheel_position": 12,
+      "selected_contact_position": 12,
+      "selected_contact_normal": 12,
+      "slip_tangent_m_s": 4,
+      "nonwheel_peak_n": 1,
+      "termination": 1,
+      "termination_reason_mask": 1,
+      "nonwheel_collision": 1,
+      "first_crossing": 1
+    },
+    "control_dt_s": 0.02,
+    "outcome": "horizon"
+  },
+  "sine_wz_0.25hz": {
+    "trial": {
+      "condition": "sine_wz_0.25hz",
+      "family": "dynamic",
+      "kind": "flat",
+      "level": 0,
+      "seed": 2026,
+      "start": [
+        -0.01378430426120758,
+        0.04103892296552658,
+        0.4229898750782013
+      ],
+      "initial_quat": [
+        0.9998680353164673,
+        0.0,
+        -1.862645371275562e-09,
+        -0.01625228114426136
+      ],
+      "timeout_budget_s": 20.0,
+      "friction": 0.8,
+      "pose_offsets": [
+        -0.01378430426120758,
+        0.04103892296552658,
+        0.02298985794186592,
+        0.0,
+        0.0,
+        -0.03250587359070778
+      ],
+      "first_riser_contact_s": null,
+      "front_clear_s": null,
+      "rear_clear_s": null,
+      "crossing_s": null
+    },
+    "condition": {
+      "name": "sine_wz_0.25hz",
+      "family": "dynamic",
+      "kind": "flat",
+      "level": 0,
+      "command": [
+        0.0,
+        0.0,
+        0.4
+      ],
+      "seconds": 20.0,
+      "profile": "sine",
+      "phases": [],
+      "sine_hz": 0.25,
+      "tread": 0.3,
+      "yaw_deg": null,
+      "wheel_friction": 0.8,
+      "spawn_x": 0.0,
+      "pitch_deg": 0.0,
+      "joint_randomization": false
+    },
+    "fields": {
+      "command": 3,
+      "velocity_body": 3,
+      "base_position": 3,
+      "base_quat_wxyz": 4,
+      "linear_velocity_world": 3,
+      "angular_velocity_body": 3,
+      "leg_position": 12,
+      "leg_velocity": 12,
+      "leg_torque": 12,
+      "wheel_velocity_target": 4,
+      "wheel_velocity": 4,
+      "wheel_torque": 4,
+      "action": 16,
+      "wheel_contact": 4,
+      "wheel_force_world": 12,
+      "wheel_position": 12,
+      "selected_contact_position": 12,
+      "selected_contact_normal": 12,
+      "slip_tangent_m_s": 4,
+      "nonwheel_peak_n": 1,
+      "termination": 1,
+      "termination_reason_mask": 1,
+      "nonwheel_collision": 1,
+      "first_crossing": 1
+    },
+    "control_dt_s": 0.02,
+    "outcome": "horizon"
+  },
+  "vx_+0.300": {
+    "trial": {
+      "condition": "vx_+0.300",
+      "family": "single",
+      "kind": "flat",
+      "level": 0,
+      "seed": 2026,
+      "start": [
+        -0.01378430426120758,
+        0.04103892296552658,
+        0.4229898750782013
+      ],
+      "initial_quat": [
+        0.9998680353164673,
+        0.0,
+        -1.862645371275562e-09,
+        -0.01625228114426136
+      ],
+      "timeout_budget_s": 10.0,
+      "friction": 0.8,
+      "pose_offsets": [
+        -0.01378430426120758,
+        0.04103892296552658,
+        0.02298985794186592,
+        0.0,
+        0.0,
+        -0.03250587359070778
+      ],
+      "first_riser_contact_s": null,
+      "front_clear_s": null,
+      "rear_clear_s": null,
+      "crossing_s": null
+    },
+    "condition": {
+      "name": "vx_+0.300",
+      "family": "single",
+      "kind": "flat",
+      "level": 0,
+      "command": [
+        0.3,
+        0.0,
+        0.0
+      ],
+      "seconds": 10.0,
+      "profile": "static",
+      "phases": [],
+      "sine_hz": 0.0,
+      "tread": 0.3,
+      "yaw_deg": null,
+      "wheel_friction": 0.8,
+      "spawn_x": 0.0,
+      "pitch_deg": 0.0,
+      "joint_randomization": false
+    },
+    "fields": {
+      "command": 3,
+      "velocity_body": 3,
+      "base_position": 3,
+      "base_quat_wxyz": 4,
+      "linear_velocity_world": 3,
+      "angular_velocity_body": 3,
+      "leg_position": 12,
+      "leg_velocity": 12,
+      "leg_torque": 12,
+      "wheel_velocity_target": 4,
+      "wheel_velocity": 4,
+      "wheel_torque": 4,
+      "action": 16,
+      "wheel_contact": 4,
+      "wheel_force_world": 12,
+      "wheel_position": 12,
+      "selected_contact_position": 12,
+      "selected_contact_normal": 12,
+      "slip_tangent_m_s": 4,
+      "nonwheel_peak_n": 1,
+      "termination": 1,
+      "termination_reason_mask": 1,
+      "nonwheel_collision": 1,
+      "first_crossing": 1
+    },
+    "control_dt_s": 0.02,
+    "outcome": "horizon"
+  },
+  "vy_+0.200": {
+    "trial": {
+      "condition": "vy_+0.200",
+      "family": "single",
+      "kind": "flat",
+      "level": 0,
+      "seed": 2026,
+      "start": [
+        -0.01378430426120758,
+        0.04103892296552658,
+        0.4229898750782013
+      ],
+      "initial_quat": [
+        0.9998680353164673,
+        0.0,
+        -1.862645371275562e-09,
+        -0.01625228114426136
+      ],
+      "timeout_budget_s": 10.0,
+      "friction": 0.8,
+      "pose_offsets": [
+        -0.01378430426120758,
+        0.04103892296552658,
+        0.02298985794186592,
+        0.0,
+        0.0,
+        -0.03250587359070778
+      ],
+      "first_riser_contact_s": null,
+      "front_clear_s": null,
+      "rear_clear_s": null,
+      "crossing_s": null
+    },
+    "condition": {
+      "name": "vy_+0.200",
+      "family": "single",
+      "kind": "flat",
+      "level": 0,
+      "command": [
+        0.0,
+        0.2,
+        0.0
+      ],
+      "seconds": 10.0,
+      "profile": "static",
+      "phases": [],
+      "sine_hz": 0.0,
+      "tread": 0.3,
+      "yaw_deg": null,
+      "wheel_friction": 0.8,
+      "spawn_x": 0.0,
+      "pitch_deg": 0.0,
+      "joint_randomization": false
+    },
+    "fields": {
+      "command": 3,
+      "velocity_body": 3,
+      "base_position": 3,
+      "base_quat_wxyz": 4,
+      "linear_velocity_world": 3,
+      "angular_velocity_body": 3,
+      "leg_position": 12,
+      "leg_velocity": 12,
+      "leg_torque": 12,
+      "wheel_velocity_target": 4,
+      "wheel_velocity": 4,
+      "wheel_torque": 4,
+      "action": 16,
+      "wheel_contact": 4,
+      "wheel_force_world": 12,
+      "wheel_position": 12,
+      "selected_contact_position": 12,
+      "selected_contact_normal": 12,
+      "slip_tangent_m_s": 4,
+      "nonwheel_peak_n": 1,
+      "termination": 1,
+      "termination_reason_mask": 1,
+      "nonwheel_collision": 1,
+      "first_crossing": 1
+    },
+    "control_dt_s": 0.02,
+    "outcome": "horizon"
+  },
+  "wz_+0.400": {
+    "trial": {
+      "condition": "wz_+0.400",
+      "family": "single",
+      "kind": "flat",
+      "level": 0,
+      "seed": 2026,
+      "start": [
+        -0.01378430426120758,
+        0.04103892296552658,
+        0.4229898750782013
+      ],
+      "initial_quat": [
+        0.9998680353164673,
+        0.0,
+        -1.862645371275562e-09,
+        -0.01625228114426136
+      ],
+      "timeout_budget_s": 10.0,
+      "friction": 0.8,
+      "pose_offsets": [
+        -0.01378430426120758,
+        0.04103892296552658,
+        0.02298985794186592,
+        0.0,
+        0.0,
+        -0.03250587359070778
+      ],
+      "first_riser_contact_s": null,
+      "front_clear_s": null,
+      "rear_clear_s": null,
+      "crossing_s": null
+    },
+    "condition": {
+      "name": "wz_+0.400",
+      "family": "single",
+      "kind": "flat",
+      "level": 0,
+      "command": [
+        0.0,
+        0.0,
+        0.4
+      ],
+      "seconds": 10.0,
+      "profile": "static",
+      "phases": [],
+      "sine_hz": 0.0,
+      "tread": 0.3,
+      "yaw_deg": null,
+      "wheel_friction": 0.8,
+      "spawn_x": 0.0,
+      "pitch_deg": 0.0,
+      "joint_randomization": false
+    },
+    "fields": {
+      "command": 3,
+      "velocity_body": 3,
+      "base_position": 3,
+      "base_quat_wxyz": 4,
+      "linear_velocity_world": 3,
+      "angular_velocity_body": 3,
+      "leg_position": 12,
+      "leg_velocity": 12,
+      "leg_torque": 12,
+      "wheel_velocity_target": 4,
+      "wheel_velocity": 4,
+      "wheel_torque": 4,
+      "action": 16,
+      "wheel_contact": 4,
+      "wheel_force_world": 12,
+      "wheel_position": 12,
+      "selected_contact_position": 12,
+      "selected_contact_normal": 12,
+      "slip_tangent_m_s": 4,
+      "nonwheel_peak_n": 1,
+      "termination": 1,
+      "termination_reason_mask": 1,
+      "nonwheel_collision": 1,
+      "first_crossing": 1
+    },
+    "control_dt_s": 0.02,
+    "outcome": "horizon"
+  },
+  "low_speed_20cm_failure": {
+    "trial": {
+      "condition": "up_5_0.05",
+      "family": "stairs",
+      "kind": "up",
+      "level": 5,
+      "seed": 2026,
+      "start": [
+        -0.01378430426120758,
+        0.04103892296552658,
+        0.4229898750782013
+      ],
+      "initial_quat": [
+        0.9998680353164673,
+        0.0,
+        -1.862645371275562e-09,
+        -0.01625228114426136
+      ],
+      "timeout_budget_s": 117.55137634277344,
+      "friction": 0.8,
+      "pose_offsets": [
+        -0.01378430426120758,
+        0.04103892296552658,
+        0.02298985794186592,
+        0.0,
+        0.0,
+        -0.03250587359070778
+      ],
+      "first_riser_contact_s": 15.86,
+      "front_clear_s": null,
+      "rear_clear_s": null,
+      "crossing_s": null
+    },
+    "condition": {
+      "name": "up_5_0.05",
+      "family": "stairs",
+      "kind": "up",
+      "level": 5,
+      "command": [
+        0.05,
+        0.0,
+        0.0
+      ],
+      "seconds": 10.0,
+      "profile": "static",
+      "phases": [],
+      "sine_hz": 0.0,
+      "tread": 0.3,
+      "yaw_deg": null,
+      "wheel_friction": 0.8,
+      "spawn_x": 0.0,
+      "pitch_deg": 0.0,
+      "joint_randomization": false
+    },
+    "fields": {
+      "command": 3,
+      "velocity_body": 3,
+      "base_position": 3,
+      "base_quat_wxyz": 4,
+      "linear_velocity_world": 3,
+      "angular_velocity_body": 3,
+      "leg_position": 12,
+      "leg_velocity": 12,
+      "leg_torque": 12,
+      "wheel_velocity_target": 4,
+      "wheel_velocity": 4,
+      "wheel_torque": 4,
+      "action": 16,
+      "wheel_contact": 4,
+      "wheel_force_world": 12,
+      "wheel_position": 12,
+      "selected_contact_position": 12,
+      "selected_contact_normal": 12,
+      "slip_tangent_m_s": 4,
+      "nonwheel_peak_n": 1,
+      "termination": 1,
+      "termination_reason_mask": 1,
+      "nonwheel_collision": 1,
+      "first_crossing": 1
+    },
+    "control_dt_s": 0.02,
+    "outcome": "stuck_at_timeout"
+  },
+  "mid_speed_20cm_success": {
+    "trial": {
+      "condition": "up_5_0.3",
+      "family": "stairs",
+      "kind": "up",
+      "level": 5,
+      "seed": 2026,
+      "start": [
+        -0.01378430426120758,
+        0.04103892296552658,
+        0.4229898750782013
+      ],
+      "initial_quat": [
+        0.9998680353164673,
+        0.0,
+        -1.862645371275562e-09,
+        -0.01625228114426136
+      ],
+      "timeout_budget_s": 23.758562088012695,
+      "friction": 0.8,
+      "pose_offsets": [
+        -0.01378430426120758,
+        0.04103892296552658,
+        0.02298985794186592,
+        0.0,
+        0.0,
+        -0.03250587359070778
+      ],
+      "first_riser_contact_s": 2.7,
+      "front_clear_s": 7.64,
+      "rear_clear_s": 8.58,
+      "crossing_s": 9.98
+    },
+    "condition": {
+      "name": "up_5_0.3",
+      "family": "stairs",
+      "kind": "up",
+      "level": 5,
+      "command": [
+        0.3,
+        0.0,
+        0.0
+      ],
+      "seconds": 10.0,
+      "profile": "static",
+      "phases": [],
+      "sine_hz": 0.0,
+      "tread": 0.3,
+      "yaw_deg": null,
+      "wheel_friction": 0.8,
+      "spawn_x": 0.0,
+      "pitch_deg": 0.0,
+      "joint_randomization": false
+    },
+    "fields": {
+      "command": 3,
+      "velocity_body": 3,
+      "base_position": 3,
+      "base_quat_wxyz": 4,
+      "linear_velocity_world": 3,
+      "angular_velocity_body": 3,
+      "leg_position": 12,
+      "leg_velocity": 12,
+      "leg_torque": 12,
+      "wheel_velocity_target": 4,
+      "wheel_velocity": 4,
+      "wheel_torque": 4,
+      "action": 16,
+      "wheel_contact": 4,
+      "wheel_force_world": 12,
+      "wheel_position": 12,
+      "selected_contact_position": 12,
+      "selected_contact_normal": 12,
+      "slip_tangent_m_s": 4,
+      "nonwheel_peak_n": 1,
+      "termination": 1,
+      "termination_reason_mask": 1,
+      "nonwheel_collision": 1,
+      "first_crossing": 1
+    },
+    "control_dt_s": 0.02,
+    "outcome": "success"
+  },
+  "high_tracking_error_success": {
+    "trial": {
+      "condition": "up_5_0.8",
+      "family": "stairs",
+      "kind": "up",
+      "level": 5,
+      "seed": 2027,
+      "start": [
+        0.05511201173067093,
+        0.05380506068468094,
+        0.448212206363678
+      ],
+      "initial_quat": [
+        0.9997541904449463,
+        5.960465188081798e-08,
+        -1.4901162970204496e-08,
+        0.02217334695160389
+      ],
+      "timeout_budget_s": 15.0,
+      "friction": 0.8,
+      "pose_offsets": [
+        0.05511201173067093,
+        0.05380506068468094,
+        0.0482122078537941,
+        0.0,
+        0.0,
+        0.04435041546821594
+      ],
+      "first_riser_contact_s": 1.0,
+      "front_clear_s": 3.82,
+      "rear_clear_s": 4.3,
+      "crossing_s": 4.76
+    },
+    "condition": {
+      "name": "up_5_0.8",
+      "family": "stairs",
+      "kind": "up",
+      "level": 5,
+      "command": [
+        0.8,
+        0.0,
+        0.0
+      ],
+      "seconds": 10.0,
+      "profile": "static",
+      "phases": [],
+      "sine_hz": 0.0,
+      "tread": 0.3,
+      "yaw_deg": null,
+      "wheel_friction": 0.8,
+      "spawn_x": 0.0,
+      "pitch_deg": 0.0,
+      "joint_randomization": false
+    },
+    "fields": {
+      "command": 3,
+      "velocity_body": 3,
+      "base_position": 3,
+      "base_quat_wxyz": 4,
+      "linear_velocity_world": 3,
+      "angular_velocity_body": 3,
+      "leg_position": 12,
+      "leg_velocity": 12,
+      "leg_torque": 12,
+      "wheel_velocity_target": 4,
+      "wheel_velocity": 4,
+      "wheel_torque": 4,
+      "action": 16,
+      "wheel_contact": 4,
+      "wheel_force_world": 12,
+      "wheel_position": 12,
+      "selected_contact_position": 12,
+      "selected_contact_normal": 12,
+      "slip_tangent_m_s": 4,
+      "nonwheel_peak_n": 1,
+      "termination": 1,
+      "termination_reason_mask": 1,
+      "nonwheel_collision": 1,
+      "first_crossing": 1
+    },
+    "control_dt_s": 0.02,
+    "outcome": "success"
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "checkpoint_sha256": "f022f648f436b02232adfb76844df09096470c275e7535fa23d309284f802769",
+  "reference_sha": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+  "seed_first": 2026,
+  "trials_per_condition": 20,
+  "critical_trials_per_condition": 50,
+  "control_dt_s": 0.02,
+  "training_command_box": [[-0.5, 1.0], [-0.4, 0.4], [-1.0, 1.0]],
+  "flat": {
+    "static_seconds": 10.0,
+    "steady_after_s": 2.0,
+    "stop_long_seconds": 30.0,
+    "sweep": [[-0.5, 0.5, 0.01], [-0.4, 0.4, 0.01], [-0.8, 0.8, 0.02]],
+    "coupled": [
+      [-0.4, -0.2, -0.1, -0.05, 0, 0.05, 0.1, 0.2, 0.4],
+      [-0.3, -0.2, -0.1, -0.05, 0, 0.05, 0.1, 0.2, 0.3],
+      [-0.6, -0.4, -0.2, -0.1, 0, 0.1, 0.2, 0.4, 0.6]
+    ],
+    "step_seconds": 5.0,
+    "low_starts": [[0.01, 0.05, 0.10], [0.01, 0.05, 0.10], [0.02, 0.10, 0.20]],
+    "mid_starts_vx": [0.3, 0.5],
+    "sine_hz": [0.1, 0.25, 0.5, 1.0],
+    "sine_amplitudes": [0.25, 0.18, 0.4],
+    "sine_seconds": 20.0,
+    "averaging_windows_s": [0.1, 0.25, 0.5, 1.0]
+  },
+  "terrain": {
+    "stair_heights_m": [0.02, 0.04, 0.08, 0.12, 0.16, 0.20],
+    "stair_vx": [0.05, 0.10, 0.15, 0.20, 0.30, 0.40, 0.50, 0.60, 0.80],
+    "recovery_seconds": 3.0,
+    "min_timeout_s": 15.0,
+    "time_budget_distance_multiplier": 2.0,
+    "time_budget_slack_s": 5.0,
+    "aux_vx": [0.05, 0.10, 0.20, 0.30, 0.50],
+    "rough_slope_levels": [0, 2, 5],
+    "single_step_levels": [1, 2, 3, 4, 5],
+    "aux_coupled_commands": [[0, 0.1, 0], [0, -0.1, 0], [0, 0, 0.2], [0, 0, -0.2], [0.2, 0, 0.2], [0.2, 0, -0.2]],
+    "robust_levels": [2, 3, 4, 5],
+    "robust_vx": [0.1, 0.2, 0.3, 0.5],
+    "yaw_deg": [-30, -15, 0, 15, 30],
+    "wheel_friction": [0.6, 0.8, 1.0],
+    "spawn_x_offset_m": [-0.25, 0.25],
+    "tread_m": [0.25, 0.35],
+    "pitch_deg": [-8, 8],
+    "joint_randomization_seed_offset": 54719,
+    "robust_secondary_vx": [0.2, 0.5]
+  },
+  "analysis": {
+    "settling_floor": [0.015, 0.015, 0.03],
+    "settling_relative": 0.2,
+    "minimum_dwell_s": 0.5,
+    "deadzone_gain": 0.25,
+    "stuck_window_s": 3.0,
+    "stuck_progress_m": 0.08,
+    "minimum_turning_speed_rad_s": 2.0,
+    "blocked_horizontal_speed_m_s": 0.06,
+    "first_riser_tolerance_m": 0.12,
+    "minimum_normal_force_n": 5.0
+  }
+}

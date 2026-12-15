@@ -1,0 +1,315 @@
+{
+  "experiment": "scheduled V8 post-training run",
+  "project_commit": "40f5b4f7182c32eb20032a5dd7b9255773a19428",
+  "reference_sha": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+  "scheduled_entry": "2026-12-15T05:00:00+08:00",
+  "training_finished": "2026-12-15T11:10:37+08:00",
+  "status": "training_exited_normally; budget stopped at a saved checkpoint",
+  "resume_checkpoint": {
+    "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/precision_post_training_fix_20261214-1848_seed0/model_61000.pt",
+    "sha256": "ab1c03d3e9634625d7f361c17187de1b9c4687e36e45c7b7a954a6fe3919e416"
+  },
+  "training": {
+    "run_path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/precision_optimization_scheduled_20261215-050000_seed0",
+    "start_global_step": 61000,
+    "end_global_step": 105000,
+    "new_iterations": 44000,
+    "new_real_transitions": 90112000,
+    "duration_budget_seconds": 21600,
+    "actual_elapsed_since_first_physics_seconds": 22225.716187076992,
+    "wall_elapsed_from_scheduled_entry_seconds": 22237,
+    "stop_semantics": "first checkpoint after six-hour budget; checkpoint cadence uses global step multiples of 5000",
+    "checkpoint_interval_iterations": 5000,
+    "saved_checkpoint_count": 9,
+    "final_checkpoint": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/precision_optimization_scheduled_20261215-050000_seed0/model_105000.pt",
+      "sha256": "9628fdfc80c7a60e221ed6345f6f23b1acaf8e8eb1b89847e483cba281e0d517",
+      "size_bytes": 12238337
+    },
+    "all_checkpoints_local": [
+      {
+        "file": "model_100000.pt",
+        "sha256": "cd3c2f2b4b05d47eed288f8f863fdd0771914c6d86d04b2baa86a200f076b801",
+        "size_bytes": 12238337
+      },
+      {
+        "file": "model_105000.pt",
+        "sha256": "9628fdfc80c7a60e221ed6345f6f23b1acaf8e8eb1b89847e483cba281e0d517",
+        "size_bytes": 12238337
+      },
+      {
+        "file": "model_65000.pt",
+        "sha256": "a17d1d6640392351f648b3e6f48d414cb33f9a257f1aa1118548a4b642621497",
+        "size_bytes": 12238127
+      },
+      {
+        "file": "model_70000.pt",
+        "sha256": "4e4edefcd6c50c4113d44c3268287aa92563de564b610bcd96cc5230ee934953",
+        "size_bytes": 12238127
+      },
+      {
+        "file": "model_75000.pt",
+        "sha256": "13f871080012b78c43a64f7d4ad52c02b81ec522c77b31ffbcad0ca4464d0aa0",
+        "size_bytes": 12238127
+      },
+      {
+        "file": "model_80000.pt",
+        "sha256": "72920298c1af5e961a8c5ef5389bb2585d62b21404e6476fa2d7d500bba088a4",
+        "size_bytes": 12238127
+      },
+      {
+        "file": "model_85000.pt",
+        "sha256": "f3a4ba1dbb54e8c7a0d70561285c3087110da6110f9bcf5b23f76e16ec9c2a07",
+        "size_bytes": 12238127
+      },
+      {
+        "file": "model_90000.pt",
+        "sha256": "bd64cab813e16c07faea02aca6ff7238f73868ddb57273ff5f0907c801aac671",
+        "size_bytes": 12238127
+      },
+      {
+        "file": "model_95000.pt",
+        "sha256": "4d13766757b2eb85935d40bf825052c5d500010a61122717190b798cca6cd38d",
+        "size_bytes": 12238127
+      }
+    ],
+    "configuration": {
+      "num_envs": 2048,
+      "actor_effective_batch": 4096,
+      "actor_micro_batch": 1024,
+      "horizon": 32,
+      "wm_batch": 2048,
+      "wm_micro_batch": 2048,
+      "wm_updates_configured_per_iteration": 4,
+      "critic_epochs": 5,
+      "critic_minibatches": 4,
+      "execution": "queued",
+      "precision": "fp32",
+      "compile_learning": "all",
+      "actor_warmup_iterations": 300,
+      "seed": 0
+    },
+    "optimizer_steps": {
+      "wm": 175972,
+      "actor": 43700,
+      "critic": 874000
+    },
+    "steady": {
+      "median_iteration_ms": 505.79091801773757,
+      "median_real_transitions_s": 4049.1039420525512,
+      "mean_real_transitions_s": 4042.755682664466,
+      "median_imagined_transitions_s": 259142.65229136328,
+      "mean_imagined_transitions_s": 258736.36369052582,
+      "steady_samples": 43697
+    },
+    "resource_peak": {
+      "torch_allocated_mib": 3327.56201171875,
+      "torch_reserved_mib": 3404.0,
+      "whole_device_used_mib": 7055,
+      "warp_pool_high_water_mib": 2791.2364749908447,
+      "process_non_torch_gpu_mib": 3058.0,
+      "process_rss_mib": 2842.453125,
+      "steady_gpu_utilization_percent": 78.5822265625,
+      "process_cpu_percent": 99.37418274016356,
+      "physics_cuda_graph": false,
+      "driver_version": "535.230.02"
+    },
+    "compiler": {
+      "unique_graphs": 6,
+      "guard_failure_count": 2,
+      "compile_inner_seconds": 3.584823139
+    },
+    "training_metrics": {
+      "wm_loss_first_median_last": [
+        0.08248664438724518,
+        0.3033169358968735,
+        0.2796897888183594
+      ],
+      "actor_loss_first_median_last": [
+        -9.535688400268555,
+        -9.565585613250732,
+        -9.565942764282227
+      ],
+      "critic_loss_first_median_last": [
+        0.008590111508965492,
+        0.010477793402969837,
+        0.007800204213708639
+      ],
+      "skipped_optimizer_updates": 0,
+      "final_invalid_env_recoveries": 29,
+      "logged_fall_termination_events": 12879,
+      "final_nonwheel_termination_counter": 12575
+    },
+    "low_speed_sampling": {
+      "axis_order": [
+        "vx",
+        "vy",
+        "wz"
+      ],
+      "real_env_step_counts": [
+        35050236,
+        11116196,
+        6979577
+      ],
+      "fraction_all_real_env_steps": [
+        0.38896302379261366,
+        0.12335977450284091,
+        0.0774544677734375
+      ],
+      "real_low_speed_mae": [
+        0.08314952630364901,
+        0.07084854123979697,
+        0.14112463211228904
+      ],
+      "real_negative_counts": [
+        17103915,
+        5590945,
+        3513627
+      ],
+      "real_positive_counts": [
+        17946321,
+        5525251,
+        3465950
+      ],
+      "imagination_seed_counts": [
+        69641865,
+        22086499,
+        13871121
+      ],
+      "fraction_actor_imagination_seeds": [
+        0.38907113151637585,
+        0.12339157139409325,
+        0.07749437415081521
+      ],
+      "zero_command_fraction_mean": 0.11058559114621444
+    },
+    "terrain_curriculum": {
+      "up": {
+        "max_level_seen": 7,
+        "final_level_counts": [
+          0,
+          0,
+          5,
+          154,
+          326,
+          184,
+          43,
+          4,
+          0,
+          0
+        ]
+      },
+      "down": {
+        "max_level_seen": 7,
+        "final_level_counts": [
+          0,
+          0,
+          0,
+          2,
+          14,
+          42,
+          95,
+          154,
+          0,
+          0
+        ]
+      },
+      "platform": {
+        "max_level_seen": 7,
+        "final_level_counts": [
+          0,
+          0,
+          4,
+          20,
+          71,
+          82,
+          24,
+          4,
+          0,
+          0
+        ]
+      },
+      "rubble": {
+        "max_level_seen": 5,
+        "final_level_counts": [
+          1,
+          4,
+          44,
+          158,
+          162,
+          41,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "slope": {
+        "max_level_seen": 5,
+        "final_level_counts": [
+          0,
+          0,
+          0,
+          2,
+          4,
+          199,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "last_weighted_reward_terms": {
+      "track_linear_velocity": 1.838250994682312,
+      "track_angular_velocity": 1.8867295980453491,
+      "upright": 0.9604700207710266,
+      "leg_posture": -0.11676996946334839,
+      "standstill": -0.168209969997406,
+      "action_rate_l2": -0.022264579311013222,
+      "joint_torques_l2": -0.009291885420680046,
+      "dof_pos_limits": -0.000283773522824049,
+      "terminated": -0.0039062495343387127,
+      "fine_linear_velocity": 0.012910192832350731,
+      "fine_angular_velocity": 0.03192567452788353,
+      "wheel_velocity_tracking": 1.648285774535907e-06,
+      "accumulated_motion_tracking": -0.2686195969581604,
+      "unnecessary_wheel_lift": -0.0030540782026946545,
+      "rolling_leg_motion": -0.01506704930216074,
+      "obstacle_progress": 0.12407645583152771
+    },
+    "raw_data": {
+      "metrics_jsonl": {
+        "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/precision_optimization_scheduled_20261215-050000_seed0/metrics.jsonl",
+        "sha256": "fb2b745d1c24cb5184d6e193eb126b83e95d2696e796d71faca67868a9364f3a",
+        "size_bytes": 4229669
+      },
+      "profile_json": {
+        "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/precision_optimization_scheduled_20261215-050000_seed0.json",
+        "sha256": "dfbe8a1b89e54ac92f2ecf876b2b62acffe55a0f9e373728331104f00eed58c2",
+        "size_bytes": 8036652
+      },
+      "resolved_config": {
+        "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/precision_optimization_scheduled_20261215-050000_seed0/resolved_config.json",
+        "sha256": "e079860676a54dfa767459a0d07f51da5480c5af402fe5f5c3ea234f9a998b47",
+        "size_bytes": 3749
+      },
+      "training_log": {
+        "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/precision_optimization_scheduled_20261215-050000.log",
+        "sha256": "8583f46accc1f8ed84f593d3bba8b57abb4d7f1d6378eefb0f4d8d9a66d8f351",
+        "size_bytes": 4246493
+      }
+    }
+  },
+  "evaluation": {
+    "status": "completed",
+    "summary_path": "docs/experiments/go2w_precision_optimization/data/scheduled_evaluation_comparison.json",
+    "summary_sha256": "436f83def394140a633bedbd8ada9c22c77a810876a9dc2f09fa8b9faa2f1e75",
+    "seed": 2026,
+    "standard_candidate_passed": "9/9",
+    "low_speed_baseline_passed": "7/14",
+    "low_speed_candidate_passed": "10/14",
+    "candidate_checkpoint_sha256": "9628fdfc80c7a60e221ed6345f6f23b1acaf8e8eb1b89847e483cba281e0d517",
+    "raw_directory": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/precision_optimization_scheduled_20261215-050000_seed0"
+  }
+}

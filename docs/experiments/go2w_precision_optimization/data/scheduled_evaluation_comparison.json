@@ -1,0 +1,1045 @@
+{
+  "experiment": "60000 baseline vs 105000 V8 scheduled post-training evaluation",
+  "source_commit": "40f5b4f7182c32eb20032a5dd7b9255773a19428",
+  "reference_sha": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+  "backend": "MJLab/MuJoCo Warp CUDA queued",
+  "seed_count": 1,
+  "seed": 2026,
+  "flat_episode_duration_s": 10,
+  "standard_cases": [
+    {
+      "case": "stop",
+      "baseline_60000": {
+        "case": "stop",
+        "seed": 2026,
+        "pass": true,
+        "fall": false,
+        "nonwheel_collision": false,
+        "duration_s": 10.0,
+        "crossing_s": null,
+        "all_axis_rmse": [
+          0.00938805993095122,
+          0.0014118547814968437,
+          0.01683090624652889
+        ],
+        "all_axis_steady_bias": [
+          -0.0012225093627348542,
+          6.513138670470653e-05,
+          -0.0013240137544926257
+        ]
+      },
+      "candidate_105000": {
+        "case": "stop",
+        "seed": 2026,
+        "pass": true,
+        "fall": false,
+        "nonwheel_collision": false,
+        "duration_s": 10.0,
+        "crossing_s": null,
+        "all_axis_rmse": [
+          0.013944074353179792,
+          0.002058404207144433,
+          0.010853840909223172
+        ],
+        "all_axis_steady_bias": [
+          -0.006494326401501894,
+          0.00027624684991315007,
+          -0.0012657077533658593
+        ]
+      }
+    },
+    {
+      "case": "forward_+0.30",
+      "baseline_60000": {
+        "case": "forward_+0.30",
+        "seed": 2026,
+        "pass": true,
+        "fall": false,
+        "nonwheel_collision": false,
+        "duration_s": 10.0,
+        "crossing_s": null,
+        "target_axis": "vx",
+        "target_axis_rmse": 0.04006564702025207,
+        "target_axis_steady_rmse": 0.02352171911732182,
+        "target_axis_steady_bias": -0.023516327023506062,
+        "target_axis_steady_mean_velocity": 0.2764836729764939
+      },
+      "candidate_105000": {
+        "case": "forward_+0.30",
+        "seed": 2026,
+        "pass": true,
+        "fall": false,
+        "nonwheel_collision": false,
+        "duration_s": 10.0,
+        "crossing_s": null,
+        "target_axis": "vx",
+        "target_axis_rmse": 0.03507900899102916,
+        "target_axis_steady_rmse": 0.007904095131341722,
+        "target_axis_steady_bias": -0.007901015639305144,
+        "target_axis_steady_mean_velocity": 0.29209898436069487
+      },
+      "target_axis_rmse_change_fraction": -0.1244616872579718
+    },
+    {
+      "case": "backward_-0.30",
+      "baseline_60000": {
+        "case": "backward_-0.30",
+        "seed": 2026,
+        "pass": true,
+        "fall": false,
+        "nonwheel_collision": false,
+        "duration_s": 10.0,
+        "crossing_s": null,
+        "target_axis": "vx",
+        "target_axis_rmse": 0.028494317155695975,
+        "target_axis_steady_rmse": 0.002467773983397568,
+        "target_axis_steady_bias": 0.0012144114971160778,
+        "target_axis_steady_mean_velocity": -0.2987855885028839
+      },
+      "candidate_105000": {
+        "case": "backward_-0.30",
+        "seed": 2026,
+        "pass": true,
+        "fall": false,
+        "nonwheel_collision": false,
+        "duration_s": 10.0,
+        "crossing_s": null,
+        "target_axis": "vx",
+        "target_axis_rmse": 0.03199678400105819,
+        "target_axis_steady_rmse": 0.017945123175374122,
+        "target_axis_steady_bias": 0.017943895220756446,
+        "target_axis_steady_mean_velocity": -0.28205610477924353
+      },
+      "target_axis_rmse_change_fraction": 0.12291808314704866
+    },
+    {
+      "case": "lateral_+0.20",
+      "baseline_60000": {
+        "case": "lateral_+0.20",
+        "seed": 2026,
+        "pass": true,
+        "fall": false,
+        "nonwheel_collision": false,
+        "duration_s": 10.0,
+        "crossing_s": null,
+        "target_axis": "vy",
+        "target_axis_rmse": 0.026561146569147945,
+        "target_axis_steady_rmse": 0.017993822930018236,
+        "target_axis_steady_bias": -0.008113778233528114,
+        "target_axis_steady_mean_velocity": 0.1918862217664719
+      },
+      "candidate_105000": {
+        "case": "lateral_+0.20",
+        "seed": 2026,
+        "pass": true,
+        "fall": false,
+        "nonwheel_collision": false,
+        "duration_s": 10.0,
+        "crossing_s": null,
+        "target_axis": "vy",
+        "target_axis_rmse": 0.019436402114201397,
+        "target_axis_steady_rmse": 0.011420115906237156,
+        "target_axis_steady_bias": -0.001337197780609142,
+        "target_axis_steady_mean_velocity": 0.19866280221939087
+      },
+      "target_axis_rmse_change_fraction": -0.268239341114223
+    },
+    {
+      "case": "lateral_-0.20",
+      "baseline_60000": {
+        "case": "lateral_-0.20",
+        "seed": 2026,
+        "pass": true,
+        "fall": false,
+        "nonwheel_collision": false,
+        "duration_s": 10.0,
+        "crossing_s": null,
+        "target_axis": "vy",
+        "target_axis_rmse": 0.020045338834366246,
+        "target_axis_steady_rmse": 0.012835854648787528,
+        "target_axis_steady_bias": -0.0009289146065711864,
+        "target_axis_steady_mean_velocity": -0.2009289146065712
+      },
+      "candidate_105000": {
+        "case": "lateral_-0.20",
+        "seed": 2026,
+        "pass": true,
+        "fall": false,
+        "nonwheel_collision": false,
+        "duration_s": 10.0,
+        "crossing_s": null,
+        "target_axis": "vy",
+        "target_axis_rmse": 0.021589874877417495,
+        "target_axis_steady_rmse": 0.012168913393952938,
+        "target_axis_steady_bias": -0.0004043757915496715,
+        "target_axis_steady_mean_velocity": -0.20040437579154968
+      },
+      "target_axis_rmse_change_fraction": 0.07705212946579176
+    },
+    {
+      "case": "yaw_+0.40",
+      "baseline_60000": {
+        "case": "yaw_+0.40",
+        "seed": 2026,
+        "pass": true,
+        "fall": false,
+        "nonwheel_collision": false,
+        "duration_s": 10.0,
+        "crossing_s": null,
+        "target_axis": "wz",
+        "target_axis_rmse": 0.034656335797012626,
+        "target_axis_steady_rmse": 0.02914484772276892,
+        "target_axis_steady_bias": 0.004884225964546198,
+        "target_axis_steady_mean_velocity": 0.4048842259645462
+      },
+      "candidate_105000": {
+        "case": "yaw_+0.40",
+        "seed": 2026,
+        "pass": true,
+        "fall": false,
+        "nonwheel_collision": false,
+        "duration_s": 10.0,
+        "crossing_s": null,
+        "target_axis": "wz",
+        "target_axis_rmse": 0.030835725427244595,
+        "target_axis_steady_rmse": 0.027118797064314297,
+        "target_axis_steady_bias": 0.009550748109817547,
+        "target_axis_steady_mean_velocity": 0.40955074810981756
+      },
+      "target_axis_rmse_change_fraction": -0.11024276750277118
+    },
+    {
+      "case": "yaw_-0.40",
+      "baseline_60000": {
+        "case": "yaw_-0.40",
+        "seed": 2026,
+        "pass": true,
+        "fall": false,
+        "nonwheel_collision": false,
+        "duration_s": 10.0,
+        "crossing_s": null,
+        "target_axis": "wz",
+        "target_axis_rmse": 0.0212990599404339,
+        "target_axis_steady_rmse": 0.01750774068293496,
+        "target_axis_steady_bias": 0.009542452096939045,
+        "target_axis_steady_mean_velocity": -0.390457547903061
+      },
+      "candidate_105000": {
+        "case": "yaw_-0.40",
+        "seed": 2026,
+        "pass": true,
+        "fall": false,
+        "nonwheel_collision": false,
+        "duration_s": 10.0,
+        "crossing_s": null,
+        "target_axis": "wz",
+        "target_axis_rmse": 0.026551060294761973,
+        "target_axis_steady_rmse": 0.022145956194417716,
+        "target_axis_steady_bias": -0.01119291102886205,
+        "target_axis_steady_mean_velocity": -0.4111929110288621
+      },
+      "target_axis_rmse_change_fraction": 0.24658366937395826
+    },
+    {
+      "case": "up_L5",
+      "baseline_60000": {
+        "case": "up_L5",
+        "seed": 2026,
+        "pass": true,
+        "fall": false,
+        "nonwheel_collision": false,
+        "duration_s": 6.46,
+        "crossing_s": 6.46
+      },
+      "candidate_105000": {
+        "case": "up_L5",
+        "seed": 2026,
+        "pass": true,
+        "fall": false,
+        "nonwheel_collision": false,
+        "duration_s": 5.98,
+        "crossing_s": 5.98
+      }
+    },
+    {
+      "case": "down_L5",
+      "baseline_60000": {
+        "case": "down_L5",
+        "seed": 2026,
+        "pass": true,
+        "fall": false,
+        "nonwheel_collision": false,
+        "duration_s": 6.48,
+        "crossing_s": 6.48
+      },
+      "candidate_105000": {
+        "case": "down_L5",
+        "seed": 2026,
+        "pass": true,
+        "fall": false,
+        "nonwheel_collision": false,
+        "duration_s": 5.84,
+        "crossing_s": 5.84
+      }
+    }
+  ],
+  "standard_summary": {
+    "baseline_passed": 9,
+    "candidate_passed": 9,
+    "cases": 9,
+    "stairs_up_crossing_s": {
+      "baseline": 6.46,
+      "candidate": 5.98
+    },
+    "stairs_down_crossing_s": {
+      "baseline": 6.48,
+      "candidate": 5.84
+    }
+  },
+  "low_speed_cases": [
+    {
+      "case": "low_vx_+0.05",
+      "command": [
+        0.05,
+        0.0,
+        0.0
+      ],
+      "target_axis": "vx",
+      "seed": 2026,
+      "baseline_60000": {
+        "pass": true,
+        "whole_axis_rmse": 0.013350875885238166,
+        "steady_axis_rmse": 0.0024232383235904065,
+        "steady_axis_bias": -0.002422077536582948,
+        "steady_axis_mean_velocity": 0.047577922463417056,
+        "response_s": 0.18,
+        "all_axis_rmse": [
+          0.013350875885238166,
+          0.0015231189156088554,
+          0.017617476180154523
+        ],
+        "non_target_steady_bias": [
+          null,
+          2.063659560144515e-05,
+          -0.0015200477626640349
+        ],
+        "fall": false,
+        "nonwheel_collision": false
+      },
+      "candidate_105000": {
+        "pass": true,
+        "whole_axis_rmse": 0.020580109530313237,
+        "steady_axis_rmse": 0.014773800641599723,
+        "steady_axis_bias": -0.01476543281972402,
+        "steady_axis_mean_velocity": 0.03523456718027598,
+        "response_s": 0.2,
+        "all_axis_rmse": [
+          0.020580109530313237,
+          0.0020295747279751707,
+          0.008720452184390033
+        ],
+        "non_target_steady_bias": [
+          null,
+          0.0003193340823345352,
+          -0.0016328479567237083
+        ],
+        "fall": false,
+        "nonwheel_collision": false
+      }
+    },
+    {
+      "case": "low_vx_-0.05",
+      "command": [
+        -0.05,
+        0.0,
+        0.0
+      ],
+      "target_axis": "vx",
+      "seed": 2026,
+      "baseline_60000": {
+        "pass": true,
+        "whole_axis_rmse": 0.010196768115412255,
+        "steady_axis_rmse": 0.007356846399880847,
+        "steady_axis_bias": -0.007356552451848954,
+        "steady_axis_mean_velocity": -0.05735655245184896,
+        "response_s": 0.16,
+        "all_axis_rmse": [
+          0.010196768115412255,
+          0.001334435521444419,
+          0.01660096876106753
+        ],
+        "non_target_steady_bias": [
+          null,
+          8.537004577738117e-05,
+          -0.0010334484223276377
+        ],
+        "fall": false,
+        "nonwheel_collision": false
+      },
+      "candidate_105000": {
+        "pass": true,
+        "whole_axis_rmse": 0.009766307509551332,
+        "steady_axis_rmse": 0.003341558163730171,
+        "steady_axis_bias": 0.0033158851563930623,
+        "steady_axis_mean_velocity": -0.04668411484360694,
+        "response_s": 0.18,
+        "all_axis_rmse": [
+          0.009766307509551332,
+          0.0018827978847389664,
+          0.009914814383945163
+        ],
+        "non_target_steady_bias": [
+          null,
+          0.00034841556317405777,
+          -0.0011977582986000925
+        ],
+        "fall": false,
+        "nonwheel_collision": false
+      }
+    },
+    {
+      "case": "low_vx_+0.10",
+      "command": [
+        0.1,
+        0.0,
+        0.0
+      ],
+      "target_axis": "vx",
+      "seed": 2026,
+      "baseline_60000": {
+        "pass": true,
+        "whole_axis_rmse": 0.01816520573652364,
+        "steady_axis_rmse": 0.0063938177858731855,
+        "steady_axis_bias": -0.006392678886652016,
+        "steady_axis_mean_velocity": 0.09360732111334799,
+        "response_s": 0.18,
+        "all_axis_rmse": [
+          0.01816520573652364,
+          0.001760600781020454,
+          0.01821343321308161
+        ],
+        "non_target_steady_bias": [
+          null,
+          1.0735988746091606e-05,
+          -0.0016510657626204192
+        ],
+        "fall": false,
+        "nonwheel_collision": false
+      },
+      "candidate_105000": {
+        "pass": true,
+        "whole_axis_rmse": 0.023405792128667516,
+        "steady_axis_rmse": 0.015036340361882684,
+        "steady_axis_bias": -0.015035659044981064,
+        "steady_axis_mean_velocity": 0.08496434095501894,
+        "response_s": 0.2,
+        "all_axis_rmse": [
+          0.023405792128667516,
+          0.0027841818490017354,
+          0.006837721012516099
+        ],
+        "non_target_steady_bias": [
+          null,
+          0.00020142387703526765,
+          -0.0013076406924519687
+        ],
+        "fall": false,
+        "nonwheel_collision": false
+      }
+    },
+    {
+      "case": "low_vx_-0.10",
+      "command": [
+        -0.1,
+        0.0,
+        0.0
+      ],
+      "target_axis": "vx",
+      "seed": 2026,
+      "baseline_60000": {
+        "pass": true,
+        "whole_axis_rmse": 0.015014501168156027,
+        "steady_axis_rmse": 0.0132130458249055,
+        "steady_axis_bias": -0.01321291854977602,
+        "steady_axis_mean_velocity": -0.11321291854977603,
+        "response_s": 0.12,
+        "all_axis_rmse": [
+          0.015014501168156027,
+          0.0023081058674458877,
+          0.015922438994668116
+        ],
+        "non_target_steady_bias": [
+          null,
+          0.0002493662778288126,
+          -0.0007633836334571243
+        ],
+        "fall": false,
+        "nonwheel_collision": false
+      },
+      "candidate_105000": {
+        "pass": true,
+        "whole_axis_rmse": 0.013383327921101059,
+        "steady_axis_rmse": 0.009769199856407085,
+        "steady_axis_bias": 0.009768992632627533,
+        "steady_axis_mean_velocity": -0.09023100736737247,
+        "response_s": 0.16,
+        "all_axis_rmse": [
+          0.013383327921101059,
+          0.0020935270869352463,
+          0.009179727950471577
+        ],
+        "non_target_steady_bias": [
+          null,
+          0.00015413425301085226,
+          -0.0010972518008202314
+        ],
+        "fall": false,
+        "nonwheel_collision": false
+      }
+    },
+    {
+      "case": "low_vy_+0.05",
+      "command": [
+        0.0,
+        0.05,
+        0.0
+      ],
+      "target_axis": "vy",
+      "seed": 2026,
+      "baseline_60000": {
+        "pass": false,
+        "whole_axis_rmse": 0.04699236005736521,
+        "steady_axis_rmse": 0.04896576294396884,
+        "steady_axis_bias": -0.048965475267963646,
+        "steady_axis_mean_velocity": 0.001034524732036357,
+        "response_s": 0.16,
+        "all_axis_rmse": [
+          0.011567792821367733,
+          0.04699236005736521,
+          0.014586317007621336
+        ],
+        "non_target_steady_bias": [
+          0.0070239303465932604,
+          null,
+          -0.0018897069548256696
+        ],
+        "fall": false,
+        "nonwheel_collision": false
+      },
+      "candidate_105000": {
+        "pass": true,
+        "whole_axis_rmse": 0.021302591677128946,
+        "steady_axis_rmse": 0.020107450050542063,
+        "steady_axis_bias": -0.01891366970166555,
+        "steady_axis_mean_velocity": 0.031086330298334453,
+        "response_s": 0.18,
+        "all_axis_rmse": [
+          0.01955595536745596,
+          0.021302591677128946,
+          0.02689428252883352
+        ],
+        "non_target_steady_bias": [
+          -0.004908125314337667,
+          null,
+          -0.010067816580762156
+        ],
+        "fall": false,
+        "nonwheel_collision": false
+      }
+    },
+    {
+      "case": "low_vy_-0.05",
+      "command": [
+        0.0,
+        -0.05,
+        0.0
+      ],
+      "target_axis": "vy",
+      "seed": 2026,
+      "baseline_60000": {
+        "pass": false,
+        "whole_axis_rmse": 0.04681505144903236,
+        "steady_axis_rmse": 0.04913948925927948,
+        "steady_axis_bias": 0.04913801776257258,
+        "steady_axis_mean_velocity": -0.0008619822374274222,
+        "response_s": 0.16,
+        "all_axis_rmse": [
+          0.010301501687452126,
+          0.04681505144903236,
+          0.01961124100499277
+        ],
+        "non_target_steady_bias": [
+          -0.000640002352418378,
+          null,
+          0.0008498864586581476
+        ],
+        "fall": false,
+        "nonwheel_collision": false
+      },
+      "candidate_105000": {
+        "pass": true,
+        "whole_axis_rmse": 0.025993011687178512,
+        "steady_axis_rmse": 0.017490382148514352,
+        "steady_axis_bias": 0.011354485198855372,
+        "steady_axis_mean_velocity": -0.03864551480114463,
+        "response_s": 0.18,
+        "all_axis_rmse": [
+          0.022369163616646592,
+          0.025993011687178512,
+          0.025448587882802364
+        ],
+        "non_target_steady_bias": [
+          -0.0029737369907670654,
+          null,
+          -0.002367291470989585
+        ],
+        "fall": false,
+        "nonwheel_collision": false
+      }
+    },
+    {
+      "case": "low_vy_+0.10",
+      "command": [
+        0.0,
+        0.1,
+        0.0
+      ],
+      "target_axis": "vy",
+      "seed": 2026,
+      "baseline_60000": {
+        "pass": true,
+        "whole_axis_rmse": 0.030034842667863184,
+        "steady_axis_rmse": 0.019538681217634937,
+        "steady_axis_bias": -0.01618381699919706,
+        "steady_axis_mean_velocity": 0.08381618300080294,
+        "response_s": 1.68,
+        "all_axis_rmse": [
+          0.03792530554572728,
+          0.030034842667863184,
+          0.042263138196971174
+        ],
+        "non_target_steady_bias": [
+          0.031182366333086974,
+          null,
+          -0.02330376050551422
+        ],
+        "fall": false,
+        "nonwheel_collision": false
+      },
+      "candidate_105000": {
+        "pass": true,
+        "whole_axis_rmse": 0.01080828096449531,
+        "steady_axis_rmse": 0.006578364609167784,
+        "steady_axis_bias": 0.00020080828666686456,
+        "steady_axis_mean_velocity": 0.10020080828666687,
+        "response_s": 0.18,
+        "all_axis_rmse": [
+          0.016436472022717922,
+          0.01080828096449531,
+          0.02768302966732923
+        ],
+        "non_target_steady_bias": [
+          -0.004033655279665254,
+          null,
+          -0.007783445251450758
+        ],
+        "fall": false,
+        "nonwheel_collision": false
+      }
+    },
+    {
+      "case": "low_vy_-0.10",
+      "command": [
+        0.0,
+        -0.1,
+        0.0
+      ],
+      "target_axis": "vy",
+      "seed": 2026,
+      "baseline_60000": {
+        "pass": false,
+        "whole_axis_rmse": 0.09615653077241682,
+        "steady_axis_rmse": 0.10009695865482159,
+        "steady_axis_bias": 0.10009454842944877,
+        "steady_axis_mean_velocity": 9.454842944876807e-05,
+        "response_s": null,
+        "all_axis_rmse": [
+          0.011181640575648006,
+          0.09615653077241682,
+          0.020245785878678865
+        ],
+        "non_target_steady_bias": [
+          -0.0018516434254470368,
+          null,
+          0.001452787984500901
+        ],
+        "fall": false,
+        "nonwheel_collision": false
+      },
+      "candidate_105000": {
+        "pass": true,
+        "whole_axis_rmse": 0.014984883285981672,
+        "steady_axis_rmse": 0.012895116233043678,
+        "steady_axis_bias": -0.0006544401347637121,
+        "steady_axis_mean_velocity": -0.10065444013476371,
+        "response_s": 0.18,
+        "all_axis_rmse": [
+          0.01941998113433036,
+          0.014984883285981672,
+          0.0337332467775757
+        ],
+        "non_target_steady_bias": [
+          -0.006891594760105363,
+          null,
+          0.008260224851197564
+        ],
+        "fall": false,
+        "nonwheel_collision": false
+      }
+    },
+    {
+      "case": "low_wz_+0.02",
+      "command": [
+        0.0,
+        0.0,
+        0.02
+      ],
+      "target_axis": "wz",
+      "seed": 2026,
+      "baseline_60000": {
+        "pass": false,
+        "whole_axis_rmse": 0.025634343979156163,
+        "steady_axis_rmse": 0.019300102704744828,
+        "steady_axis_bias": -0.019300101705361096,
+        "steady_axis_mean_velocity": 0.0006998982946389044,
+        "response_s": 0.16,
+        "all_axis_rmse": [
+          0.009550401042805799,
+          0.0013643250325704312,
+          0.025634343979156163
+        ],
+        "non_target_steady_bias": [
+          -0.0018558378289453684,
+          -9.104903578554513e-05,
+          null
+        ],
+        "fall": false,
+        "nonwheel_collision": false
+      },
+      "candidate_105000": {
+        "pass": false,
+        "whole_axis_rmse": 0.022541843736418384,
+        "steady_axis_rmse": 0.019844532749244113,
+        "steady_axis_bias": -0.019842666346859616,
+        "steady_axis_mean_velocity": 0.0001573336531403846,
+        "response_s": 0.18,
+        "all_axis_rmse": [
+          0.014743992426916172,
+          0.0016059125353675879,
+          0.022541843736418384
+        ],
+        "non_target_steady_bias": [
+          -0.008722504064440728,
+          0.00021038889390183612,
+          null
+        ],
+        "fall": false,
+        "nonwheel_collision": false
+      }
+    },
+    {
+      "case": "low_wz_-0.02",
+      "command": [
+        0.0,
+        0.0,
+        -0.02
+      ],
+      "target_axis": "wz",
+      "seed": 2026,
+      "baseline_60000": {
+        "pass": false,
+        "whole_axis_rmse": 0.021630400396533446,
+        "steady_axis_rmse": 0.016084522613870663,
+        "steady_axis_bias": 0.016070340090431286,
+        "steady_axis_mean_velocity": -0.003929659909568714,
+        "response_s": 0.16,
+        "all_axis_rmse": [
+          0.009262846540532964,
+          0.0014755471778830137,
+          0.021630400396533446
+        ],
+        "non_target_steady_bias": [
+          0.0006327735293889419,
+          -5.050448589832968e-05,
+          null
+        ],
+        "fall": false,
+        "nonwheel_collision": false
+      },
+      "candidate_105000": {
+        "pass": true,
+        "whole_axis_rmse": 0.01671006315106051,
+        "steady_axis_rmse": 0.017315753960933704,
+        "steady_axis_bias": 0.017298203187528984,
+        "steady_axis_mean_velocity": -0.002701796812471017,
+        "response_s": 0.18,
+        "all_axis_rmse": [
+          0.012156875614089822,
+          0.002871687342354925,
+          0.01671006315106051
+        ],
+        "non_target_steady_bias": [
+          -0.0033178548812866212,
+          0.00037835741479648276,
+          null
+        ],
+        "fall": false,
+        "nonwheel_collision": false
+      }
+    },
+    {
+      "case": "low_wz_+0.05",
+      "command": [
+        0.0,
+        0.0,
+        0.05
+      ],
+      "target_axis": "wz",
+      "seed": 2026,
+      "baseline_60000": {
+        "pass": false,
+        "whole_axis_rmse": 0.04840729113521333,
+        "steady_axis_rmse": 0.04682251159778117,
+        "steady_axis_bias": -0.046820750700310006,
+        "steady_axis_mean_velocity": 0.003179249299689997,
+        "response_s": 0.16,
+        "all_axis_rmse": [
+          0.009766216933327182,
+          0.001319565505919451,
+          0.04840729113521333
+        ],
+        "non_target_steady_bias": [
+          -0.0027910660379566253,
+          -0.00039966988784726707,
+          null
+        ],
+        "fall": false,
+        "nonwheel_collision": false
+      },
+      "candidate_105000": {
+        "pass": false,
+        "whole_axis_rmse": 0.0472960710587526,
+        "steady_axis_rmse": 0.04734102932702157,
+        "steady_axis_bias": -0.04734097095951452,
+        "steady_axis_mean_velocity": 0.0026590290404854833,
+        "response_s": 0.2,
+        "all_axis_rmse": [
+          0.017091695683796804,
+          0.0013712238425251397,
+          0.0472960710587526
+        ],
+        "non_target_steady_bias": [
+          -0.013150662735104561,
+          -6.796481930359733e-05,
+          null
+        ],
+        "fall": false,
+        "nonwheel_collision": false
+      }
+    },
+    {
+      "case": "low_wz_-0.05",
+      "command": [
+        0.0,
+        0.0,
+        -0.05
+      ],
+      "target_axis": "wz",
+      "seed": 2026,
+      "baseline_60000": {
+        "pass": true,
+        "whole_axis_rmse": 0.03497986090084076,
+        "steady_axis_rmse": 0.03541490548497282,
+        "steady_axis_bias": 0.03540586759522553,
+        "steady_axis_mean_velocity": -0.014594132404774474,
+        "response_s": 0.16,
+        "all_axis_rmse": [
+          0.009937120088920627,
+          0.002047803795611108,
+          0.03497986090084076
+        ],
+        "non_target_steady_bias": [
+          0.0051620461801066995,
+          -0.00024562480686290657,
+          null
+        ],
+        "fall": false,
+        "nonwheel_collision": false
+      },
+      "candidate_105000": {
+        "pass": false,
+        "whole_axis_rmse": 0.036492554201570875,
+        "steady_axis_rmse": 0.0413591133559339,
+        "steady_axis_bias": 0.0413417807128281,
+        "steady_axis_mean_velocity": -0.008658219287171906,
+        "response_s": 0.18,
+        "all_axis_rmse": [
+          0.011619180410174833,
+          0.003338835733254856,
+          0.036492554201570875
+        ],
+        "non_target_steady_bias": [
+          0.001893590072519146,
+          0.0004458252697950229,
+          null
+        ],
+        "fall": false,
+        "nonwheel_collision": false
+      }
+    },
+    {
+      "case": "low_wz_+0.10",
+      "command": [
+        0.0,
+        0.0,
+        0.1
+      ],
+      "target_axis": "wz",
+      "seed": 2026,
+      "baseline_60000": {
+        "pass": false,
+        "whole_axis_rmse": 0.089229969969672,
+        "steady_axis_rmse": 0.09359202216687301,
+        "steady_axis_bias": -0.09358472562395063,
+        "steady_axis_mean_velocity": 0.006415274376049371,
+        "response_s": 0.18,
+        "all_axis_rmse": [
+          0.011437979089778288,
+          0.0021591166577167534,
+          0.089229969969672
+        ],
+        "non_target_steady_bias": [
+          -0.008250193839892745,
+          -0.0008229547927621752,
+          null
+        ],
+        "fall": false,
+        "nonwheel_collision": false
+      },
+      "candidate_105000": {
+        "pass": false,
+        "whole_axis_rmse": 0.08836806861272699,
+        "steady_axis_rmse": 0.09176938155816781,
+        "steady_axis_bias": -0.0917659227866682,
+        "steady_axis_mean_velocity": 0.008234077213331803,
+        "response_s": 0.2,
+        "all_axis_rmse": [
+          0.021120891687823128,
+          0.0016896849296741013,
+          0.08836806861272699
+        ],
+        "non_target_steady_bias": [
+          -0.019499759256839753,
+          -0.0009209626852534711,
+          null
+        ],
+        "fall": false,
+        "nonwheel_collision": false
+      }
+    },
+    {
+      "case": "low_wz_-0.10",
+      "command": [
+        0.0,
+        0.0,
+        -0.1
+      ],
+      "target_axis": "wz",
+      "seed": 2026,
+      "baseline_60000": {
+        "pass": true,
+        "whole_axis_rmse": 0.04513132196440058,
+        "steady_axis_rmse": 0.0389799776539792,
+        "steady_axis_bias": 0.02432148616155605,
+        "steady_axis_mean_velocity": -0.07567851383844396,
+        "response_s": 0.16,
+        "all_axis_rmse": [
+          0.020711469983563848,
+          0.012880763024211036,
+          0.04513132196440058
+        ],
+        "non_target_steady_bias": [
+          0.012915631349664182,
+          0.0017227567689842545,
+          null
+        ],
+        "fall": false,
+        "nonwheel_collision": false
+      },
+      "candidate_105000": {
+        "pass": true,
+        "whole_axis_rmse": 0.03461055589865862,
+        "steady_axis_rmse": 0.03199214196299361,
+        "steady_axis_bias": 0.0024340665489435086,
+        "steady_axis_mean_velocity": -0.09756593345105649,
+        "response_s": 0.18,
+        "all_axis_rmse": [
+          0.014376601991960716,
+          0.01210930185560174,
+          0.03461055589865862
+        ],
+        "non_target_steady_bias": [
+          0.0033411202089337166,
+          0.008029100712388755,
+          null
+        ],
+        "fall": false,
+        "nonwheel_collision": false
+      }
+    }
+  ],
+  "low_speed_summary": {
+    "baseline_passed": 7,
+    "candidate_passed": 10,
+    "cases": 14,
+    "axes": {
+      "vx": "\u00b10.05, \u00b10.10 m/s",
+      "vy": "\u00b10.05, \u00b10.10 m/s",
+      "wz": "\u00b10.02, \u00b10.05, \u00b10.10 rad/s"
+    }
+  },
+  "models": {
+    "baseline_60000": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/blind_locomotion_20261214-020000_seed0/model_60000.pt",
+      "sha256": "f022f648f436b02232adfb76844df09096470c275e7535fa23d309284f802769"
+    },
+    "candidate_105000": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/precision_optimization_scheduled_20261215-050000_seed0/model_105000.pt",
+      "sha256": "9628fdfc80c7a60e221ed6345f6f23b1acaf8e8eb1b89847e483cba281e0d517"
+    }
+  },
+  "raw_results": {
+    "baseline_standard": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/precision_post_training_fix_20261214-1848_seed0/evaluation_baseline_final/results.json",
+      "sha256": "f6dcef9c507fa6c5ddf785201d6da7c147fd4db30b6355355fab0643759d1be1"
+    },
+    "baseline_low_speed": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/precision_optimization_scheduled_20261215-050000_seed0/low_60000_seed2026/results.json",
+      "sha256": "ab2243605ba527239b751e148abbef8129d0846cd2cccaa1c181bb00260af453"
+    },
+    "candidate": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/precision_optimization_scheduled_20261215-050000_seed0/evaluation_105000_seed2026/results.json",
+      "sha256": "c4af4c03f8e544bbef94a3020dab749a6bddf67ec605c76066ed3f6db6baa084"
+    },
+    "baseline_low_telemetry": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/precision_optimization_scheduled_20261215-050000_seed0/low_60000_seed2026/telemetry.jsonl",
+      "sha256": "1d3f07b032b68f91592731e5715f0f325a1fc23cc081ab6fce73cf3af5ed54b6",
+      "bytes": 10382989
+    },
+    "candidate_telemetry": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/precision_optimization_scheduled_20261215-050000_seed0/evaluation_105000_seed2026/telemetry.jsonl",
+      "sha256": "895c0ae486d363fef0cbed96f075cd03061cd003d0058c92cbf7eda6cafe4d02",
+      "bytes": 16287638
+    }
+  }
+}

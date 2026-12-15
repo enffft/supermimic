@@ -39,7 +39,7 @@
     "triton": "3.6.0",
     "gpu_used": true
   },
-  "validation_scope": "CUDA reward parity, V7-to-V8 migration, V8-to-V8 resume, 2048-environment 1000-iteration training, FP32 H32/microbatch fixed-Replay gradient validation, and paired 27-episode key-capability evaluation",
+  "validation_scope": "CUDA reward/gradient/checkpoint validation; 1000-iteration smoke fine-tune; scheduled 44000-iteration continuation to global step 105000; one-seed standard and low-speed paired evaluation",
   "training_validation_completed": true,
   "post_training_validation": {
     "summary": "data/post_training_validation.json",
@@ -58,5 +58,30 @@
     "full_evaluation_summary_sha256": "e728eb0ff5225e37f13d90afdb9b134f551575be85ccb59de21ca7dbc8f3de41",
     "full_evaluation_raw_directory": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/precision_post_training_fix_20261214-1848_seed0",
     "full_evaluation_passed": "baseline 27/27; candidate 27/27; 20cm stair up/down 3/3 each"
+  },
+  "project_evaluated_commit": "40f5b4f7182c32eb20032a5dd7b9255773a19428",
+  "scheduled_training": {
+    "summary": "data/scheduled_training_summary.json",
+    "summary_sha256": "c996eb6351c8e8fad398afea549bec2bd64fda73fb35261bedfb75408067ac34",
+    "run_path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/precision_optimization_scheduled_20261215-050000_seed0",
+    "start_step": 61000,
+    "end_step": 105000,
+    "iterations": 44000,
+    "final_checkpoint_path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/precision_optimization_scheduled_20261215-050000_seed0/model_105000.pt",
+    "final_checkpoint_sha256": "9628fdfc80c7a60e221ed6345f6f23b1acaf8e8eb1b89847e483cba281e0d517",
+    "steady_real_transitions_s": 4049.1039420525512,
+    "actual_wall_duration_s": 22237,
+    "raw_metrics_sha256": "fb2b745d1c24cb5184d6e193eb126b83e95d2696e796d71faca67868a9364f3a",
+    "raw_profile_sha256": "dfbe8a1b89e54ac92f2ecf876b2b62acffe55a0f9e373728331104f00eed58c2",
+    "raw_log_sha256": "8583f46accc1f8ed84f593d3bba8b57abb4d7f1d6378eefb0f4d8d9a66d8f351"
+  },
+  "scheduled_evaluation": {
+    "summary": "data/scheduled_evaluation_comparison.json",
+    "summary_sha256": "436f83def394140a633bedbd8ada9c22c77a810876a9dc2f09fa8b9faa2f1e75",
+    "seed": 2026,
+    "standard_candidate": "9/9 passed",
+    "low_speed_baseline": "7/14 passed",
+    "low_speed_candidate": "10/14 passed",
+    "raw_run_path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/precision_optimization_scheduled_20261215-050000_seed0"
   }
 }

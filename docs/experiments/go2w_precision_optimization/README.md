@@ -1,17 +1,15 @@
-# Go2W Blind V8 后训练修复验收
+# Go2W Blind V8 后训练报告
 
-本目录记录对提交 e148955 的专项修复和 1000 轮 GPU 后训练验收。基线为 Terrain Revision 7 的 60000 轮权重；候选 Revision 8 在固定 2048 环境、FP32、queued、compile-learning all 配置下完成 60000→61000 验证。没有启动剩余的长程训练。
+本目录记录 V7→V8 修复、CUDA 验收、1000 轮验证短训，以及 2026-12-15 定时续训到全局 105000 轮后的评测。
 
-本次修复包括累计运动误差奖励负号、Replay 想象样本的 course 字段、Critic 新增输入列零初始化、V7 首次迁移与 V8 正常续训的状态区分，以及 GPU 环境实际暴露出的初始化/评测兼容问题。细节见 implementation.md 和 reward_validation.md。
+本次 6 小时训练预算在全局 105000 的保存点后触发，实际墙钟约 6 小时 10 分钟。模型标准关键工况单种子通过 9/9；低速配对项目 60000 基线通过 7/14，105000 模型通过 10/14。低速侧移改善明显，低速正向旋转死区仍存在，正反表现不对称。训练吞吐约 4049 transitions/s，较此前对照约低 4.8%。
 
-1000 轮后训练完成，61000 checkpoint 已生成；V7 基线与 V8 候选的 27 项关键能力配对评测均为 27/27。上楼/下楼各 3/3 通过，平地误差则有升有降，不能据此声称整体能力提升。性能短测约 3903 个真实 transitions/s，低于对照值。
+- [实现修复](implementation.md)
+- [奖励、梯度与课程验收](reward_validation.md)
+- [训练结果、资源和 checkpoint](training_report.md)
+- [固定能力及低速评测](evaluation_report.md)
+- [数据及限制](research_findings.md)
+- [训练汇总 JSON](data/scheduled_training_summary.json)
+- [配对评测 JSON](data/scheduled_evaluation_comparison.json)
 
-详细文件：
-
-- implementation.md：实现修改与状态迁移协议。
-- reward_validation.md：GPU 真实环境/想象奖励对拍。
-- training_report.md：训练配置、更新计数、速度、资源和剩余长训命令。
-- evaluation_report.md：基线与 61000 checkpoint 的配对能力结果。
-- research_findings.md：本次验证支持的事实及尚未验证的研究结论。
-- data/post_training_validation.json：训练、奖励对拍、迁移与续训的机器可读结果。
-- data/fixed_evaluation_comparison.json：配对能力评测聚合及本机原始结果校验和。
+完整高频训练/评测日志和模型权重留在本机 artifacts 目录；仓库只保存汇总、轻量报告及逐工况指标。

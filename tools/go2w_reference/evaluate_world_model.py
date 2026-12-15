@@ -221,6 +221,10 @@ def evaluate(source, args):
                 phase_signal.append(torch.stack((near_obstacle.float(), (relief > 0.03).any(-1).float(),
                                                 (~front_support & rear_support).float(), switch.float(),
                                                 (relief[:, 2:] > 0.03).any(-1).float()), -1))
+                if done.any():
+                    # Preserve the just-recorded terminal transition and its collision
+                    # label, then reset only those rows before the next auto_reset=False step.
+                    obs, _ = env.reset(env_ids=done.nonzero(as_tuple=True)[0])
 
         # Four fixed windows per trajectory, all after at least 0.8s of real Actor motion.
         starts = torch.arange(env.num_envs, device=args.device).repeat_interleave(len(WINDOW_STARTS))

@@ -1825,7 +1825,7 @@ index 054aa91..e2e4207 100644
      self.env_steps = ckpt.get("env_steps", ckpt["step"] * ckpt["config"].get("num_steps_per_env", 1))
      return ckpt["step"]
  
-@@ -238,6 +310,11 @@ def parser():
+@@ -238,6 +310,12 @@ def parser():
      p.add_argument("--" + name, type=int, default=default)
    for name, default in (("lr", 2e-4), ("action-noise", 0.15), ("gamma", 0.99), ("lam", 0.95)):
      p.add_argument("--" + name, type=float, default=default)

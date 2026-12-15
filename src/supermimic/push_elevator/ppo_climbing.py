@@ -468,6 +468,7 @@ class TrainingRecipe:
     flat_loco: bool = False
     validate: Callable | None = None
     best_checkpoints: Callable | None = None
+    stop_reason: Callable | None = None
 
 
 SINGLE_HEAD_TRAINING = TrainingRecipe()
@@ -504,6 +505,7 @@ def train_in_directory(args, cfg, out, recipe):
 
     torch.manual_seed(cfg["seed"])
     stop = False
+    stop_reason = None
 
     def request_stop(*_):
         nonlocal stop
@@ -604,6 +606,9 @@ def train_in_directory(args, cfg, out, recipe):
                         else 0,
                     }
                 )
+                if recipe.stop_reason is not None:
+                    stop_reason = recipe.stop_reason(task, stats, elapsed)
+                    stop = stop or stop_reason is not None
                 boundary = (
                     stop
                     or elapsed >= 60 * cfg["training_minutes"]
@@ -653,6 +658,7 @@ def train_in_directory(args, cfg, out, recipe):
             out / "status.json",
             {
                 "state": "stopped" if stop else "finished",
+                **({"reason": stop_reason} if stop_reason else {}),
                 "update": update,
                 "elapsed_seconds": elapsed,
             },

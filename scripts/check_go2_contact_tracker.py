@@ -1,134 +1,157 @@
-"""Compare Mani rewards on physical traces and check pure PD at a hold reset."""
+"""Check Mani reward ordering, snapshot restoration and backend contact drift."""
 
 import argparse
+import json
 from pathlib import Path
 
-import numpy as np
 import torch
 import yaml
 
-from supermimic.push_elevator.contact_planning.cli import read, write
 from supermimic.push_elevator.contact_tracker import ppo
-from supermimic.push_elevator.contact_tracker.data import OUTPUT, SOURCE
-from supermimic.push_elevator.contact_tracker.playback import context
-from supermimic.push_elevator.contact_tracker.task import OUTCOMES
+from supermimic.push_elevator.contact_tracker.data import SLOPES
+from supermimic.push_elevator.contact_tracker.task import final_contact_rewards
+from supermimic.push_elevator.ppo_climbing import ClimbingVector
+from supermimic.push_elevator.unilab.feet import go2_feet_world
 
 
-def takeover(checkpoint, worlds, seed):
-    results = {}
-    samples = None
-    for use_actor in (False, True):
-        env, vector, actor = context(checkpoint, "hold_rsi", worlds, seed, 0.0, False, "mujoco")
-        try:
-            task = env.task
-            if samples is None:
-                samples = task.sample.clone()
-            torch.testing.assert_close(task.sample, samples)
-            obs = vector.get_observations()
-            saved = task.previous_target.clone()
-            baseline = task.encode(saved)
-            action = actor(obs) if use_actor else baseline
-            delta = (task.targets.decode(action) - saved).abs()
-            assert (baseline.abs() <= 1).all()
-            obs, _, _, _ = vector.step(action)
-            _, ground, wall = task.contact_status()
-            dual = (wall[:, :2] >= task.cfg["mani"]["minimum_normal_force"]).all(-1)
-            loaded = dual & ground[:, 2:].all(-1)
-            for _ in range(task.stable_steps - 1):
-                action = actor(obs) if use_actor else baseline
-                obs, _, _, _ = vector.step(action)
-            outcomes = task.last_episode[:, OUTCOMES.index("stable_5s")]
-            results["actor" if use_actor else "saved_pd"] = {
-                "worlds": worlds,
-                "distinct_snapshots": len(samples.unique()),
-                "target_mae_rad": float(delta.mean()),
-                "target_max_error_rad": float(delta.max()),
-                "all_four_support_after_first_step": int(loaded.sum()),
-                "stable_5s": int(outcomes.sum()),
-                "contact_overflow": int(env.overflow),
-            }
-        finally:
-            env.close()
-    return results
+def reward_cases(cfg):
+    """Compare complete discounted traces from a shared initial state."""
+    gamma, dt = cfg["ppo"]["gamma"], cfg["control_dt"]
+    horizon = round(cfg["episode_seconds"] / dt)
+    hold_steps = round(5 / dt)
+    weights = cfg["rewards"]
+    d0 = torch.full((1, 4), 0.60)
+    initial, _, _ = final_contact_rewards(
+        d0,
+        torch.tensor([5.0]),
+        torch.tensor([0.2]),
+        torch.zeros_like(d0, dtype=torch.bool),
+        weights,
+    )
+    returns = {}
+    for case in (
+        "idle",
+        "reach_without_load",
+        "partial_load",
+        "whole_body_adjust",
+        "successful_hold",
+        "delayed_success",
+    ):
+        move = case != "idle"
+        success = case.endswith("success") or case == "successful_hold"
+        approach = 400 if case == "delayed_success" else 125
+        length = approach + hold_steps if success else horizon
+        prev = initial.item()
+        reward = 0.0
+        for t in range(length):
+            f = min(1.0, (t + 1) / approach) if move else 0.0
+            d = torch.full((1, 4), 0.60 - 0.57 * f)
+            adjust = case in ("whole_body_adjust", "successful_hold", "delayed_success")
+            body = torch.tensor([5.0 - 4.98 * f if adjust else 5.0])
+            qualified = torch.zeros_like(d, dtype=torch.bool)
+            if t >= approach and (success or case == "partial_load"):
+                qualified[0, 0] = True
+                if success:
+                    qualified.fill_(True)
+            potential, hold, posture = final_contact_rewards(
+                d, body, torch.tensor([0.02]), qualified, weights
+            )
+            terminal = t == length - 1
+            score = gamma * (0.0 if terminal else potential.item()) - prev
+            score += dt * (hold.item() + posture.item()) - (0.001 if move and t < approach else 0)
+            if terminal:
+                score += weights["success"] if success else -weights["timeout"]
+            reward += gamma**t * score
+            prev = potential.item()
+        returns[case] = reward
+    assert min(returns["successful_hold"], returns["delayed_success"]) > max(
+        returns[k] for k in ("idle", "reach_without_load", "partial_load", "whole_body_adjust")
+    )
+    return returns
 
 
-def reward_comparison(cfg, edge):
-    """Use measured poses, torques and surface forces versus zero motion at the same start."""
-    env = ppo.build_env(cfg, num_envs=2, backend="mujoco", evaluation="autonomous")
+@torch.inference_mode()
+def brace_compare(cfg, slope, backend):
+    level = SLOPES.index(slope)
+    env = ppo.build_env(cfg, num_envs=1, backend=backend, evaluation=(level, 0))
     try:
         task = env.task
-        rows = read(SOURCE / "trajectories/physical_execution.json.gz")["frames"]
-        start = next(i for i, row in enumerate(rows) if row["edge_index"] == edge)
-        initial = rows[start - 1]
-        task.seq.zero_()
-        task.cursor.fill_(edge - 1)
-        anchor = task.events["position"][0, edge - 2]
-        normal = task.events["normal"][0, edge - 2]
-        task.anchor.copy_(anchor.expand_as(task.anchor))
-        task.normal.copy_(normal.expand_as(task.normal))
-        task.com[:] = task.default.new_tensor(initial["pose"][:3])
-        quat = task.default.new_tensor(initial["pose"][3:7]).expand(2, 4)
-        task._load_goal(torch.ones(2, dtype=torch.bool), quat)
+        case = json.loads(ppo.data_path(cfg).read_text())["slopes"][level]["goals"][0]
+        original = task.write_snapshot
+        pose = task.default.new_tensor(case["pose"])
+        target = task.default.new_tensor(case["hold"]["target"])
+        state = torch.cat((pose, pose.new_zeros(18)))
+        reference_feet, _ = go2_feet_world(state[None])
+        normals = task.default.new_tensor(case["normal"])
 
-        def target(row):
-            return np.asarray(row["target"]) + np.asarray(row["total_actuator_bias_nm"]) / 40.0
-
-        total = {}
-        for i, row in enumerate(rows[start:], start):
-            if row["edge_index"] != edge or row["collision_latched"] or row["fallen"]:
-                break
-            state = task.default.new_tensor(
-                [row["pose"] + row["velocity"], initial["pose"] + [0.0] * 18]
+        def set_diagnostic_pose(rows, states, history, targets, force):
+            original(
+                rows, state.expand(len(rows), -1), history, target.expand(len(rows), -1), force
             )
-            forces = [sample["contact_force_world_by_surface"] for sample in (row, initial)]
-            task.contact_force[:, :2] = task.default.new_tensor(forces)
-            task.torque[:] = task.default.new_tensor([row["torque"], initial["torque"]])
-            task.target_change[0] = task.default.new_tensor(target(row) - target(rows[i - 1]))
-            task._score_step(state)
-            for name, term in task.last_terms.items():
-                total[name] = total.get(name, torch.zeros(2)) + term
-            if task.cursor[0] >= edge:
-                break
 
-        cumulative = torch.stack(list(total.values())).sum(0)
+        task.write_snapshot = set_diagnostic_pose
+        env.reset()
+        task.write_snapshot = original
+        task.age.zero_()
+        vector = ClimbingVector(env)
+        action = task.targets.encode(target)[None]
+        drift = 0.0
+        peak_slip = 0.0
+        tail_slip = 0.0
+        min_load = float("inf")
+        previous = reference_feet
+        for step in range(300):
+            _, _, done, _ = vector.step(action)
+            feet, velocity = go2_feet_world(task.current_state)
+            delta = feet - previous
+            tangent = delta - (delta * normals).sum(-1, keepdim=True) * normals
+            speed = velocity - (velocity * normals).sum(-1, keepdim=True) * normals
+            max_slip = float(speed.norm(dim=-1).max())
+            peak_slip = max(peak_slip, max_slip)
+            if step >= 50:
+                tail_slip = max(tail_slip, max_slip)
+                if not done.item():
+                    load = task.contact_status()
+                    min_load = min(
+                        min_load, float(load[0][0, 2:].min()), float(load[1][0, :2].min())
+                    )
+            drift += float(tangent.norm(dim=-1).mean())
+            previous = feet
+            if done.item():
+                break
         return {
-            "contact_plan_edge_index": edge,
-            "steps": i - start + 1,
-            "measured_transfer": {
-                "completed_event": bool(task.cursor[0] >= edge),
-                "return": float(cumulative[0]),
-                "reward_terms": {k: float(v[0]) for k, v in total.items()},
-            },
-            "stationary_counterfactual": {
-                "completed_event": bool(task.cursor[1] >= edge),
-                "return": float(cumulative[1]),
-                "reward_terms": {k: float(v[1]) for k, v in total.items()},
-            },
+            "steps": step + 1,
+            "success": bool(task.last_episode[0, 1]),
+            "longest_stable_s": max(
+                int(task.hold_peak_steps[0]) * task.dt, float(task.last_episode[0, -1])
+            ),
+            "collision": bool(task.last_episode[0, 7]),
+            "max_slip_mps": peak_slip,
+            "max_slip_after_1s_mps": tail_slip,
+            "min_load_after_1s_n": min_load if min_load != float("inf") else None,
+            "cumulative_tangent_m_per_foot": drift,
+            "max_net_foot_displacement_m": float((previous - reference_feet).norm(dim=-1).max()),
         }
     finally:
         env.close()
 
 
-@torch.inference_mode()
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("checkpoint", type=Path, help="Randomly initialized Update 0")
-    parser.add_argument("--worlds", type=int, default=16)
-    parser.add_argument("--seed", type=int, default=2027)
-    parser.add_argument("--output", type=Path, default=OUTPUT / "diagnostics.json")
+    parser.add_argument("--backend", choices=("mujoco", "mjwarp", "both"), default="mujoco")
+    parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     cfg = yaml.safe_load(ppo.SETTINGS.read_text())
+    backends = ("mujoco", "mjwarp") if args.backend == "both" else (args.backend,)
     result = {
-        "reward_comparison": [reward_comparison(cfg, edge) for edge in (5, 21)],
-        "hold_takeover": takeover(args.checkpoint, args.worlds, args.seed),
+        "discounted_returns": reward_cases(cfg),
+        "fixed_pd": {
+            backend: {slope: brace_compare(cfg, slope, backend) for slope in SLOPES}
+            for backend in backends
+        },
     }
-    write(args.output, result)
-    print(result, flush=True)
-    assert result["hold_takeover"]["saved_pd"]["stable_5s"] == args.worlds
-    for probe in result["reward_comparison"]:
-        assert probe["measured_transfer"]["completed_event"]
-        assert not probe["stationary_counterfactual"]["completed_event"]
-        assert probe["measured_transfer"]["return"] > probe["stationary_counterfactual"]["return"]
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
 
 
 if __name__ == "__main__":

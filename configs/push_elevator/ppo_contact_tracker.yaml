@@ -1,29 +1,43 @@
 seed: 2026
 num_envs: 4096
 training_minutes: 120
-data: results/go2_mani_contact_tracker/contact_data.npz
-reset_mix: [0.50, 0.20, 0.30]
+data: results/go2_mani_contact_tracker/slope_goals.json
 control_dt: 0.02
 physics_dt: 0.002
-episode_seconds: 40.0
+episode_seconds: 20.0
 joint_margin_rad: 0.03
 action_scale_rad: 1.30
-initial_std_rad: 0.05
-minimum_std_rad: 0.02
-maximum_std_rad: 0.055
-timing_horizon_s: 1.5
-local_lookahead_m: 0.45
+initial_std_rad: 0.04
+maximum_std_rad: 0.08
 position_tolerance_m: 0.08
-contact_seconds: 0.10
-reach_sigma_m: 0.20
-hold_alpha: 1.0
-hold_sigma_m: 0.12
+front_load_n: 2.5
+rear_load_n: 2.5
+slip_mps: 0.08
+base_speed_mps: 0.10
+angular_speed_rad_s: 0.45
+stand_distance_m: [0.60, 0.85]
+pspi:
+  capacity_per_node: 128
+  min_snapshots: 8
+  min_age_steps: 5
+  minimum_standing_fraction: 0.5
+  mastered_fraction: 0.2
+  allocation_interval: 8
+  promotion_success: 0.70
+  promotion_episodes: 64
+  promotion_windows: 3
+  zero_progress_minutes: 30
 rewards:
-  detach: 1.0
-  reach: 2.0
-  hold: 1.0
-  event: 0.6
-  success: 5.0
+  foot_potential: 3.0
+  body_potential: 5.0
+  foot_sigma_m: 0.25
+  body_sigma: 1.0
+  hold: 0.35
+  hold_alpha: 1.0
+  hold_sigma_m: 0.12
+  posture: 0.10
+  posture_sigma_rad: 0.35
+  success: 25.0
   action_rate: 0.35
   power: 0.003
   limits: 2.0
@@ -33,17 +47,14 @@ rewards:
 ppo:
   rollout_steps: 32
   learning_epochs: 5
-  minibatch_size: 4096
+  minibatch_size: 16384
   learning_rate: 0.0001
   schedule: adaptive
-  min_learning_rate: 0.00001
-  max_learning_rate: 0.0003
   desired_kl: 0.01
-  max_update_kl: 0.05
-  gamma: 0.99
+  gamma: 0.995
   gae_lambda: 0.95
   clip_param: 0.2
-  entropy_coef: 0.001
+  entropy_coef: 0.0001
   value_loss_coef: 1.0
   max_grad_norm: 1.0
   save_interval: 50

@@ -97,6 +97,8 @@ def build_model(
                         condim="3",
                         friction=f"{friction} {friction} .005 .001 .001",
                     )
+        if settings.get("support_surface_only", False):
+            caps = caps[:0]
         for i, pos in enumerate(caps):
             body = ET.SubElement(
                 world, "body", name=f"button_{i}", pos=xyz(pos), quat=xyz(angle), gravcomp="1"

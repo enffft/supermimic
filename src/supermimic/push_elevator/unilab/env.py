@@ -156,6 +156,7 @@ class Go2LocoMani(ManagerBasedRlEnv):
         force_mani,
         task_type,
         task_kwargs,
+        nominal_fixtures,
     ):
         self.task = None
         self.bank_path = bank_path
@@ -172,7 +173,7 @@ class Go2LocoMani(ManagerBasedRlEnv):
                 self.device,
                 fixed_key,
                 button_curriculum=settings["mani"] if phase == "button" else None,
-                nominal_only=phase == "approach_brace",
+                nominal_only=phase == "approach_brace" or nominal_fixtures,
             )
             if self.device.type == "cuda":
                 rows = WarpFixtureRows(backend, model)
@@ -276,6 +277,7 @@ def make_env(
     config=None,
     task_type=TaskState,
     task_kwargs=None,
+    nominal_fixtures=False,
 ):
     config = load_config() if config is None else config
     settings = read_settings(settings_path)
@@ -374,6 +376,7 @@ def make_env(
             force_mani=force_mani,
             task_type=task_type,
             task_kwargs=task_kwargs,
+            nominal_fixtures=nominal_fixtures,
         )
         env.model_directory = model_directory
         return env

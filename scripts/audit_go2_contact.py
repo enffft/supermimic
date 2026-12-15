@@ -1,5 +1,6 @@
 """Read-only analysis of the archived 6 h run. Run from repository root."""
 
+import argparse
 import csv
 import json
 from pathlib import Path
@@ -289,6 +290,17 @@ def aggregate():
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--metrics-only", action="store_true")
+    args = parser.parse_args()
+    if not args.metrics_only:
+        from supermimic.push_elevator.contact_tracker.ppo import SCHEMA
+
+        if SCHEMA != "go2-mani-contact-tracker/1":
+            parser.error(
+                "Physical replay requires the historical tracker at f3e9f0c. Use --metrics-only here."
+            )
     OUT.mkdir(parents=True, exist_ok=True)
     aggregate()
-    probe()
+    if not args.metrics_only:
+        probe()

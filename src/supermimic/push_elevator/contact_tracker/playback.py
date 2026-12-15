@@ -1,380 +1,171 @@
-"""Closed-loop tracker evaluation and contact markers on MuJoCo physics."""
+"""Evaluate a checkpoint on the physical Mani task and overlay final contacts."""
 
-import json
 import time
 from pathlib import Path
 from queue import SimpleQueue
-from threading import enumerate as running_threads
 from types import SimpleNamespace
 
 import mujoco as mj
+import numpy as np
 import torch
 
 from ..contact_planning import visualization
 from ..contact_planning.cli import write
-from ..scene import LEGS
 from ..unilab.model import FEET
 from . import ppo
-from .data import GROUPS, OUTPUT, PHASES
-from .task import OUTCOMES
-
-MODES = GROUPS
+from .data import SLOPES
+from .pspi import NODES, OUTCOMES
 
 
-class TrackerPlayback:
-    def __init__(self, env):
-        self.env = env
-        self.model = env.render_model
-        self.data = mj.MjData(self.model)
-        self.foot = [self.model.geom(name).id for name in FEET]
-        self.dt = env.step_dt
-        self.view = 1
-
-    def snapshot(self):
-        task = self.env.task
-        positions, velocities = task.qstate()
-        self.data.qpos[:] = positions[0].cpu()
-        self.data.qvel[:] = velocities[0].cpu()
-        mj.mj_forward(self.model, self.data)
-        frame = task._frame()
-        actual = task.contact_status()[0][0].cpu().numpy()
-        desired = frame["desired"][0].cpu().numpy()
-        current = SimpleNamespace(
-            contact_positions=frame["anchor"][0].cpu().numpy(), contact_mask=desired
-        )
-        following = SimpleNamespace(
-            contact_positions=frame["next_position"][0].cpu().numpy(),
-            contact_mask=frame["valid"][0].cpu().numpy(),
-        )
-        return current, following, desired, actual, PHASES[int(frame["stage"][0])]
-
-    def terminal_pose(self):
-        state = self.env.task.current_state[0].cpu().numpy()
-        self.data.qpos[:19] = state[:19]
-        self.data.qvel[:18] = state[19:]
-        mj.mj_forward(self.model, self.data)
-
-    def label(self, packet, step, status):
-        _, _, desired, actual, phase = packet
-        contacts = lambda mask: "/".join(
-            name if active else "--" for name, active in zip(LEGS, mask, strict=True)
-        )
-        return f"{step * self.dt:.2f}s  {phase}  want {contacts(desired)}  have {contacts(actual)}  {status}"
-
-    def draw(self, scene, packet, **options):
-        current, following, desired, actual, _ = packet
-        visualization.draw_goals(
-            scene, self, current, following, desired, measured=actual, **options
-        )
-
-
-def context(checkpoint, mode, envs, seed, variation, visual, backend):
-    payload = ppo.read_checkpoint(checkpoint)
-    cfg = {**payload["run_config"], "seed": seed}
-    torch.manual_seed(seed)
+def context(args, *, visual=False):
+    payload = ppo.read_checkpoint(args.checkpoint)
+    cfg = {**payload["run_config"], "seed": args.seed}
+    level = SLOPES.index(args.slope)
+    node = NODES.index(args.node)
     env = ppo.build_env(
-        cfg, num_envs=envs, backend=backend, evaluation=mode, variation=variation, visual=visual
+        cfg,
+        num_envs=1 if visual else args.envs,
+        backend="mujoco" if visual else args.backend,
+        visual=visual,
+        evaluation=(level, node),
     )
     try:
-        vector, actor = ppo.load_actor(env, cfg, payload)
-        return env, vector, actor
+        if node:
+            state = payload["curriculum"]["pspi"]
+            if not int(state["count"][level * len(NODES) + node]):
+                raise ValueError("Requested slope and node have no physical policy snapshots")
+            env.task.pspi.load(state, pool_only=True)
+            env.reset()
+        return env, *ppo.load_actor(env, cfg, payload), payload["update"]
     except BaseException:
         env.close()
         raise
 
 
 @torch.inference_mode()
-def evaluate(
-    checkpoint,
-    mode,
-    *,
-    envs=8,
-    seed=2027,
-    variation=0.0,
-    sampled=False,
-    backend="mujoco",
-    video=None,
-    seconds=None,
-):
-    if video and envs != 1:
-        raise ValueError("Record one physics world per video")
-    env, vector, actor = context(checkpoint, mode, envs, seed, variation, bool(video), backend)
-    task = env.task
-    obs = vector.get_observations()
-    renderer = None
-    if video:
-        playback = TrackerPlayback(env)
-        renderer = mj.Renderer(playback.model, width=640, height=400)
+def evaluate(args):
+    torch.manual_seed(args.seed)
+    env, vector, actor, update = context(args)
     try:
-        max_steps = (
-            env.max_episode_length
-            if seconds is None
-            else min(env.max_episode_length, round(seconds / task.dt))
-        )
-        reset_labels = [task.labels[index] for index in task.sample.tolist()]
-        length = 0
-
-        def run():
-            from PIL import Image, ImageDraw
-
-            nonlocal obs, length
-            for i in range(max_steps):
-                if video:
-                    packet = playback.snapshot()
-                action = actor(obs, stochastic_output=sampled)
-                obs, _, done, _ = vector.step(action)
-                length += 1
-                if video and (i % 2 == 0 or done[0] or i + 1 == max_steps):
-                    status = (
-                        (
-                            "success"
-                            if task.last_episode[0, OUTCOMES.index("success")]
-                            else "terminated"
-                        )
-                        if done[0]
-                        else ""
-                    )
-                    if done[0]:
-                        playback.terminal_pose()
-                    visualization.camera(camera, playback, playback.view)
-                    renderer.update_scene(playback.data, camera=camera)
-                    renderer.scene.flags[mj.mjtRndFlag.mjRND_REFLECTION] = 0
-                    renderer.scene.flags[mj.mjtRndFlag.mjRND_SHADOW] = 0
-                    playback.draw(renderer.scene, packet)
-                    last = Image.fromarray(renderer.render())
-                    draw = ImageDraw.Draw(last)
-                    draw.rectangle((0, 0, last.width, 24), fill=(24, 29, 40))
-                    draw.text((9, 5), playback.label(packet, i + 1, status), fill="white")
-                    yield last
-                    if done[0] or i + 1 == max_steps:
-                        last.save(video.with_suffix(".jpg"), quality=90)
-                if (task.last_episode_id > 0).all():
-                    break
-
-        if video:
-            camera = mj.MjvCamera()
-            video.parent.mkdir(parents=True, exist_ok=True)
-            visualization._encode(video, run(), 25)
-        else:
-            for _ in run():
-                pass
-        stats = task.climbing_metrics()
-        group = mode
+        obs = vector.get_observations()
+        for _ in range(env.max_episode_length):
+            obs, _, _, _ = vector.step(actor(obs, stochastic_output=args.sampled))
+            if env.task.episode_count.all():
+                break
+        values = env.task.last_episode
+        totals = dict(zip(OUTCOMES, values.sum(0).tolist(), strict=True))
+        totals["peak_seconds"] = float(values[:, -1].mean())
         result = {
-            key.removeprefix(group + "/"): value
-            for key, value in stats.items()
-            if key.startswith(group + "/")
+            "update": update,
+            "slope": args.slope,
+            "node": args.node,
+            "sampled": args.sampled,
+            "backend": args.backend,
+            "seed": args.seed,
+            **totals,
+            "success_rate": totals["success"] / max(totals["episodes"], 1),
         }
-        return {
-            "mode": mode,
-            "worlds": envs,
-            "finished": int((task.last_episode_id > 0).sum()),
-            "sampled": sampled,
-            "seed": seed,
-            "lateral_offset_max_m": variation,
-            "steps": length,
-            "overflow_mask": int(env.overflow),
-            "sequences": reset_labels,
-            "metrics": result,
-        }
+        print(result, flush=True)
+        if args.output:
+            write(args.output, result)
     finally:
-        if renderer is not None:
-            renderer.close()
         env.close()
 
 
 @torch.inference_mode()
 def view(args):
-    from mujoco import viewer as mj_viewer
+    from mujoco import viewer
 
-    env, vector, actor = context(
-        args.checkpoint, args.mode, 1, args.seed, args.variation, True, "mujoco"
-    )
-    commands = SimpleQueue()
-    playback = TrackerPlayback(env)
-    obs = vector.get_observations()
-    packet = playback.snapshot()
-    paused = done = False
-    step = 0
-    show_current = show_future = True
-    print("Space pause, R restart, N single step, C current, F future, V camera", flush=True)
-    threads = set(running_threads())
+    torch.manual_seed(args.seed)
+    env, vector, actor, _ = context(args, visual=True)
+    task = env.task
+    data = mj.MjData(env.render_model)
+    plant = SimpleNamespace(data=data, foot=[env.render_model.geom(name).id for name in FEET])
+    keys = SimpleQueue()
     try:
-        with mj_viewer.launch_passive(
-            playback.model, playback.data, key_callback=commands.put
-        ) as display:
-            new_threads = [
-                t for t in running_threads() if t not in threads and "_launch_internal" in t.name
-            ]
+        obs = vector.get_observations()
+        paused = done = False
+        step = 0
+        print("Space pause · R restart · N single step", flush=True)
+        with viewer.launch_passive(env.render_model, data, key_callback=keys.put) as display:
             while display.is_running():
                 start = time.monotonic()
                 single = False
+                while not keys.empty():
+                    key = keys.get()
+                    if key == 32:
+                        paused = not paused
+                    elif key == ord("R"):
+                        env.reset()
+                        obs = vector.get_observations()
+                        done, step = False, 0
+                    elif key == ord("N"):
+                        single = True
                 with display.lock():
-                    while not commands.empty():
-                        key = commands.get()
-                        if key == 32:
-                            paused = not paused
-                        elif key == ord("R"):
-                            env.reset()
-                            obs, packet = vector.get_observations(), playback.snapshot()
-                            step, done = 0, False
-                        elif key == ord("N"):
-                            single = True
-                        elif key == ord("C"):
-                            show_current = not show_current
-                        elif key == ord("F"):
-                            show_future = not show_future
-                        elif key == ord("V"):
-                            playback.view = (playback.view + 1) % 3
-                    if not done and (single or not paused):
-                        obs, _, ended, _ = vector.step(actor(obs, stochastic_output=args.sampled))
-                        step += 1
-                        done = bool(ended[0])
+                    if not done:
+                        if not paused or single:
+                            obs, _, ended, _ = vector.step(
+                                actor(obs, stochastic_output=args.sampled)
+                            )
+                            done = bool(ended[0])
+                            step += 1
                         if done:
-                            playback.terminal_pose()
+                            pose = task.current_state[0]
+                            hold = float(task.last_episode[0, -1])
+                            contact = task.terminal_contact[0].numpy()
+                            node = NODES[int(task.terminal_node[0])]
+                            points = task.positions[task.terminal_goal[0]].numpy()
                         else:
-                            packet = playback.snapshot()
-                    display.user_scn.ngeom = 0
-                    playback.draw(
-                        display.user_scn, packet, show_current=show_current, show_future=show_future
+                            pose = task.pose_state()[0]
+                            hold = int(task.hold[0]) * task.dt
+                            contact = (task.contact_status()[0][0] > 0.1).numpy() | (
+                                task.contact_status()[1][0] > 0.1
+                            ).numpy()
+                            node = NODES[int(task.node[0])]
+                            points = task.positions[task.goal[0]].numpy()
+                        data.qpos[:] = pose[:19].numpy()
+                        data.qvel[:] = pose[19:].numpy()
+                        mj.mj_forward(env.render_model, data)
+                    goal = SimpleNamespace(
+                        contact_positions=points, contact_mask=np.ones(4, dtype=bool)
                     )
-                    if playback.view < 2:
-                        visualization.camera(display.cam, playback, playback.view)
-                status = "terminated · R restart" if done else "paused" if paused else ""
-                display.set_texts((None, None, playback.label(packet, step, status), ""))
+                    display.user_scn.ngeom = 0
+                    visualization.draw_goals(
+                        display.user_scn,
+                        plant,
+                        goal,
+                        goal,
+                        goal.contact_mask,
+                        measured=contact,
+                        show_future=False,
+                    )
+                    visualization.camera(display.cam, plant, 1)
+                marks = "".join("+" if flag else "-" for flag in contact)
+                status = "terminated" if done else "paused" if paused else "running"
+                display.set_texts(
+                    (
+                        None,
+                        None,
+                        f"{args.slope} deg · reset {args.node} · state {node}",
+                        f"{status} · {step * task.dt:.2f}s · FL/FR/RL/RR {marks} · stable {hold:.2f}s",
+                    )
+                )
                 display.sync(state_only=True)
-                time.sleep(max(0, playback.dt - (time.monotonic() - start)))
-        for thread in new_threads:
-            thread.join(timeout=2)
+                time.sleep(max(0.0, task.dt - (time.monotonic() - start)))
     finally:
         env.close()
 
 
-def suite(args):
-    """Evaluate the initial and last policies in real physics, with both action modes."""
-    run = args.run_dir
-    output = args.output
-    output.mkdir(parents=True, exist_ok=True)
-    result = {}
-    for path in (run / "checkpoint_000000.pt", run / "checkpoint.pt"):
-        payload = ppo.read_checkpoint(path)
-        result[path.stem] = {
-            "update": payload["update"],
-            "cases": [
-                evaluate(
-                    path,
-                    mode,
-                    envs=args.envs,
-                    seed=args.seed,
-                    sampled=sampled,
-                    backend=args.backend,
-                )
-                for sampled in (False, True)
-                for mode in MODES
-            ],
-        }
-        write(output / "checkpoint_evaluation.json", result)
-        print(f"Evaluated {path.name} at update {payload['update']}", flush=True)
-    write_training_summary(run, output)
-    if not args.skip_video:
-        videos = {}
-        for mode in ("autonomous", "single_front_rsi", "hold_rsi"):
-            path = output / "videos" / f"{mode}.mp4"
-            videos[mode] = evaluate(run / "checkpoint.pt", mode, envs=1, seed=args.seed, video=path)
-        write(output / "video_outcomes.json", videos)
-
-
-def write_training_summary(run, output):
-    status = json.loads((run / "status.json").read_text())
-    cfg = json.loads((run / "resolved.json").read_text())["run_config"]
-    settings = cfg["ppo"]
-    rollout_size = cfg["num_envs"] * settings["rollout_steps"]
-    expected_minibatches = settings["learning_epochs"] * max(
-        1, rollout_size // settings["minibatch_size"]
-    )
-    updates = [
-        json.loads(line) for line in (run / "metrics.jsonl").read_text().splitlines() if line
-    ]
-    outcomes = (
-        "first_front",
-        "second_front",
-        "stable_2s",
-        "stable_5s",
-        "success",
-        "fall",
-        "collision",
-        "head_collision",
-        "calf_collision",
-        "timeout",
-    )
-    groups = {}
-    for group in GROUPS:
-        counts = [(r[f"{group}/episodes"], r) for r in updates]
-        groups[group] = {
-            "episodes": int(sum(n for n, _ in counts)),
-            **{key: round(sum(n * r[f"{group}/{key}"] for n, r in counts)) for key in outcomes},
-            "phases": {
-                phase: {
-                    key: round(sum(r[f"{group}/phase/{phase}/{key}"] for r in updates))
-                    for key in ("entered", "completed", "timeout")
-                }
-                for phase in PHASES
-            },
-        }
-    write(
-        output / "training_summary.json",
-        {
-            **status,
-            "groups": groups,
-            "full_minibatch_updates": sum(
-                r["ppo/minibatches_accepted"] == expected_minibatches for r in updates
-            ),
-            "kl_early_stops": sum(r["ppo/kl_early_stop"] for r in updates),
-            "rollbacks": sum(r["ppo/rollback"] for r in updates),
-            "last_update": updates[-1] if updates else {},
-        },
-    )
-
-
 def add_arguments(sub):
-    for name in ("view", "evaluate"):
+    for name, entry in (("evaluate", evaluate), ("view", view)):
         parser = sub.add_parser(name)
         parser.add_argument("checkpoint", type=Path)
-        parser.add_argument("--mode", choices=MODES, default="autonomous")
-        parser.add_argument("--seed", type=int, default=2027)
-        parser.add_argument("--variation", type=float, default=0.0)
+        parser.add_argument("--slope", type=int, choices=SLOPES, default=20)
+        parser.add_argument("--node", choices=NODES, default="standing")
         parser.add_argument("--sampled", action="store_true")
-        if name == "view":
-            parser.set_defaults(entry=view)
-        else:
-            parser.add_argument("--envs", type=int, default=16)
+        parser.add_argument("--seed", type=int, default=2027)
+        if name == "evaluate":
+            parser.add_argument("--envs", type=int, default=32)
             parser.add_argument("--backend", choices=("mujoco", "mjwarp"), default="mujoco")
-            parser.add_argument("--video", type=Path)
             parser.add_argument("--output", type=Path)
-            parser.add_argument("--seconds", type=float)
-            parser.set_defaults(entry=run_evaluation)
-    parser = sub.add_parser("evaluate-run")
-    parser.add_argument("run_dir", type=Path)
-    parser.add_argument("--output", type=Path, default=OUTPUT)
-    parser.add_argument("--envs", type=int, default=16)
-    parser.add_argument("--seed", type=int, default=2027)
-    parser.add_argument("--backend", choices=("mujoco", "mjwarp"), default="mujoco")
-    parser.add_argument("--skip-video", action="store_true")
-    parser.set_defaults(entry=suite)
-
-
-def run_evaluation(args):
-    result = evaluate(
-        args.checkpoint,
-        args.mode,
-        envs=args.envs,
-        seed=args.seed,
-        variation=args.variation,
-        sampled=args.sampled,
-        backend=args.backend,
-        video=args.video,
-        seconds=args.seconds,
-    )
-    if args.output:
-        write(args.output, result)
-    print(json.dumps(result, indent=2))
+        parser.set_defaults(entry=entry)

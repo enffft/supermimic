@@ -13,6 +13,11 @@ from evaluate import FixedCommand, HEIGHTS, configure
 from reference_source import aligned_source
 
 TOOL_DIR = Path(__file__).resolve().parent
+V8_TERRAIN_HEIGHTS = {
+    "up": (0.02, 0.04, 0.08, 0.12, 0.16, 0.20, 0.22, 0.25),
+    "down": (0.02, 0.04, 0.08, 0.12, 0.16, 0.20, 0.22, 0.25),
+    "platform": (0.02, 0.04, 0.08, 0.12, 0.16, 0.20, 0.25, 0.30, 0.35, 0.40),
+}
 
 
 def show(args, source):
@@ -52,10 +57,14 @@ def show(args, source):
         if visual_meshes.count("wheel") != 4 or visual_meshes.count("calf") + visual_meshes.count("calf_mirror") != 4:
             raise RuntimeError("The reference Go2W wheel and calf visual meshes did not load")
         step = checkpoint["step"]
+        revision = checkpoint.get("config", {}).get("terrain_revision", 1)
         del checkpoint
         terrain = f"{args.terrain_kind} L{args.terrain_level}"
-        if args.terrain_kind in ("up", "down"):
-            terrain += f" ({HEIGHTS[args.terrain_level] * 100:.0f} cm)"
+        heights = V8_TERRAIN_HEIGHTS.get(args.terrain_kind) if revision >= 8 else None
+        if heights is None and args.terrain_kind in ("up", "down"):
+            heights = HEIGHTS
+        if heights is not None:
+            terrain += f" ({heights[args.terrain_level] * 100:.0f} cm)"
         title = f"Go2W Blind | {step:,} iterations | {terrain}"
         print(f"{title} | {len(visual_meshes)} robot visual meshes | command {controls.value}", flush=True)
         obs, _ = env.reset(seed=args.seed)
@@ -156,7 +165,8 @@ def main():
                         help="V8 terrain and evaluation configuration")
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--terrain-kind", choices=("flat", "up", "down", "platform", "slope", "rubble"), default="up")
-    parser.add_argument("--terrain-level", type=int, choices=range(6), default=5)
+    parser.add_argument("--terrain-level", type=int, choices=range(10), default=5,
+                        help="Terrain course level (V8 stairs 0..7, platforms 0..9)")
     parser.add_argument("--vx", type=float, default=0.5)
     parser.add_argument("--vy", type=float, default=0.0)
     parser.add_argument("--wz", type=float, default=0.0)
@@ -176,6 +186,12 @@ def main():
 
     checkpoint = torch.load(args.checkpoint, map_location="cpu", weights_only=True)
     revision = checkpoint.get("config", {}).get("terrain_revision", 1)
+    if revision >= 8:
+        max_level = {"up": 7, "down": 7, "platform": 9}.get(args.terrain_kind, 5)
+    else:
+        max_level = 5
+    if args.terrain_level > max_level:
+        parser.error(f"{args.terrain_kind} terrain level for revision {revision} must be 0..{max_level}")
     del checkpoint
     if revision >= 8:
         from training_acceleration import ordered_physics

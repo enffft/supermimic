@@ -332,12 +332,20 @@ diff --git a/go2w_supermimic/core/policy.py b/go2w_supermimic/core/policy.py
 index a6322b4..962b9f3 100644
 --- a/go2w_supermimic/core/policy.py
 +++ b/go2w_supermimic/core/policy.py
-@@ -110,7 +110,9 @@ def evaluation_env_cfg(checkpoint, level=0, kind=None):
+@@ -101,12 +101,15 @@ def evaluation_env_cfg(checkpoint, level=0, kind=None):
+     # time. Reserve contacts for that transient pose as well as normal rolling.
+     cfg.sim.nconmax = max(cfg.sim.nconmax or 0, 512)
+     cfg.sim.njmax = max(cfg.sim.njmax or 0, 2048)
+-    if level not in range(6):
+-      raise ValueError("Terrain level must be 0..5")
++    revision = checkpoint["config"].get("terrain_revision", 1)
++    max_level = (9 if kind == "platform" else 7 if kind in ("up", "down") else 5) if revision >= 8 else 5
++    if level not in range(max_level + 1):
++      raise ValueError(f"Terrain level for {kind} must be 0..{max_level}")
      gen = cfg.scene.terrain.terrain_generator
      # Evaluation fixes difficulty; one row, same seeded generator.
      gen.num_rows = 1
 -    gen.difficulty_range = (level/5,level/5)
-+    revision = checkpoint["config"].get("terrain_revision", 1)
 +    denominator = 9 if revision >= 8 else 5
 +    gen.difficulty_range = (level/denominator,level/denominator)
      if kind is not None:

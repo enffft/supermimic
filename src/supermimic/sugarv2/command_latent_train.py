@@ -12,6 +12,7 @@ import torch
 from supermimic.sugarv2.command_latent import (
     ACTION_GROUPS,
     CONTRACT,
+    INPUT_CONTRACT,
     TeacherControl,
     exploration_std,
 )
@@ -50,7 +51,6 @@ from supermimic.sugarv2.dynamic_train import (
 )
 from supermimic.sugarv2.interaction_train import save_checkpoint
 from supermimic.sugarv2.learned_dynamics_data import episodes, write_json
-from supermimic.sugarv2.student_rollout import Demonstrations
 
 DEVELOPMENT_STEPS = (2_000_000, 10_000_000, 25_000_000)
 MAX_PHYSICAL_STEPS = 50_000_000
@@ -58,7 +58,13 @@ MAX_PHYSICAL_STEPS = 50_000_000
 
 def publish(path, actor, identity, stage, **state):
     save_checkpoint(
-        path, schema=CONTRACT, identity=identity, stage=stage, actor=actor.state_dict(), **state
+        path,
+        schema=CONTRACT,
+        input_contract=INPUT_CONTRACT,
+        identity=identity,
+        stage=stage,
+        actor=actor.state_dict(),
+        **state,
     )
 
 
@@ -71,14 +77,14 @@ def metrics_row(parts):
 
 @torch.inference_mode()
 def condition_sensitivity(actor, data, device):
-    observation, command, reference = data.random_batch(
+    history, task, command, reference = data.random_batch(
         min(data.rows, 4096), np.random.default_rng(731), device
-    )[:3]
+    )[:4]
     _, latent = actor.encode(command, reference)
-    motion = actor.decoder(observation, command, latent)
+    motion = actor.decoder(history, task, command, latent)
     variants = {
-        "permuted_command": actor.decoder(observation, command.roll(1, 0), latent),
-        "permuted_latent": actor.decoder(observation, command, latent.roll(1, 0)),
+        "permuted_command": actor.decoder(history, task, command.roll(1, 0), latent),
+        "permuted_latent": actor.decoder(history, task, command, latent.roll(1, 0)),
     }
     return {
         name: {
@@ -139,10 +145,6 @@ def fit(args):
     actor = new_actor(spec, dynamics, device)
     if args.initialize:
         actor, _ = load_actor(args.initialize, spec, dynamics, identity, device)
-    elif args.warm_encoder:
-        actor.encoder.load_state_dict(
-            Demonstrations(args.controller, "cpu").actor.encoder.state_dict()
-        )
     optimizer = torch.optim.AdamW(actor.parameters(), lr=args.learning_rate)
     rng = np.random.default_rng(args.seed)
     best = None
@@ -214,11 +216,13 @@ def fit(args):
 
 
 class EpisodeStarts:
-    def __init__(self, lane, reward, files, identity):
-        self.lane, self.reward = lane, reward
+    def __init__(self, lane, reward, history, files, identity):
+        self.lane, self.reward, self.history = lane, reward, history
         self.snapshots = {}
         for path in files:
             archive = torch.load(path, map_location="cpu", weights_only=True)
+            if archive.get("input_contract") != INPUT_CONTRACT:
+                raise ValueError("RSI snapshot has an incompatible observation history contract")
             if archive["identity"] != identity:
                 raise ValueError("RSI snapshot was captured under different frozen assets")
             data = archive["data"]
@@ -251,6 +255,7 @@ class EpisodeStarts:
         frames = (torch.rand(len(rows), generator=lane.rng) * (impact - 5).clamp_min(1)).long()
         frames.masked_fill_(full, 0)
         lane.reset(rows, reference=references, frame=frames, jitter=False)
+        self.history.reset(rows)
         if not self.snapshots:
             return
         for handle in references[~full].unique().tolist():
@@ -260,7 +265,7 @@ class EpisodeStarts:
             target = rows[(references == handle) & ~full]
             sample = torch.randint(len(data["frame"]), (len(target),), generator=lane.rng)
             snapshot = {key: value[sample] for key, value in data.items()}
-            restore(lane, target, snapshot, restart=True)
+            restore(lane, target, snapshot, restart=True, history=self.history)
             restore_reward(self.reward, target, snapshot)
 
 
@@ -301,7 +306,7 @@ def train_ppo(args, device, config, selected, scenes, lane, paths, identity):
     collector = actor if device.type == "cpu" else new_actor(spec, dynamics, "cpu")
     critic = PPOCritic().to(device)
     value_net = critic if device.type == "cpu" else PPOCritic()
-    control = TeacherControl(collector, dynamics, spec)
+    control = TeacherControl(collector, dynamics, spec, lane.count)
     actor_optimizer = torch.optim.AdamW(actor.parameters(), lr=config.actor_learning_rate)
     critic_optimizer = torch.optim.AdamW(critic.parameters(), lr=config.critic_learning_rate)
     archive = Batches(args.data, identity, "train", online=args.online)
@@ -342,13 +347,13 @@ def train_ppo(args, device, config, selected, scenes, lane, paths, identity):
         std, best = saved["std"], saved["best_score"]
     else:
         with torch.no_grad():
-            obs, cmd, reference = archive.random_batch(min(4096, archive.rows), rng, device)[:3]
-            std = exploration_std(actor.decoder, actor(obs, cmd, reference)).cpu()
+            inputs = archive.random_batch(min(4096, archive.rows), rng, device)[:4]
+            std = exploration_std(actor.decoder, actor(*inputs)).cpu()
     reward = PhysicalTeacherReward(lane, cfg.reward)
-    starts = EpisodeStarts(lane, reward, args.rsi, identity)
+    starts = EpisodeStarts(lane, reward, control.history, args.rsi, identity)
     handoff = lane.verify_handoff() if args.smoke else None
     if args.resume:
-        restore(lane, lane.rows, saved["physical_state"])
+        restore(lane, lane.rows, saved["physical_state"], history=control.history)
         reward.cleared.copy_(saved["reward_state"]["cleared"])
         reward.touched_basket.copy_(saved["reward_state"]["touched_basket"])
     else:
@@ -372,7 +377,7 @@ def train_ppo(args, device, config, selected, scenes, lane, paths, identity):
             sample_rng=sampling.get_state(),
             shuffle_rng=shuffle.get_state(),
             auxiliary_rng=rng.bit_generator.state,
-            physical_state=capture(lane, lane.rows),
+            physical_state=capture(lane, lane.rows, history=control.history),
             reward_state={
                 "cleared": reward.cleared.clone(),
                 "touched_basket": reward.touched_basket.clone(),
@@ -485,11 +490,13 @@ def train_ppo(args, device, config, selected, scenes, lane, paths, identity):
             "total_seconds_since_start": elapsed,
             "sampling_steps_per_s": block["reward"].numel() / timing["collect_s"],
             "task_metrics": summarize_episodes(episodes_by_count),
-            "tracking": dict(zip(
-                TRACKING_FIELDS,
-                (tracking[:len(TRACKING_FIELDS)] / block["reward"].numel()).tolist(),
-                strict=True,
-            )),
+            "tracking": dict(
+                zip(
+                    TRACKING_FIELDS,
+                    (tracking[: len(TRACKING_FIELDS)] / block["reward"].numel()).tolist(),
+                    strict=True,
+                )
+            ),
             "reward": float(block["reward"].mean()),
             "beta": beta,
             "full_start_probability": starts.full_fraction,
@@ -518,8 +525,10 @@ def train_ppo(args, device, config, selected, scenes, lane, paths, identity):
                 save("best.pt")
             if not last:
                 save(f"step_{steps}.pt")
-            print(json.dumps({"steps": steps, "dev_score": current, "best_dev_score": best}),
-                  flush=True)
+            print(
+                json.dumps({"steps": steps, "dev_score": current, "best_dev_score": best}),
+                flush=True,
+            )
             actor.train()
         if last:
             if time_cap and not physical_cap:

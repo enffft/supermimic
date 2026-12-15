@@ -39,7 +39,6 @@ def main():
     common(bc, training=True)
     development(bc)
     bc.add_argument("--initialize", type=Path)
-    bc.add_argument("--warm-encoder", action="store_true")
     bc.add_argument("--epochs", type=int, default=25)
     bc.add_argument("--batch", type=int, default=4096)
     bc.add_argument("--samples", type=int, default=2_000_000)

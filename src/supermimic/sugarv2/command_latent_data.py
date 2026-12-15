@@ -12,7 +12,13 @@ from torch.nn import functional as F
 
 from supermimic.sugarv2.command_latent import (
     ACTION_GROUPS,
+    COMMAND_DIM,
     CONTRACT,
+    HISTORY_FRAMES,
+    INPUT_CONTRACT,
+    OBSERVATION_DIM,
+    REFERENCE_DIM,
+    TASK_DIM,
     ActionDecoder,
     CommandLatentTeacher,
     conditions,
@@ -21,7 +27,11 @@ from supermimic.sugarv2.command_latent import (
 )
 from supermimic.sugarv2.dynamic_execution import compose_motion
 from supermimic.sugarv2.dynamic_train import checkpoint
-from supermimic.sugarv2.learned_dynamics import DynamicsNetwork, physical_proprioception
+from supermimic.sugarv2.learned_dynamics import (
+    DynamicsNetwork,
+    history_indices,
+    physical_proprioception,
+)
 from supermimic.sugarv2.learned_dynamics_data import (
     episodes,
     load_episode,
@@ -31,7 +41,15 @@ from supermimic.sugarv2.learned_dynamics_data import (
 from supermimic.sugarv2.student_rollout import CollectionScenes
 
 SPLITS = ("train", "validation", "test")
-DATA_FIELDS = ("observation", "command", "reference", "torque", "motion", "motor")
+DATA_FIELDS = (
+    ("observation", OBSERVATION_DIM),
+    ("task", TASK_DIM),
+    ("command", COMMAND_DIM),
+    ("reference", REFERENCE_DIM),
+    ("torque", 18),
+    ("motion", 23),
+    ("motor", 23),
+)
 
 
 def digest(path):
@@ -68,7 +86,9 @@ def new_actor(spec, dynamics, device):
 
 def load_actor(weights, spec, dynamics, identity, device):
     payload = torch.load(weights, map_location="cpu", weights_only=True, mmap=True)
-    if payload["schema"] != CONTRACT or payload["identity"] != identity:
+    if payload.get("schema") != CONTRACT or payload.get("input_contract") != INPUT_CONTRACT:
+        raise ValueError("Teacher checkpoint has an incompatible input contract")
+    if payload["identity"] != identity:
         raise ValueError("Teacher checkpoint control, Controller or dynamics identity changed")
     actor = new_actor(spec, dynamics, device)
     actor.load_state_dict(payload["actor"])
@@ -81,13 +101,13 @@ def identity_for(controller, weights, control):
 
 def supervision(bank, state, last, clip, frame, gate, expert_motor, dynamics, spec):
     proprio = physical_proprioception(state)
-    obs, command, ref = conditions(bank, state, last, clip, frame, gate, proprio=proprio)
+    inputs = conditions(bank, state, last, clip, frame, gate, proprio=proprio)
     torque, _ = dynamics.limited(proprio.to(dynamics.kp.device)[:, None])
     torque = torque.to(spec.kp.device)
     motor = expert_motor.to(spec.kp.device)
     motion, raw, _ = inverse_motion(motor, torque, spec)
     rebuilt, _ = compose_motion(motion, torque, spec)
-    return (obs, command, ref, torque, motion, motor), raw, rebuilt
+    return (*inputs, torque, motion, motor), raw, rebuilt
 
 
 class InversionStats:
@@ -133,14 +153,30 @@ class InversionStats:
         }
 
 
-def write_shard(output, name, values):
-    # Memory-mappable split shards keep training bounded on the 12 GB GPU.
-    target = output / f"{name}.npy"
+def write_array(target, values):
     temporary = target.with_suffix(".tmp")
     with temporary.open("wb") as stream:
-        np.save(stream, np.concatenate([x.cpu().numpy() for x in values], axis=-1))
+        np.save(stream, values)
     temporary.replace(target)
-    return {"file": target.name, "rows": len(values[0]), "sizes": [x.shape[-1] for x in values]}
+    return target.name
+
+
+def write_shard(output, name, values, lengths, *, observations=None, history_rows=None):
+    sizes = [x.shape[-1] for x in values]
+    if sizes != [width for _, width in DATA_FIELDS]:
+        raise ValueError("Unexpected supervision field dimensions")
+    item = {
+        "file": write_array(
+            output / f"{name}.npy", np.concatenate([x.cpu().numpy() for x in values], axis=-1)
+        ),
+        "rows": len(values[0]),
+        "sizes": sizes,
+        "episode_lengths": lengths,
+    }
+    if observations is not None:
+        item["observations"] = write_array(output / f"{name}_observations.npy", observations)
+        item["history_rows"] = write_array(output / f"{name}_history_rows.npy", history_rows)
+    return item
 
 
 @torch.no_grad()
@@ -237,7 +273,9 @@ def prepare(args):
                 stats.add(vals, raw, restored, spec)
                 blocks.append(tuple(x.cpu() for x in vals))
             values = [torch.cat(group) for group in zip(*blocks, strict=True)]
-            rows_written = write_shard(args.output, f"{split}_{count:03}", values)
+            rows_written = write_shard(
+                args.output, f"{split}_{count:03}", values, [len(block[0]) for block in blocks]
+            )
             results[split].append(rows_written | {"source": source})
         if args.smoke:
             break
@@ -246,6 +284,8 @@ def prepare(args):
         args.output / "manifest.json",
         {
             "identity": identity,
+            "input_contract": INPUT_CONTRACT,
+            "data_fields": [list(field) for field in DATA_FIELDS],
             "splits": results,
             "layouts": canonical,
             "smoke": args.smoke,
@@ -255,15 +295,50 @@ def prepare(args):
     )
 
 
+def open_shard(root, item):
+    data = np.load(root / item["file"], mmap_mode="r", allow_pickle=False)
+    if data.shape != (item["rows"], sum(width for _, width in DATA_FIELDS)) or item["sizes"] != [
+        width for _, width in DATA_FIELDS
+    ]:
+        raise ValueError("Supervision shard data dimensions do not match its contract")
+    ends = np.cumsum(item["episode_lengths"], dtype=np.int64)
+    if not len(ends) or np.any(np.diff(ends, prepend=0) <= 0):
+        raise ValueError("Supervision shard has invalid episode boundaries")
+    observations = data[:, :OBSERVATION_DIM]
+    history_rows = None
+    if "observations" in item:
+        observations = np.load(root / item["observations"], mmap_mode="r", allow_pickle=False)
+        history_rows = np.load(root / item["history_rows"], mmap_mode="r", allow_pickle=False)
+        if (
+            history_rows.shape != (len(data),)
+            or history_rows.dtype != np.int64
+            or (history_rows < 0).any()
+            or (history_rows >= len(observations)).any()
+        ):
+            raise ValueError("Supervision shard has invalid observation indices")
+    if observations.shape != (ends[-1], OBSERVATION_DIM):
+        raise ValueError("Supervision shard has invalid observation boundaries")
+    return data, (observations, history_rows, ends)
+
+
+def data_manifest(root):
+    manifest = json.loads((root / "manifest.json").read_text())
+    if manifest.get("input_contract") != INPUT_CONTRACT or manifest.get("data_fields") != [
+        list(field) for field in DATA_FIELDS
+    ]:
+        raise ValueError("Supervision manifest has an incompatible input contract")
+    return manifest
+
+
 class Batches:
     def __init__(self, root, identity, split, *, online=()):
-        manifest = json.loads((root / "manifest.json").read_text())
+        manifest = data_manifest(root)
         if identity != manifest["identity"]:
             raise ValueError("BC labels and teacher use different frozen assets")
         paths = [(root, item) for item in manifest["splits"][split]]
         correction_paths = []
         for extra in online:
-            meta = json.loads((extra / "manifest.json").read_text())
+            meta = data_manifest(extra)
             if (
                 split != "train"
                 or meta["identity"] != identity
@@ -273,23 +348,22 @@ class Batches:
                     "Online correction labels overlap evaluation layouts or use different assets"
                 )
             correction_paths.extend((extra, item) for item in meta["splits"]["train"])
-        self.files = [
-            (np.load(root / item["file"], mmap_mode="r", allow_pickle=False), item)
-            for root, item in paths
-        ]
+        self.files = [open_shard(root, item) for root, item in paths]
         self.rows = sum(len(data) for data, _ in self.files)
-        self.corrections = [
-            (np.load(root / item["file"], mmap_mode="r", allow_pickle=False), item)
-            for root, item in correction_paths
-        ]
+        self.corrections = [open_shard(root, item) for root, item in correction_paths]
         if not self.rows:
             raise ValueError(f"Empty {split} supervision data")
 
     @staticmethod
-    def tensors(data, item, index, device):
-        widths = np.cumsum(item["sizes"])[:-1]
-        values = torch.from_numpy(data[index].copy()).to(device)
-        return torch.tensor_split(values, widths.tolist(), dim=-1)
+    def tensors(data, history, index, device):
+        observations, history_rows, ends = history
+        rows = index if history_rows is None else history_rows[index]
+        starts = np.r_[0, ends[:-1]][np.searchsorted(ends, rows, side="right")]
+        indices = history_indices(torch.as_tensor(rows), torch.as_tensor(starts), HISTORY_FRAMES)
+        windows = torch.from_numpy(observations[indices.numpy()]).to(device)
+        values = torch.from_numpy(data[index, OBSERVATION_DIM:]).to(device)
+        widths = [width for _, width in DATA_FIELDS[1:]]
+        return (windows, *values.split(widths, dim=-1))
 
     def correction_count(self, total):
         return min(round(0.20 * total), 4 * sum(len(data) for data, _ in self.corrections))
@@ -343,8 +417,8 @@ class Batches:
 
 
 def bc_losses(actor, values, spec):
-    obs, command, reference, torque, target, motor = values
-    raw = actor(obs, command, reference)
+    history, task, command, reference, torque, target, motor = values
+    raw = actor(history, task, command, reference)
     motion = actor.decoder.motion(raw)
     executed, _ = compose_motion(motion, torque, spec)
     scale = actor.decoder.motor_scale.new_full((23,), 0.10)

@@ -649,13 +649,16 @@ class MotionBank:
             setattr(self, name, None if value is None else torch.as_tensor(value, device=self.device))
         self.execution_spec = spec
 
-    def get_future(self, clip, frame, gate):
+    def future_end(self, clip, gate):
         marks = self.events[clip, gate[:, TASK]]
         last = gate[:, TASK] + 1 == self.ball_count[clip]
         recover = torch.where(last, self.length[clip] - 1, marks[:, RECOVER])
         lift = (self.lift_caps[clip, gate[:, TASK]] if self.action_config.mode in TABLE_CONTROL_MODES
                 else marks[:, LIFT])
-        end = torch.where(gate[:, PLACE].bool(), recover, lift)
+        return torch.where(gate[:, PLACE].bool(), recover, lift)
+
+    def get_future(self, clip, frame, gate):
+        end = self.future_end(clip, gate)
         waiting = self.stationary(clip, frame, gate)
         if waiting is not None:
             end = torch.where(waiting, frame, end)
@@ -695,13 +698,17 @@ class MotionBank:
             future[..., ATTACHED],
         ), dim=-1).flatten(1)
 
+    def task_target(self, state, clip, gate):
+        mode = gate[:, PLACE:PLACE + 1].bool()
+        target = torch.where(mode, self.release_points[clip, gate[:, TASK]], state[:, BALL])
+        return target, mode.to(state.dtype)
+
     def actor_condition(self, state, last, clip, frame, gate):
         future = self.get_future(clip, frame, gate)
         features = self.reference_features(state, future)
         heading = heading_quat(state[:, 3:7])
-        mode = gate[:, PLACE:PLACE + 1].bool()
-        target = torch.where(mode, self.release_points[clip, gate[:, TASK]], state[:, BALL])
-        goal = torch.cat((quat_apply_inverse(heading, target - state[:, :3]), mode.to(state.dtype)), dim=1)
+        target, mode = self.task_target(state, clip, gate)
+        goal = torch.cat((quat_apply_inverse(heading, target - state[:, :3]), mode), dim=1)
         condition = (self.observation(state, last, gate), goal, future[:, 0, COMMAND], features)
         if self.action_config.mode == "dual_head_total_ff_v1":
             if self.prior_support is None:

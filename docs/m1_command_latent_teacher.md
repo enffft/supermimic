@@ -225,3 +225,109 @@ ffplay "$run/play/actual.mp4"
 ```
 
 配对结果中的已更新 PPO 权重为 `ppo/step_10027008.pt` 和 `ppo/teacher_725.pt`。替换上面评估命令的 `--weights` 并新建输出目录即可复测。代表场景的 `--bank` 为 `"$random_root/random_1"`，`--reference` 为 `e7eaee7d9066-ff576bae4ca8-1-00000000000b2784`。
+
+## 架构迭代 2 · 参考运动、统一任务和物理历史
+
+本节适用于输入合同 `version: 2`。上文实验和复现命令对应历史实现，使用提交 `cf2c3be40b78a1589f751e8e9b4ef4e65e1f418c`。本轮只在既有真实轨迹上做有界数据转换，并运行单元测试与短程真实物理验证。
+
+| 接口 | 上轮 | 本轮 |
+| --- | --- | --- |
+| Encoder 参考输入 | 6 × 42D，含参考 TCP、球体偏差和附着标志 | 10 × 56D 运动学特征，560 → 192 → 128 → 64 |
+| Explicit Command | 17D | 6D 底盘速度和期望 TCP 位置 |
+| Decoder 物理输入 | 100D 单帧 | 10 × 78D 连续物理历史 |
+| Decoder 任务输入 | 物理观测中的多组交互字段 | 当前 4D 目标点和抓取／放置模式 |
+| Decoder 网络 | 181 → 256 → 192 → 128 → 23 | 854 → 256 → 192 → 128 → 23 |
+| Dynamics 前馈 | 单帧 51D → 18D | 同一已验证模型及权重 |
+
+Decoder 按历史、Task、Command、Latent 的顺序拼接，隐藏层沿用 SiLU。Encoder 输出经 tanh 限制在 ±1。未来 Student 可以直接调用 `decoder(history, task, command, latent)`，并单独将当前 51D 本体观测送入冻结 Dynamics，再使用 `compose_motion` 合成 Motor23。输出沿用 12D 腿部位置、4D 轮速、6D 臂位置及 1D 对称夹爪开度的固定动作中心、映射和执行边界。
+
+### 字段顺序、单位与坐标
+
+Encoder 每帧依下表顺序拼接，直接使用物理单位。关节采用 M1 逻辑顺序。
+
+| 参考量 | 维数 | 单位、来源与坐标 |
+| --- | ---: | --- |
+| 腿部位置、速度 | 12 + 12 | `leg_q`、`leg_qd`，rad、rad/s |
+| 轮速 | 4 | `wheel_qd`，rad/s |
+| 机械臂位置、速度 | 6 + 6 | `arm_q`、`arm_qd`，rad、rad/s |
+| 对称夹爪开度、速度 | 1 + 1 | 两滑动关节各自取均值，m、m/s |
+| 投影重力 | 3 | 参考机身系单位重力向量 |
+| 线速度、角速度 | 3 + 3 | 参考 heading 系的线速度 m/s，参考机身系的角速度 rad/s |
+| 机身高度 | 1 | 参考机身原点到地板，m |
+| 平面位置偏差 | 2 | 参考原点减实际原点后投影到实际 heading，m |
+| 相对航向 | 2 | 参考 yaw 减实际 yaw 的 sin、cos |
+
+观测每帧依下表顺序拼接。前 51D 直接共用 `physical_proprioception` 和冻结前馈模型的归一化。
+
+| 物理观测量 | 维数 | 单位与坐标 |
+| --- | ---: | --- |
+| 投影重力、机身线速度、机身角速度 | 3 + 3 + 3 | 实际机身系，单位向量、m/s、rad/s |
+| 腿部位置、速度 | 12 + 12 | rad、rad/s |
+| 轮速 | 4 | rad/s |
+| 臂位置、速度 | 6 + 6 | rad、rad/s |
+| 对称夹爪开度、速度 | 1 + 1 | 两滑动关节各自取均值，m、m/s |
+| 上一帧实际执行 Motor23 | 23 | 归一化执行动作 |
+| 机身高度 | 1 | 实际机身原点到地板，m |
+| 实际 TCP 位置 | 3 | 相对实际机身原点，实际机身系，m |
+
+Decoder 的高度以 0.35 m 居中，以 0.15 m 缩放，TCP 以 0.5 m 缩放。当前 6D Command 为 `vx, vy, wz, tcp_x, tcp_y, tcp_z`，前三项沿用参考 heading 平面速度和偏航率，单位 m/s、m/s、rad/s。后三项是期望 TCP 相对参考机身原点的局部位置，单位 m。Command 按 `[0.6, 0.4, 1.2, 0.5, 0.5, 0.5]` 缩放。
+
+当前 4D Task 为 `[target_x, target_y, target_z, mode]`，位置以实际机身原点为基准，使用完整机身旋转，单位 m。位置及模式按 `[1, 1, 0.5, 1]` 缩放。抓取模式为 0，目标是当前物理球心。稳定抬升打开原物理 `PLACE` 后，模式为 1，目标取本球参考在 `RELEASE` 时刻的球体位置。原落框和退避门控完成换球后恢复模式 0。旧 Controller 仍把同一世界目标转至其原 heading 系。
+
+期望 TCP 姿态由参考机身和关节运动隐式表达。本轮 Encoder 的 56D 合同只包含表列运动学字段，TCP 位置由 6D Command 单独给出。
+
+### 未来窗口与历史时序
+
+`future_reference` 按偏移 `[0, 1, 2, 3, 5, 8, 12, 18, 25, 35]` 查表，跨度 0.7 秒。查询上限受当前目标的抓取接触资格、现有抬升上限、篮筐朝向资格、撤离许可和片段终点约束。等待中的姿态重复当前获准参考帧，越界采样重复边界帧。冻结和填充的样本清零基座、全部关节速度和 Command 速度。旧 Controller 继续用原窗口和速度掩码。
+
+`ObservationHistory` 按从早到晚保存控制前观测，跨度 0.18 秒。每个历史样本里的 Motor23 来自该样本之前实际执行的一步。整段出生及无真实历史的参考 RSI 使用首个实际物理观测左侧填充。换球保留连续历史，部分 reset 只把对应环境标为待填充。PPO rollout 保留采样时的历史，原始高斯概率重算读取同一输入。PPO checkpoint 保存每个环境最近的窗口和就绪状态，恢复后再追加下一控制时刻。
+
+BC 继续读取原始物理轨迹、门控对拍索引及专家控制标签，保持原布局分区和有效帧遮罩。分片每个控制时刻存一次 78D 观测，并存轨迹长度。最小批次按索引拼接 10 帧，帧索引下限为该轨迹分片中的首个有效帧。DAgger 的稀疏专家标注以索引关联主环境的连续、单帧物理序列。可用的 RSI 物理快照从主环境分叉，并在影子环境的实际执行中继续积累历史。由过去实际轨迹反推历史的路径与仅有参考初始化的路径分别用就绪位表达。
+
+数据 manifest 记录合同、字段顺序、维数、参考偏移和分片边界。checkpoint 和 RSI 快照也保存输入合同。新入口会拒绝旧 252D Encoder 权重及旧 24.31 GB 派生数据，本轮保留其原文件。历史数据重新派生时每稠密帧存 712 个 float32，按上轮有效帧数估算约 40 GB，历史窗口在读取时构造。
+
+### 改动与实测
+
+| 文件 | 主要接口 |
+| --- | --- |
+| `command_latent.py` | `future_reference`、`reference_features`、`unified_task`、`physical_observation`、`ObservationHistory`、Encoder 和 Decoder |
+| `dynamic_reference.py` | 提取共享 `task_target`、`future_end` |
+| `command_latent_data.py` | `prepare`、`write_shard`、`Batches.tensors`、载入合同检查 |
+| `command_latent_rollout.py` | DAgger 主环境时序、影子 RSI 历史、`physical_evaluate` 及可视化 trace |
+| `command_latent_train.py` | BC 输入、`EpisodeStarts`、PPO 快照与恢复 |
+| `scripts/m1_command_latent.py` | 各入口沿用同一命令，移除旧 Encoder 权重热启动开关 |
+
+| 验证 | 实测结果 |
+| --- | --- |
+| 定向单元及回归测试 | 21 项通过，覆盖输入维数、局部坐标、关节速度、未来门控、历史边界、统一 Task、独立 Decoder、PPO 概率及旧物理路径 |
+| 历史归档 | 64 个训练帧和 64 个验证帧，以及真实标准扰动换球附近的 24 帧，离线与在线历史逐元素一致，最大差为 0 |
+| 档案动作合成 | 128 帧的归一化 Motor23 最大重建误差 2.98e-8 |
+| BC 和 DAgger | CPU/CUDA 各 64 个训练样本和一次更新，DAgger 16/16 条影子查询通过筛选，另完成一次混合监督更新 |
+| 短程 PPO | CPU、CUDA 各 4 个并行环境、32 个 MuJoCo 控制步、2 次更新。初始 log-prob 最大重算差为 7.63e-6、1.53e-5 |
+| 梯度和冻结 | CPU/CUDA Encoder 梯度范数约 0.193，Decoder 约 318。每次 PPO 保存校验冻结前馈参数逐张量一致 |
+| 断点和换球 | CUDA 恢复时 4 × 10 × 78 的历史及就绪位逐位一致，继续至累计 64 步、4 次更新。2/3/4 球交接均通过 |
+| 回放和兼容性 | 新 Teacher 16 步真实回放、轨迹图与录像。旧 Controller + Dynamics 完成 16 步，Motor23 重建误差为 0。旧 Command–Latent Teacher 权重和派生数据触发输入合同检查 |
+
+冻结 Dynamics 文件 SHA-256 为 `5629e87c2fc1ae84f23f7ba0966db4fd1cac0f30451400fa8c6eee4a21e3578a`。日志、权重和回放在 `logs/m1_multiball/command_latent_history_smoke.pc3iVOde/`。短程运行验证了输入和控制接口。本轮仍缺少完整任务闭环成绩、正式训练吞吐验证，以及上一轮高 KL 的独立修复实验。
+
+历史拼接和参考运动特征设计参考了 SuperMimic-Reproduced 的 MotionEncoder、Decoder 和 Motion Library。[参考仓库](https://github.com/CuboiLeo/SuperMimic-Reproduced/tree/3602aed6a397b3202ac052d688d47300f443a3ea/src/supermimic)
+
+### 训练入口
+
+以下命令用于后续获准的正式训练。训练入口共用上一节的环境和资源变量。用全新运行目录保存新的派生数据和训练产物。
+
+```bash
+run=$(mktemp -d logs/m1_multiball/command_latent.XXXXXXXX)
+"${cli[@]}" prepare "${base[@]}" --labels "$dyn_run/labels" --output "$run/data"
+"${cli[@]}" fit "${base[@]}" --clean "$clean" --data "$run/data" --output "$run/bc"
+"${cli[@]}" dagger "${base[@]}" --clean "$clean" --weights "$run/bc/best.pt" --output "$run/queries"
+"${cli[@]}" fit "${base[@]}" --clean "$clean" --data "$run/data" \
+  --online "$run/queries" --initialize "$run/bc/best.pt" --output "$run/dagger"
+"${cli[@]}" ppo "${base[@]}" --clean "$clean" --data "$run/data" \
+  --online "$run/queries" --rsi "$run/queries/snapshots.pt" \
+  --initialize "$run/dagger/best.pt" --output "$run/ppo"
+"${cli[@]}" evaluate "${base[@]}" --weights "$run/ppo/best.pt" \
+  --bank logs/m1_multiball/eval_1 --output "$run/eval"
+```
+
+短程验证给 `prepare`、`fit`、`dagger`、`ppo` 加 `--smoke`。PPO 续跑使用 `--resume` 和同一新合同数据、在线档案及 RSI 文件。可视化用 `--reference` 选单场，并加 `--video`。

@@ -8,8 +8,14 @@ import numpy as np
 import torch
 
 from supermimic.sugarv2.ball_teacher import BALL, CONTACT, TCP
-from supermimic.sugarv2.command_latent import TeacherControl
+from supermimic.sugarv2.command_latent import (
+    INPUT_CONTRACT,
+    ObservationHistory,
+    TeacherControl,
+    physical_observation,
+)
 from supermimic.sugarv2.command_latent_data import (
+    DATA_FIELDS,
     assets,
     identity_for,
     load_actor,
@@ -49,11 +55,12 @@ SNAPSHOT_FIELDS = (
 )
 
 
-def capture(lane, rows):
-    return {name: getattr(lane, name)[rows].clone() for name in (*SNAPSHOT_FIELDS, "qpos", "qvel")}
+def capture(lane, rows, *, history=None):
+    state = {name: getattr(lane, name)[rows].clone() for name in (*SNAPSHOT_FIELDS, "qpos", "qvel")}
+    return state if history is None else state | history.capture(rows)
 
 
-def restore(lane, rows, snapshot, *, restart=False):
+def restore(lane, rows, snapshot, *, restart=False, history=None):
     lane.backend.set_state_tensor(rows, snapshot["qpos"], snapshot["qvel"])
     for name in SNAPSHOT_FIELDS:
         getattr(lane, name)[rows] = snapshot[name]
@@ -61,6 +68,8 @@ def restore(lane, rows, snapshot, *, restart=False):
         lane.elapsed[rows] = 0
         lane.full_start[rows] = False
     lane.refresh()
+    if history is not None:
+        history.restore(rows, snapshot)
 
 
 def balanced_layouts(clean, split, per_count, seed, *, smoke=False):
@@ -98,16 +107,19 @@ def physical_evaluate(
     lane = scenes.open([Path(row["path"]) for row in rows], path, cpus, with_tables=False)
     bank = lane.bank
     device = next(actor.parameters()).device
-    control = TeacherControl(actor, dynamics, bank.execution_spec)
+    control = TeacherControl(actor, dynamics, bank.execution_spec, lane.count)
     records = []
 
     def command(lane, state, _):
-        obs, command_si, ref = control.condition(
+        history, task, command_si, ref = control.condition(
             bank, state, lane.last, lane.reference, lane.frame, lane.gate
         )
-        obs_device, command_device, ref = (value.to(device) for value in (obs, command_si, ref))
+        host_inputs = (history, task, command_si, ref)
+        history_device, task_device, command_device, ref = (
+            value.to(device) for value in host_inputs
+        )
         _, latent = actor.encode(command_device, ref)
-        motion = actor.decoder(obs_device, command_device, latent).cpu()
+        motion = actor.decoder(history_device, task_device, command_device, latent).cpu()
         torque = control.feedforward(state)
         motor, execution = compose_motion(motion, torque, control.spec)
         target = bank.at(lane.reference, lane.frame)
@@ -123,7 +135,8 @@ def physical_evaluate(
             "reference_tcp": target[:, REF_TCP.start : REF_TCP.start + 3],
             "control_frame": lane.frame,
             "command_frame": bank.command_frame(lane.reference, lane.frame, lane.gate),
-            "decoder_observation": obs,
+            "decoder_observation": history[:, -1].clone(),
+            "decoder_task": task,
             "command": command_si,
             "latent": latent.cpu(),
             "motion": motion,
@@ -137,7 +150,10 @@ def physical_evaluate(
             diagnostics = {
                 k: diagnostics[k]
                 for k in (
-                    "feedforward", "limited", "projected", "reference_errors",
+                    "feedforward",
+                    "limited",
+                    "projected",
+                    "reference_errors",
                     "reference_velocity_error",
                 )
             }
@@ -235,7 +251,12 @@ def evaluate(args):
         )
     write_json(
         args.output / "results.json",
-        {"stage": saved["stage"], "assist_hold": True, "scenes": results},
+        {
+            "stage": saved["stage"],
+            "input_contract": INPUT_CONTRACT,
+            "assist_hold": True,
+            "scenes": results,
+        },
     )
     if args.video:
         from supermimic.sugarv2.learned_dynamics_view import visualize
@@ -245,16 +266,18 @@ def evaluate(args):
 
 
 @torch.inference_mode()
-def expert_branch(expert, shadow, snapshot, reward, horizon):
-    restore(shadow, shadow.rows, snapshot)
+def expert_branch(expert, shadow, snapshot, reward, horizon, history):
+    restore(shadow, shadow.rows, snapshot, history=history)
     restore_reward(reward, shadow.rows, snapshot)
     original = shadow.state()
     start = tracking(original, shadow.bank.at(shadow.reference, shadow.frame))
     alive = torch.ones(shadow.count, dtype=torch.bool)
     success = torch.zeros_like(alive)
     first_motor = None
-    for _ in range(horizon):
+    for step in range(horizon):
         state = shadow.state()
+        if step:
+            history.push(physical_observation(state, shadow.last, shadow.floor))
         motor, _ = expert.command(shadow, state)
         if first_motor is None:
             first_motor = motor
@@ -325,7 +348,10 @@ def dagger(args):
         dynamics = load_dynamics(args.dynamics, identity["control"], spec, args.device)
         actor, _ = load_actor(args.weights, spec, dynamics, identity, args.device)
         actor.eval()
-        control = TeacherControl(actor, dynamics, spec)
+        control = TeacherControl(actor, dynamics, spec, lane.count)
+        shadow_history = ObservationHistory(shadow.count)
+        trajectory = []
+        lengths = torch.zeros(lane.count, dtype=torch.long)
         seen, kept, snapshots, records, alive = (
             0,
             [],
@@ -336,12 +362,16 @@ def dagger(args):
         for t in range(args.steps):
             state, last = lane.state(), lane.last.clone()
             values = control.condition(bank, state, last, lane.reference, lane.frame, lane.gate)
+            trajectory.append(values[0][:, -1].clone())
+            lengths += alive
             raw = actor(*(x.to(args.device) for x in values)).cpu()
             motor, _ = control.execute(raw, state)
             if t % args.query_every == 0:
-                snapshot = capture(lane, lane.rows) | capture_reward(reward, lane.rows)
+                snapshot = capture(lane, lane.rows, history=control.history) | capture_reward(
+                    reward, lane.rows
+                )
                 target, credible, continuing = expert_branch(
-                    expert, shadow, snapshot, expert_reward, args.recovery_steps
+                    expert, shadow, snapshot, expert_reward, args.recovery_steps, shadow_history
                 )
                 seen += int(alive.sum())
                 valid = alive & credible
@@ -351,7 +381,10 @@ def dagger(args):
                 kept.append(tuple(x[valid].cpu() for x in labels))
                 if (alive & continuing).any():
                     ready = shadow.rows[alive & continuing]
-                    snapshots.append(capture(shadow, ready) | capture_reward(expert_reward, ready))
+                    snapshots.append(
+                        capture(shadow, ready, history=shadow_history)
+                        | capture_reward(expert_reward, ready)
+                    )
                 if valid.any():
                     records.append(
                         {
@@ -370,17 +403,30 @@ def dagger(args):
                 break
         accepted = sum(len(batch[0]) for batch in kept)
         if accepted:
+            queries = {name: torch.cat([row[name] for row in records]) for name in records[0]}
+            dense = torch.stack(trajectory, dim=1)
+            starts = lengths.cumsum(0) - lengths
+            history_rows = starts[queries["episode_id"]] + queries["control_step"]
             item = write_shard(
-                args.output, "online", [torch.cat(x) for x in zip(*kept, strict=True)]
+                args.output,
+                "online",
+                [torch.cat(x) for x in zip(*kept, strict=True)],
+                lengths.tolist(),
+                observations=torch.cat(
+                    [dense[i, :length] for i, length in enumerate(lengths.tolist())]
+                ).numpy(),
+                history_rows=history_rows.numpy(),
             )
             save_checkpoint(
                 args.output / "queries.pt",
+                input_contract=INPUT_CONTRACT,
                 paths=[str(p.resolve()) for p in paths],
-                data={name: torch.cat([row[name] for row in records]) for name in records[0]},
+                data=queries,
             )
         if snapshots:
             save_checkpoint(
                 args.output / "snapshots.pt",
+                input_contract=INPUT_CONTRACT,
                 identity=identity,
                 paths=[str(p.resolve()) for p in paths],
                 data={name: torch.cat([row[name] for row in snapshots]) for name in snapshots[0]},
@@ -389,6 +435,8 @@ def dagger(args):
             args.output / "manifest.json",
             {
                 "identity": identity,
+                "input_contract": INPUT_CONTRACT,
+                "data_fields": [list(field) for field in DATA_FIELDS],
                 "layouts": {row["layout"]: "train" for row in rows},
                 "splits": {"train": [item] if accepted else []},
                 "queries": seen,

@@ -1,4 +1,4 @@
-"""Pair real V7 MuJoCo action perturbations with the public WM and Critics."""
+"""Compare real and structured WM response to paired Go2W action pulses."""
 
 import argparse
 import csv
@@ -12,7 +12,7 @@ import numpy as np
 from evaluate import FixedCommand, configure
 
 HORIZONS = (1, 8, 16, 32)
-EPSILONS = (.01, .03, .05)
+EPSILONS = (.01, .03)
 
 
 @dataclass(frozen=True)
@@ -60,23 +60,14 @@ class Snapshot:
 class Diagnostic:
     def __init__(self, plant, bridge, field, checkpoint):
         import torch
-        from go2w_supermimic.core.policy import Network, load_actor
+        from go2w_supermimic.core.policy import load_actor
         from go2w_supermimic.core.terrain_world_model import TerrainWorldModel
-        from go2w_supermimic.core.train import constants_from_bridge
 
         self.plant, self.field = plant, field
         self.context = bridge.context().detach().clone()
         self.actor = load_actor(checkpoint).requires_grad_(False)
         self.model = TerrainWorldModel.from_checkpoint(checkpoint["world_model"]).eval().requires_grad_(False)
-        self.critics = {}
-        for name in ("target_critic", "critic"):
-            critic = Network(337, 1, checkpoint["config"]["critic_hidden"])
-            critic.load_state_dict(checkpoint[name])
-            self.critics[name] = critic.eval().requires_grad_(False)
-        self.constants = constants_from_bridge(bridge)
-        self.weights = {name: term.weight for name, term in plant.env.cfg.rewards.items()}
         self.dt = plant.step_dt
-        self.gamma = checkpoint["config"]["gamma"]
         self.bias = torch.zeros(1, 12)
 
     def measured(self):
@@ -135,7 +126,6 @@ class Diagnostic:
 
     def physical(self, start, direction, alpha, duration, fixed=None):
         import torch
-        from go2w_supermimic.core.imagine import reward_terms
 
         self.plant.restore(start.physical)
         history, previous = start.history, start.previous
@@ -149,12 +139,7 @@ class Diagnostic:
                 peak, wheels = self.plant.step(action[0].numpy())
                 state, pose = self.measured()
                 alive = peak <= self.plant.collision_threshold and state[0, 3] < -self.plant.fall_cos
-                terms = reward_terms(state, action, previous, start.command, self.constants,
-                                     state.new_tensor([float(alive)]), scan=self.field.scan(state, pose))
-                effort = self.plant.data.qfrc_actuator[self.plant.dof_ids]
-                terms["joint_torques_l2"] = state.new_tensor([effort @ effort])
-                weighted = {k: self.dt * self.weights[k] * float(v[0]) for k, v in terms.items()}
-                rows.append((state, pose, wheels, weighted))
+                rows.append((state, pose, wheels))
                 actions.append(action)
                 if not alive:
                     return rows, actions, "termination"
@@ -164,43 +149,34 @@ class Diagnostic:
 
     def imagined(self, start, direction, alpha, duration, horizon, fixed=None):
         import torch
-        from go2w_supermimic.core.imagine import reward_terms, survival
-        from go2w_supermimic.core.policy import critic_input
         from go2w_supermimic.core.terrain import advance_pose
 
         state, pose, history, previous = start.state, start.pose, start.history, start.previous
         command = start.command
-        alive = state.new_ones(1)
-        weighted = {}
         outputs = []
         for i in range(horizon):
             base = self.actor(history) if fixed is None else fixed[i]
             action = base + direction * alpha if i < duration else base
-            scan = self.field.scan(state, pose)
-            next_state, delta, _, logit = self.model.forward_all(
-                state, action, previous, torch.cat((start.context, scan), -1))
-            pose = advance_pose(pose, delta)
-            scan = self.field.scan(next_state, pose)
-            cont = survival(next_state) * (1 - logit.squeeze(-1).sigmoid())
-            for name, term in reward_terms(next_state, action, previous, command, self.constants, cont, scan).items():
-                piece = self.gamma**i * alive * self.dt * self.weights[name] * term
-                weighted[name] = weighted.get(name, 0.) + piece
-            alive = alive * cont
+            ground_base = self.field.sample(pose[:, :2])
+            features = self.field.features(state, pose, ground_base)
+            model_context = torch.cat((start.context, features), -1)
+            next_state, delta, _, _ = self.model.forward_all(
+                state, action, previous, model_context, pose=pose, field=self.field,
+                dt=self.dt, ground_base=ground_base,
+            )
+            next_pose = advance_pose(pose, delta)
             history = self.next_history(history, next_state, action, command)
-            state, previous = next_state, action
-            outputs.append(state)
-        critic_features = torch.cat((critic_input(state, command, start.context, previous), scan), -1)
-        bootstraps = {name: self.gamma**horizon * alive * critic(critic_features).squeeze(-1)
-                      for name, critic in self.critics.items()}
-        return outputs, weighted, bootstraps
+            state, pose, previous = next_state, next_pose, action
+            outputs.append((state, pose))
+        return outputs
 
     def pair(self, scenario, anchor, start, direction, alpha, n, fixed, mode):
         import torch
 
         positive, _, plim = self.physical(start, direction, alpha, n, fixed)
         negative, _, nlim = self.physical(start, direction, -alpha, n, fixed)
-        imagined_pos, pos_rewards, pos_v = self.imagined(start, direction, alpha, n, 32, fixed)
-        imagined_neg, neg_rewards, neg_v = self.imagined(start, direction, -alpha, n, 32, fixed)
+        imagined_pos = self.imagined(start, direction, alpha, n, 32, fixed)
+        imagined_neg = self.imagined(start, direction, -alpha, n, 32, fixed)
         for h in HORIZONS:
             row = {"skill": scenario.name, "terrain": scenario.terrain, "level": scenario.level,
                    "anchor": anchor, "anchor_step": start.anchor_step, "mode": mode,
@@ -209,7 +185,8 @@ class Diagnostic:
                    "physical_positive_end": plim, "physical_negative_end": nlim}
             if row["valid"]:
                 a, b = positive[h - 1][0][0], negative[h - 1][0][0]
-                ma, mb = imagined_pos[h - 1][0], imagined_neg[h - 1][0]
+                ma, pa = imagined_pos[h - 1]
+                mb, pb = imagined_neg[h - 1]
                 indices = [4, 5, 9]
                 real = (a[indices] - b[indices]) / (2 * alpha)
                 pred = (ma[indices] - mb[indices]) / (2 * alpha)
@@ -221,28 +198,18 @@ class Diagnostic:
                 row["velocity_response_rmse"] = float((pred - real).square().mean().sqrt())
                 row["velocity_prediction_rmse"] = float(((ma[4:10] - a[4:10]).square().mean()
                                                          + (mb[4:10] - b[4:10]).square().mean()).sqrt() / np.sqrt(2))
+                real_wheels = (a[34:38] - b[34:38]) / (2 * alpha)
+                predicted_wheels = (ma[34:38] - mb[34:38]) / (2 * alpha)
+                row["wheel_response_real_rad_s"] = real_wheels.tolist()
+                row["wheel_response_wm_rad_s"] = predicted_wheels.tolist()
+                row["wheel_response_rmse_rad_s"] = float((predicted_wheels - real_wheels).square().mean().sqrt())
+                real_xy = (positive[h - 1][1][0, :2] - negative[h - 1][1][0, :2]) / (2 * alpha)
+                predicted_xy = (pa[0, :2] - pb[0, :2]) / (2 * alpha)
+                row["planar_displacement_response_real_m"] = real_xy.tolist()
+                row["planar_displacement_response_wm_m"] = predicted_xy.tolist()
                 row["gravity_prediction_rmse"] = float(((ma[1:4] - a[1:4]).square().mean()
                                                         + (mb[1:4] - b[1:4]).square().mean()).sqrt() / np.sqrt(2))
                 row["network_contact_switch"] = any(r[2] != start.contact for r in positive[:h] + negative[:h])
-                def reward(trace):
-                    return sum(self.gamma**i * sum(r[3].values()) for i, r in enumerate(trace[:h]))
-                row["real_state_reward_fd"] = (reward(positive) - reward(negative)) / (2 * alpha)
-                _, p_rewards, p_values = (imagined_pos, pos_rewards, pos_v) if h == 32 else self.imagined(start, direction, alpha, n, h, fixed)
-                _, m_rewards, m_values = (imagined_neg, neg_rewards, neg_v) if h == 32 else self.imagined(start, direction, -alpha, n, h, fixed)
-                row["wm_reward_fd"] = float((sum(p_rewards.values()) - sum(m_rewards.values())) / (2 * alpha))
-                row["target_critic_fd"] = float((p_values["target_critic"] - m_values["target_critic"]) / (2 * alpha))
-            knob = torch.tensor(0., requires_grad=True)
-            with torch.enable_grad():
-                _, terms, boot = self.imagined(start, direction, knob, n, h, fixed)
-                objective = sum(terms.values())
-                row["wm_reward_ad"] = float(torch.autograd.grad(objective, knob, retain_graph=True)[0])
-                row["target_critic_ad"] = float(torch.autograd.grad(boot["target_critic"], knob, retain_graph=True)[0])
-                row["online_critic_ad"] = float(torch.autograd.grad(boot["critic"], knob, retain_graph=True)[0])
-                row["actor_objective_ad"] = row["wm_reward_ad"] + row["target_critic_ad"]
-                for name in ("track_linear_velocity", "track_angular_velocity", "leg_posture",
-                             "rolling_leg_motion", "unnecessary_wheel_lift", "terminated"):
-                    gradient = torch.autograd.grad(terms[name], knob, retain_graph=True)[0]
-                    row[f"ad_{name}"] = float(gradient)
             yield row
 
 
@@ -262,7 +229,8 @@ def main():
     checkpoint = torch.load(args.checkpoint, map_location="cpu", weights_only=True)
     args.output.mkdir(parents=True, exist_ok=False)
     rows, counts = [], {}
-    for scenario in scenarios():
+    selected = {"forward", "left", "yaw_left", "step_1_approach"}
+    for scenario in (item for item in scenarios() if item.name in selected):
         controls = FixedCommand()
         env = ManagerBasedRlEnv(configure(checkpoint, scenario.terrain, scenario.level, controls), device="cpu")
         env.reset()
@@ -280,10 +248,9 @@ def main():
                 nominal_rows, actions, _ = diag.physical(start, direction, 0., 1)
                 if len(actions) < 32:
                     actions += [actions[-1]] * (32 - len(actions))
-                for mode, tape in (("fixed", actions), ("actor", None)):
-                    for n in (1, 8):
-                        for eps in EPSILONS:
-                            rows.extend(diag.pair(scenario, anchor, start, direction, eps, n, tape, mode))
+                for n in (1, 8):
+                    for eps in EPSILONS:
+                        rows.extend(diag.pair(scenario, anchor, start, direction, eps, n, actions, "fixed"))
                 print(f"{scenario.name} {anchor}: {len(nominal_rows)} nominal steps, {len(rows)} total paired rows", flush=True)
         finally:
             plant.close()
@@ -293,7 +260,7 @@ def main():
         output.writeheader()
         output.writerows(rows)
     summary = {"checkpoint": str(args.checkpoint), "anchors": counts, "groups": {}}
-    for mode in ("fixed", "actor"):
+    for mode in ("fixed",):
         for n in (1, 8):
             for h in HORIZONS:
                 group = [r for r in rows if r["mode"] == mode and r["perturbation_steps"] == n

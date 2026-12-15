@@ -17,7 +17,8 @@ def observation_noise(state, horizon):
     )
 
 
-def accumulated_actor(rollout, learner, seed, constants, weights, order, dt, finish_update):
+def accumulated_actor(rollout, learner, seed, constants, weights, order, dt, finish_update,
+                      *, update_actor=True):
     args = learner.args
     optimizer = learner.optimizers[1]
     optimizer.zero_grad(set_to_none=True)
@@ -26,12 +27,13 @@ def accumulated_actor(rollout, learner, seed, constants, weights, order, dt, fin
     total_loss = seed["state"].new_zeros(())
     for start in range(0, size, args.imag_micro_batch):
         part = slice(start, min(size, start + args.imag_micro_batch))
-        loss, inputs, targets = rollout(
-            learner.model, learner.actor, learner.target, {k: v[part] for k, v in seed.items()},
-            constants, weights, order, horizon=args.horizon, dt=dt, gamma=args.gamma, lam=args.lam,
-            field=learner.field, step_fn=learner.imagined_step,
-            noise_draws=tuple(draw[:, part] for draw in noise),
-        )
+        with torch.set_grad_enabled(update_actor):
+            loss, inputs, targets = rollout(
+                learner.model, learner.actor, learner.target, {k: v[part] for k, v in seed.items()},
+                constants, weights, order, horizon=args.horizon, dt=dt, gamma=args.gamma, lam=args.lam,
+                field=learner.field, step_fn=learner.imagined_step,
+                noise_draws=tuple(draw[:, part] for draw in noise),
+            )
         if not torch.isfinite(loss):
             optimizer.zero_grad(set_to_none=True)
             print("RECOVERY skipped non-finite Actor micro batch; optimizer unchanged", flush=True)
@@ -42,9 +44,13 @@ def accumulated_actor(rollout, learner, seed, constants, weights, order, dt, fin
         all_inputs[:, part] = inputs.detach()
         all_targets[:, part] = targets.detach()
         contribution = loss * ((part.stop - start) / size)
-        contribution.backward()
+        if update_actor:
+            contribution.backward()
         total_loss += contribution.detach()
         del loss, contribution, inputs, targets
+    if not update_actor:
+        optimizer.zero_grad(set_to_none=True)
+        return total_loss, all_inputs, all_targets
     if finish_update(optimizer, list(learner.actor.parameters()), args.actor_grad_clip_element):
         return total_loss, all_inputs, all_targets
     return None

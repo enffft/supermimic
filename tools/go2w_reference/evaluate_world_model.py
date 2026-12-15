@@ -1,6 +1,7 @@
-"""Measure one- and multi-step structured WM error on fresh Go2W transitions."""
+"""Evaluate structured Go2W dynamics on fixed, moving Actor trajectories."""
 
 import argparse
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -9,16 +10,109 @@ from reference_source import aligned_source
 from training_acceleration import ordered_physics
 
 
+SCENARIOS = (
+    ("flat_forward", "flat", (0.10, 0.0, 0.0)),
+    ("flat_lateral", "flat", (0.0, 0.10, 0.0)),
+    ("flat_rotation", "flat", (0.0, 0.0, 0.10)),
+    ("stairs_up", "up", (0.10, 0.0, 0.0)),
+    ("stairs_down", "down", (-0.10, 0.0, 0.0)),
+    ("platform_entry_exit", "platform", (0.30, 0.0, 0.0)),
+    ("rough", "rubble", (0.20, 0.0, 0.0)),
+    ("slope", "slope", (0.20, 0.0, 0.0)),
+)
+WINDOW_STARTS = (40, 72, 104, 136)
+
+
+def _checkpoint_sha(path):
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def _metrics(error, mask):
+    selected = error[mask]
+    if not selected.numel():
+        return {"count": 0, "mae": None, "rmse": None, "bias": None}
+    return {
+        "count": int(selected.shape[0]),
+        "mae": selected.abs().mean(0).cpu().tolist(),
+        "rmse": selected.square().mean(0).sqrt().cpu().tolist(),
+        "bias": selected.mean(0).cpu().tolist(),
+    }
+
+
+def _binary_metrics(logits, labels, mask):
+    import torch
+    import torch.nn.functional as F
+
+    result = {}
+    for index, name in enumerate(("light", "severe")):
+        selected_logits = logits[..., index][mask]
+        selected_labels = labels[..., index][mask].bool()
+        positive = selected_labels
+        negative = ~selected_labels
+        predicted = selected_logits.sigmoid() >= 0.5
+        tp = int((predicted & positive).sum())
+        fp = int((predicted & negative).sum())
+        fn = int((~predicted & positive).sum())
+        tn = int((~predicted & negative).sum())
+        pcount, ncount = int(positive.sum()), int(negative.sum())
+        result[name] = {
+            "positive_count": pcount,
+            "negative_count": ncount,
+            "true_positive": tp,
+            "false_positive": fp,
+            "false_negative": fn,
+            "true_negative": tn,
+            "precision": tp / (tp + fp) if tp + fp else None,
+            "recall": tp / (tp + fn) if tp + fn else None,
+            "false_positive_rate": fp / (fp + tn) if fp + tn else None,
+            "bce": float(F.binary_cross_entropy_with_logits(
+                selected_logits, selected_labels.float()).cpu()) if selected_labels.numel() else None,
+            "sufficient_positive_support": pcount >= 30,
+        }
+    return result
+
+
+def _contact_metrics(logits, target, mask):
+    import torch
+    import torch.nn.functional as F
+
+    if logits is None or not mask.any():
+        return {"count": int(mask.sum()), "classification": None, "force_mae_n": None}
+    probs = logits[..., :4].sigmoid()
+    actual = target[..., :4] > 0.5
+    predicted = probs >= 0.5
+    force = 100.0 * logits[..., 4:].clamp(-10, 10).sinh().reshape(*logits.shape[:-1], 4, 3)
+    actual_force = target[..., 4:].reshape(*target.shape[:-1], 4, 3)
+    selected_force = (force - actual_force).abs()[mask]
+    selected_logits, selected_labels = logits[..., :4][mask], actual[mask].float()
+    return {
+        "count": int(mask.sum()),
+        "classification": {
+            "positive_count": int(actual[mask].sum()),
+            "negative_count": int((~actual[mask]).sum()),
+            "accuracy": float((predicted[mask] == actual[mask]).float().mean().cpu()),
+            "bce": float(F.binary_cross_entropy_with_logits(selected_logits, selected_labels).cpu()),
+        },
+        "force_mae_n": selected_force.mean(0).cpu().tolist(),
+        "force_rmse_n": selected_force.square().mean(0).sqrt().cpu().tolist(),
+    }
+
+
 def evaluate(source, args):
     import torch
     from mjlab.envs import ManagerBasedRlEnv
-    from go2w_supermimic.core.bridge import pose_delta
     from go2w_supermimic.core.policy import load_actor
     from go2w_supermimic.core.precision_optimization import load_config
-    from go2w_supermimic.core.terrain import TerrainBridge, TerrainField
+    from go2w_supermimic.core.terrain import TerrainBridge, TerrainField, advance_pose
     from go2w_supermimic.core.terrain_world_model import TerrainWorldModel
     from go2w_supermimic.env.terrain import go2w_velocity_terrain_env_cfg
 
+    if args.num_envs < len(SCENARIOS) or args.num_envs % len(SCENARIOS):
+        raise ValueError(f"--num-envs must be a positive multiple of {len(SCENARIOS)}")
     torch.manual_seed(args.seed)
     torch.set_num_threads(1)
     checkpoint = torch.load(args.checkpoint, map_location="cpu", weights_only=True)
@@ -27,8 +121,7 @@ def evaluate(source, args):
     precision = load_config(source / "precision_optimization_config.json")
     cfg = go2w_velocity_terrain_env_cfg(
         play=False, history=checkpoint["history"], seed=args.seed,
-        revision=checkpoint["config"].get("terrain_revision", 8),
-        actor_wheel_vel=False,
+        revision=checkpoint["config"].get("terrain_revision", 8), actor_wheel_vel=False,
         disable_front_sensor_collision=precision["collision"]["disable_front_sensor_collision"],
     )
     cfg.scene.num_envs = args.num_envs
@@ -37,6 +130,28 @@ def evaluate(source, args):
     cfg.sim.njmax = max(cfg.sim.njmax or 0, 2048)
     env = ManagerBasedRlEnv(cfg=cfg, device=args.device)
     try:
+        terrain = env.scene.terrain
+        names = tuple(cfg.scene.terrain.terrain_generator.sub_terrains)
+        ids_by_scenario = {}
+        group_size = args.num_envs // len(SCENARIOS)
+        for index, (scenario, terrain_name, command) in enumerate(SCENARIOS):
+            ids = torch.arange(index * group_size, (index + 1) * group_size, device=args.device)
+            terrain_type = names.index(terrain_name)
+            terrain.terrain_types[ids] = terrain_type
+            ids_by_scenario[scenario] = ids
+            origins = terrain.terrain_origins
+            if terrain_name == "up" or terrain_name == "down":
+                levels = torch.linspace(2, 7, group_size, device=args.device).round().long()
+            elif terrain_name == "platform":
+                levels = torch.linspace(2, 9, group_size, device=args.device).round().long()
+            elif terrain_name == "rubble":
+                levels = torch.linspace(1, 5, group_size, device=args.device).round().long()
+            else:
+                levels = torch.zeros(group_size, dtype=torch.long, device=args.device)
+            levels = levels.clamp_max(origins.shape[0] - 1)
+            terrain.terrain_levels[ids] = levels
+            terrain.env_origins[ids] = origins[levels, terrain_type]
+
         field = TerrainField.from_env(env)
         bridge = TerrainBridge(env, field)
         env._precision_optimization_config = precision
@@ -44,84 +159,223 @@ def evaluate(source, args):
         env._precision_previous_command = torch.zeros((env.num_envs, 3), device=args.device)
         obs, _ = env.reset(seed=args.seed)
         env._precision_previous_pose = bridge.pose().clone()
+        command_term = env.command_manager.get_term("twist")
+        desired = torch.zeros((env.num_envs, 3), device=args.device)
+        scenario_by_env = [""] * env.num_envs
+        for scenario, _, command in SCENARIOS:
+            ids = ids_by_scenario[scenario]
+            desired[ids] = desired.new_tensor(command)
+            for env_id in ids.cpu().tolist():
+                scenario_by_env[env_id] = scenario
+
+        def fix_commands():
+            command_term.vel_command_b.copy_(desired)
+            if hasattr(command_term, "time_left"):
+                command_term.time_left.fill_(10000.0)
+            if hasattr(command_term, "is_standing_env"):
+                command_term.is_standing_env.zero_()
+            if hasattr(command_term, "is_heading_env"):
+                command_term.is_heading_env.zero_()
+            if hasattr(command_term, "is_world_env"):
+                command_term.is_world_env.zero_()
+
         previous = torch.zeros((env.num_envs, 16), device=args.device)
-        states, poses, contexts = [bridge.state()], [bridge.pose()], []
-        actions, previous_actions, contacts, collisions, valid = [], [], [], [], []
+        states, poses, contexts = [], [], []
+        actions, previous_actions, contacts = [], [], []
+        collisions, collision_valid, dynamic_valid, done_rows = [], [], [], []
+        phase_signal = []
+        total_steps = max(WINDOW_STARTS) + args.window_horizon + 1
         with torch.no_grad():
-            for _ in range(args.horizon):
+            for step in range(total_steps):
+                fix_commands()
                 state, pose, context = bridge.state(), bridge.pose(), bridge.context()
                 action = actor(obs["actor"])
+                prior_done = done_rows[-1] if done_rows else torch.zeros_like(previous[:, 0], dtype=torch.bool)
                 obs, _, terminated, truncated, _ = env.step(bridge.env_action(action))
-                states.append(bridge.state())
-                poses.append(bridge.pose())
+                terminated, truncated = terminated.bool(), truncated.bool()
+                done = terminated | truncated
+                next_state, next_pose = bridge.state(), bridge.pose()
+                states.append(state)
+                poses.append(pose)
                 contexts.append(context)
                 actions.append(action)
                 previous_actions.append(previous)
                 contacts.append(bridge.contacts())
-                collisions.append(torch.stack((env._nonwheel_light.float(),
-                                               env._nonwheel_severe.float()), -1))
-                valid.append(~(terminated | truncated))
-                previous = action
+                labels = torch.stack((env._nonwheel_light.float(), env._nonwheel_severe.float()), -1)
+                labels_valid = env._nonwheel_label_valid.bool() & ~prior_done
+                collisions.append(labels)
+                collision_valid.append(labels_valid)
+                dynamic_valid.append(~(done | prior_done) & torch.isfinite(state).all(-1)
+                                     & torch.isfinite(next_state).all(-1))
+                done_rows.append(done | prior_done)
+                previous = action.masked_fill(done[:, None], 0.0)
+                # Coverage signals are intentionally exposed as counts, not claims that a phase occurred.
+                scan = field.scan(state, pose)
+                clearance, relief, _ = field.wheel_geometry(state, pose)
+                contact_now = contacts[-1][:, :4] > 0.5
+                front_support = contact_now[:, :2].any(-1)
+                rear_support = contact_now[:, 2:].any(-1)
+                switch = (contact_now != (contacts[-2][:, :4] > 0.5)).any(-1) if step else torch.zeros_like(done)
+                forward_scan = scan.reshape(env.num_envs, 21, 13)[:, 11:19]
+                near_obstacle = (forward_scan[:, :, 6].amin(-1) < state[:, 0] - 0.05)
+                phase_signal.append(torch.stack((near_obstacle.float(), (relief > 0.03).any(-1).float(),
+                                                (~front_support & rear_support).float(), switch.float(),
+                                                (relief[:, 2:] > 0.03).any(-1).float()), -1))
 
-            predicted_state, predicted_pose = states[0].clone(), poses[0].clone()
-            predictions = []
-            for t in range(args.horizon):
-                features = field.features(predicted_state, predicted_pose)
-                model_context = torch.cat((contexts[t], features), -1)
-                next_state, delta, contact_logits, collision_logits = model.forward_all(
-                    predicted_state, actions[t], previous_actions[t], model_context,
-                    pose=predicted_pose, field=field, dt=env.step_dt,
+        # Four fixed windows per trajectory, all after at least 0.8s of real Actor motion.
+        starts = torch.arange(env.num_envs, device=args.device).repeat_interleave(len(WINDOW_STARTS))
+        offsets = torch.tensor(WINDOW_STARTS, device=args.device).repeat(env.num_envs)
+        scenario_windows = [scenario_by_env[i] for i in starts.cpu().tolist()]
+        start_state = torch.stack(states)[offsets, starts]
+        start_pose = torch.stack(poses)[offsets, starts]
+        window_actions = torch.stack(actions)[offsets[:, None] + torch.arange(args.window_horizon, device=args.device),
+                                               starts[:, None]]
+        window_previous = torch.stack(previous_actions)[offsets[:, None] + torch.arange(args.window_horizon, device=args.device),
+                                                        starts[:, None]]
+        window_context = torch.stack(contexts)[offsets[:, None] + torch.arange(args.window_horizon, device=args.device),
+                                                starts[:, None]]
+        window_truth = torch.stack(states)[offsets[:, None] + torch.arange(1, args.window_horizon + 1, device=args.device),
+                                            starts[:, None]]
+        window_pose_truth = torch.stack(poses)[offsets[:, None] + torch.arange(1, args.window_horizon + 1, device=args.device),
+                                                starts[:, None]]
+        window_dynamics_valid = torch.stack(dynamic_valid)[offsets[:, None] + torch.arange(args.window_horizon, device=args.device),
+                                                            starts[:, None]]
+        window_contacts = torch.stack(contacts)[offsets[:, None] + torch.arange(args.window_horizon, device=args.device),
+                                                  starts[:, None]]
+        window_collisions = torch.stack(collisions)[offsets[:, None] + torch.arange(args.window_horizon, device=args.device),
+                                                     starts[:, None]]
+        window_collision_valid = torch.stack(collision_valid)[offsets[:, None] + torch.arange(args.window_horizon, device=args.device),
+                                                               starts[:, None]]
+        window_phases = torch.stack(phase_signal)[offsets[:, None] + torch.arange(args.window_horizon, device=args.device),
+                                                   starts[:, None]]
+
+        state, pose = start_state.clone(), start_pose.clone()
+        predicted_states, predicted_poses, contact_logits, collision_logits = [], [], [], []
+        with torch.no_grad():
+            for step in range(args.window_horizon):
+                ground_base = field.sample(pose[:, :2])
+                features = field.features(state, pose, ground_base)
+                context = torch.cat((window_context[:, step], features), -1)
+                state, delta, contact, collision = model.forward_all(
+                    state, window_actions[:, step], window_previous[:, step], context,
+                    pose=pose, field=field, dt=env.step_dt, ground_base=ground_base,
                 )
-                from go2w_supermimic.core.terrain import advance_pose
-                predicted_pose = advance_pose(predicted_pose, delta)
-                predicted_state = next_state
-                predictions.append((next_state.clone(), predicted_pose.clone(),
-                                    contact_logits, collision_logits))
+                pose = advance_pose(pose, delta)
+                predicted_states.append(state)
+                predicted_poses.append(pose)
+                contact_logits.append(contact)
+                collision_logits.append(collision)
+        predicted_states = torch.stack(predicted_states, 1)
+        predicted_poses = torch.stack(predicted_poses, 1)
+        contact_logits = torch.stack(contact_logits, 1)
+        collision_logits = torch.stack(collision_logits, 1)
+        dynamic_mask = window_dynamics_valid.bool().cumprod(1).bool()
+        finite_truth = torch.isfinite(window_truth).all(-1) & torch.isfinite(window_pose_truth).all(-1)
+        finite_prediction = torch.isfinite(predicted_states).all(-1) & torch.isfinite(predicted_poses).all(-1)
+        dynamic_mask &= finite_truth & finite_prediction
 
-        def metrics(steps):
-            predicted_state, predicted_pose, contact_logits, collision_logits = predictions[steps - 1]
-            target_state, target_pose = states[steps], poses[steps]
-            mask = torch.stack(valid[:steps]).all(0)
-            mask &= torch.isfinite(target_state).all(-1) & torch.isfinite(predicted_state).all(-1)
-            error = (predicted_state - target_state).abs()
-            pose_error = (predicted_pose - target_pose).abs()
-            result = {
-                "valid_envs": int(mask.sum()),
-                "finite": bool(torch.isfinite(predicted_state[mask]).all()
-                               and torch.isfinite(predicted_pose[mask]).all()),
-                "state_mae": {
-                    "base_height_m": float(error[mask, 0].mean()),
-                    "gravity_xyz": float(error[mask, 1:4].mean()),
-                    "linear_velocity_xyz_m_s": float(error[mask, 4:7].mean()),
-                    "angular_velocity_xyz_rad_s": float(error[mask, 7:10].mean()),
-                    "joint_position_rad": float(error[mask, 10:22].mean()),
-                    "joint_velocity_rad_s": float(error[mask, 22:34].mean()),
-                    "wheel_velocity_rad_s": float(error[mask, 34:38].mean()),
+        def horizon_metrics(horizon, select=None):
+            ix = horizon - 1
+            mask = dynamic_mask[:, :horizon].all(-1)
+            if select is not None:
+                mask &= select
+            pred, truth = predicted_states[:, ix], window_truth[:, ix]
+            pose_pred, pose_truth = predicted_poses[:, ix], window_pose_truth[:, ix]
+            state_error = pred - truth
+            pose_error = pose_pred - pose_truth
+            yaw_error = torch.atan2(pose_error[:, 2].sin(), pose_error[:, 2].cos())
+            plane = _metrics(pose_error[:, :2], mask)
+            z_pred = field.sample(pose_pred[:, :2]) + pred[:, 0]
+            z_truth = field.sample(pose_truth[:, :2]) + truth[:, 0]
+            wheel_linear_error = 0.086 * state_error[:, 34:38]
+            axes = ("x", "y", "z")
+            def axis_metrics(error, names):
+                values = _metrics(error, mask)
+                return {name: {"mae": values["mae"][i], "rmse": values["rmse"][i],
+                               "bias": values["bias"][i]} for i, name in enumerate(names)}
+            return {
+                "valid_windows": int(mask.sum()),
+                "finite_open_loop": bool(finite_prediction[mask, :horizon].all()) if mask.any() else False,
+                "vx_vy_vz_m_s": axis_metrics(state_error[:, 4:7], axes),
+                "wx_wy_wz_rad_s": axis_metrics(state_error[:, 7:10], axes),
+                "low_speed_bias_vx_vy_wz": {
+                    "vx_m_s": float(state_error[mask, 4].mean().cpu()) if mask.any() else None,
+                    "vy_m_s": float(state_error[mask, 5].mean().cpu()) if mask.any() else None,
+                    "wz_rad_s": float(state_error[mask, 9].mean().cpu()) if mask.any() else None,
                 },
-                "pose_mae": {"xy_m": float(pose_error[mask, :2].mean()),
-                             "yaw_rad": float(pose_error[mask, 2].mean())},
+                "base_planar_position": {
+                    "x_mae_m": plane["mae"][0] if plane["count"] else None,
+                    "y_mae_m": plane["mae"][1] if plane["count"] else None,
+                    "euclidean_mae_m": float(pose_error[mask, :2].norm(dim=-1).mean().cpu()) if mask.any() else None,
+                    "euclidean_rmse_m": float(pose_error[mask, :2].square().sum(-1).mean().sqrt().cpu()) if mask.any() else None,
+                },
+                "absolute_world_height_m": _metrics((z_pred - z_truth)[:, None], mask),
+                "relative_terrain_height_m": _metrics(state_error[:, 0:1], mask),
+                "yaw_wrapped_rad": _metrics(yaw_error[:, None], mask),
+                "leg_position_rad": _metrics(state_error[:, 10:22], mask),
+                "leg_velocity_rad_s": _metrics(state_error[:, 22:34], mask),
+                "wheel_angular_velocity_rad_s": _metrics(state_error[:, 34:38], mask),
+                "wheel_rim_linear_velocity_m_s": _metrics(wheel_linear_error, mask),
+                "wheel_contact": _contact_metrics(contact_logits[:, ix], window_contacts[:, ix], mask),
             }
-            if contact_logits is not None:
-                target_contact = contacts[steps - 1]
-                result["wheel_contact_accuracy"] = float((
-                    (contact_logits[mask, :4].sigmoid() > .5)
-                    == (target_contact[mask, :4] > .5)).float().mean())
-                predicted_force = 100. * contact_logits[mask, 4:].sinh().reshape(-1, 4, 3)
-                actual_force = target_contact[mask, 4:].reshape(-1, 4, 3)
-                result["wheel_force_mae_n"] = float((predicted_force - actual_force).abs().mean())
-            if collision_logits is not None:
-                target_collision = collisions[steps - 1]
-                result["collision_light_bce"] = float(torch.nn.functional.binary_cross_entropy_with_logits(
-                    collision_logits[mask, :1], target_collision[mask, :1]))
-                result["collision_severe_bce"] = float(torch.nn.functional.binary_cross_entropy_with_logits(
-                    collision_logits[mask, 1:], target_collision[mask, 1:]))
-            return result
 
+        horizons = {}
+        for horizon in (1, 8, 32):
+            by_scenario = {name: horizon_metrics(horizon, torch.tensor(
+                [item == name for item in scenario_windows], device=args.device)) for name, _, _ in SCENARIOS}
+            horizons[f"H{horizon}"] = {"overall": horizon_metrics(horizon), "by_scenario": by_scenario}
+
+        # Collision masks are independent from dynamics validity; a first terminal label stays in this set.
+        classifier_logits, classifier_labels, classifier_mask = [], [], []
+        trajectory_states = torch.stack(states)
+        trajectory_context = torch.stack(contexts)
+        trajectory_actions = torch.stack(actions)
+        trajectory_previous = torch.stack(previous_actions)
+        trajectory_collisions = torch.stack(collisions)
+        trajectory_collision_valid = torch.stack(collision_valid)
+        with torch.no_grad():
+            flat_state = trajectory_states.flatten(0, 1)
+            flat_pose = torch.stack(poses).flatten(0, 1)
+            flat_features = field.features(flat_state, flat_pose)
+            flat_context = torch.cat((trajectory_context.flatten(0, 1), flat_features), -1)
+            _, _, real_logits = model._raw(
+                flat_state, trajectory_actions.flatten(0, 1), trajectory_previous.flatten(0, 1),
+                flat_context,
+            )
+            real_logits = real_logits.reshape(env.num_envs, total_steps, 2).transpose(0, 1)
+            classifier_logits.append(real_logits)
+            classifier_labels.append(trajectory_collisions)
+            classifier_mask.append(trajectory_collision_valid)
+        collision_report = _binary_metrics(torch.cat(classifier_logits), torch.cat(classifier_labels),
+                                           torch.cat(classifier_mask))
+
+        phase_names = ("approach_scan_cue", "wheel_tread_relief", "front_lift_with_rear_support",
+                       "wheel_support_switch", "rear_wheel_tread_relief")
+        phase_counts = {}
+        for name, _, _ in SCENARIOS:
+            rows = torch.tensor([item == name for item in scenario_windows], device=args.device)
+            signals = window_phases[rows]
+            phase_counts[name] = {phase: int(signals[..., index].any(-1).sum())
+                                  for index, phase in enumerate(phase_names)}
+        readiness = {
+            "open_loop_h32_coverage": int(dynamic_mask[:, :32].all(-1).sum()),
+            "collision_positive_counts": {name: collision_report[name]["positive_count"]
+                                          for name in ("light", "severe")},
+            "severe_collision_sufficiently_supported": collision_report["severe"]["sufficient_positive_support"],
+            "phase_coverage": phase_counts,
+            "undercovered_phase_scenarios": [scenario for scenario, counts in phase_counts.items()
+                                             if min(counts.values()) < args.minimum_phase_windows],
+        }
         return {
-            "checkpoint": str(args.checkpoint.resolve()), "step": int(checkpoint["step"]),
-            "seed": args.seed, "envs": env.num_envs, "rollout_steps": args.horizon,
-            "prediction_mode": "open-loop dynamics with recorded Actor actions; predicted states, poses and terrain features roll forward",
-            "H1": metrics(1), "H8": metrics(args.horizon),
+            "checkpoint": str(args.checkpoint.resolve()), "checkpoint_sha256": _checkpoint_sha(args.checkpoint),
+            "step": int(checkpoint["step"]), "seed": args.seed, "envs": env.num_envs,
+            "scenario_counts": {name: int(len(ids)) for name, ids in ids_by_scenario.items()},
+            "real_motion_steps_before_evaluation_windows": min(WINDOW_STARTS),
+            "window_starts_after_reset": list(WINDOW_STARTS), "window_horizon_steps": args.window_horizon,
+            "prediction_mode": "open-loop; true initial state followed by recorded actions, recorded legal context, predicted state/pose and re-queried terrain features",
+            "collision_prediction_mode": "one-step collision-head diagnostics from real state/action inputs; independent collision-valid mask includes first terminal transition",
+            "horizons": horizons, "collision_classifier": collision_report,
+            "coverage": readiness,
         }
     finally:
         env.close()
@@ -134,8 +388,9 @@ def main():
     parser.add_argument("--optimization-config", type=Path,
                         default=Path(__file__).with_name("precision_optimization_config.json"))
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--num-envs", type=int, default=128)
-    parser.add_argument("--horizon", type=int, choices=(8,), default=8)
+    parser.add_argument("--num-envs", type=int, default=256)
+    parser.add_argument("--window-horizon", type=int, choices=(32,), default=32)
+    parser.add_argument("--minimum-phase-windows", type=int, default=8)
     parser.add_argument("--seed", type=int, default=2026)
     parser.add_argument("--device", default="cuda:0")
     args = parser.parse_args()

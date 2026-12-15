@@ -92,13 +92,30 @@ def fixed_wm_step(model, field, state, pose, context, action, previous,
     active = current | usable
     state = mask_rows(state, active)
     pose = mask_rows(pose, active)
-    context = torch.cat((mask_rows(context, active), field.scan(state, pose)), -1)
-    pred, delta, contact, collision = model.forward_all(
-        state, mask_rows(action, active), mask_rows(previous, active), context,
-    )
-
-    error = torch.cat((mask_rows(pred, current) - mask_rows(next_state, current),
-                       mask_rows(delta, current) - mask_rows(pose_delta, current)), -1)
+    model_context = mask_rows(context, active)
+    if getattr(model, "structured_dynamics", False):
+        # This base sample is shared by the scan, wheel geometry, target
+        # encoding and structured height integration for this predicted state.
+        ground_base = field.sample(pose[:, :2])
+        terrain = field.features(state, pose, ground_base)
+        model_context = torch.cat((model_context, terrain), -1)
+        raw, contact, collision = model._raw(
+            state, mask_rows(action, active), mask_rows(previous, active), model_context,
+        )
+        target = model.encode_targets(state, mask_rows(next_state, current), pose,
+                                      mask_rows(pose_delta, current), field,
+                                      ground_base=ground_base)
+        error = mask_rows(raw - target, current)
+        pred, delta, next_pose = model.integrate(state, pose, raw, field,
+                                                 ground_base=ground_base)
+    else:
+        model_context = torch.cat((model_context, field.scan(state, pose)), -1)
+        pred, delta, contact, collision = model.forward_all(
+            state, mask_rows(action, active), mask_rows(previous, active), model_context,
+        )
+        error = torch.cat((mask_rows(pred, current) - mask_rows(next_state, current),
+                           mask_rows(delta, current) - mask_rows(pose_delta, current)), -1)
+        next_pose = advance_pose(mask_rows(pose, current), mask_rows(delta, current))
     dynamics = (error / model.output_norm.scale).square().mean(-1).sum()
 
     finite_contacts = current & torch.isfinite(contacts).all(-1)
@@ -115,7 +132,6 @@ def fixed_wm_step(model, field, state, pose, context, action, previous,
     labels = mask_rows(label, usable)
     collision_loss = F.binary_cross_entropy_with_logits(logits, labels, reduction="none")
     collision_loss = mask_rows(collision_loss, usable).sum()
-    next_pose = advance_pose(mask_rows(pose, current), mask_rows(delta, current))
     return (
         mask_rows(pred, current), next_pose, dynamics + .1 * auxiliary, collision_loss,
         torch.where(finite_contacts, classification.detach(), 0.).sum(),

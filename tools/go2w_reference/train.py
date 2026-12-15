@@ -52,8 +52,10 @@ def run(args, training_args):
     cuda = torch.device(sizes.device).type == "cuda"
     if args.sync_after and not cuda:
         raise ValueError("--sync-after is a CUDA diagnostic")
+    diagnostic_revision = (sizes.terrain_revision == 7
+                           or args.optimization_config is not None and sizes.terrain_revision == 8)
     if (args.debug_wm or args.capture_wm_batches) and (
-        not sizes.terrain or sizes.terrain_revision != 7 or sizes.teacher_task
+        not sizes.terrain or not diagnostic_revision or sizes.teacher_task
     ):
         raise ValueError("WM diagnostics require the aligned Blind terrain task")
     if args.lateral_cap is not None:
@@ -390,6 +392,7 @@ def run(args, training_args):
         nonlocal save_count
         if wm_diagnostics is not None:
             wm_diagnostics.iteration(step // sizes.num_steps_per_env, optimizer_steps["wm"])
+            wm_diagnostics.verify_actor_frozen(learner, step // sizes.num_steps_per_env)
         result = original_save(learner, *call_args, **call_kwargs)
         save_count += 1
         snapshot(False)

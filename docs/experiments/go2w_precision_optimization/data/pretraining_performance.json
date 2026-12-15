@@ -1,0 +1,49 @@
+{
+  "status": "no_stable_training_throughput_measurement",
+  "current_2048_attempt": {
+    "environment_iterations": 8,
+    "stable_iteration_samples": 0,
+    "steady_real_transitions_per_second": null,
+    "wm_only_steady_throughput": null,
+    "wm_plus_critic_steady_throughput": null,
+    "peak_torch_allocated_mib": 2470.4,
+    "peak_torch_reserved_mib": 2568.0,
+    "reason": "stopped at first WM update failure before steady-state timing"
+  },
+  "isolated_component_profile": {
+    "batch_size": 2048,
+    "window": 8,
+    "execution": "isolated eager component timing on a copy of a captured real-batch model; CUDA events",
+    "median_ms": {
+      "terrain_height_scan": 0.43929600715637207,
+      "wheel_fk_and_clearance": 0.8482239842414856,
+      "combined_terrain_features": 1.1141120195388794,
+      "wm_input_normalization": 0.02051199972629547,
+      "wm_mlp_forward": 0.27852800488471985,
+      "structured_target_encoding": 0.9953280091285706,
+      "structured_integration": 1.3588800430297852,
+      "full_wm_forward": 46.63328170776367,
+      "full_wm_backward": 60.33174514770508,
+      "optimizer_step": 0.12697599828243256
+    },
+    "notes": [
+      "The isolated profile uses real Replay rows and unchanged WM parameters copied before the first update.",
+      "Component timings overlap inside full WM forward and should not be summed.",
+      "The training wrapper separately records synchronized physical, replay, WM update and optimizer phases."
+    ],
+    "interpretation": "Eager CUDA-event profile on a copy of one real batch; component timings overlap with full WM forward/backward and are not additive. End-to-end stable WM update timing was not obtained."
+  },
+  "historical_comparisons": {
+    "v8_full_training_reported_transitions_per_second": 4049,
+    "v8_full_training_reported_peak_gpu_memory_mib": 7055,
+    "earlier_2048_env_wm_smoke_reported_transitions_per_second": 2992,
+    "earlier_2048_env_wm_smoke_median_iteration_ms": 684.5,
+    "earlier_2048_env_wm_smoke_stable_samples": 4,
+    "comparability": "Different code/workload/sample lengths; cannot claim improvement or regression against current stopped attempt."
+  },
+  "optimization_changes": [
+    "Cache fixed robot geometry tensors on TerrainField.",
+    "Share the same-state base-height sample across terrain scan, wheel geometry, target encoding and structured integration.",
+    "Reuse predicted-state scan/base sample between adjacent imagination steps while recomputing for each new predicted pose."
+  ]
+}

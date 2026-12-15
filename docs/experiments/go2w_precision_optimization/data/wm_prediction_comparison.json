@@ -1,0 +1,208 @@
+{
+  "candidate_checkpoint": null,
+  "candidate_status": "not_measured; 2048-env WM run had zero successful optimizer steps and saved no candidate checkpoint",
+  "debug_only_evaluator_smoke": {
+    "source_file": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/audits/wm_eval_fixed_cache_smoke.json",
+    "checkpoint": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/audits/gpu_component_profile_128_fixed/run/model_16.pt",
+    "checkpoint_sha256": "c687eb844ec016ae84affb675ecdf2dd625d8ccd25b6f487097903b793cad8fa",
+    "checkpoint_training_step": 16,
+    "seed": 2026,
+    "envs": 8,
+    "windows_per_horizon": 32,
+    "prediction_mode": "open-loop; true initial state followed by recorded actions, recorded legal context, predicted state/pose and re-queried terrain features",
+    "horizons": {
+      "H1": {
+        "valid_windows": 32,
+        "finite_open_loop": true,
+        "vx_mae_m_s": 0.007948707789182663,
+        "vx_rmse_m_s": 0.009580300189554691,
+        "vx_bias_m_s": 0.005825411528348923,
+        "vy_mae_m_s": 0.004428046755492687,
+        "vy_rmse_m_s": 0.005727744661271572,
+        "vy_bias_m_s": -0.001688040909357369,
+        "wz_mae_rad_s": 0.02150636911392212,
+        "wz_rmse_rad_s": 0.030848950147628784,
+        "wz_bias_rad_s": -0.006424654275178909,
+        "planar_position_euclidean_mae_m": 0.0001761205494403839,
+        "planar_position_euclidean_rmse_m": 0.00019188613805454224,
+        "wheel_angular_velocity_mae_rad_s_per_wheel": [
+          0.5564969778060913,
+          0.29960089921951294,
+          0.3615076243877411,
+          0.3612399399280548
+        ],
+        "wheel_angular_velocity_rmse_rad_s_per_wheel": [
+          1.2942719459533691,
+          0.5164478421211243,
+          0.7358808517456055,
+          0.4781189262866974
+        ]
+      },
+      "H8": {
+        "valid_windows": 32,
+        "finite_open_loop": true,
+        "vx_mae_m_s": 0.052419643849134445,
+        "vx_rmse_m_s": 0.06816547363996506,
+        "vx_bias_m_s": 0.052419643849134445,
+        "vy_mae_m_s": 0.012175289914011955,
+        "vy_rmse_m_s": 0.015872906893491745,
+        "vy_bias_m_s": -0.006339279469102621,
+        "wz_mae_rad_s": 0.04052703082561493,
+        "wz_rmse_rad_s": 0.051935356110334396,
+        "wz_bias_rad_s": -0.010995624586939812,
+        "planar_position_euclidean_mae_m": 0.00515001593157649,
+        "planar_position_euclidean_rmse_m": 0.0056671081110835075,
+        "wheel_angular_velocity_mae_rad_s_per_wheel": [
+          1.4076924324035645,
+          0.6687287092208862,
+          1.168879747390747,
+          1.5597269535064697
+        ],
+        "wheel_angular_velocity_rmse_rad_s_per_wheel": [
+          2.3195948600769043,
+          1.054356336593628,
+          1.999026894569397,
+          1.7677363157272339
+        ]
+      },
+      "H32": {
+        "valid_windows": 32,
+        "finite_open_loop": true,
+        "vx_mae_m_s": 0.168980211019516,
+        "vx_rmse_m_s": 0.1707760989665985,
+        "vx_bias_m_s": 0.168980211019516,
+        "vy_mae_m_s": 0.0351049080491066,
+        "vy_rmse_m_s": 0.038530271500349045,
+        "vy_bias_m_s": -0.03506621718406677,
+        "wz_mae_rad_s": 0.10846284031867981,
+        "wz_rmse_rad_s": 0.12057197839021683,
+        "wz_bias_rad_s": -0.0933738648891449,
+        "planar_position_euclidean_mae_m": 0.05882018804550171,
+        "planar_position_euclidean_rmse_m": 0.059534862637519836,
+        "wheel_angular_velocity_mae_rad_s_per_wheel": [
+          5.432811737060547,
+          2.366097927093506,
+          3.514975070953369,
+          2.79986572265625
+        ],
+        "wheel_angular_velocity_rmse_rad_s_per_wheel": [
+          5.714512348175049,
+          2.591607093811035,
+          3.9515979290008545,
+          3.0328710079193115
+        ]
+      }
+    },
+    "collision_classifier": {
+      "light": {
+        "positive_count": 0,
+        "negative_count": 1352,
+        "true_positive": 0,
+        "false_positive": 0,
+        "false_negative": 0,
+        "true_negative": 1352,
+        "precision": null,
+        "recall": null,
+        "false_positive_rate": 0.0,
+        "bce": 0.009983169846236706,
+        "sufficient_positive_support": false
+      },
+      "severe": {
+        "positive_count": 0,
+        "negative_count": 1352,
+        "true_positive": 0,
+        "false_positive": 0,
+        "false_negative": 0,
+        "true_negative": 1352,
+        "precision": null,
+        "recall": null,
+        "false_positive_rate": 0.0,
+        "bce": 0.009884118102490902,
+        "sufficient_positive_support": false
+      }
+    },
+    "coverage": {
+      "open_loop_h32_coverage": 32,
+      "collision_positive_counts": {
+        "light": 0,
+        "severe": 0
+      },
+      "severe_collision_sufficiently_supported": false,
+      "phase_coverage": {
+        "flat_forward": {
+          "approach_scan_cue": 0,
+          "wheel_tread_relief": 0,
+          "front_lift_with_rear_support": 0,
+          "wheel_support_switch": 0,
+          "rear_wheel_tread_relief": 0
+        },
+        "flat_lateral": {
+          "approach_scan_cue": 0,
+          "wheel_tread_relief": 0,
+          "front_lift_with_rear_support": 0,
+          "wheel_support_switch": 4,
+          "rear_wheel_tread_relief": 0
+        },
+        "flat_rotation": {
+          "approach_scan_cue": 0,
+          "wheel_tread_relief": 0,
+          "front_lift_with_rear_support": 0,
+          "wheel_support_switch": 2,
+          "rear_wheel_tread_relief": 0
+        },
+        "stairs_up": {
+          "approach_scan_cue": 0,
+          "wheel_tread_relief": 0,
+          "front_lift_with_rear_support": 0,
+          "wheel_support_switch": 1,
+          "rear_wheel_tread_relief": 0
+        },
+        "stairs_down": {
+          "approach_scan_cue": 0,
+          "wheel_tread_relief": 0,
+          "front_lift_with_rear_support": 0,
+          "wheel_support_switch": 4,
+          "rear_wheel_tread_relief": 0
+        },
+        "platform_entry_exit": {
+          "approach_scan_cue": 3,
+          "wheel_tread_relief": 0,
+          "front_lift_with_rear_support": 1,
+          "wheel_support_switch": 4,
+          "rear_wheel_tread_relief": 0
+        },
+        "rough": {
+          "approach_scan_cue": 0,
+          "wheel_tread_relief": 0,
+          "front_lift_with_rear_support": 0,
+          "wheel_support_switch": 1,
+          "rear_wheel_tread_relief": 0
+        },
+        "slope": {
+          "approach_scan_cue": 0,
+          "wheel_tread_relief": 0,
+          "front_lift_with_rear_support": 0,
+          "wheel_support_switch": 0,
+          "rear_wheel_tread_relief": 0
+        }
+      },
+      "undercovered_phase_scenarios": [
+        "flat_forward",
+        "flat_lateral",
+        "flat_rotation",
+        "stairs_up",
+        "stairs_down",
+        "platform_entry_exit",
+        "rough",
+        "slope"
+      ]
+    },
+    "interpretation": "Evaluator plumbing smoke only: 8 environments, one per scenario, four windows per scenario. These values belong to the listed debug checkpoint and must not be attributed to the failed 2048 run or treated as a WM quality gate."
+  },
+  "required_candidate_horizons": [
+    1,
+    8,
+    32
+  ],
+  "required_candidate_result": "unavailable"
+}

@@ -46,8 +46,8 @@ def measure(train, model, optimizer, field, batch, buffers):
     captured = {}
     original = model.terrain_loss_parts
 
-    def loss_parts(data, terrain):
-        result = original(data, terrain)
+    def loss_parts(data, terrain, *args, **kwargs):
+        result = original(data, terrain, *args, **kwargs)
         names = ("dynamics_and_contacts_sum", "collision_sum", "contact_sum", "force_sum",
                  "collision_count", "collision_positives", "collision_predictions", "dynamics_count")
         captured["parts"] = dict(zip(names, (float(value.detach()) for value in result)))
@@ -112,9 +112,11 @@ def terrain_trace(model, field, batch, *, compiled):
     from go2w_supermimic.core.training_acceleration import compile_kernel, mask_rows
 
     def step(model, field, state, pose, context, action, previous):
-        scan = field.scan(state, pose)
-        next_state, delta, _, collision = model.forward_all(state, action, previous, torch.cat((context, scan), -1))
-        return scan, next_state, delta, advance_pose(pose, delta), collision
+        features = field.features(state, pose)
+        next_state, delta, _, collision = model.forward_all(
+            state, action, previous, torch.cat((context, features), -1), pose=pose, field=field,
+        )
+        return features, next_state, delta, advance_pose(pose, delta), collision
 
     execute = compile_kernel(step) if compiled else step
     valid = batch["valid"].squeeze(-1).bool().cumprod(1).bool()

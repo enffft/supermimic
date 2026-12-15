@@ -1,0 +1,42 @@
+{
+  "status": "stopped_before_any_successful_WM_optimizer_update",
+  "run_directory": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/structured_wm_pretraining_20261215T0953Z",
+  "config": "/home/yifeiy/ws_go2_unilab/supermimic-go2w-reference-reproduction/tools/go2w_reference/wm_pretraining_config.json",
+  "base_commit": "93b9d1d76039b47887df08fa8d1a6a6bef29eb81",
+  "actor_initialization": {
+    "checkpoint": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/release/v8_latest_105000/model.pt",
+    "sha256": "9628fdfc80c7a60e221ed6345f6f23b1acaf8e8eb1b89847e483cba281e0d517",
+    "actor_optimizer_updates": 0,
+    "critic_optimizer_updates": 0,
+    "actor_checkpoint_saved_after_attempt": false
+  },
+  "attempt": {
+    "num_envs": 2048,
+    "configured_iterations": 3000,
+    "environment_iterations_reached": 8,
+    "real_transitions": 16384,
+    "wm_window": 8,
+    "wm_update_attempts": 4,
+    "wm_optimizer_steps": 0,
+    "rejected_nonfinite_updates": 4,
+    "critic_optimizer_steps": 0,
+    "target_critic_updates": 0,
+    "trained_candidate_checkpoint_saved": false
+  },
+  "blocking_finding": {
+    "observation": "With compile_learning=all, one-step WM parameter gradients were finite in isolation, but multi-step structured BPTT produced non-finite input-state/pose gradients on rows near the terrain atlas boundary. The equivalent eager unroll on the captured batch remained finite.",
+    "status": "not_root-caused_to_a_single_operator; do not resume long-run training until fixed and revalidated",
+    "safety_behavior": "all four optimizer attempts were rejected; optimizer state and weights were unchanged"
+  },
+  "existing_128_env_300_iteration_checkpoint": {
+    "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/audits/gpu_warm_start_128_300/model_300.pt",
+    "loaded": false,
+    "reason": "no environment-layout migration was added; the 2048 run started with a fresh WM as requested"
+  },
+  "actor_freeze_evidence": {
+    "2048_attempt_optimizer_steps": 0,
+    "128_env_critic_smoke_bitwise_check": "passed",
+    "formal_2048_end_checkpoint_comparison": "not available because the run produced no checkpoint"
+  },
+  "quality_gate": "not passed; no valid candidate WM checkpoint"
+}

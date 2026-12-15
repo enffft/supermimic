@@ -1,0 +1,32 @@
+{
+  "formal_pretraining": {
+    "status": "not_started_by_latest_user_instruction",
+    "effective_iterations": 0,
+    "critic_optimizer_steps": 0,
+    "wm_updates_during_critic_stage": 0,
+    "actor_optimizer_steps": 0,
+    "target_critic_updates": 0,
+    "final_checkpoint": null,
+    "acceptance": "not run"
+  },
+  "debug_path_smoke_only": {
+    "source": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/audits/critic_smoke_shared_terrain_v3/run",
+    "envs": 128,
+    "environment_steps": 26,
+    "real_transitions": 3328,
+    "wm_optimizer_steps": 24,
+    "critic_minibatch_optimizer_steps": 40,
+    "target_critic_updates": 2,
+    "actor_optimizer_steps": 0,
+    "policy_updates": 0,
+    "last_logged_critic_loss": 0.7838220000267029,
+    "actor_state_bitwise_identical": true,
+    "adaptive_sampler_observation": "uniform fallback fraction was 1.0 for this tiny smoke, so this does not validate adaptive-sampling distribution behavior",
+    "interpretation": "Confirms the critic-only call path can update Critic/Target Critic without Actor updates in a small debug run. It is not the requested 1000-iteration Critic pretraining and does not establish value quality."
+  },
+  "2048_wm_attempt": {
+    "critic_optimizer_steps": 0,
+    "actor_optimizer_steps": 0,
+    "target_critic_updates": 0
+  }
+}

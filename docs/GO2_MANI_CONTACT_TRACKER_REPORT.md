@@ -165,3 +165,15 @@ python -m "$tracker" evaluate logs/go2_mani_natural/checkpoint.pt --slope 20 --s
 python -m "$tracker" evaluate logs/go2_mani_natural/checkpoint.pt --slope 20 --spawn far --envs 32 --sampled
 python -m "$tracker" view logs/go2_mani_natural/checkpoint.pt --slope 20 --spawn near
 ```
+
+### 前 15 分钟物理回放
+
+|保存点|正常起点|动作|双前足承载|稳定 2 s / 5 s|平均最大前移|
+|---|---|---|---:|---:|---:|
+|10 分钟|近|采样|1/16|0 / 0|8.4 cm|
+|15 分钟|近|采样|32/32|0 / 0|13.5 cm|
+|15 分钟|远|采样|0/32|0 / 0|50.4 cm|
+|15 分钟|近|确定性|0/32|0 / 0|1.3 cm|
+|15 分钟|远|确定性|0/32|0 / 0|3.9 cm|
+
+远起点 15 分钟保存点另有 24/32 个采样回合出现单前足或双前足的首次有效承载，其中双前足为零。近起点采样可建立双前足承载，最长稳定时间的回合均值约 0.102 s。保存一条近起点采样回放，用于观察接近和触坡过程。 [回放数据](../results/go2_mani_contact_tracker/natural_early_evaluation.json) · [视频](../results/go2_mani_contact_tracker/natural_initial_brace.mp4)

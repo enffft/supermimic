@@ -153,7 +153,7 @@ def unified_task(bank, state, clip, gate):
     return torch.cat((quat_apply_inverse(state[:, 3:7], target - state[:, :3]), mode), dim=-1)
 
 
-def future_reference(bank, state, clip, frame, gate):
+def future_reference(bank, state, clip, frame, gate, *, return_stopped=False):
     task = gate[:, TASK]
     place = gate[:, PLACE].bool()
     marks = bank.events[clip, task]
@@ -194,7 +194,7 @@ def future_reference(bank, state, clip, frame, gate):
     # Preserve poses while zeroing every velocity channel in the Teacher view.
     for fields in (slice(7, 13), VELOCITIES, COMMAND):
         ref[..., fields] = ref[..., fields].masked_fill(stopped[..., None], 0.0)
-    return ref
+    return (ref, stopped) if return_stopped else ref
 
 
 def reference_features(state, future, floor):

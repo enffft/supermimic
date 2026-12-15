@@ -1,0 +1,285 @@
+"""Contact-preserving reset snapshots and failure-driven reference sampling."""
+
+from collections import defaultdict
+from dataclasses import dataclass
+from math import ceil
+from time import perf_counter
+
+import mujoco
+import numpy as np
+import torch
+from scipy.ndimage import distance_transform_edt
+
+from supermimic.kinematics.rotations import heading_yaw, quat_apply_inverse
+from supermimic.robots.spec import M1_JOINTS
+from supermimic.sugarv2.ball_teacher import BALL, CONTACT, TCP
+from supermimic.sugarv2.command_latent import unified_task
+from supermimic.sugarv2.command_latent_rollout import capture, capture_reward, restore, restore_reward
+from supermimic.sugarv2.control import TCP_BODY
+from supermimic.sugarv2.dynamic_reference import (
+    ASSIST_ACTIVE, GRASP_END, IMPACT, LIFT, LOST, PLACE, REF_TCP, RELEASE, RELEASED, TASK,
+)
+from supermimic.sugarv2.learned_dynamics import ARMS
+
+BIN_SIZE = 50
+REASONS = ("fall", "drop", "task_timeout", "unrecoverable_tracking", "episode_timeout", "success")
+STARTS = ("birth", "uniform_rsi", "difficult_rsi")
+PHASES = ("approach", "turn", "grasp", "lift", "transport", "align", "deposit", "retreat")
+
+
+def phases(bank, clip, frame, gate):
+    task = gate[:, TASK]
+    marks = bank.events[clip, task]
+    before_lift = torch.where(frame < marks[:, IMPACT], 0, torch.where(frame <= marks[:, GRASP_END], 2, 3))
+    turn = (before_lift == 0) & (bank.at(clip, frame)[:, 12].abs() > .20)
+    before_lift.masked_fill_(turn, 1)
+    after_lift = torch.where(frame < marks[:, RELEASE], 4, 6)
+    aligning = (frame <= bank.basket_turn_ends[clip, task]) & (frame >= marks[:, LIFT])
+    after_lift.masked_fill_(aligning, 5)
+    after_lift.masked_fill_(gate[:, RELEASED].bool(), 7)
+    return torch.where(gate[:, PLACE].bool(), after_lift, before_lift)
+
+
+class Workspace:
+    def __init__(self, model, tcp_offset, seed=731):
+        rng = np.random.default_rng(seed)
+        data = mujoco.MjData(model)
+        body = model.body("robot/" + TCP_BODY).id
+        joints = [model.joint("robot/" + M1_JOINTS[index]).id for index in ARMS]
+        bounds = model.jnt_range[joints]
+        offsets = model.jnt_qposadr[joints]
+        inputs = rng.uniform(bounds[:, 0], bounds[:, 1], (24000, len(joints)))
+        data.qpos[:7] = (0, 0, 0, 1, 0, 0, 0)
+        points = np.empty((len(inputs), 3))
+        for i, row in enumerate(inputs):
+            data.qpos[offsets] = row
+            mujoco.mj_kinematics(model, data)
+            points[i] = data.xpos[body] + data.xmat[body].reshape(3, 3) @ tcp_offset
+        # Use a conservative overapproximation for termination. Orientation and
+        # self-collision are checked by the simulator as the policy executes.
+        self.voxel = .04
+        lo = np.floor(points.min(0) / self.voxel) - 2
+        cells = np.rint(points / self.voxel - lo).astype(int)
+        self.origin = torch.tensor(lo * self.voxel, dtype=torch.float32)
+        size = cells.max(0) + 3
+        occupied = np.zeros(size, dtype=bool)
+        occupied[tuple(cells.T)] = True
+        self.distance_grid = torch.tensor(distance_transform_edt(~occupied) * self.voxel, dtype=torch.float32)
+        self.limit = torch.tensor(size - 1)
+
+    def distance(self, points):
+        ids = ((points - self.origin) / self.voxel).round().long()
+        inside = ids.clamp_min(0).minimum(self.limit)
+        lookup = self.distance_grid[tuple(inside.unbind(-1))]
+        return lookup + (inside - ids).float().norm(dim=-1) * self.voxel
+
+
+@dataclass(frozen=True)
+class RecoveryConfig:
+    steps: int = 20
+    root_gap: float = .35
+    workspace_gap: float = .25
+    reference_reach: float = .45
+    worsening_m: float = .06
+    yaw_gap: float = .75
+    horizon: float = .75
+
+
+class Recoverability:
+    def __init__(self, count, workspace, config):
+        self.workspace, self.config = workspace, config
+        self.age = torch.zeros(count, dtype=torch.long)
+        self.first = torch.full_like(self.age, -1)
+        self.initial_distance = torch.zeros(count)
+
+    def reset(self, rows):
+        self.age[rows] = 0
+        self.first[rows] = -1
+
+    def observe(self, bank, before, state, clip, frame, gate, waiting, stopped):
+        cfg = self.config
+        task_goal = unified_task(bank, state, clip, gate)[:, :3]
+        local_velocity = quat_apply_inverse(state[:, 3:7], state[:, 7:10])
+        t = task_goal.new_tensor([0, .5, 1.]) * cfg.horizon
+        angle = state[:, 12:13] * t
+        sine, cosine = angle.sin(), angle.cos()
+        magnitude = angle.abs() > .001
+        denominator = torch.where(magnitude, angle, 1.)
+        # Integrate constant body-frame twist and express predicted target in that frame.
+        along = torch.where(magnitude, sine / denominator, 1.) * t
+        cross = torch.where(magnitude, (1 - cosine) / denominator, angle / 2) * t
+        dx = along * local_velocity[:, :1] - cross * local_velocity[:, 1:2]
+        dy = cross * local_velocity[:, :1] + along * local_velocity[:, 1:2]
+        x, y = task_goal[:, :1] - dx, task_goal[:, 1:2] - dy
+        predicted = torch.stack((cosine*x + sine*y, -sine*x + cosine*y,
+                                 task_goal[:, 2:3] - t * local_velocity[:, 2:3]), -1)
+        out_of_reach = self.workspace.distance(predicted).amin(-1) > cfg.workspace_gap
+        ref = bank.at(clip, frame)
+        ref_goal = torch.where(gate[:, PLACE:PLACE+1].bool(), bank.release_points[clip, gate[:, TASK]],
+                               bank.scene[clip, bank.target(clip, gate)])
+        nearby_reference = (ref[:, REF_TCP][:, :3] - ref_goal).norm(dim=-1) < cfg.reference_reach
+        root_gap = (ref[:, :2] - state[:, :2]).norm(dim=-1)
+        yaw = heading_yaw(ref[:, 3:7]) - heading_yaw(state[:, 3:7])
+        yaw_gap = torch.atan2(yaw.sin(), yaw.cos()).abs()
+        distance = task_goal[:, :2].norm(dim=-1)
+        previous = (unified_task(bank, before, clip, gate)[:, :2]).norm(dim=-1)
+        moving_away = (distance - previous > -.0005) & ((local_velocity[:, :2].norm(dim=-1)) > .10)
+        stage = phases(bank, clip, frame, gate)
+        # Keep turns, contact, release and waits recoverable. Far approach
+        # qualifies only once the reference TCP is near the actual goal.
+        candidate = (nearby_reference & ((stage == 0) | (stage == 4)) & out_of_reach
+                     & (root_gap > cfg.root_gap) & (yaw_gap > cfg.yaw_gap) & moving_away
+                     & ~waiting & ~stopped)
+        start = candidate & (self.age == 0)
+        self.initial_distance[start] = previous[start]
+        self.first = torch.where(start & (self.first < 0), frame, self.first)
+        self.age = torch.where(candidate, self.age + 1, 0)
+        return (self.age >= cfg.steps) & (distance - self.initial_distance > cfg.worsening_m)
+
+
+def snapshot(lane, history, reward, rows):
+    return capture(lane, rows, history=history) | capture_reward(reward, rows)
+
+
+class DifficultStarts:
+    def __init__(self, lane, history, reward, probabilities, capacity=3):
+        self.lane, self.history, self.reward = lane, history, reward
+        self.probabilities = torch.tensor(probabilities)
+        self.capacity = capacity
+        self.sizes = [(n + BIN_SIZE - 1) // BIN_SIZE for n in lane.bank.length.tolist()]
+        self.bin_offsets = torch.tensor([0, *np.cumsum(self.sizes).tolist()])
+        self.visits = torch.zeros(sum(self.sizes), dtype=torch.long)
+        self.failures = torch.zeros_like(self.visits)
+        self.error = torch.zeros_like(self.visits, dtype=torch.float32)
+        self.pool = defaultdict(list)
+        self.groups = defaultdict(set)
+        self.signature = torch.full((lane.count,), -1, dtype=torch.long)
+        self.source = torch.zeros_like(self.signature)
+        self.start_counts = torch.zeros(len(STARTS), dtype=torch.long)
+        self.stage_counts = torch.zeros(len(PHASES), dtype=torch.long)
+        self.recovery = None
+        self.reset_seconds = 0.0
+        self.distribution = {}
+
+    def key(self, clip, frame):
+        return self.bin_offsets[clip] + frame // BIN_SIZE
+
+    def observe(self, clip, frame, error):
+        key = self.key(clip, frame)
+        fresh = self.signature != key
+        ids = key[fresh]
+        self.visits.index_add_(0, ids, torch.ones_like(ids))
+        current = error[fresh]
+        if len(ids):
+            sums = torch.zeros_like(self.error).index_add_(0, ids, current)
+            counts = torch.bincount(ids, minlength=len(self.error))
+            self.error = torch.where(counts > 0, .9*self.error + .1*sums/counts.clamp_min(1), self.error)
+        self.signature.copy_(key)
+
+    def fail(self, clip, frame):
+        ids = self.key(clip, frame)
+        self.failures.index_add_(0, ids, torch.ones_like(ids))
+
+    def weights(self):
+        prior = .03
+        difficulty = (self.failures + 4*prior) / (self.visits + 4)
+        # Advancing into the terminal bin is itself an opportunity.
+        difficulty = difficulty.clamp_max(1)
+        weights = difficulty.clone()
+        for start, end in zip(self.bin_offsets[:-1].tolist(), self.bin_offsets[1:].tolist(), strict=True):
+            for n, share in ((1, .8), (2, .64)):
+                if end - start > n:
+                    weights[start:end-n] += share * difficulty[start+n:end]
+        return difficulty, weights
+
+    def add(self, data, stage, *, old=False):
+        for i, (clip, frame, phase) in enumerate(zip(data["reference"].tolist(), data["frame"].tolist(),
+                                                       stage.tolist(), strict=True)):
+            key = int(self.bin_offsets[clip]) + frame // BIN_SIZE
+            bucket = self.pool[key]
+            value = {name: tensor[i].clone() for name, tensor in data.items()}
+            same_phase_online = next((j for j, (p, origin, _) in enumerate(bucket)
+                                       if p == phase and not origin), None)
+            if not old and same_phase_online is not None:
+                bucket[same_phase_online] = (phase, old, value)
+            elif len(bucket) < self.capacity:
+                bucket.append((phase, old, value))
+            elif not old:
+                victim = next((j for j, (_, origin, _) in enumerate(bucket) if not origin), None)
+                if victim is not None:
+                    del bucket[victim]
+                    bucket.append((phase, old, value))
+            self.groups[int(self.lane.bank.ball_count[clip])].add(key)
+
+    def probabilities_by_group(self):
+        difficulty, weighted = self.weights()
+        result = {}
+        for count, keys in self.groups.items():
+            ids = torch.tensor(sorted(keys))
+            w = weighted[ids] if self.failures.any() else torch.ones(len(ids))
+            result[count] = (ids, w / w.sum())
+        return difficulty, result
+
+    def refresh_distribution(self):
+        _, self.distribution = self.probabilities_by_group()
+
+    def __call__(self, rows):
+        start = perf_counter()
+        lane = self.lane
+        mode = torch.multinomial(self.probabilities, len(rows), replacement=True, generator=lane.rng)
+        if not self.distribution:
+            mode.zero_()
+        refs = lane.bank.sample(len(rows), lane.rng)
+        birth = rows[mode == 0]
+        if len(birth):
+            lane.reset(birth, reference=refs[mode == 0], frame=torch.zeros_like(birth), jitter=False)
+            self.history.reset(birth)
+            self.reward.reset(birth)
+        if (mode > 0).any():
+            groups = self.distribution
+            available = torch.tensor(sorted(groups))
+            keys_and_row = []
+            positions = (mode > 0).nonzero(as_tuple=True)[0]
+            counts = available[torch.randint(len(available), (len(positions),), generator=lane.rng)]
+            for count in available.tolist():
+                selected = positions[counts == count]
+                ids, prob = groups[count]
+                for source in (1, 2):
+                    target = selected[mode[selected] == source]
+                    if len(target):
+                        weights = prob if source == 2 else torch.ones_like(prob)
+                        samples = ids[torch.multinomial(weights, len(target), replacement=True, generator=lane.rng)]
+                        keys_and_row.extend(zip(samples.tolist(), target.tolist(), strict=True))
+            restored = [
+                self.pool[key][int(torch.randint(len(self.pool[key]), (), generator=lane.rng))]
+                for key, _ in keys_and_row
+            ]
+            batch = {name: torch.stack([value[name] for _, _, value in restored]) for name in restored[0][2]}
+            target = rows[torch.tensor([index for _, index in keys_and_row])]
+            restore(lane, target, batch, restart=True, history=self.history)
+            restore_reward(self.reward, target, batch)
+            self.stage_counts += torch.bincount(torch.tensor([p for p, _, _ in restored]), minlength=len(PHASES))
+        self.source[rows] = mode
+        self.signature[rows] = -1
+        self.start_counts += mode.bincount(minlength=len(STARTS))
+        if self.recovery is not None:
+            self.recovery.reset(rows)
+        self.reset_seconds += perf_counter() - start
+
+    def report(self):
+        difficulty, groups = self.probabilities_by_group()
+        weights = torch.zeros_like(self.error)
+        for ids, prob in groups.values():
+            weights[ids] = prob / len(groups)
+        return {"bins": [
+            {"reference": record["id"], "bin": i, "start": i*BIN_SIZE,
+             "end": min((i+1)*BIN_SIZE, int(length)), "balls": int(balls),
+             "visits": int(self.visits[key]), "failures": int(self.failures[key]),
+             "difficulty": float(difficulty[key]), "difficult_probability": float(weights[key]),
+             "tracking_error": float(self.error[key]), "pool": len(self.pool.get(key, ())),
+             "phases": sorted({PHASES[p] for p, _, _ in self.pool.get(key, ())})}
+            for record, length, balls, start, end in zip(self.lane.bank.records, self.lane.bank.length,
+                self.lane.bank.ball_count, self.bin_offsets[:-1].tolist(), self.bin_offsets[1:].tolist(), strict=True)
+            for i, key in enumerate(range(start, end))
+        ], "starts": dict(zip(STARTS, self.start_counts.tolist(), strict=True)),
+            "rsi_phases": dict(zip(PHASES, self.stage_counts.tolist(), strict=True))}

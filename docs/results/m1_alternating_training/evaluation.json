@@ -1,0 +1,176 @@
+{
+  "initial": {
+    "fixed": {
+      "scenes": 20,
+      "contacts": 0,
+      "lifts": 0,
+      "falls": 0,
+      "drops": 0,
+      "placements": 0,
+      "success": 0,
+      "tcp_rmse_median_m": 1.3036720357504894,
+      "early_5s_rmse_median": [
+        0.21105986833572388,
+        0.5282743275165558,
+        0.000539748027222231,
+        0.0011332631693221629,
+        0.073013074696064,
+        0.0045038515236228704,
+        0.40967896580696106,
+        0.027220305986702442
+      ],
+      "termination": {
+        "grasp_end_timeout": 20
+      },
+      "duration_steps_median": 766.5
+    }
+  },
+  "guarded": {
+    "fixed": {
+      "scenes": 20,
+      "contacts": 0,
+      "lifts": 0,
+      "falls": 0,
+      "drops": 0,
+      "placements": 0,
+      "success": 0,
+      "tcp_rmse_median_m": 1.3040109129444866,
+      "early_5s_rmse_median": [
+        0.21106570214033127,
+        0.5292625725269318,
+        0.0006990327965468168,
+        0.0006906419876031578,
+        0.07284137234091759,
+        0.003916260553523898,
+        0.40974287688732147,
+        0.02717610541731119
+      ],
+      "termination": {
+        "grasp_end_timeout": 20
+      },
+      "duration_steps_median": 766.5
+    },
+    "random": {
+      "scenes": 40,
+      "contacts": 0,
+      "lifts": 0,
+      "falls": 0,
+      "drops": 0,
+      "placements": 0,
+      "success": 0,
+      "tcp_rmse_median_m": 1.3066348890910082,
+      "early_5s_rmse_median": [
+        0.1951540932059288,
+        0.5858312845230103,
+        0.0006980864854995161,
+        0.0006799897528253496,
+        0.07087812200188637,
+        0.00391387427225709,
+        0.40793539583683014,
+        0.02661663107573986
+      ],
+      "termination": {
+        "grasp_end_timeout": 40
+      },
+      "duration_steps_median": 743.0
+    },
+    "holdout": {
+      "scenes": 100,
+      "contacts": 0,
+      "lifts": 0,
+      "falls": 0,
+      "drops": 0,
+      "placements": 0,
+      "success": 0,
+      "tcp_rmse_median_m": 1.2873438923727492,
+      "early_5s_rmse_median": [
+        0.1973126083612442,
+        0.5742140412330627,
+        0.0006992346898186952,
+        0.000691522378474474,
+        0.07224931940436363,
+        0.00392126408405602,
+        0.4061278700828552,
+        0.027152778580784798
+      ],
+      "termination": {
+        "grasp_end_timeout": 100
+      },
+      "duration_steps_median": 743.0
+    }
+  },
+  "guarded_fixed": {
+    "fixed": {
+      "scenes": 20,
+      "contacts": 0,
+      "lifts": 0,
+      "falls": 0,
+      "drops": 0,
+      "placements": 0,
+      "success": 0,
+      "tcp_rmse_median_m": 1.3037136175292772,
+      "early_5s_rmse_median": [
+        0.21097883582115173,
+        0.5285603702068329,
+        0.0006195479654707015,
+        0.0007657297246623784,
+        0.07294919341802597,
+        0.0046322469133883715,
+        0.4096946269273758,
+        0.027194206602871418
+      ],
+      "termination": {
+        "grasp_end_timeout": 20
+      },
+      "duration_steps_median": 766.5
+    },
+    "random": {
+      "scenes": 40,
+      "contacts": 0,
+      "lifts": 0,
+      "falls": 0,
+      "drops": 0,
+      "placements": 0,
+      "success": 0,
+      "tcp_rmse_median_m": 1.3067430582881263,
+      "early_5s_rmse_median": [
+        0.1950952410697937,
+        0.5858787000179291,
+        0.0006198283226694912,
+        0.0007498750346712768,
+        0.07104611396789551,
+        0.004632552852854133,
+        0.40802596509456635,
+        0.02666524238884449
+      ],
+      "termination": {
+        "grasp_end_timeout": 40
+      },
+      "duration_steps_median": 743.0
+    },
+    "holdout": {
+      "scenes": 100,
+      "contacts": 0,
+      "lifts": 0,
+      "falls": 0,
+      "drops": 0,
+      "placements": 0,
+      "success": 0,
+      "tcp_rmse_median_m": 1.287547625079941,
+      "early_5s_rmse_median": [
+        0.19720282405614853,
+        0.5741264522075653,
+        0.0006203418015502393,
+        0.0007661351119168103,
+        0.07237658649682999,
+        0.00463542272336781,
+        0.40608538687229156,
+        0.02712696325033903
+      ],
+      "termination": {
+        "grasp_end_timeout": 100
+      },
+      "duration_steps_median": 743.0
+    }
+  }
+}

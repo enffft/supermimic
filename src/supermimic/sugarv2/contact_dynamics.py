@@ -1,4 +1,4 @@
-"""Offline floating-base inverse dynamics for the M1 table B prior."""
+"""Floating-base inverse dynamics for the M1 table B prior and physical samples."""
 
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -101,7 +101,7 @@ def support_weights(mask, ramp_frames):
     return alpha * mask
 
 
-def _kinematics(model, frames, qids, dofs, config):
+def reference_kinematics(model, frames, qids, dofs, config):
     count = len(frames)
     qpos = np.broadcast_to(model.qpos0, (count, model.nq)).copy()
     qpos[:, :7] = frames[:, :7]
@@ -196,67 +196,9 @@ class _ContactQP:
         return force, status
 
 
-def annotate_contact_prior(model, reference, definition, *, floor_height_m, config=ContactQPConfig()):
-    """Solve one QP per reference frame and preserve both raw and executable feed-forward."""
+def reference_payload(model, reference, config):
     frames = reference.frames
-    with np.load(Path(reference.path) / "episode.npz", allow_pickle=False) as episode:
-        planned = episode["contact_mask"]
-    if planned.shape != (len(frames), 4) or planned.dtype != bool or len(frames) < 3:
-        raise ValueError("Expected the reference's FAR/FBL/RAR/RBL boolean contact plan")
-    if (config.ramp_frames < 1 or config.clearance_m <= 0 or config.friction <= 0
-            or config.max_normal_body_weights <= 0 or config.moment_length_m <= 0
-            or config.force_weight <= 0 or config.continuity_weight < 0
-            or config.acceleration_smoothing_frames < 0):
-        raise ValueError("Invalid contact QP parameters")
-
-    joints, motors, kp, kd = servo_parameters(model)
-    dofs = model.jnt_dofadr[joints]
-    root = model.joint("robot/root").id
-    if model.jnt_qposadr[root] != 0 or model.jnt_dofadr[root] != 0 or len(set(dofs)) != 24:
-        raise ValueError("Unexpected M1 generalized coordinate layout")
-    robot = np.r_[np.arange(6), dofs]
-    qpos, qvel, qacc = _kinematics(model, frames, model.jnt_qposadr[joints], dofs, config)
-    low, high = _force_limits(model, joints, motors)
-    p = np.asarray(PRIOR_INDICES)
-    velocity_ff = kd[p] * qvel[:, dofs[p]]
-    data = mujoco.MjData(model)
-    wheel_geoms = [model.geom(f"robot/{name}_FOOT_LINK_collision").id for name in WHEEL_NAMES]
-    wheel_bodies = model.geom_bodyid[wheel_geoms]
-    ground = model.geom("terrain").id
-    if (model.geom_type[ground] != mujoco.mjtGeom.mjGEOM_PLANE
-            or not np.allclose(model.geom_quat[ground], [1, 0, 0, 0])
-            or abs(model.geom_pos[ground, 2] - floor_height_m) > 1e-5
-            or np.any(model.geom_type[wheel_geoms] != mujoco.mjtGeom.mjGEOM_CYLINDER)):
-        raise ValueError("B prior requires the compiled horizontal floor and four cylindrical treads")
-    friction = []
-    for wheel in wheel_geoms:
-        pair = np.flatnonzero(((model.pair_geom1 == wheel) & (model.pair_geom2 == ground))
-                              | ((model.pair_geom1 == ground) & (model.pair_geom2 == wheel)))
-        pair_geoms = np.array([wheel, ground])
-        priority = model.geom_priority[pair_geoms]
-        slider = model.geom_friction[pair_geoms, 0]
-        mu = (model.pair_friction[pair[0], :2].min() if pair.size else
-              slider[priority.argmax()] if priority[0] != priority[1] else slider.max())
-        friction.append(min(config.friction, mu))
-    sizes = model.geom_size[wheel_geoms]
-    body = model.body("robot/BASE_LINK").id
-    tool = model.body("robot/piper_x_gripper_base").id
-    limit = -model.opt.gravity[2] * model.body_subtreemass[body] * config.max_normal_body_weights
-    solver = _ContactQP(friction, limit, config)
-    mass = np.empty((model.nv, model.nv))
-    jac = np.zeros((3, model.nv))
-    force_map = np.zeros((30, 12))
-    count = len(frames)
-    clearance = np.empty((count, 4))
-    alpha = support_weights(planned, config.ramp_frames)
-    force = np.zeros((count, 4, 3))
-    velocity = np.empty_like(force)
-    residual = np.empty((count, 6))
-    inverse = np.empty((count, 24))
-    payload = np.zeros((count, 3))
-    status = np.empty(count, dtype="<U32")
-    flags = np.zeros(count, dtype=np.uint8)
-    failed = np.zeros(count, dtype=bool)
+    payload = np.zeros((len(frames), 3))
     if config.payload:
         attach = frames[:, ATTACHED].ravel().astype(bool)
         ball_pos = frames[:, REF_BALL].astype(np.float64)
@@ -270,6 +212,126 @@ def annotate_contact_prior(model, reference, definition, *, floor_height_m, conf
                                       axis=0, mode="nearest")
                 acc = np.gradient(v, DT, axis=0, edge_order=2)
             payload[start:end] = (acc - model.opt.gravity) * reference.record["scene"]["ball_mass"]
+    return payload
+
+
+def wheel_friction(model, wheel_geoms, ground, config):
+    friction = []
+    for wheel in wheel_geoms:
+        pair = np.flatnonzero(((model.pair_geom1 == wheel) & (model.pair_geom2 == ground))
+                              | ((model.pair_geom1 == ground) & (model.pair_geom2 == wheel)))
+        pair_geoms = np.array([wheel, ground])
+        priority = model.geom_priority[pair_geoms]
+        slider = model.geom_friction[pair_geoms, 0]
+        mu = (model.pair_friction[pair[0], :2].min() if pair.size else
+              slider[priority.argmax()] if priority[0] != priority[1] else slider.max())
+        friction.append(min(config.friction, mu))
+    return friction
+
+
+class ContactInverseDynamics:
+    """Shared B-table and actual-state generalized dynamics and contact solve."""
+
+    def __init__(self, model, config=ContactQPConfig()):
+        self.model = model
+        self.data = mujoco.MjData(model)
+        joints, motors, self.kp, self.kd = servo_parameters(model)
+        self.qids = model.jnt_qposadr[joints]
+        self.dofs = model.jnt_dofadr[joints]
+        self.robot = np.r_[np.arange(6), self.dofs]
+        self.low, self.high = _force_limits(model, joints, motors)
+        body = model.body("robot/BASE_LINK").id
+        self.tool = model.body("robot/piper_x_gripper_base").id
+        self.wheel_geoms = np.array([model.geom(f"robot/{name}_FOOT_LINK_collision").id for name in WHEEL_NAMES])
+        self.wheel_bodies = model.geom_bodyid[self.wheel_geoms]
+        self.ground = model.geom("terrain").id
+        self.weight = -model.opt.gravity[2] * model.body_subtreemass[body]
+        self.friction = wheel_friction(model, self.wheel_geoms, self.ground, config)
+        self.solver = _ContactQP(self.friction, self.weight * config.max_normal_body_weights, config)
+        self.mass = np.empty((model.nv, model.nv))
+        self.jac = np.zeros((3, model.nv))
+        self.force_map = np.zeros((30, 12))
+        self.velocity = np.zeros((4, 3))
+
+    def prepare(self, qpos, qvel):
+        self.data.qpos[:] = qpos
+        self.data.qvel[:] = qvel
+        mujoco.mj_fwdPosition(self.model, self.data)
+        mujoco.mj_fwdVelocity(self.model, self.data)
+
+    def solve(self, qpos, qvel, qacc, points, support, payload, ball, *, independent=False, prepared=False):
+        if not prepared:
+            self.prepare(qpos, qvel)
+        model, data, jac, robot = self.model, self.data, self.jac, self.robot
+        mujoco.mj_fullM(model, data, self.mass)
+        demand = (self.mass @ qacc + data.qfrc_bias - data.qfrc_passive)[robot]
+        # The free sphere has a separate block in M. Transmit its load to the
+        # wrist once, as in table B, without using simulated equality forces.
+        if payload.any():
+            mujoco.mj_jac(model, data, jac, None, np.asarray(ball, dtype=np.float64), self.tool)
+            demand += jac[:, robot].T @ payload
+        for wheel, body in enumerate(self.wheel_bodies):
+            mujoco.mj_jac(model, data, jac, None, points[wheel], int(body))
+            self.force_map[:, 3*wheel:3*wheel+3] = jac[:, robot].T
+            self.velocity[wheel] = jac @ qvel
+        if independent:
+            self.solver.last.fill(0.)
+            self.solver.solver.warm_start(x=self.solver.last, y=np.zeros_like(self.solver.lower))
+        solution, status = self.solver.solve(self.force_map, demand, support, self.low, self.high)
+        return (solution.reshape(4, 3), status, demand, demand - self.force_map @ solution,
+                self.velocity.copy())
+
+
+def equivalent_feedforward(total, kp, anchor, center, scale):
+    offset = np.clip(total / kp, -OFFSET_LIMIT_RAD, OFFSET_LIMIT_RAD)
+    neutral = calibrated_anchor(anchor, center, scale)
+    compensated = calibrated_anchor(anchor + offset, center, scale)
+    return (compensated - neutral) * kp, offset, neutral, compensated
+
+
+def annotate_contact_prior(model, reference, definition, *, floor_height_m, config=ContactQPConfig()):
+    """Solve one QP per reference frame and preserve both raw and executable feed-forward."""
+    frames = reference.frames
+    with np.load(Path(reference.path) / "episode.npz", allow_pickle=False) as episode:
+        planned = episode["contact_mask"]
+    if planned.shape != (len(frames), 4) or planned.dtype != bool or len(frames) < 3:
+        raise ValueError("Expected the reference's FAR/FBL/RAR/RBL boolean contact plan")
+    if (config.ramp_frames < 1 or config.clearance_m <= 0 or config.friction <= 0
+            or config.max_normal_body_weights <= 0 or config.moment_length_m <= 0
+            or config.force_weight <= 0 or config.continuity_weight < 0
+            or config.acceleration_smoothing_frames < 0):
+        raise ValueError("Invalid contact QP parameters")
+
+    joints, _, kp, kd = servo_parameters(model)
+    dofs = model.jnt_dofadr[joints]
+    root = model.joint("robot/root").id
+    if model.jnt_qposadr[root] != 0 or model.jnt_dofadr[root] != 0 or len(set(dofs)) != 24:
+        raise ValueError("Unexpected M1 generalized coordinate layout")
+    robot = np.r_[np.arange(6), dofs]
+    qpos, qvel, qacc = reference_kinematics(model, frames, model.jnt_qposadr[joints], dofs, config)
+    p = np.asarray(PRIOR_INDICES)
+    velocity_ff = kd[p] * qvel[:, dofs[p]]
+    data = mujoco.MjData(model)
+    wheel_geoms = [model.geom(f"robot/{name}_FOOT_LINK_collision").id for name in WHEEL_NAMES]
+    ground = model.geom("terrain").id
+    if (model.geom_type[ground] != mujoco.mjtGeom.mjGEOM_PLANE
+            or not np.allclose(model.geom_quat[ground], [1, 0, 0, 0])
+            or abs(model.geom_pos[ground, 2] - floor_height_m) > 1e-5
+            or np.any(model.geom_type[wheel_geoms] != mujoco.mjtGeom.mjGEOM_CYLINDER)):
+        raise ValueError("B prior requires the compiled horizontal floor and four cylindrical treads")
+    sizes = model.geom_size[wheel_geoms]
+    inverse_dynamics = ContactInverseDynamics(model, config)
+    count = len(frames)
+    clearance = np.empty((count, 4))
+    alpha = support_weights(planned, config.ramp_frames)
+    force = np.zeros((count, 4, 3))
+    velocity = np.empty_like(force)
+    residual = np.empty((count, 6))
+    inverse = np.empty((count, 24))
+    payload = reference_payload(model, reference, config)
+    status = np.empty(count, dtype="<U32")
+    flags = np.zeros(count, dtype=np.uint8)
+    failed = np.zeros(count, dtype=bool)
 
     # Compute geometry first so a geometrical lift also ramps out, even if the
     # requested contact plan disagrees with FK.
@@ -292,33 +354,17 @@ def annotate_contact_prior(model, reference, definition, *, floor_height_m, conf
     bits = (usable * (1 << np.arange(4))).sum(1).astype(np.uint8)
 
     for i in range(count):
-        data.qpos[:] = qpos[i]
-        data.qvel[:] = qvel[i]
-        mujoco.mj_fwdPosition(model, data)
-        mujoco.mj_fwdVelocity(model, data)
-        mujoco.mj_fullM(model, data, mass)
-        demand = (mass @ qacc[i] + data.qfrc_bias - data.qfrc_passive)[robot]
-        if payload[i].any():
-            mujoco.mj_jac(model, data, jac, None, frames[i, REF_BALL].astype(np.float64), tool)
-            demand += jac[:, robot].T @ payload[i]
-        for wheel, wheel_body in enumerate(wheel_bodies):
-            mujoco.mj_jac(model, data, jac, None, points[i, wheel], int(wheel_body))
-            force_map[:, 3*wheel:3*wheel+3] = jac[:, robot].T
-            velocity[i, wheel] = jac @ qvel[i]
-        solution, status[i] = solver.solve(force_map, demand, alpha[i], low, high)
+        force[i], status[i], _, remaining, velocity[i] = inverse_dynamics.solve(
+            qpos[i], qvel[i], qacc[i], points[i], alpha[i], payload[i], frames[i, REF_BALL],
+        )
         failed[i] = status[i] not in ("solved", "solved inaccurate")
-        force[i] = solution.reshape(4, 3)
-        remaining = demand - force_map @ solution
         residual[i], inverse[i] = remaining[:6], remaining[6:]
 
     total = inverse[:, p] + velocity_ff
     center = np.asarray(definition["action_default_position"])[p]
     scale = np.asarray(definition["action_scale"])[p]
     q_ref = frames[:, JOINTS][:, p]
-    offset = np.clip(total / kp[p], -OFFSET_LIMIT_RAD, OFFSET_LIMIT_RAD)
-    neutral = calibrated_anchor(q_ref, center, scale)
-    compensated = calibrated_anchor(q_ref + offset, center, scale)
-    projected = (compensated - neutral) * kp[p]
+    projected, offset, neutral, compensated = equivalent_feedforward(total, kp[p], q_ref, center, scale)
     flags[(offset != total / kp[p]).any(1)] |= FLAG_OFFSET_CLIPPED
     anchor_clipped = (np.abs((q_ref - center) / scale) > ANCHOR_LIMIT)
     anchor_clipped |= (np.abs((q_ref + offset - center) / scale) > ANCHOR_LIMIT)

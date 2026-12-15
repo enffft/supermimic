@@ -204,7 +204,7 @@ def summarize_episodes(metrics):
 @torch.no_grad()
 def collect(lane, actor, critic, steps, exploration, reward_config, curriculum=None, torque_exploration=None,
             pulses=None, *, ppo_sample=None, physical_reward=None, feedforward=None,
-            full_control=None, reset=None, episode_limit=None):
+            full_control=None, reset=None, episode_limit=None, tracking_observer=None):
     start = perf_counter()
     block = {key: [] for key in ("state", "next", "clip", "frame", "gate", "last", "action", "done", "value", "reward",
                                 "ball_id", "mode", "target_switch", "model_valid")}
@@ -284,6 +284,8 @@ def collect(lane, actor, critic, steps, exploration, reward_config, curriculum=N
         if ppo_sample is not None:
             ppo_rows.append((*condition, features, action_mean, logp))
         timing["critic_forward_s"] += perf_counter() - tick
+        if tracking_observer is not None:
+            tracking_observer.before_step(state, clip, frame, gate, condition, action, execution, torque)
         tick = perf_counter()
         following, reward_frame, done, switch, events, long_hold = lane.step(action)
         timing["physics_s"] += perf_counter() - tick
@@ -304,10 +306,17 @@ def collect(lane, actor, critic, steps, exploration, reward_config, curriculum=N
         if wait_step is not None:
             # After a target switch the lane has already cleared Gate for the next ball.
             stationary = grasp_stationary if heading_step is None else grasp_stationary | heading_step.frozen
+        if tracking_observer is not None:
+            done, stationary = tracking_observer.after_step(
+                state, following, clip, frame, reward_frame, gate, action, last,
+                events, done, switch, stationary,
+            )
         if physical_reward is not None:
             reward, parts = physical_reward(state, following, clip, reward_frame, gate, action, last,
                                             events, done, switch, stationary=stationary)
             physical_parts.append(parts)
+            if tracking_observer is not None:
+                tracking_observer.record_tasks(following, gate, events, done, switch, parts)
             bilateral = (following[:, CONTACT] > .5).all(-1)
             task_event_counts += torch.stack((
                 (bilateral & ~lane.seen_finger_contact[:, 1]).sum(), grasp.sum(),
@@ -338,6 +347,8 @@ def collect(lane, actor, critic, steps, exploration, reward_config, curriculum=N
             truncated = ~done & (lane.elapsed >= episode_limit)
             term_value = torch.zeros_like(value)
             if truncated.any():
+                if tracking_observer is not None:
+                    tracking_observer.truncate(truncated, clip, reward_frame)
                 post = lane.state()[truncated]
                 features = critic_features(critic, bank, post, action[truncated], lane.reference[truncated],
                                            lane.frame[truncated], lane.gate[truncated])

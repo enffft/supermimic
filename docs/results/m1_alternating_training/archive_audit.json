@@ -1,0 +1,574 @@
+{
+  "snapshot_restore": {
+    "verified_stages": [
+      "grasp",
+      "lift",
+      "transport",
+      "deposit",
+      "retreat"
+    ],
+    "active_connect": [
+      false,
+      false,
+      true,
+      true,
+      false
+    ]
+  },
+  "archives": {
+    "logs/m1_multiball/student_bc.VE5O70DU/demos": {
+      "samples": 512,
+      "filter_counts": {
+        "valid": 424,
+        "contact_switch": 29,
+        "execution_limit": 53,
+        "unsupported_contact": 6
+      },
+      "old_tracking_velocity_rms_si": [
+        0.12296327203512192,
+        0.13131757080554962,
+        0.08017745614051819
+      ],
+      "actual_vs_table_rms_rad": [
+        0.016319625079631805,
+        0.015624480322003365,
+        0.02125905081629753,
+        0.016231372952461243,
+        0.010668046772480011,
+        0.021764323115348816,
+        0.014257743023335934,
+        0.0058128852397203445,
+        0.019957972690463066,
+        0.015736358240246773,
+        0.006264657247811556,
+        0.01929306425154209,
+        0.0030071402434259653,
+        0.006954963319003582,
+        0.005299200303852558,
+        0.0019450042163953185,
+        0.00047169841127470136,
+        9.020231118483935e-06
+      ],
+      "actual_vs_dynamics_rms_rad": [
+        0.015919964760541916,
+        0.015635794028639793,
+        0.02068210579454899,
+        0.01592314802110195,
+        0.01060175895690918,
+        0.021241482347249985,
+        0.014059552922844887,
+        0.005824937950819731,
+        0.019563566893339157,
+        0.015184378251433372,
+        0.006202518008649349,
+        0.018874116241931915,
+        0.0030069267377257347,
+        0.0070767467841506,
+        0.005392416846007109,
+        0.0019382041646167636,
+        0.0004743032914120704,
+        2.0149793272139505e-05
+      ],
+      "episodes": [
+        {
+          "layout": "713f4385c7f5eedd242cf374b2c8263e5753ea0d27fdb1ce823337e0230cced9",
+          "end_reason": "task_completed",
+          "success": true,
+          "frames": 1701,
+          "early_step": -1,
+          "saved_steps": 0
+        },
+        {
+          "layout": "7645a41164485b403862d65e2aab1262d2c5d6f11136d680967b920543bc8768",
+          "end_reason": "task_completed",
+          "success": true,
+          "frames": 1452,
+          "early_step": -1,
+          "saved_steps": 0
+        },
+        {
+          "layout": "71f1d95ecdf21c5714cb9ef323874acd844773f4bfce636cd7846585d63594a6",
+          "end_reason": "task_completed",
+          "success": true,
+          "frames": 4316,
+          "early_step": -1,
+          "saved_steps": 0
+        },
+        {
+          "layout": "0a1a20ec6b1bd121f3299debef18b65ef359fcfef6e5c85578f902d5b5fdee39",
+          "end_reason": "task_completed",
+          "success": true,
+          "frames": 4102,
+          "early_step": -1,
+          "saved_steps": 0
+        },
+        {
+          "layout": "555e21c7120ebb6989acaa8b5654d2bedad44e7a14c70e40b6c94f83ee84108b",
+          "end_reason": "safe_lift_timeout",
+          "success": false,
+          "frames": 2929,
+          "early_step": -1,
+          "saved_steps": 0
+        },
+        {
+          "layout": "551384f49d0bebcd7af30aa5d9f891decce57c1b9d2c8bc9d730f80b6dc2f5e4",
+          "end_reason": "placement_timeout",
+          "success": false,
+          "frames": 4236,
+          "early_step": -1,
+          "saved_steps": 0
+        },
+        {
+          "layout": "777219b7d24ea6ce59e8a67c553bfccdc395cb142024e655576521cf5ff6ad51",
+          "end_reason": "task_completed",
+          "success": true,
+          "frames": 6461,
+          "early_step": -1,
+          "saved_steps": 0
+        },
+        {
+          "layout": "24141e26c185c0840f3d894a7b0919f17a6f46c2899f3194853bd55f3d24cba8",
+          "end_reason": "task_completed",
+          "success": true,
+          "frames": 6456,
+          "early_step": -1,
+          "saved_steps": 0
+        },
+        {
+          "layout": "c6cb87281f73b1a877b10866510e701b5e2195a2c4bc3c518cc8d653b80557b5",
+          "end_reason": "placement_timeout",
+          "success": false,
+          "frames": 6149,
+          "early_step": -1,
+          "saved_steps": 0
+        },
+        {
+          "layout": "39fef81abeb199c77d98ebaeb6fe84c6b63639803a9373a08323da1e7e49da25",
+          "end_reason": "placement_timeout",
+          "success": false,
+          "frames": 4093,
+          "early_step": -1,
+          "saved_steps": 0
+        },
+        {
+          "layout": "27885505ef491d864c9330905312311f0e10b56acf454f08c5dd8e8354e07724",
+          "end_reason": "task_completed",
+          "success": true,
+          "frames": 8376,
+          "early_step": -1,
+          "saved_steps": 0
+        },
+        {
+          "layout": "5901f5ffe739118a6c576ee3d1fe9ba20fc9bc9b4c12beda9a3714d596a10157",
+          "end_reason": "task_completed",
+          "success": true,
+          "frames": 8304,
+          "early_step": -1,
+          "saved_steps": 0
+        },
+        {
+          "layout": "b7780bc3aefe226e7f29f26fbf8f73c937d792e0e0f6fd91a1d3a22092ca1aa6",
+          "end_reason": "placement_timeout",
+          "success": false,
+          "frames": 8388,
+          "early_step": -1,
+          "saved_steps": 0
+        },
+        {
+          "layout": "40b31a8885f1df0a6cb6f53fca3379cc9a2e80be3c42a4d32f82adbf92d5c09f",
+          "end_reason": "safe_lift_timeout",
+          "success": false,
+          "frames": 6841,
+          "early_step": -1,
+          "saved_steps": 0
+        },
+        {
+          "layout": "6a2e7685731d47c0ca910b578645073d52697fadec3cef8d39504166f3233070",
+          "end_reason": "safe_lift_timeout",
+          "success": false,
+          "frames": 6975,
+          "early_step": -1,
+          "saved_steps": 0
+        },
+        {
+          "layout": "ee54b18dc965d052273fb360dea07f3681f94ac0bbdbc7aa797a17aadd9020f6",
+          "end_reason": "completion_unretained",
+          "success": false,
+          "frames": 8394,
+          "early_step": -1,
+          "saved_steps": 0
+        }
+      ],
+      "verified_frames": 89173
+    },
+    "logs/m1_multiball/student_disturbance.10nHtjvN/light_train": {
+      "samples": 480,
+      "filter_counts": {
+        "valid": 395,
+        "contact_switch": 19,
+        "execution_limit": 52,
+        "unsupported_contact": 14
+      },
+      "old_tracking_velocity_rms_si": [
+        0.12472670525312424,
+        0.12516677379608154,
+        0.08155748248100281
+      ],
+      "actual_vs_table_rms_rad": [
+        0.01209793146699667,
+        0.015524795278906822,
+        0.015637576580047607,
+        0.012720786035060883,
+        0.010648545809090137,
+        0.014844242483377457,
+        0.010940415784716606,
+        0.00556576531380415,
+        0.01315394602715969,
+        0.011398373171687126,
+        0.0064489212818443775,
+        0.013375509530305862,
+        0.0022366871125996113,
+        0.007138791959732771,
+        0.004303217399865389,
+        0.0017828571144491434,
+        0.0004951695445924997,
+        8.6824093159521e-06
+      ],
+      "actual_vs_dynamics_rms_rad": [
+        0.011684396304190159,
+        0.015508599579334259,
+        0.015133804641664028,
+        0.012583885341882706,
+        0.010622360743582249,
+        0.014479407109320164,
+        0.010540015064179897,
+        0.0055727590806782246,
+        0.01288034301251173,
+        0.011077530682086945,
+        0.006336754187941551,
+        0.012851658277213573,
+        0.0022320905700325966,
+        0.007231312338262796,
+        0.004370561335235834,
+        0.001763747539371252,
+        0.0004974933108314872,
+        2.2754709789296612e-05
+      ],
+      "episodes": [
+        {
+          "layout": "1d05e50c51c287902d6b59de5e0d5847175cfa60b0eb021c647db20ff2b39ca7",
+          "end_reason": "task_completed",
+          "success": true,
+          "frames": 1394,
+          "early_step": -1,
+          "saved_steps": 0
+        },
+        {
+          "layout": "582bb21a034be74eca3c9cae28a2684a862de61ce4eb94059350032276528ab2",
+          "end_reason": "task_completed",
+          "success": true,
+          "frames": 1621,
+          "early_step": -1,
+          "saved_steps": 0
+        },
+        {
+          "layout": "d7c6e1f66942f786aae77eb396fa8f09eb6234a6f7af08470cef0468154a4b71",
+          "end_reason": "task_completed",
+          "success": true,
+          "frames": 4319,
+          "early_step": -1,
+          "saved_steps": 0
+        },
+        {
+          "layout": "3225884f7ef071447e4b5a936640a0e3ae00ad39e962c21cb225b48e76084643",
+          "end_reason": "task_completed",
+          "success": true,
+          "frames": 3984,
+          "early_step": -1,
+          "saved_steps": 0
+        },
+        {
+          "layout": "30aa1f4c6e344064a16153532c77ebace873137c9c0fff817f1a654b61ea27e2",
+          "end_reason": "placement_timeout",
+          "success": false,
+          "frames": 4287,
+          "early_step": -1,
+          "saved_steps": 0
+        },
+        {
+          "layout": "a9561a1e3d92da59357a3e677b27ff003b275809f79a4d6145e4429028c0d481",
+          "end_reason": "task_completed",
+          "success": true,
+          "frames": 6231,
+          "early_step": -1,
+          "saved_steps": 0
+        },
+        {
+          "layout": "8d70f58c8f771a14fe753ef5ded600c507e3b46d054560d824bfb55bf6f7715c",
+          "end_reason": "task_completed",
+          "success": true,
+          "frames": 6435,
+          "early_step": -1,
+          "saved_steps": 0
+        },
+        {
+          "layout": "30b76322169f2a38a71f80af3654edb91f90edb61d82b301bdb6e762e8ac9c8b",
+          "end_reason": "placement_timeout",
+          "success": false,
+          "frames": 6077,
+          "early_step": -1,
+          "saved_steps": 0
+        },
+        {
+          "layout": "e23a20200300b4a403e57f4db4a2c7c22db344287dec935f40fd3c3f726ae575",
+          "end_reason": "placement_timeout",
+          "success": false,
+          "frames": 6280,
+          "early_step": -1,
+          "saved_steps": 0
+        },
+        {
+          "layout": "806be9576d409c171ce1d1866d3a518ddf6e3b972271c46810d3167901a850e5",
+          "end_reason": "task_completed",
+          "success": true,
+          "frames": 8427,
+          "early_step": -1,
+          "saved_steps": 0
+        },
+        {
+          "layout": "4641574be65743943cec69e57a14e00bef78954a9873c8b56a887ac84d6abfed",
+          "end_reason": "task_completed",
+          "success": true,
+          "frames": 8331,
+          "early_step": -1,
+          "saved_steps": 0
+        },
+        {
+          "layout": "5ce8df60517291c04a931bca046f80827646788c23ba6cc60c98ce91ece1531f",
+          "end_reason": "placement_timeout",
+          "success": false,
+          "frames": 6033,
+          "early_step": -1,
+          "saved_steps": 0
+        },
+        {
+          "layout": "e1d112fc47fe0ca98bf74fdf457c58c6c2374695f29bcfa38a327e6ba101cd93",
+          "end_reason": "placement_timeout",
+          "success": false,
+          "frames": 8290,
+          "early_step": -1,
+          "saved_steps": 0
+        },
+        {
+          "layout": "40b31a8885f1df0a6cb6f53fca3379cc9a2e80be3c42a4d32f82adbf92d5c09f",
+          "end_reason": "safe_lift_timeout",
+          "success": false,
+          "frames": 6841,
+          "early_step": -1,
+          "saved_steps": 0
+        },
+        {
+          "layout": "e0d050fa790bfc01076a09d60c5c43d1cae8f4f366fb6b01292415bf4e0b1e37",
+          "end_reason": "completion_unretained",
+          "success": false,
+          "frames": 8363,
+          "early_step": -1,
+          "saved_steps": 0
+        }
+      ],
+      "verified_frames": 86913
+    },
+    "logs/m1_multiball/student_disturbance.10nHtjvN/standard_train": {
+      "samples": 512,
+      "filter_counts": {
+        "valid": 414,
+        "contact_switch": 22,
+        "execution_limit": 67,
+        "unsupported_contact": 9
+      },
+      "old_tracking_velocity_rms_si": [
+        0.11515211313962936,
+        0.12274938821792603,
+        0.07570143043994904
+      ],
+      "actual_vs_table_rms_rad": [
+        0.015406125225126743,
+        0.015816504135727882,
+        0.020515622571110725,
+        0.016540180891752243,
+        0.010630810633301735,
+        0.021539734676480293,
+        0.014448639005422592,
+        0.005672435741871595,
+        0.019397104158997536,
+        0.016332847997546196,
+        0.006185883656144142,
+        0.01885298825800419,
+        0.0020694101694971323,
+        0.006654443684965372,
+        0.004787268582731485,
+        0.001899126684293151,
+        0.0004617325321305543,
+        9.856204087554943e-06
+      ],
+      "actual_vs_dynamics_rms_rad": [
+        0.015257877297699451,
+        0.015785394236445427,
+        0.02026521787047386,
+        0.016404280439019203,
+        0.010608659125864506,
+        0.021258801221847534,
+        0.014427103102207184,
+        0.005713386461138725,
+        0.019293777644634247,
+        0.01590028963983059,
+        0.0061603812500834465,
+        0.018664071336388588,
+        0.002070456510409713,
+        0.006801094859838486,
+        0.004898830316960812,
+        0.0019174315966665745,
+        0.00046542449854314327,
+        2.485249387973454e-05
+      ],
+      "episodes": [
+        {
+          "layout": "13c0aa2fc5148b74a9623766d6d9f88c6711d217044561e6eb4fd27eee9752fb",
+          "end_reason": "task_completed",
+          "success": true,
+          "frames": 1485,
+          "early_step": -1,
+          "saved_steps": 0
+        },
+        {
+          "layout": "009797c4fa51e0ef61004e2707758f564c6630e4d8f4bace3118ce2ee49c498a",
+          "end_reason": "task_completed",
+          "success": true,
+          "frames": 1534,
+          "early_step": -1,
+          "saved_steps": 0
+        },
+        {
+          "layout": "28aa8f7487531d4f91b905faa11004b3bd1fab8c6fc8e3f63d80b9f5590c7b4c",
+          "end_reason": "task_completed",
+          "success": true,
+          "frames": 4111,
+          "early_step": -1,
+          "saved_steps": 0
+        },
+        {
+          "layout": "aa7210b9043602af903b1760ad6f6d81f08b912c5ff9e7176773e7047fe222ad",
+          "end_reason": "task_completed",
+          "success": true,
+          "frames": 4335,
+          "early_step": -1,
+          "saved_steps": 0
+        },
+        {
+          "layout": "bc80db2f97b2b02879140ba2de5bf84ca36900f4c3fc610411518c9ef219cc8f",
+          "end_reason": "placement_timeout",
+          "success": false,
+          "frames": 3956,
+          "early_step": -1,
+          "saved_steps": 0
+        },
+        {
+          "layout": "6b2f34d7d1bf62656b220af82fe6bcb88081ce499632b3e1f22b82e04f39059f",
+          "end_reason": "task_completed",
+          "success": true,
+          "frames": 6299,
+          "early_step": -1,
+          "saved_steps": 0
+        },
+        {
+          "layout": "c1cc40cd14a1ff1dc9ea08d6f2c524c0bfb0bf899fe274e685a0dfef894d3343",
+          "end_reason": "task_completed",
+          "success": true,
+          "frames": 6076,
+          "early_step": -1,
+          "saved_steps": 0
+        },
+        {
+          "layout": "de26445e6c4bbcd1bebca8519fb03f03e6b508dbeb31e52981716d1034eec0f2",
+          "end_reason": "placement_timeout",
+          "success": false,
+          "frames": 3966,
+          "early_step": -1,
+          "saved_steps": 0
+        },
+        {
+          "layout": "22ed094102646d58609f507957ccf7ca897bee2252814a940bf36f65d0ea5561",
+          "end_reason": "placement_timeout",
+          "success": false,
+          "frames": 6423,
+          "early_step": -1,
+          "saved_steps": 0
+        },
+        {
+          "layout": "d06c2c2de82897accc29f1229e71df7229e0a3009401479a3ce839a778fd2d6f",
+          "end_reason": "task_completed",
+          "success": true,
+          "frames": 8403,
+          "early_step": -1,
+          "saved_steps": 0
+        },
+        {
+          "layout": "be9422de13fd3c17b4b4d9d6927b90159bd00fb9db59466549d25a0eae46838e",
+          "end_reason": "task_completed",
+          "success": true,
+          "frames": 8409,
+          "early_step": -1,
+          "saved_steps": 0
+        },
+        {
+          "layout": "0e4c3faa87b0333335d3f6ff6f29ed5daa6ee3d59e90786fcf810748703c6380",
+          "end_reason": "placement_timeout",
+          "success": false,
+          "frames": 6134,
+          "early_step": -1,
+          "saved_steps": 0
+        },
+        {
+          "layout": "b7780bc3aefe226e7f29f26fbf8f73c937d792e0e0f6fd91a1d3a22092ca1aa6",
+          "end_reason": "safe_lift_timeout",
+          "success": false,
+          "frames": 6970,
+          "early_step": -1,
+          "saved_steps": 0
+        },
+        {
+          "layout": "78b300ee11d99c91f0c09a21497b353601eb514a7f0503d0458d7447d7d1d379",
+          "end_reason": "assist_drop",
+          "success": false,
+          "frames": 8248,
+          "early_step": -1,
+          "saved_steps": 0
+        },
+        {
+          "layout": "34e4cedd428d08675b87570bbc3bca4d860558f1ffd4e13ca62591278729758f",
+          "end_reason": "safe_lift_timeout",
+          "success": false,
+          "frames": 4911,
+          "early_step": -1,
+          "saved_steps": 0
+        },
+        {
+          "layout": "e3283762c7f212cd3e34e874a4e4dd7fc9bcffc65ed89d455e17c9e8a578d16f",
+          "end_reason": "completion_unretained",
+          "success": false,
+          "frames": 8432,
+          "early_step": -1,
+          "saved_steps": 0
+        }
+      ],
+      "verified_frames": 89692
+    }
+  },
+  "reference_max_abs_differences": {
+    "tau_inverse_dynamics": 0.0,
+    "contact_force": 0.0,
+    "base_residual": 0.0,
+    "q_equivalent_offset": 0.0,
+    "tau_total_pre": 0.0
+  }
+}

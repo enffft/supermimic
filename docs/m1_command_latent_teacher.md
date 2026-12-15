@@ -374,3 +374,7 @@ Reference Encoder 以审定的出生关节位置为腿和臂位置中心，以 0
 FLOPs 按每个线性层乘加计两次，省略偏置、SiLU、tanh 和归一化。两侧都使用 SiLU、64D tanh latent、23D 完整动作和相同的输出层初始化及物理映射。计时在 i5-14600KF、RTX 4070 SUPER、PyTorch 2.11.0 和 FP32 下完成。Torch、OMP、MKL、OpenBLAS 各一个线程，真实物理使用相同的十个 CPU。纯推理包括输入归一化、两个网络和动作映射。独立反向使用归档抽样输入，在训练前向与反向之间插入 CUDA event，取 200 次中位数。CUDA 峰值为 PyTorch 已分配张量显存，测量包含模型、驻留输入、中间激活及梯度。物理采样用同一批八个训练布局、相同重置种子和固定探索标准差，包含仿真、奖励、Critic 与冻结前馈。每组预热后交错运行三批 1024 × 64 控制步取中位数。吞吐降低 **13.7%**，CPU Actor 前向每批约从 0.55 s 增至 1.21 s，MuJoCo 每批仍约 2.2 s。当前单线程 Actor 已成为更显著的采样开销，后续可单独评估批量 CPU BLAS 线程配置并观察物理线程争用。[原始计时与显存统计](results/m1_ppo_diagnostics/capacity_benchmark.json)
 
 完成 CPU/CUDA 各一次小批监督更新、各一次 32 控制步真实 PPO 更新、CUDA 续跑到累计 64 步，并执行 16 条 DAgger 查询与短程评估。新网络的 CUDA PPO 初始最大 logp 差为 7.63e-6，续跑为 1.53e-5。两个短程 PPO 的 Decoder 裁剪前平均梯度范数约 380。22 项定向测试通过。这些运行验证了输入、执行、终止和保存恢复接口，正式训练的稳定性需要使用新初始化策略另行验证。[PPO 诊断](m1_ppo_training_diagnostics.md)
+
+## 参考运动跟踪与在线动力学交替更新
+
+`scripts/m1_alternating_training.py` 提供训练布局真实 RSI 快照生成和有界交替训练。Teacher 在真实 MuJoCo rollout 上做带整批精确 KL 约束的 PPO，Dynamics 用实际轮地接触逆动力学标签和历史 B 表监督交替更新。两条路径分开反传，每轮验证冻结权重。任务和执行沿用现有 560D 参考输入、854D Decoder 输入、64D latent、23D Motion 与 51D/18D Dynamics 合同。评估采用完整出生和原抓后 CONNECT 协议。实现、复现实验、对照结果及局限见联合报告。[交替训练报告](m1_alternating_training.md)

@@ -1,0 +1,43 @@
+{
+  "batch": {
+    "size": 2048,
+    "window": 8,
+    "source": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/structured_wm_pretraining_20261215T0953Z/checkpoints/wm_batches/batch_0000.pt"
+  },
+  "reference_sha": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+  "eager": {
+    "loss": 189.97415161132812,
+    "loss_finite": true,
+    "gradient_parameter_tensors": 12,
+    "nonfinite_parameter_tensors": 0,
+    "finite_parameter_gradient_norm": 402.7540283203125,
+    "state_gradient_nonfinite_values": 0,
+    "pose_gradient_nonfinite_values": 0,
+    "state_gradient_nonfinite_rows": 0,
+    "pose_gradient_nonfinite_rows": 0,
+    "state_gradient_norm": 46.796913146972656,
+    "pose_gradient_norm": 0.4112143814563751,
+    "all_gradients_finite": true,
+    "optimizer_update_accepted": true,
+    "parameter_delta_norm": 0.08549083769321442,
+    "optimizer_steps": 1
+  },
+  "compiled_wm": {
+    "loss": 189.97413635253906,
+    "loss_finite": true,
+    "gradient_parameter_tensors": 12,
+    "nonfinite_parameter_tensors": 8,
+    "finite_parameter_gradient_norm": 0.024422837421298027,
+    "state_gradient_nonfinite_values": 576,
+    "pose_gradient_nonfinite_values": 48,
+    "state_gradient_nonfinite_rows": 16,
+    "pose_gradient_nonfinite_rows": 16,
+    "state_gradient_norm": 46.74568176269531,
+    "pose_gradient_norm": 0.41121432185173035,
+    "all_gradients_finite": false
+  },
+  "loss_abs_difference": 1.52587890625e-05,
+  "compiled_failure_reproduced": true,
+  "eager_fallback_passed": true,
+  "passed": true
+}

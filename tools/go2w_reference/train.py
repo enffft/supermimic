@@ -563,8 +563,12 @@ def main():
         if not options.optimization_config.is_file():
             parser.error("--optimization-config must name an existing JSON file")
         if (not options.aligned or options.execution != "queued"
-                or options.compile_learning != "all" or options.precision != "fp32"):
-            parser.error("Precision post-training requires --aligned, queued FP32 execution and compile-learning=all")
+                or options.compile_learning not in ("imagination", "all")
+                or options.precision != "fp32"):
+            parser.error(
+                "Precision post-training requires --aligned, queued FP32 execution and "
+                "compile-learning=imagination (eager WM/Critic) or all"
+            )
     if options.accelerated:
         if not options.aligned:
             parser.error("Acceleration options require --aligned")

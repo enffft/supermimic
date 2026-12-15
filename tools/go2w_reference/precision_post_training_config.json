@@ -28,6 +28,9 @@
   "gamma": 0.99,
   "lam": 0.95,
   "compile_imagination": true,
+  "compile_learning": "imagination",
+  "execution": "queued",
+  "precision": "fp32",
   "prioritized_replay": true,
   "actor_grad_clip_element": 0.1,
   "wm_hidden": [

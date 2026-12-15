@@ -1,0 +1,39 @@
+{
+  "status": "passed_eager_wm_smoke_only",
+  "run_directory": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/wm_eager_smoke_20261215T2003Z",
+  "configuration": {
+    "num_envs": 2048,
+    "wm_batch": 2048,
+    "wm_window": 8,
+    "wm_updates": 4,
+    "precision": "fp32",
+    "execution": "queued",
+    "compile_learning": "imagination",
+    "compile_imagination": true
+  },
+  "environment_iterations": 16,
+  "real_transitions": 32768,
+  "successful_wm_optimizer_steps": 36,
+  "rejected_nonfinite_updates": 0,
+  "actor_optimizer_steps": 0,
+  "critic_optimizer_steps": 0,
+  "target_critic_updates": 0,
+  "policy_updates": 0,
+  "invalid_environment_resets": 0,
+  "terrain_level_mean": 4.0390625,
+  "terrain_level_max": 7,
+  "actor_state_bitwise_identical_to_v8_105000": true,
+  "actor_optimizer_update_count": 0,
+  "throughput_estimate": {
+    "median_iteration_seconds_after_warmup": 0.6876247829641216,
+    "real_transitions_per_second": 2978.7,
+    "note": "Short 16-iteration smoke only; not a stable long-run benchmark."
+  },
+  "torch_memory_peak_mib": {
+    "allocated": 2470.38,
+    "reserved": 2524.0
+  },
+  "candidate_checkpoint": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/wm_eager_smoke_20261215T2003Z/checkpoints/model_16.pt",
+  "formal_wm_quality_evaluation": "not_performed",
+  "formal_critic_training": "not_started"
+}

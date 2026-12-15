@@ -1,6 +1,7 @@
 """Compare one full learner update with trajectory-wise and WM-window accumulation."""
 
 import argparse
+import copy
 import json
 import resource
 import sys
@@ -29,6 +30,9 @@ def difference(reference, candidate):
 
 
 def optimizer_state(optimizer):
+    if not optimizer.state:
+        empty = torch.empty(0)
+        return {"steps": [], "exp_avg": empty, "exp_avg_sq": empty.clone()}
     step_counts = [float(v["step"]) for v in optimizer.state.values()]
     return {
         "steps": step_counts,
@@ -133,10 +137,14 @@ def validate(cli, source):
     torch.set_float32_matmul_precision("highest")
     fixture = torch.load(cli.fixture, map_location=cli.device, weights_only=True)
     field = TerrainField(*fixture["field"])
-    args = train.parser().parse_args(
-        ["--terrain", "--terrain-revision", "7", "--command-curriculum", "--device", cli.device,
-         "--imag-batch", "256", "--wm-batch", "256", "--horizon", "32"]
-    )
+    terrain_revision = "8" if cli.optimization_config else "7"
+    training_args = ["--terrain", "--terrain-revision", terrain_revision,
+                     "--command-curriculum", "--device", cli.device,
+                     "--imag-batch", "256", "--wm-batch", "256", "--horizon", "32"]
+    if cli.optimization_config:
+        training_args.extend(("--precision-optimization-config",
+                              str(source / "precision_optimization_config.json")))
+    args = train.parser().parse_args(training_args)
     args.compile_imagination = cli.compile
     batch = fixture["wm"]
     seed = fixture["seed"]
@@ -153,6 +161,8 @@ def validate(cli, source):
     wm_batch = cli.wm_batch if cli.wm_batch is not None else cli.batch
     batch, seed = rows(batch, wm_batch), rows(seed, cli.batch)
     args.wm_batch, args.imag_batch = wm_batch, cli.batch
+    if cli.actor_gradient_only:
+        return check_actor_gradient(cli, train, args, field, fixture, source)
     if cli.stress_masks:
         # Force an uneven prefix and test both a genuine negative label and unusable labels.
         batch["valid"][::4, 2, 0] = 0
@@ -419,11 +429,114 @@ def check_scale(cli, train, args, field, fixture):
         raise SystemExit("Scale smoke did not complete all optimizer updates")
 
 
+def check_actor_gradient(cli, train, args, field, fixture, source):
+    """Run exact H32 microbatch Actor backward while making every optimizer step a no-op."""
+    if not cli.optimization_config:
+        raise ValueError("Actor-gradient validation requires --optimization-config for revision 8")
+    args.execution = cli.candidate_execution
+    args.precision = cli.candidate_precision
+    args.compile_learning = cli.candidate_compile_learning
+    args.compile_imagination = cli.compile or cli.candidate_compile_imagination
+    args.imag_batch, args.imag_micro_batch = cli.batch, cli.micros[0]
+    args.wm_batch = cli.wm_batch if cli.wm_batch is not None else 2048
+    args.wm_micro_batch = cli.wm_micro_batch if cli.wm_micro_batch is not None else args.wm_batch
+    args.precision_optimization_config = str(source / "precision_optimization_config.json")
+    set_precision(args.precision, cli.device)
+    learner = train.Learner(args, field)
+    start = learner.load(cli.checkpoint, fixture["order"], fixture["dt"])
+    seed_pool = fixture["seed"]
+    constants = copy.deepcopy(fixture["constants"])
+    from go2w_supermimic.core.precision_optimization import load_config
+
+    precision = load_config(args.precision_optimization_config)
+    constants["precision_optimization"] = precision["rewards"]
+    constants["rolling_gate_settings"] = precision["rolling_gate"]
+    constants["obstacle_progress_min_speed"] = (
+        1e-6 if precision["course"].get("low_speed_progress_enabled", True) else .1)
+    actor_optimizer = learner.optimizers[1]
+    original_actor = vector(learner.actor.parameters())
+    original_actor_norm = vector(learner.actor.buffers())
+    optimizer_before = optimizer_state(actor_optimizer)
+    internal_counts = dict(learner.optimizer_steps)
+    policy_updates = learner.policy_updates
+    batches = []
+    for repeat in range(cli.gradient_repeats):
+        torch.manual_seed(cli.seed + repeat)
+        ids = torch.randint(len(seed_pool["state"]), (cli.batch,), device=cli.device)
+        seed = {key: value[ids] for key, value in seed_pool.items()}
+        gradients = {}
+
+        def no_step_finish(optimizer, parameters, element_clip=None):
+            if optimizer is not actor_optimizer:
+                raise AssertionError("Only the Actor finish_update path is expected here")
+            values = [parameter.grad.detach().flatten() for parameter in parameters
+                      if parameter.grad is not None]
+            flat = torch.cat(values) if values else torch.empty(0, device=cli.device)
+            finite = torch.isfinite(flat)
+            gradients.update({
+                "norm": float(torch.linalg.vector_norm(flat[finite]).cpu()) if finite.any() else None,
+                "maximum_absolute": float(flat[finite].abs().max().cpu()) if finite.any() else None,
+                "nonfinite_count": int((~finite).sum().cpu()),
+                "zero_fraction": float((flat == 0).float().mean().cpu()) if flat.numel() else 1.0,
+                "clipping_fraction": (float((flat.abs() > element_clip).float().mean().cpu())
+                                      if flat.numel() and element_clip else 0.0),
+            })
+            return True
+
+        with (ordered_physics(cli.candidate_execution, cli.device),
+              patch.object(train, "finish_update", no_step_finish),
+              patch.object(train, "update", lambda *_args, **_kwargs: True)):
+            actor_loss, critic_loss = learner.improve(
+                seed, constants, fixture["weights"], fixture["order"], fixture["dt"], update_actor=True)
+        batches.append({
+            "repeat": repeat,
+            "seed": cli.seed + repeat,
+            "actor_loss": None if actor_loss is None else float(actor_loss),
+            "critic_loss": None if critic_loss is None else float(critic_loss),
+            "gradient": gradients,
+        })
+        actor_optimizer.zero_grad(set_to_none=True)
+
+    actor_unchanged = torch.equal(original_actor, vector(learner.actor.parameters()))
+    actor_norm_unchanged = torch.equal(original_actor_norm, vector(learner.actor.buffers()))
+    optimizer_after = optimizer_state(actor_optimizer)
+    optimizer_unchanged = (optimizer_before["steps"] == optimizer_after["steps"]
+                           and torch.equal(optimizer_before["exp_avg"], optimizer_after["exp_avg"])
+                           and torch.equal(optimizer_before["exp_avg_sq"], optimizer_after["exp_avg_sq"]))
+    for name, count in internal_counts.items():
+        learner.optimizer_steps[name] = count
+    learner.policy_updates = policy_updates
+    passed = (actor_unchanged and actor_norm_unchanged and optimizer_unchanged
+              and all(batch["actor_loss"] is not None
+                      and torch.isfinite(torch.tensor(batch["actor_loss"]))
+                      and batch["gradient"].get("norm", 0.0) > 0
+                      and batch["gradient"].get("nonfinite_count") == 0 for batch in batches))
+    report = {
+        "checkpoint": str(cli.checkpoint.resolve()), "checkpoint_step": int(start),
+        "execution": cli.candidate_execution, "precision": cli.candidate_precision,
+        "compile_learning": cli.candidate_compile_learning,
+        "compiled_imagination": args.compile_imagination,
+        "effective_batch": cli.batch, "micro_batch": cli.micros[0], "horizon": args.horizon,
+        "sample": "fixed real Replay states; sample with replacement from the stored 256-row pool",
+        "actor_optimizer_step_executed": False,
+        "actor_parameters_unchanged": actor_unchanged,
+        "actor_normalization_unchanged": actor_norm_unchanged,
+        "actor_optimizer_state_unchanged": optimizer_unchanged,
+        "batches": batches, "passed": passed,
+    }
+    cli.output.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
+    print(json.dumps(report, indent=2, allow_nan=False), flush=True)
+    if not passed:
+        raise SystemExit("H32 Actor gradient readiness check failed")
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--reference", type=Path, required=True)
     p.add_argument("--fixture", type=Path, required=True)
     p.add_argument("--checkpoint", type=Path, required=True)
+    p.add_argument("--optimization-config", type=Path,
+                   help="Enable the revision 8 structured WM and reward contract")
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--device", default="cpu")
     p.add_argument("--compile", action="store_true")
@@ -440,10 +553,15 @@ def main():
     p.add_argument("--candidate-precision", choices=("fp32", "tf32", "bf16"), default="fp32")
     p.add_argument("--candidate-compile-learning", choices=("imagination", "wm", "all"), default="imagination")
     p.add_argument("--candidate-compile-imagination", action="store_true")
+    p.add_argument("--actor-gradient-only", action="store_true",
+                   help="Run full H32 Actor backward without calling any optimizer step")
+    p.add_argument("--gradient-repeats", type=int, default=3)
+    p.add_argument("--seed", type=int, default=2026)
     args = p.parse_args()
     args.candidate = (args.candidate_execution != "reference" or args.candidate_precision != "fp32"
                       or args.candidate_compile_learning != "imagination" or args.candidate_compile_imagination)
-    if args.output.exists() or not 1 <= args.batch or any(m < 1 or m > args.batch for m in args.micros):
+    if (args.output.exists() or not 1 <= args.batch or args.gradient_repeats < 1
+            or any(m < 1 or m > args.batch for m in args.micros)):
         p.error("Use a new output and micro batches up to the effective batch")
     if args.match_micro and len(args.micros) != 1:
         p.error("--match-micro requires one micro batch")
@@ -458,7 +576,10 @@ def main():
     wm_batch = args.wm_batch if args.wm_batch is not None else (2048 if args.scale_smoke else args.batch)
     if wm_batch < 1 or args.wm_micro_batch is not None and not 1 <= args.wm_micro_batch <= wm_batch:
         p.error("WM batch and micro batch must be positive and the micro batch must fit")
-    with aligned_source(args.reference, accelerated=args.candidate) as source:
+    if args.optimization_config is not None and not args.optimization_config.is_file():
+        p.error("--optimization-config must name an existing JSON file")
+    with aligned_source(args.reference, accelerated=args.candidate,
+                        optimization_config=args.optimization_config) as source:
         validate(args, source)
 
 

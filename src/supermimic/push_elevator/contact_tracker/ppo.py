@@ -418,6 +418,11 @@ def train(args):
         cfg["num_envs"] = args.envs
     if args.minutes is not None:
         cfg["training_minutes"] = args.minutes
+    if args.checkpoint_interval_minutes is not None:
+        cfg["checkpoint_interval_minutes"] = args.checkpoint_interval_minutes
+    interval = cfg.get("checkpoint_interval_minutes")
+    if interval is not None and interval < 1:
+        raise ValueError("The checkpoint interval must be at least one minute")
     recipe = shared.TrainingRecipe(
         schema=SCHEMA,
         algorithm_name="PPO (Go2 Mani Contact Tracker)",
@@ -427,8 +432,9 @@ def train(args):
         initialize=initialize,
         update=update,
         validate=validate,
-        best_checkpoints=best_checkpoints,
+        best_checkpoints=best_checkpoints if interval is None else None,
         checkpoint_minutes=(15, 30, 60, 90, 120),
+        checkpoint_interval_minutes=interval,
         retain_initial_checkpoint=True,
     )
     shared.train(args, cfg, recipe)
@@ -440,5 +446,10 @@ def add_train_arguments(parser):
     parser.add_argument("--envs", type=int)
     parser.add_argument("--updates", type=int)
     parser.add_argument("--minutes", type=float)
+    parser.add_argument(
+        "--checkpoint-interval-minutes",
+        type=int,
+        help="Save at this time interval and at shutdown, with an initial checkpoint",
+    )
     parser.add_argument("--log-dir", type=Path, required=True)
     parser.add_argument("--resume", type=Path)

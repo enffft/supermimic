@@ -325,8 +325,10 @@ def save_checkpoint(directory, payload):
     temp.replace(directory / "checkpoint.pt")
 
 
-def save_timed_checkpoint(directory, payload, previous_elapsed, minutes, *, numbered=False):
-    """Keep the last healthy update and retain the closer checkpoint at each milestone."""
+def save_timed_checkpoint(
+    directory, payload, previous_elapsed, minutes, *, numbered=False, prefer_previous=True
+):
+    """Save the current update and retain the available checkpoint closest to the milestone."""
     latest = directory / "checkpoint.pt"
     pending = directory / "checkpoint.tmp"
     torch.save(payload, pending)
@@ -335,7 +337,9 @@ def save_timed_checkpoint(directory, payload, previous_elapsed, minutes, *, numb
         mark = 60 * minute
         milestone = directory / f"checkpoint_{minute:03d}min.pt"
         if previous_elapsed < mark <= elapsed and not milestone.exists():
-            pick_previous = latest.exists() and mark - previous_elapsed < elapsed - mark
+            pick_previous = (
+                prefer_previous and latest.exists() and mark - previous_elapsed < elapsed - mark
+            )
             os.link(latest if pick_previous else pending, milestone)
     if numbered:
         os.link(pending, directory / f"checkpoint_{payload['update']:06d}.pt")
@@ -459,6 +463,7 @@ class TrainingRecipe:
     initialize: Callable = initialize_from_loco
     update: Callable = ppo_update
     checkpoint_minutes: tuple[int, ...] = ()
+    checkpoint_interval_minutes: int | None = None
     retain_initial_checkpoint: bool = False
     flat_loco: bool = False
     validate: Callable | None = None
@@ -483,6 +488,10 @@ def train_in_directory(args, cfg, out, recipe):
     from torch.utils.tensorboard import SummaryWriter
 
     ppo = cfg["ppo"]
+    minutes = recipe.checkpoint_minutes
+    interval = recipe.checkpoint_interval_minutes
+    if interval is not None:
+        minutes = tuple(range(interval, int(cfg["training_minutes"]) + 1, interval))
     has_latest = (out / "checkpoint.pt").exists()
     has_run_data = any(p.name != ".run.lock" for p in out.iterdir())
     if has_run_data and (not args.resume or not has_latest):
@@ -553,12 +562,12 @@ def train_in_directory(args, cfg, out, recipe):
                 env, runner, contract, cfg, update, elapsed, origin, schema=recipe.schema
             )
 
-        if recipe.checkpoint_minutes and not has_latest:
+        if (minutes or interval is not None) and not has_latest:
             save_timed_checkpoint(
                 out,
                 payload(),
                 elapsed,
-                recipe.checkpoint_minutes,
+                minutes,
                 numbered=recipe.retain_initial_checkpoint,
             )
             last_saved_update = update
@@ -600,15 +609,22 @@ def train_in_directory(args, cfg, out, recipe):
                     or elapsed >= 60 * cfg["training_minutes"]
                     or (args.updates is not None and update - starting_update >= args.updates)
                 )
-                numbered = update == 1 or update % ppo["save_interval"] == 0 or boundary
+                numbered = boundary or (
+                    interval is None and (update == 1 or update % ppo["save_interval"] == 0)
+                )
                 best = recipe.best_checkpoints(task, stats) if recipe.best_checkpoints else ()
-                if recipe.checkpoint_minutes:
+                timed_save = bool(minutes)
+                if interval is not None:
+                    period = 60 * interval
+                    timed_save = boundary or previous_elapsed // period < elapsed // period
+                if timed_save:
                     save_timed_checkpoint(
                         out,
                         payload(),
                         previous_elapsed,
-                        recipe.checkpoint_minutes,
+                        minutes,
                         numbered=numbered,
+                        prefer_previous=interval is None,
                     )
                     last_saved_update = update
                 elif numbered:
@@ -629,7 +645,7 @@ def train_in_directory(args, cfg, out, recipe):
             if (update > starting_update or (stop and not saved)) and not (
                 out / f"checkpoint_{update:06d}.pt"
             ).exists():
-                if recipe.checkpoint_minutes:
+                if last_saved_update == update:
                     os.link(out / "checkpoint.pt", out / f"checkpoint_{update:06d}.pt")
                 else:
                     save_checkpoint(out, payload())

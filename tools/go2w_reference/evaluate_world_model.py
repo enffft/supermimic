@@ -59,8 +59,20 @@ def _binary_metrics(logits, labels, mask):
         fn = int((~predicted & positive).sum())
         tn = int((~predicted & negative).sum())
         pcount, ncount = int(positive.sum()), int(negative.sum())
+        probability = selected_logits.sigmoid()
+        positive_probability = probability[positive]
+        negative_probability = probability[negative]
+        concordance = 0.
+        if pcount and ncount:
+            for chunk in positive_probability.split(64):
+                comparison = chunk[:, None] - negative_probability
+                concordance += float((comparison > 0).sum() + .5 * (comparison == 0).sum())
         result[name] = {
             "positive_count": pcount,
+            "positive_probability_mean": float(positive_probability.mean()) if pcount else None,
+            "positive_probability_max": float(positive_probability.max()) if pcount else None,
+            "negative_probability_mean": float(negative_probability.mean()) if ncount else None,
+            "roc_auc": concordance / (pcount * ncount) if pcount and ncount else None,
             "negative_count": ncount,
             "true_positive": tp,
             "false_positive": fp,
@@ -148,6 +160,9 @@ def evaluate(source, args):
                 levels = torch.linspace(1, 5, group_size, device=args.device).round().long()
             else:
                 levels = torch.zeros(group_size, dtype=torch.long, device=args.device)
+            if args.collision_hard_cases and terrain_name in {"up", "down", "platform", "rubble"}:
+                levels = torch.linspace(5, origins.shape[0] - 1, group_size,
+                                        device=args.device).round().long()
             levels = levels.clamp_max(origins.shape[0] - 1)
             terrain.terrain_levels[ids] = levels
             terrain.env_origins[ids] = origins[levels, terrain_type]
@@ -162,8 +177,10 @@ def evaluate(source, args):
         command_term = env.command_manager.get_term("twist")
         desired = torch.zeros((env.num_envs, 3), device=args.device)
         scenario_by_env = [""] * env.num_envs
-        for scenario, _, command in SCENARIOS:
+        for scenario, terrain_name, command in SCENARIOS:
             ids = ids_by_scenario[scenario]
+            if args.collision_hard_cases and terrain_name in {"up", "down", "platform", "rubble"}:
+                command = (.65, command[1], command[2])
             desired[ids] = desired.new_tensor(command)
             for env_id in ids.cpu().tolist():
                 scenario_by_env[env_id] = scenario
@@ -330,7 +347,6 @@ def evaluate(source, args):
             horizons[f"H{horizon}"] = {"overall": horizon_metrics(horizon), "by_scenario": by_scenario}
 
         # Collision masks are independent from dynamics validity; a first terminal label stays in this set.
-        classifier_logits, classifier_labels, classifier_mask = [], [], []
         trajectory_states = torch.stack(states)
         trajectory_context = torch.stack(contexts)
         trajectory_actions = torch.stack(actions)
@@ -340,18 +356,15 @@ def evaluate(source, args):
         with torch.no_grad():
             flat_state = trajectory_states.flatten(0, 1)
             flat_pose = torch.stack(poses).flatten(0, 1)
-            flat_features = field.features(flat_state, flat_pose)
-            flat_context = torch.cat((trajectory_context.flatten(0, 1), flat_features), -1)
-            _, _, real_logits = model._raw(
-                flat_state, trajectory_actions.flatten(0, 1), trajectory_previous.flatten(0, 1),
-                flat_context,
-            )
-            real_logits = real_logits.reshape(env.num_envs, total_steps, 2).transpose(0, 1)
-            classifier_logits.append(real_logits)
-            classifier_labels.append(trajectory_collisions)
-            classifier_mask.append(trajectory_collision_valid)
-        collision_report = _binary_metrics(torch.cat(classifier_logits), torch.cat(classifier_labels),
-                                           torch.cat(classifier_mask))
+            logits = []
+            fields = (flat_state, flat_pose, trajectory_context.flatten(0, 1),
+                      trajectory_actions.flatten(0, 1), trajectory_previous.flatten(0, 1))
+            for state, pose, context, action, previous in zip(*(value.split(2048) for value in fields)):
+                features = field.features(state, pose)
+                _, _, prediction = model._raw(state, action, previous, torch.cat((context, features), -1))
+                logits.append(prediction)
+            real_logits = torch.cat(logits).reshape_as(trajectory_collisions)
+        collision_report = _binary_metrics(real_logits, trajectory_collisions, trajectory_collision_valid)
 
         phase_names = ("approach_scan_cue", "wheel_tread_relief", "front_lift_with_rear_support",
                        "wheel_support_switch", "rear_wheel_tread_relief")
@@ -377,6 +390,7 @@ def evaluate(source, args):
             "real_motion_steps_before_evaluation_windows": min(WINDOW_STARTS),
             "window_starts_after_reset": list(WINDOW_STARTS), "window_horizon_steps": args.window_horizon,
             "prediction_mode": "open-loop; true initial state followed by recorded actions, recorded legal context, predicted state/pose and re-queried terrain features",
+            "collision_hard_cases": args.collision_hard_cases,
             "collision_prediction_mode": "one-step collision-head diagnostics from real state/action inputs; independent collision-valid mask includes first terminal transition",
             "horizons": horizons, "collision_classifier": collision_report,
             "coverage": readiness,
@@ -394,6 +408,8 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--num-envs", type=int, default=256)
     parser.add_argument("--window-horizon", type=int, choices=(32,), default=32)
+    parser.add_argument("--collision-hard-cases", action="store_true",
+                        help="Increase terrain difficulty and forward command for collision coverage")
     parser.add_argument("--minimum-phase-windows", type=int, default=8)
     parser.add_argument("--seed", type=int, default=2026)
     parser.add_argument("--device", default="cuda:0")

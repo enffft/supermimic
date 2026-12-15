@@ -89,7 +89,7 @@ class Diagnostic:
         latest = frame(state, action[:, self.plant.to_env], command, self.bias)
         return push_history(history, latest, self.actor.history)
 
-    def snapshots(self, controls, scenario):
+    def snapshots(self, controls, scenario, expanded=False):
         import torch
 
         controls.value = scenario.goal
@@ -102,7 +102,8 @@ class Diagnostic:
             for step in range(180):
                 x = self.plant.data.xpos[self.plant.base, 0] - self.plant.origin[0]
                 if scenario.terrain == "flat":
-                    tag = str(step) if step in (28, 73) else None
+                    flat_anchors = (15, 28, 42, 58, 73, 100) if expanded else (28, 73)
+                    tag = str(step) if step in flat_anchors else None
                 elif .55 <= x < .81:
                     tag = "approach"
                 elif .86 <= x < 1.22 and contact >= 1:
@@ -218,6 +219,8 @@ def main():
     parser.add_argument("--reference", type=Path, required=True)
     parser.add_argument("--checkpoint", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--expanded", action="store_true",
+                        help="Cover both directions, more onset phases and stair levels")
     args = parser.parse_args()
     from reference_source import aligned_source
 
@@ -237,8 +240,9 @@ def run_diagnostic(args, source):
     checkpoint = torch.load(args.checkpoint, map_location="cpu", weights_only=True)
     args.output.mkdir(parents=True, exist_ok=False)
     rows, counts = [], {}
+    durations = (1, 8, 32) if args.expanded else (1, 8)
     selected = {"forward", "left", "yaw_left", "step_1_approach"}
-    for scenario in (item for item in scenarios() if item.name in selected):
+    for scenario in (item for item in scenarios() if args.expanded or item.name in selected):
         controls = FixedCommand()
         env = ManagerBasedRlEnv(configure(checkpoint, scenario.terrain, scenario.level, controls), device="cpu")
         env.reset()
@@ -248,7 +252,7 @@ def run_diagnostic(args, source):
         try:
             diag = Diagnostic(plant, bridge, field, checkpoint)
             counts[scenario.name] = 0
-            for anchor, start in diag.snapshots(controls, scenario):
+            for anchor, start in diag.snapshots(controls, scenario, args.expanded):
                 counts[scenario.name] += 1
                 direction = start.state.new_zeros(1, 16)
                 for i, value in scenario.direction.items():
@@ -256,7 +260,14 @@ def run_diagnostic(args, source):
                 nominal_rows, actions, _ = diag.physical(start, direction, 0., 1)
                 if len(actions) < 32:
                     actions += [actions[-1]] * (32 - len(actions))
-                for n in (1, 8):
+                # Keep the perturbation paired within the physical action limits,
+                # retaining the intended direction on channels with headroom.
+                if args.expanded:
+                    headroom = (1. - torch.cat(actions[:max(durations)]).abs()).amin(0).clamp_min(0.)
+                    direction = direction.sign() * torch.minimum(direction.abs(), .98 * headroom / max(EPSILONS))
+                    if not direction.any():
+                        continue
+                for n in durations:
                     for eps in EPSILONS:
                         rows.extend(diag.pair(scenario, anchor, start, direction, eps, n, actions, "fixed"))
                 print(f"{scenario.name} {anchor}: {len(nominal_rows)} nominal steps, {len(rows)} total paired rows", flush=True)
@@ -269,7 +280,7 @@ def run_diagnostic(args, source):
         output.writerows(rows)
     summary = {"checkpoint": str(args.checkpoint), "anchors": counts, "groups": {}}
     for mode in ("fixed",):
-        for n in (1, 8):
+        for n in durations:
             for h in HORIZONS:
                 group = [r for r in rows if r["mode"] == mode and r["perturbation_steps"] == n
                          and r["horizon"] == h]

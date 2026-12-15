@@ -1,6 +1,8 @@
 {
   "num_envs": 2048,
   "iterations": 36600,
+  "effective_joint_iterations": 30000,
+  "logical_actor_start": 105000,
   "buffer_len": 512,
   "history": 5,
   "wm_window": 8,
@@ -29,6 +31,9 @@
   "lam": 0.95,
   "compile_imagination": true,
   "compile_learning": "imagination",
+  "wm_execution": "fixed_shape_compiled",
+  "compile_critic_loss": true,
+  "compile_lambda_returns": true,
   "prioritized_replay": true,
   "actor_grad_clip_element": 0.1,
   "wm_hidden": [

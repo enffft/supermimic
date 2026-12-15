@@ -29,8 +29,8 @@ def config_flags(path):
         if isinstance(value, bool):
             if value:
                 flags.append(flag)
-            elif key == "prioritized_replay":
-                flags.append("--no-prioritized-replay")
+            elif key in ("prioritized_replay", "compile_critic_loss", "compile_lambda_returns"):
+                flags.append("--no-" + key.replace("_", "-"))
         elif isinstance(value, list):
             flags.extend([flag, *map(str, value)])
         else:
@@ -45,11 +45,19 @@ def run(args, training_args):
     from mjlab.envs import ManagerBasedRlEnv
 
     sizes = train.parser().parse_args(training_args)
+    if args.accelerated:
+        from go2w_supermimic.core.training_acceleration import learner_execution_modes
+
+        wm_execution, compile_critic_loss, compile_lambda_returns = learner_execution_modes(sizes)
+    else:
+        wm_execution, compile_critic_loss, compile_lambda_returns = "dynamic_eager", False, False
     sizes.value_diagnostics = False
     if args.optimization_config is not None:
         sizes.precision_optimization_config = str(args.optimization_config)
-    if not sizes.output or not args.profile.parent.is_dir():
-        raise ValueError("Use an explicit --output and an existing directory for --profile")
+    if not sizes.output:
+        raise ValueError("Use an explicit --output directory")
+    if not args.profile.parent.is_dir() and args.profile.parent.resolve() != Path(sizes.output).resolve():
+        raise ValueError("Place --profile in the run output or an existing directory")
     cuda = torch.device(sizes.device).type == "cuda"
     if args.sync_after and not cuda:
         raise ValueError("--sync-after is a CUDA diagnostic")
@@ -98,7 +106,7 @@ def run(args, training_args):
             fingerprint_files += ("wm_diagnostics.py",)
         if args.optimization_config is not None:
             fingerprint_files += ("post_training.patch", "training_metadata.patch",
-                                  "precision_post_training_config.json")
+                                  "execution_modes.patch", "precision_post_training_config.json")
         audit_versions = {}
         for name in ("unilab", "unisim-core", "mjbatch-uni"):
             try:
@@ -118,6 +126,13 @@ def run(args, training_args):
             "replay_resume": "Replay is rebuilt during warmup. Simulator state is reset.",
             "performance": {"environment_backend": "mjlab", "execution": args.execution,
                             "precision": args.precision, "compile_learning": args.compile_learning,
+                            "wm_execution": wm_execution,
+                            "compile_critic_loss": compile_critic_loss,
+                            "compile_lambda_returns": compile_lambda_returns,
+                            "compile_imagination": sizes.compile_imagination,
+                            "compiled_geometry_preserves_eager_rounding": (
+                                args.optimization_config is not None
+                                and (wm_execution == "fixed_shape_compiled" or sizes.compile_imagination)),
                             "profile_every": args.profile_every, "profile_stages": args.profile_stages,
                             "debug_wm": args.debug_wm, "capture_wm_batches": args.capture_wm_batches,
                             "sync_after": args.sync_after,
@@ -127,6 +142,19 @@ def run(args, training_args):
                 if args.optimization_config is not None else None),
             "precision": args.precision, "target_critic_tau": 0.02,
         }
+        if getattr(sizes, "effective_joint_iterations", None):
+            resume = torch.load(sizes.resume, map_location="cpu", weights_only=True)
+            actor_start = int(resume["step"]) + sizes.warmup
+            origin_updates = resume.get("joint_actor_origin_updates", resume["optimizer_steps"]["actor"])
+            metadata["joint_training"] = {
+                "resume_global_iteration": int(resume["step"]),
+                "actor_schedule_start": actor_start if sizes.actor_schedule_start < 0 else sizes.actor_schedule_start,
+                "actor_optimizer_origin": origin_updates,
+                "nominal_global_end": sizes.iterations,
+                "effective_actor_target": sizes.effective_joint_iterations,
+                "logical_actor_start": sizes.logical_actor_start,
+                "logical_actor_target": sizes.logical_actor_start + sizes.effective_joint_iterations,
+            }
         (output / "resolved_config.json").write_text(json.dumps(metadata, indent=2) + "\n")
     wm_diagnostics = None
     if args.debug_wm or args.capture_wm_batches:
@@ -147,6 +175,7 @@ def run(args, training_args):
     step = 0
     save_count = 0
     iteration_start = None
+    active_backward_phase = None
     peak_device = {}
     peak_process_non_torch = 0.
     gpu_utilization = []
@@ -160,9 +189,7 @@ def run(args, training_args):
 
     def timed(name, function, *call_args, **call_kwargs):
         updates[name] += 1
-        sample = args.profile_every > 0 and (
-            step % args.profile_every == 0 or step <= sizes.warmup + 2
-        )
+        sample = args.profile_every > 0 and step > 0 and step % args.profile_every == 0
         if not sample:
             result = function(*call_args, **call_kwargs)
             sync_after(name)
@@ -255,7 +282,8 @@ def run(args, training_args):
             if wp.is_mempool_enabled(sizes.device):
                 warp_pool_peak = wp.get_mempool_used_mem_high(sizes.device) / 2**20
         compiler = {}
-        if sizes.compile_imagination or args.compile_learning != "imagination":
+        if (sizes.compile_imagination or wm_execution == "fixed_shape_compiled"
+                or compile_critic_loss or compile_lambda_returns):
             from torch._dynamo.utils import compilation_time_metrics, counters, guard_failures
 
             compiler = {
@@ -309,18 +337,19 @@ def run(args, training_args):
     original_rollout = train.rollout
 
     def improve_with_value_diagnostics(learner, *call_args, **call_kwargs):
-        nonlocal first_policy, first_policy_s
+        nonlocal first_policy, first_policy_s, active_backward_phase
         watched.update(zip(learner.optimizers, ("wm_optimizer", "actor_optimizer", "critic_minibatch")))
         diagnostic = args.value_diagnostics and step % max(1, sizes.log_interval) == 0
         sizes.value_diagnostics = diagnostic
         learner.args.value_diagnostics = diagnostic
+        active_backward_phase = "actor_backward"
         try:
-            if first_policy is None:
+            first_call = first_policy is None
+            if first_call:
                 first_policy = perf_counter()
-                result = timed("policy_update", original_improve, learner, *call_args, **call_kwargs)
+            result = timed("policy_update", original_improve, learner, *call_args, **call_kwargs)
+            if first_call:
                 first_policy_s = perf_counter() - first_policy
-            else:
-                result = timed("policy_update", original_improve, learner, *call_args, **call_kwargs)
             if diagnostic:
                 values = getattr(learner, "last_value_diagnostics", None)
                 if values is not None:
@@ -328,6 +357,7 @@ def run(args, training_args):
                         stream.write(json.dumps({"iteration": step, **values}, allow_nan=False) + "\n")
             return result
         finally:
+            active_backward_phase = None
             sizes.value_diagnostics = False
             learner.args.value_diagnostics = False
 
@@ -372,6 +402,8 @@ def run(args, training_args):
                 timings["full_iteration"].append((step, now - iteration_start))
             iteration_start = now
         step += 1
+        if args.profile_snapshot_iteration == step:
+            snapshot(False)
         if sizes.terrain and step % 25 == 0 and not args.aligned:
             v = env.command_manager.get_command("twist")
             flat = tuple(env.cfg.scene.terrain.terrain_generator.sub_terrains).index("flat")
@@ -384,6 +416,11 @@ def run(args, training_args):
         original_init(learner, *call_args, **call_kwargs)
         if wm_diagnostics is not None:
             wm_diagnostics.learner = learner
+        if args.profile_stages:
+            from go2w_supermimic.core import imagine
+
+            learner.target._lambda_returns = wrap(
+                "lambda_returns", getattr(learner.target, "_lambda_returns", imagine.lambda_returns))
         for name, optimizer in zip(("wm", "actor", "critic"), learner.optimizers):
             optimizer_steps[name] = 0
 
@@ -395,9 +432,17 @@ def run(args, training_args):
     improve = improve_with_value_diagnostics
 
     def update(optimizer, *call_args, **call_kwargs):
+        nonlocal active_backward_phase
         name = watched.get(optimizer)
-        if name in ("actor_optimizer", "critic_minibatch"):
+        if name == "actor_optimizer":
             return timed(name, original_update, optimizer, *call_args, **call_kwargs)
+        if name == "critic_minibatch":
+            previous_phase = active_backward_phase
+            active_backward_phase = None
+            try:
+                return timed(name, original_update, optimizer, *call_args, **call_kwargs)
+            finally:
+                active_backward_phase = previous_phase
         return original_update(optimizer, *call_args, **call_kwargs)
 
     def rollout(model, actor, target, seed, *call_args, **call_kwargs):
@@ -426,10 +471,15 @@ def run(args, training_args):
     measured_fit = wrap("wm_update", original_fit)
 
     def fit(learner, batch):
+        nonlocal active_backward_phase
         watched[learner.optimizers[0]] = "wm_optimizer"
-        if wm_diagnostics is not None:
-            return wm_diagnostics.fit(measured_fit, learner, batch, step // sizes.num_steps_per_env)
-        return measured_fit(learner, batch)
+        active_backward_phase = "wm_backward"
+        try:
+            if wm_diagnostics is not None:
+                return wm_diagnostics.fit(measured_fit, learner, batch, step // sizes.num_steps_per_env)
+            return measured_fit(learner, batch)
+        finally:
+            active_backward_phase = None
 
     train.Learner.fit = fit
     train.Learner.improve = improve
@@ -450,15 +500,19 @@ def run(args, training_args):
                 sync_after("actor_backward")
             if watched.get(optimizer) == "actor_optimizer" and sizes.imag_micro_batch:
                 return timed("actor_optimizer", original_finish, optimizer, parameters, *call_args, **call_kwargs)
-            result = original_finish(optimizer, parameters, *call_args, **call_kwargs)
+            result = (timed("critic_optimizer" if name == "critic_minibatch" else name,
+                             original_finish, optimizer, parameters, *call_args, **call_kwargs)
+                      if args.profile_stages and name in ("wm_optimizer", "critic_minibatch")
+                      else original_finish(optimizer, parameters, *call_args, **call_kwargs))
             if name == "wm_optimizer":
                 sync_after("wm_optimizer")
             return result
 
         train.finish_update = finish_update
-    if args.sync_after == "wm_forward":
+    if args.profile_stages or args.sync_after == "wm_forward":
         from go2w_supermimic.core.terrain_world_model import TerrainWorldModel
 
+        supported.add("wm_forward")
         TerrainWorldModel.terrain_loss_parts = wrap("wm_forward", TerrainWorldModel.terrain_loss_parts)
     if args.sync_after == "state_read":
         from go2w_supermimic.core.terrain import TerrainBridge
@@ -468,7 +522,16 @@ def run(args, training_args):
     if args.sync_after in ("replay_add", "replay_wm_sample") and not args.profile_stages:
         method = "add" if args.sync_after == "replay_add" else "sample_world_model"
         setattr(train.Replay, method, wrap(args.sync_after, getattr(train.Replay, method)))
+    original_backward = torch.autograd.backward
     if args.profile_stages:
+        supported.update(("wm_backward", "actor_backward", "wm_optimizer", "critic_optimizer", "lambda_returns"))
+
+        def backward(*call_args, **call_kwargs):
+            if active_backward_phase:
+                return timed(active_backward_phase, original_backward, *call_args, **call_kwargs)
+            return original_backward(*call_args, **call_kwargs)
+
+        torch.autograd.backward = backward
         from mjlab.managers import ActionManager, ObservationManager, RewardManager, TerminationManager
         from mjlab.sim import Simulation
 
@@ -480,11 +543,12 @@ def run(args, training_args):
             (RewardManager, {"compute": "reward"}),
             (TerminationManager, {"compute": "termination"}),
             (train.Replay, {"add": "replay_add", "sample_world_model": "replay_wm_sample",
-                            "sample": "replay_sample"}),
+                            "sample": "replay_sample", "sample_actor": "replay_actor_sample"}),
         ):
             for method, label in methods.items():
-                supported.add(label)
-                setattr(owner, method, wrap(label, getattr(owner, method)))
+                if hasattr(owner, method):
+                    supported.add(label)
+                    setattr(owner, method, wrap(label, getattr(owner, method)))
     if wm_diagnostics is not None:
         original_sample = train.Replay.sample_world_model
 
@@ -513,6 +577,7 @@ def run(args, training_args):
             print(f"Could not save the diagnostic profile: {diagnostic_error}", file=sys.stderr)
         raise
     finally:
+        torch.autograd.backward = original_backward
         if sampler is not None:
             sampler_stop.set()
             sampler.join()
@@ -528,6 +593,8 @@ def main():
     parser.add_argument("--profile", type=Path, required=True)
     parser.add_argument("--profile-every", type=int, default=1,
                         help="One profiled iteration per N, 0 disables sync timing")
+    parser.add_argument("--profile-snapshot-iteration", type=int,
+                        help="Write one live profile after this many local physical steps")
     parser.add_argument("--profile-stages", action="store_true",
                         help="Synchronize additional simulation, reset and replay diagnostics")
     parser.add_argument("--trace", type=Path, help="Write a diagnostic torch.profiler trace")

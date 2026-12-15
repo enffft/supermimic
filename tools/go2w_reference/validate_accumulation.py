@@ -437,6 +437,7 @@ def check_actor_gradient(cli, train, args, field, fixture, source):
     args.precision = cli.candidate_precision
     args.compile_learning = cli.candidate_compile_learning
     args.compile_imagination = cli.compile or cli.candidate_compile_imagination
+    args.compile_lambda_returns = cli.actor_gradient_reference
     args.imag_batch, args.imag_micro_batch = cli.batch, cli.micros[0]
     args.wm_batch = cli.wm_batch if cli.wm_batch is not None else 2048
     args.wm_micro_batch = cli.wm_micro_batch if cli.wm_micro_batch is not None else args.wm_batch
@@ -459,12 +460,23 @@ def check_actor_gradient(cli, train, args, field, fixture, source):
     optimizer_before = optimizer_state(actor_optimizer)
     internal_counts = dict(learner.optimizer_steps)
     policy_updates = learner.policy_updates
+    eager_rollout = None
+    candidate_returns = getattr(learner.target, "_lambda_returns", None)
+    original_target = copy.deepcopy(learner.target.state_dict())
+    from go2w_supermimic.core.training_accumulation import capture_rng, restore_rng
+    if cli.actor_gradient_reference:
+        from go2w_supermimic.core.imagine import lambda_returns, make_imagined_step
+
+        eager_rollout = make_imagined_step(learner.model, learner.actor, constants, fixture["weights"],
+                                          fixture["order"], dt=fixture["dt"], field=field)
     batches = []
     for repeat in range(cli.gradient_repeats):
         torch.manual_seed(cli.seed + repeat)
         ids = torch.randint(len(seed_pool["state"]), (cli.batch,), device=cli.device)
         seed = {key: value[ids] for key, value in seed_pool.items()}
+        replay_rng = capture_rng(cli.device) if eager_rollout is not None else None
         gradients = {}
+        captured_gradients = []
 
         def no_step_finish(optimizer, parameters, element_clip=None):
             if optimizer is not actor_optimizer:
@@ -473,10 +485,12 @@ def check_actor_gradient(cli, train, args, field, fixture, source):
                       if parameter.grad is not None]
             flat = torch.cat(values) if values else torch.empty(0, device=cli.device)
             finite = torch.isfinite(flat)
+            captured_gradients.append(flat)
             gradients.update({
                 "norm": float(torch.linalg.vector_norm(flat[finite]).cpu()) if finite.any() else None,
                 "maximum_absolute": float(flat[finite].abs().max().cpu()) if finite.any() else None,
                 "nonfinite_count": int((~finite).sum().cpu()),
+                "gradient_value_count": int(flat.numel()),
                 "zero_fraction": float((flat == 0).float().mean().cpu()) if flat.numel() else 1.0,
                 "clipping_fraction": (float((flat.abs() > element_clip).float().mean().cpu())
                                       if flat.numel() and element_clip else 0.0),
@@ -488,7 +502,43 @@ def check_actor_gradient(cli, train, args, field, fixture, source):
               patch.object(train, "update", lambda *_args, **_kwargs: True)):
             actor_loss, critic_loss = learner.improve(
                 seed, constants, fixture["weights"], fixture["order"], fixture["dt"], update_actor=True)
+        equivalence = []
+        if eager_rollout is not None and captured_gradients and gradients["nonfinite_count"] == 0:
+            compiled_step = learner.imagined_step
+            result_stats = gradients.copy()
+            actual = captured_gradients[0]
+            for reference_micro in dict.fromkeys(cli.micros):
+                restore_rng(replay_rng, cli.device)
+                learner.target.load_state_dict(original_target)
+                args.imag_micro_batch = reference_micro
+                learner.imagined_step = eager_rollout
+                learner.target._lambda_returns = lambda_returns
+                captured_gradients.clear()
+                with (ordered_physics(cli.candidate_execution, cli.device),
+                      patch.object(train, "finish_update", no_step_finish),
+                      patch.object(train, "update", lambda *_args, **_kwargs: True)):
+                    eager_loss, _ = learner.improve(
+                        seed, constants, fixture["weights"], fixture["order"], fixture["dt"], update_actor=True)
+                if not captured_gradients or gradients["nonfinite_count"]:
+                    equivalence.append({"reference_micro_batch": reference_micro, "passed": False})
+                    continue
+                reference = captured_gradients[0]
+                error = torch.linalg.vector_norm(actual - reference) / torch.linalg.vector_norm(reference)
+                cosine = torch.nn.functional.cosine_similarity(actual, reference, dim=0)
+                loss_delta = float((actor_loss - eager_loss).abs())
+                # Small rounding shifts can change which side of a piecewise terrain
+                # interpolation cell or wheel reduction tie a rollout visits.
+                equivalence.append({
+                    "relative_l2": float(error), "cosine": float(cosine), "loss_abs": loss_delta,
+                    "reference_micro_batch": reference_micro,
+                    "passed": bool(error <= .005 and cosine >= .9999 and loss_delta <= .0002),
+                })
+            args.imag_micro_batch = cli.micros[0]
+            learner.imagined_step = compiled_step
+            learner.target._lambda_returns = candidate_returns
+            gradients = result_stats
         batches.append({
+            "eager_comparison": equivalence,
             "repeat": repeat,
             "seed": cli.seed + repeat,
             "actor_loss": None if actor_loss is None else float(actor_loss),
@@ -496,6 +546,7 @@ def check_actor_gradient(cli, train, args, field, fixture, source):
             "gradient": gradients,
         })
         actor_optimizer.zero_grad(set_to_none=True)
+        learner.target.load_state_dict(original_target)
 
     actor_unchanged = torch.equal(original_actor, vector(learner.actor.parameters()))
     actor_norm_unchanged = torch.equal(original_actor_norm, vector(learner.actor.buffers()))
@@ -509,8 +560,12 @@ def check_actor_gradient(cli, train, args, field, fixture, source):
     passed = (actor_unchanged and actor_norm_unchanged and optimizer_unchanged
               and all(batch["actor_loss"] is not None
                       and torch.isfinite(torch.tensor(batch["actor_loss"]))
+                      and batch["gradient"].get("norm") is not None
                       and batch["gradient"].get("norm", 0.0) > 0
-                      and batch["gradient"].get("nonfinite_count") == 0 for batch in batches))
+                      and batch["gradient"].get("nonfinite_count") == 0
+                      and (not cli.actor_gradient_reference or
+                           (batch["eager_comparison"] and all(row["passed"] for row in batch["eager_comparison"])))
+                      for batch in batches))
     report = {
         "checkpoint": str(cli.checkpoint.resolve()), "checkpoint_step": int(start),
         "execution": cli.candidate_execution, "precision": cli.candidate_precision,
@@ -555,6 +610,8 @@ def main():
     p.add_argument("--candidate-compile-imagination", action="store_true")
     p.add_argument("--actor-gradient-only", action="store_true",
                    help="Run full H32 Actor backward without calling any optimizer step")
+    p.add_argument("--actor-gradient-reference", action="store_true",
+                   help="Compare with eager using the last supplied micro batch size")
     p.add_argument("--gradient-repeats", type=int, default=3)
     p.add_argument("--seed", type=int, default=2026)
     args = p.parse_args()

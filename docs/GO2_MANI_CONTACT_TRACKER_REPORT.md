@@ -1,119 +1,110 @@
-# Go2 Mani Contact Tracker
+# Go2 Mani 最终接触目标与 PSPI 坡度课程
 
-2026-12-15，`feat/push-elevator`。90° 垂直墙的独立 Mani PPO 完成了 CPU 短测、接管诊断、4096 环境 GPU 短测和 6 小时正式训练。最终 Update 1877 学到了地面接近阶段的部分足端转移，完整自主搭墙和 2 秒稳定双足支撑仍未达成。实现提交为 `27d2b809`，GPU 重置修复为 `6fcb407`，本次训练使用的定时保存代码记录于 `c79b42b`。[上轮统一 Tracker 报告](GO2_UNIFIED_CONTACT_TRACKER_V1.md) · [90° 接触计划](GO2_CONTACT_PLANNING_V1.md)
+训练实现提交 `68ec28d`，分支 `feat/push-elevator`，环境 `go2_unilab`。历史六小时结果及旧入口可通过提交 `f3e9f0c` 的本报告复查。历史日志、权重、接触数据、落脚规划及可视化继续保留。 [失败审计](GO2_MANI_FAILURE_AUDIT.md) · [研究调研](GO2_CONTACT_CONTROL_RESEARCH_REVIEW.md)
 
-## 接触指令和策略合同
+## 任务与课程
 
-- FL-first 和 FR-first 各沿用 23 个足端接触事件及最终 Hold。原计划首段只有机身姿态变化，进入 Mani 序列时直接使用其正常站立足印。末两段保留为 PPO 候选目标。单步选取队首未完成的事件。使用 MuJoCo 机器人子树质心和实际航向计算前向 0.45 m 的局部范围。超出该范围且有足够位移的地面目标可在原接触边上先完成一个同足、同表面的落点，随后继续原目标。后足点和墙点保留对应几何。下发后世界系目标固定。
-- 指定足在正确表面距目标 ≤0.08 m 且连续有效接触 5 步后完成。墙面有效承载需 ≥2.5 N。目标组包含多足时，每只指定脚独立累计接触，全部完成才更新；已完成的脚进入支撑奖励。回合上限 40 s，目标过了名义时间仍有效。最终保持另需双前足壁面承载、双后足地面支撑、四脚目标误差 ≤0.08 m、持续无违规碰撞、滑速 <0.08 m/s、机身线速 <0.10 m/s、角速度 <0.45 rad/s。连续 5 s 完成任务，另统计 2 s。
-- Actor 输入 277D，含五帧 210D 本体历史、64D 世界系接触指令转换到机身系后的观测和 3D 机身系线速度。64D 依次是下一点位置/法向各 12D，名义剩余时间、有效位、实测接触、期望接触各 4D，当前锚点位置/法向各 12D。下一点有效性独立于当前承载要求。法向仅旋转，剩余时间截在 [0,1]。Critic 为 301D，多出 24D 地面和墙面逐足力观测。两网络分别随机初始化，Actor 沿用 2048/1024/512/256 SiLU 和 tanh 均值。
-- 关节动作是 `clip(q_default + 1.30 * action, q_min, q_max)`，限位沿用原 0.03 rad 安全裕量。使用原位置 PD 增益和执行器限矩。PPO 保留原始 Gaussian 采样与 log probability，环境执行时裁剪关节目标，历史记录实际执行目标对应的残差。每关节物理探索标准差初值 0.05 rad，范围 0.02–0.055 rad，经动作尺度换算后用于采样。正式训练由零开始，整个回合使用同一个 Actor。[训练配置](../configs/push_elevator/ppo_contact_tracker.yaml)
+每回合从水平地面正常站立开始，或从 Actor 已经实际访问过的 PSPI 状态开始。Actor 的命令是固定的四个世界系接触位置及其法向。FL、FR 的目标在坡面，RL、RR 的目标在水平地面。在回合内，每步将其转换到机身坐标系。脚在运动中可以踩地、踩坡、重选支撑与自主决定前足先后。安全项监测机身等非足端几何接触和机器人自碰撞。终态误差范数按球足半径和目标法向计算。23 段路径、序号、计时、锚点和阶段事件奖均从训练任务中移除。
 
-## 数据与 RSI
+八级从 20° 至 90° 每 10° 一级。沿用 Independent Mani 的 Go2 MJCF、坡面几何及 Warp 逐环境姿态接口，编译只含机器人、地面与坡面的场景。前足坡面摩擦 0.65，控制 50 Hz、仿真 500 Hz。正常站立距坡脚 0.60–0.85 m，回合最多 20 s。当前坡度的正常站立采样策略完成回合至少 64 个形成一窗，连续三窗各达到 70% 自主成功后晋级。每窗使用整轮已结束回合，故实际窗样本数可超过 64。保留约 20% 世界给已掌握坡度，训练共享一个随机初始化 Actor。最终训练结果见下文。
 
-|起点|训练配比|有效快照|
-|---|---:|---:|
-|正常站立，FL/FR 首足各半|50%|2|
-|临墙有效过渡 RSI|10%|87（FL 48，FR 39）|
-|单前足有效承载 RSI|10%|24（FL 13，FR 11）|
-|双前足稳定保持 RSI|30%|73|
+### 终态构型及后端对照
 
-过渡和单足 RSI 复用 FL 物理记录，并按归档参数单次重跑同一 FR 执行。重跑复现了前 22 段及第二只前足转移时的碰撞终止。各类 RSI 保留真实 qpos、qvel、五帧历史、上一位置目标、接触进度和物理支撑点；接管后物理接触每步由仿真重测。过渡快照要求后续 5 步纯位置 PD 验证通过，双足快照来自已有的 5 s 验证库，保留规划和实测支撑点。
+利用各坡度独立构型库的足印投影到本级平面，改变沿坡点位和后足位置，再用已有 IK、关节范围、净空与接触力平衡 QP 求候选。90° 优先尝试既有墙面规划中通过的接触目标。有的候选在软接触下释放后缓慢迁移，对这类候选以合法 PD 回放的中间足印或末态作为新候选，再从该初态完整验证。每坡度接受一个目标及对应构型，位置、法向、完整姿态、PD 目标和噪声诊断均已落盘。PD 由固定关节位置命令执行，参考与诊断命令不进入训练快照池。 [目标数据](../results/go2_mani_contact_tracker/slope_goals.json) · [生成器](../src/supermimic/push_elevator/contact_tracker/data.py)
 
-将前馈与参考速度合并回已执行的等效位置目标。FL/FR 两条无碰撞轨迹最大残差为 1.141/1.207 rad，双足保持的历史目标最大残差 1.056 rad，选择统一的 1.30 rad。两条执行中分别有 19/25 个等效目标越过现有安全命令限位，含这些命令的 RSI 片段被滤除。纯 PD 对照与 PPO 共用同一动作解码。[数据和量程统计](../results/go2_mani_contact_tracker/data_summary.json)
+|坡度|CPU 构型验证最长合格秒数|最大命令残差 rad|持续噪声 0.003 / 0.010 / 0.040 rad，最长秒数|任务入口 MuJoCo / MJWarp 成功|
+|---:|---:|---:|---:|:---:|
+|20°|6.00|0.730|6.00 / 6.00 / 0.08|是 / 是|
+|30°|5.66|0.796|5.64 / 5.32 / 0.04|是 / 是|
+|40°|5.10|0.829|5.06 / 4.56 / 0.02|是 / 是|
+|50°|5.64|0.908|5.40 / 2.18 / 0.02|是 / 是|
+|60°|5.36|0.620|5.08 / 2.34 / 0|是 / 是|
+|70°|5.22|1.189|4.04 / 0.82 / 0.02|是 / 是|
+|80°|5.46|1.140|4.12 / 0.84 / 0|是 / 是|
+|90°|5.08|0.949|3.78 / 0.40 / 0|是 / 是|
 
-## 奖励和对拍
+两后端用相同终态、PD 命令、时间步长、模型与足端稳定验收。从放置到达标的 30° 最大足端净位移两侧均为 0.133 m，1 s 后峰值切向速度均为约 0.0314 m/s，八级对照在三位有效数字下接近。位移包括初期松弛和滚动，足心切向速度也不是严格的接触面滑速。两后端共用相同模型与类似约束求解，当前数据表明现象可复现，尚不能量化接触柔顺、摩擦和求解积分的相对贡献。各坡度仅测一组构型与一组噪声种子。 [后端及奖励数值](../results/go2_mani_contact_tracker/pspi_preflight.json)
 
-Detach 对待转移足使用 (1-c_mathrm{old})，一旦有效到达新点便停止发放；Reach 持续使用 (exp(-d/0.20))。Hold 对支撑足使用 (c_mathrm{surface}(1+exp(-d/0.12)))，接对表面即有奖励。距离按球足半径沿目标法向换算到表面锚点。主动足与支撑足分别按角色取平均，以免多只支撑足稀释单足转移奖励。[参考论文](https://arxiv.org/html/2510.03599)
+## PSPI
 
-|奖励项|权重|
-|---|---:|
-|Detach / Reach / Hold|1.0 / 2.0 / 1.0|
-|一次有效落脚 / 完整成功|0.6 / 5.0|
-|物理关节目标变化 / 功率 / 软限位 / 滑移|−0.35 / −0.003 / −2.0 / −0.5|
-|违规碰撞或跌倒 / 全回合超时|−3.0 / −2.0|
+|节点|状态分类|
+|---|---|
+|standing|正常站立起点，池中没有离线站姿样本|
+|approach|基座 x > −0.52 m 且至少两足实际接触|
+|adjust|基座 x > −0.40 m、高度 > 0.25 m，双后足具备地面支撑|
+|single|前足任一坡面承载，后足至少一只有地面承载|
+|dual|双前足坡面承载与双后足地面承载并存|
+|stable|四足在各自目标内承载，并连续稳定至少 2 s|
 
-稠密项乘 0.02 s，落脚、成功和终止奖惩按事件步发放。使用真实物理记录的地面转移和首次触壁，分别与相同时长、固定转移前姿态和接触、运动功率为零的静止对照比较。地面转移累计奖励为 **5.626 vs 4.109**，首足触壁为 **5.464 vs 3.694**。两段真实转移均触发一次落脚奖励，静止对照均未完成。[奖励对拍与接管记录](../results/go2_mani_contact_tracker/diagnostics.json)
+节点每步根据实际力、位置和运动重新分类，允许跳跃和回退。池只从真实策略轨迹采集，间隔八步，每节点每次最多四条、上限 128 条，达到八条开始采样。状态包含坡度、最终目标索引、根与关节位置速度、五帧历史、上一执行目标、分面足力、节点及采集更新号。动作由上一目标的残差唯一重建，末帧带实际动作。过滤违规、结束步、未来八步内到时限、年龄不足五步、接触少于两足或根线/角速度高于 1.5 m/s / 4 rad/s 的状态。
 
-## 短测结果
+至少一半世界保留正常起点，单个 PSPI 节点最多占相应坡度预算约四分之一。按最近回合成功与后续进展的指数滑动估计调整，权重为 `0.12 + (1 − 近期成功率) × sqrt(近期推进率)`。全局每八轮更新提议配额，在各世界的下次 reset 应用，整回合持续保留该配额归类。短回合终止后仍从该节点重开，配额直接影响实际步数。日志分别给出实际步数、占比、回合结果、采样池大小、首次有效采集、累计 reset 和近期统计。 [状态池与配额](../src/supermimic/push_elevator/contact_tracker/pspi.py)
 
-- CPU MuJoCo 的 32 环境跑完 3 次 PPO 更新，之后从 Update 3 恢复到 Update 4。前三轮各接受 5 个 minibatch，最大尝试 KL 0.01265，最大 clip fraction 4.22%，无提前停止、回滚、溢出或关节目标裁剪。Actor 五层和 Critic 四层均发生参数更新。相关回归 63 项通过、9 项跳过。[CPU 短测和恢复](../results/go2_mani_contact_tracker/preflight/validation.json)
-- 同一批 16 个双足 RSI 回合，执行保存目标的首步误差上限 (1.2\times10^{-7}) rad，16/16 首步维持四足支撑且持续稳定 5 s。随机 Actor 首步目标 MAE 为 0.338 rad，16/16 失去双前足同时承载，0/16 稳定保持 5 s。保存的命令可接管，随机初始化仍需靠 PPO 学会维持搭墙。[接管对照](../results/go2_mani_contact_tracker/diagnostics.json)
-- CPU Update 3 闭环每种动作、每类起点各 4 回合。正常站立的确定性与采样动作均为 0/4 首足承载、0/4 自主搭墙，均在地面接近阶段超时。单足 RSI 两种动作均有 4/4 曾记录单足承载，随后均碰撞，双足承载均 0/4。双足保持 RSI 的 2 s 和 5 s 成功率均为 0/4。[完整闭环指标](../results/go2_mani_contact_tracker/preflight/checkpoint_evaluation.json) · [短测训练摘要](../results/go2_mani_contact_tracker/preflight/training_summary.json)
+恢复时回写根与关节状态，安装匹配坡度的几何，恢复同一目标、执行值和五帧历史，首帧使用与快照配对的足力，随后由仿真重新测量。稳定计数从零开始。两个 CPU 世界实测从 Actor 轨迹采集后只 reset 其中一行，位置速度及 Actor 首个确定性输出在 2e−6 容差内重现，另一行历史逐元素相同，下一实际目标与策略解码相同。该对拍检查策略接管及时间对齐，求解器内部 warm-start 不属于 checkpoint 合同。 [回归测试](../tests/test_push_elevator_contact_tracker.py)
 
-CPU Update 3 的三段回放由真实策略驱动 MuJoCo。正常站立视频取前 6 s，单足与双足 RSI 视频保留至碰撞终止。[正常站立](../results/go2_mani_contact_tracker/preflight/videos/autonomous.mp4) · [单足 RSI](../results/go2_mani_contact_tracker/preflight/videos/single_front_rsi.mp4) · [双足 RSI](../results/go2_mani_contact_tracker/preflight/videos/hold_rsi.mp4)
+## 观测、动作和成功合同
 
-### 4096 环境 GPU 短测
+Actor 245D 等于 210D 本体历史、3D 机身系真实线速度、12D 最终四点相对位置、12D 法向、8D 实测接触位。分面以地面和坡面各四位表达，触碰位阈值为法向 0.1 N。Critic 270D 另加地面和坡面的逐足三维力，共 24D，以及剩余时限 1D。骨干 2048/1024/512/256 SiLU，Critic 512/256/128。动作是逐关节 `clip(q_default + 1.30*a, q_min, q_max)`，机械与驱动约束留 0.03 rad，PD 与力矩限制沿用历史执行器。采样使用标准 PPO 高斯原动作，观测历史保存执行后目标对应的残差。初始 .04 rad 提供站立探索，学习范围允许衰减到远低于 .02 rad，分布数值下界为 0.0001 归一化单位，约 .00013 rad，最高 .08 rad。
 
-首次运行在重置时失败。原执行器写入接口将 CUDA 行索引交给 NumPy。修复后按正常 PD 路径的执行器顺序排列关节目标，并在仿真设备上写入指定重置行。本次验证覆盖初始重置及 4,073 个 RSI 回合结束后的重置。
+地面和坡面受力分别投影到各自法向。前/后足有效承载均需 ≥2.5 N。最终需四足同时在 8 cm 内承载，切向足速 < .08 m/s，基座线速 < .10 m/s、角速 < .45 rad/s 且全程无终止碰撞或跌倒。2 s 作为中间指标，5 s 连续安全稳定才成功。瞬时第一足与双前足承载统计允许接触在目标外，独立于末态验收。 [任务实现](../src/supermimic/push_elevator/contact_tracker/task.py)
 
-RTX 4070 SUPER 使用 MJWarp 完成 3 次更新，累计更新用时 37.24 s。每轮均接受 160/160 个 minibatch，最高尝试 KL 为 0.00610，无 KL 提前停止、回滚或接触缓冲区溢出。吞吐为 10,394–10,684 控制步样本/s，PyTorch 峰值分配约 0.50 GiB。Actor 五层和 Critic 四层都发生参数更新。Update 0、Update 3 和最后 checkpoint 均可读取。此次只验证训练链路。[GPU 短测逐轮记录](../results/go2_mani_contact_tracker/preflight/gpu_smoke.json)
+## 奖励合同
 
-```bash
-conda activate go2_unilab
-export PYTHONPATH=src:. OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
-mkdir -p logs
-python -m supermimic.push_elevator.contact_tracker.cli train \
-  --backend mjwarp --envs 4096 --updates 3 \
-  --log-dir "$(mktemp -d logs/go2_mani_contact_tracker_gpu_smoke.XXXXXX)"
-```
+起点势在 reset 后用当时真实状态计算。`Φ = 3 mean(exp(−d/.25)) + 5 exp(−E_body)`，其中 E_body 为基座位置误差按 .35 m、四元数测地角按 .70 rad 归一后平方求和。逐步奖励为 γΦ′−Φ，有限期末成功、碰撞、跌倒和超时的后继势均为零，避免跨 reset 奖励。势项的完整折扣和会还原为 −Φ_0，它对有限 rollout 的 TD 分配有影响，单独不能使成功轨迹的总回报超过停滞轨迹。
 
-## 6 小时正式训练
+有效承载项为 `.35 mean(c_i (1 + exp(−d_i/.12))) × dt`。两前足均在目标内承载后加 `.10 exp(−MSE(q, q_ref)/.35²) × dt`。成功 +25，碰撞或跌倒 −3，超时 −2。每步扣实际执行目标的均方变化、绝对机械功率、软限超量及接触足平均滑移，权重 .35/.003/2/.5，均乘 dt。 [完整配置](../configs/push_elevator/ppo_contact_tracker.yaml)
 
-4096 个 MJWarp 环境从随机权重训练，累计 **6 小时 6.34 秒、1,877 次 PPO 更新、246,022,144 个控制步样本**。Update 0 和每 30 分钟的 12 个 checkpoint 均保留，360 分钟节点与最后权重相同。1,138 轮接受全部 160 个 minibatch，739 轮触发 KL 提前停止，提前停止轮次接受的 minibatch 数中位数为 12。全程无硬回滚或接触缓冲区溢出。尝试 KL 的中位数为 0.0170，最大值 0.0374。吞吐中位数为 10,963 样本/s。最终平均物理探索标准差为 0.0390 rad。[运行配置、分段统计和 PPO 指标](../results/go2_mani_contact_tracker/training_6h/training_progress.json)
+同初态完整反事实回报在 γ=.995 下为原地 −.319，伸腿无载 −.412，单前足长停 −.084，仅调全身 −.412，2.5 s 入位再保持 +4.517，8 s 入位再保持 +.760。数值为任务公式合成轨迹。八级真实固定 PD 验证另列。γ=.99 下延迟成功 −.344 低于原地 −.306，因此正式配置采用 .995。该对拍覆盖给定轨迹与常规停滞，未建立所有更晚成功路径均优于所有部分承载。 [回报数据](../results/go2_mani_contact_tracker/pspi_preflight.json) · [检查脚本](../scripts/check_go2_contact_tracker.py)
 
-|训练起点|已结束回合|曾有前足壁面承载|曾有双前足壁面、双后足地面承载|稳定 2 s / 5 s|违规碰撞|超时|
-|---|---:|---:|---:|---:|---:|---:|
-|正常站立|121,413|273|0|0 / 0|15,444|105,954|
-|近墙过渡 RSI|24,756|5,433|0|0 / 0|21,990|2,762|
-|单前足承载 RSI|24,777|14,653|524|0 / 0|20,993|3,751|
-|双前足保持 RSI|75,223|57,893|10|0 / 0|75,223|0|
+## PPO 工程
 
-正常起点有 59,497 个回合（49.0%）完成地面接近阶段。这一比例在 180–210 分钟达到 8,735/9,396（93.0%），最后半小时为 5,409/10,787（50.1%）。全程无正常起点回合完成近墙地面调整。训练中记录到的 273 次单前足承载为真实受力，其中没有一次推动序列进入首次墙面指令完成后的阶段。RSI 的承载计数允许延续起点带入的接触。单足 RSI 中有 524 个回合出现瞬时四足支撑，仍无回合完成第二前足目标。双足保持 RSI 全部因违规碰撞结束，均检出小腿碰撞。[分阶段训练汇总](../results/go2_mani_contact_tracker/training_6h/training_summary.json)
+RSL-RL 5.5.1 原生 PPO，采样 4096×32，131072 步，五个 epoch，每个八批、每批 16384，预期 40 次优化。KL 目标 .01，自适应 LR 从 1e−4 开始，clip .2，λ=.95，γ=.995。使用原生逐批 KL 调 LR 和梯度裁剪，观测、回报、GAE、物理 buffer overflow、梯度和权重非有限会中断。日志另用同一观测批测步前到步后的 KL，梯度为裁剪后每轮峰值。20 秒是任务有限期超时，GAE 在该终点和真实失败/成功均不 bootstrap，尚未结束的 rollout 末端正常 bootstrap。 [PPO 和入口](../src/supermimic/push_elevator/contact_tracker/ppo.py)
 
-### 闭环评估
+8 环境 CPU 短测两轮均 5/5 批。4096 环境短测使用早期 γ=.99 做工程验证，连续三轮 40/40 批、首遍覆盖率 100%，0 overflow，11,766–11,950 样本/s、PyTorch 峰值 990 MB。正式 γ=.995 的前两轮同样 40/40、100%。CPU 及相邻模块回归见训练结果小节。
 
-CPU MuJoCo 使用种子 2027，在 Update 0 和每小时 checkpoint 上执行两种动作与四类起点，共完成 1,088 个首回合。前六个 checkpoint 每条件 16 回合，最终 checkpoint 每条件 32 回合，另对最终正常起点做横向偏移绝对值至多 4 cm 的评估。名义正常起点的确定性回放复用 FL-first、FR-first 两个固定初态。下表每格按确定性 / 采样排列，名义条件每种动作的分母都是 32。[全部 CPU 评估](../results/go2_mani_contact_tracker/training_6h/evaluation_mujoco.json)
+## 复现
 
-|Update 1877 起点|完成地面接近|曾有前足壁面承载|曾有双前足壁面、双后足地面承载|稳定 2 s / 5 s|碰撞|
-|---|---:|---:|---:|---:|---:|
-|正常站立|21 / 9|0 / 0|0 / 0|均 0|0 / 5|
-|近墙过渡 RSI|—|23 / 22|0 / 0|均 0|25 / 29|
-|单前足承载 RSI|—|32 / 32|0 / 0|均 0|30 / 23|
-|双前足保持 RSI|—|30 / 31|0 / 0|均 0|32 / 32|
-
-地面接近在 Update 0 为 0/16，180 分钟的采样策略为 13/16，最终采样策略为 9/32。最终确定性策略的 21 个 FL-first 回合全部在源计划索引 17 的 RR 目标超时。11 个 FR-first 回合全部在索引 9 的 FR 地面目标超时。横向偏移后的确定性和采样策略各有 21/32 和 10/32 走完接近阶段，自主搭墙仍均为 0/32。近墙过渡 RSI 的两种动作各有 10/32 完成地面调整，但首次触墙指令均未完成。[正常起点终止位置](../results/go2_mani_contact_tracker/training_6h/approach_terminal.json)
-
-最终权重在训练所用的 MJWarp 上另做名义正常起点复测。确定性动作有 34/64 完成地面接近，采样动作有 15/64，两种动作的近墙调整完成与自主搭墙均为 0/64。确定性回合全部超时，采样回合 54/64 超时、10/64 违规碰撞。[MJWarp 正常起点复测](../results/go2_mani_contact_tracker/training_6h/evaluation_mjwarp.json)
-
-### 同状态位置 PD 对照
-
-在同一批 16 个双足 RSI 起点上，保存的纯位置 PD 目标使 16/16 首步维持四足支撑并稳定 5 秒。最终 Actor 首步目标相对保存值的平均绝对误差为 **0.398 rad**。它的首步四足支撑与 5 秒保持均为 0/16。[接管对照](../results/go2_mani_contact_tracker/training_6h/hold_takeover.json)
-
-最终权重的确定性 MuJoCo 回放覆盖两条正常起点路线和三类 RSI。FL-first 到达墙前调整后超时，FR-first 在地面接近阶段超时。单足与双足支撑回放均因小腿碰撞结束。[FL-first](../results/go2_mani_contact_tracker/training_6h/videos/autonomous_fl.mp4) · [FR-first](../results/go2_mani_contact_tracker/training_6h/videos/autonomous.mp4) · [近墙过渡 RSI](../results/go2_mani_contact_tracker/training_6h/videos/transition_rsi.mp4) · [单足 RSI](../results/go2_mani_contact_tracker/training_6h/videos/single_front_rsi.mp4) · [双足 RSI](../results/go2_mani_contact_tracker/training_6h/videos/hold_rsi.mp4)
-
-## 正式训练与评估命令
-
-正式训练使用 4096 环境、32 步 rollout、5 epochs、4096 minibatch、初始学习率 1e-4、自适应 KL 目标 0.01。保留 0.02 KL 提前停止、0.05 KL 硬回滚，γ=0.99、GAE λ=0.95、clip=0.2、最大梯度范数 1.0。物理步长为 0.002 s，控制周期为 0.02 s。此运行在 Update 0、每 30 分钟及结束时保存。日志按起点记录接触、保持、实际阶段完成、目标误差、碰撞、跌倒、超时和 PPO 指标。
-
-在 GPU 空闲后，从仓库根目录运行。检查点及训练原始日志保存在本地。重跑训练时使用一个新的日志目录。
+训练、恢复、评估和 Viewer 都使用同一入口。Resume 使用原样本规模、后端和时间预算，恢复权重、Adam、随机数、坡度课程与状态池，物理回合从配额起点重开。定时每 15 分钟和结束保存。旧 schema 的策略需在 `f3e9f0c` 兼容实现上复查。
 
 ```bash
 conda activate go2_unilab
 export PYTHONPATH=src:. OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
-cli=supermimic.push_elevator.contact_tracker.cli
-run=logs/go2_mani_contact_tracker_6h
-train_args=(--backend mjwarp --envs 4096 --minutes 360 --checkpoint-interval-minutes 30)
-
-# Train，用新目录重跑 6 小时
-python -m "$cli" train "${train_args[@]}" --log-dir "${run}_rerun"
-
-# Resume，在中断后继续原有 6 小时预算
-python -m "$cli" train "${train_args[@]}" --log-dir "$run" --resume "$run/checkpoint.pt"
-
-# Evaluate，分别评估两种动作及四类起点
-python -m "$cli" evaluate-run "$run" --envs 32 --skip-video --output "$run/evaluation/recheck"
-
-# Play，mode 可换成 transition_rsi、single_front_rsi 或 hold_rsi
-python -m "$cli" view "$run/checkpoint.pt" --mode autonomous
+python -m supermimic.push_elevator.contact_tracker.data
+python scripts/check_go2_contact_tracker.py --backend both --output logs/go2_pspi_check.json
+tracker=supermimic.push_elevator.contact_tracker.cli
+python -m "$tracker" train --backend mjwarp --envs 4096 --minutes 120 --log-dir logs/go2_mani_pspi
+python -m "$tracker" train --backend mjwarp --log-dir logs/go2_mani_pspi --resume logs/go2_mani_pspi/checkpoint.pt
+python -m "$tracker" evaluate logs/go2_mani_pspi/checkpoint.pt --slope 20 --envs 32
+python -m "$tracker" evaluate logs/go2_mani_pspi/checkpoint.pt --slope 20 --envs 32 --sampled
+python -m "$tracker" view logs/go2_mani_pspi/checkpoint.pt --slope 20
 ```
+
+评估和 Viewer 可用 `--node approach` 等重放 checkpoint 内已采集的节点。Viewer 同时显示世界系最终四点、当前足端位置、坡度、初始化节点、当步接触及连续稳定时长。诊断脚本可用 `--backend mujoco` 单独复核 CPU。
+
+## 正式训练结果
+
+正式运行目录 `logs/go2_mani_pspi`。按用户要求正常停止于 Update 56，累计训练 619.47 s，共 7,340,032 个控制步。保留 `checkpoint_000000.pt`、`checkpoint_000056.pt` 和最新 `checkpoint.pt`。120 分钟为配置上限，本次在预设 30 分钟停止检测前结束。
+
+- 20° 正常起点共完成 4,096 回合，全部超时。接近节点、第一只前足承载、双前足承载、连续 2 s、连续 5 s 和成功均为零。所有训练步来自正常起点，PSPI 池保持为空，课程停在 20°。
+- 每轮完成 40 批更新，首遍样本覆盖率 100%，无物理 buffer overflow。吞吐中位数 11,866 样本/s，PyTorch 峰值 990 MB。探针 KL 为 0.00524–0.01452。物理探索标准差均值从配置 0.04 rad 降至 0.02227 rad，末轮平均足端误差 0.826 m、机身误差 6.311。当前日志尚无证据表明增加训练时间即可脱离停留行为。
+- 最终 Actor 的 MuJoCo 确定性和采样回放各 32 回合，均 0/32 首足承载、0/32 成功，全部超时。两种模式的平均最大前进量均小于 0.001 m，最大 Pitch 变化均值分别为 1.29° 和 2.24°，最小前足误差均值为 0.756 m 和 0.755 m。 [确定性结果](../results/go2_mani_contact_tracker/pspi_eval_deterministic.json) · [采样结果](../results/go2_mani_contact_tracker/pspi_eval_sampled.json)
+- Go2 电梯任务相关 CPU 回归测试 115 通过、24 跳过。GPU 路径以独立 4096 环境 smoke test、正式训练和八级固定 PD 后端对照验证。
+
+### 逐坡参考位置复核
+
+正常站立基座 x 为 −0.85 至 −0.60 m、z 为 0.324 m，Roll/Pitch/Yaw 为 0。目标文件来自每坡度的首个通过物理保持筛选的构型，各坡度没有共享姿态排序或相邻终态连续性约束。
+
+|坡度|平均前足目标高度 m|前足目标横向间距 m|参考基座 x / z, m|参考 Roll / Pitch / Yaw, °|
+|---:|---:|---:|---:|---:|
+|20°|.076|.375|+.096 / .247|−.4 / −19.9 / −10.0|
+|30°|.132|.329|+.063 / .267|−6.5 / −20.7 / +4.9|
+|40°|.218|.392|.000 / .348|+11.1 / −47.8 / −3.2|
+|50°|.263|.271|−.133 / .391|−14.3 / −59.5 / −2.5|
+|60°|.336|.341|−.187 / .416|+4.7 / −50.7 / −.3|
+|70°|.456|.247|−.146 / .482|−6.8 / −80.4 / −2.5|
+|80°|.542|.310|−.284 / .460|−12.3 / −78.1 / −2.5|
+|90°|.585|.224|−.405 / .444|−17.9 / −65.2 / +2.9|
+
+20° 虽然坡面较低，目标仍要求基座前移约 0.70–0.95 m，下降约 7.7 cm，并配合约 20° Pitch 和 10° Yaw。参考偏左/右不对称且 80° 至 90° 的基座 Pitch 反向变化约 13°。当前策略在坡前停留，没有实测到从一个坡度的运动向下一坡度迁移。数据流上，坡度选择环境几何与同坡目标索引，世界目标转换到 Actor 机身系输入，基座和关节参考只进入势和姿态项。PSPI 根据实际成功访问后才开始采集，对第一段未能探索到的接近动作缺少帮助。
+
+下一轮优先重审每坡候选筛选条件，检查左右对称性、起点到前足可首次承载的距离、相邻坡度参考变化和固定 PD 期间足印漂移。将几何目标改动和接近阶段学习信号分别配对测试。当前外部回放和训练结果证实停留，尚不能量化参考位置、探索和奖励对该行为各自的影响。

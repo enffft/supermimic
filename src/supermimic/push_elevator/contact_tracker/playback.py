@@ -11,13 +11,14 @@ import torch
 
 from ..contact_planning import visualization
 from ..contact_planning.cli import write
+from ..unilab.feet import GO2_FOOT_RADIUS, go2_feet_world
 from ..unilab.model import FEET
 from . import ppo
 from .data import SLOPES
 from .pspi import NODES, OUTCOMES
 
 
-def context(args, *, visual=False):
+def context(args, *, visual=False, video=False):
     payload = ppo.read_checkpoint(args.checkpoint)
     cfg = {**payload["run_config"], "seed": args.seed}
     level = SLOPES.index(args.slope)
@@ -26,7 +27,7 @@ def context(args, *, visual=False):
         cfg,
         num_envs=1 if visual else args.envs,
         backend="mujoco" if visual else args.backend,
-        visual=visual,
+        visual=visual or video,
         evaluation=(level, node),
     )
     try:
@@ -42,16 +43,94 @@ def context(args, *, visual=False):
         raise
 
 
+def evaluation_frames(env, vector, actor, args, metrics, *, renderer=None):
+    task = env.task
+    obs = vector.get_observations()
+    initial = task.pose_state()
+    max_forward = torch.zeros_like(task.slip)
+    max_height_change = torch.zeros_like(task.slip)
+    max_pitch_change = torch.zeros_like(task.slip)
+    min_front_error = torch.full_like(task.slip, torch.inf)
+    if renderer is not None:
+        data = mj.MjData(env.render_model)
+        plant = SimpleNamespace(data=data, foot=[env.render_model.geom(name).id for name in FEET])
+        points = task.positions[task.goal[0]].cpu().numpy()
+        goal = SimpleNamespace(contact_positions=points, contact_mask=np.ones(4, dtype=bool))
+    initial_pitch = torch.asin(
+        (2 * (initial[:, 3] * initial[:, 5] - initial[:, 6] * initial[:, 4])).clamp(-1, 1)
+    )
+    for step in range(env.max_episode_length):
+        live = task.episode_count == 0
+        obs, _, _, _ = vector.step(actor(obs, stochastic_output=args.sampled))
+        state = task.current_state
+        feet = go2_feet_world(state)[0]
+        q_w, q_x, q_y, q_z = state[:, 3:7].unbind(-1)
+        pitch = torch.asin((2 * (q_w * q_y - q_z * q_x)).clamp(-1, 1))
+        max_forward[live] = torch.maximum(max_forward[live], (state[:, 0] - initial[:, 0])[live])
+        dz = (state[:, 2] - initial[:, 2]).abs()
+        max_height_change[live] = torch.maximum(max_height_change[live], dz[live])
+        dp = (pitch - initial_pitch).abs().rad2deg()
+        max_pitch_change[live] = torch.maximum(max_pitch_change[live], dp[live])
+        # The reset may already have changed the goal/observation on an ended row.
+        if renderer is not None and (step % 4 == 0 or task.episode_count[0]):
+            data.qpos[:] = state[0, :19].cpu().numpy()
+            data.qvel[:] = state[0, 19:].cpu().numpy()
+            mj.mj_forward(env.render_model, data)
+            ground, ramp = task.contact_status()
+            measured = (ground[0] > 0.1) | (ramp[0] > 0.1)
+            if task.episode_count[0]:
+                measured = task.terminal_contact[0]
+            label = (
+                f"{args.slope} deg  {args.node}  "
+                f"{'sampled' if args.sampled else 'deterministic'}  t={(step + 1) * task.dt:.2f}s"
+            )
+            yield visualization.render_frame(
+                plant,
+                renderer,
+                goal,
+                goal,
+                goal.contact_mask,
+                label,
+                1,
+                measured=measured.cpu().numpy(),
+            )
+        errors = (
+            feet
+            - GO2_FOOT_RADIUS * task.normals[task.terminal_goal]
+            - task.positions[task.terminal_goal]
+        ).norm(dim=-1)
+        min_front_error[live] = torch.minimum(min_front_error[live], errors[live, :2].mean(-1))
+        if task.episode_count.all():
+            break
+    metrics.update(
+        {
+            "peak_forward_m_mean": float(max_forward.mean()),
+            "peak_height_change_m_mean": float(max_height_change.mean()),
+            "peak_pitch_change_deg_mean": float(max_pitch_change.mean()),
+            "min_front_error_m_mean": float(min_front_error.mean()),
+        }
+    )
+
+
 @torch.inference_mode()
 def evaluate(args):
+    if args.video and (args.envs != 1 or args.backend != "mujoco"):
+        raise ValueError("Video evaluation uses one MuJoCo world")
     torch.manual_seed(args.seed)
-    env, vector, actor, update = context(args)
+    env, vector, actor, update = context(args, video=bool(args.video))
     try:
-        obs = vector.get_observations()
-        for _ in range(env.max_episode_length):
-            obs, _, _, _ = vector.step(actor(obs, stochastic_output=args.sampled))
-            if env.task.episode_count.all():
-                break
+        movement = {}
+        if args.video:
+            args.video.parent.mkdir(exist_ok=True, parents=True)
+            with mj.Renderer(env.render_model, 400, 640) as renderer:
+                visualization._encode(
+                    args.video,
+                    evaluation_frames(env, vector, actor, args, movement, renderer=renderer),
+                    fps=12.5,
+                )
+        else:
+            for _ in evaluation_frames(env, vector, actor, args, movement):
+                pass
         values = env.task.last_episode
         totals = dict(zip(OUTCOMES, values.sum(0).tolist(), strict=True))
         totals["peak_seconds"] = float(values[:, -1].mean())
@@ -63,6 +142,7 @@ def evaluate(args):
             "backend": args.backend,
             "seed": args.seed,
             **totals,
+            **movement,
             "success_rate": totals["success"] / max(totals["episodes"], 1),
         }
         print(result, flush=True)
@@ -168,4 +248,5 @@ def add_arguments(sub):
             parser.add_argument("--envs", type=int, default=32)
             parser.add_argument("--backend", choices=("mujoco", "mjwarp"), default="mujoco")
             parser.add_argument("--output", type=Path)
+            parser.add_argument("--video", type=Path)
         parser.set_defaults(entry=entry)

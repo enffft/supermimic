@@ -189,17 +189,17 @@ class Diagnostic:
                 mb, pb = imagined_neg[h - 1]
                 indices = [4, 5, 9]
                 real = (a[indices] - b[indices]) / (2 * alpha)
-                pred = (ma[indices] - mb[indices]) / (2 * alpha)
+                pred = (ma[0, indices] - mb[0, indices]) / (2 * alpha)
                 row.update({f"{key}_real": float(real[j]) for j, key in enumerate(("vx", "vy", "wz"))})
                 row.update({f"{key}_wm": float(pred[j]) for j, key in enumerate(("vx", "vy", "wz"))})
                 row["cosine"] = (float(torch.nn.functional.cosine_similarity(real, pred, dim=0))
                                  if real.norm() > .01 else None)
                 row["response_ratio"] = float(pred.norm() / real.norm()) if real.norm() > .01 else None
                 row["velocity_response_rmse"] = float((pred - real).square().mean().sqrt())
-                row["velocity_prediction_rmse"] = float(((ma[4:10] - a[4:10]).square().mean()
-                                                         + (mb[4:10] - b[4:10]).square().mean()).sqrt() / np.sqrt(2))
+                row["velocity_prediction_rmse"] = float(((ma[0, 4:10] - a[4:10]).square().mean()
+                                                         + (mb[0, 4:10] - b[4:10]).square().mean()).sqrt() / np.sqrt(2))
                 real_wheels = (a[34:38] - b[34:38]) / (2 * alpha)
-                predicted_wheels = (ma[34:38] - mb[34:38]) / (2 * alpha)
+                predicted_wheels = (ma[0, 34:38] - mb[0, 34:38]) / (2 * alpha)
                 row["wheel_response_real_rad_s"] = real_wheels.tolist()
                 row["wheel_response_wm_rad_s"] = predicted_wheels.tolist()
                 row["wheel_response_rmse_rad_s"] = float((predicted_wheels - real_wheels).square().mean().sqrt())
@@ -207,8 +207,8 @@ class Diagnostic:
                 predicted_xy = (pa[0, :2] - pb[0, :2]) / (2 * alpha)
                 row["planar_displacement_response_real_m"] = real_xy.tolist()
                 row["planar_displacement_response_wm_m"] = predicted_xy.tolist()
-                row["gravity_prediction_rmse"] = float(((ma[1:4] - a[1:4]).square().mean()
-                                                        + (mb[1:4] - b[1:4]).square().mean()).sqrt() / np.sqrt(2))
+                row["gravity_prediction_rmse"] = float(((ma[0, 1:4] - a[1:4]).square().mean()
+                                                        + (mb[0, 1:4] - b[1:4]).square().mean()).sqrt() / np.sqrt(2))
                 row["network_contact_switch"] = any(r[2] != start.contact for r in positive[:h] + negative[:h])
             yield row
 
@@ -219,7 +219,15 @@ def main():
     parser.add_argument("--checkpoint", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    sys.path[:0] = [str(args.reference.resolve()), str(args.reference.resolve() / "scripts")]
+    from reference_source import aligned_source
+
+    optimization = Path(__file__).with_name("precision_optimization_config.json")
+    with aligned_source(args.reference, accelerated=True, optimization_config=optimization) as source:
+        run_diagnostic(args, source)
+
+
+def run_diagnostic(args, source):
+    sys.path[:0] = [str(source), str(source / "scripts")]
     import torch
     from go2w_supermimic.core.terrain import TerrainBridge, TerrainField
     from mjlab.envs import ManagerBasedRlEnv

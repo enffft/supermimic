@@ -142,6 +142,8 @@ def snapshot(lane, history, reward, rows):
 
 
 class DifficultStarts:
+    storage_rows = 1024
+
     def __init__(self, lane, history, reward, probabilities, capacity=3):
         self.lane, self.history, self.reward = lane, history, reward
         self.probabilities = torch.tensor(probabilities)
@@ -152,6 +154,9 @@ class DifficultStarts:
         self.failures = torch.zeros_like(self.visits)
         self.error = torch.zeros_like(self.visits, dtype=torch.float32)
         self.pool = defaultdict(list)
+        self.seed_shards = []
+        self.online_shards = []
+        self.online_length = 0
         self.groups = defaultdict(set)
         self.signature = torch.full((lane.count,), -1, dtype=torch.long)
         self.source = torch.zeros_like(self.signature)
@@ -193,23 +198,56 @@ class DifficultStarts:
         return difficulty, weights
 
     def add(self, data, stage, *, old=False):
+        if old:
+            shard = len(self.seed_shards)
+            self.seed_shards.append(data)
+        offsets = self.bin_offsets.tolist()
+        ball_counts = self.lane.bank.ball_count.tolist()
         for i, (clip, frame, phase) in enumerate(zip(data["reference"].tolist(), data["frame"].tolist(),
                                                        stage.tolist(), strict=True)):
-            key = int(self.bin_offsets[clip]) + frame // BIN_SIZE
+            key = offsets[clip] + frame // BIN_SIZE
             bucket = self.pool[key]
-            value = {name: tensor[i].clone() for name, tensor in data.items()}
-            same_phase_online = next((j for j, (p, origin, _) in enumerate(bucket)
-                                       if p == phase and not origin), None)
-            if not old and same_phase_online is not None:
-                bucket[same_phase_online] = (phase, old, value)
-            elif len(bucket) < self.capacity:
-                bucket.append((phase, old, value))
-            elif not old:
-                victim = next((j for j, (_, origin, _) in enumerate(bucket) if not origin), None)
-                if victim is not None:
-                    del bucket[victim]
-                    bucket.append((phase, old, value))
-            self.groups[int(self.lane.bank.ball_count[clip])].add(key)
+            if old:
+                if len(bucket) < self.capacity:
+                    bucket.append((phase, True, (shard, i)))
+            else:
+                victim = next((j for j, (p, origin, _) in enumerate(bucket) if p == phase and not origin), None)
+                if victim is None and len(bucket) == self.capacity:
+                    victim = next((j for j, (_, origin, _) in enumerate(bucket) if not origin), None)
+                    if victim is None:
+                        continue
+                if victim is None:
+                    chunk, offset = divmod(self.online_length, self.storage_rows)
+                    if offset == 0:
+                        self.online_shards.append({
+                            name: tensor.new_zeros((self.storage_rows, *tensor.shape[1:]))
+                            for name, tensor in data.items()
+                        })
+                    self.online_length += 1
+                    bucket.append((phase, False, (chunk, offset)))
+                else:
+                    chunk, offset = bucket[victim][2]
+                    bucket[victim] = (phase, False, (chunk, offset))
+                for name, tensor in data.items():
+                    self.online_shards[chunk][name][offset].copy_(tensor[i])
+            self.groups[ball_counts[clip]].add(key)
+
+    def state_dict(self):
+        names = ("visits", "failures", "error", "signature", "source", "start_counts", "stage_counts", "distribution")
+        return {name: getattr(self, name) for name in names} | {
+            "online_shards": self.online_shards, "online_length": self.online_length,
+            "online_pool": {key: [item for item in bucket if not item[1]] for key, bucket in self.pool.items()
+                            if any(not item[1] for item in bucket)},
+        }
+
+    def load_state_dict(self, saved):
+        for name in ("visits", "failures", "error", "signature", "source", "start_counts", "stage_counts",
+                     "distribution", "online_shards", "online_length"):
+            setattr(self, name, saved[name])
+        for key, bucket in saved["online_pool"].items():
+            self.pool[key].extend(bucket)
+        for count, (keys, _) in self.distribution.items():
+            self.groups[count].update(keys.tolist())
 
     def probabilities_by_group(self):
         difficulty, weighted = self.weights()
@@ -254,7 +292,11 @@ class DifficultStarts:
                 self.pool[key][int(torch.randint(len(self.pool[key]), (), generator=lane.rng))]
                 for key, _ in keys_and_row
             ]
-            batch = {name: torch.stack([value[name] for _, _, value in restored]) for name in restored[0][2]}
+            sources = [
+                ((self.seed_shards if old else self.online_shards)[shard], position)
+                for _, old, (shard, position) in restored
+            ]
+            batch = {name: torch.stack([values[name][pos] for values, pos in sources]) for name in sources[0][0]}
             target = rows[torch.tensor([index for _, index in keys_and_row])]
             restore(lane, target, batch, restart=True, history=self.history)
             restore_reward(self.reward, target, batch)

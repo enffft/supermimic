@@ -45,7 +45,7 @@ def test_rejected_first_ppo_step_restores_parameters_and_adam_moments():
         values = critic(input_value).squeeze(-1)
     block = {"ppo": (x, input_value, raw, logp), "reward": torch.arange(12.).reshape(shape),
              "value": values, "done": torch.zeros(shape, dtype=torch.bool)}
-    config = replace(PPOConfig(), envs=4, rollout_steps=3, epochs=1, minibatches=2)
+    config = replace(PPOConfig(), envs=4, rollout_steps=3, epochs=1, minibatches=2, actor_learning_rate=.03)
     result = update_tracking(
         actor, critic, actor_opt, critic_opt, block, torch.zeros(4),
         config, KLConfig(1e-10, 2e-10, retries=1), torch.device("cpu"), rng, std=std, old_mean=mean,
@@ -53,7 +53,9 @@ def test_rejected_first_ppo_step_restores_parameters_and_adam_moments():
     assert result["accepted"] == 0 and result["rejected"] == 2
     assert result["trace"][0]["statistics"]["kl"] > 1
     assert result["kl"] < 1e-10
-    assert result["lr"] == pytest.approx(.0075)
+    assert result["lr"] is None
+    assert [trial["lr"] for trial in result["trace"]] == pytest.approx([.03, .015])
+    assert actor_opt.param_groups[0]["lr"] == pytest.approx(.03)
     for name, value in actor.state_dict().items():
         torch.testing.assert_close(value, saved[name], atol=0, rtol=0)
     for index, values in actor_opt.state_dict()["state"].items():
@@ -152,18 +154,106 @@ def test_dynamics_rejects_closed_loop_regression_and_restores_adam_state():
     replay = SimpleNamespace(history_val=data, online=lambda _, n: tuple(x[:n] for x in data),
                              historical=SimpleNamespace(draw=lambda n, _, rng: tuple(x[:n] for x in data)),
                              rng=np.random.default_rng(731))
-    checks = iter([0, 1, 1])
+    checks = iter([0, 1, 1, 0, 1, 1])
 
     def paired(_):
         return {"falls": next(checks), "drops": 0, "lifts": 0, "success": 0, "xy_rmse": 0., "tcp_rmse": 0.}
 
-    report = update_dynamics(model, opt, replay, (obs, torch.zeros(16, 23)), spec,
-                             DynamicsUpdate(batch=16, updates=1), torch.device("cpu"), paired)
-    assert report["attempts"] == 2 and not report["accepted"]
-    assert all("paired_after" in trial for trial in report["trials"])
+    for _ in range(2):
+        report = update_dynamics(model, opt, replay, (obs, torch.zeros(16, 23)), spec,
+                                 DynamicsUpdate(batch=16, updates=1), torch.device("cpu"), paired)
+        assert report["attempts"] == 2 and not report["accepted"]
+        assert all("paired_after" in trial for trial in report["trials"])
+        assert [trial["lr"] for trial in report["trials"]] == pytest.approx([1e-5, 5e-6])
+        assert all(trial["online"] == 4 and trial["online_fraction"] == .25 for trial in report["trials"])
+        assert opt.param_groups[0]["lr"] == pytest.approx(1e-5)
     assert not any(x.requires_grad for x in model.parameters())
     for key, value in model.state_dict().items():
         torch.testing.assert_close(value, start[key], rtol=0, atol=0)
     for i, values in opt.state_dict()["state"].items():
         for key, value in values.items():
             torch.testing.assert_close(value, moments[i][key], rtol=0, atol=0)
+
+
+def test_formal_cli_defaults_budget_and_explicit_pilot_cap():
+    from scripts.m1_alternating_training import parse_args
+    from supermimic.sugarv2.tracking_train import training_stop_reason
+
+    base = ["train", "--controller", "controller", "--dynamics", "dynamics", "--clean", "clean",
+            "--output", "output", "--snapshots", "snapshots", "--labels", "labels"]
+    args = parse_args(base)
+    assert (args.envs, args.rollout_steps, args.epochs, args.minibatches) == (1024, 64, 3, 8)
+    assert (args.actor_lr, args.dynamics_lr, args.online_fraction, args.aux_weight) == (8e-6, 2e-5, .25, 12.)
+    assert args.max_minutes == 180 and not args.early_termination
+    assert not training_stop_reason(args, 64, 4_194_304, 10_799)
+    assert training_stop_reason(args, 64, 4_194_304, 10_800) == "wall_clock_budget"
+    assert parse_args(base + ["--max-steps", "50000000"]).max_steps == 50_000_000
+    assert parse_args(base + ["--pilot"]).blocks == 4
+    with pytest.raises(SystemExit):
+        parse_args(base + ["--pilot", "--blocks", "100"])
+
+
+def test_motion_supervision_uses_equal_weight_physical_action_groups():
+    from supermimic.sugarv2.command_latent import ACTION_GROUPS
+    from supermimic.sugarv2.tracking_train import motion_imitation_loss
+
+    target = torch.zeros(4, 23)
+    for channels, physical_unit in zip(ACTION_GROUPS.values(), (.1, 1.5, .1, .005), strict=True):
+        motion = torch.zeros_like(target)
+        motion[:, channels] = physical_unit
+        assert motion_imitation_loss(motion, target).item() == pytest.approx(.125)
+
+
+def test_checkpoint_pair_is_atomic_and_only_three_full_generations_remain(tmp_path):
+    from supermimic.sugarv2.command_latent_data import digest
+    from supermimic.sugarv2.tracking_checkpoint import TrackingCheckpoints, read_checkpoint
+
+    checkpoints = TrackingCheckpoints(tmp_path)
+    marker = checkpoints.directory / "manual.pt"
+    marker.write_text("manual")
+    for i in range(1, 6):
+        pair = {
+            "teacher": {"identity": {"dynamics": "initial"}, "block": i, "actor": {"x": torch.tensor(i)}},
+            "dynamics": {"state": {"x": torch.tensor(i)}},
+        }
+        checkpoints.save(i, {"blocks": i, "steps": i*64}, pair, lambda: 15.0)
+        if i in (1, 5):
+            checkpoints.best(pair)
+        if i == 1:
+            checkpoints.milestone(64, pair)
+    assert len(list(checkpoints.directory.glob("block_*"))) == 3
+    assert read_checkpoint(tmp_path / "latest")["elapsed_s"] == 15
+    assert read_checkpoint(tmp_path / "latest")["blocks"] == 5
+    assert marker.read_text() == "manual"
+    assert (tmp_path / "steps_64/teacher.pt").is_file()
+    for name in ("latest", "best", "steps_64"):
+        actor = torch.load(tmp_path / name / "teacher.pt", weights_only=True)
+        dynamics = tmp_path / name / "dynamics.pt"
+        assert actor["identity"]["dynamics"] == digest(dynamics)
+        assert actor["block"] == int(torch.load(dynamics, weights_only=True)["state"]["x"])
+
+
+def test_rsi_packed_online_storage_restores_without_copying_seed_rows():
+    lane = SimpleNamespace(count=2, bank=SimpleNamespace(
+        length=torch.tensor([120, 75]), ball_count=torch.tensor([1, 2]),
+    ))
+    data = {"reference": torch.tensor([0, 1]), "frame": torch.tensor([10, 25]), "marker": torch.tensor([7., 9.])}
+    stages = torch.tensor([0, 1])
+    first = DifficultStarts(lane, None, None, (.3, .3, .4), capacity=2)
+    first.add(data, stages, old=True)
+    first.add(data | {"marker": torch.tensor([11., 13.])}, stages)
+    first.add(data | {"marker": torch.tensor([12., 14.])}, stages)
+    first.fail(data["reference"], data["frame"])
+    first.refresh_distribution()
+    saved = first.state_dict()
+    second = DifficultStarts(lane, None, None, (.3, .3, .4), capacity=2)
+    second.add(data, stages, old=True)
+    second.load_state_dict(saved)
+    assert second.pool == first.pool
+    assert second.online_length == 2
+    assert second.online_shards[0]["marker"][:2].tolist() == [12., 14.]
+    assert "seed_shards" not in saved
+    torch.testing.assert_close(second.failures, first.failures)
+    for group, (keys, probabilities) in second.distribution.items():
+        torch.testing.assert_close(keys, first.distribution[group][0])
+        torch.testing.assert_close(probabilities, first.distribution[group][1])

@@ -419,14 +419,19 @@ class Batches:
         return self.sample(files, count, rng, device)
 
 
+def motion_supervision_scale(values):
+    scale = values.new_full((23,), 0.10)
+    scale[list(ACTION_GROUPS["wheel"])] = 1.5
+    scale[22] = 0.005
+    return scale
+
+
 def bc_losses(actor, values, spec):
     history, task, command, reference, torque, target, motor = values
     raw = actor(history, task, command, reference)
     motion = actor.decoder.motion(raw)
     executed, _ = compose_motion(motion, torque, spec)
-    scale = actor.decoder.motor_scale.new_full((23,), 0.10)
-    scale[list(ACTION_GROUPS["wheel"])] = 1.5
-    scale[22] = 0.005
+    scale = motion_supervision_scale(motion)
     action_loss = F.smooth_l1_loss(motion / scale, target / scale, reduction="none")
     motor_loss = F.smooth_l1_loss(
         executed * actor.decoder.motor_scale / scale,

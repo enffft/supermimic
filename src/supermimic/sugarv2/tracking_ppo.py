@@ -89,6 +89,9 @@ def update_tracking(actor, critic, actor_opt, critic_opt, block, bootstrap, conf
     initial = policy_statistics(actor, condition, old_mean, raw, old_logp, std, config.clip)
     if initial is None or initial["logp_max_error"] > .002 or not torch.isfinite(target).all():
         raise ValueError(f"Invalid Teacher rollout likelihood or return: {initial}")
+    base_lr = config.actor_learning_rate
+    for group in actor_opt.param_groups:
+        group["lr"] = base_lr
     accepted, rejected, trace = 0, 0, []
     stopped = False
     comparisons = None
@@ -156,11 +159,15 @@ def update_tracking(actor, critic, actor_opt, critic_opt, block, bootstrap, conf
         predictions = torch.cat([critic(x).squeeze(-1) for x in critic_input.split(8192)])
         variance = target.var(unbiased=False)
         explained = float(1 - (target - predictions).var(unbiased=False) / variance) if variance > 0 else None
+    accepted_lrs = [trial["lr"] for trial in trace if trial["accepted"]]
+    for group in actor_opt.param_groups:
+        group["lr"] = base_lr
     return last | {
         "initial_logp_max_error": initial["logp_max_error"],
         "accepted": accepted, "rejected": rejected, "trace": trace,
         "acceptance_rate": accepted / max(1, accepted + rejected),
-        "lr": actor_opt.param_groups[0]["lr"], "auxiliary": comparisons,
+        "base_lr": base_lr, "lr": accepted_lrs[-1] if accepted_lrs else None,
+        "accepted_lrs": accepted_lrs, "auxiliary": comparisons,
         "value_loss": sum(values) / len(values), "critic_grad": sum(critic_norms) / len(critic_norms),
         "actor_grad": sum(actor_norms) / max(1, len(actor_norms)),
         "policy_loss": sum(policies) / max(1, len(policies)), "explained_variance": explained,

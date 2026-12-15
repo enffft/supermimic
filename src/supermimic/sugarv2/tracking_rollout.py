@@ -57,7 +57,7 @@ def expert_target(expert, bank, state, last, clip, frame, gate):
 
 
 @torch.no_grad()
-def seed_pool(expert, lane, dynamics, output, max_steps, identity):
+def seed_pool(expert, lane, dynamics, output, max_steps, identity, *, require_success=True):
     history = ObservationHistory(lane.count)
     reward = PhysicalTeacherReward(lane, expert.config.reward)
     done = torch.zeros(lane.count, dtype=torch.bool)
@@ -91,12 +91,13 @@ def seed_pool(expert, lane, dynamics, output, max_steps, identity):
     snapshots = {k: torch.cat([part[k] for part in rows]) for k in rows[0]}
     # Require a completed physical task from the old policy before admitting its states.
     good = recovered[torch.cat(reference)]
-    if not good.any():
+    if require_success and not good.any():
         raise ValueError("Old Controller produced no successful training snapshot trajectories")
     data = {k: v[good] for k, v in snapshots.items()}
     stages = phase[good]
-    torch.save({"input_contract": INPUT_CONTRACT, "identity": identity, "paths": [str(p) for p in lane.bank.paths],
-                "phase": stages, "data": data}, output)
+    if good.any():
+        torch.save({"input_contract": INPUT_CONTRACT, "identity": identity,
+                    "paths": [str(p) for p in lane.bank.paths], "phase": stages, "data": data}, output)
     return {"scenes": lane.count, "success": int(recovered.sum()), "snapshots": int(good.sum()),
             "phase": dict(zip(PHASES, stages.bincount(minlength=len(PHASES)).tolist(), strict=True)),
             "connected": int(data["eq_active"].any(-1).sum())}
@@ -135,6 +136,19 @@ class TrackingObserver:
         self.phase_steps.zero_()
         self.snapshot_seconds = 0.
         self.ticks = 0
+
+    def state_dict(self):
+        return {name: getattr(self, name) for name in (
+            "task_totals", "last_support", "support_age", "last_snapshot", "tracking_since",
+        )} | {"recovery": {name: getattr(self.recovery, name) for name in ("age", "first", "initial_distance")}}
+
+    def load_state_dict(self, saved):
+        for name, value in saved.items():
+            if name == "recovery":
+                for field, tensor in value.items():
+                    setattr(self.recovery, field, tensor)
+            else:
+                setattr(self, name, value)
 
     def choose(self, stage, number, eligible):
         ids = eligible.nonzero(as_tuple=True)[0]

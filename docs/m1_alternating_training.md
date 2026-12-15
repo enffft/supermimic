@@ -82,6 +82,10 @@ Actor LR 初始 3e-6，Critic LR 3e-4，默认每轮八个 minibatch。采样前
 32 项定向及旧物理控制路径测试通过。额外运行的旧 motion-prior 集成测试有 6 项环境依赖失败，其中 5 项在基线复现为缺少 `mjlab`，另一项报外部 AMP 源码缺少 `tools.motion_generation.m1_task_motion_schema`。原 Controller 和原 Dynamics 文件散列复核一致。实验本地目录为 `logs/m1_multiball/alternating_training.InsFRx57/`。训练在约定的短程 Pilot 内结束。
 
 
+## 三小时配置与保存恢复
+
+正式训练准备已提高 PPO 学习强度，启用经梯度定标的在线辅助监督，并将 Dynamics 目标训练混合改为历史/在线 75/25。Actor 与 Dynamics 的临时学习率回退分别在 rollout 和监督块边界恢复基础值。入口已支持全部 800 个布局、180 分钟墙钟预算、周期配对 checkpoint、完整恢复和周期完整出生评估。Recoverability 保留可选入口，正式初始配置关闭。下文可在当前入口验证历史 Pilot 的主要数值设置。在线辅助损失与学习率回退采用当前实现。正式启动、续跑及监控使用准备报告中的命令。[正式训练准备](m1_training_readiness.md) · [历史权重清理](m1_checkpoint_cleanup.md)
+
 ## 复现命令
 
 使用 `go2_unilab`。运行目录写入本地 `logs/`，含训练权重、RSI 快照、探针及 JSONL。首次监督回放会将历史标签展开为本地 mmap 缓存。同一运行目录下的对照复用该缓存。保存的 Teacher 与 Dynamics 应成对传入评估入口。
@@ -97,15 +101,16 @@ disturbed=logs/m1_multiball/student_disturbance.10nHtjvN
 run=$(mktemp -d logs/m1_multiball/alternating_training.XXXXXXXX)
 base=(--controller "$controller" --dynamics "$dyn/fit/frame/best.pt")
 cli=(python scripts/m1_alternating_training.py)
-"${cli[@]}" seed "${base[@]}" --clean "$demos" --output "$run/seed"
-python scripts/audit_m1_alternating_training.py "${base[@]}" --snapshots "$run/seed/snapshots.pt" \
+"${cli[@]}" seed "${base[@]}" --clean "$demos" --per-count 4 --output "$run/seed"
+python scripts/audit_m1_alternating_training.py "${base[@]}" --snapshots "$run/seed/chunk_0000.pt" \
   --archives "$demos" "$disturbed/light_train" "$disturbed/standard_train" --output "$run/audit"
-train=("${base[@]}" --clean "$demos" --labels "$dyn/labels" --snapshots "$run/seed/snapshots.pt")
+train=("${base[@]}" --clean "$demos" --labels "$dyn/labels" --snapshots "$run/seed"
+       --pilot --per-count 4 --epochs 1 --actor-lr 3e-6 --online-fraction .5 --aux-weight 0)
 "${cli[@]}" train "${train[@]}" --envs 128 --blocks 4 --disable-early-termination --output "$run/smoke"
-"${cli[@]}" train "${train[@]}" --envs 1024 --blocks 4 --output "$run/throughput"
-"${cli[@]}" train "${train[@]}" --envs 1024 --blocks 16 --paired-every 8 --output "$run/guarded"
-"${cli[@]}" train "${train[@]}" --envs 1024 --blocks 16 --fixed-dynamics --output "$run/guarded_fixed"
-"${cli[@]}" train "${train[@]}" --envs 1024 --blocks 4 --aux-weight .25 --aux-samples 256 \
+"${cli[@]}" train "${train[@]}" --envs 1024 --blocks 4 --early-termination --output "$run/throughput"
+"${cli[@]}" train "${train[@]}" --envs 1024 --blocks 16 --early-termination --paired-every 8 --output "$run/guarded"
+"${cli[@]}" train "${train[@]}" --envs 1024 --blocks 16 --early-termination --fixed-dynamics --output "$run/guarded_fixed"
+"${cli[@]}" train "${train[@]}" --envs 1024 --blocks 4 --early-termination --aux-weight .25 --aux-samples 256 \
   --output "$run/auxiliary"
 ```
 

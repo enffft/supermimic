@@ -6,6 +6,7 @@ from collections import Counter, defaultdict, deque
 from dataclasses import dataclass
 from pathlib import Path
 from shutil import copyfileobj
+from types import SimpleNamespace
 from zipfile import ZipFile
 
 import mujoco
@@ -19,7 +20,7 @@ from supermimic.sugarv2.contact_dynamics import (
 )
 from supermimic.sugarv2.dynamic_execution import TORQUE_INDICES, compose_motion
 from supermimic.sugarv2.dynamic_priors import OFFSET_LIMIT_RAD, FLAG_INVALID
-from supermimic.sugarv2.dynamic_reference import ASSIST_ACTIVE, JOINTS, PLACE, RELEASED, Reference
+from supermimic.sugarv2.dynamic_reference import ASSIST_ACTIVE, JOINTS, PLACE, RELEASED, VELOCITIES
 from supermimic.sugarv2.learned_dynamics import physical_proprioception
 from supermimic.sugarv2.learned_dynamics_fit import normalized_loss
 
@@ -41,14 +42,19 @@ class ActualStateLabels:
         self.basket = {i for i, name in enumerate(names) if name.startswith("basket_")}
 
     def reference_data(self, clip):
+        start = int(self.bank.offset[clip])
+        frames = self.bank.frames[start:start + int(self.bank.length[clip])].numpy()
         if clip not in self.reference:
-            model, kd = self.kernel.model, self.kernel
-            ref = Reference.load(self.bank.paths[clip])
-            position, velocity, acceleration = reference_kinematics(
-                model, ref.frames, kd.qids, kd.dofs, self.config
+            kernel = self.kernel
+            _, _, acceleration = reference_kinematics(
+                kernel.model, frames, kernel.qids, kernel.dofs, self.config
             )
-            self.reference[clip] = position, velocity, acceleration, reference_payload(model, ref, self.config)
-        return self.reference[clip]
+            ref = SimpleNamespace(frames=frames, record=self.bank.records[clip])
+            self.reference[clip] = (
+                np.ascontiguousarray(acceleration[:, kernel.robot]),
+                reference_payload(kernel.model, ref, self.config),
+            )
+        return frames, *self.reference[clip]
 
     def actual_contacts(self):
         data = self.kernel.data
@@ -89,16 +95,19 @@ class ActualStateLabels:
             return "unsupported_contact", None
         if row["contact_switch"] or not np.array_equal(support, row["support"].numpy()):
             return "contact_switch", None
-        ref_q, ref_v, ref_a, ref_payload = self.reference_data(clip)
-        acceleration, velocity = ref_a[frame].copy(), ref_v[frame].copy()
+        frames, ref_a, ref_payload = self.reference_data(clip)
+        ref = frames[frame]
+        acceleration = np.zeros(kernel.model.nv)
+        velocity = np.zeros(len(self.indices))
         stopped = bool(row["stationary"])
-        if stopped:
-            acceleration.fill(0.)
-            velocity.fill(0.)
-        else:
+        if not stopped:
+            acceleration[kernel.robot] = ref_a[frame]
+            velocity[:] = ref[VELOCITIES][self.indices]
             # Reference angular acceleration is stored in reference body axes.
             world = np.zeros(3)
-            mujoco.mju_rotVecQuat(world, acceleration[3:6].copy(), ref_q[frame, 3:7])
+            quat = ref[3:7].astype(np.float64)
+            quat /= np.linalg.norm(quat)
+            mujoco.mju_rotVecQuat(world, acceleration[3:6].copy(), quat)
             mujoco.mju_rotVecQuat(acceleration[3:6], world, qpos[3:7] * [1., -1., -1., -1.])
         attached = bool(row["connect"])
         both = (state[CONTACT] > .5).all() and np.linalg.norm(state[BALL] - state[TCP]) < .045
@@ -126,11 +135,11 @@ class ActualStateLabels:
             return "base_residual", diagnostics
         p = self.indices
         kp = kernel.kp[p]
-        total = remaining[6:][p] + kernel.kd[p] * velocity[kernel.dofs[p]]
+        total = remaining[6:][p] + kernel.kd[p] * velocity
         if not np.isfinite(total).all():
             return "nonfinite", diagnostics
         # Match B-table label semantics at the effective reference anchor.
-        anchor = ref_q[frame, kernel.qids[p]]
+        anchor = ref[JOINTS][p]
         torque, offset, neutral, compensated = equivalent_feedforward(total, kp, anchor, self.center, self.scale)
         motion = row["motion"].numpy()[p]
         needed = motion + torque / kp
@@ -206,6 +215,8 @@ class HistoricalReplay:
         self.sizes = [np.array([len(p[2][i]) for p in self.parts]) for i in (0, 1)]
 
     def draw(self, number, split, rng):
+        if not number:
+            return torch.empty(0, 51), torch.empty(0, 18)
         sizes = self.sizes[split]
         counts = rng.multinomial(number, sizes / sizes.sum())
         inputs, labels = [], []
@@ -230,6 +241,17 @@ class DynamicsReplay:
             validation = row["clip"] % 4 == 0
             self.groups[validation, row["phase"]].append(row)
 
+    def state_dict(self):
+        return {"groups": {key: list(rows) for key, rows in self.groups.items()},
+                "rng": self.rng.bit_generator.state, "history_val": self.history_val}
+
+    def load_state_dict(self, saved):
+        self.groups.clear()
+        for key, rows in saved["groups"].items():
+            self.groups[key].extend(rows)
+        self.rng.bit_generator.state = saved["rng"]
+        self.history_val = saved["history_val"]
+
     def online(self, validation, limit):
         buckets = [list(rows) for (held_out, _), rows in self.groups.items() if held_out == validation]
         available = sum(map(len, buckets))
@@ -249,7 +271,7 @@ class DynamicsReplay:
 class DynamicsUpdate:
     batch: int = 2048
     updates: int = 4
-    online_fraction: float = .5
+    online_fraction: float = .25
     equivalent_rms_limit: float = .003
     equivalent_max_limit: float = .015
     historical_limit: float = 1.15
@@ -263,9 +285,12 @@ def supervised_loss(model, batch, device):
 
 
 def update_dynamics(model, optimizer, replay, probes, spec, config, device, paired=None, *, historical_baseline=None):
+    base_lr = optimizer.defaults["lr"]
+    for group in optimizer.param_groups:
+        group["lr"] = base_lr
     online = replay.online(True, 2048)
     if online is None:
-        return {"accepted": False, "reason": "no_online_validation", "attempts": 0}
+        return {"accepted": False, "reason": "no_online_validation", "attempts": 0, "base_lr": base_lr}
     obs, motion = (value.to(device) for value in probes)
     units = motor_coordinates(spec)[1]
 
@@ -284,22 +309,25 @@ def update_dynamics(model, optimizer, replay, probes, spec, config, device, pair
     ))
     if paired is not None:
         closed_loop = paired(model)
+    # Draw once per block so the retry changes only the step size.
+    batch = replay.online(False, int(config.batch * config.updates * config.online_fraction))
+    mix_batches = (list(zip(*(x.tensor_split(config.updates) for x in batch), strict=True))
+                   if batch is not None else [None] * config.updates)
+    batches = []
     total_online = 0
+    for mix in mix_batches:
+        num_online = len(mix[0]) if mix is not None else 0
+        total_online += num_online
+        hist = replay.historical.draw(config.batch - num_online, 0, replay.rng)
+        batches.append(tuple(torch.cat((a, b)) for a, b in zip(hist, mix, strict=True)) if num_online else hist)
     attempts = []
-    for _ in range(2):
+    for lr in (base_lr, base_lr / 2):
+        for group in optimizer.param_groups:
+            group["lr"] = lr
         model.requires_grad_(True).train()
-        # Draw the effective online quota without replacement once per update block.
-        batch = replay.online(False, int(config.batch * config.updates * config.online_fraction))
-        batches = [] if batch is None else list(zip(*(x.tensor_split(config.updates) for x in batch), strict=True))
-        total_online = 0
         finite = True
         try:
-            for step in range(config.updates):
-                mix = batches[step] if batches else None
-                num_online = len(mix[0]) if mix is not None else 0
-                total_online += num_online
-                hist = replay.historical.draw(config.batch - num_online, 0, replay.rng)
-                inputs = tuple(torch.cat((a, b)) for a, b in zip(hist, mix, strict=True)) if num_online else hist
+            for inputs in batches:
                 loss = supervised_loss(model, inputs, device)
                 optimizer.zero_grad(set_to_none=True)
                 if not loss.isfinite():
@@ -317,7 +345,8 @@ def update_dynamics(model, optimizer, replay, probes, spec, config, device, pair
             after, motor_after, scores, clipping = validate() if finite else (None, None, None, None)
         except (FloatingPointError, RuntimeError):
             finite = False
-        decision = {"lr": optimizer.param_groups[0]["lr"], "online": total_online,
+        decision = {"lr": lr, "online": total_online,
+                    "online_fraction": total_online / (config.batch * config.updates),
                     "historical_limit": history_limit}
         if finite:
             offset = (after - before) / model.kp
@@ -338,10 +367,10 @@ def update_dynamics(model, optimizer, replay, probes, spec, config, device, pair
                       and changed["xy_rmse"] <= 1.10 * closed_loop["xy_rmse"] + .002)
         attempts.append(decision | {"accepted": bool(finite)})
         if finite:
-            return {"accepted": True, "attempts": len(attempts), "trials": attempts}
-        lr = optimizer.param_groups[0]["lr"] / 2
+            break
         model.load_state_dict(original)
         optimizer.load_state_dict(copy.deepcopy(prior_optimizer))
-        for group in optimizer.param_groups:
-            group["lr"] = lr
-    return {"accepted": False, "attempts": len(attempts), "trials": attempts}
+    for group in optimizer.param_groups:
+        group["lr"] = base_lr
+    return {"accepted": attempts[-1]["accepted"], "attempts": len(attempts), "trials": attempts,
+            "base_lr": base_lr, "lr": attempts[-1]["lr"] if attempts[-1]["accepted"] else None}

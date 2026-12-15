@@ -1,73 +1,158 @@
 """Check Mani reward ordering, snapshot restoration and backend contact drift."""
 
 import argparse
+import gzip
+import itertools
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
+import mujoco as mj
+import numpy as np
 import torch
 import yaml
+from PIL import Image
 
 from supermimic.push_elevator.contact_tracker import ppo
-from supermimic.push_elevator.contact_tracker.data import SLOPES
-from supermimic.push_elevator.contact_tracker.task import final_contact_rewards
+from supermimic.push_elevator.contact_tracker.data import SLOPES, make_plant
+from supermimic.push_elevator.contact_tracker.task import (
+    TASK_REWARDS,
+    final_contact_rewards,
+    operation_gap,
+)
 from supermimic.push_elevator.ppo_climbing import ClimbingVector
-from supermimic.push_elevator.unilab.feet import go2_feet_world
+from supermimic.push_elevator.unilab.feet import GO2_FOOT_RADIUS, go2_feet_world
 
 
 def reward_cases(cfg):
-    """Compare complete discounted traces from a shared initial state."""
     gamma, dt = cfg["ppo"]["gamma"], cfg["control_dt"]
-    horizon = round(cfg["episode_seconds"] / dt)
-    hold_steps = round(5 / dt)
-    weights = cfg["rewards"]
-    d0 = torch.full((1, 4), 0.60)
-    initial, _, _ = final_contact_rewards(
-        d0,
-        torch.tensor([5.0]),
-        torch.tensor([0.2]),
-        torch.zeros_like(d0, dtype=torch.bool),
-        weights,
-    )
-    returns = {}
-    for case in (
+    scores = {}
+    cases = (
         "idle",
-        "reach_without_load",
-        "partial_load",
-        "whole_body_adjust",
-        "successful_hold",
-        "delayed_success",
-    ):
-        move = case != "idle"
-        success = case.endswith("success") or case == "successful_hold"
-        approach = 400 if case == "delayed_success" else 125
-        length = approach + hold_steps if success else horizon
-        prev = initial.item()
-        reward = 0.0
-        for t in range(length):
-            f = min(1.0, (t + 1) / approach) if move else 0.0
-            d = torch.full((1, 4), 0.60 - 0.57 * f)
-            adjust = case in ("whole_body_adjust", "successful_hold", "delayed_success")
-            body = torch.tensor([5.0 - 4.98 * f if adjust else 5.0])
-            qualified = torch.zeros_like(d, dtype=torch.bool)
-            if t >= approach and (success or case == "partial_load"):
-                qualified[0, 0] = True
-                if success:
-                    qualified.fill_(True)
-            potential, hold, posture = final_contact_rewards(
-                d, body, torch.tensor([0.02]), qualified, weights
-            )
-            terminal = t == length - 1
-            score = gamma * (0.0 if terminal else potential.item()) - prev
-            score += dt * (hold.item() + posture.item()) - (0.001 if move and t < approach else 0)
-            if terminal:
-                score += weights["success"] if success else -weights["timeout"]
-            reward += gamma**t * score
-            prev = potential.item()
-        returns[case] = reward
-    assert min(returns["successful_hold"], returns["delayed_success"]) > max(
-        returns[k] for k in ("idle", "reach_without_load", "partial_load", "whole_body_adjust")
+        "approach",
+        "adjust",
+        "reach_air",
+        "single",
+        "dual",
+        "stable",
+        "delayed_stable",
     )
-    return returns
+    for case in cases:
+        commit = case in ("stable", "delayed_stable")
+        begin = 400 if case == "delayed_stable" else 125
+        n = begin + 250 if commit else round(cfg["episode_seconds"] / dt)
+        step = torch.arange(n)
+        phase = ((step + 1) / begin).clamp_max(1)
+        advances = case not in ("idle", "reach_air")
+        gap = 0.38 - 0.32 * phase * advances
+        previous = torch.cat((torch.tensor([0.38]), gap[:-1]))
+        distances = torch.full((n, 4), 0.65)
+        if case != "idle":
+            distances[:, :2] -= ({"approach": 0.32, "adjust": 0.42}.get(case, 0.49)) * phase[
+                :, None
+            ]
+            if advances:
+                distances[:, 2:] -= 0.20 * phase[:, None]
+        front = torch.zeros_like(distances[:, :2], dtype=torch.bool)
+        front[:, 0] = (step >= begin) & (case in ("single", "dual", "stable", "delayed_stable"))
+        front[:, 1] = (step >= begin) & (case in ("dual", "stable", "delayed_stable"))
+        quality = torch.full_like(gap, 0.30 if case == "dual" else 1.0)
+        terms = final_contact_rewards(
+            gap,
+            previous,
+            distances,
+            front,
+            torch.ones_like(front),
+            quality,
+            torch.full_like(gap, 0.05),
+            cfg["rewards"],
+            dt,
+        )
+        running = (torch.stack(terms).sum(0) - ((step < begin) & advances) * 0.15) * dt
+        dense = float((running * gamma**step).sum())
+        terminal = cfg["rewards"]["success"] if commit else -cfg["rewards"]["timeout"]
+        scores[case] = {"dense": dense, "total": dense + terminal * gamma ** (n - 1)}
+    order = ("idle", "approach", "adjust", "single", "dual", "stable")
+    # The dense-only comparison makes a success bonus insufficient to pass this test.
+    assert scores["approach"]["dense"] > scores["idle"]["dense"]
+    assert scores["stable"]["dense"] > scores["single"]["dense"]
+    assert scores["delayed_stable"]["total"] > scores["single"]["total"]
+    assert all(scores[b]["total"] > scores[a]["total"] for a, b in itertools.pairwise(order))
+    return scores
+
+
+def historical_returns(cfg):
+    file = Path("results/go2_brace_transition_review/trajectories/policy_676_30.json.gz")
+    source = json.loads(gzip.decompress(file.read_bytes()))
+    goal = json.loads(ppo.data_path(cfg).read_text())["slopes"][1]["goals"][0]
+    comparison = {}
+    for example in source["examples"]:
+        frames = example["frames"]
+        state = torch.tensor([row["state"] for row in frames])
+        feet, velocity = go2_feet_world(state)
+        normal = torch.tensor(goal["normal"])
+        distance = (feet - GO2_FOOT_RADIUS * normal - torch.tensor(goal["goal"])).norm(dim=-1)
+        front = torch.tensor([row["region_force"] for row in frames]) >= cfg["front_load_n"]
+        # The archive stores rear ground-contact bits, without force magnitude.
+        rear = torch.tensor([row["ground"][2:] for row in frames], dtype=torch.bool)
+        actual = torch.cat((front, rear), dim=-1)
+        slip = (velocity - (velocity * normal).sum(-1, keepdim=True) * normal).norm(dim=-1)
+        quality = (
+            -(slip.amax(-1) / cfg["slip_mps"]).square()
+            - (state[:, 19:22].norm(dim=-1) / cfg["base_speed_mps"]).square()
+            - (state[:, 22:25].norm(dim=-1) / cfg["angular_speed_rad_s"]).square()
+        ).exp()
+        gap = operation_gap(state[:, 0], torch.tensor(goal["goal"])[:2, 0].mean())
+        target = torch.tensor([row["target"] for row in frames])
+        joint = (state[:, 7:19] - torch.tensor(goal["pose"][7:])).square().mean(-1)
+        terms = final_contact_rewards(
+            gap,
+            torch.cat((gap[:1], gap[:-1])),
+            distance,
+            front,
+            rear,
+            quality,
+            joint,
+            cfg["rewards"],
+            source["dt"],
+        )
+        safe = ~torch.tensor([row["collision"] for row in frames])
+        discount = cfg["ppo"]["gamma"] ** torch.arange(len(frames))
+        parts = torch.stack(terms) * safe * discount * source["dt"]
+        change = torch.diff(target, dim=0, prepend=target[:1]).square().mean(-1)
+        slip_cost = (slip * actual).sum(-1) / actual.sum(-1).clamp_min(1)
+        cost = cfg["rewards"]["action_rate"] * change + cfg["rewards"]["slip"] * slip_cost
+        comparison[example["label"]] = {
+            "frames": len(frames),
+            "historical_hold_s": example["best_hold_s"],
+            "dual_frames": int(actual.all(-1).sum()),
+            "reward_components": dict(zip(TASK_REWARDS, parts.sum(-1).tolist(), strict=True)),
+            "partial_discounted_return": float(
+                parts.sum() - (cost * discount).sum() * source["dt"]
+            ),
+        }
+    return comparison
+
+
+def check_spawn(cfg, slope):
+    env, plant = make_plant(slope, cfg)
+    try:
+        tests = []
+        for radius in np.linspace(*cfg["near_stand_distance_m"][SLOPES.index(slope)], 5):
+            pose = np.asarray(json.loads(ppo.data_path(cfg).read_text())["standing_pose"])
+            pose[0] = -radius
+            plant.place(pose)
+            minimum = float("inf")
+            for _ in range(15):
+                assert not plant.step(plant.offset)
+                floor, ramp, _ = plant.contacts()
+                assert not ramp.any()
+                assert floor.min() >= cfg["rear_load_n"]
+                minimum = min(minimum, float(floor.min()))
+            tests.append({"distance_m": radius, "min_floor_load_n": minimum})
+        return tests
+    finally:
+        env.close()
 
 
 @torch.inference_mode()
@@ -123,7 +208,7 @@ def brace_compare(cfg, slope, backend):
             "steps": step + 1,
             "success": bool(task.last_episode[0, 1]),
             "longest_stable_s": max(
-                int(task.hold_peak_steps[0]) * task.dt, float(task.last_episode[0, -1])
+                int(task.hold_peak_steps[0]) * task.dt, float(task.last_episode[0, 12])
             ),
             "collision": bool(task.last_episode[0, 7]),
             "max_slip_mps": peak_slip,
@@ -140,11 +225,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--backend", choices=("mujoco", "mjwarp", "both"), default="mujoco")
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--montage", type=Path)
     args = parser.parse_args()
     cfg = yaml.safe_load(ppo.SETTINGS.read_text())
     backends = ("mujoco", "mjwarp") if args.backend == "both" else (args.backend,)
     result = {
         "discounted_returns": reward_cases(cfg),
+        "historical_rollouts": historical_returns(cfg),
+        "near_spawn": {slope: check_spawn(cfg, slope) for slope in SLOPES},
         "fixed_pd": {
             backend: {slope: brace_compare(cfg, slope, backend) for slope in SLOPES}
             for backend in backends
@@ -152,6 +240,47 @@ def main():
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
+    if args.montage:
+        render_course(cfg, args.montage)
+
+
+def render_course(cfg, path):
+    from supermimic.push_elevator.contact_planning import visualization
+    from supermimic.push_elevator.unilab.model import FEET
+
+    goals = json.loads(ppo.data_path(cfg).read_text())["slopes"]
+    sheet = Image.new("RGB", (1600, 520))
+    for index, record in enumerate(goals):
+        slope = record["slope"]
+        case = record["goals"][0]
+        env = ppo.build_env(
+            cfg, num_envs=1, backend="mujoco", visual=True, evaluation=(SLOPES.index(slope), 0)
+        )
+        try:
+            model = env.render_model
+            data = mj.MjData(model)
+            plant = SimpleNamespace(data=data, foot=[model.geom(name).id for name in FEET])
+            data.qpos[:] = case["pose"]
+            data.ctrl[:] = np.array(case["hold"]["target"])[env.task.actuator_order.numpy()]
+            mj.mj_forward(model, data)
+            goal = SimpleNamespace(
+                contact_positions=np.array(case["goal"]), contact_mask=np.ones(4, bool)
+            )
+            with mj.Renderer(model, 260, 400) as renderer:
+                image = visualization.render_frame(
+                    plant,
+                    renderer,
+                    goal,
+                    goal,
+                    goal.contact_mask,
+                    f"{slope} deg | pitch {case['pitch_deg']:+.1f} deg",
+                    1,
+                )
+                sheet.paste(image, (400 * (index % 4), 260 * (index // 4)))
+        finally:
+            env.close()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(path)
 
 
 if __name__ == "__main__":

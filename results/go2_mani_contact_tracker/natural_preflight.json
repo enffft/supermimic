@@ -1,0 +1,430 @@
+{
+  "discounted_returns": {
+    "idle": {
+      "dense": 2.5366642475128174,
+      "total": 2.437239808549617
+    },
+    "approach": {
+      "dense": 10.461135864257812,
+      "total": 10.361711425294612
+    },
+    "adjust": {
+      "dense": 11.103919982910156,
+      "total": 11.004495543946955
+    },
+    "reach_air": {
+      "dense": 4.912864685058594,
+      "total": 4.813440246095393
+    },
+    "single": {
+      "dense": 15.080316543579102,
+      "total": 14.9808921046159
+    },
+    "dual": {
+      "dense": 27.51657485961914,
+      "total": 27.41715042065594
+    },
+    "stable": {
+      "dense": 21.468976974487305,
+      "total": 29.59595746569119
+    },
+    "delayed_stable": {
+      "dense": 12.750102996826172,
+      "total": 16.307216743423375
+    }
+  },
+  "historical_rollouts": {
+    "best": {
+      "frames": 500,
+      "historical_hold_s": 6.44,
+      "dual_frames": 395,
+      "reward_components": {
+        "approach": 3.7955946922302246,
+        "approach_progress": 5.343461513519287,
+        "front_reach": 2.1560137271881104,
+        "rear_reach": 0.2902020215988159,
+        "contact": 5.441439628601074,
+        "dual": 4.843545913696289,
+        "stable": 5.138978004455566,
+        "posture": 0.14568312466144562
+      },
+      "partial_discounted_return": 27.088497161865234
+    },
+    "failure": {
+      "frames": 500,
+      "historical_hold_s": 2.18,
+      "dual_frames": 345,
+      "reward_components": {
+        "approach": 3.5897488594055176,
+        "approach_progress": 5.665581226348877,
+        "front_reach": 2.2091174125671387,
+        "rear_reach": 0.22878596186637878,
+        "contact": 4.674282550811768,
+        "dual": 3.9400296211242676,
+        "stable": 4.8004584312438965,
+        "posture": 0.1401510238647461
+      },
+      "partial_discounted_return": 25.165552139282227
+    }
+  },
+  "near_spawn": {
+    "20": [
+      {
+        "distance_m": 0.27,
+        "min_floor_load_n": 31.60051510750898
+      },
+      {
+        "distance_m": 0.2925,
+        "min_floor_load_n": 31.60051510750897
+      },
+      {
+        "distance_m": 0.315,
+        "min_floor_load_n": 31.60051510750898
+      },
+      {
+        "distance_m": 0.3375,
+        "min_floor_load_n": 31.60051510750898
+      },
+      {
+        "distance_m": 0.36,
+        "min_floor_load_n": 31.60051510750901
+      }
+    ],
+    "30": [
+      {
+        "distance_m": 0.27,
+        "min_floor_load_n": 31.60051510750898
+      },
+      {
+        "distance_m": 0.2925,
+        "min_floor_load_n": 31.60051510750897
+      },
+      {
+        "distance_m": 0.315,
+        "min_floor_load_n": 31.60051510750898
+      },
+      {
+        "distance_m": 0.3375,
+        "min_floor_load_n": 31.60051510750898
+      },
+      {
+        "distance_m": 0.36,
+        "min_floor_load_n": 31.60051510750901
+      }
+    ],
+    "40": [
+      {
+        "distance_m": 0.28,
+        "min_floor_load_n": 31.600515107508997
+      },
+      {
+        "distance_m": 0.3025,
+        "min_floor_load_n": 31.600515107509064
+      },
+      {
+        "distance_m": 0.325,
+        "min_floor_load_n": 31.600515107508972
+      },
+      {
+        "distance_m": 0.34750000000000003,
+        "min_floor_load_n": 31.600515107508926
+      },
+      {
+        "distance_m": 0.37,
+        "min_floor_load_n": 31.600515107508976
+      }
+    ],
+    "50": [
+      {
+        "distance_m": 0.29,
+        "min_floor_load_n": 31.600515107508986
+      },
+      {
+        "distance_m": 0.3125,
+        "min_floor_load_n": 31.600515107509075
+      },
+      {
+        "distance_m": 0.33499999999999996,
+        "min_floor_load_n": 31.600515107508993
+      },
+      {
+        "distance_m": 0.3575,
+        "min_floor_load_n": 31.600515107508986
+      },
+      {
+        "distance_m": 0.38,
+        "min_floor_load_n": 31.600515107509064
+      }
+    ],
+    "60": [
+      {
+        "distance_m": 0.32,
+        "min_floor_load_n": 31.600515107509064
+      },
+      {
+        "distance_m": 0.3425,
+        "min_floor_load_n": 31.600515107508986
+      },
+      {
+        "distance_m": 0.365,
+        "min_floor_load_n": 31.600515107509022
+      },
+      {
+        "distance_m": 0.38749999999999996,
+        "min_floor_load_n": 31.60051510750901
+      },
+      {
+        "distance_m": 0.41,
+        "min_floor_load_n": 31.60051510750904
+      }
+    ],
+    "70": [
+      {
+        "distance_m": 0.35,
+        "min_floor_load_n": 31.600515107508933
+      },
+      {
+        "distance_m": 0.3725,
+        "min_floor_load_n": 31.600515107509064
+      },
+      {
+        "distance_m": 0.395,
+        "min_floor_load_n": 31.600515107508997
+      },
+      {
+        "distance_m": 0.4175,
+        "min_floor_load_n": 31.60051510750913
+      },
+      {
+        "distance_m": 0.44,
+        "min_floor_load_n": 31.600515107508993
+      }
+    ],
+    "80": [
+      {
+        "distance_m": 0.37,
+        "min_floor_load_n": 31.600515107508976
+      },
+      {
+        "distance_m": 0.3925,
+        "min_floor_load_n": 31.600515107508986
+      },
+      {
+        "distance_m": 0.41500000000000004,
+        "min_floor_load_n": 31.60051510750896
+      },
+      {
+        "distance_m": 0.4375,
+        "min_floor_load_n": 31.60051510750898
+      },
+      {
+        "distance_m": 0.46,
+        "min_floor_load_n": 31.600515107508976
+      }
+    ],
+    "90": [
+      {
+        "distance_m": 0.38,
+        "min_floor_load_n": 31.600515107509064
+      },
+      {
+        "distance_m": 0.40249999999999997,
+        "min_floor_load_n": 31.600515107508933
+      },
+      {
+        "distance_m": 0.425,
+        "min_floor_load_n": 31.600515107509032
+      },
+      {
+        "distance_m": 0.4475,
+        "min_floor_load_n": 31.600515107509057
+      },
+      {
+        "distance_m": 0.47,
+        "min_floor_load_n": 31.600515107509047
+      }
+    ]
+  },
+  "fixed_pd": {
+    "mujoco": {
+      "20": {
+        "steps": 250,
+        "success": true,
+        "longest_stable_s": 5.0,
+        "collision": false,
+        "max_slip_mps": 0.023340018466114998,
+        "max_slip_after_1s_mps": 0.022912895306944847,
+        "min_load_after_1s_n": 28.817461013793945,
+        "cumulative_tangent_m_per_foot": 0.09410905896220356,
+        "max_net_foot_displacement_m": 0.10055622458457947
+      },
+      "30": {
+        "steps": 250,
+        "success": true,
+        "longest_stable_s": 5.0,
+        "collision": false,
+        "max_slip_mps": 0.053581882268190384,
+        "max_slip_after_1s_mps": 0.01289646327495575,
+        "min_load_after_1s_n": 3.2116479873657227,
+        "cumulative_tangent_m_per_foot": 0.03490379254799336,
+        "max_net_foot_displacement_m": 0.03958524018526077
+      },
+      "40": {
+        "steps": 250,
+        "success": true,
+        "longest_stable_s": 5.0,
+        "collision": false,
+        "max_slip_mps": 0.026529062539339066,
+        "max_slip_after_1s_mps": 0.026529062539339066,
+        "min_load_after_1s_n": 5.617302894592285,
+        "cumulative_tangent_m_per_foot": 0.06494300782651408,
+        "max_net_foot_displacement_m": 0.07460738718509674
+      },
+      "50": {
+        "steps": 250,
+        "success": true,
+        "longest_stable_s": 5.0,
+        "collision": false,
+        "max_slip_mps": 0.036801353096961975,
+        "max_slip_after_1s_mps": 0.036801353096961975,
+        "min_load_after_1s_n": 5.961609840393066,
+        "cumulative_tangent_m_per_foot": 0.0864298301312374,
+        "max_net_foot_displacement_m": 0.10434673726558685
+      },
+      "60": {
+        "steps": 250,
+        "success": true,
+        "longest_stable_s": 5.0,
+        "collision": false,
+        "max_slip_mps": 0.05593358352780342,
+        "max_slip_after_1s_mps": 0.05593358352780342,
+        "min_load_after_1s_n": 5.5122222900390625,
+        "cumulative_tangent_m_per_foot": 0.10787969354714733,
+        "max_net_foot_displacement_m": 0.1293664127588272
+      },
+      "70": {
+        "steps": 273,
+        "success": true,
+        "longest_stable_s": 5.0,
+        "collision": false,
+        "max_slip_mps": 0.042755380272865295,
+        "max_slip_after_1s_mps": 0.042755380272865295,
+        "min_load_after_1s_n": 3.323472261428833,
+        "cumulative_tangent_m_per_foot": 0.09287813419359736,
+        "max_net_foot_displacement_m": 0.11467161774635315
+      },
+      "80": {
+        "steps": 277,
+        "success": true,
+        "longest_stable_s": 5.0,
+        "collision": false,
+        "max_slip_mps": 0.037110816687345505,
+        "max_slip_after_1s_mps": 0.037110816687345505,
+        "min_load_after_1s_n": 2.8225646018981934,
+        "cumulative_tangent_m_per_foot": 0.07810419722954975,
+        "max_net_foot_displacement_m": 0.10867717862129211
+      },
+      "90": {
+        "steps": 259,
+        "success": true,
+        "longest_stable_s": 5.0,
+        "collision": false,
+        "max_slip_mps": 0.05556417629122734,
+        "max_slip_after_1s_mps": 0.05556417629122734,
+        "min_load_after_1s_n": 4.127872943878174,
+        "cumulative_tangent_m_per_foot": 0.11267253495316254,
+        "max_net_foot_displacement_m": 0.14056041836738586
+      }
+    },
+    "mjwarp": {
+      "20": {
+        "steps": 250,
+        "success": true,
+        "longest_stable_s": 5.0,
+        "collision": false,
+        "max_slip_mps": 0.023340217769145966,
+        "max_slip_after_1s_mps": 0.022912850603461266,
+        "min_load_after_1s_n": 28.8173770904541,
+        "cumulative_tangent_m_per_foot": 0.0941089553234633,
+        "max_net_foot_displacement_m": 0.10055634379386902
+      },
+      "30": {
+        "steps": 250,
+        "success": true,
+        "longest_stable_s": 5.0,
+        "collision": false,
+        "max_slip_mps": 0.05357955023646355,
+        "max_slip_after_1s_mps": 0.01289646327495575,
+        "min_load_after_1s_n": 3.2116622924804688,
+        "cumulative_tangent_m_per_foot": 0.034903300504083745,
+        "max_net_foot_displacement_m": 0.039585188031196594
+      },
+      "40": {
+        "steps": 250,
+        "success": true,
+        "longest_stable_s": 5.0,
+        "collision": false,
+        "max_slip_mps": 0.026528891175985336,
+        "max_slip_after_1s_mps": 0.026528891175985336,
+        "min_load_after_1s_n": 5.617270469665527,
+        "cumulative_tangent_m_per_foot": 0.06494246640068013,
+        "max_net_foot_displacement_m": 0.07460687309503555
+      },
+      "50": {
+        "steps": 250,
+        "success": true,
+        "longest_stable_s": 5.0,
+        "collision": false,
+        "max_slip_mps": 0.036801066249608994,
+        "max_slip_after_1s_mps": 0.036801066249608994,
+        "min_load_after_1s_n": 5.961612701416016,
+        "cumulative_tangent_m_per_foot": 0.08642846110160463,
+        "max_net_foot_displacement_m": 0.1043451577425003
+      },
+      "60": {
+        "steps": 250,
+        "success": true,
+        "longest_stable_s": 5.0,
+        "collision": false,
+        "max_slip_mps": 0.05593368411064148,
+        "max_slip_after_1s_mps": 0.05593368411064148,
+        "min_load_after_1s_n": 5.512087821960449,
+        "cumulative_tangent_m_per_foot": 0.107879850329482,
+        "max_net_foot_displacement_m": 0.1293664276599884
+      },
+      "70": {
+        "steps": 273,
+        "success": true,
+        "longest_stable_s": 5.0,
+        "collision": false,
+        "max_slip_mps": 0.04275423288345337,
+        "max_slip_after_1s_mps": 0.04275423288345337,
+        "min_load_after_1s_n": 3.323218584060669,
+        "cumulative_tangent_m_per_foot": 0.0928746645222418,
+        "max_net_foot_displacement_m": 0.11466723680496216
+      },
+      "80": {
+        "steps": 277,
+        "success": true,
+        "longest_stable_s": 5.0,
+        "collision": false,
+        "max_slip_mps": 0.037127602845430374,
+        "max_slip_after_1s_mps": 0.037127602845430374,
+        "min_load_after_1s_n": 2.822981119155884,
+        "cumulative_tangent_m_per_foot": 0.07815218193718465,
+        "max_net_foot_displacement_m": 0.10873712599277496
+      },
+      "90": {
+        "steps": 259,
+        "success": true,
+        "longest_stable_s": 5.0,
+        "collision": false,
+        "max_slip_mps": 0.055610548704862595,
+        "max_slip_after_1s_mps": 0.055610548704862595,
+        "min_load_after_1s_n": 4.128385543823242,
+        "cumulative_tangent_m_per_foot": 0.11273124197759898,
+        "max_net_foot_displacement_m": 0.1406283676624298
+      }
+    }
+  }
+}

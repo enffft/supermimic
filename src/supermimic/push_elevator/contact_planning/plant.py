@@ -31,7 +31,8 @@ class ContactPlant(Plant):
         self.clearance_geoms = [
             i
             for i in range(m.ngeom)
-            if "collision" in m.geom(i).name
+            if (m.geom_contype[i] or m.geom_conaffinity[i])
+            and "collision" in m.geom(i).name
             and ("Head" in m.geom(i).name or "calf" in m.geom(i).name)
         ]
         for index in range(m.npair):

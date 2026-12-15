@@ -28,7 +28,7 @@ def context(args, *, visual=False, video=False):
         num_envs=1 if visual else args.envs,
         backend="mujoco" if visual else args.backend,
         visual=visual or video,
-        evaluation=(level, node),
+        evaluation=(level, node, args.spawn),
     )
     try:
         if node:
@@ -133,18 +133,30 @@ def evaluate(args):
                 pass
         values = env.task.last_episode
         totals = dict(zip(OUTCOMES, values.sum(0).tolist(), strict=True))
-        totals["peak_seconds"] = float(values[:, -1].mean())
+        totals["peak_seconds"] = float(values[:, OUTCOMES.index("peak_seconds")].mean())
         result = {
             "update": update,
             "slope": args.slope,
             "node": args.node,
             "sampled": args.sampled,
+            "spawn": args.spawn,
             "backend": args.backend,
             "seed": args.seed,
             **totals,
             **movement,
             "success_rate": totals["success"] / max(totals["episodes"], 1),
         }
+        if args.node == "standing":
+            for name, mask in (
+                ("near", env.task.episode_start_near),
+                ("far", ~env.task.episode_start_near),
+            ):
+                result[name] = dict(zip(OUTCOMES, values[mask].sum(0).tolist(), strict=True))
+                result[name]["peak_seconds"] = (
+                    float(values[mask, OUTCOMES.index("peak_seconds")].mean())
+                    if mask.any()
+                    else None
+                )
         print(result, flush=True)
         if args.output:
             write(args.output, result)
@@ -191,7 +203,7 @@ def view(args):
                             step += 1
                         if done:
                             pose = task.current_state[0]
-                            hold = float(task.last_episode[0, -1])
+                            hold = float(task.last_episode[0, OUTCOMES.index("peak_seconds")])
                             contact = task.terminal_contact[0].numpy()
                             node = NODES[int(task.terminal_node[0])]
                             points = task.positions[task.terminal_goal[0]].numpy()
@@ -242,6 +254,7 @@ def add_arguments(sub):
         parser.add_argument("checkpoint", type=Path)
         parser.add_argument("--slope", type=int, choices=SLOPES, default=20)
         parser.add_argument("--node", choices=NODES, default="standing")
+        parser.add_argument("--spawn", choices=("mixed", "near", "far"), default="mixed")
         parser.add_argument("--sampled", action="store_true")
         parser.add_argument("--seed", type=int, default=2027)
         if name == "evaluate":

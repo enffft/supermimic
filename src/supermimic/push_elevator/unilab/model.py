@@ -56,6 +56,11 @@ def build_model(
             if geom.get("type") == "mesh":
                 if not visual:
                     body.remove(geom)
+            elif config["scene"].get("disable_radar_proxy", False) and (
+                body.get("name") == "robot/radar" or geom.get("name") == "robot/Head_lower_collision"
+            ):
+                geom.set("contype", "0")
+                geom.set("conaffinity", "0")
             elif key is not None:
                 geom.set("conaffinity", "3")
     sensor = root.find("sensor")

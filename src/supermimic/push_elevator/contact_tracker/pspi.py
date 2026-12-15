@@ -20,6 +20,7 @@ OUTCOMES = (
     "fall",
     "timeout",
     "peak_seconds",
+    "precise5",
 )
 SNAPSHOT = {
     "state": (37,),

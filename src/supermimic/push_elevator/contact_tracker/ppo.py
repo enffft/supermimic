@@ -20,7 +20,7 @@ from ..unilab.env import make_env
 from .data import BANK, SETTINGS, SLOPES, scene_config
 from .task import ACTOR_GROUPS, AUDIT_GEOMS, ContactTrackerTask
 
-SCHEMA = "go2-mani-contact-pspi/1"
+SCHEMA = "go2-mani-contact-pspi/dense"
 read_checkpoint = partial(shared.read_checkpoint, schema=SCHEMA)
 OBS_GROUPS = {"actor": list(ACTOR_GROUPS), "critic": [*ACTOR_GROUPS, "privileged"]}
 
@@ -305,9 +305,10 @@ def train(args):
         if (
             elapsed > 60 * cfg["pspi"]["zero_progress_minutes"]
             and task.pspi.frontier == 0
-            and not task.pspi.totals[:, 4].any()
+            and not task.pspi.totals[:, 2:4].any()
+            and not task.pspi.count.any()
         ):
-            return "no dual front load after the initial slope exploration budget"
+            return "no forward PSPI visits or front load after the initial slope exploration budget"
         return None
 
     recipe = shared.TrainingRecipe(

@@ -66,7 +66,8 @@ def test_only_autonomous_success_can_promote_and_lanes_keep_step_budget():
 @torch.inference_mode()
 def test_live_snapshot_reproduces_actor_observation_and_first_action():
     cfg = settings()
-    cfg["stand_distance_m"] = [0.45, 0.45]
+    cfg["near_stand_distance_m"][0] = [0.32, 0.32]
+    cfg["near_stand_fraction"] = 1.0
     torch.manual_seed(2026)
     env = ppo.build_env(cfg, num_envs=2, backend="mujoco")
     try:
@@ -74,7 +75,15 @@ def test_live_snapshot_reproduces_actor_observation_and_first_action():
         task = env.task
         obs = vector.get_observations()
         actor = ppo.ContactActor(obs, ppo.OBS_GROUPS, "actor", 12, **ppo.actor_options(task, cfg))
-        for _ in range(16):
+        assert task.env.render_model.geom("robot/Head_lower_collision").contype[0] == 0
+        for _ in range(8):
+            obs, _, done, _ = vector.step(actor(obs))
+            assert not done.any()
+        assert not task.pspi.count.any()
+        # Exercise restoration from a state classified after forward progress.
+        task.start_x -= 0.06
+        task.initial_foot_gap += 0.06
+        for _ in range(8):
             obs, _, done, _ = vector.step(actor(obs))
             assert not done.any()
         assert task.pspi.count[1] >= 2

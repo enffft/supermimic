@@ -7,6 +7,8 @@ from types import SimpleNamespace
 import numpy as np
 import torch
 import yaml
+from scipy.spatial.transform import Rotation
+from scipy.stats import qmc
 
 from ..brace_plant import hold, longest
 from ..climbing import command_limits
@@ -25,7 +27,9 @@ BANK = ROOT / "results/push_elevator_configuration/low_button_preview/brace_bank
 
 def scene_config():
     scene = load_config(CONFIGS / "low_button_preview.yaml")
-    scene["scene"].update(front_foot_ramp_friction=0.65, support_surface_only=True)
+    scene["scene"].update(
+        front_foot_ramp_friction=0.65, support_surface_only=True, disable_radar_proxy=True
+    )
     scene["curriculum"]["slopes"] = list(SLOPES)
     return scene
 
@@ -102,8 +106,17 @@ def verify(plant, pose, torque, goal, normals, cfg, *, noise=0.0, target=None):
             and row["angular_speed"] < cfg["angular_speed_rad_s"]
         )
     stable = longest(good) * plant.dt
+    tail = trace[50:] or trace
+    feet = np.asarray([row["feet"] for row in tail])
+    torque = np.asarray([row["torque"] for row in trace])
     return {
         "target": target.tolist(),
+        "tail_slip_mps": max(max(row["slip"]) for row in tail),
+        "tail_drift_m": float(np.linalg.norm(feet - feet[0], axis=-1).max()),
+        "max_effort_fraction": float((np.abs(torque) / plant.torque_bounds[:, 1]).max()),
+        "minimum_tail_load_n": np.min(
+            [row["force_wall"][:2] + row["force_ground"][2:] for row in tail], axis=0
+        ).tolist(),
         "stable_seconds": stable,
         "collision": bool(trace[-1]["pairs"]),
         "terminal_seconds": len(trace) * plant.dt,
@@ -113,120 +126,207 @@ def verify(plant, pose, torque, goal, normals, cfg, *, noise=0.0, target=None):
     }
 
 
-def candidates(plant, slope):
-    old = ROOT / "results/go2_contact_planning_v1/configurations/wall_candidates.json"
-    if slope == 90:
-        for case in read(old)["cases"]:
-            if case["passed"]:
-                item = case["candidate"]
-                yield (
-                    np.array(item["contact_positions"]),
-                    np.array(item["base_pose"] + item["joint_positions"]),
+def candidates(plant, slope, normals):
+    solver = Equilibrium(plant)
+    reference = plant.bank_pose.copy()
+    # Put the low-slope front feet near the junction. Raise them continuously.
+    front_height = np.interp(slope, [20, 40, 60, 90], [0.075, 0.18, 0.32, 0.51])
+    pitch = -np.deg2rad(0.72 * slope)
+    points = qmc.Sobol(8, scramble=True, seed=709).random_base2(11)
+    front_u = front_height / plant.frame[2, 0] + (points[:, 0] - 0.5) * 0.21
+    front_u = front_u.clip(0.09, 1.0)
+    rear_x = front_u * plant.frame[0, 0] - 0.39 + (points[:, 1] - 0.5) * 0.24
+    rear_x = np.minimum(rear_x, -0.065)
+    front_width = 0.12 + (points[:, 2] - 0.5) * 0.09
+    rear_width = 0.125 + (points[:, 3] - 0.5) * 0.09
+    goals = np.zeros((len(points), 4, 3))
+    goals[:, :2] = front_u[:, None, None] * plant.frame[:, 0]
+    goals[:, 0, 1], goals[:, 1, 1] = front_width, -front_width
+    goals[:, 2:, 0] = rear_x[:, None]
+    goals[:, 2, 1], goals[:, 3, 1] = rear_width, -rear_width
+    x = (rear_x + goals[:, 0, 0]) * 0.5 - 0.055 + (points[:, 4] - 0.5) * 0.22
+    z = 0.30 + front_height * 0.32 + (points[:, 5] - 0.5) * 0.23
+    angle = pitch + (points[:, 6] - 0.5) * 0.6
+    for relaxed in (False, True):
+        # The narrow asymmetric search is only needed where symmetry loses physical support.
+        lateral = (points[:, 7] - 0.5) * 0.06 if relaxed else np.zeros(len(points))
+        bases = np.column_stack((x - (0.06 if relaxed and slope >= 70 else 0), lateral, z))
+        rotations = Rotation.from_euler("xyz", np.column_stack((lateral, angle, lateral)))
+        centers = goals + (plant.radius - 0.001)[:, None] * normals
+        joints, valid = plant.ik.solve(bases, rotations.as_matrix(), centers, reference[7:])
+        joints = joints.reshape(-1, 12)
+        priority = (
+            1.5 * abs(goals[:, 0, 2] - front_height)
+            + 0.2 * abs(angle - pitch)
+            + 0.12 * np.linalg.norm(joints - plant.offset, axis=1)
+            + 0.5 * abs(front_width - 0.12)
+            + 0.5 * abs(rear_width - 0.125)
+        )
+        ids = np.flatnonzero(valid.all(-1))
+        for i in ids[np.argsort(priority[ids])[:100]]:
+            pose = np.r_[bases[i], rotations[i].as_quat(scalar_first=True), joints[i]]
+            result = solver.check(goals[i], normals, np.ones(4, bool), pose, centers[i])
+            if result is not None:
+                yield result, float(priority[i])
+    # Search around previously verified support geometry, retaining mirror symmetry.
+    archive = ROOT / "results/go2_mani_contact_tracker/slope_goals.json"
+    old = next(row["goals"][0] for row in read(archive)["slopes"] if row["slope"] == slope)
+    pose = np.asarray(old["pose"])
+    old_angles = Rotation.from_quat(pose[3:7], scalar_first=True).as_euler("xyz")
+    symmetric = np.asarray(old["goal"]).copy()
+    for pair in (symmetric[:2], symmetric[2:]):
+        pair[:, 0] = pair[:, 0].mean()
+        pair[:, 2] = pair[:, 2].mean()
+        pair[:, 1] = [np.ptp(pair[:, 1]) / 2, -np.ptp(pair[:, 1]) / 2]
+    for shorten in (0.0, -0.04, 0.04):
+        for rear in (0.0, -0.05, 0.05):
+            goal = symmetric.copy()
+            goal[:2] += shorten * plant.frame[:, 0]
+            goal[2:, 0] += rear
+            seed = pose.copy()
+            seed[1] = 0
+            seed[3:7] = Rotation.from_euler("y", old_angles[1]).as_quat(scalar_first=True)
+            for item in solver.solve(
+                goal,
+                normals,
+                np.ones(4, bool),
+                seed,
+                power=7,
+                spread=(0.22, 0.035, 0.15, 0.14, 0.40, 0.14),
+                budget=20,
+            ):
+                yield item, 0.30
+
+
+def select_course(choices):
+    """Find a low-cost sequence across physically validated per-slope candidate sets."""
+    scores = np.zeros(1)
+    paths = [[]]
+    for options in choices:
+        next_paths, next_scores = [], []
+        for item in options:
+            pose, goal = np.asarray(item["pose"]), np.asarray(item["goal"])
+            costs = []
+            for score, path in zip(scores, paths, strict=True):
+                if not path:
+                    costs.append(score)
+                    continue
+                prev = path[-1]
+                previous = np.asarray(prev["pose"])
+                pitch_delta = item["pitch_deg"] - prev["pitch_deg"]
+                costs.append(
+                    score
+                    + 1.4 * np.linalg.norm(pose[:3] - previous[:3])
+                    + 0.30 * np.linalg.norm(pose[7:] - previous[7:])
+                    + 1.0 * np.linalg.norm(goal - prev["goal"])
+                    + 0.012 * abs(pitch_delta + 7.2)
+                    + 0.02 * max(0, pitch_delta)
                 )
-    plant.place(plant.bank_pose)
-    feet = plant.data.geom_xpos[plant.foot].copy()
-    normals = np.array([plant.normal, plant.normal, UP, UP])
-    goal = feet - plant.radius[:, None] * normals
-    goal[:2] -= ((goal[:2] - plant.origin) @ plant.normal)[:, None] * plant.normal
-    goal[2:, 2] = 0
-    # Lower contact heights keep the feet nearer to the junction on shallow slopes.
-    for shift in (-0.18, -0.28, -0.11, 0.0, -0.04, 0.04, -0.08, 0.08):
-        if slope >= 80 and shift < -0.10:
-            continue
-        reference = plant.bank_pose.copy()
-        reference[:3] += 0.45 * shift * plant.frame[:, 0]
-        forward = shift
-        for rear in (0.0, -0.04, 0.04):
-            points = goal.copy()
-            points[:2] += forward * plant.frame[:, 0]
-            points[2:, 0] += rear
-            yield points, reference
+            best = int(np.argmin(costs))
+            next_scores.append(costs[best] + item["score"])
+            next_paths.append([*paths[best], item])
+        scores, paths = next_scores, next_paths
+    return paths[int(np.argmin(scores))]
 
 
-def generate(cfg, path, slopes=SLOPES):
-    rows = []
+def standing_pose(plant, height):
+    """Settle the default position command on the horizontal ground."""
+    pose = plant.start.copy()
+    pose[:7] = (-0.70, 0, height, 1, 0, 0, 0)
+    pose[7:] = plant.offset
+    plant.place(pose)
+    for _ in range(round(2.0 / plant.dt)):
+        if plant.step(plant.offset):
+            raise RuntimeError("Default standing command caused a collision")
+    floor, ramp, _ = plant.contacts()
+    if floor.min() <= 2.5 or ramp.any():
+        raise RuntimeError("Standing pose needs four loaded ground contacts")
+    pose = plant.data.qpos[:19].copy()
+    pose[0] = 0
+    return pose.tolist()
+
+
+def generate(cfg, path, slopes=SLOPES, *, shortlist=False):
+    choices = []
+    reset_pose = None
     for slope in slopes:
         env, plant = make_plant(slope, cfg)
         try:
+            if reset_pose is None:
+                reset_pose = standing_pose(plant, env.task.standing_z)
             normals = np.array([plant.normal, plant.normal, UP, UP])
-            solver = Equilibrium(plant)
             accepted = []
-            for goal, reference in candidates(plant, slope):
-                for item in solver.solve(
-                    goal, normals, np.ones(4, bool), reference, power=7, budget=20
-                ):
-                    ref = item.configuration
-                    physical = verify(plant, ref.pose, ref.feedforward_torques, goal, normals, cfg)
-                    if physical is None or physical["collision"]:
-                        continue
-                    pose, points = ref.pose, goal
+            for item, priority in candidates(plant, slope, normals):
+                ref = item.configuration
+                goal, pose = ref.contact_positions, ref.pose
+                physical = verify(plant, pose, ref.feedforward_torques, goal, normals, cfg)
+                if physical is None or physical["collision"]:
+                    continue
+                if physical["stable_seconds"] < 5:
+                    # Retain symmetry by adjusting only along the slope and floor.
                     target = np.asarray(physical["target"])
-                    if physical["stable_seconds"] < 5:
-                        # Center the command within the actual sustained support footprint.
-                        _, settle = hold(
-                            plant, pose, target, np.array([WALL, WALL, GROUND, GROUND]), 6
-                        )
-                        midpoint = settle[len(settle) // 2]
-                        center = np.asarray(midpoint["feet"]) - plant.radius[:, None] * normals
-                        center[:2] -= ((center[:2] - plant.origin) @ plant.normal)[
-                            :, None
-                        ] * plant.normal
-                        center[2:, 2] = 0
-                        if np.linalg.norm(center - goal, axis=1).max() < 0.10:
-                            rerun = verify(plant, pose, None, center, normals, cfg, target=target)
-                            if rerun["stable_seconds"] >= 5:
-                                physical, points = rerun, center
-                    if physical["stable_seconds"] < 5:
-                        # Use the stationary pose the native PD plant actually converges to.
-                        _, settle = hold(
-                            plant, pose, target, np.array([WALL, WALL, GROUND, GROUND]), 10
-                        )
-                        if settle[-1]["pairs"] or max(settle[-1]["slip"]) >= cfg["slip_mps"]:
-                            continue
-                        pose = np.asarray(settle[-1]["pose"])
-                        points = np.asarray(settle[-1]["feet"]) - plant.radius[:, None] * normals
-                        points[:2] -= ((points[:2] - plant.origin) @ plant.normal)[
-                            :, None
-                        ] * plant.normal
-                        points[2:, 2] = 0
-                        physical = verify(plant, pose, None, points, normals, cfg, target=target)
-                    if physical["stable_seconds"] >= 5 and not physical["collision"]:
-                        accepted.append(
-                            {
-                                "goal": points.tolist(),
-                                "normal": normals.tolist(),
-                                "pose": pose.tolist(),
-                                "hold": physical,
-                                "disturbances": {
-                                    str(noise): verify(
-                                        plant,
-                                        pose,
-                                        None,
-                                        points,
-                                        normals,
-                                        cfg,
-                                        noise=noise,
-                                        target=target,
-                                    )
-                                    for noise in (0.003, 0.01, 0.04)
-                                },
-                            }
-                        )
-                        break
-                if len(accepted) >= 1:
+                    _, settle = hold(plant, pose, target, np.array([WALL, WALL, GROUND, GROUND]), 6)
+                    mid = (
+                        np.asarray(settle[len(settle) // 2]["feet"])
+                        - plant.radius[:, None] * normals
+                    )
+                    delta = (mid[:2] - goal[:2]).mean(0) @ plant.frame[:, 0]
+                    rear_delta = (mid[2:, 0] - goal[2:, 0]).mean()
+                    if max(abs(delta), abs(rear_delta)) > 0.09:
+                        continue
+                    goal = goal.copy()
+                    goal[:2] += delta * plant.frame[:, 0]
+                    goal[2:, 0] += rear_delta
+                    if goal[2:, 0].max() >= -0.035:
+                        continue
+                    physical = verify(plant, pose, None, goal, normals, cfg, target=target)
+                if physical["stable_seconds"] < 5 or physical["collision"]:
+                    continue
+                roll, pitch, yaw = Rotation.from_quat(pose[3:7], scalar_first=True).as_euler(
+                    "xyz", degrees=True
+                )
+                score = (
+                    priority
+                    + 1.8 * physical["tail_drift_m"]
+                    + 0.3 * physical["tail_slip_mps"]
+                    + 0.009 * (abs(roll) + abs(yaw))
+                    + 0.02 / max(item.joint_margin_rad, 0.03)
+                    + 0.06 * item.score
+                )
+                accepted.append(
+                    {
+                        "goal": goal.tolist(),
+                        "normal": normals.tolist(),
+                        "pose": pose.tolist(),
+                        "hold": physical,
+                        "score": score,
+                        "pitch_deg": float(pitch),
+                        "joint_margin_rad": float(item.joint_margin_rad),
+                    }
+                )
+                if len(accepted) >= 12:
                     break
             if not accepted:
-                raise RuntimeError(f"No validated {slope}° goals. Solver counts {solver.count}")
-            rows.append({"slope": slope, "goals": accepted})
-            print(
-                slope,
-                len(accepted),
-                [entry["hold"]["stable_seconds"] for entry in accepted],
-                flush=True,
-            )
+                raise RuntimeError(f"No validated {slope}° goal after the historical-seed search")
+            choices.append(accepted)
+            print(slope, len(accepted), "validated candidates", flush=True)
         finally:
             env.close()
-    write(path, {"slopes": rows})
+    selected = select_course(choices)
+    write(
+        path,
+        {
+            "standing_pose": reset_pose,
+            "slopes": [
+                {
+                    "slope": slope,
+                    "goals": pool if shortlist else [item],
+                    "validated_candidates": len(pool),
+                }
+                for slope, pool, item in zip(slopes, choices, selected, strict=True)
+            ],
+        },
+    )
 
 
 def main():
@@ -234,12 +334,16 @@ def main():
     parser.add_argument("--config", type=Path, default=SETTINGS)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--slope", type=int, choices=SLOPES)
+    parser.add_argument("--shortlist", action="store_true")
     args = parser.parse_args()
     if args.slope is not None and args.output is None:
         parser.error("--slope requires a separate --output")
     cfg = yaml.safe_load(args.config.read_text())
     generate(
-        cfg, args.output or ROOT / cfg["data"], SLOPES if args.slope is None else (args.slope,)
+        cfg,
+        args.output or ROOT / cfg["data"],
+        SLOPES if args.slope is None else (args.slope,),
+        shortlist=args.shortlist,
     )
 
 

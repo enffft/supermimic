@@ -1,0 +1,258 @@
+{
+  "protocol": {
+    "scan_resolution": [
+      21,
+      13
+    ],
+    "scan_x_range_m": [
+      -0.42,
+      0.78
+    ],
+    "scan_y_range_m": [
+      -0.36,
+      0.36
+    ],
+    "scan_dim": 273,
+    "wheel_geometry_dim": 8,
+    "terrain_dim": 281,
+    "input_dims": {
+      "state": 38,
+      "action": 16,
+      "previous_action": 16,
+      "context": 7,
+      "terrain": 281,
+      "total": 358
+    },
+    "output_dim": 38,
+    "actor_obs_dim": 245,
+    "actor_history": 5,
+    "actor_action_dim": 16,
+    "horizon": 32,
+    "decimation": 4,
+    "control_dt_s": 0.02
+  },
+  "cpu_checks": {
+    "terrain_feature_shape": {
+      "scan_dim": 273,
+      "wheel_dim": 8,
+      "total": 281
+    },
+    "wheel_fk_vs_mjcf": {
+      "clearance_m": [
+        0.02545744925737381,
+        0.02545744925737381,
+        0.02545744925737381,
+        0.02545744925737381
+      ],
+      "mjcf_support_m": [
+        0.025457463455038774,
+        0.025457463455038774,
+        0.025457463455038774,
+        0.025457463455038774
+      ],
+      "max_abs_error_m": 1.4197664963827572e-08,
+      "relief_flat_m": 0.0
+    },
+    "step_and_tread_edge": {
+      "step_scan_min_m": 0.20000000298023224,
+      "step_scan_max_m": 0.4000000059604645,
+      "wheel_relief_m": [
+        0.1104278564453125,
+        0.0,
+        0.1104278564453125,
+        0.0
+      ]
+    },
+    "rotation_from_gravity_yaw": {
+      "max_matrix_error": 5.960464477539063e-08
+    },
+    "structured_integrator": {
+      "decimation_coefficient": 0.625,
+      "dx_accel_m": 0.026249999180436134,
+      "joint_delta_rad": 0.010249999351799488,
+      "yaw_delta_rad": 0.00624999962747097,
+      "velocity_next_m_s": 1.5
+    },
+    "huber": {
+      "errors_m_s": [
+        0.009999999776482582,
+        0.029999999329447746,
+        0.05000000074505806,
+        0.10000000149011612,
+        0.20000000298023224,
+        0.30000001192092896,
+        0.5
+      ],
+      "weighted_losses_at_scale_005": [
+        0.001999999862164259,
+        0.01799999736249447,
+        0.05000000074505806,
+        0.15000000596046448,
+        0.3499999940395355,
+        0.550000011920929,
+        0.949999988079071
+      ],
+      "positive_error_reward_gradients": [
+        -0.3999999761581421,
+        -1.1999999284744263,
+        -2.0,
+        -2.0,
+        -2.0,
+        -2.0,
+        -2.0
+      ],
+      "large_error_gradient_nonzero": true,
+      "pure_wheel_reward_gated": true,
+      "positive_and_negative_error_gradient_signs_correct": true
+    },
+    "motion_error_consistency": {
+      "real_imagination_equal": true,
+      "zero_command_clears_state": true,
+      "direction_reversal_clears_translation": true
+    },
+    "collision_thresholds": {
+      "light_15n_terminates": false,
+      "severe_65n_terminates": true,
+      "reset_safe_severe_label": true
+    },
+    "adaptive_sampling": {
+      "batch": 1024,
+      "all_valid": true,
+      "category_probabilities": [
+        0.20661157369613647,
+        0.09917356073856354,
+        0.09917356073856354,
+        0.0,
+        0.09917356073856354,
+        0.09917356073856354,
+        0.09917356073856354,
+        0.09917356073856354,
+        0.09917356073856354,
+        0.09917356073856354
+      ],
+      "max_category_probability": 0.20661157369613647,
+      "degraded_flat_vx_priority": 1.25,
+      "baseline_priority": 0.6000000238418579,
+      "scarce_valid_batch_shape": [
+        64,
+        38
+      ],
+      "scarce_valid_fraction": 1.0
+    },
+    "world_model_replay_sampling": {
+      "batch": 64,
+      "window": 8,
+      "all_window_valid": true,
+      "fields": [
+        "action",
+        "collision",
+        "collision_valid",
+        "context",
+        "course",
+        "motion_error",
+        "next",
+        "next_contacts",
+        "pose",
+        "previous",
+        "state",
+        "valid",
+        "world_pose"
+      ]
+    },
+    "real_imagined_reward_consistency": {
+      "fine_linear_equal": true,
+      "fine_angular_equal": true,
+      "wheel_equal": true
+    },
+    "imagined_rollout": [
+      {
+        "horizon": 8,
+        "actor_loss": -0.0364253893494606,
+        "input_shape": [
+          8,
+          2,
+          340
+        ],
+        "target_shape": [
+          8,
+          2
+        ],
+        "finite_actor_grad": true
+      },
+      {
+        "horizon": 32,
+        "actor_loss": 11.709308624267578,
+        "input_shape": [
+          32,
+          2,
+          340
+        ],
+        "target_shape": [
+          32,
+          2
+        ],
+        "finite_actor_grad": true
+      }
+    ],
+    "imagined_terrain_recompute": {
+      "rollout_horizons": [
+        8,
+        32
+      ],
+      "feature_query_count": 40,
+      "queries_per_step": true,
+      "uses_predicted_states_and_poses": true
+    }
+  },
+  "gpu_h1_h8": {
+    "checkpoint": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/audits/gpu_warm_start_128_300/model_300.pt",
+    "step": 300,
+    "seed": 2026,
+    "envs": 128,
+    "rollout_steps": 8,
+    "prediction_mode": "open-loop dynamics with recorded Actor actions; predicted states, poses and terrain features roll forward",
+    "H1": {
+      "valid_envs": 128,
+      "finite": true,
+      "state_mae": {
+        "base_height_m": 0.0043085007928311825,
+        "gravity_xyz": 0.0032898178324103355,
+        "linear_velocity_xyz_m_s": 0.04684259742498398,
+        "angular_velocity_xyz_rad_s": 0.29489368200302124,
+        "joint_position_rad": 0.009345607832074165,
+        "joint_velocity_rad_s": 0.7158135771751404,
+        "wheel_velocity_rad_s": 8.617264747619629
+      },
+      "pose_mae": {
+        "xy_m": 0.0006294436752796173,
+        "yaw_rad": 0.0020212032832205296
+      },
+      "wheel_contact_accuracy": 0.572265625,
+      "wheel_force_mae_n": 12.127767562866211,
+      "collision_light_bce": 0.0,
+      "collision_severe_bce": 0.0
+    },
+    "H8": {
+      "valid_envs": 128,
+      "finite": true,
+      "state_mae": {
+        "base_height_m": 0.01135320495814085,
+        "gravity_xyz": 0.025905659422278404,
+        "linear_velocity_xyz_m_s": 0.18158380687236786,
+        "angular_velocity_xyz_rad_s": 0.4009738862514496,
+        "joint_position_rad": 0.043446388095617294,
+        "joint_velocity_rad_s": 0.6921479105949402,
+        "wheel_velocity_rad_s": 8.143819808959961
+      },
+      "pose_mae": {
+        "xy_m": 0.01086476817727089,
+        "yaw_rad": 0.03932131826877594
+      },
+      "wheel_contact_accuracy": 0.83984375,
+      "wheel_force_mae_n": 19.772056579589844,
+      "collision_light_bce": 0.002882540225982666,
+      "collision_severe_bce": 0.0027201101183891296
+    }
+  },
+  "readiness": "not_ready_for_joint_actor_update"
+}

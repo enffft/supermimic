@@ -1,0 +1,54 @@
+{
+  "errors_m_s": [
+    0.009999999776482582,
+    0.029999999329447746,
+    0.05000000074505806,
+    0.10000000149011612,
+    0.20000000298023224,
+    0.30000001192092896,
+    0.5
+  ],
+  "weighted_losses_at_scale_005": [
+    0.001999999862164259,
+    0.01799999736249447,
+    0.05000000074505806,
+    0.15000000596046448,
+    0.3499999940395355,
+    0.550000011920929,
+    0.949999988079071
+  ],
+  "positive_error_reward_gradients": [
+    -0.3999999761581421,
+    -1.1999999284744263,
+    -2.0,
+    -2.0,
+    -2.0,
+    -2.0,
+    -2.0
+  ],
+  "large_error_gradient_nonzero": true,
+  "pure_wheel_reward_gated": true,
+  "positive_and_negative_error_gradient_signs_correct": true,
+  "formula": "reward = -weight * gate * normalized_huber(error / scale)",
+  "continuity_checked": true,
+  "zero_error_minimum_checked": true,
+  "real_imagination_function_equal": {
+    "fine_linear_equal": true,
+    "fine_angular_equal": true,
+    "wheel_equal": true
+  },
+  "settings": {
+    "fine_linear_velocity": {
+      "weight": 0.1,
+      "scale_m_s": 0.05
+    },
+    "fine_angular_velocity": {
+      "weight": 0.1,
+      "scale_rad_s": 0.1
+    },
+    "wheel_velocity_tracking": {
+      "weight": 0.1,
+      "scale_m_s": 0.05
+    }
+  }
+}

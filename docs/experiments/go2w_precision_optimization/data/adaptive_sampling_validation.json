@@ -1,0 +1,78 @@
+{
+  "skill_names": [
+    "flat_vx",
+    "flat_vy",
+    "flat_yaw",
+    "flat_stop",
+    "flat_mixed",
+    "stair_up",
+    "stair_down",
+    "platform",
+    "slope",
+    "rubble"
+  ],
+  "settings": {
+    "enabled": true,
+    "uniform_fraction": 0.7,
+    "adaptive_fraction": 0.3,
+    "update_interval_iterations": 500,
+    "ema_alpha": 0.1,
+    "min_valid_samples": 128,
+    "max_adaptive_skill_share": 0.3,
+    "priority_min": 0.1,
+    "priority_max": 1.5
+  },
+  "cpu_check": {
+    "batch": 1024,
+    "all_valid": true,
+    "category_probabilities": [
+      0.20661157369613647,
+      0.09917356073856354,
+      0.09917356073856354,
+      0.0,
+      0.09917356073856354,
+      0.09917356073856354,
+      0.09917356073856354,
+      0.09917356073856354,
+      0.09917356073856354,
+      0.09917356073856354
+    ],
+    "max_category_probability": 0.20661157369613647,
+    "degraded_flat_vx_priority": 1.25,
+    "baseline_priority": 0.6000000238418579,
+    "scarce_valid_batch_shape": [
+      64,
+      38
+    ],
+    "scarce_valid_fraction": 1.0
+  },
+  "world_model_replay_sampling": {
+    "batch": 64,
+    "window": 8,
+    "all_window_valid": true,
+    "fields": [
+      "action",
+      "collision",
+      "collision_valid",
+      "context",
+      "course",
+      "motion_error",
+      "next",
+      "next_contacts",
+      "pose",
+      "previous",
+      "state",
+      "valid",
+      "world_pose"
+    ]
+  },
+  "real_imagined_reward_consistency": {
+    "fine_linear_equal": true,
+    "fine_angular_equal": true,
+    "wheel_equal": true
+  },
+  "limitations": [
+    "Skill-score EMA retains initial values in the 300-step frozen Actor warm-start because imagination sampling is intentionally disabled while Actor is frozen.",
+    "GPU sampling was exercised in the early-release guard probe; all ten skill probabilities remained uniform before adequate score statistics accrued."
+  ]
+}

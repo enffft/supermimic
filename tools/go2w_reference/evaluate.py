@@ -53,13 +53,13 @@ def cases(compact):
 
     yield flat("stop", "stop", ZERO)
     for axis, name, commands in (
-        (0, "forward", (.1, .3, .5)),
+        (0, "forward", (.05, .1, .3, .5)),
         (0, "backward", (-.1, -.2, -.3)),
         (1, "lateral", (.05, -.05, .1, -.1, .2, -.2, .3, -.3)),
-        (2, "yaw", (.2, -.2, .4, -.4, .8, -.8)),
+        (2, "yaw", (.1, -.1, .2, -.2, .4, -.4, .8, -.8)),
     ):
         for value in commands:
-            if compact and abs(value) not in (.2, .3, .4):
+            if compact and abs(value) not in (.05, .1, .2, .3, .4):
                 continue
             command = tuple(value if i == axis else 0. for i in range(3))
             yield flat(f"{name}_{value:+.2f}", name, command)
@@ -286,8 +286,9 @@ def run(args):
     args.output.mkdir(parents=True, exist_ok=False)
     controls = FixedCommand()
     records, plotted = [], {}
-    plot_names = {"stop", "forward_+0.30", "backward_-0.30", "lateral_+0.20",
-                  "lateral_-0.20", "yaw_+0.40", "yaw_-0.40", "change_mode", "up_L2", "up_L5"}
+    plot_names = {"stop", "forward_+0.05", "forward_+0.30", "backward_-0.30", "lateral_+0.10",
+                  "lateral_-0.10", "yaw_+0.10", "yaw_-0.10", "yaw_+0.40", "yaw_-0.40",
+                  "change_mode", "up_L2", "up_L5"}
     with (args.output / "telemetry.jsonl").open("x") as raw:
         for (kind, level), group in groupby(selected, key=lambda case: (case.terrain, case.level)):
             group = list(group)
@@ -340,6 +341,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reference", type=Path, required=True)
     parser.add_argument("--aligned", action="store_true", help="Evaluate the pinned training package")
+    parser.add_argument("--optimization-config", type=Path,
+                        help="Apply the precision post-training task and collision configuration")
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--execution", choices=("reference", "queued"), default="reference")
     parser.add_argument("--checkpoint", type=Path, required=True)
@@ -353,6 +356,10 @@ def main():
     parser.add_argument("--shared-flat", action="store_true",
                         help="Use common deterministic flat starts for the cross-project comparison")
     args = parser.parse_args()
+    if args.optimization_config is not None and (not args.aligned or args.execution != "queued"):
+        parser.error("--optimization-config requires --aligned and queued execution")
+    if args.optimization_config is not None and not args.optimization_config.is_file():
+        parser.error("--optimization-config must name an existing JSON file")
     if args.shared_flat and not args.native:
         parser.error("--shared-flat requires --native")
     if args.native and (args.device != "cpu" or args.execution != "reference"):
@@ -365,7 +372,9 @@ def main():
         if args.aligned:
             from reference_source import aligned_source
 
-            with aligned_source(args.reference, accelerated=args.execution == "queued") as source:
+            accelerated = args.execution == "queued" or args.optimization_config is not None
+            with aligned_source(args.reference, accelerated=accelerated,
+                                optimization_config=args.optimization_config) as source:
                 args.reference = source
                 run(args)
         else:

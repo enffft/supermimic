@@ -1,0 +1,177 @@
+{
+  "source_sha": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+  "configuration": "go2w_velocity_terrain_env_cfg(play=False, history=5, revision=8); installed MJLab resolved config",
+  "training_physics_randomization": [
+    {
+      "name": "initial_root_pose",
+      "mode": "reset",
+      "distribution": "uniform",
+      "ranges": {
+        "x_m": [
+          -0.1,
+          0.1
+        ],
+        "y_m": [
+          -0.1,
+          0.1
+        ],
+        "z_m": [
+          0.01,
+          0.05
+        ],
+        "yaw_rad": [
+          -0.08,
+          0.08
+        ]
+      },
+      "velocity_ranges": {},
+      "wm_context": false,
+      "actor_observation": false
+    },
+    {
+      "name": "initial_joint_state",
+      "mode": "reset",
+      "distribution": "uniform",
+      "ranges": {
+        "joint_position_offset_rad": [
+          0.0,
+          0.0
+        ],
+        "joint_velocity_offset_rad_s": [
+          0.0,
+          0.0
+        ]
+      },
+      "wm_context": false,
+      "actor_observation": false
+    },
+    {
+      "name": "wheel_friction",
+      "mode": "startup",
+      "distribution": "uniform",
+      "operation": "absolute",
+      "ranges": [
+        0.3,
+        1.2
+      ],
+      "geoms": [
+        "FL_wheel",
+        "FR_wheel",
+        "RL_wheel",
+        "RR_wheel"
+      ],
+      "shared_random_scalar": true,
+      "wm_context": "four per-wheel coefficients",
+      "actor_observation": false
+    },
+    {
+      "name": "encoder_bias",
+      "mode": "startup",
+      "distribution": "uniform",
+      "operation": "add",
+      "ranges_rad": [
+        -0.015,
+        0.015
+      ],
+      "joints": "12 leg joints, one bias per joint",
+      "wm_context": false,
+      "actor_observation": "added to joint-position terms"
+    },
+    {
+      "name": "base_com_offset",
+      "mode": "startup",
+      "distribution": "uniform",
+      "operation": "add",
+      "body": "base_link",
+      "ranges_m": {
+        "x": [
+          -0.025,
+          0.025
+        ],
+        "y": [
+          -0.025,
+          0.025
+        ],
+        "z": [
+          -0.03,
+          0.03
+        ]
+      },
+      "wm_context": "xyz offset",
+      "actor_observation": false
+    },
+    {
+      "name": "push_robot",
+      "mode": "disabled",
+      "ranges": null,
+      "wm_context": false,
+      "actor_observation": false
+    }
+  ],
+  "training_actor_observation_noise": [
+    {
+      "term": "base angular velocity",
+      "distribution": "uniform_additive",
+      "range": [
+        -0.2,
+        0.2
+      ],
+      "unit": "rad/s"
+    },
+    {
+      "term": "projected gravity",
+      "distribution": "uniform_additive",
+      "range": [
+        -0.05,
+        0.05
+      ]
+    },
+    {
+      "term": "joint position",
+      "distribution": "uniform_additive",
+      "range": [
+        -0.01,
+        0.01
+      ],
+      "unit": "rad",
+      "additional_encoder_bias": true
+    },
+    {
+      "term": "joint velocity",
+      "distribution": "uniform_additive",
+      "range": [
+        -1.5,
+        1.5
+      ],
+      "unit": "rad/s",
+      "scale_after_noise": 0.05
+    },
+    {
+      "term": "last action / command",
+      "noise": "none"
+    },
+    {
+      "term": "wheel speed",
+      "actor_observation": "not observed"
+    }
+  ],
+  "critic": {
+    "observation_corruption": false,
+    "includes_wheel_speed": true,
+    "includes_true_base_linear_velocity": true
+  },
+  "evaluation": {
+    "play_cfg": "deterministic; physics randomization events removed; observation corruption disabled",
+    "matches_training_randomization": false
+  },
+  "context_order": [
+    "FL wheel friction",
+    "FR wheel friction",
+    "RL wheel friction",
+    "RR wheel friction",
+    "base COM x",
+    "base COM y",
+    "base COM z"
+  ],
+  "preservation": "Existing friction, COM, encoder, IMU/gravity/joint observation noise and initial pose settings are retained; no additional DR terms were introduced."
+}

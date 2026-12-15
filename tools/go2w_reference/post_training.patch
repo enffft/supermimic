@@ -1,20 +1,49 @@
+diff --git a/go2w_supermimic/core/collision.py b/go2w_supermimic/core/collision.py
+index 861d230..9244f2b 100644
+--- a/go2w_supermimic/core/collision.py
++++ b/go2w_supermimic/core/collision.py
+@@ -4,3 +4,5 @@ import torch
+ 
+-def illegal_nonwheel_contact(env, force_threshold=10.):
++def illegal_nonwheel_contact(env, force_threshold=60., light_force_threshold=10.,
++                             severe_force_threshold=60., terminate_on_severe=True,
++                             terminate_on_light=False):
+   data = env.scene['nonwheel_ground_contact'].data
+@@ -10,9 +12,13 @@ def illegal_nonwheel_contact(env, force_threshold=10.):
+   peak = magnitude.flatten(1).amax(-1)
+-  hit = (peak > force_threshold) & finite
++  light = (peak >= light_force_threshold) & finite
++  severe = (peak >= severe_force_threshold) & finite
+   # Scene/termination buffers are cleared by automatic reset. These copies
+   # survive it, so the learner retains the transition that caused termination.
+-  env._nonwheel_hit = hit.detach().clone()
++  env._nonwheel_hit = severe.detach().clone()
++  env._nonwheel_light = light.detach().clone()
++  env._nonwheel_severe = severe.detach().clone()
+   env._nonwheel_label_valid = finite.detach().clone()
+   env._nonwheel_peak = peak.detach().clone()
+-  return hit
++  return (severe if terminate_on_severe else
++          light if terminate_on_light else torch.zeros_like(severe))
+ 
+@@ -22,3 +28,4 @@ def collision_events(batch):
+   prefix = torch.cat((torch.ones_like(valid[:,:1]), valid.cumprod(1).bool()[:,:-1]),1)
+-  return ((batch['collision'].squeeze(-1) > .5)
+-          & batch['collision_valid'].squeeze(-1).bool() & prefix).any(-1)
++  labels=batch['collision']
++  severe=(labels[...,1] > .5) if labels.shape[-1] > 1 else (labels.squeeze(-1) > .5)
++  return (severe & batch['collision_valid'].squeeze(-1).bool() & prefix).any(-1)
 diff --git a/go2w_supermimic/core/imagine.py b/go2w_supermimic/core/imagine.py
-index dbd960e..8bed970 100644
+index dbd960e..46ca7b0 100644
 --- a/go2w_supermimic/core/imagine.py
 +++ b/go2w_supermimic/core/imagine.py
-@@ -26,7 +26,8 @@ def survival(state):
-   return torch.sigmoid((-gravity[:, 2] - math.cos(math.radians(70))) / 0.08)
- 
+@@ -28,3 +28,4 @@ def survival(state):
  
 -def reward_terms(state, action, previous, command, constants, survival_prob, scan=None, rolling_input=None):
 +def reward_terms(state, action, previous, command, constants, survival_prob, scan=None,
 +                 rolling_input=None, contact_fraction=None, terrain_type=None):
    v, w = state[:, LIN_VEL], state[:, ANG_VEL]
-   q, qd, wd = state[:, LEG_POS], state[:, LEG_VEL], state[:, WHEEL_VEL]
-   standing = (command.square().sum(-1) < 1e-6).float()
-@@ -65,13 +66,21 @@ def reward_terms(state, action, previous, command, constants, survival_prob, sca
-       raise ValueError("Rolling rewards require a terrain scan")
-     from .rolling_rewards import rolling_costs
+@@ -67,6 +68,8 @@ def reward_terms(state, action, previous, command, constants, survival_prob, sca
      terms.update(rolling_costs(state if rolling_input is None else rolling_input,
 -                               command, scan, constants["default_q"]))
 +                               command, scan, constants["default_q"],
@@ -25,7 +54,7 @@ index dbd960e..8bed970 100644
 +    terms["obstacle_progress"] = obstacle_progress(
 +        state, command, scan, constants.get("obstacle_progress_min_speed", 1e-6))
    if constants.get("wheel_local_rewards", False):
-     from .wheel_terrain_rewards import wheel_terms
+@@ -74,2 +77,8 @@ def reward_terms(state, action, previous, command, constants, survival_prob, sca
      terms.update(wheel_terms(state, command, scan, constants["default_q"]))
 +  optimization = constants.get("precision_optimization")
 +  if optimization is not None and scan is not None:
@@ -34,35 +63,42 @@ index dbd960e..8bed970 100644
 +    terms['wheel_velocity_tracking'] = wheel_velocity_term(
 +        state, command, scan, optimization, contact_fraction, terrain_type)
    return terms
- 
- 
-@@ -99,18 +108,20 @@ def make_imagined_step(model, actor, constants, weights, env_action_order,
-                        dt=.02, noise=True, field=None):
-   """Pure single-step graph, shared by eager and compiled execution."""
+@@ -101,14 +110,28 @@ def make_imagined_step(model, actor, constants, weights, env_action_order,
    teacher = bool(getattr(actor, "scan_dim", 0))
 -  def step(state, previous, history, pose, scan, command, context, bias, course=None, noise_draws=None):
 +  def step(state, previous, history, pose, scan, command, context, bias, motion_error,
 +           course=None, noise_draws=None):
      action = actor(torch.cat((history, scan), -1) if teacher else history)
      contacts = None
-     model_context = context if field is None else torch.cat((context, scan), -1)
+-    model_context = context if field is None else torch.cat((context, scan), -1)
++    terrain_features = (field.features(state, pose)
++                        if field is not None and constants.get('precision_optimization') is not None
++                        else scan)
++    model_context = context if field is None else torch.cat((context, terrain_features), -1)
      collision_prob = None
      if constants.get('nonwheel_collision', False):
 -      nxt, delta, _, collision_logit = model.forward_all(state, action, previous, model_context)
-+      nxt, delta, contacts, collision_logit = model.forward_all(state, action, previous, model_context)
-       collision_prob = collision_logit.squeeze(-1).sigmoid()
+-      collision_prob = collision_logit.squeeze(-1).sigmoid()
 -    elif teacher:
+-      nxt, delta, contacts = model.forward_with_contacts(state, action, previous, model_context)
++      if constants.get('precision_optimization') is not None:
++        nxt, delta, contacts, collision_logit = model.forward_all(
++            state, action, previous, model_context, pose=pose, field=field, dt=dt)
++        collision_prob = collision_logit[..., 1].sigmoid()
++      else:
++        nxt, delta, contacts, collision_logit = model.forward_all(state, action, previous, model_context)
++        collision_prob = collision_logit.squeeze(-1).sigmoid()
 +    elif teacher or (constants.get('precision_optimization') is not None and model.predict_contacts):
-       nxt, delta, contacts = model.forward_with_contacts(state, action, previous, model_context)
++      if constants.get('precision_optimization') is not None:
++        nxt, delta, contacts = model.forward_with_contacts(
++            state, action, previous, model_context, pose=pose, field=field, dt=dt)
++      else:
++        nxt, delta, contacts = model.forward_with_contacts(state, action, previous, model_context)
      else:
        nxt, delta = model(state, action, previous, model_context)
 +    old_pose = pose
      if field is not None:
-       from .terrain import advance_pose
-       pose = advance_pose(pose, delta)
-@@ -122,14 +133,23 @@ def make_imagined_step(model, actor, constants, weights, env_action_order,
-     if teacher and constants.get("rolling_rewards", False):
-       from .rolling_rewards import rolling_state
+@@ -124,4 +147,13 @@ def make_imagined_step(model, actor, constants, weights, env_action_order,
        rolling_input = rolling_state(nxt, field, pose)
 +    contact_fraction = None if contacts is None else contacts[:, :4].sigmoid().mean(-1)
 +    terrain_type = None if course is None else course[:, 0].long()
@@ -77,18 +113,12 @@ index dbd960e..8bed970 100644
 +          motion_error, old_pose, delta, command, dt, constants['precision_optimization'])
 +      terms['accumulated_motion_tracking'] = motion_loss
      if teacher:
-       cont = field.reward_terms(terms, course, nxt, pose, contacts, cont, command)
-     reward = dt * sum(weights[name] * value for name, value in terms.items())
-     latest = frame(nxt, action[:, env_action_order], command, bias, noise=noise, noise_draws=noise_draws)
+@@ -131,3 +163,3 @@ def make_imagined_step(model, actor, constants, weights, env_action_order,
      history = push_history(history, latest, actor.history)
 -    return nxt, action, history, pose, next_scan, reward, cont
 +    return nxt, action, history, pose, next_scan, reward, cont, next_motion_error
    return step
- 
- 
-@@ -144,9 +164,17 @@ def rollout(model, actor, target_critic, seed, constants, weights, env_action_or
-   state, previous, history = seed["state"], seed["previous"], seed["history"]
-   command, context, bias = seed["command"], seed["context"], seed["bias"]
+@@ -146,5 +178,13 @@ def rollout(model, actor, target_critic, seed, constants, weights, env_action_or
    pose = seed.get("world_pose")
 -  def value_input(s, prev, scan):
 +  motion_error = seed.get('motion_error')
@@ -104,11 +134,7 @@ index dbd960e..8bed970 100644
 +      parts.append(error)
 +    return torch.cat(parts, -1)
    if step_fn is None:
-     step_fn = make_imagined_step(model, actor, constants, weights, env_action_order,
-                                  dt, noise, field)
-@@ -154,16 +182,22 @@ def rollout(model, actor, target_critic, seed, constants, weights, env_action_or
-   returns = getattr(target_critic, "_lambda_returns", lambda_returns)
-   rewards, continuations, inputs, next_inputs = [], [], [], []
+@@ -156,3 +196,8 @@ def rollout(model, actor, target_critic, seed, constants, weights, env_action_or
    scan = None if field is None else field.scan(state, pose)
 -  course_args = (field.course(pose),) if getattr(actor, "scan_dim", 0) else ()
 +  if getattr(actor, "scan_dim", 0):
@@ -118,7 +144,7 @@ index dbd960e..8bed970 100644
 +  else:
 +    course_args = ()
    for t in range(horizon):
-     noise_args = {} if noise_draws is None else {"noise_draws": tuple(x[t] for x in noise_draws)}
+@@ -160,8 +205,9 @@ def rollout(model, actor, target_critic, seed, constants, weights, env_action_or
      if not shared_inputs or t == 0:
 -      inputs.append(value_input(state, previous, scan).detach())
 -    state, previous, history, pose, scan, reward, cont = step_fn(
@@ -132,15 +158,11 @@ index dbd960e..8bed970 100644
 -    endpoint = value_input(state, previous, scan)
 +    endpoint = value_input(state, previous, scan, motion_error)
      if shared_inputs:
-       inputs.append(endpoint.detach())
-     else:
 diff --git a/go2w_supermimic/core/mixed_commands.py b/go2w_supermimic/core/mixed_commands.py
 index b4a7509..c6b910e 100644
 --- a/go2w_supermimic/core/mixed_commands.py
 +++ b/go2w_supermimic/core/mixed_commands.py
-@@ -4,20 +4,94 @@ import torch
- from mjlab.tasks.velocity.mdp.velocity_command import UniformVelocityCommand, UniformVelocityCommandCfg
- 
+@@ -6,4 +6,29 @@ from mjlab.tasks.velocity.mdp.velocity_command import UniformVelocityCommand, Un
  
 -def mix_commands(values, stairs):
 +def _signed_magnitude(bounds, count, device, negative_max=None):
@@ -171,10 +193,7 @@ index b4a7509..c6b910e 100644
 +  if standing is None:
 +    standing = torch.zeros(len(values), dtype=torch.bool, device=values.device)
    mode = torch.rand(len(values),device=values.device)
-   # General terrain: 40% pure vx, 20% pure vy, 20% pure yaw, 20% combined.
-   result[mode<.4,1:] = 0.
-   result[(mode>=.4)&(mode<.6),0] = 0.
-   result[(mode>=.4)&(mode<.6),2] = 0.
+@@ -14,8 +39,57 @@ def mix_commands(values, stairs):
    result[(mode>=.6)&(mode<.8),:2] = 0.
 -  # Stairs: 80% low-speed pure forward/backward, 20% full-range commands.
 +  if settings is not None:
@@ -236,21 +255,14 @@ index b4a7509..c6b910e 100644
 +                                  negative_limit)
 +      result[:, axis] = torch.where(too_small, sampled, result[:, axis])
    return result
- 
- 
-@@ -27,13 +101,20 @@ class MixedVelocityCommand(UniformVelocityCommand):
-     gen = self._env.cfg.scene.terrain.terrain_generator
-     stair_columns = torch.tensor([c.kind in self.cfg.traversal_kinds for c in gen.sub_terrains.values()],device=self.device)
+@@ -29,3 +103,5 @@ class MixedVelocityCommand(UniformVelocityCommand):
      stairs = stair_columns[self._env.scene.terrain.terrain_types[env_ids]]
 -    mixed = mix_commands(self.vel_command_b[env_ids],stairs)
 +    settings = getattr(self.cfg, 'precision_command_settings', None)
 +    mixed = mix_commands(self.vel_command_b[env_ids], stairs, settings,
 +                         self.is_standing_env[env_ids])
      # Stair magnitudes must obey the current curriculum bounds, including reverse.
-     for i, bounds in enumerate((self.cfg.ranges.lin_vel_x, self.cfg.ranges.lin_vel_y, self.cfg.ranges.ang_vel_z)):
-       mixed[:,i].clamp_(*bounds)
-     self.vel_command_b[env_ids] = mixed
-     if self.cfg.hold_stair_command:
+@@ -36,2 +112,7 @@ class MixedVelocityCommand(UniformVelocityCommand):
        self.time_left[env_ids[stairs]] = self._env.cfg.episode_length_s + 1.
 +      if settings is not None:
 +        from .precision_optimization import time_budget
@@ -258,22 +270,15 @@ index b4a7509..c6b910e 100644
 +                              self._env._precision_optimization_config)
 +        self.time_left[env_ids[stairs]] = timeout + 1.
      if self.cfg.forward_course_kind is not None:
-       column = tuple(gen.sub_terrains).index(self.cfg.forward_course_kind)
-       ids = env_ids[self._env.scene.terrain.terrain_types[env_ids] == column]
-@@ -51,5 +132,6 @@ class MixedVelocityCommandCfg(UniformVelocityCommandCfg):
-   forward_course_kind: str | None = None
-   forward_course_speed: tuple[float, float] = (.50, 1.00)
+@@ -53,2 +134,3 @@ class MixedVelocityCommandCfg(UniformVelocityCommandCfg):
    traversal_kinds: tuple[str, ...] = ("up", "down")
 +  precision_command_settings: dict | None = None
    def build(self, env):
-     return MixedVelocityCommand(self,env)
 diff --git a/go2w_supermimic/core/obstacle_rewards.py b/go2w_supermimic/core/obstacle_rewards.py
 index 28106d0..23054b1 100644
 --- a/go2w_supermimic/core/obstacle_rewards.py
 +++ b/go2w_supermimic/core/obstacle_rewards.py
-@@ -8,11 +8,12 @@ def obstacle_gate(scan):
-   return ((local.amax(-1) - local.amin(-1) - .02) / .08).clamp(0., 1.)
- 
+@@ -10,7 +10,8 @@ def obstacle_gate(scan):
  
 -def obstacle_progress(state, command, scan):
 +def obstacle_progress(state, command, scan, minimum_speed=1e-6):
@@ -285,11 +290,7 @@ index 28106d0..23054b1 100644
 -  return obstacle_gate(scan) * (speed > .1) * (along / speed.clamp_min(.2)).clamp(-1., 1.)
 +  return obstacle_gate(scan) * active * (along / speed.clamp_min(1e-6)).clamp(-1., 1.)
  
- 
- def env_obstacle_progress(env):
-@@ -24,11 +25,37 @@ def env_obstacle_progress(env):
-     env._go2w_posture_bridge = bridge
-   state = bridge.state()
+@@ -26,6 +27,32 @@ def env_obstacle_progress(env):
    scan = bridge.field.scan(state, bridge.pose())
 +  if getattr(env, '_precision_optimization_config', None) is not None:
 +    terrain = env.scene.terrain
@@ -324,17 +325,49 @@ index 28106d0..23054b1 100644
 +  stalled = ((command_speed > .01)
 +             & (projected_speed < torch.maximum(command_speed * .2, command_speed.new_full((), .01)))
               & (obstacle_gate(scan) > .5))
-   env._stair_stall_time = torch.where(stalled, env._stair_stall_time + env.step_dt, 0.)
+@@ -33,2 +60,2 @@ def env_obstacle_progress(env):
    env._stair_stuck |= env._stair_stall_time >= 3.
 -  return obstacle_progress(state, command, scan)
 +  return obstacle_progress(state, command, scan, minimum_speed)
 diff --git a/go2w_supermimic/core/policy.py b/go2w_supermimic/core/policy.py
-index a6322b4..962b9f3 100644
+index a6322b4..3483e94 100644
 --- a/go2w_supermimic/core/policy.py
 +++ b/go2w_supermimic/core/policy.py
-@@ -101,12 +101,15 @@ def evaluation_env_cfg(checkpoint, level=0, kind=None):
-     # time. Reserve contacts for that transient pose as well as normal rolling.
-     cfg.sim.nconmax = max(cfg.sim.nconmax or 0, 512)
+@@ -3,2 +3,3 @@
+ import torch
++from pathlib import Path
+ from torch import nn
+@@ -95,3 +96,3 @@ def load_actor(checkpoint, device="cpu"):
+ 
+-def evaluation_env_cfg(checkpoint, level=0, kind=None):
++def evaluation_env_cfg(checkpoint, level=0, kind=None, disable_front_sensor_collision=None):
+   """Select the matching task; terrain remains privileged at deployment."""
+@@ -99,2 +100,12 @@ def evaluation_env_cfg(checkpoint, level=0, kind=None):
+     from go2w_supermimic.env.terrain import go2w_velocity_terrain_env_cfg
++    precision_path=checkpoint["config"].get("precision_optimization_config","")
++    if not precision_path or not Path(precision_path).is_file():
++      candidate=Path(__file__).resolve().parents[2]/"precision_optimization_config.json"
++      precision_path=str(candidate) if candidate.is_file() else ""
++    collision_cfg={}
++    if precision_path and Path(precision_path).is_file():
++      from .precision_optimization import load_config
++      collision_cfg=load_config(precision_path).get('collision',{})
++    disable=(collision_cfg.get('disable_front_sensor_collision',False)
++             if disable_front_sensor_collision is None else disable_front_sensor_collision)
+     cfg = go2w_velocity_terrain_env_cfg(play=True, history=checkpoint["history"],
+@@ -102,3 +113,10 @@ def evaluation_env_cfg(checkpoint, level=0, kind=None):
+                                        revision=checkpoint["config"].get("terrain_revision", 1),
+-                                       actor_wheel_vel=checkpoint_wheel_vel(checkpoint))
++                                       actor_wheel_vel=checkpoint_wheel_vel(checkpoint),
++                                       disable_front_sensor_collision=disable)
++    if collision_cfg and 'illegal_nonwheel_contact' in cfg.terminations:
++      cfg.terminations['illegal_nonwheel_contact'].params.update(
++        light_force_threshold=collision_cfg.get('light_force_threshold_n',10.),
++        severe_force_threshold=collision_cfg.get('severe_force_threshold_n',60.),
++        terminate_on_severe=collision_cfg.get('terminate_on_severe',True),
++        terminate_on_light=collision_cfg.get('terminate_on_light',False))
+     # A single staircase can overlap the robot's pre-reset origin at compile
+@@ -107,4 +125,6 @@ def evaluation_env_cfg(checkpoint, level=0, kind=None):
      cfg.sim.njmax = max(cfg.sim.njmax or 0, 2048)
 -    if level not in range(6):
 -      raise ValueError("Terrain level must be 0..5")
@@ -343,20 +376,18 @@ index a6322b4..962b9f3 100644
 +    if level not in range(max_level + 1):
 +      raise ValueError(f"Terrain level for {kind} must be 0..{max_level}")
      gen = cfg.scene.terrain.terrain_generator
-     # Evaluation fixes difficulty; one row, same seeded generator.
+@@ -112,3 +132,4 @@ def evaluation_env_cfg(checkpoint, level=0, kind=None):
      gen.num_rows = 1
 -    gen.difficulty_range = (level/5,level/5)
 +    denominator = 9 if revision >= 8 else 5
 +    gen.difficulty_range = (level/denominator,level/denominator)
      if kind is not None:
-       gen.sub_terrains = {kind: gen.sub_terrains[kind]}
-     return cfg
 diff --git a/go2w_supermimic/core/precision_optimization.py b/go2w_supermimic/core/precision_optimization.py
 new file mode 100644
-index 0000000..9b37962
+index 0000000..677fb13
 --- /dev/null
 +++ b/go2w_supermimic/core/precision_optimization.py
-@@ -0,0 +1,263 @@
+@@ -0,0 +1,296 @@
 +"""Opt-in precision and terrain post-training mechanisms for Blind V7."""
 +
 +import json
@@ -368,12 +399,14 @@ index 0000000..9b37962
 +
 +
 +DEFAULTS = {
++    "world_model": {"scan_resolution": [21, 13], "scan_x_range_m": [-0.42, 0.78],
++                    "scan_y_range_m": [-0.36, 0.36], "wheel_local_features": True},
 +    "rewards": {
-+        "fine_linear_velocity": {"enabled": True, "sigma": 0.05, "weight": 0.5},
-+        "fine_angular_velocity": {"enabled": True, "sigma": 0.10, "weight": 0.5},
++        "fine_linear_velocity": {"enabled": True, "loss": "huber", "scale_m_s": 0.05, "weight": 0.10},
++        "fine_angular_velocity": {"enabled": True, "loss": "huber", "scale_rad_s": 0.10, "weight": 0.10},
 +        "wheel_velocity_tracking": {
-+            "enabled": True, "equivalent_linear_velocity_sigma": 0.03,
-+            "weight": 0.3, "radius_m": 0.086,
++            "enabled": True, "loss": "huber", "scale_m_s": 0.05,
++            "weight": 0.10, "radius_m": 0.086,
 +            "joint_velocity_signs": [1.0, 1.0, 1.0, 1.0],
 +        },
 +        "accumulated_motion_tracking": {
@@ -384,6 +417,17 @@ index 0000000..9b37962
 +            "reset_on_zero_command": True, "reset_on_direction_reversal": True,
 +        },
 +    },
++    "exploration": {"ou_rho": 0.95, "hip_noise": 0.15,
++                    "thigh_noise": 0.15, "calf_noise": 0.15, "wheel_noise": 0.05},
++    "adaptive_sampling": {"enabled": True, "uniform_fraction": 0.70,
++        "adaptive_fraction": 0.30, "update_interval_iterations": 500,
++        "ema_alpha": 0.10, "min_valid_samples": 128,
++        "max_adaptive_skill_share": 0.30, "priority_min": 0.10,
++        "priority_max": 1.50, "linear_floor_m_s": 0.05,
++        "yaw_floor_rad_s": 0.05},
++    "collision": {"disable_front_sensor_collision": True,
++        "light_force_threshold_n": 10.0, "severe_force_threshold_n": 60.0,
++        "terminate_on_severe": True, "terminate_on_light": False},
 +    "rolling_gate": {"enabled": True, "lateral_release_scale": 0.05,
 +                     "yaw_release_scale": 0.10},
 +    "commands": {
@@ -420,7 +464,23 @@ index 0000000..9b37962
 +def load_config(path):
 +    with Path(path).open() as stream:
 +        user = json.load(stream)
-+    return _merge(DEFAULTS, user)
++    result=_merge(DEFAULTS,user)
++    from .terrain import SCAN_RESOLUTION,SCAN_X_RANGE,SCAN_Y_RANGE
++    scan=result['world_model']
++    if (tuple(scan['scan_resolution'])!=SCAN_RESOLUTION
++        or tuple(scan['scan_x_range_m'])!=SCAN_X_RANGE
++        or tuple(scan['scan_y_range_m'])!=SCAN_Y_RANGE
++        or not scan['wheel_local_features']):
++        raise ValueError('World Model terrain scan/feature contract differs from the v2 input protocol')
++    adaptive=result['adaptive_sampling']
++    if abs(adaptive['uniform_fraction']+adaptive['adaptive_fraction']-1.)>1e-6:
++        raise ValueError('Uniform and adaptive Replay fractions must sum to one')
++    if not 0 < adaptive['max_adaptive_skill_share'] <= 1:
++        raise ValueError('Adaptive skill share must be in (0, 1]')
++    collision=result['collision']
++    if not 0 < collision['light_force_threshold_n'] < collision['severe_force_threshold_n']:
++        raise ValueError('Severe collision threshold must exceed the light-contact threshold')
++    return result
 +
 +
 +def _merge(base, update):
@@ -435,12 +495,17 @@ index 0000000..9b37962
 +
 +def flatness_gate(scan):
 +    """Smoothly reduce precision shaping on local relief and slope."""
-+    local = scan.reshape(*scan.shape[:-1], 21, 13)[..., 5:16, 3:10]
++    local = scan.reshape(*scan.shape[:-1], 21, 13)[..., 2:13, 1:12]
 +    relief = local.amax(dim=(-2, -1)) - local.amin(dim=(-2, -1))
-+    slope_x = (local[..., 1:, :] - local[..., :-1, :]).abs().mean(dim=(-2, -1)) / 0.1
-+    slope_y = (local[..., :, 1:] - local[..., :, :-1]).abs().mean(dim=(-2, -1)) / 0.1
++    slope_x = (local[..., 1:, :] - local[..., :-1, :]).abs().mean(dim=(-2, -1)) / 0.06
++    slope_y = (local[..., :, 1:] - local[..., :, :-1]).abs().mean(dim=(-2, -1)) / 0.06
 +    return torch.exp(-((relief / 0.04).square() + (slope_x / 0.12).square()
 +                       + (slope_y / 0.12).square()))
++
++
++def normalized_huber(error):
++    absolute=error.abs()
++    return torch.where(absolute <= 1.0,0.5*error.square(),absolute-0.5)
 +
 +
 +def fine_velocity_terms(state, command, scan, cfg, terrain_type=None):
@@ -450,12 +515,14 @@ index 0000000..9b37962
 +    if terrain_type is not None:
 +        type_scale = state.new_tensor((1.0, 0.05, 0.05, 0.05, 0.35, 0.20))[terrain_type.long()]
 +        gate = gate * type_scale
-+    linear_error = (state[..., LIN_VEL][..., :2] - command[..., :2]).square().sum(-1)
-+    yaw_error = (state[..., ANG_VEL][..., 2] - command[..., 2]).square()
-+    linear = torch.exp(-linear_error / cfg["fine_linear_velocity"]["sigma"] ** 2)
-+    angular = torch.exp(-yaw_error / cfg["fine_angular_velocity"]["sigma"] ** 2)
-+    return {"fine_linear_velocity": gate * linear,
-+            "fine_angular_velocity": gate * angular}
++    linear_scale=cfg["fine_linear_velocity"].get("scale_m_s",.05)
++    yaw_scale=cfg["fine_angular_velocity"].get("scale_rad_s",.10)
++    linear_error=(state[...,LIN_VEL][...,:2]-command[...,:2])/linear_scale
++    yaw_error=(state[...,ANG_VEL][...,2]-command[...,2])/yaw_scale
++    linear=normalized_huber(linear_error).mean(-1)
++    angular=normalized_huber(yaw_error)
++    return {"fine_linear_velocity":-gate*linear,
++            "fine_angular_velocity":-gate*angular}
 +
 +
 +def wheel_velocity_term(state, command, scan, cfg, contact_fraction=None, terrain_type=None):
@@ -465,15 +532,12 @@ index 0000000..9b37962
 +    signs = state.new_tensor(settings.get("joint_velocity_signs", (1.0, 1.0, 1.0, 1.0)))
 +    equivalent = settings["radius_m"] * state[..., WHEEL_VEL] * signs
 +    error = equivalent - command[..., 0:1]
-+    mean_square = error.square().mean(-1)
-+    straight = torch.exp(-((command[..., 1] / 0.03).square()
-+                           + (command[..., 2] / 0.05).square()))
++    loss = normalized_huber(error / settings.get("scale_m_s", .05)).mean(-1)
++    straight = ((command[...,1].abs()<.03)&(command[...,2].abs()<.05)).to(state.dtype)
 +    moving = command[..., 0].abs() > 0.005
-+    body_gate = torch.exp(-((state[..., LIN_VEL][..., 0] - command[..., 0]) / 0.08).square())
 +    contact_gate = 1.0 if contact_fraction is None else contact_fraction
 +    terrain_gate = 1.0 if terrain_type is None else (terrain_type == 0).to(state.dtype)
-+    return (flatness_gate(scan) * terrain_gate * straight * moving * body_gate * contact_gate
-+            * torch.exp(-mean_square / settings["equivalent_linear_velocity_sigma"] ** 2))
++    return -(flatness_gate(scan) * terrain_gate * straight * moving * contact_gate * loss)
 +
 +
 +def _rotate_xy(vector, yaw):
@@ -621,30 +685,88 @@ index 0000000..9b37962
 +            raise ValueError(f"Cannot migrate critic tensor {key}: {value.shape} to {adapted[key].shape}")
 +    return adapted
 diff --git a/go2w_supermimic/core/replay.py b/go2w_supermimic/core/replay.py
-index 5483a52..94dfd40 100644
+index 5483a52..5e4ce7f 100644
 --- a/go2w_supermimic/core/replay.py
 +++ b/go2w_supermimic/core/replay.py
-@@ -7,7 +7,7 @@ from .world_model import STATE_DIM, ACTION_DIM, CONTEXT_DIM
- class Replay:
-   priority_course_types = (1,)
+@@ -9,3 +9,3 @@ class Replay:
  
 -  def __init__(self, length, num_envs, device, history_dim=0, terrain=False, contacts=False, courses=False, collisions=False):
 +  def __init__(self, length, num_envs, device, history_dim=0, terrain=False, contacts=False, courses=False, collisions=False, motion_error=False):
      if min(length, num_envs) < 1:
-       raise ValueError("Replay length and environment count must be positive")
-     self.length, self.size, self.cursor = length, 0, 0
-@@ -21,6 +21,8 @@ class Replay:
-       dims["next_contacts"] = 16
+@@ -22,3 +22,5 @@ class Replay:
      if collisions:
-       dims.update(collision=1, collision_valid=1)
+-      dims.update(collision=1, collision_valid=1)
++      dims.update(collision=2, collision_valid=1)
 +    if motion_error:
 +      dims['motion_error'] = 3
      if courses:
-       dims["course"] = 4  # type, level, uphill ground transition, top crossing
-     if history_dim:
-@@ -94,12 +96,7 @@ class Replay:
-       rare |= collision_events(candidates)
-     for archive, chosen in ((self.archive, rare), (self.success_archive, useful)):
+@@ -47,2 +49,65 @@ class Replay:
+ 
++  def sample_actor(self,batch,config,skill_sampler):
++    """Mix valid uniform starts with capped, skill-weighted Replay starts."""
++    keys=tuple(k for k in ('state','previous','history','command','context','bias',
++                           'world_pose','motion_error','course','valid') if k in self.data)
++    uniform_n=round(batch*config['uniform_fraction'])
++    adaptive_n=batch-uniform_n
++    candidates=self.sample(max(batch*4,batch),1,keys)
++    valid=candidates['valid'][:,0,0].bool()
++    command=candidates['command'][:,0]
++    course=None if 'course' not in candidates else candidates['course'][:,0]
++    skills=skill_ids(command,course)
++    counts=torch.bincount(skills[valid & (skills>=0)],minlength=10).to(command.dtype)
++    eligible=counts>=config['min_valid_samples']
++    priority=skill_sampler.priorities(config).to(command)
++    raw=priority*eligible
++    probs=raw/raw.sum().clamp_min(1e-8)
++    cap=float(config['max_adaptive_skill_share'])
++    for _ in range(10):
++      excess=(probs-cap).clamp_min(0)
++      probs=probs.clamp_max(cap)
++      free=eligible & (probs < cap-1e-7)
++      redistribution=priority*free
++      probs=probs+excess.sum()*redistribution/redistribution.sum().clamp_min(1e-8)
++    adaptive_mass=probs.sum().clamp(0,1)
++    skill_weight=torch.where(skills>=0,probs[skills.clamp_min(0)]/counts[skills.clamp_min(0)].clamp_min(1),0.)
++    valid_count=valid.sum().to(command.dtype)
++    weights=valid.float()*(skill_weight+(1-adaptive_mass)/valid_count.clamp_min(1))
++    weights=weights/weights.sum().clamp_min(1e-8)
++    uniform_weights=valid.float()/valid_count.clamp_min(1)
++    # The candidate pool is four times the requested batch. Sampling with
++    # replacement matches Replay.sample's uniform semantics and still gives
++    # a broad pool, while avoiding a hard failure when only a few candidate
++    # transitions remain valid near an episode boundary.
++    try:
++      uniform_ids=torch.multinomial(uniform_weights,uniform_n,replacement=True)
++      adaptive_ids=torch.multinomial(weights,adaptive_n,replacement=True)
++    except RuntimeError as error:
++      if 'multinomial' not in str(error).lower():
++        raise
++      # The sampled candidate pool can exceptionally contain no valid
++      # transition. Scan the ring only on this failure path and fall back to
++      # uniform sampling over all valid starts, matching Replay.sample's
++      # replacement behavior without admitting a reset boundary.
++      valid_locations=self.data['valid'][:self.size,:,0].bool().nonzero(as_tuple=False)
++      if not len(valid_locations):
++        raise RuntimeError('Adaptive actor sampling has no valid Replay starts') from error
++      chosen=torch.randint(len(valid_locations),(batch,),device=command.device)
++      locations=valid_locations[chosen]
++      times=locations[:,0,None]
++      envs=locations[:,1,None]
++      selected_data={k:v[times,envs][:,0] for k,v in self.data.items() if k in keys}
++      return selected_data,{'adaptive_skill_counts':torch.zeros(10,device=command.device),
++        'adaptive_skill_probabilities':probs,'adaptive_uniform_fallback_fraction':command.new_tensor(1.),
++        'adaptive_valid_candidates':valid_count,'all_candidate_starts_invalid':True}
++    selected=torch.cat((uniform_ids,adaptive_ids))
++    selected_data={k:v[selected,0] for k,v in candidates.items()}
++    permutation=torch.randperm(batch,device=command.device)
++    selected_data={k:v[permutation] for k,v in selected_data.items()}
++    observed=torch.bincount(skills[adaptive_ids].clamp_min(0),minlength=10)
++    metrics={'adaptive_skill_counts':observed,'adaptive_skill_probabilities':probs,
++             'adaptive_uniform_fallback_fraction':1-adaptive_mass,
++             'adaptive_valid_candidates':valid_count}
++    return selected_data,metrics
+ 
+@@ -96,8 +161,3 @@ class Replay:
        chosen = chosen & (torch.rand_like(score) < keep_prob)
 -      if getattr(self, "queued", False):
 -        # Compact once for all fields, preserving the reference row ordering.
@@ -654,22 +776,111 @@ index 5483a52..94dfd40 100644
 -        archive.add({k:v[chosen] for k,v in candidates.items()})
 +      archive.add({k:v[chosen] for k,v in candidates.items()})
      n_success = batch // 8 if self.success_archive.size else 0
-     n_rare = batch // 8 if self.archive.size else 0
-     # At least half the batch is always uniform replay, including when sparse.
+@@ -115,2 +175,94 @@ class Replay:
+ 
++
++SKILL_NAMES=('flat_vx','flat_vy','flat_yaw','flat_stop','flat_mixed',
++             'stair_up','stair_down','platform','slope','rubble')
++
++
++def skill_ids(command,course):
++  """Assign at most one skill using small command deadbands and course labels."""
++  quiet=command.abs()<=.03
++  flat_stop=quiet.all(-1)
++  vx=(~quiet[:,0])&quiet[:,1]&quiet[:,2]
++  vy=quiet[:,0]&(~quiet[:,1])&quiet[:,2]
++  yaw=quiet[:,0]&quiet[:,1]&(~quiet[:,2])
++  flat_id=torch.full((len(command),),4,device=command.device,dtype=torch.long)
++  flat_id=torch.where(flat_stop,3,flat_id)
++  flat_id=torch.where(vx,0,flat_id)
++  flat_id=torch.where(vy,1,flat_id)
++  flat_id=torch.where(yaw,2,flat_id)
++  if course is None:
++    return flat_id
++  terrain=course[:,0].long()
++  mapping=terrain.new_tensor((-1,5,6,7,8,9))
++  terrain_id=mapping[terrain.clamp(0,5)]
++  return torch.where(terrain==0,flat_id,terrain_id)
++
++
++class AdaptiveSkillSampler:
++  """EMA scores, matched-level course pass rates, and bounded forgetting priorities."""
++  def __init__(self,device):
++    self.current=torch.full((10,),.5,device=device)
++    self.best=torch.full((10,),.5,device=device)
++    self.valid=torch.zeros(10,device=device,dtype=torch.long)
++    self.last_course=None
++
++  def priorities(self,config):
++    deficit=1-self.current
++    forgetting=(self.best-self.current).clamp_min(0)
++    return (.1+deficit+.5*forgetting).clamp(config.get('priority_min',.1),config.get('priority_max',1.5))
++
++  @torch.no_grad()
++  def update(self,command,state,course,valid,config,course_stats=None,stable=None):
++    labels=skill_ids(command,course)
++    if stable is not None:
++      valid=valid & stable.bool()
++    actual=torch.stack((state[:,4],state[:,5],state[:,9]),-1)
++    floor=state.new_tensor((config.get('linear_floor_m_s',.05),
++                            config.get('linear_floor_m_s',.05),
++                            config.get('yaw_floor_rad_s',.05)))
++    normalized=(actual-command).abs()/torch.maximum(command.abs(),floor)
++    score=torch.exp(-normalized.mean(-1))
++    stop=labels==3
++    drift=state[:,4:6].norm(dim=-1)/config.get('linear_floor_m_s',.05)
++    drift=drift+state[:,9].abs()/config.get('yaw_floor_rad_s',.05)
++    score=torch.where(stop,torch.exp(-drift),score)
++    counts=torch.bincount(labels[valid & (labels>=0)],minlength=10)
++    totals=state.new_zeros(10)
++    totals.scatter_add_(0,labels[valid & (labels>=0)],score[valid & (labels>=0)])
++    enough=counts>=config['min_valid_samples']
++    observed=totals/counts.clamp_min(1)
++    alpha=float(config['ema_alpha'])
++    self.current=torch.where(enough,(1-alpha)*self.current+alpha*observed,self.current)
++    self.valid=torch.where(enough,counts,self.valid)
++    if course_stats is not None:
++      stats=course_stats.detach()
++      if self.last_course is None or self.last_course.shape!=stats.shape or (stats<self.last_course).any():
++        self.last_course=stats.clone()
++      else:
++        delta=stats-self.last_course
++        self.last_course=stats.clone()
++        trials=delta[:,:,0]
++        passes=delta[:,:,1]
++        for type_id,skill_id in ((1,5),(2,6),(3,7),(4,8),(5,9)):
++          use=trials[type_id]>=config['min_valid_samples']
++          if use.any():
++            level_scores=passes[type_id,use]/trials[type_id,use].clamp_min(1)
++            observed_course=level_scores.mean()
++            self.current[skill_id]=(1-alpha)*self.current[skill_id]+alpha*observed_course
++            self.valid[skill_id]=trials[type_id,use].sum().long()
++    self.best=torch.maximum(self.best,self.current)
++    return {'skill_current_score':self.current.clone(),'skill_best_score':self.best.clone(),
++            'skill_priority':self.priorities(config),'skill_valid_samples':self.valid.clone()}
++
++  def state_dict(self):
++    return {'current':self.current,'best':self.best,'valid':self.valid,'last_course':self.last_course}
++
++  def load_state_dict(self,state):
++    if state is None:return
++    self.current.copy_(state['current'].to(self.current))
++    self.best.copy_(state['best'].to(self.best))
++    self.valid.copy_(state['valid'].to(self.valid))
++    self.last_course=None if state.get('last_course') is None else state['last_course'].to(self.current)
++
++
+ def event_scores(w):
 diff --git a/go2w_supermimic/core/rolling_rewards.py b/go2w_supermimic/core/rolling_rewards.py
 index 3b5ef17..282d3a2 100644
 --- a/go2w_supermimic/core/rolling_rewards.py
 +++ b/go2w_supermimic/core/rolling_rewards.py
-@@ -3,13 +3,19 @@ import torch
- from .world_model import GRAVITY, LEG_POS, LEG_VEL
- 
+@@ -5,3 +5,3 @@ from .world_model import GRAVITY, LEG_POS, LEG_VEL
  
 -def rolling_gate(scan, command):
 +def rolling_gate(scan, command, settings=None):
    local = scan.reshape(-1, 21, 13)[:, 5:16, 3:10].flatten(1)
-   relief = local.amax(-1) - local.amin(-1)
-   # Flat (<2 cm): favor rolling; near obstacles (>=6 cm): allow lifting.
-   flat = (1. - (relief - .02) / .04).clamp(0., 1.)
+@@ -11,3 +11,9 @@ def rolling_gate(scan, command):
    # Non-steerable wheels may require stepping for lateral/yaw maneuvers.
 -  straight = torch.exp(-(command[:,1]/.25).square() - (command[:,2]/1.).square())
 +  if settings is None:
@@ -680,22 +891,14 @@ index 3b5ef17..282d3a2 100644
 +  straight = torch.exp(-(command[:,1]/lateral_scale).square()
 +                       -(command[:,2]/yaw_scale).square())
    return flat * straight
- 
- 
-@@ -37,8 +43,8 @@ def wheel_bottom_height(state, default_q):
-   return state[:,:1] + (point*up[:,None,:]).sum(-1) - radius_z
- 
+@@ -39,4 +45,4 @@ def wheel_bottom_height(state, default_q):
  
 -def rolling_costs(state, command, scan, default_q):
 -  gate = rolling_gate(scan, command)
 +def rolling_costs(state, command, scan, default_q, settings=None):
 +  gate = rolling_gate(scan, command, settings)
    # Tolerate 5 mm of clearance; no positive reward for lifting anywhere.
-   lift = ((wheel_bottom_height(state,default_q)-.005).clamp_min(0)/.05).square().sum(-1)
-   # Reference mjlab task uses mean squared speed and relaxes during recovery.
-@@ -62,6 +68,9 @@ def env_rolling_cost(env, term):
-     bridge = TerrainBridge(env,TerrainField.from_env(env))
-     env._go2w_posture_bridge = bridge
+@@ -64,4 +70,7 @@ def env_rolling_cost(env, term):
    state, pose = bridge.state(), bridge.pose()
 +  settings = getattr(env, '_precision_optimization_config', {}).get('rolling_gate')
 +  if settings is not None and not settings.get('enabled', True):
@@ -708,9 +911,7 @@ diff --git a/go2w_supermimic/core/stair_curriculum.py b/go2w_supermimic/core/sta
 index fffd75f..5cc92d3 100644
 --- a/go2w_supermimic/core/stair_curriculum.py
 +++ b/go2w_supermimic/core/stair_curriculum.py
-@@ -8,17 +8,36 @@ KINDS = ('flat', 'up', 'down', 'platform', 'slope', 'rubble')
- MIN_ITERATIONS = (0, 3000, 8000, 15000, 22000)
- 
+@@ -10,7 +10,24 @@ MIN_ITERATIONS = (0, 3000, 8000, 15000, 22000)
  
 +def level_limits(env):
 +  config = getattr(env, '_precision_optimization_config', None)
@@ -736,20 +937,14 @@ index fffd75f..5cc92d3 100644
 +      and not hasattr(env, '_platform_seen_top')):
 +    env._platform_seen_top = torch.zeros(env.num_envs, dtype=torch.bool, device=env.device)
    return env._stair_stats
- 
- 
- def stair_pass(offset, gravity, level, up):
+@@ -20,3 +37,5 @@ def stair_pass(offset, gravity, level, up):
    """Require body/rear clearance of the last riser, correct landing height and stability."""
 -  heights = offset.new_tensor([.02, .04, .08, .12, .16, .20])[level]
 +  if not isinstance(level, torch.Tensor):
 +    level = torch.full((len(offset),), int(level), device=offset.device, dtype=torch.long)
 +  heights = offset.new_tensor([.02, .04, .08, .12, .16, .20, .22, .25])[level.clamp_max(7)]
    expected = torch.where(up, 5 * heights, -5 * heights)
-   return ((offset[:, 0].abs() > 2.8) & (offset[:, 1].abs() < 2.5)
-           & (offset[:, 2] > expected + .20) & (offset[:, 2] < expected + .60)
-@@ -41,16 +60,28 @@ def curriculum(env, env_ids):
-   # Landing contacts rule out simply jumping through the clearance test.
-   contact = env.scene['wheel_ground_contact'].data.found[env_ids].reshape(len(env_ids), -1).gt(0).sum(-1) >= 2
+@@ -43,4 +62,12 @@ def curriculum(env, env_ids):
    success = torch.where(stairs, top & contact, success) & active & ~fallen
 +  if getattr(env, '_precision_optimization_config', None) is not None:
 +    platform_complete = env._platform_seen_top[env_ids]
@@ -763,7 +958,7 @@ index fffd75f..5cc92d3 100644
 +  if getattr(env, '_precision_optimization_config', None) is not None:
 +    success &= ~((stairs | (types == 3)) & ~traversal)
    trials = (~stairs | traversal) & active & ((env.episode_length_buf[env_ids] * env.step_dt >= 5.) | fallen)
-   values = torch.stack((trials, success & trials, fallen & trials,
+@@ -48,4 +75,6 @@ def curriculum(env, env_ids):
                          env._stair_stuck[env_ids] & trials), -1).float()
 -  stats.view(-1, 4).index_add_(0, types * 6 + levels, values)
 -  terrain.terrain_levels[env_ids] = (levels + success.long() - (active & fallen).long()).clamp(0, 5)
@@ -772,62 +967,441 @@ index fffd75f..5cc92d3 100644
 +  limits = torch.tensor(level_limits(env), device=env.device)[types]
 +  terrain.terrain_levels[env_ids] = (levels + success.long() - (active & fallen).long()).minimum(limits).clamp_min(0)
    terrain.env_origins[env_ids] = terrain.terrain_origins[terrain.terrain_levels[env_ids], types]
-   env._stair_stall_time[env_ids] = 0
+@@ -53,2 +82,4 @@ def curriculum(env, env_ids):
    env._stair_stuck[env_ids] = False
 +  if getattr(env, '_precision_optimization_config', None) is not None:
 +    env._platform_seen_top[env_ids] = False
    return terrain.terrain_levels.float().mean()
- 
- 
-@@ -65,11 +96,13 @@ def next_stage(stage, iteration, stats, velocity_mae):
- 
- 
+@@ -67,3 +98,5 @@ def next_stage(stage, iteration, stats, velocity_mae):
  def summary(env):
 -  stats = buffers(env).detach().cpu().tolist()
 +  buffer = buffers(env)
 +  stats = buffer.detach().cpu().tolist()
 +  num_levels = buffer.shape[1]
    levels, types = env.scene.terrain.terrain_levels, env.scene.terrain.terrain_types
-   result = {}
-   for i, name in enumerate(KINDS):
+@@ -72,3 +105,3 @@ def summary(env):
      selected = levels[types == i]
 -    result[name] = dict(level_counts=torch.bincount(selected, minlength=6).cpu().tolist(),
 +    result[name] = dict(level_counts=torch.bincount(selected, minlength=num_levels).cpu().tolist(),
                         episodes_by_level=stats[i])
-   return result
+diff --git a/go2w_supermimic/core/terrain.py b/go2w_supermimic/core/terrain.py
+index 30ddd46..ef9f441 100644
+--- a/go2w_supermimic/core/terrain.py
++++ b/go2w_supermimic/core/terrain.py
+@@ -5,3 +5,8 @@ from .bridge import Go2WBridge
+ 
++SCAN_RESOLUTION = (21, 13)
++SCAN_X_RANGE = (-0.42, 0.78)
++SCAN_Y_RANGE = (-0.36, 0.36)
+ SCAN_DIM = 21 * 13
++WHEEL_FEATURE_DIM = 8
++TERRAIN_FEATURE_DIM = SCAN_DIM + WHEEL_FEATURE_DIM
+ 
+@@ -12,4 +17,4 @@ class TerrainField:
+     self.h, self.origin, self.res = heights, origin, resolution
+-    x,y = torch.meshgrid(torch.linspace(-1,1,21,device=heights.device),
+-                         torch.linspace(-.6,.6,13,device=heights.device), indexing="ij")
++    x,y = torch.meshgrid(torch.linspace(*SCAN_X_RANGE,SCAN_RESOLUTION[0],device=heights.device),
++                         torch.linspace(*SCAN_Y_RANGE,SCAN_RESOLUTION[1],device=heights.device), indexing="ij")
+     self.offsets = torch.stack((x.flatten(),y.flatten()),-1)
+@@ -40,2 +45,70 @@ class TerrainField:
+ 
++  def contains(self, xy):
++    x = (xy[..., 0] - self.origin[0]) / self.res
++    y = (xy[..., 1] - self.origin[1]) / self.res
++    return ((x >= 0) & (x <= self.h.shape[1]-1)
++            & (y >= 0) & (y <= self.h.shape[0]-1))
++
++  @staticmethod
++  def rotation(state, pose):
++    """Recover R_world_body from projected gravity and the tracked yaw."""
++    g = torch.nn.functional.normalize(state[..., 1:4], dim=-1, eps=1e-6)
++    roll = torch.atan2(-g[..., 1], -g[..., 2])
++    pitch = torch.atan2(g[..., 0], torch.sqrt(g[..., 1].square()+g[..., 2].square()).clamp_min(1e-6))
++    yaw = pose[..., 2]
++    cr,sr,cp,sp,cy,sy = roll.cos(),roll.sin(),pitch.cos(),pitch.sin(),yaw.cos(),yaw.sin()
++    return torch.stack((
++      torch.stack((cy*cp, cy*sp*sr-sy*cr, cy*sp*cr+sy*sr),-1),
++      torch.stack((sy*cp, sy*sp*sr+cy*cr, sy*sp*cr-cy*sr),-1),
++      torch.stack((-sp, cp*sr, cp*cr),-1)), -2)
++
++  def wheel_geometry(self, state, pose):
++    """Four cylinder-bottom clearances and terrain relief from MJCF FK.
++
++    MJCF geometry: 0.086 m radius, 0.026 m half-width, collision-center
++    offset 0.0508 m along the hip-rotated wheel axle. Leg anchors and link
++    lengths are read from the pinned Go2W MJCF (0.1934, +/-0.0465,
++    +/-0.0955, 0.213, 0.2264 m).
++    """
++    default_q=state.new_tensor((-.1,.9,-1.8,.1,.9,-1.8,
++                               -.1,.9,-1.8,.1,.9,-1.8)).reshape(4,3)
++    q = state[..., 10:22].reshape(*state.shape[:-1],4,3) + default_q
++    hip, thigh, calf = q.unbind(-1)
++    x = -0.213*thigh.sin()-0.2264*(thigh+calf).sin()
++    z = -0.213*thigh.cos()-0.2264*(thigh+calf).cos()
++    anchor_y = state.new_tensor((.0955,-.0955,.0955,-.0955)).expand_as(z)
++    local = torch.stack((x,hip.cos()*anchor_y-hip.sin()*z,
++                         hip.sin()*anchor_y+hip.cos()*z),-1)
++    local = local + state.new_tensor(((.1934,.0465,0),(.1934,-.0465,0),
++                                      (-.1934,.0465,0),(-.1934,-.0465,0)))
++    rotation = self.rotation(state,pose)
++    ground_base = self.sample(pose[..., :2])
++    base_z = ground_base + state[..., 0]
++    base = torch.cat((pose[..., :2],base_z[...,None]),-1)
++    centers = base[...,None,:] + torch.einsum('...ij,...kj->...ki',rotation,local)
++    axis_local = torch.stack((torch.zeros_like(hip),hip.cos(),hip.sin()),-1)
++    axis = torch.einsum('...ij,...kj->...ki',rotation,axis_local)
++    side = state.new_tensor((1.,-1.,1.,-1.))[...,None]
++    centers = centers + axis * side * .0508
++    tread = state.new_tensor((-.026,0.,.026))
++    tread_shape=(*([1]*(centers.ndim-2)),1,3,1)
++    edges = centers[...,None,:] + axis[...,None,:] * tread.reshape(tread_shape)
++    az = axis[...,2].clamp(-.999999,.999999)
++    radial = (1-az.square()).clamp_min(1e-8).sqrt()
++    radial_xy = .086 * (az/radial)[...,None] * axis[...,:2]
++    bottom_xy = edges[...,:2] + radial_xy[...,None,:]
++    bottom_z = edges[...,2] - .086*radial[...,None]
++    ground = self.sample(bottom_xy)
++    clearance = (bottom_z-ground).amin(-1)
++    relief = ground.amax(-1)-ground.amin(-1)
++    valid = self.contains(bottom_xy).all(dim=(-1,-2))
++    return clearance, relief, valid
++
++  def features(self,state,pose):
++    clearance,relief,_ = self.wheel_geometry(state,pose)
++    result = torch.cat((self.scan(state,pose),clearance,relief),-1)
++    if result.shape[-1] != TERRAIN_FEATURE_DIM:
++      raise RuntimeError(f'Expected {TERRAIN_FEATURE_DIM} terrain features, got {result.shape[-1]}')
++    return result
++
+   @classmethod
+diff --git a/go2w_supermimic/core/terrain_world_model.py b/go2w_supermimic/core/terrain_world_model.py
+index 013c81c..6dcacd5 100644
+--- a/go2w_supermimic/core/terrain_world_model.py
++++ b/go2w_supermimic/core/terrain_world_model.py
+@@ -1,2 +1,3 @@
+-"""Go2W terrain dynamics. Flat model checkpoints remain a separate format."""
++"""Structured, terrain-grounded Go2W dynamics with contact prediction."""
++
+ import torch
+@@ -4,13 +5,51 @@ from torch import nn
+ from .world_model import Go2WWorldModel, RunningNorm
+-from .training_acceleration import autocast_mlp, fixed_wm_loss_parts
+-from .terrain import SCAN_DIM, advance_pose
++from .terrain import SCAN_DIM, TERRAIN_FEATURE_DIM, advance_pose
+ 
+-FORMAT = "go2w-terrain-dynamics-v1"
++FORMAT = "go2w-terrain-structured-dynamics-v2"
+ POLICY_FORMAT = "go2w-terrain-policy-v1"
++STRUCTURED_OUTPUT_DIM = 38  # height residual, dv3, domega3, dqres12, dqd12, dwheel4, pose-residual3
++
++
++def integration_coefficient(decimation):
++  if int(decimation) < 1:
++    raise ValueError("physics decimation must be positive")
++  return (int(decimation) + 1) / (2.0 * int(decimation))
++
++
++def _yaw_rate(gravity, omega):
++  g = torch.nn.functional.normalize(gravity, dim=-1, eps=1e-6)
++  roll = torch.atan2(-g[..., 1], -g[..., 2])
++  pitch = torch.atan2(g[..., 0], torch.sqrt(g[..., 1].square()+g[..., 2].square()).clamp_min(1e-6))
++  numerator = roll.sin()*omega[..., 1] + roll.cos()*omega[..., 2]
++  return numerator / pitch.cos().clamp_min(0.1)
++
++
++def _rotate_gravity(gravity, omega, dt):
++  """Apply the inverse SO(3) body rotation to gravity in body coordinates."""
++  rotvec = -omega * dt
++  angle = rotvec.norm(dim=-1, keepdim=True)
++  axis = rotvec / angle.clamp_min(1e-8)
++  return (gravity*angle.cos() + torch.cross(axis,gravity,dim=-1)*angle.sin()
++          + axis*(axis*gravity).sum(-1,keepdim=True)*(1-angle.cos()))
++
+ 
+ class TerrainWorldModel(Go2WWorldModel):
+-  def __init__(self, hidden=(512,512,512), contacts=False, collisions=False):
++  """Predict velocity increments and integrate position, attitude and legs.
++
++  Input is [state38, action16, previous16, context7, scan273, wheel8]. The
++  output is a vector of velocity increments and position residuals rather than
++  independent next-position deltas. World z is carried across terrain queries;
++  changing ground height therefore cannot teleport the base.
++  """
++  def __init__(self, hidden=(512,512,512), contacts=False, collisions=False,
++               decimation=4, dt=.02):
+     super().__init__(hidden)
+-    self.net[0] = nn.Linear(77+SCAN_DIM,hidden[0])
+-    self.input_norm = RunningNorm(77+SCAN_DIM)
++    self.decimation = int(decimation)
++    self.dt = float(dt)
++    if self.decimation < 1 or self.dt <= 0:
++      raise ValueError("invalid integration timestep/decimation")
++    self.net[0] = nn.Linear(77+TERRAIN_FEATURE_DIM,hidden[0])
++    self.net[-1] = nn.Linear(hidden[-1],STRUCTURED_OUTPUT_DIM)
++    self.input_norm = RunningNorm(77+TERRAIN_FEATURE_DIM)
++    self.output_norm = RunningNorm(STRUCTURED_OUTPUT_DIM)
+     self.predict_contacts = contacts
+@@ -20,3 +59,3 @@ class TerrainWorldModel(Go2WWorldModel):
+     if collisions:
+-      self.collision_head = nn.Linear(hidden[-1],1)
++      self.collision_head = nn.Linear(hidden[-1],2)
+       nn.init.zeros_(self.collision_head.weight)
+@@ -25,22 +64,105 @@ class TerrainWorldModel(Go2WWorldModel):
+ 
+-  def forward_all(self, state, action, previous_action, context):
+-    """Predict endpoint state, pose, and optional [logits4, asinh(force/100)12]."""
+-    x = self.input_norm(self.inputs(state,action,previous_action,context))
+-    with autocast_mlp(self):
+-      for layer in list(self.net.children())[:-1]:
+-        x = layer(x)
+-      delta = self.net[-1](x)
+-      contacts = self.contact_head(x) if self.predict_contacts else None
+-      collision = self.collision_head(x) if self.predict_collisions else None
+-    delta = delta.float()*self.output_norm.scale+self.output_norm.mean
+-    return (state+delta[:,:38], delta[:,38:],
+-            None if contacts is None else contacts.float(),
+-            None if collision is None else collision.float())
+-
+-  def forward_with_contacts(self, state, action, previous_action, context):
+-    pred,delta,contacts,_ = self.forward_all(state,action,previous_action,context)
++  @staticmethod
++  def inputs(state, action, previous_action, context):
++    if context.ndim != 2 or context.shape[-1] != 7+TERRAIN_FEATURE_DIM:
++      raise ValueError(f"Terrain dynamics require context7 + terrain{TERRAIN_FEATURE_DIM}; got {tuple(context.shape)}")
++    return torch.cat((Go2WWorldModel.inputs(state,action,previous_action,context[:,:7]),context[:,7:]),-1)
++
++  def _features(self,state,action,previous,context):
++    return self.input_norm(self.inputs(state,action,previous,context))
++
++  def _raw(self,state,action,previous,context):
++    x=self._features(state,action,previous,context)
++    for layer in list(self.net.children())[:-1]: x=layer(x)
++    raw=self.net[-1](x)*self.output_norm.scale+self.output_norm.mean
++    contacts=self.contact_head(x) if self.predict_contacts else None
++    if self.predict_collisions:
++      raw_collision=self.collision_head(x)
++      # The severe label is a strict subset of light_or_above by construction.
++      collision=torch.cat((raw_collision[:,:1],
++                           raw_collision[:,:1]-torch.nn.functional.softplus(raw_collision[:,1:2])),-1)
++    else:
++      collision=None
++    return raw,contacts,collision
++
++  def integrate(self,state,pose,raw,field,dt=None,decimation=None):
++    if pose is None or field is None:
++      raise ValueError("structured terrain integration requires the predicted pose and static field")
++    dt=self.dt if dt is None else float(dt)
++    decimation=self.decimation if decimation is None else int(decimation)
++    c=integration_coefficient(decimation)
++    dz=raw[:,0]
++    dv=raw[:,1:4]
++    dw=raw[:,4:7]
++    dq_res=raw[:,7:19]
++    dqd=raw[:,19:31]
++    dwheel=raw[:,31:35]
++    pose_res=raw[:,35:38]
++    velocity_mid=state[:,4:7]+c*dv
++    omega_mid=state[:,7:10]+c*dw
++    rotation=field.rotation(state,pose)
++    velocity_world=torch.einsum('bij,bj->bi',rotation,velocity_mid)
++    world_xy=dt*velocity_world[:,:2]
++    cy,sy=pose[:,2].cos(),pose[:,2].sin()
++    local_xy=torch.stack((cy*world_xy[:,0]+sy*world_xy[:,1],
++                          -sy*world_xy[:,0]+cy*world_xy[:,1]),-1)
++    yaw_delta=dt*_yaw_rate(state[:,1:4],omega_mid)
++    delta=torch.cat((local_xy+pose_res[:,:2],(yaw_delta+pose_res[:,2])[:,None]),-1)
++    next_pose=advance_pose(pose,delta)
++    base_world_z=field.sample(pose[:,:2])+state[:,0]
++    next_world_z=base_world_z+dt*velocity_world[:,2]+dz
++    next_z=next_world_z-field.sample(next_pose[:,:2])
++    next_gravity=_rotate_gravity(state[:,1:4],omega_mid,dt)
++    qnext=state[:,10:22]+dt*(state[:,22:34]+c*dqd)+dq_res
++    next_state=torch.cat((next_z[:,None],next_gravity,state[:,4:7]+dv,
++                          state[:,7:10]+dw,qnext,state[:,22:34]+dqd,
++                          state[:,34:38]+dwheel),-1)
++    return next_state,delta,next_pose
++
++  def encode_targets(self,state,next_state,pose,pose_delta,field,dt=None,decimation=None):
++    """Encode measured transitions as acceleration and integration residual targets."""
++    dt=self.dt if dt is None else float(dt)
++    c=integration_coefficient(self.decimation if decimation is None else decimation)
++    dv=next_state[:,4:7]-state[:,4:7]
++    dw=next_state[:,7:10]-state[:,7:10]
++    dqd=next_state[:,22:34]-state[:,22:34]
++    omega_mid=state[:,7:10]+c*dw
++    rotation=field.rotation(state,pose)
++    velocity_mid=state[:,4:7]+c*dv
++    velocity_world=torch.einsum('bij,bj->bi',rotation,velocity_mid)
++    world_xy=dt*velocity_world[:,:2]
++    cy,sy=pose[:,2].cos(),pose[:,2].sin()
++    local_xy=torch.stack((cy*world_xy[:,0]+sy*world_xy[:,1],
++                          -sy*world_xy[:,0]+cy*world_xy[:,1]),-1)
++    integrated_yaw=dt*_yaw_rate(state[:,1:4],omega_mid)
++    pose_res=torch.cat((pose_delta[:,:2]-local_xy,
++                        (pose_delta[:,2]-integrated_yaw)[:,None]),-1)
++    measured_next_pose=advance_pose(pose,pose_delta)
++    old_world_z=field.sample(pose[:,:2])+state[:,0]
++    measured_world_z=field.sample(measured_next_pose[:,:2])+next_state[:,0]
++    dz_res=measured_world_z-old_world_z-dt*velocity_world[:,2]
++    q_res=next_state[:,10:22]-(state[:,10:22]+dt*(state[:,22:34]+c*dqd))
++    return torch.cat((dz_res[:,None],dv,dw,q_res,dqd,
++                      next_state[:,34:38]-state[:,34:38],pose_res),-1)
++
++  @torch.no_grad()
++  def update_stats(self,state,action,previous,context,next_state,pose_delta,pose,field,valid=None,dt=None):
++    if valid is not None:
++      state,action,previous,context,next_state,pose_delta,pose=(x[valid] for x in
++        (state,action,previous,context,next_state,pose_delta,pose))
++    if not state.shape[0]: return
++    self.input_norm.update(self.inputs(state,action,previous,context))
++    self.output_norm.update(self.encode_targets(state,next_state,pose,pose_delta,field,dt))
++
++  def forward_all(self,state,action,previous_action,context,pose=None,field=None,dt=None,decimation=None):
++    raw,contacts,collision=self._raw(state,action,previous_action,context)
++    prediction,delta,_=self.integrate(state,pose,raw,field,dt,decimation)
++    return prediction,delta,contacts,collision
++
++  def forward_with_contacts(self,state,action,previous,context,pose=None,field=None,dt=None,decimation=None):
++    pred,delta,contacts,_=self.forward_all(state,action,previous,context,pose,field,dt,decimation)
+     return pred,delta,contacts
+ 
+-  def forward(self, state, action, previous_action, context):
+-    pred,delta,_ = self.forward_with_contacts(state,action,previous_action,context)
++  def forward(self,state,action,previous,context,pose=None,field=None,dt=None,decimation=None):
++    pred,delta,_,_=self.forward_all(state,action,previous,context,pose,field,dt,decimation)
+     return pred,delta
+@@ -49,19 +171,7 @@ class TerrainWorldModel(Go2WWorldModel):
+   def decode_contacts(prediction):
+-    """Contact probabilities and signed base-frame force vectors in newtons."""
+     return prediction[:,:4].sigmoid(),100.*prediction[:,4:].clamp(-10,10).sinh().reshape(-1,4,3)
+ 
+-  @staticmethod
+-  def inputs(state, action, previous_action, context):
+-    if context.shape[-1] != 7+SCAN_DIM:
+-      raise ValueError("Terrain dynamics require context7 plus height scan273")
+-    return torch.cat((Go2WWorldModel.inputs(state,action,previous_action,context[:,:7]),context[:,7:]),-1)
+-
+-  def terrain_loss_parts(self, b, field):
+-    state,pose=b["state"][:,0],b["world_pose"][:,0]
+-    mask=b["valid"].squeeze(-1).bool().cumprod(1).bool()
+-    # An all-terminal window can have absent state/contact gradients. Keep its
+-    # eager path so that Adam does not advance those parameters using zero gradients.
+-    if getattr(self, "_fixed_wm_step", None) is not None and mask.any():
+-      return fixed_wm_loss_parts(self, b, field, mask)
+-    # Include the first terminal transition for collision classification only.
++  def terrain_loss(self,b,field,dt=None,decimation=None):
++    state,pose=b['state'][:,0],b['world_pose'][:,0]
++    mask=b['valid'].squeeze(-1).bool().cumprod(1).bool()
+     prefix=torch.cat((torch.ones_like(mask[:,:1]),mask[:,:-1]),1)
+@@ -71,20 +181,22 @@ class TerrainWorldModel(Go2WWorldModel):
+     positives=total.detach().clone(); predicted=total.detach().clone()
+-    for t in range(b["action"].shape[1]):
++    for t in range(b['action'].shape[1]):
+       keep=prefix[:,t] if self.predict_collisions else mask[:,t]
+       if not keep.any(): break
+-      context=torch.cat((b["context"][keep,0],field.scan(state[keep],pose[keep])),-1)
+-      pred,delta,contact,collision=self.forward_all(state[keep],b["action"][keep,t],b["previous"][keep,t],context)
++      features=field.features(state[keep],pose[keep])
++      context=torch.cat((b['context'][keep,0],features),-1)
++      raw,contact,collision=self._raw(state[keep],b['action'][keep,t],b['previous'][keep,t],context)
+       current=mask[keep,t]
+-      # Never regress the reset state as the endpoint of a collision.
+       if current.any():
+-        error=torch.cat((pred[current]-b["next"][keep,t][current],delta[current]-b["pose"][keep,t][current]),-1)
+-        total=total+(error/self.output_norm.scale).square().mean(-1).sum()
++        target=self.encode_targets(state[keep][current],b['next'][keep,t][current],
++                                   pose[keep][current],b['pose'][keep,t][current],field,dt,decimation)
++        error=(raw[current]-target)/self.output_norm.scale
++        total=total+error.square().mean(-1).sum()
+         if self.predict_contacts:
+-          target=b["next_contacts"][keep,t][current]
+-          finite=torch.isfinite(target).all(-1)
+-          prediction=contact[current][finite]; target=target[finite]
++          target_contacts=b['next_contacts'][keep,t][current]
++          finite=torch.isfinite(target_contacts).all(-1)
++          prediction=contact[current][finite]; target_contacts=target_contacts[finite]
+           classification=torch.nn.functional.binary_cross_entropy_with_logits(
+-            prediction[:,:4],target[:,:4],reduction='none').mean(-1)
++            prediction[:,:4],target_contacts[:,:4],reduction='none').mean(-1)
+           force=torch.nn.functional.smooth_l1_loss(prediction[:,4:],
+-            torch.asinh(target[:,4:]/100.),reduction='none').mean(-1)
++            torch.asinh(target_contacts[:,4:]/100.),reduction='none').mean(-1)
+           total=total+.1*(classification+force).sum()
+@@ -92,2 +204,3 @@ class TerrainWorldModel(Go2WWorldModel):
+           force_total=force_total+force.detach().sum()
++      prediction,delta,next_pose=self.integrate(state[keep],pose[keep],raw,field,dt,decimation)
+       if self.predict_collisions:
+@@ -99,12 +212,7 @@ class TerrainWorldModel(Go2WWorldModel):
+         collision_count=collision_count+usable.sum()
+-        positives=positives+labels.detach().sum()
+-        predicted=predicted+logits.detach().sigmoid().sum()
+-      next_pose=advance_pose(pose[keep],delta)
++        positives=positives+labels.detach().sum(0).sum()
++        predicted=predicted+logits.detach().sigmoid().sum(0).sum()
+       state=state.clone(); pose=pose.clone()
+-      state[keep]=pred; pose[keep]=next_pose
+-    return total, collision_total, contact_total, force_total, collision_count, positives, predicted, mask.sum()
+-
+-  def terrain_loss(self, b, field):
+-    total, collision_total, contact_total, force_total, collision_count, positives, predicted, count = self.terrain_loss_parts(b, field)
+-    count=count.clamp_min(1)
++      state[keep]=prediction; pose[keep]=next_pose
++    count=mask.sum().clamp_min(1)
+     if self.predict_contacts:
+@@ -116,3 +224,3 @@ class TerrainWorldModel(Go2WWorldModel):
+       self.last_contact_metrics.update(collision_bce=collision_total.detach()/denom,
+-        collision_label_rate=positives/denom,collision_prediction_mean=predicted/denom,
++        collision_label_rate=positives/(denom*2),collision_prediction_mean=predicted/(denom*2),
+         collision_label_count=collision_count)
+@@ -121,9 +229,14 @@ class TerrainWorldModel(Go2WWorldModel):
+   def checkpoint(self):
+-    return {"format":FORMAT,"hidden":self.hidden,"contacts":self.predict_contacts,"collisions":self.predict_collisions,"model":self.state_dict()}
++    return {'format':FORMAT,'hidden':self.hidden,'contacts':self.predict_contacts,
++            'collisions':self.predict_collisions,'decimation':self.decimation,'dt':self.dt,
++            'model':self.state_dict()}
+ 
+   @classmethod
+-  def from_checkpoint(cls, checkpoint, device="cpu"):
+-    if checkpoint.get("format") != FORMAT: raise ValueError("Expected terrain dynamics checkpoint")
+-    model=cls(checkpoint["hidden"],contacts=checkpoint.get("contacts",False),collisions=checkpoint.get("collisions",False)).to(device)
+-    model.load_state_dict(checkpoint["model"])
++  def from_checkpoint(cls,checkpoint,device='cpu'):
++    if checkpoint.get('format')!=FORMAT:
++      raise ValueError('Expected structured terrain dynamics checkpoint; old WM formats need a new warm start')
++    model=cls(checkpoint['hidden'],contacts=checkpoint.get('contacts',False),
++              collisions=checkpoint.get('collisions',False),decimation=checkpoint['decimation'],
++              dt=checkpoint['dt']).to(device)
++    model.load_state_dict(checkpoint['model'])
+     return model
 diff --git a/go2w_supermimic/core/train.py b/go2w_supermimic/core/train.py
-index 054aa91..db7dcf4 100644
+index 054aa91..dd3315a 100644
 --- a/go2w_supermimic/core/train.py
 +++ b/go2w_supermimic/core/train.py
-@@ -17,6 +17,7 @@ from .policy import Actor, Network, FRAME_DIM, CRITIC_DIM, POLICY_FORMAT, critic
- from .replay import Replay
- from .imagine import frozen, rollout, make_imagined_step
+@@ -19,2 +19,3 @@ from .imagine import frozen, rollout, make_imagined_step
  from .recovery import recover_invalid_envs
 +from .precision_optimization import load_config, adapt_critic_state
  from .training_acceleration import initialize_learner
- from .training_accumulation import accumulated_actor, accumulated_dynamics, capture_rng, restore_rng
- 
-@@ -78,6 +79,8 @@ class Learner:
-   """Pure-Torch learner; also usable in small CPU tests without mjlab."""
-   def __init__(self, args, field=None):
+@@ -80,2 +81,4 @@ class Learner:
      self.args, self.field = args, field
 +    self.precision_config = (load_config(args.precision_optimization_config)
 +                             if args.precision_optimization_config else None)
      self.format = POLICY_FORMAT
-     self.model_class = Go2WWorldModel
-     extra = 0
-@@ -91,7 +94,8 @@ class Learner:
+@@ -91,5 +94,8 @@ class Learner:
      self.model = self.model_class(tuple(args.wm_hidden), **(
-       {"contacts":args.terrain_revision >= 4, "collisions":args.terrain_revision >= 7 and not teacher} if field is not None else {})).to(args.device)
+-      {"contacts":args.terrain_revision >= 4, "collisions":args.terrain_revision >= 7 and not teacher} if field is not None else {})).to(args.device)
++      {"contacts":args.terrain_revision >= 4, "collisions":args.terrain_revision >= 7 and not teacher,
++       **({"decimation":getattr(args,"physics_decimation",4), "dt":getattr(args,"control_dt",.02)}
++          if self.precision_config is not None and not teacher else {})} if field is not None else {})).to(args.device)
      self.actor = Actor(args.history, tuple(args.actor_hidden), scan_dim=extra if teacher else 0).to(args.device)
 -    self.critic = Network(CRITIC_DIM + extra, 1, tuple(args.critic_hidden)).to(args.device)
 +    self.critic = Network(CRITIC_DIM + extra + (3 if self.precision_config is not None else 0),
 +                          1, tuple(args.critic_hidden)).to(args.device)
      self.target = copy.deepcopy(self.critic)
-     self.optimizers = [torch.optim.Adam(module.parameters(), lr=args.lr)
-                        for module in (self.model, self.actor, self.critic)]
-@@ -103,9 +107,16 @@ class Learner:
+@@ -103,7 +109,16 @@ class Learner:
      self.imagined_step = None
++    from .replay import AdaptiveSkillSampler
++    self.adaptive_sampler=AdaptiveSkillSampler(args.device)
      initialize_learner(self)
  
 -  def critic_input(self, state, command, context, previous, pose):
@@ -843,19 +1417,55 @@ index 054aa91..db7dcf4 100644
 +      pieces.append(motion_error)
 +    return torch.cat(pieces, -1)
  
-   def fit(self, b):
-     if self.field is not None:
-@@ -207,21 +218,54 @@ class Learner:
-       raise ValueError("Resume requires the same Teacher task, obstacle level and reward revision")
-     if self.field is not None and ckpt["config"]["seed"] != self.args.seed:
+@@ -133,3 +148,3 @@ class Learner:
+ 
+-  def improve(self, seed, constants, weights, env_order, dt):
++  def improve(self, seed, constants, weights, env_order, dt, *, update_actor=True):
+     args = self.args
+@@ -141,3 +156,4 @@ class Learner:
+       if args.imag_micro_batch:
+-        result = accumulated_actor(rollout, self, seed, constants, weights, env_order, dt, finish_update)
++        result = accumulated_actor(rollout, self, seed, constants, weights, env_order, dt,
++                                   finish_update, update_actor=update_actor)
+         if result is None:
+@@ -147,10 +163,14 @@ class Learner:
+       else:
+-        actor_loss, inputs, targets = rollout(
+-          self.model, self.actor, self.target, seed, constants, weights, env_order,
+-          horizon=args.horizon, dt=dt, gamma=args.gamma, lam=args.lam, field=self.field,
+-          step_fn=self.imagined_step)
+-        if not update(self.optimizers[1], actor_loss, self.actor.parameters(), args.actor_grad_clip_element):
++        with torch.set_grad_enabled(update_actor):
++          actor_loss, inputs, targets = rollout(
++            self.model, self.actor, self.target, seed, constants, weights, env_order,
++            horizon=args.horizon, dt=dt, gamma=args.gamma, lam=args.lam, field=self.field,
++            step_fn=self.imagined_step)
++        if not torch.isfinite(actor_loss):
++          self.skipped_updates += 1
++          return None, None
++        if update_actor and not update(self.optimizers[1], actor_loss, self.actor.parameters(), args.actor_grad_clip_element):
+           self.skipped_updates += 1
+           return None, None
+-    x, y = inputs.flatten(0, 1), targets.flatten()
++    x, y = inputs.flatten(0, 1).detach(), targets.flatten().detach()
+     critic_losses = []
+@@ -169,3 +189,4 @@ class Learner:
+       self.target.norm.load_state_dict(self.critic.norm.state_dict())
+-    self.policy_updates += 1
++    if update_actor:
++      self.policy_updates += 1
+     return self.metric(actor_loss), self.metric(torch.stack(critic_losses).mean())
+@@ -189,2 +210,3 @@ class Learner:
+       "policy_updates": self.policy_updates, "env_action_order": list(env_order), "dt": dt,
++      "adaptive_sampler": self.adaptive_sampler.state_dict(),
+     }
+@@ -209,3 +231,4 @@ class Learner:
        raise ValueError("Terrain resume requires the same terrain seed")
 -    if ckpt["config"].get("terrain_revision", 1) != getattr(self.args, "terrain_revision", 1):
 +    if (self.precision_config is None and
 +        ckpt["config"].get("terrain_revision", 1) != getattr(self.args, "terrain_revision", 1)):
        raise ValueError("Terrain revision/action scale differs; start a new run for a different revision")
-     if checkpoint_wheel_vel(ckpt):
-       raise ValueError("Legacy actor uses measured wheel speeds; start a new run for the 245D actor")
-     self.actor.load_state_dict(ckpt["actor"])
+@@ -215,7 +238,35 @@ class Learner:
      self.model.load_state_dict(self.model_class.from_checkpoint(ckpt["world_model"]).state_dict())
 -    self.critic.load_state_dict(ckpt["critic"])
 -    self.target.load_state_dict(ckpt["target_critic"])
@@ -892,8 +1502,9 @@ index 054aa91..db7dcf4 100644
 +      for group in self.optimizers[0].param_groups:
 +        group['lr'] = self.args.lr
      self.policy_updates = ckpt["policy_updates"]
++    self.adaptive_sampler.load_state_dict(ckpt.get('adaptive_sampler'))
      self.skipped_updates = ckpt.get("skipped_updates", 0)
-     self.rng_state = ckpt.get("rng_state")
+@@ -223,3 +274,8 @@ class Learner:
      self.terrain_state = ckpt.get("terrain_state")
 -    self.curriculum_state = ckpt.get("curriculum_state")
 +    self.curriculum_state = (None if migration_from_v7 else ckpt.get("curriculum_state"))
@@ -903,28 +1514,28 @@ index 054aa91..db7dcf4 100644
 +      if "stats" not in self.curriculum_state or self.curriculum_state["stats"].ndim != 3:
 +        raise ValueError("V8 resume checkpoint has invalid terrain curriculum statistics")
      self.env_steps = ckpt.get("env_steps", ckpt["step"] * ckpt["config"].get("num_steps_per_env", 1))
-     return ckpt["step"]
- 
-@@ -255,12 +299,13 @@ def parser():
-   p.add_argument("--teacher-task", choices=("platform", "gap"))
-   p.add_argument("--level", type=int, choices=range(6), help="Fixed Teacher obstacle level")
+@@ -240,2 +296,6 @@ def parser():
+     p.add_argument("--" + name, type=float, default=default)
++  p.add_argument("--wm-warm-start-only", action="store_true",
++                 help="Collect and fit the new World Model while freezing Actor/Critic optimization")
++  p.add_argument("--critic-warm-start-only", action="store_true",
++                 help="Adapt the Critic on fresh imagination targets while freezing Actor weights and normalization")
+   p.add_argument("--execution", choices=("reference", "queued"), default="reference")
+@@ -257,4 +317,4 @@ def parser():
    p.add_argument("--terrain", action="store_true", help="Blind static rough-terrain task")
 -  p.add_argument("--terrain-revision", type=int, choices=(1, 2, 3, 4, 5, 6, 7), default=1,
 -                 help="2: larger leg actions; 3: bidirectional commands; 4: rolling rewards and 30cm stairs; 5: performance-gated stair curriculum; 6: wheel-local clearance; 7: v5 plus non-wheel collision termination; new run required")
 +  p.add_argument("--terrain-revision", type=int, choices=(1, 2, 3, 4, 5, 6, 7, 8), default=1,
 +                 help="Revision 8 is the isolated precision post-training terrain profile")
    p.add_argument("--command-curriculum", action="store_true", help="Progressively widen velocity ranges")
-   p.add_argument("--command-curriculum-start", type=int, default=0, help="Learner iteration where the velocity schedule starts; preserve on resume")
-   p.add_argument("--init-actor", default="", help="Initialize only the actor from a flat policy; dynamics/critic start fresh")
+@@ -263,2 +323,3 @@ def parser():
    p.add_argument("--resume", default="")
 +  p.add_argument("--precision-optimization-config", default="")
    p.add_argument("--output", default="")
-   return p
- 
-@@ -268,6 +313,12 @@ def parser():
- def main(argv=None):
-   p = parser()
+@@ -270,2 +331,10 @@ def main(argv=None):
    args = p.parse_args(argv)
++  if args.wm_warm_start_only and args.critic_warm_start_only:
++    p.error("Choose WM warm-start or Critic warm-start, not both")
 +  precision_config = (load_config(args.precision_optimization_config)
 +                      if args.precision_optimization_config else None)
 +  if precision_config is not None and (not args.terrain or args.terrain_revision != 8):
@@ -932,11 +1543,7 @@ index 054aa91..db7dcf4 100644
 +  if precision_config is None and args.terrain_revision == 8:
 +    p.error("Terrain revision 8 requires its explicit precision optimization config")
    if args.teacher_task:
-     # Shared training settings recorded by go2w_vision_30000. Keep the
-     # requested Teacher concurrency and its separate obstacle curriculum.
-@@ -288,9 +339,9 @@ def main(argv=None):
-   if any(micro is not None and not 1 <= micro <= batch for micro, batch in
-          ((args.imag_micro_batch, args.imag_batch), (args.wm_micro_batch, args.wm_batch))):
+@@ -290,5 +359,5 @@ def main(argv=None):
      p.error("Micro batch must be between 1 and its effective batch")
 -  if (args.imag_micro_batch or args.wm_micro_batch) and (not args.terrain or args.terrain_revision != 7 or args.teacher_task):
 +  if (args.imag_micro_batch or args.wm_micro_batch) and (not args.terrain or args.terrain_revision not in (7, 8) or args.teacher_task):
@@ -944,11 +1551,18 @@ index 054aa91..db7dcf4 100644
 -  if not args.terrain or args.terrain_revision != 7 or args.teacher_task:
 +  if not args.terrain or args.terrain_revision not in (7, 8) or args.teacher_task:
      p.error("Acceleration options require the Blind terrain training task")
-   queued = args.execution == "queued"
-   stair_training = args.terrain_revision >= 5 and not args.teacher_task
-@@ -332,10 +383,50 @@ def main(argv=None):
-       p.error("command-curriculum requires terrain revision >=4")
-     from .command_curriculum import set_command_stage
+@@ -319,3 +388,3 @@ def main(argv=None):
+     p.error("Choose resume or init-actor")
+-  if args.terrain_revision >= 2 and (not args.terrain or args.init_actor):
++  if args.terrain_revision >= 2 and (not args.terrain or (args.init_actor and precision_config is None)):
+     p.error("terrain-revision >=2 requires --terrain and cannot initialize a flat actor")
+@@ -326,3 +395,4 @@ def main(argv=None):
+     from go2w_supermimic.env.terrain import go2w_velocity_terrain_env_cfg
+-    cfg = go2w_velocity_terrain_env_cfg(history=args.history, seed=args.seed, revision=args.terrain_revision)
++    cfg = go2w_velocity_terrain_env_cfg(history=args.history, seed=args.seed, revision=args.terrain_revision,
++        disable_front_sensor_collision=bool(precision_config and precision_config['collision'].get('disable_front_sensor_collision',False)))
+   else:
+@@ -334,6 +404,54 @@ def main(argv=None):
      set_command_stage(cfg.commands["twist"], 0)
 +  if precision_config is not None:
 +    command_cfg = cfg.commands['twist']
@@ -986,29 +1600,34 @@ index 054aa91..db7dcf4 100644
 +          cfg.rewards[name].weight = -abs(reward['weight']) if reward.get('enabled', True) else 0.0
 +        else:
 +          cfg.rewards[name].weight = reward['weight'] if reward.get('enabled', True) else 0.0
++    collision=precision_config['collision']
++    cfg.terminations['illegal_nonwheel_contact'].params.update(
++        light_force_threshold=collision['light_force_threshold_n'],
++        severe_force_threshold=collision['severe_force_threshold_n'],
++        terminate_on_severe=collision['terminate_on_severe'],
++        terminate_on_light=collision['terminate_on_light'])
    cfg.seed = args.seed
    cfg.scene.num_envs = args.num_envs
++  args.physics_decimation = int(cfg.decimation)
    env = ManagerBasedRlEnv(cfg=cfg, device=args.device)
    try:
++    args.control_dt = float(env.step_dt)
 +    if precision_config is not None:
 +      env._precision_optimization_config = precision_config
 +      env._precision_motion_error = torch.zeros(args.num_envs, 3, device=args.device)
 +      env._precision_previous_command = torch.zeros(args.num_envs, 3, device=args.device)
      obs, _ = env.reset()
-     field = None
-     if args.terrain:
-@@ -348,6 +439,8 @@ def main(argv=None):
-       bridge = TerrainBridge(env, field)
-       env._go2w_posture_bridge = bridge
+@@ -350,2 +468,4 @@ def main(argv=None):
        print(f"Shared terrain atlas: {field.h.numel()*4/2**20:.1f} MiB", flush=True)
 +      if precision_config is not None:
 +        env._precision_previous_pose = bridge.pose().clone()
      else:
-       bridge = Go2WBridge(env)
-     learner = Learner(args, field)
-@@ -361,37 +454,55 @@ def main(argv=None):
-         raise ValueError("Cannot initialize a 245D actor from a legacy wheel-speed actor")
-       learner.actor.load_state_dict(ckpt["actor"])
+@@ -355,3 +475,3 @@ def main(argv=None):
+       ckpt = torch.load(args.init_actor, map_location=args.device, weights_only=True)
+-      if ckpt.get("format") != POLICY_FORMAT or ckpt["history"] != args.history:
++      if ckpt.get("format") not in (POLICY_FORMAT, "go2w-terrain-policy-v1") or ckpt["history"] != args.history:
+         raise ValueError("init-actor requires a matching flat Go2W actor")
+@@ -363,2 +483,9 @@ def main(argv=None):
      constants = constants_from_bridge(bridge)
 +    if precision_config is not None:
 +      constants['precision_optimization'] = precision_config['rewards']
@@ -1018,41 +1637,37 @@ index 054aa91..db7dcf4 100644
 +      constants['obstacle_progress_min_speed'] = (
 +          1e-6 if precision_config['course'].get('low_speed_progress_enabled', True) else .1)
      weights = {name: term.weight for name, term in cfg.rewards.items()}
-     contact_targets = args.terrain and args.terrain_revision >= 4
+@@ -366,5 +493,8 @@ def main(argv=None):
      replay = Replay(args.buffer_len, args.num_envs, args.device, FRAME_DIM * args.history,
 -                    terrain=args.terrain, contacts=contact_targets, courses=stair_training, collisions=collision_targets)
 +                    terrain=args.terrain, contacts=contact_targets, courses=stair_training, collisions=collision_targets,
 +                    motion_error=precision_config is not None)
      replay.queued = queued
      start = learner.load(args.resume, bridge.to_env, env.step_dt) if args.resume else 0
++    if precision_config is not None and args.actor_schedule_start < 0:
++      args.actor_schedule_start=start+(0 if (args.wm_warm_start_only or args.critic_warm_start_only) else args.warmup)
      if args.command_curriculum:
-       set_command_stage(env.command_manager.get_term("twist").cfg,
+@@ -372,3 +502,4 @@ def main(argv=None):
                          start - args.command_curriculum_start,
 -                        stage=(int(learner.curriculum_state['stage']) if learner.curriculum_state else 0)
 +                        stage=(precision_config['commands']['stage'] if precision_config is not None else
 +                               int(learner.curriculum_state['stage']) if learner.curriculum_state else 0)
                          if stair_training else None)
-     if args.terrain and learner.terrain_state is not None:
-       terrain = env.scene.terrain
-       levels = learner.terrain_state["levels"].to(args.device)
+@@ -378,4 +509,4 @@ def main(argv=None):
        types = learner.terrain_state["types"].to(args.device)
 -      if levels.shape != terrain.terrain_levels.shape:
 -        raise ValueError("Terrain resume requires the same num-envs")
 +      if levels.shape != terrain.terrain_levels.shape or types.shape != terrain.terrain_types.shape:
 +        raise ValueError("Terrain resume requires the same num-envs and terrain layout")
        terrain.terrain_levels.copy_(levels)
-       terrain.terrain_types.copy_(types)
-       terrain.env_origins.copy_(terrain.terrain_origins[levels, types])
-       if args.teacher_task and "failure_streak" in learner.terrain_state:
-         env._teacher_failure_streak = learner.terrain_state["failure_streak"].to(args.device)
+@@ -386,2 +517,6 @@ def main(argv=None):
        obs, _ = env.reset()
 +      if precision_config is not None:
 +        env._precision_motion_error.zero_()
 +        env._precision_previous_command.zero_()
 +        env._precision_previous_pose.copy_(bridge.pose())
      if stair_training:
-       from .stair_curriculum import buffers, next_stage, summary
-       stats = buffers(env)
+@@ -390,6 +525,11 @@ def main(argv=None):
        saved = learner.curriculum_state
 -      command_stage = int(saved['stage']) if saved else 0
 -      velocity_ema = saved['velocity_ema'] if saved else [1., 1., 1.]
@@ -1066,11 +1681,7 @@ index 054aa91..db7dcf4 100644
          stats.copy_(saved['stats'].to(env.device))
 +      velocity_ema = saved.get('velocity_ema', [1., 1., 1.]) if saved else [1., 1., 1.]
        set_command_stage(env.command_manager.get_term('twist').cfg, 0, stage=command_stage)
-     if start >= args.iterations:
-       raise ValueError("iterations must exceed the resumed checkpoint step")
-@@ -405,6 +516,19 @@ def main(argv=None):
-     ou = torch.zeros_like(previous)
-     totals = torch.zeros(6, device=args.device)
+@@ -407,2 +547,19 @@ def main(argv=None):
      reward_totals = torch.zeros(len(env.reward_manager.active_terms), device=args.device)
 +    if precision_config is not None:
 +      command_hist = torch.zeros(6, 3, 3, device=args.device, dtype=torch.int64)
@@ -1085,12 +1696,12 @@ index 054aa91..db7dcf4 100644
 +      motion_clipped = torch.zeros((), device=args.device)
 +      motion_samples = torch.zeros((), device=args.device)
 +      zero_command_count = torch.zeros((), device=args.device)
++      exploration_noise_square=torch.zeros(16,device=args.device)
++      exploration_noise_samples=torch.zeros((),device=args.device)
++      adaptive_metrics=None
++      adaptive_state_metrics=None
      interval_steps = 0
-     nonwheel_terminations = torch.zeros((), device=args.device, dtype=torch.int64) if queued else 0
-     invalid_env_resets = torch.zeros_like(nonwheel_terminations) if queued else 0
-@@ -424,11 +548,19 @@ def main(argv=None):
-             history = obs["actor"].clone()
-             state, pose, context = bridge.state(), bridge.pose(), bridge.context()
+@@ -426,2 +583,8 @@ def main(argv=None):
              command = env.command_manager.get_command("twist").clone()
 +            if precision_config is not None:
 +              from .precision_optimization import reset_motion_error_for_command
@@ -1099,28 +1710,40 @@ index 054aa91..db7dcf4 100644
 +                  precision_config['rewards']))
 +              env._precision_previous_command.copy_(command)
              bias = bridge.robot.data.encoder_bias[:, bridge.legs].clone()
-             scan = field.scan(state, pose) if field is not None else None
+@@ -429,7 +592,23 @@ def main(argv=None):
              actor_obs = torch.cat((history, scan), -1) if learner.actor.scan_dim else history
-             learner.actor.norm.update(actor_obs)
+-            learner.actor.norm.update(actor_obs)
 -            learner.critic.norm.update(learner.critic_input(state, command, context, previous, pose))
++            if not (args.wm_warm_start_only or args.critic_warm_start_only):
++              learner.actor.norm.update(actor_obs)
 +            learner.critic.norm.update(learner.critic_input(
 +                state, command, context, previous, pose,
 +                env._precision_motion_error if precision_config is not None else None))
              learner.target.norm.load_state_dict(learner.critic.norm.state_dict())
-             ou = 0.95 * ou + (1 - 0.95**2)**0.5 * torch.randn_like(ou)
-             action = (learner.actor(actor_obs) + args.action_noise * ou).clamp(-1., 1.)
-@@ -436,6 +568,8 @@ def main(argv=None):
-               course_types = env.scene.terrain.terrain_types.clone()
-               course_levels = env.scene.terrain.terrain_levels.clone()
+-            ou = 0.95 * ou + (1 - 0.95**2)**0.5 * torch.randn_like(ou)
+-            action = (learner.actor(actor_obs) + args.action_noise * ou).clamp(-1., 1.)
++            if precision_config is None:
++              ou = 0.95 * ou + (1 - 0.95**2)**0.5 * torch.randn_like(ou)
++              action_noise=args.action_noise*ou
++            else:
++              exploration=precision_config['exploration']
++              rho=exploration['ou_rho']
++              ou = rho * ou + (1 - rho**2)**0.5 * torch.randn_like(ou)
++              scales=ou.new_tensor((exploration['hip_noise'],)*4+(exploration['thigh_noise'],)*4+
++                                   (exploration['calf_noise'],)*4+(exploration['wheel_noise'],)*4)
++              action_noise=scales*ou
++            raw_action=learner.actor(actor_obs)
++            action = (raw_action + action_noise).clamp(-1., 1.)
++            if precision_config is not None:
++              exploration_noise_square+=(action-raw_action).square().sum(0)
++              exploration_noise_samples+=len(action)
+             if stair_training:
+@@ -438,2 +617,4 @@ def main(argv=None):
                course_origins = env.scene.env_origins.clone()
 +            start_motion_error = (env._precision_motion_error.clone()
 +                                  if precision_config is not None else None)
              obs, real_reward, terminated, truncated, _ = env.step(bridge.env_action(action))
-             terminated, truncated = terminated.clone(), truncated.clone()
-             obs, bad = recover_invalid_envs(env, obs, real_reward)
-@@ -444,7 +578,39 @@ def main(argv=None):
-             real_reward = torch.where(bad, torch.zeros_like(real_reward), real_reward)
-             nxt, new_pose = bridge.state(), bridge.pose()
+@@ -446,3 +627,35 @@ def main(argv=None):
              delta = pose_delta(pose, new_pose)
 +            if precision_config is not None:
 +              ended = terminated | truncated | bad
@@ -1156,34 +1779,72 @@ index 054aa91..db7dcf4 100644
 +              wheel_body_bias += ((nxt[:, 4] - command[:, 0]) * straight_flat).sum()
 +              wheel_sample_count += straight_flat.sum()
              if queued:
-               reward_totals += torch.where(bad[:, None], 0., env.reward_manager._step_reward).sum(0)
-             else:
-@@ -477,6 +643,7 @@ def main(argv=None):
-             replay.add(state=state, action=action, previous=previous, context=context,
-                        next=nxt, pose=delta, valid=valid[:, None], history=history,
+@@ -462,3 +675,4 @@ def main(argv=None):
+               label_valid = env._nonwheel_label_valid & ~bad & torch.isfinite(state).all(-1)
+-              course_data.update(collision=env._nonwheel_hit[:,None].float(),
++              course_data.update(collision=torch.stack((env._nonwheel_light.float(),
++                                                        env._nonwheel_severe.float()),-1),
+                                  collision_valid=label_valid[:,None].float())
+@@ -479,2 +693,3 @@ def main(argv=None):
                         command=command, bias=bias, **({"world_pose": pose} if args.terrain else {}),
 +                       **({"motion_error": start_motion_error} if precision_config is not None else {}),
                         **({"next_contacts":bridge.contacts()} if contact_targets else {}), **course_data)
-             # Reuse one compact index for all normalizer inputs.
-             rows = valid.nonzero(as_tuple=True)[0] if queued else valid
-@@ -500,8 +667,13 @@ def main(argv=None):
-             wm_loss = learner.fit(batch)
+@@ -483,5 +698,14 @@ def main(argv=None):
+             if (rows.numel() if queued else valid.any()):
+-              model_context = context if field is None else torch.cat((context, scan), -1)
+-              learner.model.update_stats(state[rows], action[rows], previous[rows], model_context[rows],
+-                                          nxt[rows], delta[rows])
++              if field is None:
++                model_context=context
++              elif precision_config is not None:
++                model_context=torch.cat((context,field.features(state,pose)),-1)
++              else:
++                model_context=torch.cat((context,scan),-1)
++              if precision_config is not None:
++                learner.model.update_stats(state[rows],action[rows],previous[rows],model_context[rows],
++                    nxt[rows],delta[rows],pose[rows],field,dt=env.step_dt)
++              else:
++                learner.model.update_stats(state[rows],action[rows],previous[rows],model_context[rows],
++                    nxt[rows],delta[rows])
+             if queued:
+@@ -501,7 +725,32 @@ def main(argv=None):
            # Replay is not checkpointed; refit it during warmup after every resume.
-           if step - start >= args.warmup:
+-          if step - start >= args.warmup:
 -            keys = ("state", "previous", "history", "command", "context", "bias", "world_pose") if queued else None
+-            seed = {k: v[:, 0] for k, v in replay.sample(args.imag_batch, 1, keys).items()}
+-            actor_loss, critic_loss = learner.improve(seed, constants, weights, bridge.to_env, env.step_dt)
++          if step - start >= args.warmup and not args.wm_warm_start_only:
 +            keys = ("state", "previous", "history", "command", "context", "bias", "world_pose",
 +                    *(('motion_error', 'course') if precision_config is not None else ())) if queued else None
-             seed = {k: v[:, 0] for k, v in replay.sample(args.imag_batch, 1, keys).items()}
++            if (precision_config is not None
++                and precision_config['adaptive_sampling'].get('enabled',False)):
++              seed,adaptive_metrics=replay.sample_actor(args.imag_batch,
++                  precision_config['adaptive_sampling'],learner.adaptive_sampler)
++            else:
++              seed = {k:v[:,0] for k,v in replay.sample(args.imag_batch,1,keys).items()}
++              adaptive_metrics=None
 +            if precision_config is not None:
 +              seed_actual = torch.cat((seed['state'][:, 4:6], seed['state'][:, 9:10]), -1)
 +              seed_counts, _, _ = low_speed_tracking(seed['command'], seed_actual)
 +              replay_low_speed_counts += seed_counts
-             actor_loss, critic_loss = learner.improve(seed, constants, weights, bridge.to_env, env.step_dt)
++            actor_loss, critic_loss = learner.improve(
++                seed, constants, weights, bridge.to_env, env.step_dt,
++                update_actor=not args.critic_warm_start_only)
          if (step + 1) % args.log_interval == 0 or step + 1 == args.iterations:
++          if (precision_config is not None and stair_training
++              and precision_config['adaptive_sampling'].get('enabled',False)
++              and (step+1)%precision_config['adaptive_sampling']['update_interval_iterations']==0
++              and replay.size>=args.wm_window):
++            probe=replay.sample(max(4096,10*precision_config['adaptive_sampling']['min_valid_samples']),2,
++                                ('state','command','valid','course'))
++            stable=(probe['valid'][:,:,0].bool().all(-1)
++                    & ((probe['command'][:,0]-probe['command'][:,1]).abs().amax(-1)<1e-6))
++            adaptive_state_metrics=learner.adaptive_sampler.update(
++                probe['command'][:,1],probe['state'][:,1],probe['course'][:,1],
++                probe['valid'][:,1,0].bool(),precision_config['adaptive_sampling'],
++                getattr(env,'_stair_stats',None),stable=stable)
            if queued:
-@@ -522,6 +694,27 @@ def main(argv=None):
-                      elapsed_s=time.monotonic() - began)
-           if collision_targets:
+@@ -524,2 +773,44 @@ def main(argv=None):
              row['nonwheel_terminations'] = int(nonwheel_terminations)
 +          if precision_config is not None:
 +            row['tracking_low_speed'] = {
@@ -1199,6 +1860,27 @@ index 054aa91..db7dcf4 100644
 +              'mean_yaw_rad': env._precision_motion_error[:, 2].abs().mean().item(),
 +              'clipping_fraction': (motion_clipped / motion_samples.clamp_min(1)).item(),
 +            }
++            row['exploration_noise_rms']=(exploration_noise_square/
++                exploration_noise_samples.clamp_min(1)).sqrt().tolist()
++            row['wm_training_stage']=('warm_start_only' if args.wm_warm_start_only else
++                'critic_warm_start_only' if args.critic_warm_start_only else 'joint')
++            row['adaptive_sampling']={
++              'enabled':precision_config['adaptive_sampling'].get('enabled',False),
++              'last_sample_counts':None if adaptive_metrics is None else
++                adaptive_metrics['adaptive_skill_counts'].tolist(),
++              'last_skill_probabilities':None if adaptive_metrics is None else
++                adaptive_metrics['adaptive_skill_probabilities'].tolist(),
++              'uniform_fallback_fraction':None if adaptive_metrics is None else
++                float(adaptive_metrics['adaptive_uniform_fallback_fraction']),
++              'scores':None if adaptive_state_metrics is None else
++                adaptive_state_metrics['skill_current_score'].tolist(),
++              'best_scores':None if adaptive_state_metrics is None else
++                adaptive_state_metrics['skill_best_score'].tolist(),
++              'priorities':None if adaptive_state_metrics is None else
++                adaptive_state_metrics['skill_priority'].tolist(),
++              'valid_samples':None if adaptive_state_metrics is None else
++                adaptive_state_metrics['skill_valid_samples'].tolist(),
++            }
 +            wheel_denom = wheel_sample_count.clamp_min(1)
 +            row['wheel_tracking'] = {
 +              'rmse_m_s': (wheel_error_square / wheel_denom).sqrt().item(),
@@ -1207,11 +1889,7 @@ index 054aa91..db7dcf4 100644
 +              'samples': int(wheel_sample_count.item()),
 +            }
            if args.terrain:
-             row.update({k:v.item() for k,v in learner.model.last_contact_metrics.items()})
-             levels = env.scene.terrain.terrain_levels
-@@ -542,8 +735,10 @@ def main(argv=None):
-             velocity_ema = [.9*a + .1*b for a,b in zip(velocity_ema, row['velocity_mae'])]
-             row['terrain_details'] = summary(env)
+@@ -544,4 +835,6 @@ def main(argv=None):
              row['success_archive_windows'] = 0 if replay.success_archive is None else replay.success_archive.size
 -            promoted = next_stage(command_stage, step + 1 - args.command_curriculum_start,
 -                                  env._stair_stats.cpu().numpy(), velocity_ema)
@@ -1220,11 +1898,7 @@ index 054aa91..db7dcf4 100644
 +                        if precision_config is None or precision_config['commands']['automatic_stage_promotion']
 +                        else command_stage)
              row['next_command_stage'] = promoted
-           if args.command_curriculum:
-             ranges = env.command_manager.get_term("twist").cfg.ranges
-@@ -560,6 +755,19 @@ def main(argv=None):
-             set_command_stage(env.command_manager.get_term('twist').cfg, 0, stage=command_stage)
-           reward_totals.zero_()
+@@ -562,2 +855,17 @@ def main(argv=None):
            totals.zero_()
 +          if precision_config is not None:
 +            command_hist.zero_()
@@ -1239,26 +1913,73 @@ index 054aa91..db7dcf4 100644
 +            motion_clipped.zero_()
 +            motion_samples.zero_()
 +            zero_command_count.zero_()
++            exploration_noise_square.zero_()
++            exploration_noise_samples.zero_()
            interval_steps = 0
-         if (step + 1) % args.save_interval == 0 or step + 1 == args.iterations:
-           if args.terrain:
+diff --git a/go2w_supermimic/core/training_accumulation.py b/go2w_supermimic/core/training_accumulation.py
+index 721b993..0c2b688 100644
+--- a/go2w_supermimic/core/training_accumulation.py
++++ b/go2w_supermimic/core/training_accumulation.py
+@@ -19,3 +19,4 @@ def observation_noise(state, horizon):
+ 
+-def accumulated_actor(rollout, learner, seed, constants, weights, order, dt, finish_update):
++def accumulated_actor(rollout, learner, seed, constants, weights, order, dt, finish_update,
++                     *, update_actor=True):
+     args = learner.args
+@@ -28,8 +29,9 @@ def accumulated_actor(rollout, learner, seed, constants, weights, order, dt, fin
+         part = slice(start, min(size, start + args.imag_micro_batch))
+-        loss, inputs, targets = rollout(
+-            learner.model, learner.actor, learner.target, {k: v[part] for k, v in seed.items()},
+-            constants, weights, order, horizon=args.horizon, dt=dt, gamma=args.gamma, lam=args.lam,
+-            field=learner.field, step_fn=learner.imagined_step,
+-            noise_draws=tuple(draw[:, part] for draw in noise),
+-        )
++        with torch.set_grad_enabled(update_actor):
++            loss, inputs, targets = rollout(
++                learner.model, learner.actor, learner.target, {k: v[part] for k, v in seed.items()},
++                constants, weights, order, horizon=args.horizon, dt=dt, gamma=args.gamma, lam=args.lam,
++                field=learner.field, step_fn=learner.imagined_step,
++                noise_draws=tuple(draw[:, part] for draw in noise),
++            )
+         if not torch.isfinite(loss):
+@@ -44,5 +46,9 @@ def accumulated_actor(rollout, learner, seed, constants, weights, order, dt, fin
+         contribution = loss * ((part.stop - start) / size)
+-        contribution.backward()
++        if update_actor:
++            contribution.backward()
+         total_loss += contribution.detach()
+         del loss, contribution, inputs, targets
++    if not update_actor:
++        optimizer.zero_grad(set_to_none=True)
++        return total_loss, all_inputs, all_targets
+     if finish_update(optimizer, list(learner.actor.parameters()), args.actor_grad_clip_element):
+diff --git a/go2w_supermimic/env/flat.py b/go2w_supermimic/env/flat.py
+index 95f33b8..1f4bd7c 100644
+--- a/go2w_supermimic/env/flat.py
++++ b/go2w_supermimic/env/flat.py
+@@ -45,3 +45,5 @@ def standstill_cost(env, wheel_cfg: SceneEntityCfg) -> torch.Tensor:
+ 
+-def go2w_velocity_flat_env_cfg(play: bool = False, history: int = ACTOR_HISTORY, actor_wheel_vel: bool = False):
++def go2w_velocity_flat_env_cfg(play: bool = False, history: int = ACTOR_HISTORY,
++                               actor_wheel_vel: bool = False,
++                               disable_front_sensor_collision: bool = False):
+   if history < 1:
+@@ -49,3 +51,3 @@ def go2w_velocity_flat_env_cfg(play: bool = False, history: int = ACTOR_HISTORY,
+   cfg = make_velocity_env_cfg()
+-  cfg.scene.entities = {"robot": get_go2w_robot_cfg()}
++  cfg.scene.entities = {"robot": get_go2w_robot_cfg(disable_front_sensor_collision)}
+   cfg.scene.terrain.terrain_type = "plane"
 diff --git a/go2w_supermimic/env/terrain.py b/go2w_supermimic/env/terrain.py
-index 05abe13..4bed91f 100644
+index 05abe13..3391e04 100644
 --- a/go2w_supermimic/env/terrain.py
 +++ b/go2w_supermimic/env/terrain.py
-@@ -9,6 +9,9 @@ from mjlab.managers import CurriculumTermCfg, TerminationTermCfg, RewardTermCfg
- from .flat import go2w_velocity_flat_env_cfg
- 
+@@ -11,2 +11,5 @@ from .flat import go2w_velocity_flat_env_cfg
  STEP_HEIGHTS = (0.02, 0.04, 0.08, 0.12, 0.16, 0.20)
 +STAIR_HEIGHTS = (*STEP_HEIGHTS, 0.22, 0.25)
 +PLATFORM_HEIGHTS = (*STEP_HEIGHTS, 0.25, 0.30, 0.35, 0.40)
 +PRECISION_LEVEL_LIMITS = (0, 7, 7, 9, 5, 5)
  
- @dataclass
- class CourseCfg(SubTerrainCfg):
-@@ -106,6 +109,71 @@ def terrain_linear_tracking(env):
-   return torch.exp(-(velocity[:,:2]-command[:,:2]).square().sum(-1)/.25)
- 
+@@ -108,2 +111,67 @@ def terrain_linear_tracking(env):
  
 +def _precision_bridge(env):
 +  from go2w_supermimic.core.terrain import TerrainField, TerrainBridge
@@ -1326,42 +2047,34 @@ index 05abe13..4bed91f 100644
 +
 +
  def terrain_yaw_tracking(env):
-   velocity = env.scene["robot"].data.root_link_ang_vel_b
-   command = env.command_manager.get_command("twist")
-@@ -124,7 +192,9 @@ def course_curriculum(env, env_ids):
-   fallen = env.termination_manager.terminated[env_ids]
-   success = active & ~fallen & (offset[:,0] > 5.4) & (offset[:,1].abs() < 2.7)
+@@ -126,3 +194,5 @@ def course_curriculum(env, env_ids):
    failure = active & (fallen | (offset[:,0] < -.65) | (offset[:,1].abs() > 2.7))
 -  terrain.terrain_levels[env_ids] = (terrain.terrain_levels[env_ids] + success.long() - failure.long()).clamp(0,5)
 +  limits = torch.tensor(PRECISION_LEVEL_LIMITS, device=env.device)[types]
 +  terrain.terrain_levels[env_ids] = (terrain.terrain_levels[env_ids] + success.long() - failure.long()).minimum(limits)
 +  terrain.terrain_levels[env_ids].clamp_(min=0)
    terrain.env_origins[env_ids] = terrain.terrain_origins[terrain.terrain_levels[env_ids], terrain.terrain_types[env_ids]]
-   return terrain.terrain_levels.float().mean()
- 
-@@ -143,14 +213,16 @@ def bidirectional_curriculum(env, env_ids):
-   # of clearing steps; negative commands no longer count as failure.
-   success = active & ~fallen & (offset[:,0].abs() > 5.4) & (offset[:,1].abs() < 6.5)
+@@ -145,3 +215,5 @@ def bidirectional_curriculum(env, env_ids):
    failure = active & fallen
 -  terrain.terrain_levels[env_ids] = (terrain.terrain_levels[env_ids] + success.long() - failure.long()).clamp(0,5)
 +  limits = torch.tensor(PRECISION_LEVEL_LIMITS, device=env.device)[terrain.terrain_types[env_ids]]
 +  terrain.terrain_levels[env_ids] = (terrain.terrain_levels[env_ids] + success.long() - failure.long()).minimum(limits)
 +  terrain.terrain_levels[env_ids].clamp_(min=0)
    terrain.env_origins[env_ids] = terrain.terrain_origins[terrain.terrain_levels[env_ids], terrain.terrain_types[env_ids]]
-   return terrain.terrain_levels.float().mean()
+@@ -150,6 +222,8 @@ def bidirectional_curriculum(env, env_ids):
  
- 
- def go2w_velocity_terrain_env_cfg(play=False, history=5, seed=0, revision=1, actor_wheel_vel=False):
+-def go2w_velocity_terrain_env_cfg(play=False, history=5, seed=0, revision=1, actor_wheel_vel=False):
 -  if revision not in (1, 2, 3, 4, 5, 6, 7):
 -    raise ValueError("Terrain revision must be 1, 2, 3, 4, 5, 6 or 7")
+-  cfg = go2w_velocity_flat_env_cfg(play=play, history=history, actor_wheel_vel=actor_wheel_vel)
++def go2w_velocity_terrain_env_cfg(play=False, history=5, seed=0, revision=1, actor_wheel_vel=False,
++                                  disable_front_sensor_collision=False):
 +  if revision not in (1, 2, 3, 4, 5, 6, 7, 8):
 +    raise ValueError("Terrain revision must be 1, 2, 3, 4, 5, 6, 7 or 8")
-   cfg = go2w_velocity_flat_env_cfg(play=play, history=history, actor_wheel_vel=actor_wheel_vel)
++  cfg = go2w_velocity_flat_env_cfg(play=play, history=history, actor_wheel_vel=actor_wheel_vel,
++      disable_front_sensor_collision=disable_front_sensor_collision)
    cfg.sim.nconmax = 128
-   cfg.sim.njmax = 512
-@@ -160,6 +232,30 @@ def go2w_velocity_terrain_env_cfg(play=False, history=5, seed=0, revision=1, act
-     seed=seed, size=(8.,8.), num_rows=6, curriculum=True, color_scheme="none",
-     sub_terrains={kind: CourseCfg(kind=kind, proportion=weight) for kind,weight in
+@@ -162,2 +236,26 @@ def go2w_velocity_terrain_env_cfg(play=False, history=5, seed=0, revision=1, act
                   (("flat",.10),("up",.25),("down",.20),("platform",.15),("slope",.10),("rubble",.20))})
 +  if revision >= 8:
 +    generator = cfg.scene.terrain.terrain_generator
@@ -1388,5 +2101,39 @@ index 05abe13..4bed91f 100644
 +        func=accumulated_motion_tracking, weight=-DEFAULTS['rewards']['accumulated_motion_tracking']['weight'])
 +      cfg.terminations['time_out'].func = precision_timeout
    cfg.events["reset_base"].params["pose_range"].update(x=(-.1,.1),y=(-.1,.1),yaw=(-.08,.08))
-   command = cfg.commands["twist"]
-   command.ranges.lin_vel_x = (.2,.45)
+diff --git a/go2w_supermimic/robot/config.py b/go2w_supermimic/robot/config.py
+index 5f0823e..76dd353 100644
+--- a/go2w_supermimic/robot/config.py
++++ b/go2w_supermimic/robot/config.py
+@@ -35,2 +35,11 @@ def get_spec() -> mujoco.MjSpec:
+         geom.name = f"body_{i}_collision"
++  # The two unnamed protrusions on base_link are the front radar shell and
++  # its lower bumper. Stable semantic names let the experiment toggle only
++  # these two geoms without relying on compiled geom IDs.
++  for geom in spec.geoms:
++    pos=tuple(round(float(v),3) for v in geom.pos)
++    if pos == (.285,0.,.01) and geom.type == mujoco.mjtGeom.mjGEOM_CYLINDER:
++      geom.name='front_sensor_cylinder_collision'
++    elif pos == (.293,0.,-.06) and geom.type == mujoco.mjtGeom.mjGEOM_SPHERE:
++      geom.name='front_sensor_sphere_collision'
+   return spec
+@@ -38,3 +47,3 @@ def get_spec() -> mujoco.MjSpec:
+ 
+-def get_go2w_robot_cfg() -> EntityCfg:
++def get_go2w_robot_cfg(disable_front_sensor_collision: bool = False) -> EntityCfg:
+   """Return a fresh config using mjlab 1.6's XML velocity actuator adapter."""
+@@ -52,5 +61,11 @@ def get_go2w_robot_cfg() -> EntityCfg:
+     collisions=(CollisionCfg(
+-      geom_names_expr=(".*_collision",), contype=1, conaffinity=1,
+-      condim={".*_wheel_collision": 3, "body_.*_collision": 1},
+-      priority={".*_wheel_collision": 1, "body_.*_collision": 0},
++      geom_names_expr=(".*_collision",),
++      contype={"front_sensor_.*_collision": 0 if disable_front_sensor_collision else 1,
++               ".*": 1},
++      conaffinity={"front_sensor_.*_collision": 0 if disable_front_sensor_collision else 1,
++                   ".*": 1},
++      condim={".*_wheel_collision": 3, "body_.*_collision": 1,
++              "front_sensor_.*_collision": 1},
++      priority={".*_wheel_collision": 1, "body_.*_collision": 0,
++                "front_sensor_.*_collision": 0},
+     ),),

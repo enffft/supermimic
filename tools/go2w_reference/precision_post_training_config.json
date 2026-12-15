@@ -19,7 +19,7 @@
   "archive_size": 100000,
   "actor_ramp_iterations": 1000,
   "actor_hold_iterations": 0,
-  "actor_schedule_start": 60000,
+  "actor_schedule_start": -1,
   "lr_decay_iterations": 20000,
   "lr": 0.0001,
   "actor_lr_scale": 0.3,
@@ -30,9 +30,21 @@
   "compile_imagination": true,
   "prioritized_replay": true,
   "actor_grad_clip_element": 0.1,
-  "wm_hidden": [512, 512, 512],
-  "actor_hidden": [256, 128, 64],
-  "critic_hidden": [256, 128, 64],
+  "wm_hidden": [
+    512,
+    512,
+    512
+  ],
+  "actor_hidden": [
+    256,
+    128,
+    64
+  ],
+  "critic_hidden": [
+    256,
+    128,
+    64
+  ],
   "device": "cuda:0",
   "terrain": true,
   "terrain_revision": 8,

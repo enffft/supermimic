@@ -1,0 +1,60 @@
+{
+  "release": "Go2W Blind V7/V8 full training checkpoints",
+  "created_utc": "2026-12-15",
+  "reference_sha": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+  "training_source_commit": "40f5b4f7182c32eb20032a5dd7b9255773a19428",
+  "weights_in_git": false,
+  "models": [
+    {
+      "release_name": "v7_baseline_60000",
+      "local_path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/release/v7_baseline_60000/model.pt",
+      "source_path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/blind_locomotion_20261214-020000_seed0/model_60000.pt",
+      "sha256": "f022f648f436b02232adfb76844df09096470c275e7535fa23d309284f802769",
+      "bytes": 12224623,
+      "step": 60000,
+      "purpose": "V7 baseline; useful regression comparison",
+      "metadata_path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/release/v7_baseline_60000/metadata.json",
+      "evaluation_command": "python tools/go2w_reference/evaluate.py --reference /home/yifeiy/ws_go2_unilab/go2w-supermimic-reference --aligned --optimization-config tools/go2w_reference/precision_optimization_config.json --device cuda:0 --execution queued --checkpoint /home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/release/v7_baseline_60000/model.pt --output /home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/evaluations/v7_baseline_60000 --seeds 2026 --compact",
+      "play_command": "python tools/go2w_reference/play.py --reference /home/yifeiy/ws_go2_unilab/go2w-supermimic-reference --optimization-config tools/go2w_reference/precision_optimization_config.json --checkpoint /home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/release/v7_baseline_60000/model.pt --terrain-kind flat --terrain-level 0 --vx 0.30 --seed 2026"
+    },
+    {
+      "release_name": "v8_best_longitudinal_65000",
+      "local_path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/release/v8_best_longitudinal_65000/model.pt",
+      "source_path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/precision_optimization_scheduled_20261215-050000_seed0/model_65000.pt",
+      "sha256": "a17d1d6640392351f648b3e6f48d414cb33f9a257f1aa1118548a4b642621497",
+      "bytes": 12238127,
+      "step": 65000,
+      "purpose": "Best measured longitudinal tracking candidate",
+      "metadata_path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/release/v8_best_longitudinal_65000/metadata.json",
+      "evaluation_command": "python tools/go2w_reference/evaluate.py --reference /home/yifeiy/ws_go2_unilab/go2w-supermimic-reference --aligned --optimization-config tools/go2w_reference/precision_optimization_config.json --device cuda:0 --execution queued --checkpoint /home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/release/v8_best_longitudinal_65000/model.pt --output /home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/evaluations/v8_best_longitudinal_65000 --seeds 2026 --compact",
+      "play_command": "python tools/go2w_reference/play.py --reference /home/yifeiy/ws_go2_unilab/go2w-supermimic-reference --optimization-config tools/go2w_reference/precision_optimization_config.json --checkpoint /home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/release/v8_best_longitudinal_65000/model.pt --terrain-kind flat --terrain-level 0 --vx 0.30 --seed 2026"
+    },
+    {
+      "release_name": "v8_best_flat_90000",
+      "local_path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/release/v8_best_flat_90000/model.pt",
+      "source_path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/precision_optimization_scheduled_20261215-050000_seed0/model_90000.pt",
+      "sha256": "bd64cab813e16c07faea02aca6ff7238f73868ddb57273ff5f0907c801aac671",
+      "bytes": 12238127,
+      "step": 90000,
+      "purpose": "Best measured aggregate flat tracking checkpoint",
+      "metadata_path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/release/v8_best_flat_90000/metadata.json",
+      "evaluation_command": "python tools/go2w_reference/evaluate.py --reference /home/yifeiy/ws_go2_unilab/go2w-supermimic-reference --aligned --optimization-config tools/go2w_reference/precision_optimization_config.json --device cuda:0 --execution queued --checkpoint /home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/release/v8_best_flat_90000/model.pt --output /home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/evaluations/v8_best_flat_90000 --seeds 2026 --compact",
+      "play_command": "python tools/go2w_reference/play.py --reference /home/yifeiy/ws_go2_unilab/go2w-supermimic-reference --optimization-config tools/go2w_reference/precision_optimization_config.json --checkpoint /home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/release/v8_best_flat_90000/model.pt --terrain-kind flat --terrain-level 0 --vx 0.30 --seed 2026"
+    },
+    {
+      "release_name": "v8_latest_105000",
+      "local_path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/release/v8_latest_105000/model.pt",
+      "source_path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/precision_optimization_scheduled_20261215-050000_seed0/model_105000.pt",
+      "sha256": "9628fdfc80c7a60e221ed6345f6f23b1acaf8e8eb1b89847e483cba281e0d517",
+      "bytes": 12238337,
+      "step": 105000,
+      "purpose": "Latest V8 checkpoint; full terrain candidate and next-stage actor initialization",
+      "metadata_path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/release/v8_latest_105000/metadata.json",
+      "evaluation_command": "python tools/go2w_reference/evaluate.py --reference /home/yifeiy/ws_go2_unilab/go2w-supermimic-reference --aligned --optimization-config tools/go2w_reference/precision_optimization_config.json --device cuda:0 --execution queued --checkpoint /home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/release/v8_latest_105000/model.pt --output /home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/evaluations/v8_latest_105000 --seeds 2026 --compact",
+      "play_command": "python tools/go2w_reference/play.py --reference /home/yifeiy/ws_go2_unilab/go2w-supermimic-reference --optimization-config tools/go2w_reference/precision_optimization_config.json --checkpoint /home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/release/v8_latest_105000/model.pt --terrain-kind flat --terrain-level 0 --vx 0.30 --seed 2026"
+    }
+  ],
+  "release_directory": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/release",
+  "next_actor_initialization_candidate": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/release/v8_latest_105000/model.pt",
+  "formal_joint_training_status": "not cleared: H1/H8 WM rollout errors require additional frozen-Actor warm-start and review"
+}

@@ -1,0 +1,225 @@
+{
+  "checkpoint": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/release/v8_latest_105000/model.pt",
+  "checkpoint_sha256": "9628fdfc80c7a60e221ed6345f6f23b1acaf8e8eb1b89847e483cba281e0d517",
+  "seed": 2026,
+  "reference_sha": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+  "sensor_enabled": [
+    {
+      "case": "stair_up_25cm_vx010",
+      "outcome": "nonwheel_collision",
+      "duration_s": 12.4,
+      "forward_progress_m": 0.9928061068058014,
+      "aggregate_nonwheel_peak_force_n": 469.1365661621094,
+      "first_contact": {
+        "time_s": 12.4,
+        "geom1": {
+          "geom_id": 19,
+          "geom_name": "robot/front_sensor_sphere_collision",
+          "body_id": 2,
+          "body_name": "robot/base_link",
+          "size": [
+            0.047,
+            0.0,
+            0.0
+          ],
+          "local_pos": [
+            0.293,
+            0.0,
+            -0.06
+          ],
+          "type": 2,
+          "contype": 1,
+          "conaffinity": 1
+        },
+        "geom2": {
+          "geom_id": 4,
+          "geom_name": "terrain_4",
+          "body_id": 1,
+          "body_name": "terrain",
+          "size": [
+            2.8499999999999996,
+            8.0,
+            0.25
+          ],
+          "local_pos": [
+            4.15,
+            0.0,
+            0.25
+          ],
+          "type": 6,
+          "contype": 1,
+          "conaffinity": 1
+        },
+        "position_world_m": [
+          1.3004684448242188,
+          -0.03831193596124649,
+          0.4992719292640686
+        ],
+        "aggregate_nonwheel_sensor_peak_force_n": 469.1365661621094
+      },
+      "front_sensor_geoms": [
+        {
+          "geom_id": 18,
+          "geom_name": "robot/front_sensor_cylinder_collision",
+          "body_id": 2,
+          "body_name": "robot/base_link",
+          "size": [
+            0.05,
+            0.045,
+            0.0
+          ],
+          "local_pos": [
+            0.285,
+            0.0,
+            0.01
+          ],
+          "type": 5,
+          "contype": 1,
+          "conaffinity": 1
+        },
+        {
+          "geom_id": 19,
+          "geom_name": "robot/front_sensor_sphere_collision",
+          "body_id": 2,
+          "body_name": "robot/base_link",
+          "size": [
+            0.047,
+            0.0,
+            0.0
+          ],
+          "local_pos": [
+            0.293,
+            0.0,
+            -0.06
+          ],
+          "type": 2,
+          "contype": 1,
+          "conaffinity": 1
+        }
+      ]
+    },
+    {
+      "case": "platform_30cm_vx030",
+      "outcome": "nonwheel_collision",
+      "duration_s": 2.94,
+      "forward_progress_m": 0.827204872854054,
+      "aggregate_nonwheel_peak_force_n": 430.2515869140625,
+      "first_contact": {
+        "time_s": 2.94,
+        "geom1": {
+          "geom_id": 13,
+          "geom_name": "robot/front_sensor_sphere_collision",
+          "body_id": 2,
+          "body_name": "robot/base_link",
+          "size": [
+            0.047,
+            0.0,
+            0.0
+          ],
+          "local_pos": [
+            0.293,
+            0.0,
+            -0.06
+          ],
+          "type": 2,
+          "contype": 1,
+          "conaffinity": 1
+        },
+        "geom2": {
+          "geom_id": 2,
+          "geom_name": "terrain_2",
+          "body_id": 1,
+          "body_name": "terrain",
+          "size": [
+            0.4500000000000002,
+            8.0,
+            0.15
+          ],
+          "local_pos": [
+            1.5999999999999996,
+            0.0,
+            0.15
+          ],
+          "type": 6,
+          "contype": 1,
+          "conaffinity": 1
+        },
+        "position_world_m": [
+          1.150489091873169,
+          -0.010505229234695435,
+          0.2997927665710449
+        ],
+        "aggregate_nonwheel_sensor_peak_force_n": 430.2515869140625
+      },
+      "front_sensor_geoms": [
+        {
+          "geom_id": 12,
+          "geom_name": "robot/front_sensor_cylinder_collision",
+          "body_id": 2,
+          "body_name": "robot/base_link",
+          "size": [
+            0.05,
+            0.045,
+            0.0
+          ],
+          "local_pos": [
+            0.285,
+            0.0,
+            0.01
+          ],
+          "type": 5,
+          "contype": 1,
+          "conaffinity": 1
+        },
+        {
+          "geom_id": 13,
+          "geom_name": "robot/front_sensor_sphere_collision",
+          "body_id": 2,
+          "body_name": "robot/base_link",
+          "size": [
+            0.047,
+            0.0,
+            0.0
+          ],
+          "local_pos": [
+            0.293,
+            0.0,
+            -0.06
+          ],
+          "type": 2,
+          "contype": 1,
+          "conaffinity": 1
+        }
+      ]
+    }
+  ],
+  "sensor_disabled": [
+    {
+      "case": "stair_up_25cm_vx010",
+      "outcome": "pass",
+      "duration_s": 34.92,
+      "crossing_s": 31.92,
+      "forward_progress_m": 3.0782502591609955,
+      "peak_nonwheel_force_n": 0.0,
+      "front_sensor_contype_conaffinity": [
+        0,
+        0
+      ]
+    },
+    {
+      "case": "platform_30cm_vx030",
+      "outcome": "pass",
+      "duration_s": 22.96,
+      "crossing_s": 19.96,
+      "forward_progress_m": 6.32543854881078,
+      "peak_nonwheel_force_n": 0.0,
+      "front_sensor_contype_conaffinity": [
+        0,
+        0
+      ],
+      "top_box_detection_corrected": true
+    }
+  ],
+  "interpretation": "Attached front sphere is the first terminating contact for both enabled obstacle runs. Disabled results are ideal-chassis evaluations only.",
+  "force_measurement_note": "Force values are aggregate nonwheel contact-sensor peaks at the event step, not isolated forces for the named geom pair."
+}

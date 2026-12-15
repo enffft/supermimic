@@ -1,0 +1,178 @@
+{
+  "hardware": {
+    "gpu": "NVIDIA GeForce RTX 4070 SUPER 12 GiB",
+    "driver": "535.230.02",
+    "toolkit": "CUDA 12.9",
+    "warp": "1.16.0",
+    "torch": "2.11.0+cu126",
+    "mjlab": "1.6.1",
+    "mujoco": "3.11.0",
+    "cuda_graphs_enabled": false
+  },
+  "128_env_warm_start_only": {
+    "iterations": 300,
+    "transitions": 38400,
+    "warmup": 300,
+    "actor_frozen": true,
+    "world_model_optimizer_steps": 1172,
+    "actor_optimizer_steps": 0,
+    "skipped_updates": 0,
+    "invalid_env_resets": 0,
+    "logged_wm_loss_start": 351.59820556640625,
+    "logged_wm_loss_end": 39.33259582519531,
+    "logged_wm_loss_steps": [
+      25,
+      50,
+      75,
+      100,
+      125,
+      150,
+      175,
+      200,
+      225,
+      250,
+      275,
+      300
+    ],
+    "logged_wm_loss_values": [
+      351.59820556640625,
+      157.45648193359375,
+      112.77410888671875,
+      87.73419952392578,
+      80.51903533935547,
+      67.72746276855469,
+      63.10143280029297,
+      56.09636306762695,
+      50.220741271972656,
+      46.90140914916992,
+      42.86003875732422,
+      39.33259582519531
+    ],
+    "torch_peak_allocated_mib": 1115.828125,
+    "torch_peak_reserved_mib": 1170.0,
+    "host_gpu_used_mib_at_last_sample": 2477,
+    "steady_throughput_available": false,
+    "checkpoint": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/audits/gpu_warm_start_128_300/model_300.pt",
+    "exploration_noise_rms_by_canonical_action_channel": [
+      0.12953442335128784,
+      0.16187703609466553,
+      0.1494458019733429,
+      0.14256297051906586,
+      0.13441090285778046,
+      0.1593993604183197,
+      0.14413616061210632,
+      0.15057016909122467,
+      0.14748366177082062,
+      0.13067729771137238,
+      0.14304226636886597,
+      0.14746682345867157,
+      0.048380717635154724,
+      0.05113610252737999,
+      0.0504658967256546,
+      0.04617997631430626
+    ],
+    "wheel_action_perturbation_rms": [
+      0.048380717635154724,
+      0.05113610252737999,
+      0.0504658967256546,
+      0.04617997631430626
+    ],
+    "leg_action_perturbation_rms": [
+      0.12953442335128784,
+      0.16187703609466553,
+      0.1494458019733429,
+      0.14256297051906586,
+      0.13441090285778046,
+      0.1593993604183197,
+      0.14413616061210632,
+      0.15057016909122467,
+      0.14748366177082062,
+      0.13067729771137238,
+      0.14304226636886597,
+      0.14746682345867157
+    ],
+    "actor_matches_v8_105000_bitwise": true
+  },
+  "2048_env_one_step": {
+    "iterations": 1,
+    "num_envs": 2048,
+    "transitions": 2048,
+    "elapsed_s": 0.401491692988202,
+    "invalid_env_resets": 0,
+    "skipped_updates": 0,
+    "optimizer_steps": {
+      "wm": 0,
+      "actor": 0,
+      "critic": 0
+    },
+    "physical_step_s": 0.29626422602450475,
+    "torch_peak_allocated_mib": 1751.55322265625,
+    "torch_peak_reserved_mib": 1774.0,
+    "host_gpu_used_mib": 3772,
+    "H32_batch4096_WM_batch2048_updates4_config_retained": true
+  },
+  "128_env_early_joint_guard_probe": {
+    "iterations": 10,
+    "warmup_steps": 6,
+    "actor_attempts": 3,
+    "actor_optimizer_steps": 0,
+    "skipped_updates": 3,
+    "nonfinite_gradient_guard_triggered": true,
+    "interpretation": "Actor was released before the prescribed WM warm start; the finite-gradient guard correctly skipped all actor updates. This probe is evidence to keep Actor frozen until WM quality is adequate, not a policy score."
+  },
+  "H1_H8_real_environment_prediction": {
+    "checkpoint": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/audits/gpu_warm_start_128_300/model_300.pt",
+    "step": 300,
+    "seed": 2026,
+    "envs": 128,
+    "rollout_steps": 8,
+    "prediction_mode": "open-loop dynamics with recorded Actor actions; predicted states, poses and terrain features roll forward",
+    "H1": {
+      "valid_envs": 128,
+      "finite": true,
+      "state_mae": {
+        "base_height_m": 0.0043085007928311825,
+        "gravity_xyz": 0.0032898178324103355,
+        "linear_velocity_xyz_m_s": 0.04684259742498398,
+        "angular_velocity_xyz_rad_s": 0.29489368200302124,
+        "joint_position_rad": 0.009345607832074165,
+        "joint_velocity_rad_s": 0.7158135771751404,
+        "wheel_velocity_rad_s": 8.617264747619629
+      },
+      "pose_mae": {
+        "xy_m": 0.0006294436752796173,
+        "yaw_rad": 0.0020212032832205296
+      },
+      "wheel_contact_accuracy": 0.572265625,
+      "wheel_force_mae_n": 12.127767562866211,
+      "collision_light_bce": 0.0,
+      "collision_severe_bce": 0.0
+    },
+    "H8": {
+      "valid_envs": 128,
+      "finite": true,
+      "state_mae": {
+        "base_height_m": 0.01135320495814085,
+        "gravity_xyz": 0.025905659422278404,
+        "linear_velocity_xyz_m_s": 0.18158380687236786,
+        "angular_velocity_xyz_rad_s": 0.4009738862514496,
+        "joint_position_rad": 0.043446388095617294,
+        "joint_velocity_rad_s": 0.6921479105949402,
+        "wheel_velocity_rad_s": 8.143819808959961
+      },
+      "pose_mae": {
+        "xy_m": 0.01086476817727089,
+        "yaw_rad": 0.03932131826877594
+      },
+      "wheel_contact_accuracy": 0.83984375,
+      "wheel_force_mae_n": 19.772056579589844,
+      "collision_light_bce": 0.002882540225982666,
+      "collision_severe_bce": 0.0027201101183891296
+    }
+  },
+  "limitations": [
+    "The 128-env frozen warm-start and 2048-env one-step measurements do not establish stable end-to-end throughput against the 4049 transitions/s baseline.",
+    "H1/H8 metrics are an 8-step open-loop dynamics check with the recorded actor action sequence, 128 training-randomized environments and seed 2026; they are not a performance target.",
+    "Finite training alone does not qualify the WM for joint actor optimization; measured wheel-speed error remains material."
+  ]
+}

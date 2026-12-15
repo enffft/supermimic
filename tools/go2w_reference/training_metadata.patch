@@ -1,0 +1,62 @@
+--- a/go2w_supermimic/core/train.py
++++ b/go2w_supermimic/core/train.py
+@@ -2,6 +2,7 @@
+ 
+ import argparse
+ import copy
++import hashlib
+ import json
+ import math
+ import time
+@@ -224,11 +225,31 @@
+       "env_action_order": list(env_order), "dt": dt,
+       "adaptive_sampler": self.adaptive_sampler.state_dict(),
+     }
++    metadata = {
++      "global_iteration": int(step),
++      "effective_joint_iteration": int(self.optimizer_steps["actor"]),
++      "actor_optimizer_updates": int(self.optimizer_steps["actor"]),
++      "wm_optimizer_updates": int(self.optimizer_steps["world_model"]),
++      "critic_optimizer_updates": int(self.optimizer_steps["critic"]),
++      "target_critic_updates": int(self.target_critic_updates),
++      "actor_learning_rate": float(self.optimizers[1].param_groups[0]["lr"]),
++      "policy_updates": int(self.policy_updates),
++      "skipped_updates": int(self.skipped_updates),
++    }
++    checkpoint.update(metadata)
+     path = Path(path)
+     path.parent.mkdir(parents=True, exist_ok=True)
+     tmp = path.with_suffix(".tmp")
+     torch.save(checkpoint, tmp)
+     tmp.replace(path)
++    manifest_path = path.parent / "checkpoint_manifest.json"
++    manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {"checkpoints": []}
++    entry = {"file": path.name, "sha256": hashlib.sha256(path.read_bytes()).hexdigest(), **metadata}
++    manifest["checkpoints"] = [row for row in manifest["checkpoints"] if row["file"] != path.name]
++    manifest["checkpoints"].append(entry)
++    manifest_tmp = manifest_path.with_suffix(".json.tmp")
++    manifest_tmp.write_text(json.dumps(manifest, indent=2, allow_nan=False) + "\n")
++    manifest_tmp.replace(manifest_path)
+ 
+   def load(self, path, env_order, dt):
+     ckpt = torch.load(path, map_location=self.args.device, weights_only=True)
+@@ -630,6 +651,7 @@
+     print(f"Go2W replay storage: {sum(t.numel() * t.element_size() for t in replay.data.values()) / 2**20:.1f} MiB", flush=True)
+     if args.resume and learner.rng_state is not None:
+       restore_rng(learner.rng_state, args.device)
++    checkpoint_origin = start + (args.warmup if not args.wm_warm_start_only else 0)
+     with (output / "metrics.jsonl").open("a") as log:
+       for step in range(start, args.iterations):
+         actor_update_enabled = (not args.wm_warm_start_only and not args.critic_warm_start_only
+@@ -942,7 +965,10 @@
+             exploration_noise_square.zero_()
+             exploration_noise_samples.zero_()
+           interval_steps = 0
+-        if (step + 1) % args.save_interval == 0 or step + 1 == args.iterations:
++        effective_save_iteration = step + 1 - checkpoint_origin
++        save_checkpoint = (effective_save_iteration > 0
++                           and effective_save_iteration % args.save_interval == 0)
++        if save_checkpoint or step + 1 == args.iterations:
+           if args.terrain:
+             learner.terrain_state = {"levels": env.scene.terrain.terrain_levels.cpu().clone(),
+                                      "types": env.scene.terrain.terrain_types.cpu().clone()}

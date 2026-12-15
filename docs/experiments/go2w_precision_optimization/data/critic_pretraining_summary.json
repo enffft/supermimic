@@ -1,32 +1,124 @@
 {
-  "formal_pretraining": {
-    "status": "not_started_by_latest_user_instruction",
-    "effective_iterations": 0,
-    "critic_optimizer_steps": 0,
-    "wm_updates_during_critic_stage": 0,
-    "actor_optimizer_steps": 0,
-    "target_critic_updates": 0,
-    "final_checkpoint": null,
-    "acceptance": "not run"
+  "status": "completed_1000_effective_iterations_actor_frozen",
+  "run_directory": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/structured_critic_pretraining_20261215T2121Z",
+  "checkpoint": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/structured_critic_pretraining_20261215T2121Z/checkpoints/model_6300.pt",
+  "checkpoint_sha256": "ffb92e24bcccfed524f0ee1159cc74f0d4e726e580aefed23c12028bf0166edd",
+  "base_checkpoint": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/structured_wm_pretraining_continue_20261215T2053Z/checkpoints/model_5000.pt",
+  "global_start": 5000,
+  "replay_rebuild_iterations": 300,
+  "effective_critic_iterations": 1000,
+  "global_stop": 6300,
+  "real_transitions_this_stage": 2662400,
+  "cumulative_pretraining_transitions": 12902400,
+  "wm_optimizer_updates_cumulative": 25116,
+  "critic_minibatch_optimizer_updates": 20000,
+  "target_critic_soft_updates": 1000,
+  "actor_optimizer_updates": 0,
+  "policy_updates": 0,
+  "skipped_nonfinite_updates": 0,
+  "invalid_env_resets": 1,
+  "critic_loss_first_logged_effective_window": 0.08520080149173737,
+  "critic_loss_final_window": 0.023155787959694862,
+  "critic_loss_min_logged": 0.023155787959694862,
+  "critic_loss_max_logged": 0.08520080149173737,
+  "per_iteration_value_diagnostics": "not recorded by this run: wrapper accepted --value-diagnostics but the flag was not propagated to the inner Learner namespace; propagation is fixed in current source and parser/materialization checks passed.",
+  "fixed_h32_value_probe": {
+    "fixture": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/alignment-20261213-152159-przW/aligned_fixture.pt",
+    "seed": 2026,
+    "starting_rows": 256,
+    "generated_value_samples": 4096,
+    "horizon": 32,
+    "actor_backward": false,
+    "actor_optimizer_step_executed": false,
+    "optimizer_update_function_patched_to_noop": true,
+    "actor_parameters_unchanged": true,
+    "actor_optimizer_state_unchanged": true,
+    "before_critic_training": {
+      "target_mean": 0.927692174911499,
+      "target_std": 0.42807865142822266,
+      "prediction_mean": 0.09337575733661652,
+      "prediction_std": 0.12144334614276886,
+      "td_error_mean_abs": 0.8423160910606384,
+      "td_error_rmse": 0.929623007774353,
+      "explained_variance": 0.08259886503219604
+    },
+    "after_critic_training": {
+      "target_mean": 6.287156105041504,
+      "target_std": 0.7921658158302307,
+      "prediction_mean": 6.2743964195251465,
+      "prediction_std": 0.7077829837799072,
+      "td_error_mean_abs": 0.1854598969221115,
+      "td_error_rmse": 0.294611394405365,
+      "explained_variance": 0.8619452714920044
+    },
+    "interpretation": "On this fixed state pool, Critic output tracks its generated H32 targets and is not a constant. Targets themselves shifted as WM and Target Critic changed; this is a limited self-consistency check, not an independent return evaluation."
   },
-  "debug_path_smoke_only": {
-    "source": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/audits/critic_smoke_shared_terrain_v3/run",
-    "envs": 128,
-    "environment_steps": 26,
-    "real_transitions": 3328,
-    "wm_optimizer_steps": 24,
-    "critic_minibatch_optimizer_steps": 40,
-    "target_critic_updates": 2,
-    "actor_optimizer_steps": 0,
-    "policy_updates": 0,
-    "last_logged_critic_loss": 0.7838220000267029,
-    "actor_state_bitwise_identical": true,
-    "adaptive_sampler_observation": "uniform fallback fraction was 1.0 for this tiny smoke, so this does not validate adaptive-sampling distribution behavior",
-    "interpretation": "Confirms the critic-only call path can update Critic/Target Critic without Actor updates in a small debug run. It is not the requested 1000-iteration Critic pretraining and does not establish value quality."
+  "actor_freeze_checks": [
+    {
+      "iteration": 1000,
+      "actor_state_bitwise_identical": true,
+      "changed_actor_state_keys": [],
+      "actor_optimizer_steps": 0,
+      "policy_updates": 0,
+      "passed": true
+    },
+    {
+      "iteration": 2000,
+      "actor_state_bitwise_identical": true,
+      "changed_actor_state_keys": [],
+      "actor_optimizer_steps": 0,
+      "policy_updates": 0,
+      "passed": true
+    },
+    {
+      "iteration": 1300,
+      "actor_state_bitwise_identical": true,
+      "changed_actor_state_keys": [],
+      "actor_optimizer_steps": 0,
+      "policy_updates": 0,
+      "passed": true
+    }
+  ],
+  "final_checkpoint_required_contents": {
+    "actor": true,
+    "world_model": true,
+    "critic": true,
+    "target_critic": true,
+    "optimizers": true,
+    "terrain_state": true,
+    "curriculum_state": true,
+    "adaptive_sampler": true
   },
-  "2048_wm_attempt": {
-    "critic_optimizer_steps": 0,
-    "actor_optimizer_steps": 0,
-    "target_critic_updates": 0
-  }
+  "adaptive_sampling": {
+    "enabled": true,
+    "final_uniform_fallback_fraction": 0.0,
+    "last_sample_counts": [
+      121,
+      107,
+      112,
+      111,
+      90,
+      129,
+      144,
+      124,
+      145,
+      146
+    ],
+    "last_skill_probabilities": [
+      0.10309845209121704,
+      0.08827623724937439,
+      0.08827623724937439,
+      0.08827623724937439,
+      0.08827623724937439,
+      0.10457532107830048,
+      0.10595791041851044,
+      0.10081411898136139,
+      0.11465737223625183,
+      0.11779191344976425
+    ]
+  },
+  "limitations": [
+    "The in-run value curve was omitted by a flag-propagation bug present at launch; a fixed H32 no-step audit was run after training.",
+    "No H32 Actor backward audit was run and no Actor joint training was started, as requested."
+  ]
 }

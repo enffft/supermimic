@@ -52,9 +52,19 @@
       "metadata_path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/release/v8_latest_105000/metadata.json",
       "evaluation_command": "python tools/go2w_reference/evaluate.py --reference /home/yifeiy/ws_go2_unilab/go2w-supermimic-reference --aligned --optimization-config tools/go2w_reference/precision_optimization_config.json --device cuda:0 --execution queued --checkpoint /home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/release/v8_latest_105000/model.pt --output /home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/evaluations/v8_latest_105000 --seeds 2026 --compact",
       "play_command": "python tools/go2w_reference/play.py --reference /home/yifeiy/ws_go2_unilab/go2w-supermimic-reference --optimization-config tools/go2w_reference/precision_optimization_config.json --checkpoint /home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/release/v8_latest_105000/model.pt --terrain-kind flat --terrain-level 0 --vx 0.30 --seed 2026"
+    },
+    {
+      "release_name": "structured_pretrained",
+      "local_path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/release/structured_pretrained/model.pt",
+      "source_path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/structured_critic_pretraining_20261215T2121Z/checkpoints/model_6300.pt",
+      "sha256": "ffb92e24bcccfed524f0ee1159cc74f0d4e726e580aefed23c12028bf0166edd",
+      "bytes": 11429321,
+      "step": 6300,
+      "purpose": "Completed 5000-iteration WM and 1000-effective-iteration frozen-Actor Critic pretraining; held for user review before any Actor joint training",
+      "metadata_path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/release/structured_pretrained/metadata.json"
     }
   ],
   "release_directory": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/release",
-  "next_actor_initialization_candidate": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/release/v8_latest_105000/model.pt",
-  "formal_joint_training_status": "not cleared: H1/H8 WM rollout errors require additional frozen-Actor warm-start and review"
+  "next_actor_initialization_candidate": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/release/structured_pretrained/model.pt",
+  "formal_joint_training_status": "Not started: waiting for explicit user authorization; lateral/yaw action response and collision positive support remain insufficiently validated."
 }

@@ -1,42 +1,395 @@
 {
-  "status": "stopped_before_any_successful_WM_optimizer_update",
-  "run_directory": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/structured_wm_pretraining_20261215T0953Z",
-  "config": "/home/yifeiy/ws_go2_unilab/supermimic-go2w-reference-reproduction/tools/go2w_reference/wm_pretraining_config.json",
-  "base_commit": "93b9d1d76039b47887df08fa8d1a6a6bef29eb81",
-  "actor_initialization": {
-    "checkpoint": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/release/v8_latest_105000/model.pt",
-    "sha256": "9628fdfc80c7a60e221ed6345f6f23b1acaf8e8eb1b89847e483cba281e0d517",
-    "actor_optimizer_updates": 0,
-    "critic_optimizer_updates": 0,
-    "actor_checkpoint_saved_after_attempt": false
+  "status": "completed_5000_iterations_frozen_actor",
+  "actor_checkpoint": "release/v8_latest_105000/model.pt",
+  "actor_checkpoint_sha256": "9628fdfc80c7a60e221ed6345f6f23b1acaf8e8eb1b89847e483cba281e0d517",
+  "wm_3000_run": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/structured_wm_pretraining_20261215-2007",
+  "wm_5000_run": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/structured_wm_pretraining_continue_20261215T2053Z",
+  "checkpoint": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/structured_wm_pretraining_continue_20261215T2053Z/checkpoints/model_5000.pt",
+  "checkpoint_sha256": "e2faf2718ae03344d90b9013b52b08f02d658d77235293c2f7004cdd562dea8f",
+  "num_envs": 2048,
+  "iterations": 5000,
+  "real_transitions": 10240000,
+  "successful_wm_optimizer_updates_at_5000": 19944,
+  "successful_wm_optimizer_updates_after_critic_stage": 25116,
+  "critic_stage_additional_wm_updates": 5172,
+  "actor_optimizer_updates": 0,
+  "critic_optimizer_updates_during_wm_stage": 0,
+  "skipped_nonfinite_updates": 0,
+  "invalid_env_resets": {
+    "wm_0_to_3000": 2,
+    "wm_3000_to_5000": 1,
+    "critic_stage": 1
   },
-  "attempt": {
-    "num_envs": 2048,
-    "configured_iterations": 3000,
-    "environment_iterations_reached": 8,
-    "real_transitions": 16384,
-    "wm_window": 8,
-    "wm_update_attempts": 4,
-    "wm_optimizer_steps": 0,
-    "rejected_nonfinite_updates": 4,
-    "critic_optimizer_steps": 0,
-    "target_critic_updates": 0,
-    "trained_candidate_checkpoint_saved": false
+  "actor_freeze_checks": [
+    {
+      "iteration": 1000,
+      "actor_state_bitwise_identical": true,
+      "changed_actor_state_keys": [],
+      "actor_optimizer_steps": 0,
+      "policy_updates": 0,
+      "passed": true
+    },
+    {
+      "iteration": 2000,
+      "actor_state_bitwise_identical": true,
+      "changed_actor_state_keys": [],
+      "actor_optimizer_steps": 0,
+      "policy_updates": 0,
+      "passed": true
+    },
+    {
+      "iteration": 3000,
+      "actor_state_bitwise_identical": true,
+      "changed_actor_state_keys": [],
+      "actor_optimizer_steps": 0,
+      "policy_updates": 0,
+      "passed": true
+    },
+    {
+      "iteration": 1000,
+      "actor_state_bitwise_identical": true,
+      "changed_actor_state_keys": [],
+      "actor_optimizer_steps": 0,
+      "policy_updates": 0,
+      "passed": true
+    },
+    {
+      "iteration": 2000,
+      "actor_state_bitwise_identical": true,
+      "changed_actor_state_keys": [],
+      "actor_optimizer_steps": 0,
+      "policy_updates": 0,
+      "passed": true
+    }
+  ],
+  "evaluation": {
+    "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/structured_wm_pretraining_continue_20261215T2053Z/evaluations/wm_5000_seed2026.json",
+    "seed": 2026,
+    "envs": 256,
+    "scenario_counts": {
+      "flat_forward": 32,
+      "flat_lateral": 32,
+      "flat_rotation": 32,
+      "stairs_up": 32,
+      "stairs_down": 32,
+      "platform_entry_exit": 32,
+      "rough": 32,
+      "slope": 32
+    },
+    "real_motion_steps_before_windows": 40,
+    "windows": {
+      "H1": {
+        "valid_windows": 1024,
+        "finite_open_loop": true,
+        "velocity_mae_m_s": {
+          "vx": 0.003402257803827524,
+          "vy": 0.004116215277463198,
+          "vz": 0.006254156120121479
+        },
+        "velocity_rmse_m_s": {
+          "vx": 0.004778402857482433,
+          "vy": 0.005572240799665451,
+          "vz": 0.008683331310749054
+        },
+        "low_speed_velocity_bias_m_s": {
+          "vx": 0.00036389625165611506,
+          "vy": -0.000582306005526334
+        },
+        "angular_velocity_mae_rad_s": {
+          "wx": 0.0464826337993145,
+          "wy": 0.03597686439752579,
+          "wz": 0.016132410615682602
+        },
+        "angular_velocity_rmse_rad_s": {
+          "wx": 0.061615146696567535,
+          "wy": 0.050205301493406296,
+          "wz": 0.023006079718470573
+        },
+        "low_speed_wz_bias_rad_s": 0.002613834571093321,
+        "planar_position_euclidean_mae_m": 0.00017156521789729595,
+        "absolute_world_height_mae_m": 8.995106327347457e-05,
+        "relative_terrain_height_mae_m": 8.995956159196794e-05,
+        "yaw_wrapped_mae_rad": 0.00024101899180095643,
+        "leg_position_mean_joint_mae_rad": 0.001078341296912792,
+        "leg_velocity_mean_joint_mae_rad_s": 0.09473927101741235,
+        "wheel_angular_velocity_mean_wheel_mae_rad_s": 0.2758227661252022,
+        "wheel_rim_velocity_mean_wheel_mae_m_s": 0.023720758501440287,
+        "wheel_contact_accuracy": 0.975341796875,
+        "wheel_contact_bce": 0.1711624562740326,
+        "wheel_contact_force_mean_axis_wheel_mae_n": 2.748013198375702
+      },
+      "H8": {
+        "valid_windows": 1024,
+        "finite_open_loop": true,
+        "velocity_mae_m_s": {
+          "vx": 0.014571958221495152,
+          "vy": 0.015070321038365364,
+          "vz": 0.007818315178155899
+        },
+        "velocity_rmse_m_s": {
+          "vx": 0.02124669961631298,
+          "vy": 0.019965840503573418,
+          "vz": 0.011159376241266727
+        },
+        "low_speed_velocity_bias_m_s": {
+          "vx": 0.00412613432854414,
+          "vy": -0.006500415038317442
+        },
+        "angular_velocity_mae_rad_s": {
+          "wx": 0.042546793818473816,
+          "wy": 0.03985840827226639,
+          "wz": 0.06313648074865341
+        },
+        "angular_velocity_rmse_rad_s": {
+          "wx": 0.057707756757736206,
+          "wy": 0.05683739855885506,
+          "wz": 0.07679280638694763
+        },
+        "low_speed_wz_bias_rad_s": 0.048860251903533936,
+        "planar_position_euclidean_mae_m": 0.0024680867791175842,
+        "absolute_world_height_mae_m": 0.0010351995006203651,
+        "relative_terrain_height_mae_m": 0.00103655643761158,
+        "yaw_wrapped_mae_rad": 0.005203471053391695,
+        "leg_position_mean_joint_mae_rad": 0.007203562146363159,
+        "leg_velocity_mean_joint_mae_rad_s": 0.09497178252786398,
+        "wheel_angular_velocity_mean_wheel_mae_rad_s": 0.5965957492589951,
+        "wheel_rim_velocity_mean_wheel_mae_m_s": 0.05130723491311073,
+        "wheel_contact_accuracy": 0.974853515625,
+        "wheel_contact_bce": 0.14120477437973022,
+        "wheel_contact_force_mean_axis_wheel_mae_n": 2.713168760140737
+      },
+      "H32": {
+        "valid_windows": 1021,
+        "finite_open_loop": true,
+        "velocity_mae_m_s": {
+          "vx": 0.03590363264083862,
+          "vy": 0.026265662163496017,
+          "vz": 0.009030557237565517
+        },
+        "velocity_rmse_m_s": {
+          "vx": 0.05201152712106705,
+          "vy": 0.03373996540904045,
+          "vz": 0.014593331143260002
+        },
+        "low_speed_velocity_bias_m_s": {
+          "vx": 0.013829533942043781,
+          "vy": -0.011750534176826477
+        },
+        "angular_velocity_mae_rad_s": {
+          "wx": 0.04728605970740318,
+          "wy": 0.051502663642168045,
+          "wz": 0.09959321469068527
+        },
+        "angular_velocity_rmse_rad_s": {
+          "wx": 0.0768243744969368,
+          "wy": 0.0711393803358078,
+          "wz": 0.12668608129024506
+        },
+        "low_speed_wz_bias_rad_s": 0.07550448924303055,
+        "planar_position_euclidean_mae_m": 0.02060830593109131,
+        "absolute_world_height_mae_m": 0.002116242190822959,
+        "relative_terrain_height_mae_m": 0.0021831931080669165,
+        "yaw_wrapped_mae_rad": 0.04595353826880455,
+        "leg_position_mean_joint_mae_rad": 0.02026549835378925,
+        "leg_velocity_mean_joint_mae_rad_s": 0.10733083231995504,
+        "wheel_angular_velocity_mean_wheel_mae_rad_s": 1.051616296172142,
+        "wheel_rim_velocity_mean_wheel_mae_m_s": 0.09043900482356548,
+        "wheel_contact_accuracy": 0.9644955396652222,
+        "wheel_contact_bce": 0.1666969209909439,
+        "wheel_contact_force_mean_axis_wheel_mae_n": 3.512140909830729
+      }
+    },
+    "collision_classifier": {
+      "light": {
+        "positive_count": 3,
+        "negative_count": 43224,
+        "true_positive": 0,
+        "false_positive": 0,
+        "false_negative": 3,
+        "true_negative": 43224,
+        "precision": null,
+        "recall": 0.0,
+        "false_positive_rate": 0.0,
+        "bce": 0.0008886452997103333,
+        "sufficient_positive_support": false
+      },
+      "severe": {
+        "positive_count": 3,
+        "negative_count": 43224,
+        "true_positive": 0,
+        "false_positive": 0,
+        "false_negative": 3,
+        "true_negative": 43224,
+        "precision": null,
+        "recall": 0.0,
+        "false_positive_rate": 0.0,
+        "bce": 0.0008771267021074891,
+        "sufficient_positive_support": false
+      }
+    },
+    "phase_coverage": {
+      "open_loop_h32_coverage": 1021,
+      "collision_positive_counts": {
+        "light": 3,
+        "severe": 3
+      },
+      "severe_collision_sufficiently_supported": false,
+      "phase_coverage": {
+        "flat_forward": {
+          "approach_scan_cue": 0,
+          "wheel_tread_relief": 0,
+          "front_lift_with_rear_support": 0,
+          "wheel_support_switch": 38,
+          "rear_wheel_tread_relief": 0
+        },
+        "flat_lateral": {
+          "approach_scan_cue": 0,
+          "wheel_tread_relief": 0,
+          "front_lift_with_rear_support": 3,
+          "wheel_support_switch": 128,
+          "rear_wheel_tread_relief": 0
+        },
+        "flat_rotation": {
+          "approach_scan_cue": 0,
+          "wheel_tread_relief": 0,
+          "front_lift_with_rear_support": 0,
+          "wheel_support_switch": 80,
+          "rear_wheel_tread_relief": 0
+        },
+        "stairs_up": {
+          "approach_scan_cue": 22,
+          "wheel_tread_relief": 0,
+          "front_lift_with_rear_support": 0,
+          "wheel_support_switch": 46,
+          "rear_wheel_tread_relief": 0
+        },
+        "stairs_down": {
+          "approach_scan_cue": 0,
+          "wheel_tread_relief": 0,
+          "front_lift_with_rear_support": 0,
+          "wheel_support_switch": 116,
+          "rear_wheel_tread_relief": 0
+        },
+        "platform_entry_exit": {
+          "approach_scan_cue": 97,
+          "wheel_tread_relief": 3,
+          "front_lift_with_rear_support": 17,
+          "wheel_support_switch": 46,
+          "rear_wheel_tread_relief": 0
+        },
+        "rough": {
+          "approach_scan_cue": 61,
+          "wheel_tread_relief": 12,
+          "front_lift_with_rear_support": 0,
+          "wheel_support_switch": 37,
+          "rear_wheel_tread_relief": 0
+        },
+        "slope": {
+          "approach_scan_cue": 0,
+          "wheel_tread_relief": 0,
+          "front_lift_with_rear_support": 0,
+          "wheel_support_switch": 15,
+          "rear_wheel_tread_relief": 0
+        }
+      },
+      "undercovered_phase_scenarios": [
+        "flat_forward",
+        "flat_lateral",
+        "flat_rotation",
+        "stairs_up",
+        "stairs_down",
+        "platform_entry_exit",
+        "rough",
+        "slope"
+      ]
+    }
   },
-  "blocking_finding": {
-    "observation": "With compile_learning=all, one-step WM parameter gradients were finite in isolation, but multi-step structured BPTT produced non-finite input-state/pose gradients on rows near the terrain atlas boundary. The equivalent eager unroll on the captured batch remained finite.",
-    "status": "not_root-caused_to_a_single_operator; do not resume long-run training until fixed and revalidated",
-    "safety_behavior": "all four optimizer attempts were rejected; optimizer state and weights were unchanged"
+  "action_response": {
+    "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/structured_wm_pretraining_continue_20261215T2053Z/evaluations/action_response_5000/summary.json",
+    "groups": {
+      "fixed_1_H1": {
+        "total": 16,
+        "valid": 16,
+        "cosine_count": 16,
+        "median_cosine": -0.7262061238288879
+      },
+      "fixed_1_H8": {
+        "total": 16,
+        "valid": 16,
+        "cosine_count": 16,
+        "median_cosine": 0.8672483861446381
+      },
+      "fixed_1_H16": {
+        "total": 16,
+        "valid": 16,
+        "cosine_count": 12,
+        "median_cosine": -0.6222589910030365
+      },
+      "fixed_1_H32": {
+        "total": 16,
+        "valid": 16,
+        "cosine_count": 9,
+        "median_cosine": 0.7703658938407898
+      },
+      "fixed_8_H1": {
+        "total": 16,
+        "valid": 16,
+        "cosine_count": 16,
+        "median_cosine": -0.7262061238288879
+      },
+      "fixed_8_H8": {
+        "total": 16,
+        "valid": 15,
+        "cosine_count": 15,
+        "median_cosine": 0.8895972371101379
+      },
+      "fixed_8_H16": {
+        "total": 16,
+        "valid": 15,
+        "cosine_count": 15,
+        "median_cosine": 0.33908960223197937
+      },
+      "fixed_8_H32": {
+        "total": 16,
+        "valid": 15,
+        "cosine_count": 13,
+        "median_cosine": 0.7625900506973267
+      }
+    },
+    "h8_epsilon_0.03_8step_by_skill": {
+      "forward": {
+        "median_cosine": 0.992047905921936,
+        "median_response_ratio": 0.4810968190431595,
+        "n": 2
+      },
+      "left": {
+        "median_cosine": -0.3140862286090851,
+        "median_response_ratio": 0.021170098334550858,
+        "n": 1
+      },
+      "yaw_left": {
+        "median_cosine": 0.11440584063529968,
+        "median_response_ratio": 0.3896583244204521,
+        "n": 2
+      },
+      "step_1_approach": {
+        "median_cosine": 0.8784469962120056,
+        "median_response_ratio": 1.5906925797462463,
+        "n": 2
+      }
+    },
+    "assessment": "Forward and step response direction is generally aligned in these few probes, while lateral and yaw response are weak or misaligned. Small sample; this prevents claiming reliable action derivatives."
   },
-  "existing_128_env_300_iteration_checkpoint": {
-    "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/audits/gpu_warm_start_128_300/model_300.pt",
-    "loaded": false,
-    "reason": "no environment-layout migration was added; the 2048 run started with a fresh WM as requested"
+  "loss_snapshots": {
+    "3000": 26.8787841796875,
+    "3050": 8.967682838439941,
+    "5000": 20.897010803222656,
+    "note": "Loss varies with replay sampling and evolving normalization; do not infer convergence solely from these snapshots."
   },
-  "actor_freeze_evidence": {
-    "2048_attempt_optimizer_steps": 0,
-    "128_env_critic_smoke_bitwise_check": "passed",
-    "formal_2048_end_checkpoint_comparison": "not available because the run produced no checkpoint"
-  },
-  "quality_gate": "not passed; no valid candidate WM checkpoint"
+  "execution": {
+    "queue": "queued",
+    "precision": "fp32",
+    "wm_training": "eager BPTT",
+    "compiled_imagination": true
+  }
 }

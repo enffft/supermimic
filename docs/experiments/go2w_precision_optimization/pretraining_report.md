@@ -1,83 +1,62 @@
-# Go2W Blind 结构化 WM / Critic 预训练阶段报告
+# Go2W Blind 结构化 World Model 与 Critic 预训练报告
 
-日期：2026-12-15
+日期：2026-12-15（Asia/Shanghai）
 分支：`experiment/go2w-reference-reproduction`
-起始提交：`93b9d1d76039b47887df08fa8d1a6a6bef29eb81`
 固定参考源码：`9d15569a8e7d688eda27b3ed2ae14315ea90bbd2`
 
 ## 结论
 
-本阶段没有产出可用于联合训练的 Checkpoint。2048 环境 WM 预热只运行到第 8 个环境步；首次 WM 更新尝试中的 4 个更新都因非有限梯度被安全拒绝，成功 WM 更新为 0。按 2048 环境计，这次尝试记录了 16,384 条真实 transition。未启动正式 Critic 预训练；这是按用户最新指示停止的。Actor 未更新。
+已完成 2048 环境 WM 预训练至全局 5000 轮，并在冻结 Actor 下完成 1000 轮有效 Critic 预训练。最终完整候选 Checkpoint 已保存到 `artifacts/go2w_reference_reproduction/release/structured_pretrained/model.pt`，包含 Actor、WM、Critic、Target Critic、优化器、地形课程和自适应采样状态。Actor 与 105k Release 的参数及归一化 state 逐位一致，Actor optimizer 更新数为 0。
 
-后续任务重新开启后，已在保留的原始 Batch 上确认了编译梯度故障，并完成 eager 回退的2048环境端到端 smoke：16环境步、36次成功 WM optimizer 更新、0次拒绝、Actor/Critic 更新均为0。该 smoke 的 Actor state 与105k Release逐位一致。正式 WM 预训练即将使用同一2048配置及 eager WM 路径开始；此 smoke 不等于充分预训练或质量验收。
+按照用户最新指示，本次在 Critic 完成后停下；没有运行 H32 Actor backward 验收，没有开始 Actor optimizer 更新或正式联合训练。WM 的开放环状态拟合已可用，但小型动作扰动诊断显示侧移和 yaw 的动作响应仍弱，碰撞正例也不足，因此本报告不宣称可以直接安全释放 Actor。等待用户明确说开始后再处理 Actor 训练；该指示不会被默认成当前已授权。
 
-因此，当前不具备正式联合训练条件。不要从这次预热目录恢复训练，也不要把 128 环境 Critic smoke 或 evaluator smoke 当成验收通过。此次没有创建 `release/structured_pretrained/model.pt`，也没有运行正式 Actor 训练。
+## 修复与执行路径
 
-## 代码审计与修复
+- 捕获的真实 Replay Batch 在 compiled 多步 WM BPTT 中曾产生非有限状态/位姿梯度；同一 Batch 的 eager BPTT 梯度有限。无法把问题归到唯一底层算子。最终采用 queued + FP32，WM 和 Critic 学习留在 eager，H32 imagination 使用已验证的 compiled 路径。未 detach 必要动力学梯度、未用 `nan_to_num`，安全拒绝检查保持开启。原故障 Batch、2048 环境 WM smoke 和最终 H32 imagination 执行路径均有记录。
+- 修复结构化监督目标与积分的机身/世界坐标系不一致：速度端点分别旋到世界系再积分平面位移。`_rotate_gravity()` 使用小角度稳定 SO(3) Rodrigues 系数；零/极小旋转及不同姿态梯度检查通过。
+- 修复 frozen Actor 的 `accumulated_actor(..., update_actor=False)`：Critic-only 路径不构建 Actor 反传、不执行 Actor optimizer.step，并完整拼接 microbatch Critic inputs/targets。Critic 路径小型测试和正式 1000 轮运行通过。
+- 修复 evaluator 在记录首次终止转移后对终止行 reset 的处理，避免后续窗口污染；碰撞分类有效掩码与动力学掩码分开。
+- 复用同一预测状态内的高程基准、terrain scan 和轮 FK 中间量；时间步变化后仍重新查地形。动态 FK 与 MuJoCo 选定快照最大轮碰撞中心差约 `6.1e-10 m`、轮底差小于 `4.2e-8 m`。
+- Critic 运行实际未生成逐轮 `value_diagnostics.jsonl`：启动时 wrapper 接受了参数，但未传入内层 Learner Namespace。此传播错误现已在源码修复并通过 materialization/parser 检查；正式运行数据不伪装为已经包含该曲线。完成后对 256 个固定真实起点做了 H32、无 Actor 反传、所有 optimizer 更新设为 no-op 的价值读数对比。
 
-| 问题或调整 | 修改位置 | 结果 |
-|---|---|---|
-| 监督目标 `dv = v_body,next - v_body,current` 是两个不同姿态下的机身坐标分量差；旧积分在当前姿态内直接插值，转弯/倾斜时会与世界位移不一致。 | `tools/go2w_reference/post_training.patch`，目标模块 `go2w_supermimic/core/terrain_world_model.py`，`encode_targets()` / `integrate()`（约 patch 行 1378–1451） | 改为把当前与下一时刻机身速度端点分别旋到世界系后插值，再积分位移。非零 roll/pitch/yaw 和角速度的合成往返测试残差为 0，SO(3) 正交误差约 `1e-7`。这是数值契约测试，不是完整真实轨迹质量验证。 |
-| 零角速度处用 `sqrt(norm²)` 再做轴角归一化可能形成不稳定梯度。 | 同一 patch 的 `terrain_world_model.py::_rotate_gravity()`（约 patch 行 1283 起） | 改成小角度稳定 Rodrigues 系数。零旋转、极小旋转以及常规角速度范围的 double 梯度检查均有限且非零；重力模长误差低于 `1e-12`。 |
-| 编译的 WM 步骤曾对 rank-1 `ground_base` 使用面向 rank-2 数据的行掩码。 | `tools/go2w_reference/training_acceleration.py:91–119` | 修为共享未掩码的地面高度，并只在需要时对状态/预测目标做行掩码；128 环境 eager/compiled 小型对拍通过。 |
-| 高程基准高度及轮几何会在同一预测状态重复查询。 | `post_training.patch` 中 `TerrainField.scan_with_base()/features()/wheel_geometry()` 及 `training_acceleration.py:96–110` | 同一步共享 base-height 和地形特征；预测到新 pose 后仍重新查询，不跨时间步复用失效几何。固定机器人几何张量改为缓存。未改变地形输入维度或动力学语义。 |
-| 旧评测主要使用 reset 附近数据，开放环终止样本和困难接触覆盖不足。 | `tools/go2w_reference/evaluate_world_model.py:105` 起，尤其约 285–380 | 改为先运行冻结 Actor 再采集窗口，报告 H1/H8/H32、按场景指标、轴向 MAE/RMSE/bias；碰撞标签有效掩码独立于动力学掩码并保留首次终止转移。8 环境 evaluator smoke 证明路径可运行，但 phase 和碰撞样本覆盖不足。 |
-| 非有限更新后诊断曾因尝试把 NaN 写入严格 JSON 而二次崩溃。 | `tools/go2w_reference/wm_diagnostics.py:62–73, 99–105, 217–230` | 改为在检测到拒绝更新时写出有限值安全的失败记录并立即停止。 |
-| `torch.compile` 编译整段结构化 WM BPTT 时，真实 Replay Batch 的 atlas 边缘行会在输入状态/位姿反向传播时出现 NaN。 | `tools/go2w_reference/train.py` 编译配置入口；新增 `tools/go2w_reference/diagnose_wm_compile_gradients.py` | 将合法的混合模式开放为 `compile-learning=imagination`：WM loss/BPTT 与 Critic loss 在 eager 执行，H32 imagined step 仍按配置编译。没有 detach、屏蔽梯度或关闭安全检查。原始 Batch 复放及2048环境完整 WM smoke 已通过；准确的 Torch/几何底层算子仍未唯一定位。 |
-| 预训练中的 Actor 冻结需要包含恢复后的 Actor 基准、参数、归一化与 optimizer 计数。 | `wm_diagnostics.py:26–50`；`post_training.patch` 中 `core/train.py::improve()` 与计数器（约 patch 行 1643–1749） | 128 环境 Critic smoke 的 Actor 参数逐位相同、Actor optimizer steps 为 0、policy updates 为 0。2048 失败尝试的 Actor optimizer steps 也是 0；由于没有产出 checkpoint，未能进行该次运行的结束态逐位比较。 |
+主要代码位置：`tools/go2w_reference/post_training.patch`、`training_accumulation.py`、`training_acceleration.py`、`train.py`、`training_metadata.patch`、`evaluate_world_model.py`。
 
-动态轮地 FK 对拍覆盖站姿、前腿抬升、后腿抬升、机身 roll/pitch/yaw 以及台阶边缘五类状态；轮碰撞中心最大差约 `6.1e-10 m`，轮底差小于 `4.2e-8 m`。这是针对所选 MuJoCo 快照的几何对拍，不代表所有随机化几何均已覆盖。保留了现有 281 维地形输入。
+## WM 训练与评测
 
-奖励与 Critic-only 路径在小型 smoke 中可以执行；Critic smoke 的 40 个 minibatch 更新和 2 次 Target Critic 更新证明了更新路径可到达，但不能证明完整 H32 目标或价值估计质量。没有发现需要引入新奖励、网络结构或左右对称约束的理由。
+配置保持 2048 环境、WM window/batch/microbatch `8/2048/2048`、每轮 4 次更新、FP32、queued。固定 105k Actor 采集，5000 环境轮累计 `10,240,000` 条真实 transition；Checkpoint 计数为 `19,944` 次 WM optimizer 更新。Critic 阶段又继续更新 WM 至累计 `25,116` 次；其中 Critic 阶段新增 2,662,400 条真实 transition。
 
-## WM 训练故障与梯度
+固定 seed 2026 的评测使用 256 环境，覆盖平地前进/侧移/旋转、上下楼、平台进出、粗糙地形和斜坡各 32 个环境；每个窗口前先运行真实运动，再以真实初始状态和记录动作做 H1/H8/H32 开放环预测。H32 有 1021 个有效窗口，全部预测状态有限。核心汇总如下，逐轴 RMSE、关节、接触力和分场景结果见 `data/wm_prediction_comparison.json`。
 
-训练采用要求的 2048 环境、8 步 WM window、batch/microbatch 2048、每轮 4 次 WM 更新、FP32、queued、`compile_learning=all`；从 `v8_latest_105000/model.pt` 初始化 Actor，SHA-256 为 `9628fdfc80c7a60e221ed6345f6f23b1acaf8e8eb1b89847e483cba281e0d517`。兼容的 128 环境 WM checkpoint 未通过普通 resume 加载；本次按参数级迁移复杂度判断选择重新初始化 WM。
+| Horizon | vx MAE | vy MAE | wz MAE | 平面位移 MAE | 四轮平均角速度 MAE | 接触分类准确率 |
+|---|---:|---:|---:|---:|---:|---:|
+| H1 | 0.0034 m/s | 0.0041 m/s | 0.0161 rad/s | 0.17 mm | 0.276 rad/s | 97.5% |
+| H8 | 0.0146 m/s | 0.0151 m/s | 0.0631 rad/s | 2.47 mm | 0.597 rad/s | 97.5% |
+| H32 | 0.0359 m/s | 0.0263 m/s | 0.0996 rad/s | 20.6 mm | 1.052 rad/s | 96.4% |
 
-在捕获的真实 Replay batch 上，已复现完整 compiled H8 WM loss 的前向值与 eager 接近（绝对差 `1.53e-5`），但 compiled 反向的16行输入状态/位姿梯度非有限（状态576个值、位姿48个值），并有8个参数张量出现非有限梯度；同一初始模型、同一Batch的 eager 多步 BPTT 梯度全部有限、非零，真实 Adam 更新成功。故障可以归因到当前 Torch Compile 对该组合几何/地形反向链路的兼容问题，但仍**未定位到唯一底层算子**。不使用 detach、`nan_to_num` 或跳过必要 BPTT；通过局部 eager WM 回退规避。
+低速偏差分别为：H1 `vx +0.00036 m/s, vy -0.00058 m/s, wz +0.00261 rad/s`；H8 `+0.00413, -0.00650, +0.04886`；H32 `+0.01383, -0.01175, +0.07550`。H32 yaw MAE 为 `0.0460 rad`，世界高度 MAE `2.12 mm`，相对地形高度 MAE `2.18 mm`，平均关节位置 MAE `0.0203 rad`，平均腿速 MAE `0.107 rad/s`，四轮接触力逐轴/逐轮平均 MAE `3.51 N`。轮速误差从早期 8 rad/s 量级明显降到 H8 约 `0.60 rad/s`、H32 约 `1.05 rad/s`；不同评测批次与口径不完全相同，此处不作严格同批差值声明。
 
-新增的复放证据见 `data/wm_compile_gradient_replay.json`。最终训练模式为 queued + FP32 + `compile-learning=imagination`：World Model 的多步损失及 Critic loss 使用 eager；配置允许的 compiled H32 imagined step 保留。2048 smoke 运行16步、采集32,768条真实 transition，执行36次成功 WM 更新，Actor/Critic/Target Critic 更新和跳过更新均为0，非法 reset 为0；Actor state 与105k Release逐位一致。证据摘要见 `data/wm_execution_mode_smoke.json`。该 smoke 没有验证 H32 compiled Actor 梯度，最终释放 Actor 前仍需完成规定的全尺寸 H32 反传门槛。
+同轨迹小扰动诊断并未全部通过：前进 H8 cosine `0.992` 但 response ratio `0.48`（低估响应）；台阶接近 cosine `0.878`、ratio `1.59`；侧移仅 1 个有效比较，cosine `-0.314`、ratio `0.021`；yaw 2 个比较，cosine `0.114`、ratio `0.390`。这是有限样本诊断，但足以说明不能仅凭 replay 状态拟合就认定动作梯度可信。
 
-本次 4 次更新均被安全检查拒绝，优化器权重和状态未更新；WM optimizer steps=0、Actor=0、Critic=0、Target Critic=0。第 8 环境步时记录约 16,384 条 transition。没有有效 2048 训练 checkpoint，故本候选模型 H1/H8/H32 误差、动作响应、碰撞质量都属于**未测**，不能从训练 Loss 推断。
+碰撞分类评测保留首次有效终止转移，但正例只有 light `3`、severe `3`，两类都 `TP=0, FN=3`。负例各 `43,224`，BCE 约 `0.0009`；极低 BCE 来自严重类别不平衡，召回未获得充分验证，不能宣称碰撞头已经可靠。
 
-### evaluator smoke（只验证工具，不是候选模型）
+## Critic 预训练
 
-固定 seed 2026、8 环境、每场景 1 个环境、每个窗口 H32；checkpoint 是 `audits/gpu_component_profile_128_fixed/run/model_16.pt`，不是失败的 2048 预热结果。该 debug checkpoint 的开放环汇总如下，数值仅用于显示 evaluator 确实输出分轴指标：
+恢复 WM 5000 Checkpoint 后重新构建 Replay 300 轮，再运行 1000 轮有效 Critic 更新。使用 70% uniform / 30% adaptive 机制，未观察到 uniform fallback；WM 保持训练。最终有 `20,000` 次 Critic minibatch optimizer 更新、`1,000` 次 Target Critic soft update、`25,116` 次累计 WM 更新、0 次 Actor 更新、0 次非有限更新。首个记录的 Critic loss 为 `0.0852`，末轮为 `0.0232`；这只是训练损失，不单独作为价值可靠性的证据。
 
-| 地平线 | vx MAE | vy MAE | wz MAE | 平面位置欧氏 MAE | 轮速角速度 MAE（四轮） |
-|---|---:|---:|---:|---:|---|
-| H1 / 20 ms | 0.00795 m/s | 0.00443 m/s | 0.0215 rad/s | 0.000176 m | 0.30–0.56 rad/s |
-| H8 / 160 ms | 0.0524 m/s | 0.0122 m/s | 0.0405 rad/s | 0.00515 m | 0.67–1.56 rad/s |
-| H32 / 640 ms | 0.1690 m/s | 0.0351 m/s | 0.1085 rad/s | 0.0588 m | 2.37–5.43 rad/s |
-
-该小样本中 H32 误差明显累积，且每场景仅 4 个窗口。轻触和严重碰撞分类各自均为 0 个正例、1,352 个负例；precision/recall 未定义，BCE 不能证明碰撞头有效。所有八类场景至少有一个关键接触阶段欠覆盖。因此碰撞预测和困难接触质量仍未得到充分验证。完整逐轴、姿态、关节、接触以及覆盖信息见 `data/wm_prediction_comparison.json`。
+同一固定 256 个起点、H32 imagination、4096 个价值样本的 no-step 诊断：训练前 target mean/std `0.928/0.428`、prediction mean/std `0.093/0.121`、TD RMSE `0.930`、explained variance `0.083`；训练后为 `6.287/0.792`、`6.274/0.708`、`0.295`、`0.862`。输出仍有明显状态方差，未退化为常数。目标分布随 WM 与 Target Critic 变化，因此这是有限的自洽性检查，不是独立回报基准。
 
 ## 性能
 
-本次停止运行没有稳定训练计时样本（0 个稳定轮次），所以没有可报告的 WM-only 或 WM+Critic 吞吐，也没有“优化前后”有效对比。当前运行峰值 Torch 显存为 allocated `2470 MiB` / reserved `2568 MiB`，但取自短故障运行。历史 V8 完整训练报告约 `4049 transitions/s`、`7055 MiB`；另一个 2048 WM smoke 报告约 `2992 transitions/s`、迭代中位数 `684.5 ms`，仅 4 个稳定样本。工作负载不同，不据此判断本次优化的吞吐回归或提升。
+稳定 profile：WM-only `2,877 transitions/s`、中位每轮 `711.8 ms`、WM update 中位 `113.4 ms`；WM+Critic `2,311 transitions/s`、中位每轮 `886.2 ms`、WM update `115.8 ms`、H32 imagination forward `22.8 ms`、Critic phase（含 batch preparation）`73.5 ms`。WM-only / Critic run 的稳定样本分别为 1,697 / 997 轮。Torch 峰值 allocated/reserved 分别约 `2,665/2,732 MiB` 与 `2,670/3,086 MiB`；Critic run 观测到的设备级使用峰值约 `7,026 MiB`，包含其他进程占用。
 
-对真实 batch 的隔离 eager CUDA-event profile 为：地形扫描 `0.439 ms`、轮 FK/净空 `0.848 ms`、合并地形特征 `1.114 ms`、target 编码 `0.995 ms`、结构化积分 `1.359 ms`、完整 WM forward `46.63 ms`、backward `60.33 ms`、optimizer step `0.127 ms`。这些子项有重叠，不能相加。已识别的主要成本是完整 WM 前向和反向及每窗重复的结构化 target/integration/terrain 运算；但由于没有 100 轮稳定 profile，不将其外推为全程瓶颈结论。
+旧 V8 full training 历史值约 `4,049 transitions/s`、`7,055 MiB`，但含 Actor 更新且工作负载不同，不能视作同口径优化前后比较。当前主要 WM 开销是每轮 4 次真实 batch 上的 eager 多步前向/反向；Critic 阶段另有 H32 imagination 和 20 个 Critic minibatch 更新。没有为吞吐降低 batch、更新数或时域。
 
-## Critic、Actor 与联合训练验收
+## 冻结与交付
 
-正式 Critic 预训练未启动，故没有 1000 轮价值误差趋势、固定想象起点对比、TD error、explained variance 或 critic readiness 结论。已有 128 环境 Critic-only debug smoke：26 步 / 3,328 条 transition，24 次 WM 更新、40 次 Critic minibatch optimizer 更新、2 次 Target Critic 更新；Actor 逐位未变且更新计数为 0。这个规模仅用于入口和冻结路径检查，adaptive sampler 在该短 smoke 中退回 uniform fallback，未验证其最终技能比例。
+- 105k Release → WM 5000 → Critic 6300 的 Actor 全 state dict（参数与 norm buffers）逐位一致；对应保存点检查通过。
+- 最终模型包含 Actor、WM、Critic、Target Critic、三个 optimizer 状态、课程状态和 adaptive sampler 状态；所有网络 tensor 均为有限值。Actor optimizer 状态为空、Actor 更新 `0`。
+- 最终 Checkpoint：`artifacts/go2w_reference_reproduction/release/structured_pretrained/model.pt`，SHA-256：`ffb92e24bcccfed524f0ee1159cc74f0d4e726e580aefed23c12028bf0166edd`。
+- WM 训练目录：`artifacts/go2w_reference_reproduction/training/structured_wm_pretraining_continue_20261215T2053Z/`；Critic 训练目录：`artifacts/go2w_reference_reproduction/training/structured_critic_pretraining_20261215T2121Z/`。原始训练日志和评测输出留在 artifacts，不提交 Git。
+- **联合训练状态：未启动。** 依据用户要求等明确授权；并保留动作响应及碰撞分类覆盖的限制，不把“预训练完成”写成“联合训练已验收”。没有启动正式训练进程、没有 PID 或 tmux session。
 
-| 验收项 | 状态 |
-|---|---|
-| 新候选 WM 的 H1/H8/H32 | 未测（无有效候选 checkpoint） |
-| 新候选碰撞正例/严重碰撞质量 | 未测；另一个 evaluator smoke 的正例为 0 |
-| 动作正负扰动响应方向 | 未测 |
-| 1000 轮 Critic 预训练 | 按最新用户指示未启动 |
-| 正式配置 H32 Actor 梯度试算 | 未测 |
-| Actor 是否曾由本次 WM/Critic 更新 | 未更新；失败运行 optimizer 计数为 0，debug Critic smoke 的参数冻结检查通过 |
-| 独立完整联合训练 checkpoint | 未生成 |
-| 可以正式释放 Actor 联合训练 | **否** |
-
-当前正式联合训练候选命令为**无**：缺少有效 WM 与 Critic checkpoint，先不要启动正式 Actor 训练。完成编译 eager/compiled H8 BPTT 梯度一致性修复，并在固定评测轨迹上重新通过 WM 和碰撞质量门槛后，才能恢复预训练。Actor 学习率 ramp 起点必须从将来实际释放 Actor 的 iteration 开始，不能在 WM、Critic 或 Replay 重建期间递增。
-
-## 产物
-
-- 本阶段计划配置：`tools/go2w_reference/wm_pretraining_config.json`。
-- 当前 2048 失败运行的日志、batch、profile 和 resolved config 保留在外部 artifact 目录：`artifacts/go2w_reference_reproduction/training/structured_wm_pretraining_20261215T0953Z/`（不纳入 Git）。
-- 聚合机器可读结果见本目录下 `data/wm_pretraining_summary.json`、`data/wm_prediction_comparison.json`、`data/critic_pretraining_summary.json`、`data/pretraining_performance.json`、`data/joint_readiness.json`。
-- 没有删除训练日志、评测结果或原始 checkpoint；没有覆盖已有 release checkpoint。没有整理 `release/structured_pretrained/`，因为本次没有合格完整 checkpoint。
+机器可读结果：`data/wm_pretraining_summary.json`、`data/wm_prediction_comparison.json`、`data/critic_pretraining_summary.json`、`data/pretraining_performance.json`、`data/joint_readiness.json`。

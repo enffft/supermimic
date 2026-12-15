@@ -1,19 +1,24 @@
 {
-  "formal_joint_training_ready": false,
-  "blockers": [
-    "The 2048-env compiled structured WM BPTT path produces non-finite input gradients on a captured batch; the precise operator-level root cause is unresolved.",
-    "No valid 2048-env WM candidate checkpoint exists; no candidate H1/H8/H32 evaluation or action-response diagnosis was completed.",
-    "Formal Critic pretraining was not started at the user’s request; small debug smoke is not an acceptance result.",
-    "A full H32 Actor backward gradient trial using imag_batch=4096 and imag_micro_batch=1024 was not run.",
-    "The evaluator smoke saw zero light or severe collision positives and insufficient terrain-phase coverage."
-  ],
-  "actor": {
-    "initial_checkpoint_sha256": "9628fdfc80c7a60e221ed6345f6f23b1acaf8e8eb1b89847e483cba281e0d517",
-    "optimizer_steps_in_failed_wm_attempt": 0,
-    "critic_smoke_bitwise_freeze_check": true,
-    "regression_suite": "not run in this stopped pretraining task"
+  "pretraining_complete": true,
+  "formal_joint_training_started": false,
+  "actor_start_authorized": false,
+  "release_checkpoint": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/release/structured_pretrained/model.pt",
+  "release_sha256": "ffb92e24bcccfed524f0ee1159cc74f0d4e726e580aefed23c12028bf0166edd",
+  "actor_parameters_and_normalization_bitwise_identical_to_v8_105000": true,
+  "actor_optimizer_updates": 0,
+  "critic_pretraining_passed_basic_path_and_value_self_consistency": true,
+  "full_h32_actor_backward_audit": "not run; task intentionally stopped before Actor training phase",
+  "wm_open_loop_finite_h1_h8_h32": true,
+  "wm_open_loop_windows": {
+    "H1": 1024,
+    "H8": 1024,
+    "H32": 1021
   },
-  "release_checkpoint": null,
-  "candidate_joint_training_command": null,
-  "next_action_before_restarting_training": "Fix and revalidate compiled H8 BPTT gradients against eager on captured real batches; then repeat the evaluator and start WM pretraining only after finite-gradient acceptance."
+  "wm_candidate_quality": "multi-step state fit is substantially useful on sampled trajectories; H32 drift remains measurable",
+  "remaining_quality_gaps": [
+    "Lateral action perturbation cosine is negative (single valid comparison) and yaw response cosine is weak (two probes); action derivatives are not sufficiently validated.",
+    "Only three positive light and three positive severe collision labels were present; all three in each class were false negatives. Collision recall is not validated.",
+    "No full H32 Actor backward audit was run."
+  ],
+  "decision": "Do not start Actor training in this session. Preserve checkpoint for review and wait for explicit user authorization."
 }

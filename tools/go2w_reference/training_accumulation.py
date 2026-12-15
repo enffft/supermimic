@@ -50,6 +50,28 @@ def accumulated_actor(rollout, learner, seed, constants, weights, order, dt, fin
         del loss, contribution, inputs, targets
     if not update_actor:
         optimizer.zero_grad(set_to_none=True)
+        if getattr(args, "value_diagnostics", False):
+            with torch.no_grad():
+                flat_inputs = all_inputs.flatten(0, 1)
+                flat_targets = all_targets.flatten()
+                count = min(4096, len(flat_targets))
+                indices = torch.linspace(0, len(flat_targets) - 1, count,
+                                         device=flat_targets.device).long()
+                targets = flat_targets[indices]
+                predictions = learner.critic(flat_inputs[indices]).reshape(-1)
+                errors = predictions - targets
+                target_variance = targets.var(unbiased=False)
+                learner.last_value_diagnostics = {
+                    "count": count,
+                    "target_mean": targets.mean().item(),
+                    "target_std": targets.std(unbiased=False).item(),
+                    "prediction_mean": predictions.mean().item(),
+                    "prediction_std": predictions.std(unbiased=False).item(),
+                    "td_error_mean_abs": errors.abs().mean().item(),
+                    "td_error_rmse": errors.square().mean().sqrt().item(),
+                    "explained_variance": (1 - errors.var(unbiased=False)
+                                            / target_variance.clamp_min(1e-8)).item(),
+                }
         return total_loss, all_inputs, all_targets
     if finish_update(optimizer, list(learner.actor.parameters()), args.actor_grad_clip_element):
         return total_loss, all_inputs, all_targets

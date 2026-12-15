@@ -45,6 +45,7 @@ def run(args, training_args):
     from mjlab.envs import ManagerBasedRlEnv
 
     sizes = train.parser().parse_args(training_args)
+    sizes.value_diagnostics = False
     if args.optimization_config is not None:
         sizes.precision_optimization_config = str(args.optimization_config)
     if not sizes.output or not args.profile.parent.is_dir():
@@ -307,6 +308,27 @@ def run(args, training_args):
     original_save = train.Learner.save
     original_rollout = train.rollout
 
+    def improve_with_value_diagnostics(learner, *call_args, **call_kwargs):
+        nonlocal first_policy, first_policy_s
+        watched.update(zip(learner.optimizers, ("wm_optimizer", "actor_optimizer", "critic_minibatch")))
+        diagnostic = args.value_diagnostics and step % max(1, sizes.log_interval) == 0
+        sizes.value_diagnostics = diagnostic
+        try:
+            if first_policy is None:
+                first_policy = perf_counter()
+                result = timed("policy_update", original_improve, learner, *call_args, **call_kwargs)
+                first_policy_s = perf_counter() - first_policy
+            else:
+                result = timed("policy_update", original_improve, learner, *call_args, **call_kwargs)
+            if diagnostic:
+                values = getattr(learner, "last_value_diagnostics", None)
+                if values is not None:
+                    with (output / "value_diagnostics.jsonl").open("a") as stream:
+                        stream.write(json.dumps({"iteration": step, **values}, allow_nan=False) + "\n")
+            return result
+        finally:
+            sizes.value_diagnostics = False
+
     def finish_trace():
         nonlocal profiler, trace_summary
         if profiler is None:
@@ -368,15 +390,7 @@ def run(args, training_args):
 
             optimizer.register_step_post_hook(count_step)
 
-    def improve(learner, *call_args, **call_kwargs):
-        nonlocal first_policy, first_policy_s
-        watched.update(zip(learner.optimizers, ("wm_optimizer", "actor_optimizer", "critic_minibatch")))
-        if first_policy is None:
-            first_policy = perf_counter()
-            result = timed("policy_update", original_improve, learner, *call_args, **call_kwargs)
-            first_policy_s = perf_counter() - first_policy
-            return result
-        return timed("policy_update", original_improve, learner, *call_args, **call_kwargs)
+    improve = improve_with_value_diagnostics
 
     def update(optimizer, *call_args, **call_kwargs):
         name = watched.get(optimizer)
@@ -523,6 +537,8 @@ def main():
                         help="Opt into the isolated V7-to-V8 precision post-training patch")
     parser.add_argument("--imagination", choices=("config", "eager", "compiled"), default="config")
     parser.add_argument("--debug-wm", action="store_true", help="Record early WM loss and normalizer diagnostics")
+    parser.add_argument("--value-diagnostics", action="store_true",
+                        help="Periodically log fixed-stride imagination value and TD metrics")
     parser.add_argument("--capture-wm-batches", type=int, default=0, help="Save first N real WM batches for replay")
     parser.add_argument("--sync-after", choices=("physical_step", "state_read", "replay_add", "replay_wm_sample", "wm_forward",
                         "wm_backward", "wm_optimizer", "imagination_rollout", "actor_backward",

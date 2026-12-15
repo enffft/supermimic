@@ -1,6 +1,6 @@
 {
   "num_envs": 2048,
-  "iterations": 4300,
+  "iterations": 6300,
   "buffer_len": 512,
   "history": 5,
   "wm_window": 8,
@@ -31,9 +31,21 @@
   "compile_learning": "imagination",
   "prioritized_replay": true,
   "actor_grad_clip_element": 0.1,
-  "wm_hidden": [512, 512, 512],
-  "actor_hidden": [256, 128, 64],
-  "critic_hidden": [256, 128, 64],
+  "wm_hidden": [
+    512,
+    512,
+    512
+  ],
+  "actor_hidden": [
+    256,
+    128,
+    64
+  ],
+  "critic_hidden": [
+    256,
+    128,
+    64
+  ],
   "device": "cuda:0",
   "terrain": true,
   "terrain_revision": 8,

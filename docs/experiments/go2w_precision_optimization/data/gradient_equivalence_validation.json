@@ -1,0 +1,1010 @@
+{
+  "checkpoint_restore": {
+    "checks": {
+      "actor_original_105000": true,
+      "actor": true,
+      "world_model": true,
+      "critic": true,
+      "target_critic": true,
+      "optimizer_states": [
+        true,
+        true,
+        true
+      ],
+      "curriculum_state": true,
+      "terrain_state": true,
+      "adaptive_sampler": true,
+      "rng_state": true
+    },
+    "passed": true,
+    "global_iteration": 6300,
+    "optimizer_steps": {
+      "world_model": 25116,
+      "actor": 0,
+      "critic": 20000
+    },
+    "source_sha256": "ffb92e24bcccfed524f0ee1159cc74f0d4e726e580aefed23c12028bf0166edd",
+    "original_actor_sha256": "9628fdfc80c7a60e221ed6345f6f23b1acaf8e8eb1b89847e483cba281e0d517",
+    "actor_lr": {
+      "1": 3.0000000000000004e-08,
+      "500": 1.5e-05,
+      "1000": 3e-05,
+      "8000": 3e-05,
+      "8001": 2.9999999877649537e-05,
+      "19000": 1.8000000000000004e-05,
+      "30000": 6e-06
+    }
+  },
+  "original_compiled_actor": {
+    "checkpoint": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/release/structured_pretrained/model.pt",
+    "checkpoint_step": 6300,
+    "execution": "queued",
+    "precision": "fp32",
+    "compile_learning": "imagination",
+    "compiled_imagination": true,
+    "effective_batch": 4096,
+    "micro_batch": 1024,
+    "horizon": 32,
+    "sample": "fixed real Replay states; sample with replacement from the stored 256-row pool",
+    "actor_optimizer_step_executed": false,
+    "actor_parameters_unchanged": true,
+    "actor_normalization_unchanged": true,
+    "actor_optimizer_state_unchanged": true,
+    "batches": [
+      {
+        "repeat": 0,
+        "seed": 2026,
+        "actor_loss": -6.660669326782227,
+        "critic_loss": 0.091554194688797,
+        "gradient": {
+          "norm": null,
+          "maximum_absolute": null,
+          "nonfinite_count": 105168,
+          "gradient_value_count": 105168,
+          "zero_fraction": 0.0,
+          "clipping_fraction": 0.0
+        }
+      },
+      {
+        "repeat": 1,
+        "seed": 2027,
+        "actor_loss": -6.684985637664795,
+        "critic_loss": 0.08532580733299255,
+        "gradient": {
+          "norm": null,
+          "maximum_absolute": null,
+          "nonfinite_count": 105168,
+          "gradient_value_count": 105168,
+          "zero_fraction": 0.0,
+          "clipping_fraction": 0.0
+        }
+      },
+      {
+        "repeat": 2,
+        "seed": 2028,
+        "actor_loss": -6.700445652008057,
+        "critic_loss": 0.08867039531469345,
+        "gradient": {
+          "norm": null,
+          "maximum_absolute": null,
+          "nonfinite_count": 105168,
+          "gradient_value_count": 105168,
+          "zero_fraction": 0.0,
+          "clipping_fraction": 0.0
+        }
+      }
+    ],
+    "passed": false
+  },
+  "fp32_compiled_actor": {
+    "checkpoint": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/release/structured_pretrained/model.pt",
+    "checkpoint_step": 6300,
+    "execution": "queued",
+    "precision": "fp32",
+    "compile_learning": "imagination",
+    "compiled_imagination": true,
+    "effective_batch": 4096,
+    "micro_batch": 1024,
+    "horizon": 32,
+    "sample": "fixed real Replay states; sample with replacement from the stored 256-row pool",
+    "actor_optimizer_step_executed": false,
+    "actor_parameters_unchanged": true,
+    "actor_normalization_unchanged": true,
+    "actor_optimizer_state_unchanged": true,
+    "batches": [
+      {
+        "eager_comparison": [
+          {
+            "relative_l2": 0.002336513251066208,
+            "cosine": 0.9999971985816956,
+            "loss_abs": 9.5367431640625e-07,
+            "reference_micro_batch": 1024,
+            "passed": true
+          },
+          {
+            "relative_l2": 0.0024747385177761316,
+            "cosine": 0.9999969005584717,
+            "loss_abs": 0.0,
+            "reference_micro_batch": 512,
+            "passed": true
+          }
+        ],
+        "repeat": 0,
+        "seed": 2026,
+        "actor_loss": -6.660670280456543,
+        "critic_loss": 0.09155432134866714,
+        "gradient": {
+          "norm": 8.88779354095459,
+          "maximum_absolute": 0.8475418090820312,
+          "nonfinite_count": 0,
+          "gradient_value_count": 105168,
+          "zero_fraction": 0.0,
+          "clipping_fraction": 0.00790164340287447
+        }
+      },
+      {
+        "eager_comparison": [
+          {
+            "relative_l2": 0.00018955823907162994,
+            "cosine": 1.0,
+            "loss_abs": 9.5367431640625e-07,
+            "reference_micro_batch": 1024,
+            "passed": true
+          },
+          {
+            "relative_l2": 0.00016488425899297,
+            "cosine": 1.0,
+            "loss_abs": 1.430511474609375e-06,
+            "reference_micro_batch": 512,
+            "passed": true
+          }
+        ],
+        "repeat": 1,
+        "seed": 2027,
+        "actor_loss": -6.68271541595459,
+        "critic_loss": 0.08540406078100204,
+        "gradient": {
+          "norm": 7.67358922958374,
+          "maximum_absolute": 0.7477330565452576,
+          "nonfinite_count": 0,
+          "gradient_value_count": 105168,
+          "zero_fraction": 0.0,
+          "clipping_fraction": 0.005990415345877409
+        }
+      },
+      {
+        "eager_comparison": [
+          {
+            "relative_l2": 0.003971775993704796,
+            "cosine": 0.9999925494194031,
+            "loss_abs": 9.5367431640625e-07,
+            "reference_micro_batch": 1024,
+            "passed": true
+          },
+          {
+            "relative_l2": 0.004258530680090189,
+            "cosine": 0.9999923706054688,
+            "loss_abs": 9.5367431640625e-07,
+            "reference_micro_batch": 512,
+            "passed": true
+          }
+        ],
+        "repeat": 2,
+        "seed": 2028,
+        "actor_loss": -6.696035385131836,
+        "critic_loss": 0.08888330310583115,
+        "gradient": {
+          "norm": 10.543121337890625,
+          "maximum_absolute": 1.0859074592590332,
+          "nonfinite_count": 0,
+          "gradient_value_count": 105168,
+          "zero_fraction": 0.0,
+          "clipping_fraction": 0.008681348524987698
+        }
+      }
+    ],
+    "passed": true
+  },
+  "fixed_shape_eager": {
+    "checkpoint": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/release/structured_pretrained/model.pt",
+    "wm_batch": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/structured_wm_pretraining_20261215T0953Z/checkpoints/wm_batches/batch_0000.pt",
+    "wm_batch_size": 2048,
+    "wm_window": 8,
+    "device": "cuda:0",
+    "precision": "fp32",
+    "fixed_shape_wm_mode": "fixed_shape_eager",
+    "original_captured_weights_and_normalization": false,
+    "fixed_shape_wm": {
+      "captured_fault_batch": {
+        "loss_abs": 9.5367431640625e-07,
+        "parameter_gradient": {
+          "relative_l2": 1.4293846876233448e-07,
+          "max_abs": 7.450580596923828e-09,
+          "cosine": 0.9999999999999729
+        },
+        "state_gradient": {
+          "relative_l2": 1.705985248695147e-06,
+          "max_abs": 4.135072231292725e-06,
+          "cosine": 0.9999999999985411
+        },
+        "pose_gradient": {
+          "relative_l2": 2.092420856348547e-06,
+          "max_abs": 1.6402918845415115e-07,
+          "cosine": 0.9999999999978124
+        },
+        "optimizer_delta": {
+          "relative_l2": 2.0953711621513225e-06,
+          "max_abs": 2.9802322387695312e-08,
+          "cosine": 0.9999999999978538
+        },
+        "dynamic_contact_metrics": {
+          "contact_bce": 0.15472880005836487,
+          "contact_force_loss": 0.015322756953537464,
+          "collision_bce": 0.00016051213606260717,
+          "collision_label_rate": 0.0,
+          "collision_prediction_mean": 8.024811540963128e-05,
+          "collision_label_count": 16384.0
+        },
+        "fixed_contact_metrics": {
+          "contact_bce": 0.15472880005836487,
+          "contact_force_loss": 0.01532275602221489,
+          "collision_bce": 0.0001605120487511158,
+          "collision_label_rate": 0.0,
+          "collision_prediction_mean": 8.02481226855889e-05,
+          "collision_label_count": 16384.0
+        },
+        "fixed_shape_requested": true,
+        "fixed_shape_selected": true,
+        "expected_fixed_shape_selected": true,
+        "dynamic_finite": true,
+        "fixed_finite": true,
+        "contact_metric_max_abs": 9.313225746154785e-10,
+        "passed": true
+      },
+      "all_valid": {
+        "loss_abs": 9.5367431640625e-07,
+        "parameter_gradient": {
+          "relative_l2": 1.4293846876233448e-07,
+          "max_abs": 7.450580596923828e-09,
+          "cosine": 0.9999999999999729
+        },
+        "state_gradient": {
+          "relative_l2": 1.705985248695147e-06,
+          "max_abs": 4.135072231292725e-06,
+          "cosine": 0.9999999999985411
+        },
+        "pose_gradient": {
+          "relative_l2": 2.092420856348547e-06,
+          "max_abs": 1.6402918845415115e-07,
+          "cosine": 0.9999999999978124
+        },
+        "optimizer_delta": {
+          "relative_l2": 2.0953711621513225e-06,
+          "max_abs": 2.9802322387695312e-08,
+          "cosine": 0.9999999999978538
+        },
+        "dynamic_contact_metrics": {
+          "contact_bce": 0.15472880005836487,
+          "contact_force_loss": 0.015322756953537464,
+          "collision_bce": 0.00016051213606260717,
+          "collision_label_rate": 0.0,
+          "collision_prediction_mean": 8.024811540963128e-05,
+          "collision_label_count": 16384.0
+        },
+        "fixed_contact_metrics": {
+          "contact_bce": 0.15472880005836487,
+          "contact_force_loss": 0.01532275602221489,
+          "collision_bce": 0.0001605120487511158,
+          "collision_label_rate": 0.0,
+          "collision_prediction_mean": 8.02481226855889e-05,
+          "collision_label_count": 16384.0
+        },
+        "fixed_shape_requested": true,
+        "fixed_shape_selected": true,
+        "expected_fixed_shape_selected": true,
+        "dynamic_finite": true,
+        "fixed_finite": true,
+        "contact_metric_max_abs": 9.313225746154785e-10,
+        "passed": true
+      },
+      "atlas_edges": {
+        "loss_abs": 9.5367431640625e-07,
+        "parameter_gradient": {
+          "relative_l2": 1.889857075661651e-07,
+          "max_abs": 1.1175870895385742e-08,
+          "cosine": 0.9999999999999738
+        },
+        "state_gradient": {
+          "relative_l2": 1.967598932150332e-06,
+          "max_abs": 7.309019565582275e-06,
+          "cosine": 0.9999999999980909
+        },
+        "pose_gradient": {
+          "relative_l2": 1.2695326479018242e-06,
+          "max_abs": 3.329478204250336e-08,
+          "cosine": 0.9999999999991943
+        },
+        "optimizer_delta": {
+          "relative_l2": 2.5697090198527576e-06,
+          "max_abs": 2.9802322387695312e-08,
+          "cosine": 0.9999999999967499
+        },
+        "dynamic_contact_metrics": {
+          "contact_bce": 0.15473070740699768,
+          "contact_force_loss": 0.015322397463023663,
+          "collision_bce": 0.00016050873091444373,
+          "collision_label_rate": 0.0,
+          "collision_prediction_mean": 8.024826820474118e-05,
+          "collision_label_count": 16384.0
+        },
+        "fixed_contact_metrics": {
+          "contact_bce": 0.15473070740699768,
+          "contact_force_loss": 0.015322398394346237,
+          "collision_bce": 0.0001605086144991219,
+          "collision_label_rate": 0.0,
+          "collision_prediction_mean": 8.024826820474118e-05,
+          "collision_label_count": 16384.0
+        },
+        "fixed_shape_requested": true,
+        "fixed_shape_selected": true,
+        "expected_fixed_shape_selected": true,
+        "dynamic_finite": true,
+        "fixed_finite": true,
+        "contact_metric_max_abs": 9.313225746154785e-10,
+        "passed": true
+      },
+      "partial_terminal_and_first_collision": {
+        "loss_abs": 0.0,
+        "parameter_gradient": {
+          "relative_l2": 1.9407977112642646e-07,
+          "max_abs": 1.1175870895385742e-08,
+          "cosine": 0.9999999999999635
+        },
+        "state_gradient": {
+          "relative_l2": 1.8861297398145577e-06,
+          "max_abs": 4.738569259643555e-06,
+          "cosine": 0.9999999999982195
+        },
+        "pose_gradient": {
+          "relative_l2": 3.166830345648021e-06,
+          "max_abs": 2.2910535335540771e-07,
+          "cosine": 0.9999999999950151
+        },
+        "optimizer_delta": {
+          "relative_l2": 1.7635234565228168e-06,
+          "max_abs": 1.4901161193847656e-08,
+          "cosine": 0.9999999999984871
+        },
+        "dynamic_contact_metrics": {
+          "contact_bce": 0.15206484496593475,
+          "contact_force_loss": 0.015877436846494675,
+          "collision_bce": 10.56406307220459,
+          "collision_label_rate": 0.5,
+          "collision_prediction_mean": 4.107462154934183e-05,
+          "collision_label_count": 512.0
+        },
+        "fixed_contact_metrics": {
+          "contact_bce": 0.15206484496593475,
+          "contact_force_loss": 0.015877436846494675,
+          "collision_bce": 10.56406307220459,
+          "collision_label_rate": 0.5,
+          "collision_prediction_mean": 4.107461791136302e-05,
+          "collision_label_count": 512.0
+        },
+        "fixed_shape_requested": true,
+        "fixed_shape_selected": true,
+        "expected_fixed_shape_selected": true,
+        "dynamic_finite": true,
+        "fixed_finite": true,
+        "contact_metric_max_abs": 3.637978807091713e-12,
+        "passed": true
+      },
+      "first_severe_collision_only": {
+        "loss_abs": 0.0,
+        "parameter_gradient": {
+          "relative_l2": 0.0,
+          "max_abs": 0.0,
+          "cosine": 0.999999999999973
+        },
+        "state_gradient": {
+          "relative_l2": 0.0,
+          "max_abs": 0.0,
+          "cosine": 0.9999999999999999
+        },
+        "pose_gradient": {
+          "relative_l2": 0.0,
+          "max_abs": 0.0,
+          "cosine": 1.0
+        },
+        "optimizer_delta": {
+          "relative_l2": 0.0,
+          "max_abs": 0.0,
+          "cosine": 1.0000000000000773
+        },
+        "dynamic_contact_metrics": {
+          "contact_bce": -0.0,
+          "contact_force_loss": -0.0,
+          "collision_bce": 13.592294692993164,
+          "collision_label_rate": 1.0,
+          "collision_prediction_mean": 0.0011183260940015316,
+          "collision_label_count": 1.0
+        },
+        "fixed_contact_metrics": {
+          "contact_bce": -0.0,
+          "contact_force_loss": -0.0,
+          "collision_bce": 13.592294692993164,
+          "collision_label_rate": 1.0,
+          "collision_prediction_mean": 0.0011183260940015316,
+          "collision_label_count": 1.0
+        },
+        "fixed_shape_requested": true,
+        "fixed_shape_selected": false,
+        "expected_fixed_shape_selected": false,
+        "dynamic_finite": true,
+        "fixed_finite": true,
+        "contact_metric_max_abs": 0.0,
+        "passed": true
+      },
+      "fully_invalid": {
+        "loss_abs": 0.0,
+        "parameter_gradient": {
+          "relative_l2": 0.0,
+          "max_abs": 0.0,
+          "cosine": 1.0
+        },
+        "state_gradient": {
+          "relative_l2": 0.0,
+          "max_abs": 0.0,
+          "cosine": 1.0
+        },
+        "pose_gradient": {
+          "relative_l2": 0.0,
+          "max_abs": 0.0,
+          "cosine": 1.0
+        },
+        "optimizer_delta": {
+          "relative_l2": 0.0,
+          "max_abs": 0.0,
+          "cosine": 1.0000000000000369
+        },
+        "dynamic_contact_metrics": {
+          "contact_bce": -0.0,
+          "contact_force_loss": -0.0,
+          "collision_bce": 0.0,
+          "collision_label_rate": 0.0,
+          "collision_prediction_mean": 0.0,
+          "collision_label_count": 0.0
+        },
+        "fixed_contact_metrics": {
+          "contact_bce": -0.0,
+          "contact_force_loss": -0.0,
+          "collision_bce": 0.0,
+          "collision_label_rate": 0.0,
+          "collision_prediction_mean": 0.0,
+          "collision_label_count": 0.0
+        },
+        "fixed_shape_requested": true,
+        "fixed_shape_selected": false,
+        "expected_fixed_shape_selected": false,
+        "dynamic_finite": true,
+        "fixed_finite": true,
+        "contact_metric_max_abs": 0.0,
+        "passed": true
+      }
+    },
+    "compiled_kernels": {
+      "critic_loss": {
+        "loss_abs": 0.0,
+        "gradient": {
+          "relative_l2": 7.371417368170158e-08,
+          "max_abs": 1.9073486328125e-06,
+          "cosine": 0.9999999999999788
+        },
+        "optimizer_delta": {
+          "relative_l2": 2.1910273125559774e-06,
+          "max_abs": 3.725290298461914e-09,
+          "cosine": 0.9999999999976004
+        },
+        "passed": true
+      },
+      "lambda_returns": {
+        "continuous": {
+          "output": {
+            "relative_l2": 9.945295365923073e-08,
+            "max_abs": 1.9073486328125e-06,
+            "cosine": 0.9999999999999951
+          },
+          "reward_gradient": {
+            "relative_l2": 9.77221464012168e-08,
+            "max_abs": 1.9073486328125e-06,
+            "cosine": 0.9999999999999953
+          },
+          "continuation_gradient": {
+            "relative_l2": 1.3680208010130774e-07,
+            "max_abs": 7.62939453125e-06,
+            "cosine": 0.9999999999999908
+          },
+          "bootstrap_gradient": {
+            "relative_l2": 1.1884698804940967e-07,
+            "max_abs": 1.430511474609375e-06,
+            "cosine": 0.9999999999999928
+          },
+          "passed": true
+        },
+        "early_termination": {
+          "output": {
+            "relative_l2": 9.819433170919706e-08,
+            "max_abs": 1.9073486328125e-06,
+            "cosine": 0.9999999999999951
+          },
+          "reward_gradient": {
+            "relative_l2": 9.690252892494717e-08,
+            "max_abs": 1.9073486328125e-06,
+            "cosine": 0.9999999999999953
+          },
+          "continuation_gradient": {
+            "relative_l2": 1.3570169445704048e-07,
+            "max_abs": 7.62939453125e-06,
+            "cosine": 0.9999999999999909
+          },
+          "bootstrap_gradient": {
+            "relative_l2": 1.1664656256720958e-07,
+            "max_abs": 1.430511474609375e-06,
+            "cosine": 0.9999999999999933
+          },
+          "passed": true
+        },
+        "graded_collision_survival": {
+          "output": {
+            "relative_l2": 6.740117076850004e-08,
+            "max_abs": 9.5367431640625e-07,
+            "cosine": 0.9999999999999978
+          },
+          "reward_gradient": {
+            "relative_l2": 6.512874674948299e-08,
+            "max_abs": 1.430511474609375e-06,
+            "cosine": 0.9999999999999979
+          },
+          "continuation_gradient": {
+            "relative_l2": 1.0827008329476543e-07,
+            "max_abs": 5.7220458984375e-06,
+            "cosine": 0.9999999999999941
+          },
+          "bootstrap_gradient": {
+            "relative_l2": 8.918067455999873e-08,
+            "max_abs": 1.430511474609375e-06,
+            "cosine": 0.9999999999999961
+          },
+          "passed": true
+        }
+      }
+    },
+    "passed": true
+  },
+  "fixed_shape_compiled": {
+    "checkpoint": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/release/structured_pretrained/model.pt",
+    "wm_batch": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/structured_wm_pretraining_20261215T0953Z/checkpoints/wm_batches/batch_0000.pt",
+    "wm_batch_size": 2048,
+    "wm_window": 8,
+    "device": "cuda:0",
+    "precision": "fp32",
+    "fixed_shape_wm_mode": "fixed_shape_compiled",
+    "original_captured_weights_and_normalization": false,
+    "fixed_shape_wm": {
+      "captured_fault_batch": {
+        "loss_abs": 1.9073486328125e-06,
+        "parameter_gradient": {
+          "relative_l2": 1.5421015783406987e-06,
+          "max_abs": 7.89295881986618e-08,
+          "cosine": 0.9999999999988023
+        },
+        "state_gradient": {
+          "relative_l2": 2.3899685276243872e-06,
+          "max_abs": 5.930662155151367e-06,
+          "cosine": 0.99999999999715
+        },
+        "pose_gradient": {
+          "relative_l2": 1.9309168079139673e-06,
+          "max_abs": 3.7136487662792206e-08,
+          "cosine": 0.9999999999981366
+        },
+        "optimizer_delta": {
+          "relative_l2": 5.542930628139515e-06,
+          "max_abs": 5.960464477539063e-08,
+          "cosine": 0.9999999999846909
+        },
+        "dynamic_contact_metrics": {
+          "contact_bce": 0.15472880005836487,
+          "contact_force_loss": 0.015322756953537464,
+          "collision_bce": 0.00016051213606260717,
+          "collision_label_rate": 0.0,
+          "collision_prediction_mean": 8.024811540963128e-05,
+          "collision_label_count": 16384.0
+        },
+        "fixed_contact_metrics": {
+          "contact_bce": 0.15472880005836487,
+          "contact_force_loss": 0.01532275602221489,
+          "collision_bce": 0.00016051207785494626,
+          "collision_label_rate": 0.0,
+          "collision_prediction_mean": 8.024812996154651e-05,
+          "collision_label_count": 16384.0
+        },
+        "fixed_shape_requested": true,
+        "fixed_shape_selected": true,
+        "expected_fixed_shape_selected": true,
+        "dynamic_finite": true,
+        "fixed_finite": true,
+        "contact_metric_max_abs": 9.313225746154785e-10,
+        "passed": true
+      },
+      "all_valid": {
+        "loss_abs": 1.9073486328125e-06,
+        "parameter_gradient": {
+          "relative_l2": 1.5421015783406987e-06,
+          "max_abs": 7.89295881986618e-08,
+          "cosine": 0.9999999999988023
+        },
+        "state_gradient": {
+          "relative_l2": 2.3899685276243872e-06,
+          "max_abs": 5.930662155151367e-06,
+          "cosine": 0.99999999999715
+        },
+        "pose_gradient": {
+          "relative_l2": 1.9309168079139673e-06,
+          "max_abs": 3.7136487662792206e-08,
+          "cosine": 0.9999999999981366
+        },
+        "optimizer_delta": {
+          "relative_l2": 5.542930628139515e-06,
+          "max_abs": 5.960464477539063e-08,
+          "cosine": 0.9999999999846909
+        },
+        "dynamic_contact_metrics": {
+          "contact_bce": 0.15472880005836487,
+          "contact_force_loss": 0.015322756953537464,
+          "collision_bce": 0.00016051213606260717,
+          "collision_label_rate": 0.0,
+          "collision_prediction_mean": 8.024811540963128e-05,
+          "collision_label_count": 16384.0
+        },
+        "fixed_contact_metrics": {
+          "contact_bce": 0.15472880005836487,
+          "contact_force_loss": 0.01532275602221489,
+          "collision_bce": 0.00016051207785494626,
+          "collision_label_rate": 0.0,
+          "collision_prediction_mean": 8.024812996154651e-05,
+          "collision_label_count": 16384.0
+        },
+        "fixed_shape_requested": true,
+        "fixed_shape_selected": true,
+        "expected_fixed_shape_selected": true,
+        "dynamic_finite": true,
+        "fixed_finite": true,
+        "contact_metric_max_abs": 9.313225746154785e-10,
+        "passed": true
+      },
+      "atlas_edges": {
+        "loss_abs": 2.86102294921875e-06,
+        "parameter_gradient": {
+          "relative_l2": 1.4611685144910786e-06,
+          "max_abs": 7.101334631443024e-08,
+          "cosine": 0.9999999999989266
+        },
+        "state_gradient": {
+          "relative_l2": 2.876751056495122e-06,
+          "max_abs": 1.0415911674499512e-05,
+          "cosine": 0.9999999999958581
+        },
+        "pose_gradient": {
+          "relative_l2": 2.1577481644822323e-06,
+          "max_abs": 5.2386894822120667e-08,
+          "cosine": 0.9999999999976902
+        },
+        "optimizer_delta": {
+          "relative_l2": 5.549571358008474e-06,
+          "max_abs": 5.960464477539063e-08,
+          "cosine": 0.9999999999846524
+        },
+        "dynamic_contact_metrics": {
+          "contact_bce": 0.15473070740699768,
+          "contact_force_loss": 0.015322397463023663,
+          "collision_bce": 0.00016050873091444373,
+          "collision_label_rate": 0.0,
+          "collision_prediction_mean": 8.024826820474118e-05,
+          "collision_label_count": 16384.0
+        },
+        "fixed_contact_metrics": {
+          "contact_bce": 0.1547306925058365,
+          "contact_force_loss": 0.015322398394346237,
+          "collision_bce": 0.00016050870181061327,
+          "collision_label_rate": 0.0,
+          "collision_prediction_mean": 8.024828275665641e-05,
+          "collision_label_count": 16384.0
+        },
+        "fixed_shape_requested": true,
+        "fixed_shape_selected": true,
+        "expected_fixed_shape_selected": true,
+        "dynamic_finite": true,
+        "fixed_finite": true,
+        "contact_metric_max_abs": 1.4901161193847656e-08,
+        "passed": true
+      },
+      "partial_terminal_and_first_collision": {
+        "loss_abs": 1.9073486328125e-06,
+        "parameter_gradient": {
+          "relative_l2": 1.4600829776634087e-06,
+          "max_abs": 6.635673344135284e-08,
+          "cosine": 0.999999999998925
+        },
+        "state_gradient": {
+          "relative_l2": 3.1989477627710717e-06,
+          "max_abs": 1.8090009689331055e-05,
+          "cosine": 0.9999999999948783
+        },
+        "pose_gradient": {
+          "relative_l2": 2.71321665124148e-06,
+          "max_abs": 7.753260433673859e-08,
+          "cosine": 0.9999999999963258
+        },
+        "optimizer_delta": {
+          "relative_l2": 3.5557069624123566e-06,
+          "max_abs": 1.4901161193847656e-08,
+          "cosine": 0.999999999993721
+        },
+        "dynamic_contact_metrics": {
+          "contact_bce": 0.15206484496593475,
+          "contact_force_loss": 0.015877436846494675,
+          "collision_bce": 10.56406307220459,
+          "collision_label_rate": 0.5,
+          "collision_prediction_mean": 4.107462154934183e-05,
+          "collision_label_count": 512.0
+        },
+        "fixed_contact_metrics": {
+          "contact_bce": 0.15206483006477356,
+          "contact_force_loss": 0.015877436846494675,
+          "collision_bce": 10.56406307220459,
+          "collision_label_rate": 0.5,
+          "collision_prediction_mean": 4.1074636101257056e-05,
+          "collision_label_count": 512.0
+        },
+        "fixed_shape_requested": true,
+        "fixed_shape_selected": true,
+        "expected_fixed_shape_selected": true,
+        "dynamic_finite": true,
+        "fixed_finite": true,
+        "contact_metric_max_abs": 1.4901161193847656e-08,
+        "passed": true
+      },
+      "first_severe_collision_only": {
+        "loss_abs": 0.0,
+        "parameter_gradient": {
+          "relative_l2": 0.0,
+          "max_abs": 0.0,
+          "cosine": 0.999999999999973
+        },
+        "state_gradient": {
+          "relative_l2": 0.0,
+          "max_abs": 0.0,
+          "cosine": 0.9999999999999999
+        },
+        "pose_gradient": {
+          "relative_l2": 0.0,
+          "max_abs": 0.0,
+          "cosine": 1.0
+        },
+        "optimizer_delta": {
+          "relative_l2": 0.0,
+          "max_abs": 0.0,
+          "cosine": 1.0000000000000773
+        },
+        "dynamic_contact_metrics": {
+          "contact_bce": -0.0,
+          "contact_force_loss": -0.0,
+          "collision_bce": 13.592294692993164,
+          "collision_label_rate": 1.0,
+          "collision_prediction_mean": 0.0011183260940015316,
+          "collision_label_count": 1.0
+        },
+        "fixed_contact_metrics": {
+          "contact_bce": -0.0,
+          "contact_force_loss": -0.0,
+          "collision_bce": 13.592294692993164,
+          "collision_label_rate": 1.0,
+          "collision_prediction_mean": 0.0011183260940015316,
+          "collision_label_count": 1.0
+        },
+        "fixed_shape_requested": true,
+        "fixed_shape_selected": false,
+        "expected_fixed_shape_selected": false,
+        "dynamic_finite": true,
+        "fixed_finite": true,
+        "contact_metric_max_abs": 0.0,
+        "passed": true
+      },
+      "fully_invalid": {
+        "loss_abs": 0.0,
+        "parameter_gradient": {
+          "relative_l2": 0.0,
+          "max_abs": 0.0,
+          "cosine": 1.0
+        },
+        "state_gradient": {
+          "relative_l2": 0.0,
+          "max_abs": 0.0,
+          "cosine": 1.0
+        },
+        "pose_gradient": {
+          "relative_l2": 0.0,
+          "max_abs": 0.0,
+          "cosine": 1.0
+        },
+        "optimizer_delta": {
+          "relative_l2": 0.0,
+          "max_abs": 0.0,
+          "cosine": 1.0000000000000369
+        },
+        "dynamic_contact_metrics": {
+          "contact_bce": -0.0,
+          "contact_force_loss": -0.0,
+          "collision_bce": 0.0,
+          "collision_label_rate": 0.0,
+          "collision_prediction_mean": 0.0,
+          "collision_label_count": 0.0
+        },
+        "fixed_contact_metrics": {
+          "contact_bce": -0.0,
+          "contact_force_loss": -0.0,
+          "collision_bce": 0.0,
+          "collision_label_rate": 0.0,
+          "collision_prediction_mean": 0.0,
+          "collision_label_count": 0.0
+        },
+        "fixed_shape_requested": true,
+        "fixed_shape_selected": false,
+        "expected_fixed_shape_selected": false,
+        "dynamic_finite": true,
+        "fixed_finite": true,
+        "contact_metric_max_abs": 0.0,
+        "passed": true
+      }
+    },
+    "compiled_kernels": {
+      "critic_loss": {
+        "loss_abs": 0.0,
+        "gradient": {
+          "relative_l2": 7.371417368170158e-08,
+          "max_abs": 1.9073486328125e-06,
+          "cosine": 0.9999999999999788
+        },
+        "optimizer_delta": {
+          "relative_l2": 2.1910273125559774e-06,
+          "max_abs": 3.725290298461914e-09,
+          "cosine": 0.9999999999976004
+        },
+        "passed": true
+      },
+      "lambda_returns": {
+        "continuous": {
+          "output": {
+            "relative_l2": 9.945295365923073e-08,
+            "max_abs": 1.9073486328125e-06,
+            "cosine": 0.9999999999999951
+          },
+          "reward_gradient": {
+            "relative_l2": 9.77221464012168e-08,
+            "max_abs": 1.9073486328125e-06,
+            "cosine": 0.9999999999999953
+          },
+          "continuation_gradient": {
+            "relative_l2": 1.3680208010130774e-07,
+            "max_abs": 7.62939453125e-06,
+            "cosine": 0.9999999999999908
+          },
+          "bootstrap_gradient": {
+            "relative_l2": 1.1884698804940967e-07,
+            "max_abs": 1.430511474609375e-06,
+            "cosine": 0.9999999999999928
+          },
+          "passed": true
+        },
+        "early_termination": {
+          "output": {
+            "relative_l2": 9.819433170919706e-08,
+            "max_abs": 1.9073486328125e-06,
+            "cosine": 0.9999999999999951
+          },
+          "reward_gradient": {
+            "relative_l2": 9.690252892494717e-08,
+            "max_abs": 1.9073486328125e-06,
+            "cosine": 0.9999999999999953
+          },
+          "continuation_gradient": {
+            "relative_l2": 1.3570169445704048e-07,
+            "max_abs": 7.62939453125e-06,
+            "cosine": 0.9999999999999909
+          },
+          "bootstrap_gradient": {
+            "relative_l2": 1.1664656256720958e-07,
+            "max_abs": 1.430511474609375e-06,
+            "cosine": 0.9999999999999933
+          },
+          "passed": true
+        },
+        "graded_collision_survival": {
+          "output": {
+            "relative_l2": 6.740117076850004e-08,
+            "max_abs": 9.5367431640625e-07,
+            "cosine": 0.9999999999999978
+          },
+          "reward_gradient": {
+            "relative_l2": 6.512874674948299e-08,
+            "max_abs": 1.430511474609375e-06,
+            "cosine": 0.9999999999999979
+          },
+          "continuation_gradient": {
+            "relative_l2": 1.0827008329476543e-07,
+            "max_abs": 5.7220458984375e-06,
+            "cosine": 0.9999999999999941
+          },
+          "bootstrap_gradient": {
+            "relative_l2": 8.918067455999873e-08,
+            "max_abs": 1.430511474609375e-06,
+            "cosine": 0.9999999999999961
+          },
+          "passed": true
+        }
+      }
+    },
+    "passed": true
+  },
+  "original_failure_capture_compiled": {
+    "loss_abs": 1.52587890625e-05,
+    "parameter_gradient": {
+      "relative_l2": 1.0678949304792929e-07,
+      "max_abs": 2.9802322387695312e-08,
+      "cosine": 0.9999999999999662
+    },
+    "state_gradient": {
+      "relative_l2": 1.448257316819889e-07,
+      "max_abs": 5.364418029785156e-07,
+      "cosine": 0.9999999999999708
+    },
+    "pose_gradient": {
+      "relative_l2": 2.7837559966434314e-07,
+      "max_abs": 1.6763806343078613e-08,
+      "cosine": 0.9999999999999636
+    },
+    "optimizer_delta": {
+      "relative_l2": 2.60566024198418e-06,
+      "max_abs": 4.2282044887542725e-07,
+      "cosine": 0.9999999999969021
+    },
+    "dynamic_contact_metrics": {
+      "contact_bce": 0.6930481791496277,
+      "contact_force_loss": 0.07338038831949234,
+      "collision_bce": 0.019861124455928802,
+      "collision_label_rate": 0.0,
+      "collision_prediction_mean": 0.009881415404379368,
+      "collision_label_count": 16384.0
+    },
+    "fixed_contact_metrics": {
+      "contact_bce": 0.6930481791496277,
+      "contact_force_loss": 0.07338038831949234,
+      "collision_bce": 0.019861124455928802,
+      "collision_label_rate": 0.0,
+      "collision_prediction_mean": 0.009881415404379368,
+      "collision_label_count": 16384.0
+    },
+    "fixed_shape_requested": true,
+    "fixed_shape_selected": true,
+    "expected_fixed_shape_selected": true,
+    "dynamic_finite": true,
+    "fixed_finite": true,
+    "contact_metric_max_abs": 0.0,
+    "passed": true
+  },
+  "compiled_geometry_options": {
+    "emulate_precision_casts": true,
+    "triton.cudagraphs": false
+  }
+}

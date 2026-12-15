@@ -1,0 +1,102 @@
+{
+  "status": "scheduled",
+  "scheduled_for": "2026-12-16T05:30:00+08:00",
+  "at_job_id": 36,
+  "training_pid": null,
+  "tmux_session": "go2w-joint-20261216-0530",
+  "launch_code_sha": "dbaa1793900bec1b28bb51238a4be22f13d7b1cb",
+  "reference_sha": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+  "source_checkpoint": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/release/structured_pretrained/model.pt",
+  "source_sha256": "ffb92e24bcccfed524f0ee1159cc74f0d4e726e580aefed23c12028bf0166edd",
+  "output": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/structured_precision_joint_20261216T053000_seed0",
+  "control_dir": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/.structured_precision_joint_20261216T053000_seed0_launch",
+  "command": [
+    "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/venv/bin/python",
+    "-u",
+    "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/.structured_precision_joint_20261216T053000_seed0_launch/code/tools/go2w_reference/train.py",
+    "--reference",
+    "/home/yifeiy/ws_go2_unilab/go2w-supermimic-reference",
+    "--aligned",
+    "--config",
+    "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/.structured_precision_joint_20261216T053000_seed0_launch/code/tools/go2w_reference/joint_training_config.json",
+    "--optimization-config",
+    "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/.structured_precision_joint_20261216T053000_seed0_launch/code/tools/go2w_reference/precision_optimization_config.json",
+    "--execution",
+    "queued",
+    "--precision",
+    "fp32",
+    "--imagination",
+    "compiled",
+    "--profile",
+    "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/structured_precision_joint_20261216T053000_seed0/profile.json",
+    "--profile-every",
+    "50",
+    "--profile-stages",
+    "--profile-snapshot-iteration",
+    "425",
+    "--",
+    "--resume",
+    "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/release/structured_pretrained/model.pt",
+    "--output",
+    "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/structured_precision_joint_20261216T053000_seed0"
+  ],
+  "environment": {
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "TORCHINDUCTOR_COMPILE_THREADS": "4"
+  },
+  "launch_script": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/.structured_precision_joint_20261216T053000_seed0_launch/at_start.sh",
+  "training_pid_file": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/.structured_precision_joint_20261216T053000_seed0_launch/training.pid",
+  "stdout": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/structured_precision_joint_20261216T053000_seed0/training.stdout.log",
+  "stderr": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/structured_precision_joint_20261216T053000_seed0/training.stderr.log",
+  "schedule_log": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/.structured_precision_joint_20261216T053000_seed0_launch/schedule.log",
+  "startup_acceptance_file": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/structured_precision_joint_20261216T053000_seed0/startup_status.json",
+  "formal_joint_actor_iterations_completed_at_submission": 0,
+  "independent_startup_validation_effective_actor_updates": 100,
+  "estimated_real_transitions_per_second_from_isolated_benchmark": 3069.9607661628957,
+  "effective_joint_iterations": 30000,
+  "resume_global_iteration": 6300,
+  "replay_warmup_iterations": 300,
+  "nominal_global_end": 36600,
+  "logical_actor_start": 105000,
+  "logical_actor_end": 135000,
+  "checkpoint_interval_successful_actor_updates": 5000,
+  "planned_checkpoints": [
+    {
+      "effective_joint_iteration": 5000,
+      "logical_actor_iteration": 110000,
+      "global_iteration_without_rejections": 11600,
+      "file": "model_11600.pt"
+    },
+    {
+      "effective_joint_iteration": 10000,
+      "logical_actor_iteration": 115000,
+      "global_iteration_without_rejections": 16600,
+      "file": "model_16600.pt"
+    },
+    {
+      "effective_joint_iteration": 15000,
+      "logical_actor_iteration": 120000,
+      "global_iteration_without_rejections": 21600,
+      "file": "model_21600.pt"
+    },
+    {
+      "effective_joint_iteration": 20000,
+      "logical_actor_iteration": 125000,
+      "global_iteration_without_rejections": 26600,
+      "file": "model_26600.pt"
+    },
+    {
+      "effective_joint_iteration": 25000,
+      "logical_actor_iteration": 130000,
+      "global_iteration_without_rejections": 31600,
+      "file": "model_31600.pt"
+    },
+    {
+      "effective_joint_iteration": 30000,
+      "logical_actor_iteration": 135000,
+      "global_iteration_without_rejections": 36600,
+      "file": "model_36600.pt"
+    }
+  ]
+}

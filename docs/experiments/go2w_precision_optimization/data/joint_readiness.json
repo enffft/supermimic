@@ -1,24 +1,535 @@
 {
   "pretraining_complete": true,
-  "formal_joint_training_started": false,
-  "actor_start_authorized": false,
   "release_checkpoint": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/release/structured_pretrained/model.pt",
   "release_sha256": "ffb92e24bcccfed524f0ee1159cc74f0d4e726e580aefed23c12028bf0166edd",
   "actor_parameters_and_normalization_bitwise_identical_to_v8_105000": true,
-  "actor_optimizer_updates": 0,
-  "critic_pretraining_passed_basic_path_and_value_self_consistency": true,
-  "full_h32_actor_backward_audit": "not run; task intentionally stopped before Actor training phase",
-  "wm_open_loop_finite_h1_h8_h32": true,
-  "wm_open_loop_windows": {
-    "H1": 1024,
-    "H8": 1024,
-    "H32": 1021
+  "checkpoint_restore_passed": true,
+  "full_h32_actor_backward_audit_passed": true,
+  "wm_precision_and_compilation_validated": true,
+  "short_joint_runs": {
+    "baseline": {
+      "step": 6720,
+      "effective_joint_iteration": null,
+      "logical_actor_iteration": null,
+      "wm_optimizer_steps": 26768,
+      "actor_optimizer_steps": 120,
+      "critic_optimizer_steps": 22400,
+      "target_critic_updates": 1120,
+      "skipped_updates": 0,
+      "invalid_env_resets": 0,
+      "actor_lr": 3.6e-06,
+      "actor_loss": -7.339942455291748,
+      "wm_loss": 17.326459884643555,
+      "critic_loss": 0.021185018122196198,
+      "adaptive_sampling": {
+        "enabled": true,
+        "last_sample_counts": [
+          112,
+          105,
+          117,
+          117,
+          110,
+          110,
+          134,
+          138,
+          147,
+          139
+        ],
+        "last_skill_probabilities": [
+          0.10313867777585983,
+          0.08831068128347397,
+          0.08831068128347397,
+          0.08831068128347397,
+          0.08831068128347397,
+          0.10510750114917755,
+          0.10641203820705414,
+          0.10140270739793777,
+          0.11360422521829605,
+          0.11709211021661758
+        ],
+        "uniform_fallback_fraction": 5.960464477539063e-08,
+        "scores": [
+          0.4328370988368988,
+          0.5,
+          0.5,
+          0.5,
+          0.5,
+          0.4239194393157959,
+          0.4180105924606323,
+          0.4407001733779907,
+          0.3854338526725769,
+          0.36963555216789246
+        ],
+        "best_scores": [
+          0.5,
+          0.5,
+          0.5,
+          0.5,
+          0.5,
+          0.5,
+          0.5,
+          0.5,
+          0.5,
+          0.5
+        ],
+        "priorities": [
+          0.7007443308830261,
+          0.6000000238418579,
+          0.6000000238418579,
+          0.6000000238418579,
+          0.6000000238418579,
+          0.7141208648681641,
+          0.7229841351509094,
+          0.6889497637748718,
+          0.7718492746353149,
+          0.7955466508865356
+        ],
+        "valid_samples": [
+          133,
+          0,
+          0,
+          0,
+          0,
+          1398,
+          608,
+          405,
+          425,
+          853
+        ]
+      }
+    },
+    "fixed_shape_eager": {
+      "step": 6720,
+      "effective_joint_iteration": 120,
+      "logical_actor_iteration": 105120,
+      "wm_optimizer_steps": 26768,
+      "actor_optimizer_steps": 120,
+      "critic_optimizer_steps": 22400,
+      "target_critic_updates": 1120,
+      "skipped_updates": 0,
+      "invalid_env_resets": 1,
+      "actor_lr": 3.6e-06,
+      "actor_loss": -7.38001823425293,
+      "wm_loss": 16.464313507080078,
+      "critic_loss": 0.02222234010696411,
+      "adaptive_sampling": {
+        "enabled": true,
+        "last_sample_counts": [
+          132,
+          113,
+          97,
+          109,
+          121,
+          123,
+          126,
+          124,
+          158,
+          126
+        ],
+        "last_skill_probabilities": [
+          0.10318448394536972,
+          0.08834990113973618,
+          0.08834990113973618,
+          0.08834990113973618,
+          0.08834990113973618,
+          0.10519122332334518,
+          0.10652432590723038,
+          0.1010352373123169,
+          0.11351658403873444,
+          0.11714853346347809
+        ],
+        "uniform_fallback_fraction": 0.0,
+        "scores": [
+          0.4328370988368988,
+          0.5,
+          0.5,
+          0.5,
+          0.5,
+          0.42375168204307556,
+          0.4177161157131195,
+          0.44256776571273804,
+          0.386059045791626,
+          0.3696155548095703
+        ],
+        "best_scores": [
+          0.5,
+          0.5,
+          0.5,
+          0.5,
+          0.5,
+          0.5,
+          0.5,
+          0.5,
+          0.5,
+          0.5
+        ],
+        "priorities": [
+          0.7007443308830261,
+          0.6000000238418579,
+          0.6000000238418579,
+          0.6000000238418579,
+          0.6000000238418579,
+          0.714372456073761,
+          0.7234258055686951,
+          0.6861484050750732,
+          0.770911455154419,
+          0.7955766916275024
+        ],
+        "valid_samples": [
+          133,
+          0,
+          0,
+          0,
+          0,
+          1453,
+          633,
+          403,
+          388,
+          816
+        ]
+      }
+    },
+    "fixed_shape_compiled": {
+      "step": 6720,
+      "effective_joint_iteration": 120,
+      "logical_actor_iteration": 105120,
+      "wm_optimizer_steps": 26768,
+      "actor_optimizer_steps": 120,
+      "critic_optimizer_steps": 22400,
+      "target_critic_updates": 1120,
+      "skipped_updates": 0,
+      "invalid_env_resets": 0,
+      "actor_lr": 3.6e-06,
+      "actor_loss": -7.307260036468506,
+      "wm_loss": 17.20623207092285,
+      "critic_loss": 0.019770387560129166,
+      "adaptive_sampling": {
+        "enabled": true,
+        "last_sample_counts": [
+          121,
+          124,
+          110,
+          97,
+          116,
+          126,
+          147,
+          119,
+          133,
+          136
+        ],
+        "last_skill_probabilities": [
+          0.10322646051645279,
+          0.08838584274053574,
+          0.08838584274053574,
+          0.08838584274053574,
+          0.08838584274053574,
+          0.10501005500555038,
+          0.1062655821442604,
+          0.1011866107583046,
+          0.11356515437364578,
+          0.11720278859138489
+        ],
+        "uniform_fallback_fraction": 0.0,
+        "scores": [
+          0.4328370988368988,
+          0.5,
+          0.5,
+          0.5,
+          0.5,
+          0.42476528882980347,
+          0.41908320784568787,
+          0.4420686662197113,
+          0.38604819774627686,
+          0.36958569288253784
+        ],
+        "best_scores": [
+          0.5,
+          0.5,
+          0.5,
+          0.5,
+          0.5,
+          0.5,
+          0.5,
+          0.5,
+          0.5,
+          0.5
+        ],
+        "priorities": [
+          0.7007443308830261,
+          0.6000000238418579,
+          0.6000000238418579,
+          0.6000000238418579,
+          0.6000000238418579,
+          0.7128521203994751,
+          0.7213751673698425,
+          0.6868969798088074,
+          0.7709277272224426,
+          0.7956215143203735
+        ],
+        "valid_samples": [
+          133,
+          0,
+          0,
+          0,
+          0,
+          1417,
+          600,
+          433,
+          366,
+          866
+        ]
+      }
+    }
   },
-  "wm_candidate_quality": "multi-step state fit is substantially useful on sampled trajectories; H32 drift remains measurable",
+  "action_responses": {
+    "sample_count": 1152,
+    "measured_primary_axis_min_response": 0.01,
+    "summary": {
+      "forward": {
+        "H1": {
+          "valid_paired_samples": 12,
+          "main_axis_nontrivial_count": 11,
+          "main_axis_sign_agreement": 0,
+          "median_main_axis_response_ratio_signed": -0.4294858768542979,
+          "median_body_velocity_response_cosine": -0.8027543723583221,
+          "action_pulse_duration_steps": 8
+        },
+        "H8": {
+          "valid_paired_samples": 12,
+          "main_axis_nontrivial_count": 12,
+          "main_axis_sign_agreement": 12,
+          "median_main_axis_response_ratio_signed": 0.5180049670207056,
+          "median_body_velocity_response_cosine": 0.9949483573436737,
+          "action_pulse_duration_steps": 8
+        },
+        "H32": {
+          "valid_paired_samples": 12,
+          "main_axis_nontrivial_count": 12,
+          "main_axis_sign_agreement": 12,
+          "median_main_axis_response_ratio_signed": 0.9563210999787997,
+          "median_body_velocity_response_cosine": 0.987182229757309,
+          "action_pulse_duration_steps": 32
+        }
+      },
+      "backward": {
+        "H1": {
+          "valid_paired_samples": 12,
+          "main_axis_nontrivial_count": 12,
+          "main_axis_sign_agreement": 2,
+          "median_main_axis_response_ratio_signed": -0.1403889598545045,
+          "median_body_velocity_response_cosine": -0.9495672285556793,
+          "action_pulse_duration_steps": 8
+        },
+        "H8": {
+          "valid_paired_samples": 12,
+          "main_axis_nontrivial_count": 12,
+          "main_axis_sign_agreement": 12,
+          "median_main_axis_response_ratio_signed": 0.41059448356817396,
+          "median_body_velocity_response_cosine": 0.9548667967319489,
+          "action_pulse_duration_steps": 8
+        },
+        "H32": {
+          "valid_paired_samples": 12,
+          "main_axis_nontrivial_count": 12,
+          "main_axis_sign_agreement": 12,
+          "median_main_axis_response_ratio_signed": 0.9876776988773134,
+          "median_body_velocity_response_cosine": 0.9761563539505005,
+          "action_pulse_duration_steps": 32
+        }
+      },
+      "lateral": {
+        "H1": {
+          "valid_paired_samples": 24,
+          "main_axis_nontrivial_count": 24,
+          "main_axis_sign_agreement": 1,
+          "median_main_axis_response_ratio_signed": -0.34459978252745477,
+          "median_body_velocity_response_cosine": 0.15731152892112732,
+          "action_pulse_duration_steps": 8
+        },
+        "H8": {
+          "valid_paired_samples": 24,
+          "main_axis_nontrivial_count": 23,
+          "main_axis_sign_agreement": 16,
+          "median_main_axis_response_ratio_signed": 0.04109447070483742,
+          "median_body_velocity_response_cosine": 0.5620904862880707,
+          "action_pulse_duration_steps": 8
+        },
+        "H32": {
+          "valid_paired_samples": 24,
+          "main_axis_nontrivial_count": 24,
+          "main_axis_sign_agreement": 12,
+          "median_main_axis_response_ratio_signed": -0.0012433893519937641,
+          "median_body_velocity_response_cosine": 0.22805794328451157,
+          "action_pulse_duration_steps": 32
+        }
+      },
+      "yaw": {
+        "H1": {
+          "valid_paired_samples": 24,
+          "main_axis_nontrivial_count": 23,
+          "main_axis_sign_agreement": 7,
+          "median_main_axis_response_ratio_signed": -0.044366466651123766,
+          "median_body_velocity_response_cosine": -0.2769617438316345,
+          "action_pulse_duration_steps": 8
+        },
+        "H8": {
+          "valid_paired_samples": 24,
+          "main_axis_nontrivial_count": 24,
+          "main_axis_sign_agreement": 20,
+          "median_main_axis_response_ratio_signed": 0.39004124564818854,
+          "median_body_velocity_response_cosine": 0.9947488009929657,
+          "action_pulse_duration_steps": 8
+        },
+        "H32": {
+          "valid_paired_samples": 24,
+          "main_axis_nontrivial_count": 24,
+          "main_axis_sign_agreement": 21,
+          "median_main_axis_response_ratio_signed": 0.8570449241457637,
+          "median_body_velocity_response_cosine": 0.9597352147102356,
+          "action_pulse_duration_steps": 32
+        }
+      },
+      "stairs": {
+        "H1": {
+          "valid_paired_samples": 12,
+          "main_axis_nontrivial_count": 12,
+          "main_axis_sign_agreement": 10,
+          "median_main_axis_response_ratio_signed": 0.3246638234060778,
+          "median_body_velocity_response_cosine": 0.10134902596473694,
+          "action_pulse_duration_steps": 8
+        },
+        "H8": {
+          "valid_paired_samples": 12,
+          "main_axis_nontrivial_count": 12,
+          "main_axis_sign_agreement": 12,
+          "median_main_axis_response_ratio_signed": 1.6092743214797527,
+          "median_body_velocity_response_cosine": 0.7997710406780243,
+          "action_pulse_duration_steps": 8
+        },
+        "H32": {
+          "valid_paired_samples": 12,
+          "main_axis_nontrivial_count": 12,
+          "main_axis_sign_agreement": 10,
+          "median_main_axis_response_ratio_signed": 0.18616957709587548,
+          "median_body_velocity_response_cosine": 0.5219440013170242,
+          "action_pulse_duration_steps": 32
+        }
+      }
+    }
+  },
+  "collision_classifier_512_env": {
+    "light": {
+      "positive_count": 26,
+      "positive_probability_mean": 0.0005332265282049775,
+      "positive_probability_max": 0.006743069272488356,
+      "negative_probability_mean": 0.00020621781004592776,
+      "roc_auc": 0.607891136608234,
+      "negative_count": 84340,
+      "true_positive": 0,
+      "false_positive": 0,
+      "false_negative": 26,
+      "true_negative": 84340,
+      "precision": null,
+      "recall": 0.0,
+      "false_positive_rate": 0.0,
+      "bce": 0.0028671592008322477,
+      "sufficient_positive_support": false
+    },
+    "severe": {
+      "positive_count": 26,
+      "positive_probability_mean": 0.0005300194025039673,
+      "positive_probability_max": 0.006704805884510279,
+      "negative_probability_mean": 0.00017750088591128588,
+      "roc_auc": 0.6341356414512687,
+      "negative_count": 84340,
+      "true_positive": 0,
+      "false_positive": 0,
+      "false_negative": 26,
+      "true_negative": 84340,
+      "precision": null,
+      "recall": 0.0,
+      "false_positive_rate": 0.0,
+      "bce": 0.002841942710801959,
+      "sufficient_positive_support": false
+    }
+  },
+  "collision_classifier_1024_env": {
+    "light": {
+      "positive_count": 50,
+      "positive_probability_mean": 0.0006778576644137502,
+      "positive_probability_max": 0.014255120418965816,
+      "negative_probability_mean": 0.0002064232830889523,
+      "roc_auc": 0.6764058010509666,
+      "negative_count": 168797,
+      "true_positive": 0,
+      "false_positive": 0,
+      "false_negative": 50,
+      "true_negative": 168797,
+      "precision": null,
+      "recall": 0.0,
+      "false_positive_rate": 0.0,
+      "bce": 0.0026577082462608814,
+      "sufficient_positive_support": true
+    },
+    "severe": {
+      "positive_count": 50,
+      "positive_probability_mean": 0.0006648667622357607,
+      "positive_probability_max": 0.013659964315593243,
+      "negative_probability_mean": 0.00017702326294966042,
+      "roc_auc": 0.7063021262226225,
+      "negative_count": 168797,
+      "true_positive": 0,
+      "false_positive": 0,
+      "false_negative": 50,
+      "true_negative": 168797,
+      "precision": null,
+      "recall": 0.0,
+      "false_positive_rate": 0.0,
+      "bce": 0.0026295993011444807,
+      "sufficient_positive_support": true
+    }
+  },
+  "collision_eval_corrected_time_major_logit_label_alignment": true,
   "remaining_quality_gaps": [
-    "Lateral action perturbation cosine is negative (single valid comparison) and yaw response cosine is weak (two probes); action derivatives are not sufficiently validated.",
-    "Only three positive light and three positive severe collision labels were present; all three in each class were false negatives. Collision recall is not validated.",
-    "No full H32 Actor backward audit was run."
+    "Sustained H32 response preserves longitudinal and yaw directions. Lateral response magnitude is near zero, with sign near chance at H32. One-step wheel pulse responses show sign errors.",
+    "Severe collision ranking AUROC is about 0.706 in the 1024-env suite, and recall at probability 0.5 is 0/50. Severe probabilities remain small even on positive cases."
   ],
-  "decision": "Do not start Actor training in this session. Preserve checkpoint for review and wait for explicit user authorization."
+  "formal_joint_training_started": false,
+  "formal_joint_training_schedule_id": 36,
+  "formal_joint_training_scheduled_for": "2026-12-16T05:30:00+08:00",
+  "isolated_full_compile_weight_delta": {
+    "checks": {
+      "actor": {
+        "finite": true,
+        "parameter_l2_delta": 0.05305085703730583,
+        "changed_parameter_values": 105168
+      },
+      "critic": {
+        "finite": true,
+        "parameter_l2_delta": 1.5581644773483276,
+        "changed_parameter_values": 128513
+      },
+      "target_critic": {
+        "finite": true,
+        "parameter_l2_delta": 1.2927781343460083,
+        "changed_parameter_values": 128513
+      },
+      "world_model": {
+        "finite": true,
+        "parameter_l2_delta": 2.6564180850982666,
+        "changed_parameter_values": 737848
+      }
+    },
+    "metrics": {
+      "global_iteration": 6720,
+      "effective_joint_iteration": 120,
+      "logical_actor_iteration": 105120,
+      "actor_optimizer_updates": 120,
+      "wm_optimizer_updates": 26768,
+      "critic_optimizer_updates": 22400,
+      "target_critic_updates": 1120,
+      "skipped_updates": 0
+    }
+  },
+  "decision": "Use the accepted compiled FP32 configuration from the original release. Sustained primary action directions and H32 gradients passed. Lateral response and absolute collision probabilities remain weak."
 }

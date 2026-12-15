@@ -1,0 +1,245 @@
+{
+  "experiment": "Go2W Blind V8 targeted diagnostics",
+  "date": "2026-12-15",
+  "seed": 2026,
+  "training_performed": false,
+  "repo_start_sha": "8d369b6fd6c32f1358b106e6823f45696dc72732",
+  "v8_training_base_sha": "40f5b4f7182c32eb20032a5dd7b9255773a19428",
+  "reference_sha": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+  "backend": "MJLab/Warp queued, FP32",
+  "environment": {
+    "torch": "2.11.0+cu126",
+    "mjlab": "1.6.1",
+    "mujoco": "3.11.0",
+    "mujoco_warp": "3.11.0",
+    "warp": "1.16.0",
+    "triton": "3.6.0",
+    "gpu": "NVIDIA GeForce RTX 4070 SUPER",
+    "driver": "535.230.02"
+  },
+  "models": {
+    "60000": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/blind_locomotion_20261214-020000_seed0/model_60000.pt",
+      "bytes": 12224623,
+      "sha256": "f022f648f436b02232adfb76844df09096470c275e7535fa23d309284f802769",
+      "committed": false
+    },
+    "90000": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/precision_optimization_scheduled_20261215-050000_seed0/model_90000.pt",
+      "bytes": 12238127,
+      "sha256": "bd64cab813e16c07faea02aca6ff7238f73868ddb57273ff5f0907c801aac671",
+      "committed": false
+    },
+    "105000": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/precision_optimization_scheduled_20261215-050000_seed0/model_105000.pt",
+      "bytes": 12238337,
+      "sha256": "9628fdfc80c7a60e221ed6345f6f23b1acaf8e8eb1b89847e483cba281e0d517",
+      "committed": false
+    }
+  },
+  "local_raw_artifacts": [
+    {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/targeted_diagnostics/checkpoint_sweep_60000.csv",
+      "bytes": 7131,
+      "sha256": "93d00763c735bfd0a3805dd0c5700cf72a0d73c9abf89ccc43c76b818b8943fc",
+      "committed": false
+    },
+    {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/targeted_diagnostics/checkpoint_sweep_60000.traces.jsonl",
+      "bytes": 712756,
+      "sha256": "dbec705bb84641a3f18515ab8cd3b7d5174ec95df4a3176cc12521d90c27e962",
+      "committed": false
+    },
+    {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/targeted_diagnostics/checkpoint_sweep.csv",
+      "bytes": 70879,
+      "sha256": "31b800874bbc5cbe6ffbbd7a9e02035666bfb63bb6d997aa2cb1b76b5bb1c10d",
+      "committed": false
+    },
+    {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/targeted_diagnostics/checkpoint_sweep.traces.jsonl",
+      "bytes": 7096818,
+      "sha256": "da72ac0bfe620d97a20c4d05b18b023ec669f82f85d3f607a0af98e1a1e8540f",
+      "committed": false
+    },
+    {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/targeted_diagnostics/stairs_20cm_vx010.jsonl",
+      "bytes": 8540852,
+      "sha256": "b39232548be0ff0b3f0480cc08f6d499799d595598129fc2da69e4bf4978da16",
+      "committed": false
+    },
+    {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/precision_optimization_scheduled_20261215-050000_seed0/low_60000_seed2026/telemetry.jsonl",
+      "bytes": 10382989,
+      "sha256": "1d3f07b032b68f91592731e5715f0f325a1fc23cc081ab6fce73cf3af5ed54b6",
+      "committed": false
+    },
+    {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/precision_optimization_scheduled_20261215-050000_seed0/evaluation_105000_seed2026/telemetry.jsonl",
+      "bytes": 16287638,
+      "sha256": "895c0ae486d363fef0cbed96f075cd03061cd003d0058c92cbf7eda6cafe4d02",
+      "committed": false
+    },
+    {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/precision_optimization_scheduled_20261215-050000_seed0/metrics.jsonl",
+      "bytes": 4229669,
+      "sha256": "fb2b745d1c24cb5184d6e193eb126b83e95d2696e796d71faca67868a9364f3a",
+      "committed": false
+    },
+    {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/precision_post_training_fix_20261214-1848_seed0/evaluation_baseline_final/results.json",
+      "bytes": 43987,
+      "sha256": "f6dcef9c507fa6c5ddf785201d6da7c147fd4db30b6355355fab0643759d1be1",
+      "committed": false
+    },
+    {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/precision_post_training_fix_20261214-1848_seed0/evaluation_candidate_final/results.json",
+      "bytes": 44311,
+      "sha256": "a3ad6c5590a2a3c33fa4365c835bdcd95a84b8b9e6bb2704b8411b987b4cb2de",
+      "committed": false
+    },
+    {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/precision_optimization_scheduled_20261215-050000_seed0/evaluation_105000_seed2026/results.json",
+      "bytes": 38227,
+      "sha256": "c4af4c03f8e544bbef94a3020dab749a6bddf67ec605c76066ed3f6db6baa084",
+      "committed": false
+    }
+  ],
+  "committed_artifacts": [
+    {
+      "path": "docs/experiments/go2w_precision_optimization/data/baseline_wheel_audit.json",
+      "bytes": 1444,
+      "sha256": "31d4bd998a8a76ba732bcbc166856e5952a7c53a779c0ea60dcbe23ef6f0837b"
+    },
+    {
+      "path": "docs/experiments/go2w_precision_optimization/data/checkpoint_selection.csv",
+      "bytes": 5260,
+      "sha256": "e8267e842239c16cf0cf3e3f036f09d9edc66a26f9be479bc8fcaf945ffa6688"
+    },
+    {
+      "path": "docs/experiments/go2w_precision_optimization/data/fixed_evaluation_comparison.json",
+      "bytes": 9230,
+      "sha256": "e728eb0ff5225e37f13d90afdb9b134f551575be85ccb59de21ca7dbc8f3de41"
+    },
+    {
+      "path": "docs/experiments/go2w_precision_optimization/data/motion_tracking.csv",
+      "bytes": 26994,
+      "sha256": "d4176799e5886207f4e64cdb62d5010a1aeeca904688df4fead610b9c442b031"
+    },
+    {
+      "path": "docs/experiments/go2w_precision_optimization/data/post_training_validation.json",
+      "bytes": 7219,
+      "sha256": "11daa5769503a4959bc223be9bf0aec3933c45282669a7d9e9a201240bb0add0"
+    },
+    {
+      "path": "docs/experiments/go2w_precision_optimization/data/reward_diagnostics.json",
+      "bytes": 9190,
+      "sha256": "92842b39bfed786d71ca942ffed77aca50550c653fdc67a7e79e6aaa85745165"
+    },
+    {
+      "path": "docs/experiments/go2w_precision_optimization/data/scheduled_evaluation_comparison.json",
+      "bytes": 30835,
+      "sha256": "436f83def394140a633bedbd8ada9c22c77a810876a9dc2f09fa8b9faa2f1e75"
+    },
+    {
+      "path": "docs/experiments/go2w_precision_optimization/data/scheduled_training_summary.json",
+      "bytes": 10049,
+      "sha256": "c996eb6351c8e8fad398afea549bec2bd64fda73fb35261bedfb75408067ac34"
+    },
+    {
+      "path": "docs/experiments/go2w_precision_optimization/data/targeted_flat_tracking.csv",
+      "bytes": 56604,
+      "sha256": "50f849594a88115837b0d3384a8eb36f84759cdc9ae98a7602376c4abc211b97"
+    },
+    {
+      "path": "docs/experiments/go2w_precision_optimization/data/targeted_terrain_tracking.csv",
+      "bytes": 690,
+      "sha256": "27552df4b27f9abf199e50f5ea916b4ccc17c89c68ed545a7b459458feb57198"
+    },
+    {
+      "path": "docs/experiments/go2w_precision_optimization/data/yaw_action_diagnostics.csv",
+      "bytes": 2974,
+      "sha256": "4d545bc6d31cc272a385937cd08e14e34fa0fe837a635120bb14cda6419d2eb7"
+    },
+    {
+      "path": "docs/experiments/go2w_precision_optimization/figures/checkpoint_selection.pdf",
+      "bytes": 19494,
+      "sha256": "0e5c4e73ce8c0f309b8f065d393efa7441d474de7a665a3c69de913722915993"
+    },
+    {
+      "path": "docs/experiments/go2w_precision_optimization/figures/checkpoint_selection.png",
+      "bytes": 84608,
+      "sha256": "405d940fbe81c63f74d51b8550babbe6fe0d4d4e3243912f87ad2746f1af3a5d"
+    },
+    {
+      "path": "docs/experiments/go2w_precision_optimization/figures/low_yaw_response.pdf",
+      "bytes": 17427,
+      "sha256": "ba674308c01135d8f21212795037d91ef6ade66d985a23718011d8d0bc8a8287"
+    },
+    {
+      "path": "docs/experiments/go2w_precision_optimization/figures/low_yaw_response.png",
+      "bytes": 82238,
+      "sha256": "90d28f5aa5a489623bb7c6f669a2a38dd51da6a607478024631a5a77ca336dcf"
+    },
+    {
+      "path": "docs/experiments/go2w_precision_optimization/figures/motion_error_windows.pdf",
+      "bytes": 17891,
+      "sha256": "7b215b993f62abf55edfb144682f8335a0d55788a6dda93602952e39a027c287"
+    },
+    {
+      "path": "docs/experiments/go2w_precision_optimization/figures/motion_error_windows.png",
+      "bytes": 105929,
+      "sha256": "119599e8e70462d20ed50d215d13824d32d79731f9d490071aae3d3b777f635d"
+    },
+    {
+      "path": "docs/experiments/go2w_precision_optimization/figures/stair_low_speed.pdf",
+      "bytes": 15289,
+      "sha256": "cc29b65e6561a1d9866fc09bed22b894a35c2fbf2677616bf4cdcf9882a0f5ec"
+    },
+    {
+      "path": "docs/experiments/go2w_precision_optimization/figures/stair_low_speed.png",
+      "bytes": 25513,
+      "sha256": "8b0be83c16d79238ae9136abb22bea4956c974f85ca26d92d2fc90be12cc8cf0"
+    },
+    {
+      "path": "docs/experiments/go2w_precision_optimization/figures/wheel_reward_scale.pdf",
+      "bytes": 16331,
+      "sha256": "1f9114128af8584037f8dbc4f8b7fb1bb9a6a67da416b197deb4dbfbae441f94"
+    },
+    {
+      "path": "docs/experiments/go2w_precision_optimization/figures/wheel_reward_scale.png",
+      "bytes": 34510,
+      "sha256": "4adb289d2081c6e6e66de27b93da4d43f9bb68b2762dad74f2821691b34a06b3"
+    },
+    {
+      "path": "docs/experiments/go2w_precision_optimization/figures/yaw_wheels_legs.pdf",
+      "bytes": 20880,
+      "sha256": "5f1dae804427cf3767c0e1bdf4d0dda70a1b9132aacde0e9c69a57708e29fd4d"
+    },
+    {
+      "path": "docs/experiments/go2w_precision_optimization/figures/yaw_wheels_legs.png",
+      "bytes": 59456,
+      "sha256": "ab2006c739e932ebaa2b6ff0808e2d238b35fb4c2e48957802c9d1c6e23aa561"
+    },
+    {
+      "path": "docs/experiments/go2w_precision_optimization/targeted_diagnostics.md",
+      "bytes": 9429,
+      "sha256": "10575762ea6990107103ac70a70528b11f4a884a70679c9f46e405ef915a2ab6"
+    },
+    {
+      "path": "tools/go2w_reference/evaluate_checkpoint_sweep.py",
+      "bytes": 8974,
+      "sha256": "b6a82192c020e42fc4e4620c2f6d8a83d2fd9879d260710fc59ba5a38f9bc03f"
+    },
+    {
+      "path": "tools/go2w_reference/evaluate_low_stairs.py",
+      "bytes": 4060,
+      "sha256": "609a244689dc08935fa3c1bcfd04e2ec988f6e92088be4628c9c5962097c8b18"
+    },
+    {
+      "path": "tools/go2w_reference/play.py",
+      "bytes": 8716,
+      "sha256": "1880a993c127555f3da3af283152c59548d549ed605d2c86c9b8ed0ecf637ae8"
+    }
+  ]
+}

@@ -1,0 +1,533 @@
+{
+  "checkpoint_step": 105000,
+  "final_log_step": 105000,
+  "interval_steps": 50,
+  "actor_lr_final": 6e-06,
+  "actor_lr_floor_first_observed_step": 80000,
+  "weighted_reward_terms_final": {
+    "track_linear_velocity": 1.838250994682312,
+    "track_angular_velocity": 1.8867295980453491,
+    "upright": 0.9604700207710266,
+    "leg_posture": -0.11676996946334839,
+    "standstill": -0.168209969997406,
+    "action_rate_l2": -0.022264579311013222,
+    "joint_torques_l2": -0.009291885420680046,
+    "dof_pos_limits": -0.000283773522824049,
+    "terminated": -0.0039062495343387127,
+    "fine_linear_velocity": 0.012910192832350731,
+    "fine_angular_velocity": 0.03192567452788353,
+    "wheel_velocity_tracking": 1.648285774535907e-06,
+    "accumulated_motion_tracking": -0.2686195969581604,
+    "unnecessary_wheel_lift": -0.0030540782026946545,
+    "rolling_leg_motion": -0.01506704930216074,
+    "obstacle_progress": 0.12407645583152771
+  },
+  "wheel_reward_to_coarse_linear_ratio": 8.966598028800551e-07,
+  "wheel_reward_to_fine_linear_ratio": 0.00012767321107749725,
+  "wheel_reward_to_fine_yaw_ratio": 5.1628847280777495e-05,
+  "wheel_tracking_diagnostics": {
+    "rmse_m_s": 0.3160356879234314,
+    "mean_abs_slip_m_s": 0.24616679549217224,
+    "body_velocity_bias_m_s": 0.004561091307550669,
+    "samples": 3356
+  },
+  "wheel_candidate_samples": 3356,
+  "wheel_candidate_fraction_of_all_transitions": 0.0327734375,
+  "wheel_sigma_m_s": 0.03,
+  "wheel_rmse_over_sigma": 10.534522930781048,
+  "wheel_exp_at_aggregate_rmse_scale": 6.362975905310846e-49,
+  "low_speed_real_transition_counts": {
+    "vx": {
+      "count": 40166,
+      "fraction_of_transition_interval": 0.39224609375
+    },
+    "vy": {
+      "count": 12297,
+      "fraction_of_transition_interval": 0.120087890625
+    },
+    "wz": {
+      "count": 7667,
+      "fraction_of_transition_interval": 0.074873046875
+    }
+  },
+  "low_speed_imagination_seed_counts": {
+    "vx": {
+      "count": 78322,
+      "fraction_of_sampled_axis_rows": 0.382431640625
+    },
+    "vy": {
+      "count": 25979,
+      "fraction_of_sampled_axis_rows": 0.1268505859375
+    },
+    "wz": {
+      "count": 15054,
+      "fraction_of_sampled_axis_rows": 0.073505859375
+    }
+  },
+  "command_zero_fraction": 0.11366210877895355,
+  "motion_error_internal": {
+    "mean_position_m": 0.05015663057565689,
+    "mean_yaw_rad": 0.049506328999996185,
+    "clipping_fraction": 0.11894531548023224
+  },
+  "terrain_distribution_final": {
+    "flat": {
+      "level_counts": [
+        205,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "episodes_by_level": [
+        [
+          5449.0,
+          1006.0,
+          3.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "up": {
+      "level_counts": [
+        0,
+        0,
+        5,
+        154,
+        326,
+        184,
+        43,
+        4,
+        0,
+        0
+      ],
+      "episodes_by_level": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          4.0,
+          3.0,
+          0.0,
+          0.0
+        ],
+        [
+          172.0,
+          121.0,
+          1.0,
+          0.0
+        ],
+        [
+          2478.0,
+          1686.0,
+          65.0,
+          2.0
+        ],
+        [
+          5621.0,
+          3427.0,
+          1215.0,
+          1.0
+        ],
+        [
+          4606.0,
+          1226.0,
+          2820.0,
+          1.0
+        ],
+        [
+          1313.0,
+          216.0,
+          976.0,
+          1.0
+        ],
+        [
+          176.0,
+          5.0,
+          166.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "down": {
+      "level_counts": [
+        0,
+        0,
+        0,
+        2,
+        14,
+        42,
+        95,
+        154,
+        0,
+        0
+      ],
+      "episodes_by_level": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          5.0,
+          4.0,
+          0.0,
+          0.0
+        ],
+        [
+          68.0,
+          59.0,
+          2.0,
+          0.0
+        ],
+        [
+          384.0,
+          307.0,
+          5.0,
+          0.0
+        ],
+        [
+          1273.0,
+          955.0,
+          106.0,
+          0.0
+        ],
+        [
+          2288.0,
+          1681.0,
+          336.0,
+          0.0
+        ],
+        [
+          3281.0,
+          2088.0,
+          902.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "platform": {
+      "level_counts": [
+        0,
+        0,
+        4,
+        20,
+        71,
+        82,
+        24,
+        4,
+        0,
+        0
+      ],
+      "episodes_by_level": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          5.0,
+          5.0,
+          0.0,
+          0.0
+        ],
+        [
+          100.0,
+          69.0,
+          3.0,
+          0.0
+        ],
+        [
+          674.0,
+          430.0,
+          44.0,
+          0.0
+        ],
+        [
+          1982.0,
+          1168.0,
+          333.0,
+          1.0
+        ],
+        [
+          2380.0,
+          807.0,
+          1081.0,
+          0.0
+        ],
+        [
+          1097.0,
+          138.0,
+          779.0,
+          0.0
+        ],
+        [
+          151.0,
+          0.0,
+          134.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "slope": {
+      "level_counts": [
+        0,
+        0,
+        0,
+        2,
+        4,
+        199,
+        0,
+        0,
+        0,
+        0
+      ],
+      "episodes_by_level": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          5.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          38.0,
+          4.0,
+          1.0,
+          0.0
+        ],
+        [
+          70.0,
+          12.0,
+          0.0,
+          0.0
+        ],
+        [
+          250.0,
+          33.0,
+          1.0,
+          2.0
+        ],
+        [
+          5074.0,
+          757.0,
+          7.0,
+          9.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "rubble": {
+      "level_counts": [
+        1,
+        4,
+        44,
+        158,
+        162,
+        41,
+        0,
+        0,
+        0,
+        0
+      ],
+      "episodes_by_level": [
+        [
+          3.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          78.0,
+          12.0,
+          1.0,
+          0.0
+        ],
+        [
+          1209.0,
+          186.0,
+          10.0,
+          0.0
+        ],
+        [
+          4589.0,
+          709.0,
+          193.0,
+          1.0
+        ],
+        [
+          4281.0,
+          552.0,
+          725.0,
+          0.0
+        ],
+        [
+          1270.0,
+          121.0,
+          564.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    }
+  },
+  "interpretation": "Reward-term logging shows a near-zero wheel term and high wheel/body slip diagnostics. Aggregate wheel RMSE is 0.316 m/s against sigma 0.03 m/s; reward saturation is strongly supported. This does not isolate exploration noise from model/terrain gate effects because gate-wise per-sample values were not logged.",
+  "missing": "per-gate flatness/straight/body/contact activation histograms and per-sample wheel reward distribution were not captured in training metrics; no standalone reward-gradient ablation was run."
+}

@@ -12,6 +12,8 @@ from pathlib import Path
 from evaluate import FixedCommand, HEIGHTS, configure
 from reference_source import aligned_source
 
+TOOL_DIR = Path(__file__).resolve().parent
+
 
 def show(args, source):
     sys.path[:0] = [str(source), str(source / "scripts")]
@@ -150,6 +152,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reference", type=Path, required=True, help="Local reference repo containing the pinned commit")
     parser.add_argument("--checkpoint", type=Path, required=True)
+    parser.add_argument("--optimization-config", type=Path, default=TOOL_DIR / "precision_optimization_config.json",
+                        help="V8 terrain and evaluation configuration")
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--terrain-kind", choices=("flat", "up", "down", "platform", "slope", "rubble"), default="up")
     parser.add_argument("--terrain-level", type=int, choices=range(6), default=5)
@@ -168,8 +172,21 @@ def main():
     if args.steps < 0 or args.snapshot and (not args.steps or args.snapshot.exists()):
         parser.error("A snapshot requires positive --steps and a new file")
     os.environ.setdefault("MUJOCO_GL", "egl" if args.snapshot else "glfw")
-    with aligned_source(args.reference) as source:
-        show(args, source)
+    import torch
+
+    checkpoint = torch.load(args.checkpoint, map_location="cpu", weights_only=True)
+    revision = checkpoint.get("config", {}).get("terrain_revision", 1)
+    del checkpoint
+    if revision >= 8:
+        from training_acceleration import ordered_physics
+
+        with ordered_physics("queued", args.device):
+            with aligned_source(args.reference, accelerated=True,
+                                optimization_config=args.optimization_config) as source:
+                show(args, source)
+    else:
+        with aligned_source(args.reference) as source:
+            show(args, source)
 
 
 if __name__ == "__main__":

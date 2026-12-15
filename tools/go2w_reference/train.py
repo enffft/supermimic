@@ -313,6 +313,7 @@ def run(args, training_args):
         watched.update(zip(learner.optimizers, ("wm_optimizer", "actor_optimizer", "critic_minibatch")))
         diagnostic = args.value_diagnostics and step % max(1, sizes.log_interval) == 0
         sizes.value_diagnostics = diagnostic
+        learner.args.value_diagnostics = diagnostic
         try:
             if first_policy is None:
                 first_policy = perf_counter()
@@ -328,6 +329,7 @@ def run(args, training_args):
             return result
         finally:
             sizes.value_diagnostics = False
+            learner.args.value_diagnostics = False
 
     def finish_trace():
         nonlocal profiler, trace_summary
@@ -567,6 +569,8 @@ def main():
                           or options.trace.resolve() == options.profile.resolve()):
         parser.error("Use a new, distinct trace in an existing directory and a positive iteration")
     training_args = config_flags(options.config) if options.config else []
+    if options.value_diagnostics:
+        training_args.append("--value-diagnostics")
     training_args.extend(sys.argv[split + 1:])
     if options.imagination != "config":
         training_args = [arg for arg in training_args if arg != "--compile-imagination"]

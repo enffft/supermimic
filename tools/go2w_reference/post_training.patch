@@ -1825,7 +1825,7 @@ index 054aa91..e2e4207 100644
      self.env_steps = ckpt.get("env_steps", ckpt["step"] * ckpt["config"].get("num_steps_per_env", 1))
      return ckpt["step"]
  
-@@ -238,6 +310,10 @@ def parser():
+@@ -238,6 +310,11 @@ def parser():
      p.add_argument("--" + name, type=int, default=default)
    for name, default in (("lr", 2e-4), ("action-noise", 0.15), ("gamma", 0.99), ("lam", 0.95)):
      p.add_argument("--" + name, type=float, default=default)
@@ -1833,6 +1833,8 @@ index 054aa91..e2e4207 100644
 +                 help="Collect and fit the new World Model while freezing Actor/Critic optimization")
 +  p.add_argument("--critic-warm-start-only", action="store_true",
 +                 help="Adapt the Critic on fresh imagination targets while freezing Actor weights and normalization")
++  p.add_argument("--value-diagnostics", action="store_true",
++                 help="Record sampled Critic value and TD error statistics during Critic-only training")
    p.add_argument("--execution", choices=("reference", "queued"), default="reference")
    p.add_argument("--precision", choices=("fp32", "tf32", "bf16"), default="fp32")
    p.add_argument("--compile-learning", choices=("imagination", "wm", "all"), default="imagination")

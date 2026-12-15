@@ -16,6 +16,7 @@ from supermimic.sugarv2.command_latent import (
     CONTRACT,
     HISTORY_FRAMES,
     INPUT_CONTRACT,
+    NETWORK_CONTRACT,
     OBSERVATION_DIM,
     REFERENCE_DIM,
     TASK_DIM,
@@ -88,6 +89,8 @@ def load_actor(weights, spec, dynamics, identity, device):
     payload = torch.load(weights, map_location="cpu", weights_only=True, mmap=True)
     if payload.get("schema") != CONTRACT or payload.get("input_contract") != INPUT_CONTRACT:
         raise ValueError("Teacher checkpoint has an incompatible input contract")
+    if payload.get("network_contract") != NETWORK_CONTRACT:
+        raise ValueError("Teacher checkpoint has an incompatible network contract")
     if payload["identity"] != identity:
         raise ValueError("Teacher checkpoint control, Controller or dynamics identity changed")
     actor = new_actor(spec, dynamics, device)

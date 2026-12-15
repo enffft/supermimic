@@ -13,6 +13,7 @@ from supermimic.sugarv2.command_latent import (
     ACTION_GROUPS,
     CONTRACT,
     INPUT_CONTRACT,
+    NETWORK_CONTRACT,
     TeacherControl,
     exploration_std,
 )
@@ -61,6 +62,7 @@ def publish(path, actor, identity, stage, **state):
         path,
         schema=CONTRACT,
         input_contract=INPUT_CONTRACT,
+        network_contract=NETWORK_CONTRACT,
         identity=identity,
         stage=stage,
         actor=actor.state_dict(),

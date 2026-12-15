@@ -45,6 +45,16 @@ REFERENCE_DIM = len(REFERENCE_OFFSETS) * REFERENCE_FRAME_DIM
 DECODER_DIM = HISTORY_FRAMES * OBSERVATION_DIM + TASK_DIM + COMMAND_DIM + LATENT_DIM
 ACTION_GROUPS = {"leg": LEGS, "wheel": WHEELS, "arm": ARMS, "jaw": (22,)}
 CONTRACT = "m1_command_latent_full_motion"
+ENCODER_HIDDEN = (512, 256, 128)
+DECODER_HIDDEN = (512, 256, 128)
+INPUT_CLIP = 15.0
+NETWORK_CONTRACT = {
+    "version": 3,
+    "encoder_hidden": list(ENCODER_HIDDEN),
+    "decoder_hidden": list(DECODER_HIDDEN),
+    "reference_normalization": "fixed_per_frame",
+    "input_clip": INPUT_CLIP,
+}
 INPUT_CONTRACT = {
     "version": 2,
     "observation_fields": [
@@ -249,7 +259,7 @@ def inverse_motion(motor, torque, spec):
 
 
 def normalize_inputs(values, center, scale):
-    return ((values - center) / scale).clamp(-15.0, 15.0)
+    return ((values - center) / scale).clamp(-INPUT_CLIP, INPUT_CLIP)
 
 
 class ActionDecoder(nn.Module):
@@ -279,7 +289,7 @@ class ActionDecoder(nn.Module):
         }
         for name, value in buffers.items():
             self.register_buffer(name, value)
-        self.network = MLP(DECODER_DIM, (256, 192, 128), 23, last_gain=0.035)
+        self.network = MLP(DECODER_DIM, DECODER_HIDDEN, 23, last_gain=0.035)
 
     def logits(self, observation_history, task, command, latent):
         if observation_history.shape[-2:] != (HISTORY_FRAMES, OBSERVATION_DIM):
@@ -301,11 +311,39 @@ class ActionDecoder(nn.Module):
 class CommandLatentTeacher(nn.Module):
     def __init__(self, decoder):
         super().__init__()
-        self.encoder = MLP(REFERENCE_DIM, (192, 128), LATENT_DIM)
+        self.encoder = MLP(REFERENCE_DIM, ENCODER_HIDDEN, LATENT_DIM)
         self.decoder = decoder
+        birth = decoder.action_center
+        # The calibrated motor center for position joints is the audited birth pose.
+        center = birth.new_zeros(REFERENCE_FRAME_DIM)
+        center[:12] = birth[list(LEGS)]
+        center[28:34] = birth[list(ARMS)]
+        center[40] = JAW_TRAVEL / 2
+        center[51] = 0.35
+        # Match reference_features field order. Every velocity center is zero.
+        scale = birth.new_tensor([
+            *([1.0] * 12),  # leg position
+            *([5.0] * 12),  # leg velocity
+            *([9.0] * 4),   # wheel speed
+            *([1.0] * 6),   # arm position
+            *([4.0] * 6),   # arm velocity
+            JAW_TRAVEL / 2, 0.3,  # jaw slide and speed
+            1.0, 1.0, 1.0,  # projected gravity
+            0.6, 0.6, 0.45,  # heading linear velocity
+            2.0, 2.0, 2.0,  # body angular velocity
+            0.15,  # base height
+            0.5, 0.5,  # heading-plane position error
+            1.0, 1.0,  # relative yaw
+        ])
+        self.register_buffer("reference_center", center)
+        self.register_buffer("reference_scale", scale)
+
+    def normalize_reference(self, reference_features):
+        frames = reference_features.unflatten(-1, (len(REFERENCE_OFFSETS), REFERENCE_FRAME_DIM))
+        return normalize_inputs(frames, self.reference_center, self.reference_scale).flatten(-2)
 
     def encode(self, command, reference_features):
-        return command, self.encoder(reference_features).tanh()
+        return command, self.encoder(self.normalize_reference(reference_features)).tanh()
 
     def forward(self, observation_history, task, command, reference_features):
         return self.decoder.logits(

@@ -1,4 +1,5 @@
 from dataclasses import replace
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -14,6 +15,7 @@ from supermimic.sugarv2.command_latent import (
     LATENT_DIM,
     OBSERVATION_DIM,
     REFERENCE_DIM,
+    REFERENCE_FRAME_DIM,
     REFERENCE_OFFSETS,
     TASK_DIM,
     ActionDecoder,
@@ -32,9 +34,11 @@ from supermimic.sugarv2.command_latent_data import (
     Batches,
     bc_losses,
     data_manifest,
+    load_actor,
     open_shard,
     write_shard,
 )
+from supermimic.sugarv2.command_latent_train import publish
 from supermimic.sugarv2.dynamic_control import TaskConfig
 from supermimic.sugarv2.dynamic_execution import (
     ExecutionSpec,
@@ -56,6 +60,8 @@ from supermimic.sugarv2.dynamic_reference import (
     Reference,
 )
 from supermimic.sugarv2.learned_dynamics import (
+    ARMS,
+    LEGS,
     PROPRIO_DIM,
     DynamicsNetwork,
     physical_proprioception,
@@ -72,6 +78,57 @@ def spec():
         torch.ones(23),
         torch.full((18,), 55.0),
     )
+
+
+def test_fixed_reference_normalization_and_checkpoint(tmp_path):
+    execution = replace(spec(), motor_center=torch.linspace(-0.4, 0.6, 22))
+    dynamics = SimpleNamespace(center=torch.zeros(PROPRIO_DIM), scale=torch.ones(PROPRIO_DIM))
+    actor = CommandLatentTeacher(ActionDecoder(execution, dynamics.center, dynamics.scale))
+    center = torch.zeros(REFERENCE_FRAME_DIM)
+    center[:12] = execution.motor_center[list(LEGS)]
+    center[28:34] = execution.motor_center[list(ARMS)]
+    center[40], center[51] = 0.025, 0.35
+    scale = torch.tensor(
+        [1.] * 12 + [5.] * 12 + [9.] * 4 + [1.] * 6 + [4.] * 6 + [0.025, 0.3]
+        + [1.] * 3 + [0.6, 0.6, 0.45] + [2.] * 3 + [0.15, 0.5, 0.5, 1., 1.]
+    )
+    expected = torch.arange(2 * REFERENCE_DIM).reshape(2, 10, 56).float().remainder(35) - 17
+    # Include frozen/padded frames with zero raw velocity at several offsets.
+    velocity = [*range(12, 28), *range(34, 40), 41, *range(45, 51)]
+    expected[:, -3:, velocity] = 0
+    reference = (center + expected * scale).flatten(1)
+    normalized = expected.clamp(-15, 15).flatten(1)
+    torch.testing.assert_close(actor.normalize_reference(reference), normalized)
+    torch.testing.assert_close(actor.normalize_reference(reference[None])[0], normalized)
+
+    history, task, command = torch.zeros(2, 10, 78), torch.zeros(2, 4), torch.zeros(2, 6)
+    _, latent = actor.encode(command, reference)
+    torch.testing.assert_close(latent, actor.encoder(normalized).tanh())
+    torch.testing.assert_close(
+        actor(history, task, command, reference), actor.decoder.logits(history, task, command, latent)
+    )
+    for network, widths in (
+        (actor.encoder, [512, 256, 128, 64]),
+        (actor.decoder.network, [512, 256, 128, 23]),
+    ):
+        assert [layer.out_features for layer in network.net if isinstance(layer, torch.nn.Linear)] == widths
+
+    # Reload must restore persisted normalization rather than using constructor defaults.
+    actor.reference_scale.mul_(2.0)
+    identity = {"control": "test"}
+    weights = tmp_path / "teacher.pt"
+    publish(weights, actor, identity, "bc")
+    reloaded, payload = load_actor(weights, execution, dynamics, identity, "cpu")
+    for name in ("reference_center", "reference_scale"):
+        torch.testing.assert_close(reloaded.get_buffer(name), actor.get_buffer(name))
+    torch.testing.assert_close(
+        actor(history, task, command, reference), reloaded(history, task, command, reference)
+    )
+    del payload["network_contract"]
+    old_weights = tmp_path / "old_teacher.pt"
+    torch.save(payload, old_weights)
+    with pytest.raises(ValueError, match="incompatible network contract"):
+        load_actor(old_weights, execution, dynamics, identity, "cpu")
 
 
 def test_reference_free_shared_decoder_and_frozen_dynamics():
@@ -325,13 +382,14 @@ def test_joint_ppo_probabilities_gradients_and_timeout_bootstrap():
         raw, logp = sample_action(means, std, rng)
         value = critic(critic_input).squeeze(-1)
     reward = torch.tensor([[1.0, 1.0], [2.0, 2.0]])
-    done = torch.tensor([[True, True], [True, True]])
+    done = torch.tensor([[True, False], [True, True]])
     truncation_value = torch.tensor([[0.5, 0.0], [0.0, 0.0]])
     block = {
         "reward": reward,
         "value": value,
         "done": done,
         "truncation_value": truncation_value,
+        "target_switch": torch.tensor([[False, True], [False, False]]),
         "ppo": (obs, task, cmd, ref, critic_input, raw, logp),
     }
     result = update(
@@ -348,9 +406,11 @@ def test_joint_ppo_probabilities_gradients_and_timeout_bootstrap():
     )
     assert result["initial_logp_max_error"] == 0
     assert result["encoder_grad_norm"] > 0 and result["decoder_grad_norm"] > 0
-    assert (
-        abs(result["mean_return"] - float((reward + config.gamma * truncation_value).mean())) < 1e-6
+    expected = reward + config.gamma * truncation_value
+    expected[0, 1] += config.gamma * (
+        (1 - config.gae_lambda) * value[1, 1] + config.gae_lambda * reward[1, 1]
     )
+    assert result["mean_return"] == pytest.approx(float(expected.mean()), abs=1e-6)
     motion = torch.zeros(4, 23)
     motor, _ = compose_motion(motion, torch.zeros(4, 18), execution)
     loss, groups = bc_losses(

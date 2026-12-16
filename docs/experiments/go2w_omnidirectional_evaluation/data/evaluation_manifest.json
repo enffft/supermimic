@@ -1,0 +1,95 @@
+{
+  "evaluation_date": "2026-12-16",
+  "branch": "experiment/go2w-reference-reproduction",
+  "source_sha": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+  "seed": 2026,
+  "terrain_seed": 0,
+  "controller_frequency_hz": 50,
+  "controller_dt_s": 0.02,
+  "physics_dt_s": 0.005,
+  "backend": "MJLab / MuJoCo Warp",
+  "device": "cuda:0",
+  "deterministic_actor": true,
+  "exploration_noise": false,
+  "observation_noise": false,
+  "wheel_friction": [
+    [
+      0.8,
+      0.02,
+      0.001
+    ],
+    [
+      0.8,
+      0.02,
+      0.001
+    ],
+    [
+      0.8,
+      0.02,
+      0.001
+    ],
+    [
+      0.8,
+      0.02,
+      0.001
+    ]
+  ],
+  "front_sensor_collision_masks": [
+    [
+      "robot/front_sensor_cylinder_collision",
+      0,
+      0
+    ],
+    [
+      "robot/front_sensor_sphere_collision",
+      0,
+      0
+    ]
+  ],
+  "collision_termination": {
+    "force_threshold": 60.0,
+    "light_force_threshold": 10.0,
+    "severe_force_threshold": 60.0,
+    "terminate_on_severe": true,
+    "terminate_on_light": false
+  },
+  "paired_reset": "all checkpoint worlds within each batched trial share qpos/qvel (checked by evaluator); same seed/reset draw",
+  "checkpoint_paths": {
+    "130000": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/structured_precision_joint_20261216T053000_seed0/model_31600.pt",
+    "135000": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/omni_precision_joint_20261216_seed0/model_36900.pt",
+    "140000": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/omni_precision_joint_20261216_seed0/model_41900.pt",
+    "145000": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/omni_precision_joint_20261216_seed0/model_46900.pt",
+    "150000": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/omni_precision_joint_20261216_seed0/model_51900.pt"
+  },
+  "checkpoint_sha256": {
+    "130000": "85d7b21126798240739b88a854e013ee2bd9f450024380fb85a2da7c5a92dc9d",
+    "135000": "2e1b3e7345fc3f50010e2d6c98bcc50acd0b86115f7a1509c0c201f9272b22f0",
+    "140000": "53c1c6bbec3f800639544f175b566e262af31828c494b108fe85fbcbf499681b",
+    "145000": "5f57101a6da654ad7afd9de046c4e4b35c83f453a08eeb9bc558e6f227be22a5",
+    "150000": "c798c7c8a4ee20c9851e16543ea65474ecce98e386b782e416d32a9097241f4d"
+  },
+  "best_new_checkpoint_logical_iteration": 145000,
+  "best_new_checkpoint_path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/omni_precision_joint_20261216_seed0/model_46900.pt",
+  "suites": {
+    "precision_flat": "23 fixed 10s commands × five checkpoints",
+    "selection": "four strict obstacle trials × five checkpoints",
+    "low_speed": "30s targeted trials including ±.05 added at user request; compared 130k/145k",
+    "complex_terrain": "targeted slope/rubble/12-16cm trials compared 130k/145k; entry prefixes and actual contact states recorded",
+    "start_stop": "paired support-triggered movement/stop5s/restart5s; stop transition occurs after at least 2s movement when noncoplanar wheel support is observed (stairs/slope/rubble) or loaded exact platform-top contact is observed; 8s fallback is separately flagged; actual parking pose and wheel support recorded. Trace source: start_stop_spatial_v2.",
+    "obstacle_final_extra": "five remaining exact high-obstacle trials compared 130k/145k"
+  },
+  "raw_trajectories_external_directory": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/evaluation/omni_precision_150k_seed2026",
+  "raw_trajectories_committed": false,
+  "training_started_during_evaluation": false,
+  "figures": [
+    "checkpoint_selection.png",
+    "velocity_tracking_and_symmetry.png",
+    "low_speed_pose_tracking.png",
+    "complex_terrain_tracking.png",
+    "start_stop_response.png",
+    "obstacle_capability_matrix.png"
+  ],
+  "low_speed_user_addition": "30s paired ±0.05m/s longitudinal/lateral and ±0.05rad/s yaw trials included in low_speed_v2.",
+  "start_stop_trace_source": "start_stop_spatial_v2.json and start_stop_spatial_v2.traces.npz; previous fixed-time traces are superseded for spatial stop assessment.",
+  "start_stop_pairing": "models share seed/reset draw per case and same event criterion; event time/position can differ as policies reach the criterion at different times."
+}

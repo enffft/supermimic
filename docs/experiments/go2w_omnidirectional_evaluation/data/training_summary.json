@@ -1,0 +1,129 @@
+{
+  "run_directory": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/omni_precision_joint_20261216_seed0",
+  "source_checkpoint": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/structured_precision_joint_20261216T053000_seed0/model_31600.pt",
+  "final_checkpoint_150k": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/omni_precision_joint_20261216_seed0/model_51900.pt",
+  "selected_checkpoint_hashes": {
+    "130000": "85d7b21126798240739b88a854e013ee2bd9f450024380fb85a2da7c5a92dc9d",
+    "135000": "2e1b3e7345fc3f50010e2d6c98bcc50acd0b86115f7a1509c0c201f9272b22f0",
+    "140000": "53c1c6bbec3f800639544f175b566e262af31828c494b108fe85fbcbf499681b",
+    "145000": "5f57101a6da654ad7afd9de046c4e4b35c83f453a08eeb9bc558e6f227be22a5",
+    "150000": "c798c7c8a4ee20c9851e16543ea65474ecce98e386b782e416d32a9097241f4d"
+  },
+  "exact_150k_checkpoint": {
+    "logical_actor_iteration": 150000,
+    "global_iteration": 51900,
+    "effective_joint_iteration": 45000,
+    "actor_optimizer_updates": 45000,
+    "stage_local_actor_steps": 20000,
+    "actor_learning_rate": 6e-06,
+    "sha256": "c798c7c8a4ee20c9851e16543ea65474ecce98e386b782e416d32a9097241f4d"
+  },
+  "run_tail_after_exact_150k": {
+    "logical_actor_iteration": 150010,
+    "effective_actor_updates": 10,
+    "checkpoint": "model_51910.pt",
+    "used_for_evaluation": false
+  },
+  "stage_updates": {
+    "actor": 20000,
+    "world_model": 81172,
+    "critic": 400000,
+    "target_critic": 20000
+  },
+  "nonfinite_skipped_updates_max": 0,
+  "rejected_actor_updates_max": 0,
+  "training_elapsed_s": 12409.145769795054,
+  "training_elapsed_h": 3.4469849360541818,
+  "profile_steady_real_transitions_per_s": 3391.1760560213015,
+  "profile_mean_real_transitions_per_s": 3327.989643229483,
+  "final_logged_metrics": {
+    "logical_actor_iteration": 150010,
+    "terrain_level_mean": 3.99755859375,
+    "terrain_level_max": 7,
+    "actor_lr": 6e-06,
+    "uniform_actual_fraction": 0.5,
+    "adaptive_actual_fraction": 0.5,
+    "adaptive_skill_count": 12,
+    "symmetry_gradient_norm_ratio": 0.037859201431274414,
+    "symmetry_eligible_samples": 518.0,
+    "motion_error_clipping_fraction": 0.23388671875,
+    "motion_error_mean_position_m": 0.07465532422065735,
+    "motion_error_mean_yaw_rad": 0.08242167532444
+  },
+  "dynamic_start_stop_events_logged_across_run": 15591,
+  "dynamic_start_stop_nonflat_relief_events_logged_across_run": 5930,
+  "entry_prefix_starts_logged_across_run": 128,
+  "entry_prefix_completions_logged_across_run": 128,
+  "12_to_16cm_last_snapshot_course_level_counts": {
+    "up": {
+      "12cm_level3_snapshot_count": 113,
+      "16cm_level4_snapshot_count": 261,
+      "12_to_16cm_snapshot_count": 374
+    },
+    "down": {
+      "12cm_level3_snapshot_count": 3,
+      "16cm_level4_snapshot_count": 31,
+      "12_to_16cm_snapshot_count": 34
+    },
+    "platform": {
+      "12cm_level3_snapshot_count": 26,
+      "16cm_level4_snapshot_count": 103,
+      "12_to_16cm_snapshot_count": 129
+    }
+  },
+  "last_snapshot_command_modes_by_terrain": [
+    [
+      102,
+      35,
+      43,
+      25
+    ],
+    [
+      566,
+      39,
+      56,
+      55
+    ],
+    [
+      275,
+      5,
+      4,
+      23
+    ],
+    [
+      157,
+      22,
+      19,
+      6
+    ],
+    [
+      125,
+      28,
+      33,
+      18
+    ],
+    [
+      208,
+      79,
+      63,
+      59
+    ]
+  ],
+  "last_snapshot_terrain_type_order": [
+    "flat",
+    "up",
+    "down",
+    "platform",
+    "slope",
+    "rubble"
+  ],
+  "last_snapshot_command_mode_order": [
+    "longitudinal",
+    "lateral",
+    "yaw",
+    "mixed"
+  ],
+  "training_obstacle_pass_rates": "not present as an isolated course pass/fail statistic in the exported metric stream; use the paired physical evaluation results instead",
+  "actor_optimizer_steps_first_log": 25000,
+  "actor_optimizer_steps_final_log": 45010
+}

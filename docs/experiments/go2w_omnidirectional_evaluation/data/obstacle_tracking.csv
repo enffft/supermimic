@@ -1,0 +1,31 @@
+logical_actor_iteration,case,terrain,actual_height_m,command_vx_m_s,duration_s,strict_pass,outcome,crossing_time_s,actual_mean_primary_velocity_m_s,primary_velocity_rmse_m_s,max_forward_progress_m,fall,severe_nonwheel_collision,source
+130000,screen_stair_up_20cm_vx010,up,0.2,0.1,30.82,True,pass,27.82,0.10461649298667908,0.0350431427359581,3.0921034812927246,False,False,five_checkpoint selection sweep
+135000,screen_stair_up_20cm_vx010,up,0.2,0.1,29.28,True,pass,26.28,0.11220266669988632,0.03764250501990318,3.1339941024780273,False,False,five_checkpoint selection sweep
+140000,screen_stair_up_20cm_vx010,up,0.2,0.1,29.72,True,pass,26.72,0.11059192568063736,0.04319484531879425,3.1453630924224854,False,False,five_checkpoint selection sweep
+145000,screen_stair_up_20cm_vx010,up,0.2,0.1,32.4,True,pass,29.400000000000002,0.10183802247047424,0.03940099850296974,3.1441683769226074,False,False,five_checkpoint selection sweep
+150000,screen_stair_up_20cm_vx010,up,0.2,0.1,31.48,True,pass,28.48,0.10464182496070862,0.04233154281973839,3.138108253479004,False,False,five_checkpoint selection sweep
+130000,screen_stair_up_25cm_vx010,up,0.25,0.1,30.94,True,pass,27.94,0.10790909081697464,0.041269782930612564,3.093275785446167,False,False,five_checkpoint selection sweep
+135000,screen_stair_up_25cm_vx010,up,0.25,0.1,31.96,True,pass,28.96,0.1063636988401413,0.04024554789066315,3.139822244644165,False,False,five_checkpoint selection sweep
+140000,screen_stair_up_25cm_vx010,up,0.25,0.1,31.62,True,pass,28.62,0.10789015144109726,0.04238658770918846,3.16107439994812,False,False,five_checkpoint selection sweep
+145000,screen_stair_up_25cm_vx010,up,0.25,0.1,33.92,True,pass,30.92,0.10113219171762466,0.03989269956946373,3.1674296855926514,False,False,five_checkpoint selection sweep
+150000,screen_stair_up_25cm_vx010,up,0.25,0.1,32.0,True,pass,29.0,0.1067465990781784,0.045724522322416306,3.1584181785583496,False,False,five_checkpoint selection sweep
+130000,screen_stair_down_25cm_vx010,down,0.25,0.1,9.82,False,severe_collision,,0.10088326036930084,0.06721566617488861,0.9667870998382568,False,True,five_checkpoint selection sweep
+135000,screen_stair_down_25cm_vx010,down,0.25,0.1,9.700000000000001,False,severe_collision,,0.1058218702673912,0.07437536120414734,0.9931434988975525,False,True,five_checkpoint selection sweep
+140000,screen_stair_down_25cm_vx010,down,0.25,0.1,61.0,False,stuck,,0.018671099096536636,0.095436692237854,1.1169854402542114,False,False,five_checkpoint selection sweep
+145000,screen_stair_down_25cm_vx010,down,0.25,0.1,9.42,False,severe_collision,,0.10978905856609344,0.0822765901684761,1.0018471479415894,False,True,five_checkpoint selection sweep
+150000,screen_stair_down_25cm_vx010,down,0.25,0.1,42.82,True,pass,39.82,0.08001679182052612,0.1153160035610199,3.026778221130371,False,False,five_checkpoint selection sweep
+130000,screen_platform_30cm_vx030,platform,0.3,0.3,17.66,True,pass,17.66,0.3234011232852936,0.15268446505069733,5.418577671051025,False,False,five_checkpoint selection sweep
+135000,screen_platform_30cm_vx030,platform,0.3,0.3,8.06,False,severe_collision,,0.26476964354515076,0.16672126948833466,2.0846948623657227,False,True,five_checkpoint selection sweep
+140000,screen_platform_30cm_vx030,platform,0.3,0.3,7.0200000000000005,False,severe_collision,,0.30590590834617615,0.11479038745164871,2.0823373794555664,False,True,five_checkpoint selection sweep
+145000,screen_platform_30cm_vx030,platform,0.3,0.3,6.88,False,severe_collision,,0.31500953435897827,0.11926570534706116,2.0941829681396484,False,True,five_checkpoint selection sweep
+150000,screen_platform_30cm_vx030,platform,0.3,0.3,7.5600000000000005,False,severe_collision,,0.2889103591442108,0.15178170800209045,2.115978240966797,False,True,five_checkpoint selection sweep
+130000,final_stair_up_20cm_vx005,up,0.2,0.05,117.0,False,stuck,,0.008663021959364414,0.045773666352033615,1.0151898860931396,False,False,targeted additional test 130k/145k
+145000,final_stair_up_20cm_vx005,up,0.2,0.05,117.0,False,stuck,,0.008891953155398369,0.045430492609739304,1.0405703783035278,False,False,targeted additional test 130k/145k
+130000,final_stair_up_25cm_vx030,up,0.25,0.3,13.120000000000001,True,pass,10.120000000000001,0.30284473299980164,0.07221247255802155,3.730316162109375,False,False,targeted additional test 130k/145k
+145000,final_stair_up_25cm_vx030,up,0.25,0.3,14.0,True,pass,11.0,0.28674280643463135,0.07909609377384186,3.797295331954956,False,False,targeted additional test 130k/145k
+130000,final_stair_down_25cm_vx030,down,0.25,0.3,11.24,True,pass,8.24,0.3622363805770874,0.20214299857616425,3.706639051437378,False,False,targeted additional test 130k/145k
+145000,final_stair_down_25cm_vx030,down,0.25,0.3,12.26,True,pass,9.26,0.3266264498233795,0.165928915143013,3.682295322418213,False,False,targeted additional test 130k/145k
+130000,final_platform_35cm_vx030,platform,0.35,0.3,3.22,False,severe_collision,,0.28759169578552246,0.06401076167821884,0.9254016876220703,False,True,targeted additional test 130k/145k
+145000,final_platform_35cm_vx030,platform,0.35,0.3,41.0,False,timeout_insufficient_progress,,0.011997316032648087,0.38695377111434937,1.3246182203292847,False,False,targeted additional test 130k/145k
+130000,final_platform_40cm_vx030,platform,0.4,0.3,3.22,False,severe_collision,,0.28702932596206665,0.06561779230833054,0.9236812591552734,False,True,targeted additional test 130k/145k
+145000,final_platform_40cm_vx030,platform,0.4,0.3,3.2,False,severe_collision,,0.28898078203201294,0.06533150374889374,0.9244223237037659,False,True,targeted additional test 130k/145k

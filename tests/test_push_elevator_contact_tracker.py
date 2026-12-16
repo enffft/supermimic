@@ -11,7 +11,7 @@ pytest.importorskip("rsl_rl")
 
 from supermimic.push_elevator.contact_tracker import ppo
 from supermimic.push_elevator.contact_tracker.data import SLOPES
-from supermimic.push_elevator.contact_tracker.pspi import PSPI, SNAPSHOT
+from supermimic.push_elevator.contact_tracker.pspi import OUTCOMES, PSPI, SNAPSHOT, episode_rates
 from supermimic.push_elevator.contact_tracker.task import contact_rewards
 from supermimic.push_elevator.ppo_climbing import ClimbingVector
 from supermimic.push_elevator.scene import SPEC
@@ -130,7 +130,7 @@ def test_standing_history_and_coordinate_contract():
         assert task.history[..., 42:].eq(1).all()
         assert task.history[..., 30:42].eq(0).all()
         assert task.reached_index.eq(-1).all()
-        assert all(obs[key].isfinite().all() for key in obs)
+        assert all(part.isfinite().all() for part in obs.values())
         points, normals = task.active_contacts(task.goal, task.terrain_level, task.active_index)
         to_body = lambda x: rotate_inverse(state[:, 3:7], x)
         torch.testing.assert_close(obs["normal"], to_body(normals).flatten(1))
@@ -166,12 +166,24 @@ def test_commands_and_physically_visited_nodes_have_independent_monotone_progres
             x = task.sequence_base_x[level, last].repeat(2)
             ground = task.default.new_tensor([[20] * 4, [0] * 4])
             safe = torch.ones(2, dtype=torch.bool)
-            task.active_index[:] = last
+            ramp = torch.zeros_like(ground)
+            start_active = task.active_index.clone()
+            still = go2_feet_world(task.pose_state())[0]
+            stationary, _, _, _ = task.advance_sequence(still, task.start_x, ground, ramp, safe)
+            assert (stationary == -1).all() and torch.equal(start_active, task.active_index)
+            # All footprints are wrong. Base motion still advances commands.
+            early = x - 0.045
+            visited, new, activated, _ = task.advance_sequence(feet + 1, early, ground, ramp, safe)
+            assert visited.tolist() == [-1, -1]
+            assert not new.any() and not activated.any()
+            assert task.active_index.tolist() == [last, last]
+            assert task.nearest_ground_command(task.terrain_level, x + 0.2).tolist() == [last, last]
+            visited, _, activated, _ = task.advance_sequence(feet + 1, x, ground, ramp, safe)
+            assert visited.tolist() == [-1, -1]
+            assert activated.tolist() == [True, False]
+            visited, new, activated, _ = task.advance_sequence(feet, x - 0.1, ground, ramp, ~safe)
+            assert not new.any() and not activated.any()
             assert task.reached_index.tolist() == [-1, -1]
-            assert task.advance_sequence(feet, x, ground, safe).tolist() == [last, -1]
-            assert task.final_active().tolist() == [True, False]
-            task.advance_sequence(feet, x - 0.10, ground, safe)
-            assert task.reached_index.tolist() == [last, -1]
             assert task.active_index.tolist() == [last + 1, last]
         finally:
             env.close()
@@ -320,3 +332,215 @@ def test_reward_load_surface_and_stability_gates():
     assert hold[0] < hold[1] < hold[2]
     assert stable.tolist() == [0, 0, pytest.approx(2.2), 0]
     assert posture.tolist() == [0, 0, pytest.approx(0.1), 0]
+
+
+@torch.inference_mode()
+def test_pspi_adjacent_foot_progress_under_four_cm_and_no_relabeling_credit():
+    env = ppo.build_env(settings(), num_envs=1, backend="mujoco")
+    try:
+        task = env.task
+        ground = torch.full((1, 4), 20.0)
+        ramp = torch.zeros_like(ground)
+        safe = torch.ones(1, dtype=torch.bool)
+        feet = task.ground_centers[0, 1:2].clone()
+        # The changed foot starts within node 0's capture radius but outside node 1's.
+        swing = (task.ground_centers[0, 1, :, 0] > task.ground_centers[0, 0, :, 0]).nonzero().item()
+        before = feet.clone()
+        before[:, swing, 0] -= 0.06
+        after = before.clone()
+        after[:, swing, 0] += 0.025
+        x = task.sequence_base_x[0, 1:2]
+        task.start_x.copy_(x)
+        task.start_feet.copy_(before)
+        task.reached_index.fill_(0)
+        task.from_pool.fill_(True)
+        _, new, _, _ = task.advance_sequence(before, x, ground, ramp, safe)
+        assert not new.item()
+        _, new, _, _ = task.advance_sequence(after, x, ground, ramp, safe)
+        assert new.item() and task.reached_index.item() == 1
+        _, new, _, _ = task.advance_sequence(after, x, ground, ramp, safe)
+        assert not new.item()
+        # The same last floor physical state can receive a final command without progress credit.
+        task.reached_index.fill_(12)
+        task.peak.fill_(13)
+        task.active_index.fill_(13)
+        task.classify_progress(torch.tensor([-1]), safe, ground.bool(), ramp[:, :2].bool(), safe)
+        assert task.node.item() == task.near_node and task.peak.item() == 13
+        task.classify_progress(torch.tensor([0]), ~safe, ground.bool(), ramp[:, :2].bool(), safe)
+        assert task.node.item() == 0
+    finally:
+        env.close()
+
+
+@torch.inference_mode()
+def test_exploration_uses_real_support_and_reset_stability():
+    env = ppo.build_env(settings(), num_envs=6, backend="mujoco")
+    try:
+        task = env.task
+        yes = torch.ones(6, dtype=torch.bool)
+        final = torch.tensor([0, 1, 1, 1, 1, 1], dtype=torch.bool)
+        near = torch.tensor([0, 1, 0, 1, 1, 1], dtype=torch.bool)
+        floor = torch.ones((6, 4), dtype=torch.bool)
+        front = torch.tensor([[0, 0], [0, 0], [0, 0], [0, 1], [1, 1], [1, 1]], dtype=torch.bool)
+        task.hold[-1] = task.promotion_steps
+        assert task.classify_support(final, near, floor, front, yes).tolist() == list(range(6))
+        task.hold.zero_()
+        task.node[-1] = task.near_node + 3
+        assert task.classify_support(final, near, floor, front, yes)[-1] == 4
+    finally:
+        env.close()
+
+
+@torch.inference_mode()
+def test_physical_pspi_capture_after_safe_entry_and_snapshot_invariant():
+    cfg = settings()
+    env = ppo.build_env(cfg, num_envs=1, backend="mujoco")
+    try:
+        task = env.task
+        vector = ClimbingVector(env)
+        record = json.loads((ppo.ROOT / cfg["ground_sequences"]).read_text())["slopes"][0]["nodes"][
+            -1
+        ]
+        state = task.default.new_zeros((1, 37))
+        state[0, :19] = torch.tensor(record["pose"])
+        target = torch.tensor([record["target"]])
+        original = task.reset
+
+        def setup_fixture(rows):
+            original(rows)
+            task.write_snapshot(
+                rows, state, task.history.clone(), target, task.contact_force.clone()
+            )
+
+        task.reset = setup_fixture
+        env.reset()
+        task.reset = original
+        task.age.fill_(8)
+        for _ in range(16):
+            _, _, ended, _ = vector.step(task.targets.encode(target))
+            assert not ended.item()
+        assert task.final_active().item()
+        assert task.node.item() == task.near_node
+        assert task.pspi.count[task.near_node] > 0
+        assert not task.pspi.count[1 : task.near_node].any()
+        slot = task.pspi.pool["active_index"][task.near_node]
+        assert slot[0].item() == task.sequence_counts[0]
+        task.pspi.proposed.fill_(task.near_node)
+        env.reset()
+        _, _, _, _ = vector.step(task.targets.encode(target))
+        assert not task.reward_sums[task.near_node, task.reward_names.index("final_activation")]
+    finally:
+        env.close()
+
+
+@torch.inference_mode()
+def test_safe_success_and_terminal_support_are_separate_from_historical_success():
+    env = ppo.build_env(settings(), num_envs=6, backend="mujoco")
+    try:
+        task = env.task
+        task.hold_peak_steps[:] = torch.tensor([150, 250, 250, 250, 250, 0])
+        task.hold[:] = torch.tensor([150, 250, 0, 0, 0, 0])
+        task.task_success[:] = task.hold_peak_steps >= 250
+        task.reached_precision[:] = task.task_success
+        task.fall[3] = True
+        task.ended_collision[4] = True
+        task.finish_episodes(task.rows)
+        totals = dict(zip(OUTCOMES, task.last_episode.sum(0).tolist(), strict=True))
+        low = episode_rates(totals, final_course=False)
+        final = episode_rates(totals, final_course=True)
+        assert low["success_rate"] == 3 / 6
+        assert final["success_rate"] == 2 / 6
+        assert final["ever_stable5_rate"] == 4 / 6
+        assert final["terminal_stable_rate"] == 2 / 6
+        assert final["precise5_rate"] == 4 / 6
+        assert final["safe_precise5_rate"] == 2 / 6
+    finally:
+        env.close()
+
+
+def test_course_records_metric_and_evaluated_slope_across_promotion():
+    cfg = settings()
+    ps = PSPI([13] * 8, 64, cfg["pspi"], "cpu", torch.Generator(), None, None)
+    counts = dict.fromkeys(OUTCOMES, 0)
+    counts.update(episodes=64, stable3=40, stable5=9, safe_stable3=32, safe_stable5=6)
+    assert not ps.evaluation
+    ppo.record_course_evaluation(ps, cfg, 0, 50, counts)
+    assert ps.frontier == 1
+    assert ps.evaluation["evaluated_slope"] == 20
+    assert ps.evaluation["promoted_to"] == 30
+    assert ps.evaluation["evaluation_safe_success_rate"] == 0.5
+    ps.frontier = 7
+    ppo.record_course_evaluation(ps, cfg, 7, 100, counts)
+    assert ps.frontier == 7 and ps.evaluation["promoted_to"] == 0
+    assert ps.evaluation["evaluated_slope"] == 90
+    assert ps.evaluation["evaluation_safe_success_rate"] == 6 / 64
+
+
+@torch.inference_mode()
+def test_reward_uses_pre_action_goal_at_final_switch():
+    env = ppo.build_env(settings(), num_envs=1, backend="mujoco")
+    try:
+        task = env.task
+        idx = int(task.sequence_counts[0]) - 1
+        task.active_index.fill_(idx)
+        state = task.pose_state()
+        state[0, 0] = task.near_x[0] + 0.015
+
+        def measure():
+            task.contact_force.zero_()
+            task.contact_force[:, 0, :, 2] = 20.0
+
+        task.pose_state = lambda: state
+        task.measure = measure
+        positions, normals = task.active_contacts(task.goal, task.terrain_level, task.active_index)
+        feet = go2_feet_world(state)[0]
+        distance = (feet - GO2_FOOT_RADIUS * normals - positions).norm(dim=-1)
+        cfg = task.tracker["rewards"]
+        expected = cfg["reach"] * (-distance / cfg["reach_sigma_m"]).exp().mean() * task.dt
+        task.fallen()
+        reach_column = task.reward_names.index("reach")
+        activation_column = task.reward_names.index("final_activation")
+        assert task.final_active().item()
+        torch.testing.assert_close(task.reward_sums[0, reach_column], expected)
+        assert task.reward_sums[0, activation_column] == 5
+        task.fallen()
+        assert task.reward_sums[0, activation_column] == 5
+    finally:
+        env.close()
+
+
+@torch.inference_mode()
+def test_stable_physical_snapshot_restores_as_dual_until_timer_rebuilds():
+    cfg = settings()
+    env = ppo.build_env(cfg, num_envs=1, backend="mujoco")
+    try:
+        task = env.task
+        vector = ClimbingVector(env)
+        reference = json.loads(ppo.data_path(cfg).read_text())["slopes"][0]["goals"][0]
+        state = task.default.new_zeros((1, 37))
+        state[0, :19] = torch.tensor(reference["pose"])
+        target = torch.tensor([reference["hold"]["target"]])
+        original = task.reset
+
+        def setup_fixture(rows):
+            original(rows)
+            task.write_snapshot(
+                rows, state, task.history.clone(), target, task.contact_force.clone()
+            )
+
+        task.reset = setup_fixture
+        env.reset()
+        task.reset = original
+        for _ in range(task.promotion_steps + 32):
+            _, _, ended, _ = vector.step(task.targets.encode(target))
+            assert not ended.item()
+        stable = task.near_node + 3
+        assert task.node.item() == stable
+        assert task.pspi.count[stable] > 0
+        task.pspi.proposed.fill_(stable)
+        env.reset()
+        assert task.group.item() == stable
+        assert task.hold.item() == 0 and not task.promotion_success.item()
+        assert task.exploration_stage().item() == 4
+    finally:
+        env.close()

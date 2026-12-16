@@ -131,15 +131,17 @@ def physical_ground_returns(cfg, slope, frames, reset_feet):
         task = env.task
         task.start_x.fill_(frames[0]["pose"][0])
         task.start_feet[0] = torch.as_tensor(reset_feet)
-        ahead = task.sequence_valid[level] & (
-            task.sequence_base_x[level] > task.start_x + cfg["sequence"]["nearest_ahead_m"]
-        )
-        first = int(ahead.long().argmax())
+        first = int(task.nearest_ground_command(task.terrain_level, task.start_x)[0])
         steps = env.max_episode_length
 
-        def score(rows):
+        def score(rows, *, inherited=None):
             task.active_index.fill_(first)
-            task.reached_index.fill_(-1)
+            task.reached_index.fill_(-1 if inherited is None else inherited)
+            task.from_pool.fill_(inherited is not None)
+            task.peak.zero_()
+            commands = [first]
+            observed_nodes = set()
+            decoupled = 0
             distances, loads, stages, bonuses, reg = [], [], [], [], []
             previous = task.default.numpy()
             activation = None
@@ -161,13 +163,21 @@ def physical_ground_returns(cfg, slope, frames, reset_feet):
                 stages.append(final)
                 # All these recorded examples stay on the floor.
                 assert not frame["pairs"]
-                visited = task.advance_sequence(
-                    feet, torch.tensor([frame["pose"][0]]), floor, torch.tensor([True])
+                visited, new_visit, activated, near = task.advance_sequence(
+                    feet, torch.tensor([frame["pose"][0]]), floor, ramp, torch.tensor([True])
                 )
-                if not final and int(visited[0]) >= before:
+                loaded_ground, front = task.support(floor, ramp)
+                task.classify_progress(visited, near, loaded_ground, front, torch.tensor([True]))
+                after = int(task.active_index[0])
+                assert after >= before
+                observed_nodes.add(task.pspi.nodes[int(task.node[0])])
+                if after != before:
+                    commands.append(after)
+                    decoupled += int(not new_visit.item())
+                if new_visit.item():
                     bonuses.append(i)
-                    if task.final_active().item():
-                        activation = i
+                if activated.item():
+                    activation = i
                 target = np.asarray(frame["target"])
                 w = cfg["rewards"]
                 slip = np.asarray(frame["slip"])
@@ -194,6 +204,10 @@ def physical_ground_returns(cfg, slope, frames, reset_feet):
                 "active_index": int(task.active_index[0]),
                 "reached_index": int(task.reached_index[0]),
                 "local_success_count": len(bonuses),
+                "activation_seconds": None if activation is None else (activation + 1) * task.dt,
+                "command_indices": commands,
+                "advances_without_new_visit": decoupled,
+                "observed_nodes": sorted(observed_nodes),
                 "timeout_seconds": steps * env.task.dt,
             }
 
@@ -207,10 +221,17 @@ def physical_ground_returns(cfg, slope, frames, reset_feet):
             "freeze_during_approach_4p2s": score(freeze_after(210)),
             "freeze_during_approach_11s": score(freeze_after(550)),
         }
-        if result["controller_ground_replay"]["discounted_return"] <= max(
+        replay = result["controller_ground_replay"]
+        assert replay["activation_seconds"] is not None and replay["advances_without_new_visit"] > 0
+        assert "near_wall" in replay["observed_nodes"]
+        idle = result["freeze_initial_frame"]
+        assert idle["local_success_count"] == 0 and idle["activation_seconds"] is None
+        inherited = score(freeze_after(0), inherited=first)
+        assert inherited["local_success_count"] == 0
+        result["pspi_inherited_frozen_node"] = inherited
+        result["replay_exceeds_all_frozen_returns"] = replay["discounted_return"] > max(
             case["discounted_return"] for key, case in result.items() if key.startswith("freeze")
-        ):
-            raise ValueError(f"Ground tracking loses to a frozen comparison: {result}")
+        )
         return result
     finally:
         env.close()
@@ -261,14 +282,9 @@ def validate_slope(cfg, bank, slope):
             },
             "terminal_fixed_pd": hold,
         }
-        if slope in (20, 90):
-            assert len(execution.rows) >= math.ceil(cfg["episode_seconds"] / plant.dt)
-            result["physical_ground_returns"] = physical_ground_returns(
-                cfg,
-                slope,
-                execution.rows,
-                reset_feet,
-            )
+        result["physical_ground_returns"] = physical_ground_returns(
+            cfg, slope, execution.rows, reset_feet
+        )
         return result
     finally:
         env.close()

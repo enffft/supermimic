@@ -20,10 +20,10 @@ from ..dual_head_ppo import intermediate_layers, observation_scale
 from ..scene import ROOT
 from ..unilab.env import make_env
 from .data import BANK, SETTINGS, SLOPES, scene_config
-from .pspi import OUTCOMES
-from .task import ACTOR_GROUPS, AUDIT_GEOMS, ContactTrackerTask
+from .pspi import OUTCOMES, episode_rates
+from .task import ACTOR_GROUPS, AUDIT_GEOMS, EXPLORATION_STAGES, ContactTrackerTask
 
-SCHEMA = "go2-unified-contact-pspi/local-commands"
+SCHEMA = "go2-unified-contact-pspi/spatial-commands"
 read_checkpoint = partial(shared.read_checkpoint, schema=SCHEMA)
 OBS_GROUPS = {"actor": list(ACTOR_GROUPS), "critic": [*ACTOR_GROUPS, "privileged"]}
 
@@ -215,15 +215,7 @@ def update(vector, runner, rollout_steps):
             std = alg.actor.output_distribution_params[1] * alg.actor.action_scale
             # Use a rotating, deterministic subset of rollout worlds for distribution diagnostics.
             selection = slice(step % 8, None, 8)
-            node = task.node[selection]
-            stage = torch.where(
-                task.final_active()[selection],
-                torch.where(node < task.near_node, 2, node - task.near_node + 1),
-                (
-                    task.reached_index[selection]
-                    >= task.sequence_counts[task.terrain_level[selection]] - 3
-                ).long(),
-            )
+            stage = task.exploration_stage()[selection]
             exploration.append((std[selection], stage))
             obs, reward, done, extra = vector.step(action)
             if extra["terminal"] is not None:
@@ -312,10 +304,9 @@ def update(vector, runner, rollout_steps):
             "performance/rollout_seconds": collected - start,
             "performance/optimize_seconds": time.monotonic() - collected,
         }
-        labels = ("ground", "near_wall", "transition", "single", "dual", "stable")
         high = alg.actor.max_log_std.exp() * alg.actor.action_scale
         low = alg.actor.min_log_std.exp() * alg.actor.action_scale
-        for i, label in enumerate(labels):
+        for i, label in enumerate(EXPLORATION_STAGES):
             subset = std[stages == i]
             if not subset.numel():
                 continue
@@ -388,22 +379,44 @@ def promotion_evaluation(task, actor, cfg, backend, update):
                     obs, _, _, _ = vector.step(actor(obs))
                     if env.task.episode_count.all():
                         break
-                outcomes = env.task.last_episode
-                stable = outcomes[:, OUTCOMES.index("stable3")].bool()
-                unsafe = outcomes[:, [OUTCOMES.index("collision"), OUTCOMES.index("fall")]].bool()
-                successes = int((stable & ~unsafe.any(-1)).sum())
-                evaluated = int((env.task.episode_count > 0).sum())
+                totals = dict(zip(OUTCOMES, env.task.last_episode.sum(0).tolist(), strict=True))
             finally:
                 env.close()
     finally:
         random.setstate(python_rng)
         np.random.set_state(numpy_rng)
-    task.pspi.promote(
-        successes,
+    record_course_evaluation(task.pspi, cfg, level, update, totals)
+
+
+def record_course_evaluation(pspi, cfg, level, update, totals):
+    final_course = level == len(SLOPES) - 1
+    rates = episode_rates(totals, final_course=final_course)
+    evaluated = int(totals["episodes"])
+    promoted = not final_course and pspi.promote(
+        int(totals["safe_stable3"]),
         evaluated,
         threshold=cfg["promotion_success_rate"],
-        minimum_episodes=episodes,
+        minimum_episodes=cfg["promotion_eval_episodes"],
     )
+    pspi.evaluation = {
+        "evaluated_slope": SLOPES[level],
+        "evaluation_update": update,
+        "evaluation_episode_count": evaluated,
+        "evaluation_stable3_rate": rates["ever_stable3_rate"],
+        "evaluation_stable5_rate": rates["ever_stable5_rate"],
+        "evaluation_safe_stable3_rate": rates["safe_stable3_rate"],
+        "evaluation_safe_stable5_rate": rates["safe_stable5_rate"],
+        "evaluation_safe_success_rate": rates["success_rate"],
+        "evaluation_correct_contact_rate": rates["correct_contact_rate"],
+        "evaluation_precise5_rate": rates["precise5_rate"],
+        "evaluation_safe_precise5_rate": rates["safe_precise5_rate"],
+        "evaluation_collision_rate": rates["collision_rate"],
+        "evaluation_fall_rate": rates["fall_rate"],
+        "evaluation_terminal_stable_rate": rates["terminal_stable_rate"],
+        "evaluation_foot_error_m": totals["final_foot_error_m"] / max(evaluated, 1),
+        "promoted_from": SLOPES[level] if promoted else 0,
+        "promoted_to": SLOPES[pspi.frontier] if promoted else 0,
+    }
 
 
 def train(args):
@@ -423,15 +436,34 @@ def train(args):
         if args.minutes is not None and args.minutes != cfg["training_minutes"]:
             raise ValueError("Resume requires the original time budget")
 
-    def stop_reason(task, stats, elapsed):
+    warned = False
+
+    def monitor_progress(task, stats, elapsed):
+        nonlocal warned
+        if warned or elapsed < 60 * cfg["pspi"]["zero_progress_minutes"]:
+            return
+        warned = True
+        prefix = f"{SLOPES[task.pspi.frontier]}deg/standing"
+        diagnostics = {
+            key: stats.get(f"{prefix}/{key}", 0.0)
+            for key in (
+                "sequence/current_progress",
+                "sequence/physically_reached_progress",
+                "sequence/final_goal_activation_rate",
+                "forward_m",
+                "foot_error_m",
+            )
+        }
         if (
-            elapsed > 60 * cfg["pspi"]["zero_progress_minutes"]
-            and task.pspi.frontier == 0
-            and not task.pspi.totals[:, 2:4].any()
-            and not task.pspi.count.any()
+            not task.node_visit_counts.any()
+            and not task.pspi.totals[:, OUTCOMES.index("first")].any()
         ):
-            return "no forward PSPI visits or front load after the initial slope exploration budget"
-        return None
+            stats["diagnostic/no_physical_progress"] = 1
+            print(
+                f"WARNING: no ground visits or front support in the initial training window. {diagnostics}",
+                flush=True,
+            )
+        return
 
     def train_update(vector, runner, rollout_steps):
         stats = update(vector, runner, rollout_steps)
@@ -454,7 +486,7 @@ def train(args):
         validate=validate,
         checkpoint_interval_minutes=interval,
         retain_initial_checkpoint=True,
-        stop_reason=stop_reason,
+        stop_reason=monitor_progress,
     )
     shared.train(args, cfg, recipe)
 

@@ -35,6 +35,7 @@ STEP_METRICS = (
     "sequence/physically_reached_progress",
     "sequence/final_goal_activation_rate",
 )
+EXPLORATION_STAGES = ("ground", "near_wall", "transition", "single", "dual", "stable")
 TASK_REWARDS = ("reach", "hold", "stability", "posture")
 
 
@@ -133,6 +134,7 @@ class ContactTrackerTask(TaskState):
         self.age = torch.zeros_like(self.rows)
         self.node = torch.zeros_like(self.rows)
         self.peak = torch.zeros_like(self.rows)
+        self.initial_progress = torch.zeros_like(self.rows)
         self.hold_peak_steps = torch.zeros_like(self.rows)
         self.hold_steps = round(5 / self.dt)
         self.promotion_steps = round(tracker["promotion_hold_seconds"] / self.dt)
@@ -146,6 +148,7 @@ class ContactTrackerTask(TaskState):
         self.timed_out = torch.zeros_like(self.mode)
         self.needs_restore = torch.zeros_like(self.mode)
         self.restore_contacts = torch.zeros_like(self.mode)
+        self.from_pool = torch.zeros_like(self.mode)
         self.saved_force = torch.zeros_like(self.contact_force)
         self.start_x = torch.zeros_like(self.slip)
         self.start_feet = self.default.new_zeros((self.n, 4, 3))
@@ -162,6 +165,12 @@ class ContactTrackerTask(TaskState):
         level, node = evaluation if evaluation is not None else (None, None)
         self.pspi = PSPI(counts, self.n, tracker["pspi"], self.device, self.generator, level, node)
         self.near_node = self.pspi.nodes.index("near_wall")
+        last = self.sequence_counts - 1
+        self.near_x = (
+            self.sequence_base_x[self.sequence_counts.new_tensor(range(len(SLOPES))), last] - 0.035
+        )
+        self.ground_centers = self.sequence_positions + GO2_FOOT_RADIUS * self.up
+        self.node_visit_counts = torch.zeros_like(self.pspi.count)
         self.step_dual = torch.zeros_like(self.mode)
         self.step_slip = torch.zeros_like(self.slip)
         self.step_target_jump = torch.zeros_like(self.slip)
@@ -201,6 +210,8 @@ class ContactTrackerTask(TaskState):
         "age",
         "node",
         "peak",
+        "initial_progress",
+        "from_pool",
         "hold",
         "hold_peak_steps",
         "precise_hold",
@@ -218,6 +229,7 @@ class ContactTrackerTask(TaskState):
         return {
             "pspi": self.pspi.state_dict(),
             "control_step": self.control_step,
+            "node_visit_counts": self.node_visit_counts,
             "live": {
                 **{key: getattr(self, key) for key in self._LIVE_FIELDS},
                 "state": self.pose_state(),
@@ -230,6 +242,7 @@ class ContactTrackerTask(TaskState):
     def restore_curriculum(self, state):
         self.pspi.load(state["pspi"])
         self.control_step = state["control_step"]
+        self.node_visit_counts.copy_(state["node_visit_counts"])
         self.resume_snapshot = state["live"]
 
     def final_active(self):
@@ -249,10 +262,48 @@ class ContactTrackerTask(TaskState):
             (proprio_frame(state, self.default, action, torch.zeros_like(action)), actual), -1
         )
 
-    def advance_sequence(self, feet, base_x, ground, safe):
+    def nearest_ground_command(self, level, base_x):
+        ahead = self.sequence_valid[level] & (
+            self.sequence_base_x[level]
+            > base_x[:, None] + self.tracker["sequence"]["nearest_ahead_m"]
+        )
+        # Use the last valid command at the boundary until the physical entry gate is met.
+        return torch.where(ahead, self.sequence_slots, self.sequence_counts[level, None] - 1).amin(
+            -1
+        )
+
+    def support(self, ground, ramp):
+        return (
+            ground >= self.tracker["rear_load_n"],
+            ramp[:, :2] >= self.tracker["front_load_n"],
+        )
+
+    def near_wall(self, base_x, loaded_ground, loaded_front):
+        supported = torch.cat((loaded_ground[:, :2] | loaded_front, loaded_ground[:, 2:]), -1)
+        return (base_x >= self.near_x[self.terrain_level]) & (supported.sum(-1) >= 2)
+
+    def classify_support(self, final, near, loaded_ground, front, safe):
+        rear = loaded_ground[:, 2:].all(-1)
+        near_without_load = near & ~front.any(-1)
+        stage = torch.where(final, torch.where(near_without_load, 1, 2), 0)
+        stage.masked_fill_(final & (front.sum(-1) == 1) & rear & safe, 3)
+        stage.masked_fill_(final & front.all(-1) & rear & safe, 4)
+        stage.masked_fill_((stage == 4) & (self.hold >= self.promotion_steps), 5)
+        return stage
+
+    def exploration_stage(self):
+        ground, ramp = self.contact_status()
+        loaded_ground, front = self.support(ground, ramp)
+        near = self.near_wall(self.pose_state()[:, 0], loaded_ground, front)
+        return self.classify_support(self.final_active(), near, loaded_ground, front, ~self.fall)
+
+    def advance_sequence(self, feet, base_x, ground, ramp, safe):
+        """Return the physical match and one-shot events while advancing two independent indices."""
+        final_before = self.final_active()
+        previous = self.reached_index.clone()
         level = self.terrain_level
         settings = self.tracker["sequence"]
-        points = self.sequence_positions[level] + GO2_FOOT_RADIUS * self.up
+        points = self.ground_centers[level]
         errors = (feet[:, None] - points).norm(dim=-1)
         physically_matches = (
             (errors <= settings["foot_tolerance_m"])
@@ -264,16 +315,35 @@ class ContactTrackerTask(TaskState):
         reached = (
             self.sequence_valid[level]
             & physically_matches
-            & moved[:, None]
-            & safe[:, None]
+            & (moved | self.from_pool)[:, None]
+            & (safe & ~final_before)[:, None]
             & (base_x[:, None] >= self.sequence_base_x[level] - settings["base_lag_m"])
         )
         visited = torch.where(reached, self.sequence_slots, -1).amax(-1)
         self.reached_index.copy_(torch.maximum(self.reached_index, visited))
-        # Skip older local targets after an actual farther match. The last ground
-        # match is the only route to the final command.
-        self.active_index.copy_(torch.maximum(self.active_index, self.reached_index + 1))
-        return visited
+        candidate = self.nearest_ground_command(level, base_x)
+        self.active_index.copy_(torch.maximum(self.active_index, candidate))
+        loaded_ground, front = self.support(ground, ramp)
+        near = self.near_wall(base_x, loaded_ground, front)
+        activated = (
+            ~final_before & safe & near & (self.active_index == self.sequence_counts[level] - 1)
+        )
+        self.active_index.copy_(
+            torch.where(activated, self.sequence_counts[level], self.active_index)
+        )
+        return visited, visited > previous, activated, near
+
+    def classify_progress(self, visited, near, loaded_ground, front, safe):
+        final = self.final_active()
+        stage = self.classify_support(final, near, loaded_ground, front, safe)
+        self.node.copy_(torch.where(final, 0, visited + 1))
+        self.node.masked_fill_((stage == 1) & safe, self.near_node)
+        self.node.masked_fill_(stage == 3, self.near_node + 1)
+        self.node.masked_fill_(stage == 4, self.near_node + 2)
+        self.node.masked_fill_(stage == 5, self.near_node + 3)
+        # Near-wall relabeling alone conveys no new physical capability.
+        progress = torch.where(stage >= 3, self.node, self.reached_index + 1)
+        self.peak.copy_(torch.maximum(self.peak, progress))
 
     def contact_status(self):
         ramp = (self.contact_force[:, 1] * self.normals[self.goal, :1]).sum(-1)
@@ -335,17 +405,19 @@ class ContactTrackerTask(TaskState):
         target = self.default.expand(len(rows), 12).clone()
         history = self.history.new_zeros((len(rows), 5, 46))
         force = self.contact_force.new_zeros((len(rows), 2, 4, 3))
-        ahead = self.sequence_valid[level] & (
-            self.sequence_base_x[level] > state[:, :1] + self.tracker["sequence"]["nearest_ahead_m"]
-        )
-        active = ahead.long().argmax(-1)
+        active = self.nearest_ground_command(level, state[:, 0])
         reached = torch.full_like(active, -1)
         source = from_pool.nonzero().flatten()
         if len(source):
             groups = group[source]
             slot = (self._rand(len(source)) * ps.count[groups].clamp_max(ps.capacity)).long()
-            if not torch.equal(ps.pool["level"][groups, slot], level[source]):
-                raise RuntimeError("PSPI snapshot slope differs from requested terrain")
+            ps.validate_entries(
+                groups,
+                {
+                    key: ps.pool[key][groups, slot]
+                    for key in ("level", "node", "active_index", "reached_index")
+                },
+            )
             for name, dest in (
                 ("state", state),
                 ("history", history),
@@ -356,13 +428,30 @@ class ContactTrackerTask(TaskState):
                 ("reached_index", reached),
             ):
                 dest[source] = ps.pool[name][groups, slot]
+        if (
+            len(source)
+            and not (
+                (goals[source] >= self.goal_start[level[source]])
+                & (goals[source] < self.goal_start[level[source]] + self.goal_count[level[source]])
+            ).all()
+        ):
+            raise RuntimeError("PSPI snapshot final goal belongs to a different slope")
         self.goal[rows] = goals
         self.active_index[rows] = active
         self.reached_index[rows] = reached
         self.restore_contacts[rows] = from_pool
+        self.from_pool[rows] = from_pool
         self.write_snapshot(rows, state, history, target, force)
         self.node[rows] = group % nodes
-        self.peak[rows] = self.node[rows]
+        origin = torch.where(
+            self.node[rows] > self.near_node,
+            self.node[rows],
+            torch.where(
+                self.node[rows] == self.near_node, self.sequence_counts[level], reached + 1
+            ),
+        )
+        self.initial_progress[rows] = origin
+        self.peak[rows] = origin
         for value in (
             self.age,
             self.hold,
@@ -485,9 +574,8 @@ class ContactTrackerTask(TaskState):
         slip = (velocity - (velocity * axis).sum(-1, keepdim=True) * axis).norm(dim=-1)
         actual = (ground > 0.1) | (ramp > 0.1)
         mean_slip = (slip * actual).sum(-1) / actual.sum(-1).clamp_min(1)
-        first = ramp[:, :2] >= self.tracker["front_load_n"]
-        rear = ground[:, 2:] >= self.tracker["rear_load_n"]
-        loaded_ground = ground >= self.tracker["rear_load_n"]
+        loaded_ground, first = self.support(ground, ramp)
+        rear = loaded_ground[:, 2:]
         correct = torch.where(final[:, None], torch.cat((first, rear), -1), loaded_ground)
         dual_support = final & first.all(-1) & rear.all(-1)
         self.step_dual.copy_(dual_support & safe)
@@ -536,13 +624,15 @@ class ContactTrackerTask(TaskState):
         task_terms = contact_rewards(distance, correct, final, quality, joint_error, w)
         commanded = self.active_index.clone()
         prev_reached = self.reached_index.clone()
-        visited = self.advance_sequence(feet, state[:, 0], ground, safe)
-        new_final = ~final & self.final_active()
-        reached_command = ~final & (visited >= commanded) & (visited > prev_reached)
+        visited, new_visit, new_final, near = self.advance_sequence(
+            feet, state[:, 0], ground, ramp, safe
+        )
+        groups = self.terrain_level * len(self.pspi.nodes) + (visited + 1)
+        self.node_visit_counts.index_add_(0, groups, new_visit.long())
         terms = torch.stack(
             (
                 *(value * safe * self.dt for value in task_terms),
-                w["local_success"] * reached_command,
+                w["local_success"] * new_visit,
                 w["final_activation"] * new_final,
                 w["success"] * new_success,
                 -w["action_rate"] * self.target_change.square().mean(-1) * self.dt,
@@ -576,14 +666,7 @@ class ContactTrackerTask(TaskState):
                 dim=-1,
             ),
         )
-        self.node.copy_(visited + 1)
-        last = self.sequence_counts[self.terrain_level] - 1
-        near = state[:, 0] >= self.sequence_base_x[self.terrain_level, last] - 0.035
-        self.node.masked_fill_(final & near & loaded_ground.all(-1), self.near_node)
-        self.node.masked_fill_(final & first.any(-1) & rear.all(-1), self.near_node + 1)
-        self.node.masked_fill_(dual_support, self.near_node + 2)
-        self.node.masked_fill_(self.hold >= self.promotion_steps, self.near_node + 3)
-        self.peak.copy_(torch.maximum(self.peak, self.node * safe))
+        self.classify_progress(visited, near, loaded_ground, first, safe)
         if self.evaluation is not None:
             self.terminal_goal.copy_(self.goal)
             self.terminal_active.copy_(self.active_index)
@@ -631,6 +714,7 @@ class ContactTrackerTask(TaskState):
             rows = rows[self.episode_count[rows] == 0]
         if not len(rows):
             return
+        safe = ~(self.fall[rows] | self.ended_collision[rows])
         tallies = torch.stack(
             (
                 torch.ones_like(rows),
@@ -638,7 +722,7 @@ class ContactTrackerTask(TaskState):
                 torch.where(
                     self.group[rows] % len(self.pspi.nodes) == len(self.pspi.nodes) - 1,
                     self.task_success[rows],
-                    self.peak[rows] > self.group[rows] % len(self.pspi.nodes),
+                    self.peak[rows] > self.initial_progress[rows],
                 ),
                 self.engaged[rows],
                 self.dual_engaged[rows],
@@ -657,6 +741,10 @@ class ContactTrackerTask(TaskState):
                 self.reached_index[rows],
                 self.final_error[rows].mean(-1),
                 *self.final_error[rows].unbind(-1),
+                self.hold[rows] > 0,
+                (self.hold_peak_steps[rows] >= self.promotion_steps) & safe,
+                self.task_success[rows] & safe,
+                self.reached_precision[rows] & safe,
             ),
             dim=-1,
         ).float()
@@ -686,12 +774,16 @@ class ContactTrackerTask(TaskState):
             "course/level": ps.frontier,
             "course/slope": SLOPES[ps.frontier],
             "course/current_slope": SLOPES[ps.frontier],
-            "course/promotion_success_rate": ps.promotion_rate,
-            "course/promotion_eval_count": ps.promotion_count,
         }
+        result.update({f"course/{key}": value for key, value in ps.evaluation.items()})
+        result["course/promotion_triggered"] = int(
+            ps.evaluation.get("evaluation_update") == self.update + 1
+            and ps.evaluation.get("promoted_to", 0) > 0
+        )
+        ground_visits = self.node_visit_counts.tolist()
         count = max(sum(steps), 1)
         for i in range(ps.groups):
-            if not any((steps[i], proposed[i], sizes[i], window[i, 0])):
+            if not any((steps[i], proposed[i], sizes[i], window[i, 0], ground_visits[i])):
                 continue
             prefix = f"{SLOPES[i // len(ps.nodes)]}deg/{ps.nodes[i % len(ps.nodes)]}"
             result.update(
@@ -715,6 +807,18 @@ class ContactTrackerTask(TaskState):
                     f"{prefix}/step_share": steps[i] / count,
                     f"{prefix}/reset_count": resets[i],
                     f"{prefix}/pool_size": sizes[i],
+                    f"{prefix}/pool_capacity": ps.capacity,
+                    f"{prefix}/physical_visits": ground_visits[i],
+                    f"{prefix}/safe_success_rate": float(
+                        totals[i][
+                            OUTCOMES.index(
+                                "safe_stable5"
+                                if i // len(ps.nodes) == len(SLOPES) - 1
+                                else "safe_stable3"
+                            )
+                        ]
+                        / max(totals[i][0], 1)
+                    ),
                     f"{prefix}/allocated_worlds": proposed[i],
                     f"{prefix}/first_visit_update": visits[i],
                     f"{prefix}/success_rate": float(totals[i][1] / max(totals[i][0], 1)),

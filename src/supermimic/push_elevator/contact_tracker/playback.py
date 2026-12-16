@@ -15,7 +15,7 @@ from ..unilab.feet import GO2_FOOT_RADIUS, go2_feet_world
 from ..unilab.model import FEET
 from . import ppo
 from .data import SLOPES
-from .pspi import OUTCOMES
+from .pspi import OUTCOMES, episode_rates
 
 
 def context(args, *, visual=False, video=False):
@@ -175,16 +175,13 @@ def evaluate(args):
             "seed": args.seed,
             **totals,
             **movement,
-            "success_rate": totals["success"] / max(totals["episodes"], 1),
+            **episode_rates(totals, final_course=args.slope == SLOPES[-1]),
         }
         for name in (
             "physical_progress",
             *(key for key in OUTCOMES if key.startswith("final_") and key.endswith("_m")),
         ):
             result[name] = float(values[:, OUTCOMES.index(name)].mean())
-        result["stable3_rate"] = totals["stable3"] / max(totals["episodes"], 1)
-        result["correct_contact_rate"] = totals["dual"] / max(totals["episodes"], 1)
-        result["precise5_rate"] = totals["precise5"] / max(totals["episodes"], 1)
         print(result, flush=True)
         if args.output:
             write(args.output, result)

@@ -29,6 +29,10 @@ OUTCOMES = (
     "final_FR_error_m",
     "final_RL_error_m",
     "final_RR_error_m",
+    "terminal_stable",
+    "safe_stable3",
+    "safe_stable5",
+    "safe_precise5",
 )
 SNAPSHOT = {
     "state": (37,),
@@ -44,6 +48,27 @@ SNAPSHOT = {
 }
 
 
+def episode_rates(totals, *, final_course):
+    count = max(totals["episodes"], 1)
+    rates = {
+        f"{name}_rate": totals[name] / count
+        for name in (
+            "safe_stable3",
+            "safe_stable5",
+            "terminal_stable",
+            "precise5",
+            "safe_precise5",
+            "collision",
+            "fall",
+        )
+    }
+    rates["ever_stable3_rate"] = totals["stable3"] / count
+    rates["ever_stable5_rate"] = totals["stable5"] / count
+    rates["correct_contact_rate"] = totals["dual"] / count
+    rates["success_rate"] = rates["safe_stable5_rate" if final_course else "safe_stable3_rate"]
+    return rates
+
+
 class PSPI:
     def __init__(self, ground_counts, worlds, cfg, device, generator, fixed_level, fixed_node):
         self.cfg = cfg
@@ -51,6 +76,7 @@ class PSPI:
         self.generator = generator
         self.worlds = worlds
         self.ground_counts = ground_counts
+        self.counts_by_level = torch.tensor(ground_counts, device=device)
         self.nodes = (
             "standing",
             *(f"ground_{i + 1}" for i in range(max(ground_counts))),
@@ -64,8 +90,7 @@ class PSPI:
         self.fixed_level = fixed_level
         self.fixed_node = fixed_node
         self.frontier = 0
-        self.promotion_rate = 0.0
-        self.promotion_count = 0
+        self.evaluation = {}
         self.capacity = cfg["capacity_per_node"]
         self.count = torch.zeros(self.groups, device=device, dtype=torch.long)
         self.pool = {
@@ -86,6 +111,31 @@ class PSPI:
         self.order = torch.randperm(worlds, generator=generator, device=device)
         self.assign()
 
+    def validate_entries(self, groups, snapshot):
+        level, node = groups // len(self.nodes), groups % len(self.nodes)
+        counts = self.counts_by_level[level]
+        active, reached = snapshot["active_index"], snapshot["reached_index"]
+        wall = node > max(self.ground_counts)
+        valid = (
+            (snapshot["level"] == level)
+            & (snapshot["node"] == node)
+            & (reached >= -1)
+            & (reached < counts)
+            & torch.where(
+                wall,
+                active == counts,
+                (node > 0)
+                & (node <= counts)
+                & (active >= 0)
+                & (active < counts)
+                & (reached + 1 >= node),
+            )
+        )
+        if not valid.all():
+            raise RuntimeError(
+                "PSPI snapshot slope, node, or contact command disagrees with its pool"
+            )
+
     def capture(self, level, node, valid, snapshot, update):
         # Limit duplication from a single time slice. The ring also bounds memory.
         groups = level * len(self.nodes) + node
@@ -94,6 +144,13 @@ class PSPI:
             n = min(len(rows), 4, self.capacity)
             rows = rows[torch.randperm(len(rows), device=self.device, generator=self.generator)[:n]]
             slots = (self.count[group] + torch.arange(n, device=self.device)) % self.capacity
+            self.validate_entries(
+                groups[rows],
+                {
+                    key: snapshot[key][rows]
+                    for key in ("level", "node", "active_index", "reached_index")
+                },
+            )
             self.count[group] += n
             if self.first_visit[group] < 0:
                 self.first_visit[group] = update
@@ -163,24 +220,24 @@ class PSPI:
         return window
 
     def promote(self, successes, episodes, *, threshold, minimum_episodes):
-        self.promotion_count = episodes
-        self.promotion_rate = successes / max(episodes, 1)
+        rate = successes / max(episodes, 1)
         if (
             self.fixed_level is None
             and self.frontier < self.levels - 1
             and episodes >= minimum_episodes
-            and self.promotion_rate >= threshold
+            and rate >= threshold
         ):
             self.frontier += 1
             self.assign()
+            return True
+        return False
 
     def state_dict(self):
         names = ("count", "pool", "steps", "resets", "first_visit", "totals", "order", "proposed")
         # Compact primitive-only checkpoint compatible with weights_only loading.
         return {name: getattr(self, name) for name in names} | {
             "frontier": self.frontier,
-            "promotion_rate": self.promotion_rate,
-            "promotion_count": self.promotion_count,
+            "evaluation": self.evaluation,
             "recent": self.recent.tolist(),
         }
 
@@ -191,6 +248,5 @@ class PSPI:
             for name in ("steps", "resets", "first_visit", "totals", "order", "proposed"):
                 getattr(self, name).copy_(state[name])
             self.frontier = state["frontier"]
-            self.promotion_rate = state["promotion_rate"]
-            self.promotion_count = state["promotion_count"]
+            self.evaluation = dict(state["evaluation"])
             self.recent[:] = state["recent"]

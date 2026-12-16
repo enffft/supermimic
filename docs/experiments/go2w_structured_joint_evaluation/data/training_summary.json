@@ -1,0 +1,625 @@
+{
+  "startup": {
+    "tmux_session": "go2w-joint-20261216-0530",
+    "output": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/structured_precision_joint_20261216T053000_seed0",
+    "pid": 1276531,
+    "status": "verified",
+    "global_iteration": 6700,
+    "effective_joint_iteration": 100,
+    "logical_actor_iteration": 105100,
+    "optimizer_steps": {
+      "wm_optimizer_steps": 26688,
+      "actor_optimizer_steps": 100,
+      "critic_optimizer_steps": 22000,
+      "target_critic_updates": 1100
+    },
+    "actor_lr": 3e-06,
+    "rejected_actor_updates": 0,
+    "skipped_updates": 0,
+    "real_transitions_per_second": 3374.063312584207,
+    "estimated_seconds_remaining": 18148.799926667572,
+    "sampled_gpu": {
+      "host_gpu_used_mib": 5205,
+      "host_gpu_free_mib": 6795,
+      "gpu_utilization_percent": 66,
+      "driver_version": "535.230.02"
+    },
+    "peak_torch_reserved_mib": 3410.0,
+    "observed_at": "2026-12-16T05:33:06.395754+08:00"
+  },
+  "stop": {
+    "status": "stopped_after_checkpoint",
+    "observed_at": "2026-12-16T09:44:57+08:00",
+    "pid": 1276531,
+    "target_logical_actor_iteration": 130000,
+    "checkpoint": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/structured_precision_joint_20261216T053000_seed0/model_31600.pt",
+    "sha256": "85d7b21126798240739b88a854e013ee2bd9f450024380fb85a2da7c5a92dc9d",
+    "saved_global_iteration": 31600,
+    "saved_effective_actor_updates": 25000,
+    "saved_logical_actor_iteration": 130000
+  },
+  "scheduled_start": "2026-12-16T05:30:00+08:00",
+  "planned_actor_updates": 30000,
+  "missing_logical_checkpoints": [
+    135000
+  ],
+  "checkpoints": [
+    {
+      "file": "model_11600.pt",
+      "sha256": "712d918a31b696c109c2b1fa3a80b3d7466def35b35bfeb7afc6c66d544ee2f6",
+      "global_iteration": 11600,
+      "effective_joint_iteration": 5000,
+      "actor_optimizer_updates": 5000,
+      "wm_optimizer_updates": 46288,
+      "critic_optimizer_updates": 120000,
+      "target_critic_updates": 6000,
+      "actor_learning_rate": 3e-05,
+      "policy_updates": 5000,
+      "skipped_updates": 0,
+      "joint_actor_origin_updates": 0,
+      "logical_actor_iteration": 110000
+    },
+    {
+      "file": "model_16600.pt",
+      "sha256": "a5498793b3463abc3bb815eb6808ad189cd06ed53b747e16082b1e5c41e70986",
+      "global_iteration": 16600,
+      "effective_joint_iteration": 10000,
+      "actor_optimizer_updates": 10000,
+      "wm_optimizer_updates": 66288,
+      "critic_optimizer_updates": 220000,
+      "target_critic_updates": 11000,
+      "actor_learning_rate": 2.9513915683373974e-05,
+      "policy_updates": 10000,
+      "skipped_updates": 0,
+      "joint_actor_origin_updates": 0,
+      "logical_actor_iteration": 115000
+    },
+    {
+      "file": "model_21600.pt",
+      "sha256": "4c2f509f98e9e763dbc5763e4e5e76c0c26d243576de5cea700102d49dd3fbb1",
+      "global_iteration": 21600,
+      "effective_joint_iteration": 15000,
+      "actor_optimizer_updates": 15000,
+      "wm_optimizer_updates": 86288,
+      "critic_optimizer_updates": 320000,
+      "target_critic_updates": 16000,
+      "actor_learning_rate": 2.4487689809467174e-05,
+      "policy_updates": 15000,
+      "skipped_updates": 0,
+      "joint_actor_origin_updates": 0,
+      "logical_actor_iteration": 120000
+    },
+    {
+      "file": "model_26600.pt",
+      "sha256": "b55351e40af090fe89dcc0fcef68e701c28783b46f7a2aef8c5f08dc97a2a701",
+      "global_iteration": 26600,
+      "effective_joint_iteration": 20000,
+      "actor_optimizer_updates": 20000,
+      "wm_optimizer_updates": 106288,
+      "critic_optimizer_updates": 420000,
+      "target_critic_updates": 21000,
+      "actor_learning_rate": 1.629222194072058e-05,
+      "policy_updates": 20000,
+      "skipped_updates": 0,
+      "joint_actor_origin_updates": 0,
+      "logical_actor_iteration": 125000
+    },
+    {
+      "file": "model_31600.pt",
+      "sha256": "85d7b21126798240739b88a854e013ee2bd9f450024380fb85a2da7c5a92dc9d",
+      "global_iteration": 31600,
+      "effective_joint_iteration": 25000,
+      "actor_optimizer_updates": 25000,
+      "wm_optimizer_updates": 126288,
+      "critic_optimizer_updates": 520000,
+      "target_critic_updates": 26000,
+      "actor_learning_rate": 8.931005107748903e-06,
+      "policy_updates": 25000,
+      "skipped_updates": 0,
+      "joint_actor_origin_updates": 0,
+      "logical_actor_iteration": 130000
+    }
+  ],
+  "final_effective_actor_updates": 25000,
+  "final_logical_actor_iteration": 130000,
+  "final_global_iteration": 31600,
+  "skipped_updates": 0,
+  "rejected_actor_updates": 0,
+  "nonfinite_update_messages": 0,
+  "invalid_env_resets": 13,
+  "nonwheel_terminations": 8003,
+  "stable_profile": {
+    "steady_samples": 24998,
+    "steady_real_transitions_s_mean": 3371.0620004697553,
+    "steady_iteration_ms": 605.920279485872,
+    "steady_imagined_transitions_s_mean": 215747.96803006434,
+    "torch_peak_reserved_mib": 3410.0
+  },
+  "training_code_sha": "dbaa1793900bec1b28bb51238a4be22f13d7b1cb",
+  "command_stage": 1,
+  "command_ranges": [
+    [
+      -0.5,
+      1.0
+    ],
+    [
+      -0.4,
+      0.4
+    ],
+    [
+      -1.0,
+      1.0
+    ]
+  ],
+  "terrain_level_mean": 4.30078125,
+  "terrain": {
+    "flat": {
+      "level_counts": [
+        205,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "level_mean": 0.0,
+      "max_level": 0,
+      "new_trials_pass_fall_stuck_by_level": [
+        [
+          3088,
+          563,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    "up": {
+      "level_counts": [
+        0,
+        0,
+        3,
+        96,
+        214,
+        192,
+        135,
+        76,
+        0,
+        0
+      ],
+      "level_mean": 4.82122905027933,
+      "max_level": 7,
+      "new_trials_pass_fall_stuck_by_level": [
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          90,
+          64,
+          0,
+          0
+        ],
+        [
+          1141,
+          881,
+          37,
+          1
+        ],
+        [
+          2435,
+          1667,
+          575,
+          2
+        ],
+        [
+          2490,
+          1125,
+          1249,
+          0
+        ],
+        [
+          1482,
+          611,
+          798,
+          0
+        ],
+        [
+          743,
+          209,
+          476,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    "down": {
+      "level_counts": [
+        0,
+        0,
+        1,
+        5,
+        20,
+        49,
+        89,
+        143,
+        0,
+        0
+      ],
+      "level_mean": 6.11400651465798,
+      "max_level": 7,
+      "new_trials_pass_fall_stuck_by_level": [
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          9,
+          7,
+          0,
+          0
+        ],
+        [
+          103,
+          82,
+          1,
+          0
+        ],
+        [
+          363,
+          278,
+          20,
+          0
+        ],
+        [
+          798,
+          536,
+          169,
+          0
+        ],
+        [
+          1229,
+          722,
+          371,
+          0
+        ],
+        [
+          1479,
+          813,
+          521,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    "platform": {
+      "level_counts": [
+        0,
+        0,
+        1,
+        16,
+        71,
+        83,
+        26,
+        7,
+        1,
+        0
+      ],
+      "level_mean": 4.692682926829268,
+      "max_level": 8,
+      "new_trials_pass_fall_stuck_by_level": [
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          30,
+          17,
+          0,
+          0
+        ],
+        [
+          317,
+          208,
+          15,
+          0
+        ],
+        [
+          1128,
+          701,
+          198,
+          1
+        ],
+        [
+          1350,
+          444,
+          672,
+          0
+        ],
+        [
+          658,
+          100,
+          455,
+          0
+        ],
+        [
+          138,
+          15,
+          110,
+          0
+        ],
+        [
+          16,
+          0,
+          15,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    "slope": {
+      "level_counts": [
+        0,
+        0,
+        0,
+        0,
+        2,
+        203,
+        0,
+        0,
+        0,
+        0
+      ],
+      "level_mean": 4.990243902439024,
+      "max_level": 5,
+      "new_trials_pass_fall_stuck_by_level": [
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          2,
+          1,
+          0,
+          0
+        ],
+        [
+          39,
+          3,
+          0,
+          0
+        ],
+        [
+          2995,
+          409,
+          0,
+          7
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    "rubble": {
+      "level_counts": [
+        0,
+        0,
+        21,
+        152,
+        189,
+        48,
+        0,
+        0,
+        0,
+        0
+      ],
+      "level_mean": 3.6439024390243904,
+      "max_level": 5,
+      "new_trials_pass_fall_stuck_by_level": [
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          20,
+          6,
+          0,
+          0
+        ],
+        [
+          535,
+          65,
+          1,
+          0
+        ],
+        [
+          2477,
+          398,
+          40,
+          0
+        ],
+        [
+          2595,
+          371,
+          363,
+          0
+        ],
+        [
+          830,
+          78,
+          364,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ]
+      ]
+    }
+  }
+}

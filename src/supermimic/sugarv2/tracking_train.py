@@ -34,7 +34,7 @@ from supermimic.sugarv2.tracking_rsi import DifficultStarts, Recoverability, Rec
 MILESTONES = (10_000_000, 25_000_000, 50_000_000)
 
 
-def load_snapshot_pool(path, identity, starts):
+def load_snapshot_pool(path, identity, starts, *, subset=False):
     if path.is_dir():
         manifest = json.loads((path / "manifest.json").read_text())
         if manifest["identity"] != identity:
@@ -49,9 +49,16 @@ def load_snapshot_pool(path, identity, starts):
         if saved["input_contract"] != INPUT_CONTRACT or saved["identity"] != identity:
             raise ValueError("RSI snapshots require matching dynamics, Controller and observation contracts")
         data = saved["data"]
-        handles = torch.tensor([indices[str(Path(path).resolve())] for path in saved["paths"]])
+        locations = [str(Path(path).resolve()) for path in saved["paths"]]
+        handles = torch.tensor([indices.get(path, -1) if subset else indices[path] for path in locations])
         data["reference"] = handles[data["reference"]]
-        starts.add(data, saved["phase"], old=True)
+        phase = saved["phase"]
+        if subset:
+            valid = data["reference"] >= 0
+            data = {name: tensor[valid] for name, tensor in data.items()}
+            phase = phase[valid]
+        if len(phase):
+            starts.add(data, phase, old=True)
         fingerprints.append((str(file.resolve()), digest(file)))
     if not starts.pool:
         raise ValueError("Expected at least one training-layout RSI snapshot")

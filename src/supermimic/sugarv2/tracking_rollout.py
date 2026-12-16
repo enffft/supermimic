@@ -27,9 +27,12 @@ class TrackingReward(PhysicalTeacherReward):
         self.weights = weights
         self.sigmas = sigmas
 
-    def __call__(self, previous, state, clip, frame, gate, action, last, events, done, switch, *, stationary=None):
-        reward, parts = super().__call__(previous, state, clip, frame, gate, action, last, events, done, switch,
-                                         stationary=stationary)
+    def evaluate(self, previous, state, clip, frame, gate, action, last, events, done, switch,
+                 context, *, stationary=None):
+        reward, parts, cleared, touched = super().evaluate(
+            previous, state, clip, frame, gate, action, last, events, done, switch, context,
+            stationary=stationary,
+        )
         if any(self.weights):
             ref = self.bank.at(clip, frame, stationary=stationary)
             velocities = state[:, QD] - ref[:, VELOCITIES]
@@ -45,7 +48,7 @@ class TrackingReward(PhysicalTeacherReward):
         if hasattr(self, "unrecoverable"):
             parts["unrecoverable_tracking"] = -7. * self.unrecoverable
             reward = reward + parts["unrecoverable_tracking"]
-        return reward, parts
+        return reward, parts, cleared, touched
 
 
 def expert_target(expert, bank, state, last, clip, frame, gate):

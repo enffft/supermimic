@@ -1,0 +1,307 @@
+"""Compare one-control Motor23 perturbations from identical real snapshots."""
+
+from pathlib import Path
+
+import mujoco
+import numpy as np
+import torch
+
+from supermimic.kinematics.rotations import quat_apply, quat_from_yaw, quat_mul
+from supermimic.sugarv2.ball_teacher import BALL, BALL_VEL, QD, TCP, Q
+from supermimic.sugarv2.command_latent import (
+    ACTION_GROUPS,
+    ObservationHistory,
+    motor_coordinates,
+    physical_observation,
+)
+from supermimic.sugarv2.command_latent_data import identity_for, load_dynamics
+from supermimic.sugarv2.command_latent_rollout import balanced_layouts, capture, restore
+from supermimic.sugarv2.dynamic_kinematics import TcpKinematics
+from supermimic.sugarv2.dynamic_reference import ASSIST_ACTIVE, TCP_VEL, TOOL
+from supermimic.sugarv2.interaction_reference import DT
+from supermimic.sugarv2.learned_dynamics import physical_proprioception
+from supermimic.sugarv2.learned_dynamics_data import write_json
+from supermimic.sugarv2.student_rollout import Demonstrations
+from supermimic.sugarv2.tracking_model_train import (
+    MODEL_CONTRACT,
+    VELOCITY_SIGMAS,
+    VELOCITY_WEIGHTS,
+    TrackingReward,
+    bank_on,
+    contact_labels,
+)
+from supermimic.sugarv2.tracking_rsi import PHASES, DifficultStarts, phases
+from supermimic.sugarv2.tracking_train import load_snapshot_pool
+from supermimic.sugarv2.tracking_world_model import TrackingWorldModel
+
+HORIZONS = (1, 4, 8, 16, 32)
+AMPLITUDES = {"leg": 0.003, "wheel": 0.15, "arm": 0.003, "jaw": 0.0003}
+
+
+def setup_probes(lane, reward, args, identity):
+    if not args.snapshots:
+        return
+    start = DifficultStarts(lane, ObservationHistory(lane.count), reward, (0.3, 0.3, 0.4))
+    load_snapshot_pool(args.snapshots, identity, start, subset=True)
+    groups = [[] for _ in PHASES]
+    for bucket in start.pool.values():
+        for phase, _, handle in bucket:
+            groups[phase].append(handle)
+    available = [group for group in groups if group]
+    chosen = [available[i % len(available)] for i in range(lane.count)]
+    handles = [group[int(torch.randint(len(group), (), generator=lane.rng))] for group in chosen]
+    snapshot = {
+        key: torch.stack([start.seed_shards[chunk][key][row] for chunk, row in handles])
+        for key in start.seed_shards[0]
+    }
+    restore(lane, lane.rows, snapshot)
+
+
+def physical_path(lane, commands):
+    alive = torch.ones(lane.count, dtype=torch.bool)
+    rows, valid = [], []
+    for motor in commands:
+        following, _, done, switch, _, _ = lane.step(motor)
+        rows.append(following)
+        valid.append(alive)
+        alive = alive & ~(done | switch)
+    return torch.stack(rows), torch.stack(valid)
+
+
+def model_path(model, bank, state, contacts, previous, gate, commands):
+    rows = []
+    for motor in commands:
+        controlled, _, _ = bank.assist_control(state, motor, gate)
+        prediction = model(state, motor, previous, contacts, controlled[:, ASSIST_ACTIVE].bool())
+        # The probe measures physical sensitivity to a fixed tape. It keeps
+        # the active object's identity and updates the existing release rule.
+        state, contacts, previous, gate = prediction.state, prediction.contacts, motor, controlled
+        rows.append(state)
+    return torch.stack(rows)
+
+
+def response_metrics(real, predicted, valid, groups):
+    result = {}
+    for name, indices in groups.items():
+        group = {}
+        for horizon in HORIZONS:
+            measured = real[horizon - 1, valid[horizon - 1]][:, indices]
+            modeled = predicted[horizon - 1, valid[horizon - 1]][:, indices]
+            magnitude = measured.norm(dim=-1)
+            keep = magnitude > 1e-7
+            group[horizon] = {
+                "samples": len(measured),
+                "measurable": int(keep.sum()),
+                "real_rms": float(measured.square().mean().sqrt()) if len(measured) else None,
+                "wm_rms": float(modeled.square().mean().sqrt()) if len(modeled) else None,
+                "gain_median": float((modeled[keep].norm(dim=-1) / magnitude[keep]).median())
+                if keep.any()
+                else None,
+                "cosine_median": float(
+                    torch.nn.functional.cosine_similarity(measured[keep], modeled[keep]).median()
+                )
+                if keep.any()
+                else None,
+            }
+        result[name] = group
+    return result
+
+
+@torch.no_grad()
+def diagnose(args):
+    device = torch.device(args.device)
+    expert = Demonstrations(args.controller, "cpu")
+    catalog = balanced_layouts(args.clean, "train", args.per_count, args.seed)
+    args.output.mkdir(parents=True, exist_ok=False)
+    lane = expert.open(
+        [Path(row["path"]) for row in catalog],
+        args.output / "scene.xml",
+        args.cpus,
+        replicas=args.probes,
+        with_tables=False,
+        evaluation=True,
+        seed=args.seed,
+    )
+    try:
+        return diagnose_lane(args, expert, lane, device)
+    finally:
+        lane.close()
+
+
+def diagnose_lane(args, expert, lane, device):
+    cpu_bank = lane.bank
+    bank = bank_on(cpu_bank, device)
+    spec = cpu_bank.execution_spec
+    control = cpu_bank.prior_identity["control"]
+    identity = identity_for(args.controller, args.dynamics, control)
+    dynamics = load_dynamics(args.dynamics, control, spec, "cpu")
+    reward = TrackingReward(lane, expert.config.reward, VELOCITY_WEIGHTS, VELOCITY_SIGMAS)
+    setup_probes(lane, reward, args, identity)
+    if args.checkpoint:
+        path = args.checkpoint / "state.pt" if args.checkpoint.is_dir() else args.checkpoint
+        saved = torch.load(path, map_location="cpu", weights_only=True, mmap=True)
+        if (
+            saved["contract"]["model_contract"] != MODEL_CONTRACT
+            or saved["contract"]["assets"] != identity
+        ):
+            raise ValueError("Incompatible M1 world model checkpoint")
+    else:
+        saved = None
+    model = TrackingWorldModel(bank.execution_spec, lane.floor, TcpKinematics(lane, device)).to(
+        device
+    )
+    if saved is not None:
+        model.load_state_dict(saved["models"]["world_model"])
+    seed = capture(lane, lane.rows)
+    previous, gate, clip, frame = (seed[name] for name in ("last", "gate", "reference", "frame"))
+    ball = cpu_bank.target(clip, gate)
+    initial, contacts = lane.state(ball), contact_labels(lane, ball)
+    phase = phases(cpu_bank, clip, frame, gate).bincount(minlength=len(PHASES))
+    tcp, tool, tcp_velocity = TcpKinematics(lane, "cpu")(
+        initial[:, :3],
+        initial[:, 3:7],
+        initial[:, 7:10],
+        initial[:, 10:13],
+        initial[:, Q],
+        initial[:, QD],
+    )
+    velocity_check = []
+    data = mujoco.MjData(lane.model)
+    body = lane.model.body(lane.body_names[0]).id
+    jacobian = np.empty((3, lane.model.nv))
+    for row in range(lane.count):
+        data.qpos[:] = seed["qpos"][row].numpy()
+        data.qvel[:] = seed["qvel"][row].numpy()
+        mujoco.mj_forward(lane.model, data)
+        mujoco.mj_jac(lane.model, data, jacobian, None, tcp[row].double().numpy(), body)
+        velocity_check.append(jacobian @ data.qvel)
+    native_velocity = torch.as_tensor(np.stack(velocity_check)).to(tcp_velocity)
+    normed = model.local_state(initial.to(device), contacts.to(device))
+    moved = initial.clone()
+    yaw = quat_from_yaw(torch.full((len(initial),), 0.79))
+    shift = torch.tensor([1.3, -0.7, 0.0])
+    for field in (slice(0, 3), BALL, TCP):
+        moved[:, field] = quat_apply(yaw, initial[:, field]) + shift
+    for field in (slice(7, 10), slice(10, 13), BALL_VEL, TCP_VEL):
+        moved[:, field] = quat_apply(yaw, initial[:, field])
+    for field in (slice(3, 7), TOOL):
+        moved[:, field] = -quat_mul(yaw, initial[:, field])
+    equivariance = (model.local_state(moved.to(device), contacts.to(device)) - normed).abs().max()
+    commands, nominal_states, nominal_frames = [], [], []
+    for _ in range(max(HORIZONS)):
+        state = lane.state()
+        inputs = cpu_bank.condition(state, lane.last, lane.reference, lane.frame, lane.gate)
+        torque, _ = dynamics.limited(physical_proprioception(state)[:, None])
+        motor = cpu_bank.execute(
+            expert.actor(*inputs),
+            lane.reference,
+            lane.frame,
+            gate=lane.gate,
+            state=state,
+            feedforward=torque,
+        )
+        commands.append(motor)
+        following, ref_frame, _, _, _, _ = lane.step(motor)
+        nominal_frames.append(ref_frame)
+        nominal_states.append(following)
+    commands = torch.stack(commands)
+    nominal_states = torch.stack(nominal_states)
+    before = torch.cat((initial[None], nominal_states[:-1]), dim=0)
+    integrated = {}
+    for name, position, velocity in (("base", slice(0, 3), slice(7, 10)), ("joints", Q, QD)):
+        displacement = nominal_states[..., position] - before[..., position]
+        after_velocity = nominal_states[..., velocity]
+        if name == "joints":
+            displacement = displacement[..., cpu_bank.positions]
+            after_velocity = after_velocity[..., cpu_bank.positions]
+            before_velocity = before[..., velocity][..., cpu_bank.positions]
+        else:
+            before_velocity = before[..., velocity]
+        integrated[name] = {
+            "trapezoid_rmse": float(
+                (DT * 0.5 * (before_velocity + after_velocity) - displacement)
+                .square()
+                .mean()
+                .sqrt()
+            ),
+            "semi_implicit_rmse": float(
+                (DT * after_velocity - displacement).square().mean().sqrt()
+            ),
+        }
+    center, scale = motor_coordinates(spec)
+    result = {
+        "world_model": "checkpoint" if saved is not None else "random_initialization",
+        "checkpoint": str(args.checkpoint) if args.checkpoint else None,
+        "phase_counts": dict(zip(PHASES, phase.tolist(), strict=True)),
+        "connected_starts": int(gate[:, ASSIST_ACTIVE].sum()),
+        "checks": {
+            "maximum_tcp_position_error_m": float((tcp - initial[:, TCP]).norm(dim=-1).max()),
+            "maximum_tcp_quaternion_alignment_error": float(
+                (1.0 - (tool * initial[:, TOOL]).sum(-1).abs()).abs().max()
+            ),
+            "maximum_tcp_velocity_vs_mujoco_jacobian_m_s": float(
+                (tcp_velocity - native_velocity).norm(dim=-1).max()
+            ),
+            "maximum_tcp_velocity_vs_finite_difference_m_s": float(
+                (tcp_velocity - initial[:, TCP_VEL]).norm(dim=-1).max()
+            ),
+            "maximum_local_state_rigid_transform_error": float(equivariance),
+            "reference_progress_frames": [
+                int((nominal_frames[-1] - frame).min()),
+                int((nominal_frames[-1] - frame).max()),
+            ],
+        },
+        "integration_rmse": integrated,
+        "response": {},
+    }
+    restore(lane, lane.rows, seed)
+    replay, _ = physical_path(lane, commands)
+    result["checks"]["fixed_tape_restore_max_state_error"] = float(
+        (replay - nominal_states).abs().max()
+    )
+    actual = lane.controls[:, lane.motors]
+    expected = center + commands[-1] * scale
+    expected = torch.cat((expected, expected[:, -1:]), dim=-1)
+    result["checks"]["max_motor_si_error"] = float((actual - expected).abs().max())
+    result["checks"]["nominal_finite_state"] = bool(torch.isfinite(nominal_states).all())
+    result["checks"]["observation_width"] = physical_observation(
+        initial, previous, lane.floor
+    ).shape[-1]
+    for name, channels in ACTION_GROUPS.items():
+        physical, valid, predicted = [], [], []
+        amplitude = AMPLITUDES[name]
+        # Alternate directions within each group to exercise independent axes.
+        direction = amplitude * (1 - 2 * (torch.arange(len(channels)) % 2)) / scale[list(channels)]
+        for sign in (1, -1):
+            restore(lane, lane.rows, seed)
+            actions = commands.clone()
+            actions[0, :, list(channels)] += sign * direction
+            actions.clamp_(-1.0, 1.0)
+            real, mask = physical_path(lane, actions)
+            physical.append(real)
+            valid.append(mask)
+            predicted.append(
+                model_path(
+                    model,
+                    bank,
+                    initial.to(device),
+                    contacts.to(device),
+                    previous.to(device),
+                    gate.to(device),
+                    actions.to(device),
+                ).cpu()
+            )
+        group_qd = (
+            [QD.start + i for i in channels] if name != "jaw" else list(range(QD.stop - 2, QD.stop))
+        )
+        fields = {
+            "joint_speed": group_qd,
+            "base_velocity_m_s": list(range(7, 10)),
+            "tcp_position_m": list(range(TCP.start, TCP.stop)),
+            "jaw_position_m": list(range(Q.stop - 2, Q.stop)),
+        }
+        result["response"][name] = response_metrics(
+            physical[0] - physical[1], predicted[0] - predicted[1], valid[0] & valid[1], fields
+        )
+    write_json(args.output / "results.json", result)
+    print(result["checks"], flush=True)

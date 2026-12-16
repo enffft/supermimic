@@ -1,0 +1,453 @@
+"""Collect real M1 transitions and train the SuperMimic tracking learner."""
+
+import json
+from copy import copy, deepcopy
+from dataclasses import asdict
+from pathlib import Path
+from time import perf_counter
+
+import torch
+
+from supermimic.sugarv2.command_latent import (
+    INPUT_CONTRACT,
+    NETWORK_CONTRACT,
+    ObservationHistory,
+    conditions,
+)
+from supermimic.sugarv2.command_latent_data import (
+    assets,
+    digest,
+    execution_on,
+    identity_for,
+    load_actor,
+    load_dynamics,
+    new_actor,
+)
+from supermimic.sugarv2.command_latent_rollout import (
+    balanced_layouts,
+    physical_evaluate,
+    restore,
+    restore_reward,
+    score,
+)
+from supermimic.sugarv2.dynamic_kinematics import TcpKinematics
+from supermimic.sugarv2.dynamic_ppo import gpu_utilization
+from supermimic.sugarv2.dynamic_train import process_resources
+from supermimic.sugarv2.dynamic_wheels import wheel_geometry
+from supermimic.sugarv2.learned_dynamics import DynamicsNetwork
+from supermimic.sugarv2.learned_dynamics_data import write_json
+from supermimic.sugarv2.tracking_checkpoint import (
+    TrackingCheckpoints,
+    capture_rng,
+    policy_pair,
+    restore_rng,
+)
+from supermimic.sugarv2.tracking_imagination import TrackingImagination, execute_teacher
+from supermimic.sugarv2.tracking_model_learning import WM_HORIZON, LearningClock, TrackingLearner
+from supermimic.sugarv2.tracking_model_replay import TrackingReplay
+from supermimic.sugarv2.tracking_rollout import TrackingReward
+from supermimic.sugarv2.tracking_rsi import DifficultStarts, snapshot
+from supermimic.sugarv2.tracking_train import load_snapshot_pool
+from supermimic.sugarv2.tracking_world_model import TrackingWorldModel
+
+MODEL_CONTRACT = {"name": "m1_tracking_supermimic", "revision": 1, "rate_hz": 50}
+VELOCITY_WEIGHTS = (0.15, 0.15, 0.10)
+VELOCITY_SIGMAS = (1.5, 1.2, 0.60)
+
+
+def bank_on(bank, device):
+    result = copy(bank)
+    for name, value in vars(bank).items():
+        if isinstance(value, torch.Tensor):
+            setattr(result, name, value.to(device))
+    result.device = device
+    result.execution_spec = execution_on(bank.execution_spec, device)
+    result.wheel_coefficients = tuple(value.to(result.frames) for value in wheel_geometry())
+    return result
+
+
+def contact_labels(lane, ball):
+    return torch.cat(
+        (
+            lane.wheel_ground_contacts,
+            lane.basket_support[lane.rows, ball, None],
+            lane.robot_basket_contact[:, None],
+        ),
+        -1,
+    )
+
+
+class PhysicalTracking:
+    def __init__(self, lane, actor, dynamics, reward, starts, args):
+        self.lane, self.actor, self.dynamics, self.reward, self.starts = (
+            lane,
+            actor,
+            dynamics,
+            reward,
+            starts,
+        )
+        self.history, self.args = starts.history, args
+        self.noise = torch.zeros(lane.count, 23)
+
+    @torch.no_grad()
+    def collect(self, replay, rng):
+        lane, bank = self.lane, self.lane.bank
+        clip, frame, gate = lane.reference.clone(), lane.frame, lane.gate
+        ball = bank.target(clip, gate)
+        state, previous = lane.state(ball), lane.last.clone()
+        contacts, cleared, touched = (
+            contact_labels(lane, ball),
+            self.reward.cleared.clone(),
+            self.reward.touched_basket.clone(),
+        )
+        target = bank.at(clip, frame)
+        self.starts.observe(clip, frame, (target[:, :2] - state[:, :2]).norm(dim=-1))
+        obs, task, command, ref = conditions(bank, state, previous, clip, frame, gate)
+        raw = self.actor(self.history.push(obs), task, command, ref)
+        # OU exploration is independent across lanes and reset with the episode.
+        self.noise.mul_(0.85).add_(
+            torch.randn(raw.shape, generator=rng), alpha=self.args.noise * (1 - 0.85**2) ** 0.5
+        )
+        motor = execute_teacher(
+            self.actor, self.dynamics, bank.execution_spec, state, raw + self.noise
+        )
+        started = perf_counter()
+        following, reward_frame, done, switch, events, _ = lane.step(motor)
+        physics_s = perf_counter() - started
+        stationary = reward_frame <= frame
+        for wait in (lane.grasp_wait_step, lane.basket_wait_step):
+            if wait is not None:
+                stationary = stationary | wait.frozen
+        reward, _ = self.reward(
+            state,
+            following,
+            clip,
+            reward_frame,
+            gate,
+            motor,
+            previous,
+            events,
+            done,
+            switch,
+            stationary=stationary,
+        )
+        timeout = ~done & (lane.elapsed >= self.args.episode_limit)
+        next_contacts = contact_labels(lane, ball)
+        replay.add(
+            {
+                "state": state,
+                "next": following,
+                "contacts": contacts,
+                "next_contacts": next_contacts,
+                "motor": motor,
+                "previous": previous,
+                "connected": lane.assist_step[:, 1].clone(),
+                "clip": clip,
+                "frame": frame,
+                "gate": gate,
+                "cleared": cleared,
+                "touched": touched,
+                "reward": reward,
+                "done": done,
+                "timeout": timeout,
+                "switch": switch,
+            }
+        )
+        failures = done & ~events[-1]
+        self.starts.fail(clip[failures], reward_frame[failures])
+        reset = (done | timeout).nonzero(as_tuple=True)[0]
+        if len(reset):
+            self.starts(reset)
+            self.noise[reset] = 0.0
+        return (state, contacts, following), physics_s, float(reward.mean())
+
+
+def train(args):
+    start = perf_counter()
+    original = assets(args.controller)
+    catalog = balanced_layouts(args.clean, "train", args.per_count, args.seed)
+    development = balanced_layouts(args.clean, "validation", 1, args.seed)
+    args.output.mkdir(parents=True, exist_ok=False)
+    lane = original.open(
+        [Path(row["path"]) for row in catalog],
+        args.output / "scene.xml",
+        args.cpus,
+        replicas=args.envs,
+        with_tables=False,
+        evaluation=False,
+        seed=args.seed,
+    )
+    try:
+        train_loop(args, original, lane, development, start)
+    finally:
+        lane.close()
+
+
+def train_loop(args, original, lane, development, preparation_start):
+    device = torch.device(args.device)
+    cpu_bank, spec = lane.bank, lane.bank.execution_spec
+    bank = bank_on(cpu_bank, device)
+    control = cpu_bank.prior_identity["control"]
+    identity = identity_for(args.controller, args.dynamics, control)
+    dynamics_cpu = load_dynamics(args.dynamics, control, spec, "cpu").requires_grad_(False)
+    _, dynamics_metadata = DynamicsNetwork.load(args.dynamics, "cpu", kp=spec.kp)
+    dynamics = deepcopy(dynamics_cpu).to(device)
+    if args.initialize is None:
+        actor = new_actor(bank.execution_spec, dynamics, device)
+    else:
+        actor, _ = load_actor(args.initialize, spec, dynamics, identity, device)
+    actor_cpu = deepcopy(actor).cpu()
+    model = TrackingWorldModel(bank.execution_spec, lane.floor, TcpKinematics(lane, device)).to(
+        device
+    )
+    reward = TrackingReward(lane, original.config.reward, VELOCITY_WEIGHTS, VELOCITY_SIGMAS)
+    imagination = TrackingImagination(bank, actor, dynamics, model, reward)
+    # Real and imagined evaluation share the reward class and the unchanged parameters.
+    imagination.reward = copy(reward)
+    imagination.reward.bank = bank
+    imagination.reward.joints = reward.joints.to(device)
+    if args.compile:
+        imagination.step_fn = torch.compile(imagination.step, fullgraph=True, dynamic=False)
+    learner = TrackingLearner(imagination, args, device)
+    replay = TrackingReplay(
+        args.replay_frames, args.envs, model.motor_center.cpu(), model.motor_scale.cpu(), lane.floor
+    )
+    history = ObservationHistory(args.envs)
+    starts = DifficultStarts(lane, history, reward, (0.3, 0.3, 0.4))
+    seed_identity = (
+        load_snapshot_pool(args.snapshots, identity, starts, subset=args.per_count is not None)
+        if args.snapshots
+        else []
+    )
+    physical = PhysicalTracking(lane, actor_cpu, dynamics_cpu, reward, starts, args)
+    samplers = [torch.Generator().manual_seed(args.seed + offset) for offset in (1, 2)]
+    sample_rng, exploration_rng = samplers
+    configuration = {
+        key: str(value.resolve()) if isinstance(value, Path) else value
+        for key, value in vars(args).items()
+    }
+    contract = {
+        key: value
+        for key, value in configuration.items()
+        if key
+        not in (
+            "output",
+            "initialize",
+            "resume",
+            "iterations",
+            "max_minutes",
+            "checkpoint_every",
+            "eval_every_steps",
+            "gradient_diagnostics",
+            "compile",
+        )
+    }
+    contract |= {
+        "assets": identity,
+        "snapshots": seed_identity,
+        "model_contract": MODEL_CONTRACT,
+        "references": [
+            (str(path), digest(path / "record.json"), digest(path / "episode.npz"))
+            for path in (*cpu_bank.paths, *(Path(row["path"]) for row in development))
+        ],
+    }
+    iteration, spent, best_score, best_pair = 0, 0.0, None, None
+    if args.resume:
+        path = args.resume / "state.pt" if args.resume.is_dir() else args.resume
+        saved = torch.load(path, map_location="cpu", weights_only=True, mmap=True)
+        if (
+            saved["contract"] != contract
+            or saved["input_contract"] != INPUT_CONTRACT
+            or saved["network_contract"] != NETWORK_CONTRACT
+        ):
+            raise ValueError("Resume requires the same SuperMimic state, configuration and assets")
+        for name, module in learner.models.items():
+            module.load_state_dict(saved["models"][name])
+        for name, optimizer in learner.optimizers.items():
+            optimizer.load_state_dict(saved["optimizers"][name])
+        iteration, spent, best_score, best_pair = (
+            saved[key] for key in ("blocks", "elapsed_s", "best_score", "best_pair")
+        )
+        if path.with_name("clock.json").exists():
+            spent = json.loads(path.with_name("clock.json").read_text())["elapsed_s"]
+        learner.clock = LearningClock(**saved["counts"])
+        replay.load_state_dict(saved["replay"])
+        physical.noise.copy_(saved["noise"])
+        restore(lane, lane.rows, saved["physical"], history=history)
+        restore_reward(reward, lane.rows, saved["physical"])
+        lane.controls.copy_(saved["physical"]["controls"])
+        lane.io.write_control(lane.controls)
+        starts.load_state_dict(saved["starts"])
+        restore_rng(saved["rng"], lane, samplers, device)
+    else:
+        starts.refresh_distribution()
+        starts(lane.rows)
+
+    checkpoints = TrackingCheckpoints(args.output)
+    if best_pair is not None:
+        checkpoints.best(best_pair)
+    preparation_s = perf_counter() - preparation_start
+    started = perf_counter()
+    sampled_actor_update = -1
+    clock = learner.clock
+    last_saved = None
+
+    def elapsed():
+        return spent + perf_counter() - started
+
+    def pair():
+        return policy_pair(actor, dynamics, identity, dynamics_metadata, iteration, clock.real, 0)
+
+    def save():
+        return checkpoints.save(
+            iteration,
+            {
+                "contract": contract,
+                "configuration": configuration,
+                "elapsed_s": elapsed(),
+                "blocks": iteration,
+                "counts": asdict(clock),
+                "noise": physical.noise,
+                "models": {name: module.state_dict() for name, module in learner.models.items()},
+                "optimizers": {name: opt.state_dict() for name, opt in learner.optimizers.items()},
+                "physical": snapshot(lane, history, reward, lane.rows)
+                | {"controls": lane.controls},
+                "replay": replay.state_dict(),
+                "rng": capture_rng(lane, samplers, device),
+                "starts": starts.state_dict(),
+                "best_score": best_score,
+                "best_pair": best_pair,
+            },
+            pair(),
+            elapsed,
+        )
+
+    while iteration < args.iterations and elapsed() < 60 * args.max_minutes:
+        tick = perf_counter()
+        if device.type == "cuda":
+            torch.cuda.reset_peak_memory_stats(device)
+        if sampled_actor_update != clock.actor_updates:
+            actor_cpu.load_state_dict(actor.state_dict())
+            sampled_actor_update = clock.actor_updates
+        real_before = clock.real
+        real_physics, reward_mean, stats = 0.0, 0.0, []
+        for _ in range(args.steps_per_env):
+            row, seconds, value = physical.collect(replay, exploration_rng)
+            stats.append([tensor.to(device, non_blocking=True) for tensor in row])
+            real_physics += seconds
+            reward_mean += value / args.steps_per_env
+        learner.synchronize()
+        collected = perf_counter()
+        model.update_stats(*(torch.cat(values) for values in zip(*stats, strict=True)))
+        clock.real += args.envs * args.steps_per_env
+        wm_metrics, actor_metrics, critic_metrics = [], [], []
+        for _ in range(clock.owed):
+            cycle = clock.cycles
+            clock.cycles += 1
+            if replay.size >= WM_HORIZON:
+                wm_metrics.extend(learner.fit(replay, sample_rng) for _ in range(4))
+            if cycle < args.warmup:
+                continue
+            candidates = replay.actor_candidates()
+            if not len(candidates):
+                continue
+            sample_started = perf_counter()
+            seed = replay.sample_actor(args.actor_batch, candidates, sample_rng)
+            sampled = perf_counter()
+            seed = learner.transfer(seed)
+            learner.synchronize()
+            transferred = perf_counter()
+            critic_batch, metrics = learner.actor_update(
+                seed, gradient_diagnostics=args.gradient_diagnostics
+            )
+            fitted = perf_counter()
+            actor_metrics.append(
+                metrics
+                | {
+                    "replay_s": sampled - sample_started,
+                    "transfer_s": transferred - sampled,
+                    "update_s": fitted - transferred,
+                }
+            )
+            critic_metrics.append(
+                learner.fit_critic(critic_batch) | {"update_s": perf_counter() - fitted}
+            )
+        iteration += 1
+        if iteration % 25 == 0:
+            starts.refresh_distribution()
+        development_score = None
+        if (
+            args.eval_every_steps
+            and real_before // args.eval_every_steps != clock.real // args.eval_every_steps
+        ):
+            directory = args.output / f"development_{clock.real:012d}"
+            directory.mkdir()
+            scenes = physical_evaluate(
+                original, actor, dynamics, development, args.cpus, directory, args.eval_steps
+            )
+            ranked = score(scenes)
+            development_score = (*ranked[:-1], -sum(row["drops"] for row in scenes), ranked[-1])
+            write_json(directory / "results.json", {"score": development_score, "scenes": scenes})
+            if best_score is None or tuple(best_score) < development_score:
+                best_score, best_pair = development_score, pair()
+                for module, key in (("teacher", "actor"), ("dynamics", "state")):
+                    best_pair[module][key] = {
+                        name: tensor.detach().to("cpu", copy=True)
+                        for name, tensor in best_pair[module][key].items()
+                    }
+                checkpoints.best(best_pair)
+        row = {
+            "iteration": iteration,
+            "counts": asdict(clock),
+            "reward": reward_mean,
+            "elapsed_s": elapsed(),
+            "collect_s": collected - tick,
+            "physics_s": real_physics,
+            "cycle_s": perf_counter() - tick,
+            "wm_predicted_per_real": clock.wm_predictions / clock.real,
+            "imagined_per_real": clock.imagined / clock.real,
+            "wm_valid_fraction": clock.wm_valid / max(1, clock.wm_predictions),
+            "actor_valid_fraction": clock.imagined_valid / max(1, clock.imagined),
+            "world_model": wm_metrics,
+            "actor": actor_metrics,
+            "critic": critic_metrics,
+            "dev_score": development_score,
+            "peak_cuda_mib": torch.cuda.max_memory_allocated(device) / 2**20
+            if device.type == "cuda"
+            else 0.0,
+            "peak_cuda_reserved_mib": torch.cuda.max_memory_reserved(device) / 2**20
+            if device.type == "cuda"
+            else 0.0,
+            "gpu_utilization": gpu_utilization(device).get("gpu_devices", []),
+            **process_resources(),
+        }
+        with (args.output / "training.jsonl").open("a") as log:
+            log.write(json.dumps(row, allow_nan=False) + "\n")
+        print(
+            json.dumps(
+                {
+                    "iteration": iteration,
+                    "counts": asdict(clock),
+                    "cycle_s": row["cycle_s"],
+                    "peak_cuda_mib": row["peak_cuda_mib"],
+                }
+            ),
+            flush=True,
+        )
+        if iteration % args.checkpoint_every == 0:
+            last_saved = save()
+
+    if last_saved is None or last_saved.name != f"block_{iteration:08d}":
+        last_saved = save()
+    checkpoints.alias(args.output, "final", last_saved.relative_to(args.output))
+    write_json(
+        args.output / "summary.json",
+        {
+            "counts": asdict(clock),
+            "iterations": iteration,
+            "replay_bytes": replay.bytes,
+            "preparation_s": preparation_s,
+            "elapsed_s": elapsed(),
+            "best_score": best_score,
+        },
+    )

@@ -1,0 +1,3673 @@
+{
+  "machine": {
+    "gpu": "RTX 4070 SUPER",
+    "cuda_total_mib": 12282,
+    "driver": "535.230.02",
+    "cpu_mujoco": true,
+    "precision": "FP32",
+    "torch_threads": 1
+  },
+  "configuration": {
+    "envs": 2048,
+    "steps_per_env": 1,
+    "replay_frames": 512,
+    "training_layouts": 800,
+    "rsi_snapshots": 87740,
+    "wm_batch": 2048,
+    "wm_micro": 2048,
+    "wm_horizon": 8,
+    "actor_batch": 4096,
+    "actor_micro": 1024,
+    "actor_horizon": 32,
+    "test_warmup": 9
+  },
+  "pressure": {
+    "summary": {
+      "counts": {
+        "real": 22528,
+        "cycles": 11,
+        "wm_windows": 32768,
+        "wm_predictions": 262144,
+        "wm_valid": 260003,
+        "wm_updates": 16,
+        "actor_starts": 8192,
+        "imagined": 262144,
+        "imagined_valid": 183289,
+        "actor_updates": 2,
+        "critic_updates": 40,
+        "target_updates": 2
+      },
+      "iterations": 11,
+      "replay_bytes": 989855744,
+      "preparation_s": 23.643272215034813,
+      "elapsed_s": 18.18812469195109,
+      "best_score": null
+    },
+    "iterations": [
+      {
+        "iteration": 1,
+        "counts": {
+          "real": 2048,
+          "cycles": 1,
+          "wm_windows": 0,
+          "wm_predictions": 0,
+          "wm_valid": 0,
+          "wm_updates": 0,
+          "actor_starts": 0,
+          "imagined": 0,
+          "imagined_valid": 0,
+          "actor_updates": 0,
+          "critic_updates": 0,
+          "target_updates": 0
+        },
+        "reward": 3.8988771438598633,
+        "elapsed_s": 0.3885655839694664,
+        "collect_s": 0.3599371319869533,
+        "physics_s": 0.07598013908136636,
+        "cycle_s": 0.3885623050155118,
+        "wm_predicted_per_real": 0.0,
+        "imagined_per_real": 0.0,
+        "wm_valid_fraction": 0.0,
+        "actor_valid_fraction": 0.0,
+        "world_model": [],
+        "actor": [],
+        "critic": [],
+        "dev_score": null,
+        "peak_cuda_mib": 1166.7216796875,
+        "peak_cuda_reserved_mib": 1186.0,
+        "gpu_utilization": [
+          {
+            "utilization_pct": 5,
+            "used_mib": 1920
+          }
+        ],
+        "rss_mib": 6428.02734375,
+        "peak_rss_mib": 6428.02734375
+      },
+      {
+        "iteration": 2,
+        "counts": {
+          "real": 4096,
+          "cycles": 2,
+          "wm_windows": 0,
+          "wm_predictions": 0,
+          "wm_valid": 0,
+          "wm_updates": 0,
+          "actor_starts": 0,
+          "imagined": 0,
+          "imagined_valid": 0,
+          "actor_updates": 0,
+          "critic_updates": 0,
+          "target_updates": 0
+        },
+        "reward": 1.1758638620376587,
+        "elapsed_s": 0.5571109909797087,
+        "collect_s": 0.13156598596833646,
+        "physics_s": 0.06808294507209212,
+        "cycle_s": 0.1331218519480899,
+        "wm_predicted_per_real": 0.0,
+        "imagined_per_real": 0.0,
+        "wm_valid_fraction": 0.0,
+        "actor_valid_fraction": 0.0,
+        "world_model": [],
+        "actor": [],
+        "critic": [],
+        "dev_score": null,
+        "peak_cuda_mib": 1166.7216796875,
+        "peak_cuda_reserved_mib": 1186.0,
+        "gpu_utilization": [
+          {
+            "utilization_pct": 5,
+            "used_mib": 1920
+          }
+        ],
+        "rss_mib": 6428.02734375,
+        "peak_rss_mib": 6428.02734375
+      },
+      {
+        "iteration": 3,
+        "counts": {
+          "real": 6144,
+          "cycles": 3,
+          "wm_windows": 0,
+          "wm_predictions": 0,
+          "wm_valid": 0,
+          "wm_updates": 0,
+          "actor_starts": 0,
+          "imagined": 0,
+          "imagined_valid": 0,
+          "actor_updates": 0,
+          "critic_updates": 0,
+          "target_updates": 0
+        },
+        "reward": -0.12370287626981735,
+        "elapsed_s": 0.7389455289812759,
+        "collect_s": 0.1318765989271924,
+        "physics_s": 0.06699874403420836,
+        "cycle_s": 0.13340537797193974,
+        "wm_predicted_per_real": 0.0,
+        "imagined_per_real": 0.0,
+        "wm_valid_fraction": 0.0,
+        "actor_valid_fraction": 0.0,
+        "world_model": [],
+        "actor": [],
+        "critic": [],
+        "dev_score": null,
+        "peak_cuda_mib": 1166.7216796875,
+        "peak_cuda_reserved_mib": 1186.0,
+        "gpu_utilization": [
+          {
+            "utilization_pct": 5,
+            "used_mib": 1920
+          }
+        ],
+        "rss_mib": 6424.0,
+        "peak_rss_mib": 6428.02734375
+      },
+      {
+        "iteration": 4,
+        "counts": {
+          "real": 8192,
+          "cycles": 4,
+          "wm_windows": 0,
+          "wm_predictions": 0,
+          "wm_valid": 0,
+          "wm_updates": 0,
+          "actor_starts": 0,
+          "imagined": 0,
+          "imagined_valid": 0,
+          "actor_updates": 0,
+          "critic_updates": 0,
+          "target_updates": 0
+        },
+        "reward": -0.8796681761741638,
+        "elapsed_s": 0.8886587549932301,
+        "collect_s": 0.1365896980278194,
+        "physics_s": 0.06780386599712074,
+        "cycle_s": 0.13821956200990826,
+        "wm_predicted_per_real": 0.0,
+        "imagined_per_real": 0.0,
+        "wm_valid_fraction": 0.0,
+        "actor_valid_fraction": 0.0,
+        "world_model": [],
+        "actor": [],
+        "critic": [],
+        "dev_score": null,
+        "peak_cuda_mib": 1166.7216796875,
+        "peak_cuda_reserved_mib": 1186.0,
+        "gpu_utilization": [
+          {
+            "utilization_pct": 6,
+            "used_mib": 1920
+          }
+        ],
+        "rss_mib": 6424.0,
+        "peak_rss_mib": 6428.02734375
+      },
+      {
+        "iteration": 5,
+        "counts": {
+          "real": 10240,
+          "cycles": 5,
+          "wm_windows": 0,
+          "wm_predictions": 0,
+          "wm_valid": 0,
+          "wm_updates": 0,
+          "actor_starts": 0,
+          "imagined": 0,
+          "imagined_valid": 0,
+          "actor_updates": 0,
+          "critic_updates": 0,
+          "target_updates": 0
+        },
+        "reward": -1.3089486360549927,
+        "elapsed_s": 1.0608530410099775,
+        "collect_s": 0.14165505405981094,
+        "physics_s": 0.06615737592801452,
+        "cycle_s": 0.14322302408982068,
+        "wm_predicted_per_real": 0.0,
+        "imagined_per_real": 0.0,
+        "wm_valid_fraction": 0.0,
+        "actor_valid_fraction": 0.0,
+        "world_model": [],
+        "actor": [],
+        "critic": [],
+        "dev_score": null,
+        "peak_cuda_mib": 1166.7216796875,
+        "peak_cuda_reserved_mib": 1186.0,
+        "gpu_utilization": [
+          {
+            "utilization_pct": 6,
+            "used_mib": 1920
+          }
+        ],
+        "rss_mib": 6424.0,
+        "peak_rss_mib": 6428.02734375
+      },
+      {
+        "iteration": 6,
+        "counts": {
+          "real": 12288,
+          "cycles": 6,
+          "wm_windows": 0,
+          "wm_predictions": 0,
+          "wm_valid": 0,
+          "wm_updates": 0,
+          "actor_starts": 0,
+          "imagined": 0,
+          "imagined_valid": 0,
+          "actor_updates": 0,
+          "critic_updates": 0,
+          "target_updates": 0
+        },
+        "reward": -0.7801073789596558,
+        "elapsed_s": 1.2410935210064054,
+        "collect_s": 0.14920612995047122,
+        "physics_s": 0.07234034803695977,
+        "cycle_s": 0.15082558093126863,
+        "wm_predicted_per_real": 0.0,
+        "imagined_per_real": 0.0,
+        "wm_valid_fraction": 0.0,
+        "actor_valid_fraction": 0.0,
+        "world_model": [],
+        "actor": [],
+        "critic": [],
+        "dev_score": null,
+        "peak_cuda_mib": 1166.7216796875,
+        "peak_cuda_reserved_mib": 1186.0,
+        "gpu_utilization": [
+          {
+            "utilization_pct": 5,
+            "used_mib": 1920
+          }
+        ],
+        "rss_mib": 6424.0,
+        "peak_rss_mib": 6428.02734375
+      },
+      {
+        "iteration": 7,
+        "counts": {
+          "real": 14336,
+          "cycles": 7,
+          "wm_windows": 0,
+          "wm_predictions": 0,
+          "wm_valid": 0,
+          "wm_updates": 0,
+          "actor_starts": 0,
+          "imagined": 0,
+          "imagined_valid": 0,
+          "actor_updates": 0,
+          "critic_updates": 0,
+          "target_updates": 0
+        },
+        "reward": -0.13261863589286804,
+        "elapsed_s": 1.3989848889177665,
+        "collect_s": 0.12667844502720982,
+        "physics_s": 0.05878431105520576,
+        "cycle_s": 0.1282365940278396,
+        "wm_predicted_per_real": 0.0,
+        "imagined_per_real": 0.0,
+        "wm_valid_fraction": 0.0,
+        "actor_valid_fraction": 0.0,
+        "world_model": [],
+        "actor": [],
+        "critic": [],
+        "dev_score": null,
+        "peak_cuda_mib": 1166.7216796875,
+        "peak_cuda_reserved_mib": 1186.0,
+        "gpu_utilization": [
+          {
+            "utilization_pct": 7,
+            "used_mib": 1920
+          }
+        ],
+        "rss_mib": 6424.0,
+        "peak_rss_mib": 6428.02734375
+      },
+      {
+        "iteration": 8,
+        "counts": {
+          "real": 16384,
+          "cycles": 8,
+          "wm_windows": 8192,
+          "wm_predictions": 65536,
+          "wm_valid": 65182,
+          "wm_updates": 4,
+          "actor_starts": 0,
+          "imagined": 0,
+          "imagined_valid": 0,
+          "actor_updates": 0,
+          "critic_updates": 0,
+          "target_updates": 0
+        },
+        "reward": 0.35791701078414917,
+        "elapsed_s": 3.507332933950238,
+        "collect_s": 0.1291424030205235,
+        "physics_s": 0.0602304229978472,
+        "cycle_s": 2.077433926053345,
+        "wm_predicted_per_real": 4.0,
+        "imagined_per_real": 0.0,
+        "wm_valid_fraction": 0.994598388671875,
+        "actor_valid_fraction": 0.0,
+        "world_model": [
+          {
+            "replay_s": 0.00466238905210048,
+            "transfer_s": 0.0015668859705328941,
+            "update_s": 1.1407693900400773,
+            "gradient_norm": 6.274379253387451,
+            "physical": {
+              "base_linear": 5.458368301391602,
+              "base_angular": 2.6158077716827393,
+              "leg": 1.508426308631897,
+              "wheel": 1.3366090059280396,
+              "arm": 2.4992172718048096,
+              "jaw": 0.4276192784309387,
+              "ball": 4.7878522872924805,
+              "base_pose": 2.8624820709228516,
+              "leg_position": 6.943011283874512,
+              "arm_position": 12.458626747131348,
+              "jaw_position": 14.063624382019043,
+              "ball_position": 1.3193905353546143
+            },
+            "si_rmse": {
+              "base_linear": 0.42183423042297363,
+              "base_angular": 1.2234899997711182,
+              "leg": 4.0024237632751465,
+              "wheel": 7.481250286102295,
+              "arm": 4.68862247467041,
+              "jaw": 0.1700514405965805,
+              "ball": 0.7964651584625244,
+              "base_position": 0.03858371451497078,
+              "projected_gravity": 0.07613731175661087,
+              "leg_position": 0.26349595189094543,
+              "arm_position": 0.3529677987098694,
+              "jaw_position": 0.01875074952840805,
+              "ball_position": 0.05743236467242241
+            },
+            "events": {
+              "fingers": 0.6941913366317749,
+              "wheels": 0.6932212710380554,
+              "basket_support": 0.6925294399261475,
+              "basket_collision": 0.6943826079368591
+            },
+            "valid": 16299
+          },
+          {
+            "replay_s": 0.00720279396045953,
+            "transfer_s": 0.0015435100067406893,
+            "update_s": 0.22530776704661548,
+            "gradient_norm": 6.029122829437256,
+            "physical": {
+              "base_linear": 5.481751441955566,
+              "base_angular": 2.673839807510376,
+              "leg": 1.5292484760284424,
+              "wheel": 1.3645052909851074,
+              "arm": 2.3775265216827393,
+              "jaw": 0.5110023021697998,
+              "ball": 4.815258979797363,
+              "base_pose": 2.8503901958465576,
+              "leg_position": 7.023385524749756,
+              "arm_position": 11.912814140319824,
+              "jaw_position": 13.894073486328125,
+              "ball_position": 1.3472850322723389
+            },
+            "si_rmse": {
+              "base_linear": 0.42886409163475037,
+              "base_angular": 1.2326040267944336,
+              "leg": 4.040971279144287,
+              "wheel": 7.558538436889648,
+              "arm": 4.62795352935791,
+              "jaw": 0.18589302897453308,
+              "ball": 0.7996619343757629,
+              "base_position": 0.0392269641160965,
+              "projected_gravity": 0.07504956424236298,
+              "leg_position": 0.26501670479774475,
+              "arm_position": 0.3451494574546814,
+              "jaw_position": 0.01863737590610981,
+              "ball_position": 0.058036305010318756
+            },
+            "events": {
+              "fingers": 0.6937344074249268,
+              "wheels": 0.6931625008583069,
+              "basket_support": 0.6916278004646301,
+              "basket_collision": 0.6935338377952576
+            },
+            "valid": 16300
+          },
+          {
+            "replay_s": 0.005598800955340266,
+            "transfer_s": 0.0015474839601665735,
+            "update_s": 0.3339982359902933,
+            "gradient_norm": 5.6036858558654785,
+            "physical": {
+              "base_linear": 5.395709037780762,
+              "base_angular": 2.589061975479126,
+              "leg": 1.490565538406372,
+              "wheel": 1.3310028314590454,
+              "arm": 2.3608694076538086,
+              "jaw": 0.4285725951194763,
+              "ball": 4.641785621643066,
+              "base_pose": 2.8052361011505127,
+              "leg_position": 6.846635818481445,
+              "arm_position": 11.095466613769531,
+              "jaw_position": 13.19089412689209,
+              "ball_position": 1.2670994997024536
+            },
+            "si_rmse": {
+              "base_linear": 0.4161314070224762,
+              "base_angular": 1.224260926246643,
+              "leg": 3.9781110286712646,
+              "wheel": 7.462103843688965,
+              "arm": 4.552228927612305,
+              "jaw": 0.17024089395999908,
+              "ball": 0.78388911485672,
+              "base_position": 0.037828054279088974,
+              "projected_gravity": 0.07605908066034317,
+              "leg_position": 0.26166075468063354,
+              "arm_position": 0.3330985903739929,
+              "jaw_position": 0.018159635365009308,
+              "ball_position": 0.056282754987478256
+            },
+            "events": {
+              "fingers": 0.6932517290115356,
+              "wheels": 0.6931098699569702,
+              "basket_support": 0.6907318234443665,
+              "basket_collision": 0.6926645636558533
+            },
+            "valid": 16274
+          },
+          {
+            "replay_s": 0.0047524020774289966,
+            "transfer_s": 0.0015294969780370593,
+            "update_s": 0.2133160389494151,
+            "gradient_norm": 5.3070759773254395,
+            "physical": {
+              "base_linear": 5.614267826080322,
+              "base_angular": 2.695648670196533,
+              "leg": 1.512890338897705,
+              "wheel": 1.3140580654144287,
+              "arm": 2.404534101486206,
+              "jaw": 0.526479959487915,
+              "ball": 4.656120777130127,
+              "base_pose": 2.928154945373535,
+              "leg_position": 6.895529270172119,
+              "arm_position": 11.725360870361328,
+              "jaw_position": 12.675152778625488,
+              "ball_position": 1.258349061012268
+            },
+            "si_rmse": {
+              "base_linear": 0.4244721531867981,
+              "base_angular": 1.2409441471099854,
+              "leg": 4.002834796905518,
+              "wheel": 7.41487979888916,
+              "arm": 4.626011371612549,
+              "jaw": 0.188687264919281,
+              "ball": 0.782237708568573,
+              "base_position": 0.03892245516180992,
+              "projected_gravity": 0.07690225541591644,
+              "leg_position": 0.2625933885574341,
+              "arm_position": 0.34242314100265503,
+              "jaw_position": 0.017801089212298393,
+              "ball_position": 0.056088078767061234
+            },
+            "events": {
+              "fingers": 0.692746102809906,
+              "wheels": 0.6930372714996338,
+              "basket_support": 0.689820408821106,
+              "basket_collision": 0.6916379332542419
+            },
+            "valid": 16309
+          }
+        ],
+        "actor": [],
+        "critic": [],
+        "dev_score": null,
+        "peak_cuda_mib": 1472.4072265625,
+        "peak_cuda_reserved_mib": 1510.0,
+        "gpu_utilization": [
+          {
+            "utilization_pct": 42,
+            "used_mib": 2264
+          }
+        ],
+        "rss_mib": 6759.765625,
+        "peak_rss_mib": 6763.0625
+      },
+      {
+        "iteration": 9,
+        "counts": {
+          "real": 18432,
+          "cycles": 9,
+          "wm_windows": 16384,
+          "wm_predictions": 131072,
+          "wm_valid": 130251,
+          "wm_updates": 8,
+          "actor_starts": 0,
+          "imagined": 0,
+          "imagined_valid": 0,
+          "actor_updates": 0,
+          "critic_updates": 0,
+          "target_updates": 0
+        },
+        "reward": 0.5549984574317932,
+        "elapsed_s": 4.6009676669491455,
+        "collect_s": 0.14195038401521742,
+        "physics_s": 0.06228421092964709,
+        "cycle_s": 1.0433950419537723,
+        "wm_predicted_per_real": 7.111111111111111,
+        "imagined_per_real": 0.0,
+        "wm_valid_fraction": 0.9937362670898438,
+        "actor_valid_fraction": 0.0,
+        "world_model": [
+          {
+            "replay_s": 0.0048927790485322475,
+            "transfer_s": 0.0014763559447601438,
+            "update_s": 0.21599508600775152,
+            "gradient_norm": 1.6910030841827393,
+            "physical": {
+              "base_linear": 5.193021774291992,
+              "base_angular": 2.936393976211548,
+              "leg": 1.742632508277893,
+              "wheel": 1.641257882118225,
+              "arm": 2.6485466957092285,
+              "jaw": 0.8615442514419556,
+              "ball": 5.248273849487305,
+              "base_pose": 3.097201347351074,
+              "leg_position": 7.713269233703613,
+              "arm_position": 17.167463302612305,
+              "jaw_position": 11.819586753845215,
+              "ball_position": 1.3217154741287231
+            },
+            "si_rmse": {
+              "base_linear": 0.3933720588684082,
+              "base_angular": 1.3156707286834717,
+              "leg": 4.360702991485596,
+              "wheel": 8.114816665649414,
+              "arm": 5.4615607261657715,
+              "jaw": 0.237217515707016,
+              "ball": 0.8616676330566406,
+              "base_position": 0.03462134674191475,
+              "projected_gravity": 0.08433954417705536,
+              "leg_position": 0.27772772312164307,
+              "arm_position": 0.41433635354042053,
+              "jaw_position": 0.017189813777804375,
+              "ball_position": 0.05748293921351433
+            },
+            "events": {
+              "fingers": 0.6921924352645874,
+              "wheels": 0.6929210424423218,
+              "basket_support": 0.6889184713363647,
+              "basket_collision": 0.6912180185317993
+            },
+            "valid": 16268
+          },
+          {
+            "replay_s": 0.004916636040434241,
+            "transfer_s": 0.0015991489635780454,
+            "update_s": 0.21947840799111873,
+            "gradient_norm": 1.7722207307815552,
+            "physical": {
+              "base_linear": 5.1011176109313965,
+              "base_angular": 2.8804376125335693,
+              "leg": 1.6941099166870117,
+              "wheel": 1.5840715169906616,
+              "arm": 2.6194889545440674,
+              "jaw": 0.8936936259269714,
+              "ball": 4.443443298339844,
+              "base_pose": 2.9692673683166504,
+              "leg_position": 7.366524696350098,
+              "arm_position": 16.911958694458008,
+              "jaw_position": 11.966691017150879,
+              "ball_position": 1.0812007188796997
+            },
+            "si_rmse": {
+              "base_linear": 0.38606610894203186,
+              "base_angular": 1.2999300956726074,
+              "leg": 4.2899489402771,
+              "wheel": 7.968647003173828,
+              "arm": 5.423396587371826,
+              "jaw": 0.24160297214984894,
+              "ball": 0.7876409292221069,
+              "base_position": 0.03379005193710327,
+              "projected_gravity": 0.0823095440864563,
+              "leg_position": 0.2714134156703949,
+              "arm_position": 0.4112415313720703,
+              "jaw_position": 0.017296452075242996,
+              "ball_position": 0.05199040099978447
+            },
+            "events": {
+              "fingers": 0.6916486024856567,
+              "wheels": 0.692848265171051,
+              "basket_support": 0.6881572604179382,
+              "basket_collision": 0.690300464630127
+            },
+            "valid": 16251
+          },
+          {
+            "replay_s": 0.00501481699757278,
+            "transfer_s": 0.001529834931716323,
+            "update_s": 0.21968395810108632,
+            "gradient_norm": 1.7990310192108154,
+            "physical": {
+              "base_linear": 5.294907093048096,
+              "base_angular": 2.9068825244903564,
+              "leg": 1.7383843660354614,
+              "wheel": 1.5875424146652222,
+              "arm": 2.7150847911834717,
+              "jaw": 0.9681702256202698,
+              "ball": 5.1196064949035645,
+              "base_pose": 3.0466434955596924,
+              "leg_position": 7.448843002319336,
+              "arm_position": 18.27760124206543,
+              "jaw_position": 11.092860221862793,
+              "ball_position": 1.2508100271224976
+            },
+            "si_rmse": {
+              "base_linear": 0.3914635479450226,
+              "base_angular": 1.3098284006118774,
+              "leg": 4.35929536819458,
+              "wheel": 7.979315280914307,
+              "arm": 5.57654333114624,
+              "jaw": 0.25146862864494324,
+              "ball": 0.8509595990180969,
+              "base_position": 0.034295182675123215,
+              "projected_gravity": 0.08390926569700241,
+              "leg_position": 0.2729256749153137,
+              "arm_position": 0.42752310633659363,
+              "jaw_position": 0.016652973368763924,
+              "ball_position": 0.05591981112957001
+            },
+            "events": {
+              "fingers": 0.6912370920181274,
+              "wheels": 0.692715048789978,
+              "basket_support": 0.6872959136962891,
+              "basket_collision": 0.6893525123596191
+            },
+            "valid": 16270
+          },
+          {
+            "replay_s": 0.0049400440184399486,
+            "transfer_s": 0.001520780031569302,
+            "update_s": 0.21563234098721296,
+            "gradient_norm": 1.899489402770996,
+            "physical": {
+              "base_linear": 5.3237128257751465,
+              "base_angular": 2.893216371536255,
+              "leg": 1.7042937278747559,
+              "wheel": 1.587048053741455,
+              "arm": 2.783219814300537,
+              "jaw": 0.9238715171813965,
+              "ball": 4.584875106811523,
+              "base_pose": 3.0183587074279785,
+              "leg_position": 7.414666652679443,
+              "arm_position": 18.86827278137207,
+              "jaw_position": 11.402084350585938,
+              "ball_position": 1.2235814332962036
+            },
+            "si_rmse": {
+              "base_linear": 0.39777398109436035,
+              "base_angular": 1.3084371089935303,
+              "leg": 4.324222564697266,
+              "wheel": 7.975600242614746,
+              "arm": 5.666754245758057,
+              "jaw": 0.24564827978610992,
+              "ball": 0.8025083541870117,
+              "base_position": 0.034778352826833725,
+              "projected_gravity": 0.08315961062908173,
+              "leg_position": 0.2722988426685333,
+              "arm_position": 0.4343762695789337,
+              "jaw_position": 0.016883485019207,
+              "ball_position": 0.05530780926346779
+            },
+            "events": {
+              "fingers": 0.6904284954071045,
+              "wheels": 0.692629337310791,
+              "basket_support": 0.6862919926643372,
+              "basket_collision": 0.6881861686706543
+            },
+            "valid": 16280
+          }
+        ],
+        "actor": [],
+        "critic": [],
+        "dev_score": null,
+        "peak_cuda_mib": 1472.4072265625,
+        "peak_cuda_reserved_mib": 1510.0,
+        "gpu_utilization": [
+          {
+            "utilization_pct": 48,
+            "used_mib": 2264
+          }
+        ],
+        "rss_mib": 6781.90234375,
+        "peak_rss_mib": 6785.2890625
+      },
+      {
+        "iteration": 10,
+        "counts": {
+          "real": 20480,
+          "cycles": 10,
+          "wm_windows": 24576,
+          "wm_predictions": 196608,
+          "wm_valid": 195275,
+          "wm_updates": 12,
+          "actor_starts": 4096,
+          "imagined": 131072,
+          "imagined_valid": 91381,
+          "actor_updates": 1,
+          "critic_updates": 20,
+          "target_updates": 1
+        },
+        "reward": 0.46699365973472595,
+        "elapsed_s": 11.347184818936512,
+        "collect_s": 0.13554855692200363,
+        "physics_s": 0.05947296298108995,
+        "cycle_s": 6.697678018943407,
+        "wm_predicted_per_real": 9.6,
+        "imagined_per_real": 6.4,
+        "wm_valid_fraction": 0.9932200113932291,
+        "actor_valid_fraction": 0.6971817016601562,
+        "world_model": [
+          {
+            "replay_s": 0.006047755014151335,
+            "transfer_s": 0.001525223022326827,
+            "update_s": 0.21406306698918343,
+            "gradient_norm": 1.6950385570526123,
+            "physical": {
+              "base_linear": 5.261787414550781,
+              "base_angular": 3.1444814205169678,
+              "leg": 1.9465680122375488,
+              "wheel": 2.004465103149414,
+              "arm": 2.9755916595458984,
+              "jaw": 0.8294582962989807,
+              "ball": 5.167505741119385,
+              "base_pose": 3.30413818359375,
+              "leg_position": 9.046029090881348,
+              "arm_position": 19.987335205078125,
+              "jaw_position": 9.609001159667969,
+              "ball_position": 1.3081047534942627
+            },
+            "si_rmse": {
+              "base_linear": 0.3888722360134125,
+              "base_angular": 1.362591028213501,
+              "leg": 4.673112869262695,
+              "wheel": 8.793618202209473,
+              "arm": 5.774594783782959,
+              "jaw": 0.2290298342704773,
+              "ball": 0.848149299621582,
+              "base_position": 0.03212623670697212,
+              "projected_gravity": 0.09009094536304474,
+              "leg_position": 0.3007661998271942,
+              "arm_position": 0.44707199931144714,
+              "jaw_position": 0.015499194152653217,
+              "ball_position": 0.05718620494008064
+            },
+            "events": {
+              "fingers": 0.6899480819702148,
+              "wheels": 0.6922425031661987,
+              "basket_support": 0.6858891844749451,
+              "basket_collision": 0.6876358389854431
+            },
+            "valid": 16281
+          },
+          {
+            "replay_s": 0.0049963039346039295,
+            "transfer_s": 0.001565310056321323,
+            "update_s": 0.21764166292268783,
+            "gradient_norm": 1.7632956504821777,
+            "physical": {
+              "base_linear": 5.2419867515563965,
+              "base_angular": 3.244664430618286,
+              "leg": 1.9737472534179688,
+              "wheel": 2.094763994216919,
+              "arm": 3.0551905632019043,
+              "jaw": 1.132120132446289,
+              "ball": 5.247269630432129,
+              "base_pose": 3.351759195327759,
+              "leg_position": 9.104586601257324,
+              "arm_position": 20.55425262451172,
+              "jaw_position": 9.562446594238281,
+              "ball_position": 1.3689203262329102
+            },
+            "si_rmse": {
+              "base_linear": 0.3907611072063446,
+              "base_angular": 1.383799433708191,
+              "leg": 4.722321510314941,
+              "wheel": 8.986486434936523,
+              "arm": 5.812831878662109,
+              "jaw": 0.2675722539424896,
+              "ball": 0.8656676411628723,
+              "base_position": 0.03244127705693245,
+              "projected_gravity": 0.09030498564243317,
+              "leg_position": 0.30173808336257935,
+              "arm_position": 0.4533679783344269,
+              "jaw_position": 0.015461603179574013,
+              "ball_position": 0.05850043520331383
+            },
+            "events": {
+              "fingers": 0.6893320679664612,
+              "wheels": 0.6920850872993469,
+              "basket_support": 0.6847261786460876,
+              "basket_collision": 0.6865856051445007
+            },
+            "valid": 16233
+          },
+          {
+            "replay_s": 0.006182713084854186,
+            "transfer_s": 0.0014550189953297377,
+            "update_s": 0.2145601969677955,
+            "gradient_norm": 1.8120619058609009,
+            "physical": {
+              "base_linear": 5.414834499359131,
+              "base_angular": 3.250847101211548,
+              "leg": 1.931226134300232,
+              "wheel": 2.0248122215270996,
+              "arm": 2.9303505420684814,
+              "jaw": 0.8650699257850647,
+              "ball": 4.811809062957764,
+              "base_pose": 3.4224653244018555,
+              "leg_position": 8.985624313354492,
+              "arm_position": 19.92401123046875,
+              "jaw_position": 9.404690742492676,
+              "ball_position": 1.2423169612884521
+            },
+            "si_rmse": {
+              "base_linear": 0.3936382532119751,
+              "base_angular": 1.3876453638076782,
+              "leg": 4.668035984039307,
+              "wheel": 8.83898639678955,
+              "arm": 5.712721347808838,
+              "jaw": 0.2338947057723999,
+              "ball": 0.818831741809845,
+              "base_position": 0.03274573013186455,
+              "projected_gravity": 0.09165441989898682,
+              "leg_position": 0.2997603118419647,
+              "arm_position": 0.4463632106781006,
+              "jaw_position": 0.015333535149693489,
+              "ball_position": 0.055729638785123825
+            },
+            "events": {
+              "fingers": 0.6884968876838684,
+              "wheels": 0.691884458065033,
+              "basket_support": 0.6836583018302917,
+              "basket_collision": 0.6853118538856506
+            },
+            "valid": 16236
+          },
+          {
+            "replay_s": 0.006136337062343955,
+            "transfer_s": 0.0014548830222338438,
+            "update_s": 0.21477013593539596,
+            "gradient_norm": 1.6687581539154053,
+            "physical": {
+              "base_linear": 5.3495259284973145,
+              "base_angular": 3.1339151859283447,
+              "leg": 1.9528932571411133,
+              "wheel": 2.0203909873962402,
+              "arm": 2.9047491550445557,
+              "jaw": 0.9177151918411255,
+              "ball": 5.095230579376221,
+              "base_pose": 3.3547275066375732,
+              "leg_position": 8.882328033447266,
+              "arm_position": 19.222312927246094,
+              "jaw_position": 8.912954330444336,
+              "ball_position": 1.2995885610580444
+            },
+            "si_rmse": {
+              "base_linear": 0.39235541224479675,
+              "base_angular": 1.3645987510681152,
+              "leg": 4.671245574951172,
+              "wheel": 8.829083442687988,
+              "arm": 5.671356201171875,
+              "jaw": 0.24090662598609924,
+              "ball": 0.8454936742782593,
+              "base_position": 0.03241031989455223,
+              "projected_gravity": 0.0908905565738678,
+              "leg_position": 0.29803234338760376,
+              "arm_position": 0.4384325444698334,
+              "jaw_position": 0.01492728479206562,
+              "ball_position": 0.056999750435352325
+            },
+            "events": {
+              "fingers": 0.6880128979682922,
+              "wheels": 0.6916500926017761,
+              "basket_support": 0.6827241778373718,
+              "basket_collision": 0.6843287348747253
+            },
+            "valid": 16274
+          }
+        ],
+        "actor": [
+          {
+            "lr": 6.000000000000001e-08,
+            "process_return": 12.911173820495605,
+            "terminal_bootstrap": 0.002555223647505045,
+            "gradient_norm": 0.5414711833000183,
+            "mean_survival": 0.6702083349227905,
+            "forward_s": 2.271060089111328,
+            "backward_s": 3.2331180419921877,
+            "replay_s": 0.020525355939753354,
+            "transfer_s": 0.0016820380697026849,
+            "update_s": 5.596671519917436
+          }
+        ],
+        "critic": [
+          {
+            "loss": 715.7024536132812,
+            "value": 0.3741748034954071,
+            "td_lambda_target": 6.06741189956665,
+            "explained_variance": 0.0012506842613220215,
+            "update_s": 0.050297659006901085
+          }
+        ],
+        "dev_score": null,
+        "peak_cuda_mib": 2704.16357421875,
+        "peak_cuda_reserved_mib": 3190.0,
+        "gpu_utilization": [
+          {
+            "utilization_pct": 52,
+            "used_mib": 3944
+          }
+        ],
+        "rss_mib": 6834.421875,
+        "peak_rss_mib": 6858.890625
+      },
+      {
+        "iteration": 11,
+        "counts": {
+          "real": 22528,
+          "cycles": 11,
+          "wm_windows": 32768,
+          "wm_predictions": 262144,
+          "wm_valid": 260003,
+          "wm_updates": 16,
+          "actor_starts": 8192,
+          "imagined": 262144,
+          "imagined_valid": 183289,
+          "actor_updates": 2,
+          "critic_updates": 40,
+          "target_updates": 2
+        },
+        "reward": 0.45579177141189575,
+        "elapsed_s": 17.64338613091968,
+        "collect_s": 0.14335626899264753,
+        "physics_s": 0.06258631509263068,
+        "cycle_s": 6.264995181001723,
+        "wm_predicted_per_real": 11.636363636363637,
+        "imagined_per_real": 11.636363636363637,
+        "wm_valid_fraction": 0.9918327331542969,
+        "actor_valid_fraction": 0.6991920471191406,
+        "world_model": [
+          {
+            "replay_s": 0.0049376789247617126,
+            "transfer_s": 0.0016353870742022991,
+            "update_s": 0.2945957229239866,
+            "gradient_norm": 2.0590646266937256,
+            "physical": {
+              "base_linear": 5.496760368347168,
+              "base_angular": 3.3950998783111572,
+              "leg": 2.1399688720703125,
+              "wheel": 2.4209609031677246,
+              "arm": 3.1082587242126465,
+              "jaw": 0.9212220907211304,
+              "ball": 5.339994430541992,
+              "base_pose": 3.5358293056488037,
+              "leg_position": 10.917814254760742,
+              "arm_position": 19.25089454650879,
+              "jaw_position": 7.8752970695495605,
+              "ball_position": 1.4285165071487427
+            },
+            "si_rmse": {
+              "base_linear": 0.3941324055194855,
+              "base_angular": 1.4133914709091187,
+              "leg": 4.975989818572998,
+              "wheel": 9.508756637573242,
+              "arm": 5.68226957321167,
+              "jaw": 0.23917409777641296,
+              "ball": 0.8727623224258423,
+              "base_position": 0.031054990366101265,
+              "projected_gravity": 0.09487193077802658,
+              "leg_position": 0.3304211497306824,
+              "arm_position": 0.43875837326049805,
+              "jaw_position": 0.014031480066478252,
+              "ball_position": 0.059760283678770065
+            },
+            "events": {
+              "fingers": 0.6880793571472168,
+              "wheels": 0.6910504102706909,
+              "basket_support": 0.683329164981842,
+              "basket_collision": 0.685042679309845
+            },
+            "valid": 16203
+          },
+          {
+            "replay_s": 0.005042837001383305,
+            "transfer_s": 0.0015115609858185053,
+            "update_s": 0.2227460010908544,
+            "gradient_norm": 1.98259699344635,
+            "physical": {
+              "base_linear": 5.576806545257568,
+              "base_angular": 3.402794361114502,
+              "leg": 2.1425540447235107,
+              "wheel": 2.3322811126708984,
+              "arm": 3.0131869316101074,
+              "jaw": 0.7875843644142151,
+              "ball": 4.79872465133667,
+              "base_pose": 3.616795063018799,
+              "leg_position": 11.054723739624023,
+              "arm_position": 19.20808219909668,
+              "jaw_position": 8.08785343170166,
+              "ball_position": 1.2908860445022583
+            },
+            "si_rmse": {
+              "base_linear": 0.39757445454597473,
+              "base_angular": 1.4133318662643433,
+              "leg": 4.989713191986084,
+              "wheel": 9.334424018859863,
+              "arm": 5.605128288269043,
+              "jaw": 0.22114673256874084,
+              "ball": 0.8289293050765991,
+              "base_position": 0.03131541982293129,
+              "projected_gravity": 0.09557707607746124,
+              "leg_position": 0.33248645067214966,
+              "arm_position": 0.4382702708244324,
+              "jaw_position": 0.014219575561583042,
+              "ball_position": 0.05680858716368675
+            },
+            "events": {
+              "fingers": 0.6871743202209473,
+              "wheels": 0.6907114386558533,
+              "basket_support": 0.6823234558105469,
+              "basket_collision": 0.6839562058448792
+            },
+            "valid": 16192
+          },
+          {
+            "replay_s": 0.005122961942106485,
+            "transfer_s": 0.001443886081688106,
+            "update_s": 0.2209677459904924,
+            "gradient_norm": 2.029103994369507,
+            "physical": {
+              "base_linear": 5.432545185089111,
+              "base_angular": 3.5371861457824707,
+              "leg": 2.1463890075683594,
+              "wheel": 2.3500404357910156,
+              "arm": 3.0124213695526123,
+              "jaw": 1.4669855833053589,
+              "ball": 4.759842395782471,
+              "base_pose": 3.66686749458313,
+              "leg_position": 10.96163558959961,
+              "arm_position": 18.22450065612793,
+              "jaw_position": 8.05636215209961,
+              "ball_position": 1.2822777032852173
+            },
+            "si_rmse": {
+              "base_linear": 0.39505448937416077,
+              "base_angular": 1.4361103773117065,
+              "leg": 4.982287883758545,
+              "wheel": 9.368136405944824,
+              "arm": 5.547229290008545,
+              "jaw": 0.30181780457496643,
+              "ball": 0.8191478252410889,
+              "base_position": 0.031042471528053284,
+              "projected_gravity": 0.09622970968484879,
+              "leg_position": 0.33108362555503845,
+              "arm_position": 0.426901638507843,
+              "jaw_position": 0.014191865921020508,
+              "ball_position": 0.05661884695291519
+            },
+            "events": {
+              "fingers": 0.6870823502540588,
+              "wheels": 0.6902663707733154,
+              "basket_support": 0.6824278235435486,
+              "basket_collision": 0.6838622689247131
+            },
+            "valid": 16139
+          },
+          {
+            "replay_s": 0.005177267943508923,
+            "transfer_s": 0.0014532440109178424,
+            "update_s": 0.21684077905956656,
+            "gradient_norm": 1.996579647064209,
+            "physical": {
+              "base_linear": 5.562453746795654,
+              "base_angular": 3.5589942932128906,
+              "leg": 2.1391384601593018,
+              "wheel": 2.2873570919036865,
+              "arm": 3.0987730026245117,
+              "jaw": 0.965519905090332,
+              "ball": 5.3752923011779785,
+              "base_pose": 3.7128419876098633,
+              "leg_position": 10.829957008361816,
+              "arm_position": 18.66175651550293,
+              "jaw_position": 7.505834579467773,
+              "ball_position": 1.4527007341384888
+            },
+            "si_rmse": {
+              "base_linear": 0.39590007066726685,
+              "base_angular": 1.4426711797714233,
+              "leg": 4.9800944328308105,
+              "wheel": 9.244540214538574,
+              "arm": 5.602466106414795,
+              "jaw": 0.2448570281267166,
+              "ball": 0.8842222690582275,
+              "base_position": 0.031056225299835205,
+              "projected_gravity": 0.09709809720516205,
+              "leg_position": 0.3290890157222748,
+              "arm_position": 0.4319925606250763,
+              "jaw_position": 0.013698387891054153,
+              "ball_position": 0.06026401370763779
+            },
+            "events": {
+              "fingers": 0.6865803003311157,
+              "wheels": 0.6897912621498108,
+              "basket_support": 0.6818661689758301,
+              "basket_collision": 0.6833809018135071
+            },
+            "valid": 16194
+          }
+        ],
+        "actor": [
+          {
+            "lr": 1.2000000000000002e-07,
+            "process_return": 11.44138240814209,
+            "terminal_bootstrap": 0.0065422882325947285,
+            "gradient_norm": 0.7902545928955078,
+            "mean_survival": 0.6732615828514099,
+            "forward_s": 1.8761300354003907,
+            "backward_s": 3.097001953125,
+            "replay_s": 0.020751700969412923,
+            "transfer_s": 0.0025739879347383976,
+            "update_s": 5.070416568079963
+          }
+        ],
+        "critic": [
+          {
+            "loss": 964.34423828125,
+            "value": 1.3659844398498535,
+            "td_lambda_target": 5.712364196777344,
+            "explained_variance": 0.004327535629272461,
+            "update_s": 0.042247765930369496
+          }
+        ],
+        "dev_score": null,
+        "peak_cuda_mib": 2793.90185546875,
+        "peak_cuda_reserved_mib": 3324.0,
+        "gpu_utilization": [
+          {
+            "utilization_pct": 45,
+            "used_mib": 4078
+          }
+        ],
+        "rss_mib": 6855.08203125,
+        "peak_rss_mib": 6877.42578125
+      }
+    ]
+  },
+  "resumed_pressure_comparison": {
+    "eager": {
+      "summary": {
+        "counts": {
+          "real": 26624,
+          "cycles": 13,
+          "wm_windows": 49152,
+          "wm_predictions": 393216,
+          "wm_valid": 389327,
+          "wm_updates": 24,
+          "actor_starts": 16384,
+          "imagined": 524288,
+          "imagined_valid": 365047,
+          "actor_updates": 4,
+          "critic_updates": 80,
+          "target_updates": 4
+        },
+        "iterations": 13,
+        "replay_bytes": 989855744,
+        "preparation_s": 22.757848759996705,
+        "elapsed_s": 32.70673926000018,
+        "best_score": null
+      },
+      "iterations": [
+        {
+          "iteration": 12,
+          "counts": {
+            "real": 24576,
+            "cycles": 12,
+            "wm_windows": 40960,
+            "wm_predictions": 327680,
+            "wm_valid": 324775,
+            "wm_updates": 20,
+            "actor_starts": 12288,
+            "imagined": 393216,
+            "imagined_valid": 273822,
+            "actor_updates": 3,
+            "critic_updates": 60,
+            "target_updates": 3
+          },
+          "reward": 0.5045828223228455,
+          "elapsed_s": 25.891653401893564,
+          "collect_s": 0.14125970203895122,
+          "physics_s": 0.06002543098293245,
+          "cycle_s": 7.703951700939797,
+          "wm_predicted_per_real": 13.333333333333334,
+          "imagined_per_real": 16.0,
+          "wm_valid_fraction": 0.9911346435546875,
+          "actor_valid_fraction": 0.6963653564453125,
+          "world_model": [
+            {
+              "replay_s": 0.005369680933654308,
+              "transfer_s": 0.001450111041776836,
+              "update_s": 1.0837224429706112,
+              "gradient_norm": 1.9406418800354004,
+              "physical": {
+                "base_linear": 5.820114612579346,
+                "base_angular": 3.6391191482543945,
+                "leg": 2.2138350009918213,
+                "wheel": 2.474376678466797,
+                "arm": 3.1121692657470703,
+                "jaw": 0.8559112548828125,
+                "ball": 5.031350135803223,
+                "base_pose": 3.8977198600769043,
+                "leg_position": 12.277883529663086,
+                "arm_position": 18.602680206298828,
+                "jaw_position": 6.608842372894287,
+                "ball_position": 1.4438095092773438
+              },
+              "si_rmse": {
+                "base_linear": 0.40460607409477234,
+                "base_angular": 1.455195665359497,
+                "leg": 5.129385948181152,
+                "wheel": 9.501635551452637,
+                "arm": 5.555039405822754,
+                "jaw": 0.2290763407945633,
+                "ball": 0.8673924207687378,
+                "base_position": 0.03155016154050827,
+                "projected_gravity": 0.09941790252923965,
+                "leg_position": 0.35039812326431274,
+                "arm_position": 0.4313082695007324,
+                "jaw_position": 0.01285383477807045,
+                "ball_position": 0.06007931008934975
+              },
+              "events": {
+                "fingers": 0.6867253184318542,
+                "wheels": 0.6889369487762451,
+                "basket_support": 0.6822101473808289,
+                "basket_collision": 0.6839582324028015
+              },
+              "valid": 16198
+            },
+            {
+              "replay_s": 0.0077153079910203815,
+              "transfer_s": 0.0016945160459727049,
+              "update_s": 0.22301966196391732,
+              "gradient_norm": 1.8418241739273071,
+              "physical": {
+                "base_linear": 5.758205890655518,
+                "base_angular": 3.5185964107513428,
+                "leg": 2.217085838317871,
+                "wheel": 2.4394760131835938,
+                "arm": 3.2014737129211426,
+                "jaw": 0.7519516944885254,
+                "ball": 5.280080795288086,
+                "base_pose": 3.775225877761841,
+                "leg_position": 12.216315269470215,
+                "arm_position": 18.555116653442383,
+                "jaw_position": 6.2247114181518555,
+                "ball_position": 1.5490642786026
+              },
+              "si_rmse": {
+                "base_linear": 0.4050987958908081,
+                "base_angular": 1.4340406656265259,
+                "leg": 5.126871585845947,
+                "wheel": 9.434162139892578,
+                "arm": 5.581682205200195,
+                "jaw": 0.21471422910690308,
+                "ball": 0.8905254602432251,
+                "base_position": 0.03183218836784363,
+                "projected_gravity": 0.09786257147789001,
+                "leg_position": 0.34951844811439514,
+                "arm_position": 0.43075647950172424,
+                "jaw_position": 0.012474685907363892,
+                "ball_position": 0.06223070248961449
+              },
+              "events": {
+                "fingers": 0.6868085265159607,
+                "wheels": 0.6882919669151306,
+                "basket_support": 0.6824486255645752,
+                "basket_collision": 0.6841155290603638
+              },
+              "valid": 16210
+            },
+            {
+              "replay_s": 0.005234025069512427,
+              "transfer_s": 0.0014894839841872454,
+              "update_s": 0.325485945912078,
+              "gradient_norm": 1.8394277095794678,
+              "physical": {
+                "base_linear": 5.757109642028809,
+                "base_angular": 3.5885379314422607,
+                "leg": 2.227971315383911,
+                "wheel": 2.491767168045044,
+                "arm": 3.0923898220062256,
+                "jaw": 0.8253860473632812,
+                "ball": 5.083540916442871,
+                "base_pose": 3.7898755073547363,
+                "leg_position": 12.454063415527344,
+                "arm_position": 18.6691951751709,
+                "jaw_position": 6.378821849822998,
+                "ball_position": 1.5145419836044312
+              },
+              "si_rmse": {
+                "base_linear": 0.4020216763019562,
+                "base_angular": 1.4400960206985474,
+                "leg": 5.133610725402832,
+                "wheel": 9.531416893005371,
+                "arm": 5.5533833503723145,
+                "jaw": 0.22495435178279877,
+                "ball": 0.876386821269989,
+                "base_position": 0.031233947724103928,
+                "projected_gravity": 0.0979120135307312,
+                "leg_position": 0.3529031574726105,
+                "arm_position": 0.43207862973213196,
+                "jaw_position": 0.012628164142370224,
+                "ball_position": 0.0615333653986454
+              },
+              "events": {
+                "fingers": 0.6864697337150574,
+                "wheels": 0.6874676942825317,
+                "basket_support": 0.6827560663223267,
+                "basket_collision": 0.6845022439956665
+              },
+              "valid": 16188
+            },
+            {
+              "replay_s": 0.0052201279904693365,
+              "transfer_s": 0.0015505090123042464,
+              "update_s": 0.21343426301609725,
+              "gradient_norm": 1.6849583387374878,
+              "physical": {
+                "base_linear": 5.885946750640869,
+                "base_angular": 3.650029420852661,
+                "leg": 2.2106399536132812,
+                "wheel": 2.505497455596924,
+                "arm": 3.096830129623413,
+                "jaw": 0.9051539301872253,
+                "ball": 5.069814205169678,
+                "base_pose": 3.8800389766693115,
+                "leg_position": 12.196616172790527,
+                "arm_position": 17.78205680847168,
+                "jaw_position": 5.935483455657959,
+                "ball_position": 1.4466049671173096
+              },
+              "si_rmse": {
+                "base_linear": 0.4036649763584137,
+                "base_angular": 1.4591681957244873,
+                "leg": 5.120385646820068,
+                "wheel": 9.55410385131836,
+                "arm": 5.479854583740234,
+                "jaw": 0.23557385802268982,
+                "ball": 0.8720213174819946,
+                "base_position": 0.03133334964513779,
+                "projected_gravity": 0.09955572336912155,
+                "leg_position": 0.34923654794692993,
+                "arm_position": 0.4216877818107605,
+                "jaw_position": 0.012181423604488373,
+                "ball_position": 0.060137443244457245
+              },
+              "events": {
+                "fingers": 0.6864975690841675,
+                "wheels": 0.6867378950119019,
+                "basket_support": 0.6826210618019104,
+                "basket_collision": 0.6842873096466064
+              },
+              "valid": 16176
+            }
+          ],
+          "actor": [
+            {
+              "lr": 1.8e-07,
+              "process_return": 8.700122833251953,
+              "terminal_bootstrap": 0.009755770675837994,
+              "gradient_norm": 1.225448727607727,
+              "mean_survival": 0.6619313359260559,
+              "forward_s": 2.2920013427734376,
+              "backward_s": 3.195355895996094,
+              "replay_s": 0.023858700995333493,
+              "transfer_s": 0.0016660200199112296,
+              "update_s": 5.574678965029307
+            }
+          ],
+          "critic": [
+            {
+              "loss": 1236.5599365234375,
+              "value": 3.240614414215088,
+              "td_lambda_target": 4.564909934997559,
+              "explained_variance": 0.010240554809570312,
+              "update_s": 0.05073511996306479
+            }
+          ],
+          "dev_score": null,
+          "peak_cuda_mib": 2714.87939453125,
+          "peak_cuda_reserved_mib": 3194.0,
+          "gpu_utilization": [
+            {
+              "utilization_pct": 51,
+              "used_mib": 3948
+            }
+          ],
+          "rss_mib": 6690.1328125,
+          "peak_rss_mib": 6703.77734375
+        },
+        {
+          "iteration": 13,
+          "counts": {
+            "real": 26624,
+            "cycles": 13,
+            "wm_windows": 49152,
+            "wm_predictions": 393216,
+            "wm_valid": 389327,
+            "wm_updates": 24,
+            "actor_starts": 16384,
+            "imagined": 524288,
+            "imagined_valid": 365047,
+            "actor_updates": 4,
+            "critic_updates": 80,
+            "target_updates": 4
+          },
+          "reward": 0.5342788100242615,
+          "elapsed_s": 32.196871435968205,
+          "collect_s": 0.1676838540006429,
+          "physics_s": 0.06265586998779327,
+          "cycle_s": 6.273209932027385,
+          "wm_predicted_per_real": 14.76923076923077,
+          "imagined_per_real": 19.692307692307693,
+          "wm_valid_fraction": 0.9901097615559896,
+          "actor_valid_fraction": 0.6962718963623047,
+          "world_model": [
+            {
+              "replay_s": 0.005296545918099582,
+              "transfer_s": 0.0014476970536634326,
+              "update_s": 0.21510174695868045,
+              "gradient_norm": 1.9572324752807617,
+              "physical": {
+                "base_linear": 5.951130390167236,
+                "base_angular": 3.6840856075286865,
+                "leg": 2.292638063430786,
+                "wheel": 2.4924509525299072,
+                "arm": 3.2435922622680664,
+                "jaw": 0.7649590969085693,
+                "ball": 5.244002342224121,
+                "base_pose": 3.9258463382720947,
+                "leg_position": 13.42721939086914,
+                "arm_position": 18.723413467407227,
+                "jaw_position": 5.775322914123535,
+                "ball_position": 1.6457592248916626
+              },
+              "si_rmse": {
+                "base_linear": 0.4022524058818817,
+                "base_angular": 1.4598504304885864,
+                "leg": 5.229141712188721,
+                "wheel": 9.434710502624512,
+                "arm": 5.527393817901611,
+                "jaw": 0.21439410746097565,
+                "ball": 0.9089660048484802,
+                "base_position": 0.031083259731531143,
+                "projected_gravity": 0.10020163655281067,
+                "leg_position": 0.36643171310424805,
+                "arm_position": 0.4327056109905243,
+                "jaw_position": 0.012015950866043568,
+                "ball_position": 0.0641435757279396
+              },
+              "events": {
+                "fingers": 0.6877890825271606,
+                "wheels": 0.6851896643638611,
+                "basket_support": 0.6843104958534241,
+                "basket_collision": 0.6860687732696533
+              },
+              "valid": 16141
+            },
+            {
+              "replay_s": 0.005443028989247978,
+              "transfer_s": 0.0025390570517629385,
+              "update_s": 0.2157347350148484,
+              "gradient_norm": 1.8135008811950684,
+              "physical": {
+                "base_linear": 5.93206787109375,
+                "base_angular": 3.6506130695343018,
+                "leg": 2.3295557498931885,
+                "wheel": 2.463019609451294,
+                "arm": 3.2224783897399902,
+                "jaw": 0.800660252571106,
+                "ball": 4.519196510314941,
+                "base_pose": 3.804002285003662,
+                "leg_position": 13.786498069763184,
+                "arm_position": 17.97288703918457,
+                "jaw_position": 5.593386173248291,
+                "ball_position": 1.3284920454025269
+              },
+              "si_rmse": {
+                "base_linear": 0.40602216124534607,
+                "base_angular": 1.4410667419433594,
+                "leg": 5.272343635559082,
+                "wheel": 9.38451862335205,
+                "arm": 5.489781856536865,
+                "jaw": 0.2193400114774704,
+                "ball": 0.8418903946876526,
+                "base_position": 0.03160562738776207,
+                "projected_gravity": 0.09757613390684128,
+                "leg_position": 0.3713017404079437,
+                "arm_position": 0.4239443838596344,
+                "jaw_position": 0.011825170367956161,
+                "ball_position": 0.05763011425733566
+              },
+              "events": {
+                "fingers": 0.6865955591201782,
+                "wheels": 0.684195876121521,
+                "basket_support": 0.6838108897209167,
+                "basket_collision": 0.6853742003440857
+              },
+              "valid": 16153
+            },
+            {
+              "replay_s": 0.005261918995529413,
+              "transfer_s": 0.001644834061153233,
+              "update_s": 0.21682477102149278,
+              "gradient_norm": 1.8210362195968628,
+              "physical": {
+                "base_linear": 5.768176555633545,
+                "base_angular": 3.7159476280212402,
+                "leg": 2.292365074157715,
+                "wheel": 2.4554359912872314,
+                "arm": 3.134559392929077,
+                "jaw": 0.819506824016571,
+                "ball": 4.968215465545654,
+                "base_pose": 3.9114577770233154,
+                "leg_position": 12.986536026000977,
+                "arm_position": 17.663576126098633,
+                "jaw_position": 5.489256858825684,
+                "ball_position": 1.5148406028747559
+              },
+              "si_rmse": {
+                "base_linear": 0.39326736330986023,
+                "base_angular": 1.4566352367401123,
+                "leg": 5.1835527420043945,
+                "wheel": 9.371613502502441,
+                "arm": 5.466773509979248,
+                "jaw": 0.22190651297569275,
+                "ball": 0.8812503814697266,
+                "base_position": 0.03059639222919941,
+                "projected_gravity": 0.09949853271245956,
+                "leg_position": 0.36036837100982666,
+                "arm_position": 0.4202805757522583,
+                "jaw_position": 0.011714580468833447,
+                "ball_position": 0.0615394301712513
+              },
+              "events": {
+                "fingers": 0.6868627667427063,
+                "wheels": 0.6832408905029297,
+                "basket_support": 0.6840119361877441,
+                "basket_collision": 0.6853023767471313
+              },
+              "valid": 16119
+            },
+            {
+              "replay_s": 0.005342702963389456,
+              "transfer_s": 0.0014297810848802328,
+              "update_s": 0.21908091695513576,
+              "gradient_norm": 1.7873263359069824,
+              "physical": {
+                "base_linear": 5.8815460205078125,
+                "base_angular": 3.784519910812378,
+                "leg": 2.2775707244873047,
+                "wheel": 2.497269630432129,
+                "arm": 3.1542716026306152,
+                "jaw": 0.824935257434845,
+                "ball": 4.365815162658691,
+                "base_pose": 3.98199725151062,
+                "leg_position": 12.938963890075684,
+                "arm_position": 17.82252311706543,
+                "jaw_position": 5.4560089111328125,
+                "ball_position": 1.3388409614562988
+              },
+              "si_rmse": {
+                "base_linear": 0.3976461589336395,
+                "base_angular": 1.4708161354064941,
+                "leg": 5.198307991027832,
+                "wheel": 9.444840431213379,
+                "arm": 5.477187156677246,
+                "jaw": 0.222640261054039,
+                "ball": 0.8343675136566162,
+                "base_position": 0.031235836446285248,
+                "projected_gravity": 0.10044074803590775,
+                "leg_position": 0.35970771312713623,
+                "arm_position": 0.4221673011779785,
+                "jaw_position": 0.01167905144393444,
+                "ball_position": 0.057854149490594864
+              },
+              "events": {
+                "fingers": 0.6867490410804749,
+                "wheels": 0.682226300239563,
+                "basket_support": 0.68354332447052,
+                "basket_collision": 0.6848527193069458
+              },
+              "valid": 16139
+            }
+          ],
+          "actor": [
+            {
+              "lr": 2.4000000000000003e-07,
+              "process_return": 5.614310264587402,
+              "terminal_bootstrap": 0.014654264785349369,
+              "gradient_norm": 1.2611418962478638,
+              "mean_survival": 0.6647475957870483,
+              "forward_s": 1.982007293701172,
+              "backward_s": 3.0740111083984374,
+              "replay_s": 0.021074941963888705,
+              "transfer_s": 0.0018860860727727413,
+              "update_s": 5.143101447960362
+            }
+          ],
+          "critic": [
+            {
+              "loss": 1703.9578857421875,
+              "value": 3.6617941856384277,
+              "td_lambda_target": 2.0167930126190186,
+              "explained_variance": 0.02422022819519043,
+              "update_s": 0.04098706797230989
+            }
+          ],
+          "dev_score": null,
+          "peak_cuda_mib": 2794.19091796875,
+          "peak_cuda_reserved_mib": 3324.0,
+          "gpu_utilization": [
+            {
+              "utilization_pct": 47,
+              "used_mib": 4079
+            }
+          ],
+          "rss_mib": 6735.74609375,
+          "peak_rss_mib": 6744.015625
+        }
+      ]
+    },
+    "compile_imagined_step": {
+      "summary": {
+        "counts": {
+          "real": 26624,
+          "cycles": 13,
+          "wm_windows": 49152,
+          "wm_predictions": 393216,
+          "wm_valid": 389327,
+          "wm_updates": 24,
+          "actor_starts": 16384,
+          "imagined": 524288,
+          "imagined_valid": 365063,
+          "actor_updates": 4,
+          "critic_updates": 80,
+          "target_updates": 4
+        },
+        "iterations": 13,
+        "replay_bytes": 989855744,
+        "preparation_s": 20.97048030095175,
+        "elapsed_s": 215.07391310401727,
+        "best_score": null
+      },
+      "iterations": [
+        {
+          "iteration": 12,
+          "counts": {
+            "real": 24576,
+            "cycles": 12,
+            "wm_windows": 40960,
+            "wm_predictions": 327680,
+            "wm_valid": 324775,
+            "wm_updates": 20,
+            "actor_starts": 12288,
+            "imagined": 393216,
+            "imagined_valid": 273856,
+            "actor_updates": 3,
+            "critic_updates": 60,
+            "target_updates": 3
+          },
+          "reward": 0.5045828223228455,
+          "elapsed_s": 212.77169109601527,
+          "collect_s": 0.20527646597474813,
+          "physics_s": 0.06206433998886496,
+          "cycle_s": 194.5839863549918,
+          "wm_predicted_per_real": 13.333333333333334,
+          "imagined_per_real": 16.0,
+          "wm_valid_fraction": 0.9911346435546875,
+          "actor_valid_fraction": 0.6964518229166666,
+          "world_model": [
+            {
+              "replay_s": 0.006295394967310131,
+              "transfer_s": 0.0014585020253434777,
+              "update_s": 1.2068031429080293,
+              "gradient_norm": 1.9406418800354004,
+              "physical": {
+                "base_linear": 5.820114612579346,
+                "base_angular": 3.6391191482543945,
+                "leg": 2.2138350009918213,
+                "wheel": 2.474376678466797,
+                "arm": 3.1121692657470703,
+                "jaw": 0.8559112548828125,
+                "ball": 5.031350135803223,
+                "base_pose": 3.8977198600769043,
+                "leg_position": 12.277883529663086,
+                "arm_position": 18.602680206298828,
+                "jaw_position": 6.608842372894287,
+                "ball_position": 1.4438095092773438
+              },
+              "si_rmse": {
+                "base_linear": 0.40460607409477234,
+                "base_angular": 1.455195665359497,
+                "leg": 5.129385948181152,
+                "wheel": 9.501635551452637,
+                "arm": 5.555039405822754,
+                "jaw": 0.2290763407945633,
+                "ball": 0.8673924207687378,
+                "base_position": 0.03155016154050827,
+                "projected_gravity": 0.09941790252923965,
+                "leg_position": 0.35039812326431274,
+                "arm_position": 0.4313082695007324,
+                "jaw_position": 0.01285383477807045,
+                "ball_position": 0.06007931008934975
+              },
+              "events": {
+                "fingers": 0.6867253184318542,
+                "wheels": 0.6889369487762451,
+                "basket_support": 0.6822101473808289,
+                "basket_collision": 0.6839582324028015
+              },
+              "valid": 16198
+            },
+            {
+              "replay_s": 0.007462401990778744,
+              "transfer_s": 0.0015822240384295583,
+              "update_s": 0.2180349959526211,
+              "gradient_norm": 1.8418241739273071,
+              "physical": {
+                "base_linear": 5.758205890655518,
+                "base_angular": 3.5185964107513428,
+                "leg": 2.217085838317871,
+                "wheel": 2.4394760131835938,
+                "arm": 3.2014737129211426,
+                "jaw": 0.7519516944885254,
+                "ball": 5.280080795288086,
+                "base_pose": 3.775225877761841,
+                "leg_position": 12.216315269470215,
+                "arm_position": 18.555116653442383,
+                "jaw_position": 6.2247114181518555,
+                "ball_position": 1.5490642786026
+              },
+              "si_rmse": {
+                "base_linear": 0.4050987958908081,
+                "base_angular": 1.4340406656265259,
+                "leg": 5.126871585845947,
+                "wheel": 9.434162139892578,
+                "arm": 5.581682205200195,
+                "jaw": 0.21471422910690308,
+                "ball": 0.8905254602432251,
+                "base_position": 0.03183218836784363,
+                "projected_gravity": 0.09786257147789001,
+                "leg_position": 0.34951844811439514,
+                "arm_position": 0.43075647950172424,
+                "jaw_position": 0.012474685907363892,
+                "ball_position": 0.06223070248961449
+              },
+              "events": {
+                "fingers": 0.6868085265159607,
+                "wheels": 0.6882919669151306,
+                "basket_support": 0.6824486255645752,
+                "basket_collision": 0.6841155290603638
+              },
+              "valid": 16210
+            },
+            {
+              "replay_s": 0.008002966060303152,
+              "transfer_s": 0.0015364139107987285,
+              "update_s": 0.32364986499305815,
+              "gradient_norm": 1.8394277095794678,
+              "physical": {
+                "base_linear": 5.757109642028809,
+                "base_angular": 3.5885379314422607,
+                "leg": 2.227971315383911,
+                "wheel": 2.491767168045044,
+                "arm": 3.0923898220062256,
+                "jaw": 0.8253860473632812,
+                "ball": 5.083540916442871,
+                "base_pose": 3.7898755073547363,
+                "leg_position": 12.454063415527344,
+                "arm_position": 18.6691951751709,
+                "jaw_position": 6.378821849822998,
+                "ball_position": 1.5145419836044312
+              },
+              "si_rmse": {
+                "base_linear": 0.4020216763019562,
+                "base_angular": 1.4400960206985474,
+                "leg": 5.133610725402832,
+                "wheel": 9.531416893005371,
+                "arm": 5.5533833503723145,
+                "jaw": 0.22495435178279877,
+                "ball": 0.876386821269989,
+                "base_position": 0.031233947724103928,
+                "projected_gravity": 0.0979120135307312,
+                "leg_position": 0.3529031574726105,
+                "arm_position": 0.43207862973213196,
+                "jaw_position": 0.012628164142370224,
+                "ball_position": 0.0615333653986454
+              },
+              "events": {
+                "fingers": 0.6864697337150574,
+                "wheels": 0.6874676942825317,
+                "basket_support": 0.6827560663223267,
+                "basket_collision": 0.6845022439956665
+              },
+              "valid": 16188
+            },
+            {
+              "replay_s": 0.0052367799216881394,
+              "transfer_s": 0.0015706759877502918,
+              "update_s": 0.21239796304143965,
+              "gradient_norm": 1.6849583387374878,
+              "physical": {
+                "base_linear": 5.885946750640869,
+                "base_angular": 3.650029420852661,
+                "leg": 2.2106399536132812,
+                "wheel": 2.505497455596924,
+                "arm": 3.096830129623413,
+                "jaw": 0.9051539301872253,
+                "ball": 5.069814205169678,
+                "base_pose": 3.8800389766693115,
+                "leg_position": 12.196616172790527,
+                "arm_position": 17.78205680847168,
+                "jaw_position": 5.935483455657959,
+                "ball_position": 1.4466049671173096
+              },
+              "si_rmse": {
+                "base_linear": 0.4036649763584137,
+                "base_angular": 1.4591681957244873,
+                "leg": 5.120385646820068,
+                "wheel": 9.55410385131836,
+                "arm": 5.479854583740234,
+                "jaw": 0.23557385802268982,
+                "ball": 0.8720213174819946,
+                "base_position": 0.03133334964513779,
+                "projected_gravity": 0.09955572336912155,
+                "leg_position": 0.34923654794692993,
+                "arm_position": 0.4216877818107605,
+                "jaw_position": 0.012181423604488373,
+                "ball_position": 0.060137443244457245
+              },
+              "events": {
+                "fingers": 0.6864975690841675,
+                "wheels": 0.6867378950119019,
+                "basket_support": 0.6826210618019104,
+                "basket_collision": 0.6842873096466064
+              },
+              "valid": 16176
+            }
+          ],
+          "actor": [
+            {
+              "lr": 1.8e-07,
+              "process_return": 9.101845741271973,
+              "terminal_bootstrap": 0.0096896355971694,
+              "gradient_norm": 1.2888915538787842,
+              "mean_survival": 0.6619112491607666,
+              "forward_s": 105.59005005264282,
+              "backward_s": 86.6764263496399,
+              "replay_s": 0.022916494053788483,
+              "transfer_s": 0.0018069519428536296,
+              "update_s": 192.25982509902678
+            }
+          ],
+          "critic": [
+            {
+              "loss": 1288.9625244140625,
+              "value": 3.155571222305298,
+              "td_lambda_target": 5.006596565246582,
+              "explained_variance": 0.00584864616394043,
+              "update_s": 0.0579933300614357
+            }
+          ],
+          "dev_score": null,
+          "peak_cuda_mib": 2509.5302734375,
+          "peak_cuda_reserved_mib": 2950.0,
+          "gpu_utilization": [
+            {
+              "utilization_pct": 50,
+              "used_mib": 3714
+            }
+          ],
+          "rss_mib": 5883.171875,
+          "peak_rss_mib": 6636.3203125
+        },
+        {
+          "iteration": 13,
+          "counts": {
+            "real": 26624,
+            "cycles": 13,
+            "wm_windows": 49152,
+            "wm_predictions": 393216,
+            "wm_valid": 389327,
+            "wm_updates": 24,
+            "actor_starts": 16384,
+            "imagined": 524288,
+            "imagined_valid": 365063,
+            "actor_updates": 4,
+            "critic_updates": 80,
+            "target_updates": 4
+          },
+          "reward": 0.5342639684677124,
+          "elapsed_s": 214.50937253097072,
+          "collect_s": 0.1724062979919836,
+          "physics_s": 0.06291473109740764,
+          "cycle_s": 1.7039425530238077,
+          "wm_predicted_per_real": 14.76923076923077,
+          "imagined_per_real": 19.692307692307693,
+          "wm_valid_fraction": 0.9901097615559896,
+          "actor_valid_fraction": 0.6963024139404297,
+          "world_model": [
+            {
+              "replay_s": 0.005830539972521365,
+              "transfer_s": 0.0014905610587447882,
+              "update_s": 0.23776908300351351,
+              "gradient_norm": 1.9572325944900513,
+              "physical": {
+                "base_linear": 5.9511308670043945,
+                "base_angular": 3.6840856075286865,
+                "leg": 2.2926383018493652,
+                "wheel": 2.4924509525299072,
+                "arm": 3.2435922622680664,
+                "jaw": 0.7649590969085693,
+                "ball": 5.244002819061279,
+                "base_pose": 3.9258463382720947,
+                "leg_position": 13.42722225189209,
+                "arm_position": 18.723413467407227,
+                "jaw_position": 5.775323390960693,
+                "ball_position": 1.6457592248916626
+              },
+              "si_rmse": {
+                "base_linear": 0.4022523760795593,
+                "base_angular": 1.4598504304885864,
+                "leg": 5.229141712188721,
+                "wheel": 9.434711456298828,
+                "arm": 5.527393341064453,
+                "jaw": 0.21439412236213684,
+                "ball": 0.9089660048484802,
+                "base_position": 0.031083259731531143,
+                "projected_gravity": 0.10020162910223007,
+                "leg_position": 0.36643174290657043,
+                "arm_position": 0.4327056109905243,
+                "jaw_position": 0.012015950866043568,
+                "ball_position": 0.06414356827735901
+              },
+              "events": {
+                "fingers": 0.6877890825271606,
+                "wheels": 0.6851896643638611,
+                "basket_support": 0.6843104958534241,
+                "basket_collision": 0.6860687732696533
+              },
+              "valid": 16141
+            },
+            {
+              "replay_s": 0.009417275083251297,
+              "transfer_s": 0.0014565499732270837,
+              "update_s": 0.23643584304954857,
+              "gradient_norm": 1.8135011196136475,
+              "physical": {
+                "base_linear": 5.93206787109375,
+                "base_angular": 3.65061354637146,
+                "leg": 2.3295557498931885,
+                "wheel": 2.4630186557769775,
+                "arm": 3.2224791049957275,
+                "jaw": 0.800660252571106,
+                "ball": 4.519196510314941,
+                "base_pose": 3.804002046585083,
+                "leg_position": 13.7864990234375,
+                "arm_position": 17.97288703918457,
+                "jaw_position": 5.593386173248291,
+                "ball_position": 1.3284918069839478
+              },
+              "si_rmse": {
+                "base_linear": 0.4060221314430237,
+                "base_angular": 1.4410667419433594,
+                "leg": 5.272343635559082,
+                "wheel": 9.38451862335205,
+                "arm": 5.489781856536865,
+                "jaw": 0.2193400263786316,
+                "ball": 0.8418903946876526,
+                "base_position": 0.03160562738776207,
+                "projected_gravity": 0.09757612645626068,
+                "leg_position": 0.3713017404079437,
+                "arm_position": 0.4239443838596344,
+                "jaw_position": 0.011825170367956161,
+                "ball_position": 0.057630110532045364
+              },
+              "events": {
+                "fingers": 0.6865955591201782,
+                "wheels": 0.684195876121521,
+                "basket_support": 0.6838108897209167,
+                "basket_collision": 0.6853742003440857
+              },
+              "valid": 16153
+            },
+            {
+              "replay_s": 0.00946211104746908,
+              "transfer_s": 0.0014853579923510551,
+              "update_s": 0.23725934803951532,
+              "gradient_norm": 1.8210362195968628,
+              "physical": {
+                "base_linear": 5.768177509307861,
+                "base_angular": 3.7159500122070312,
+                "leg": 2.292365312576294,
+                "wheel": 2.455435276031494,
+                "arm": 3.1345601081848145,
+                "jaw": 0.8195069432258606,
+                "ball": 4.9682159423828125,
+                "base_pose": 3.9114582538604736,
+                "leg_position": 12.98653793334961,
+                "arm_position": 17.663576126098633,
+                "jaw_position": 5.489256858825684,
+                "ball_position": 1.5148403644561768
+              },
+              "si_rmse": {
+                "base_linear": 0.39326736330986023,
+                "base_angular": 1.4566353559494019,
+                "leg": 5.183553695678711,
+                "wheel": 9.371613502502441,
+                "arm": 5.466773509979248,
+                "jaw": 0.22190652787685394,
+                "ball": 0.8812503814697266,
+                "base_position": 0.03059639222919941,
+                "projected_gravity": 0.09949853271245956,
+                "leg_position": 0.36036837100982666,
+                "arm_position": 0.4202805757522583,
+                "jaw_position": 0.011714580468833447,
+                "ball_position": 0.061539426445961
+              },
+              "events": {
+                "fingers": 0.6868627667427063,
+                "wheels": 0.6832409501075745,
+                "basket_support": 0.6840119361877441,
+                "basket_collision": 0.6853023767471313
+              },
+              "valid": 16119
+            },
+            {
+              "replay_s": 0.009263050043955445,
+              "transfer_s": 0.0014878270449116826,
+              "update_s": 0.2375744079472497,
+              "gradient_norm": 1.7873260974884033,
+              "physical": {
+                "base_linear": 5.881546974182129,
+                "base_angular": 3.7845206260681152,
+                "leg": 2.277570962905884,
+                "wheel": 2.4972686767578125,
+                "arm": 3.1542720794677734,
+                "jaw": 0.8249351978302002,
+                "ball": 4.36581563949585,
+                "base_pose": 3.98199725151062,
+                "leg_position": 12.93896484375,
+                "arm_position": 17.82252311706543,
+                "jaw_position": 5.4560089111328125,
+                "ball_position": 1.3388409614562988
+              },
+              "si_rmse": {
+                "base_linear": 0.3976461589336395,
+                "base_angular": 1.4708161354064941,
+                "leg": 5.198307991027832,
+                "wheel": 9.444840431213379,
+                "arm": 5.477187156677246,
+                "jaw": 0.222640261054039,
+                "ball": 0.8343674540519714,
+                "base_position": 0.031235836446285248,
+                "projected_gravity": 0.10044074803590775,
+                "leg_position": 0.35970771312713623,
+                "arm_position": 0.4221673011779785,
+                "jaw_position": 0.011679050512611866,
+                "ball_position": 0.057854149490594864
+              },
+              "events": {
+                "fingers": 0.6867490410804749,
+                "wheels": 0.682226300239563,
+                "basket_support": 0.68354332447052,
+                "basket_collision": 0.6848527193069458
+              },
+              "valid": 16139
+            }
+          ],
+          "actor": [
+            {
+              "lr": 2.4000000000000003e-07,
+              "process_return": 6.10359001159668,
+              "terminal_bootstrap": 0.014645571820437908,
+              "gradient_norm": 1.2842358350753784,
+              "mean_survival": 0.664752721786499,
+              "forward_s": 0.22995644760131836,
+              "backward_s": 0.21776326751708985,
+              "replay_s": 0.025348076946102083,
+              "transfer_s": 0.001689781085588038,
+              "update_s": 0.4580682589439675
+            }
+          ],
+          "critic": [
+            {
+              "loss": 1746.271484375,
+              "value": 3.72084379196167,
+              "td_lambda_target": 2.636885166168213,
+              "explained_variance": 0.020265936851501465,
+              "update_s": 0.04111271596048027
+            }
+          ],
+          "dev_score": null,
+          "peak_cuda_mib": 2590.951171875,
+          "peak_cuda_reserved_mib": 3078.0,
+          "gpu_utilization": [
+            {
+              "utilization_pct": 55,
+              "used_mib": 3842
+            }
+          ],
+          "rss_mib": 5947.15625,
+          "peak_rss_mib": 6636.3203125
+        }
+      ]
+    }
+  },
+  "fixed_real_replay_gradient_comparison": {
+    "world_model": {
+      "parameter_update": {
+        "relative_l2": 4.073674216352117e-06,
+        "cosine": 0.999999999991833,
+        "abs_max": 1.993030309677124e-07
+      },
+      "clipped_gradients": {
+        "relative_l2": 8.13662908112133e-08,
+        "cosine": 0.9999999999999962,
+        "abs_max": 5.960464477539063e-08
+      },
+      "layer_clipped_gradients": {
+        "network.net.0.weight": {
+          "relative_l2": 1.0074318963927439e-07,
+          "cosine": 0.9999999999999858,
+          "abs_max": 3.4924596548080444e-10
+        },
+        "network.net.0.bias": {
+          "relative_l2": 9.657654550135697e-08,
+          "cosine": 0.999999999999996,
+          "abs_max": 1.1641532182693481e-10
+        },
+        "network.net.2.weight": {
+          "relative_l2": 1.0371759175555264e-07,
+          "cosine": 0.9999999999999452,
+          "abs_max": 3.4924596548080444e-10
+        },
+        "network.net.2.bias": {
+          "relative_l2": 8.585515695756154e-08,
+          "cosine": 0.9999999999999967,
+          "abs_max": 3.4924596548080444e-10
+        },
+        "network.net.4.weight": {
+          "relative_l2": 1.0285314623720238e-07,
+          "cosine": 0.9999999999999528,
+          "abs_max": 3.4924596548080444e-10
+        },
+        "network.net.4.bias": {
+          "relative_l2": 8.189986406374292e-08,
+          "cosine": 0.9999999999999968,
+          "abs_max": 9.313225746154785e-10
+        },
+        "network.net.6.weight": {
+          "relative_l2": 1.0068600398639811e-07,
+          "cosine": 0.9999999999999927,
+          "abs_max": 7.450580596923828e-09
+        },
+        "network.net.6.bias": {
+          "relative_l2": 7.330813799253347e-08,
+          "cosine": 0.999999999999999,
+          "abs_max": 5.960464477539063e-08
+        }
+      },
+      "loss_and_si": {
+        "relative_l2": 4.204694562620454e-08,
+        "cosine": 0.9999999999999993,
+        "abs_max": 3.814697265625e-06
+      },
+      "norm_before_clip": {
+        "relative_l2": 6.61539646203305e-08,
+        "cosine": 1.0,
+        "abs_max": 2.384185791015625e-07
+      },
+      "valid_lengths": [
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        3,
+        8,
+        8,
+        8,
+        8
+      ],
+      "adam": {
+        "exp_avg": {
+          "relative_l2": 5.856586821833618e-08,
+          "cosine": 0.9999999999999973,
+          "abs_max": 1.862645149230957e-09
+        },
+        "exp_avg_sq": {
+          "relative_l2": 1.9501801299813105e-07,
+          "cosine": 0.9999999999999996,
+          "abs_max": 1.1641532182693481e-10
+        },
+        "step": {
+          "relative_l2": 0.0,
+          "cosine": 0.9999999999999998,
+          "abs_max": 0.0
+        }
+      }
+    },
+    "actor": {
+      "parameter_update": {
+        "relative_l2": 2.2528823380486322e-05,
+        "cosine": 0.9999999997463022,
+        "abs_max": 8.344650268554688e-07
+      },
+      "clipped_gradients": {
+        "relative_l2": 8.490198623986845e-07,
+        "cosine": 0.9999999999997279,
+        "abs_max": 9.685754776000977e-08
+      },
+      "layer_clipped_gradients": {
+        "encoder.net.0.weight": {
+          "relative_l2": 9.289913032705688e-07,
+          "cosine": 0.9999999999996236,
+          "abs_max": 2.5579538487363607e-13
+        },
+        "encoder.net.0.bias": {
+          "relative_l2": 9.412350528674266e-07,
+          "cosine": 0.9999999999996283,
+          "abs_max": 2.4868995751603507e-13
+        },
+        "encoder.net.2.weight": {
+          "relative_l2": 9.085057920830782e-07,
+          "cosine": 0.999999999999623,
+          "abs_max": 2.5579538487363607e-13
+        },
+        "encoder.net.2.bias": {
+          "relative_l2": 9.078996778625872e-07,
+          "cosine": 0.9999999999996518,
+          "abs_max": 8.739675649849232e-13
+        },
+        "encoder.net.4.weight": {
+          "relative_l2": 9.451148426533421e-07,
+          "cosine": 0.9999999999996477,
+          "abs_max": 3.197442310920451e-13
+        },
+        "encoder.net.4.bias": {
+          "relative_l2": 9.438800776195663e-07,
+          "cosine": 0.9999999999996423,
+          "abs_max": 4.092726157978177e-12
+        },
+        "encoder.net.6.weight": {
+          "relative_l2": 8.530949533942855e-07,
+          "cosine": 0.9999999999996942,
+          "abs_max": 7.389644451905042e-13
+        },
+        "encoder.net.6.bias": {
+          "relative_l2": 8.671714029977378e-07,
+          "cosine": 0.9999999999996845,
+          "abs_max": 1.8189894035458565e-11
+        },
+        "decoder.network.net.0.weight": {
+          "relative_l2": 8.760097865918452e-07,
+          "cosine": 0.9999999999996712,
+          "abs_max": 9.313225746154785e-10
+        },
+        "decoder.network.net.0.bias": {
+          "relative_l2": 8.368991110141225e-07,
+          "cosine": 0.999999999999691,
+          "abs_max": 5.820766091346741e-11
+        },
+        "decoder.network.net.2.weight": {
+          "relative_l2": 8.441256153717891e-07,
+          "cosine": 0.9999999999997076,
+          "abs_max": 1.862645149230957e-09
+        },
+        "decoder.network.net.2.bias": {
+          "relative_l2": 7.866974580652216e-07,
+          "cosine": 0.9999999999997277,
+          "abs_max": 1.8917489796876907e-10
+        },
+        "decoder.network.net.4.weight": {
+          "relative_l2": 8.591205496397907e-07,
+          "cosine": 0.9999999999996978,
+          "abs_max": 2.6775524020195007e-09
+        },
+        "decoder.network.net.4.bias": {
+          "relative_l2": 8.14804907128691e-07,
+          "cosine": 0.9999999999996819,
+          "abs_max": 8.003553375601768e-10
+        },
+        "decoder.network.net.6.weight": {
+          "relative_l2": 8.525659822190757e-07,
+          "cosine": 0.9999999999997367,
+          "abs_max": 9.685754776000977e-08
+        },
+        "decoder.network.net.6.bias": {
+          "relative_l2": 8.136220291715552e-07,
+          "cosine": 0.9999999999996951,
+          "abs_max": 8.940696716308594e-08
+        }
+      },
+      "full_batch": {
+        "lr": 6e-05,
+        "process_return": -20.067092895507812,
+        "terminal_bootstrap": 0.0013569450238719583,
+        "gradient_norm": 0.5114671587944031,
+        "mean_survival": 0.4968143701553345,
+        "forward_s": 0.24809584906324744,
+        "backward_s": 0.3935839539626613
+      },
+      "micro_batch": {
+        "lr": 6e-05,
+        "process_return": -20.067094802856445,
+        "terminal_bootstrap": 0.0013569450238719583,
+        "gradient_norm": 0.5114673376083374,
+        "mean_survival": 0.4968143403530121,
+        "forward_s": 0.6929044419666752,
+        "backward_s": 1.2438050400232896
+      },
+      "adam": {
+        "exp_avg": {
+          "relative_l2": 8.534125769067901e-07,
+          "cosine": 0.9999999999997243,
+          "abs_max": 1.0244548320770264e-08
+        },
+        "exp_avg_sq": {
+          "relative_l2": 1.536315667143632e-06,
+          "cosine": 0.9999999999992442,
+          "abs_max": 1.8189894035458565e-11
+        },
+        "step": {
+          "relative_l2": 0.0,
+          "cosine": 1.0,
+          "abs_max": 0.0
+        }
+      },
+      "critic_features": {
+        "relative_l2": 3.0487228300267436e-08,
+        "cosine": 0.9999999999999942,
+        "abs_max": 1.6689300537109375e-06
+      },
+      "critic_targets": {
+        "relative_l2": 2.094894000886907e-07,
+        "cosine": 0.9999999999999796,
+        "abs_max": 4.57763671875e-05
+      },
+      "critic_weights": {
+        "relative_l2": 8.391853001769572e-08,
+        "cosine": 0.9999999999999969,
+        "abs_max": 4.76837158203125e-07
+      }
+    }
+  },
+  "paired_response": {
+    "world_model": "checkpoint",
+    "checkpoint": "pressure, iteration 11 (16 WM updates)",
+    "phase_counts": {
+      "approach": 2,
+      "turn": 2,
+      "grasp": 2,
+      "lift": 2,
+      "transport": 2,
+      "align": 2,
+      "deposit": 2,
+      "retreat": 2
+    },
+    "connected_starts": 6,
+    "checks": {
+      "maximum_tcp_position_error_m": 3.4118451708309294e-07,
+      "maximum_tcp_quaternion_alignment_error": 2.384185791015625e-07,
+      "maximum_tcp_velocity_vs_mujoco_jacobian_m_s": 1.948579608779255e-07,
+      "maximum_tcp_velocity_vs_finite_difference_m_s": 0.020127637311816216,
+      "maximum_local_state_rigid_transform_error": 8.344650268554688e-07,
+      "reference_progress_frames": [
+        27,
+        32
+      ],
+      "fixed_tape_restore_max_state_error": 0.0,
+      "max_motor_si_error": 3.725290298461914e-09,
+      "nominal_finite_state": true,
+      "observation_width": 78
+    },
+    "integration_rmse": {
+      "base": {
+        "trapezoid_rmse": 2.691016925382428e-05,
+        "semi_implicit_rmse": 5.851253081345931e-05
+      },
+      "joints": {
+        "trapezoid_rmse": 0.0008106984896585345,
+        "semi_implicit_rmse": 0.0008174075628630817
+      }
+    },
+    "response": {
+      "leg": {
+        "joint_speed": {
+          "1": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 0.0480646975338459,
+            "wm_rms": 2.61619334196439e-05,
+            "gain_median": 0.000620318460278213,
+            "cosine_median": -0.017843099310994148
+          },
+          "4": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 0.018835877999663353,
+            "wm_rms": 4.136198913329281e-05,
+            "gain_median": 0.002989184344187379,
+            "cosine_median": 0.04009127616882324
+          },
+          "8": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 0.007460674270987511,
+            "wm_rms": 3.782144995057024e-05,
+            "gain_median": 0.008072251453995705,
+            "cosine_median": -0.053996697068214417
+          },
+          "16": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 0.0019099039491266012,
+            "wm_rms": 3.092505721724592e-05,
+            "gain_median": 0.03201592341065407,
+            "cosine_median": -0.08941527456045151
+          },
+          "32": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 0.003510710084810853,
+            "wm_rms": 3.4280506952200085e-05,
+            "gain_median": 0.16763801872730255,
+            "cosine_median": -0.19969241321086884
+          }
+        },
+        "base_velocity_m_s": {
+          "1": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 0.0015675899339839816,
+            "wm_rms": 1.680980403762078e-06,
+            "gain_median": 0.0025629468727856874,
+            "cosine_median": -0.3468879163265228
+          },
+          "4": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 0.0006538156885653734,
+            "wm_rms": 1.3875196600565687e-06,
+            "gain_median": 0.005099479109048843,
+            "cosine_median": 0.111907958984375
+          },
+          "8": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 0.0008350091520696878,
+            "wm_rms": 1.1576065617191489e-06,
+            "gain_median": 0.0023481715470552444,
+            "cosine_median": -0.6217661499977112
+          },
+          "16": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 0.0003510231908876449,
+            "wm_rms": 1.5148397096709232e-06,
+            "gain_median": 0.012271173298358917,
+            "cosine_median": -0.37826651334762573
+          },
+          "32": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 0.0003495384880807251,
+            "wm_rms": 2.853186515494599e-06,
+            "gain_median": 0.030827077105641365,
+            "cosine_median": -0.14117088913917542
+          }
+        },
+        "tcp_position_m": {
+          "1": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 1.0868416211451404e-05,
+            "wm_rms": 2.2008330802236742e-07,
+            "gain_median": 0.020084282383322716,
+            "cosine_median": 0.2509858012199402
+          },
+          "4": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 6.974062853259966e-05,
+            "wm_rms": 2.455406729495735e-06,
+            "gain_median": 0.04491819068789482,
+            "cosine_median": 0.05287729948759079
+          },
+          "8": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 0.0001796744909370318,
+            "wm_rms": 6.008723630657187e-06,
+            "gain_median": 0.04439239948987961,
+            "cosine_median": 0.12702739238739014
+          },
+          "16": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 0.0002381307858740911,
+            "wm_rms": 1.4094766811467707e-05,
+            "gain_median": 0.163535013794899,
+            "cosine_median": -0.0376887172460556
+          },
+          "32": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 0.00033467108733020723,
+            "wm_rms": 2.3328573661274277e-05,
+            "gain_median": 0.5143911838531494,
+            "cosine_median": 0.2531627416610718
+          }
+        },
+        "jaw_position_m": {
+          "1": {
+            "samples": 16,
+            "measurable": 15,
+            "real_rms": 3.69195413441048e-06,
+            "wm_rms": 5.863450525112057e-08,
+            "gain_median": 0.05992130935192108,
+            "cosine_median": 0.0
+          },
+          "4": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 3.403595110285096e-05,
+            "wm_rms": 2.7446418471299694e-07,
+            "gain_median": 0.31849101185798645,
+            "cosine_median": -0.000281602144241333
+          },
+          "8": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 2.2467149847216206e-06,
+            "wm_rms": 4.873750754086359e-07,
+            "gain_median": 0.4379023313522339,
+            "cosine_median": 0.004291802644729614
+          },
+          "16": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 1.1139369235024787e-05,
+            "wm_rms": 2.2361308538165758e-07,
+            "gain_median": 0.0,
+            "cosine_median": 0.0
+          },
+          "32": {
+            "samples": 16,
+            "measurable": 14,
+            "real_rms": 7.985196134541184e-06,
+            "wm_rms": 1.2106073654649663e-06,
+            "gain_median": 0.6842581629753113,
+            "cosine_median": 0.02127179503440857
+          }
+        }
+      },
+      "wheel": {
+        "joint_speed": {
+          "1": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 0.1114049181342125,
+            "wm_rms": 0.00011964752047788352,
+            "gain_median": 0.0012835391098633409,
+            "cosine_median": 0.863594651222229
+          },
+          "4": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 0.015232541598379612,
+            "wm_rms": 0.0004185814468655735,
+            "gain_median": 0.02442287839949131,
+            "cosine_median": -0.08772386610507965
+          },
+          "8": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 0.007635416463017464,
+            "wm_rms": 0.00019339905702508986,
+            "gain_median": 0.02267693169414997,
+            "cosine_median": -0.04436028003692627
+          },
+          "16": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 0.0017061150865629315,
+            "wm_rms": 0.00020983007561881095,
+            "gain_median": 0.1659753918647766,
+            "cosine_median": -0.00769573450088501
+          },
+          "32": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 0.0006081815809011459,
+            "wm_rms": 0.00017620286962483078,
+            "gain_median": 1.4233603477478027,
+            "cosine_median": 0.4034179449081421
+          }
+        },
+        "base_velocity_m_s": {
+          "1": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 0.00014481708058156073,
+            "wm_rms": 4.07278776037856e-06,
+            "gain_median": 0.083824023604393,
+            "cosine_median": -0.3879152536392212
+          },
+          "4": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 0.0001880475610960275,
+            "wm_rms": 2.1685627871192992e-05,
+            "gain_median": 0.2740125060081482,
+            "cosine_median": -0.19221225380897522
+          },
+          "8": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 0.00012738336226902902,
+            "wm_rms": 9.038933967531193e-06,
+            "gain_median": 0.2768082916736603,
+            "cosine_median": -0.3338613510131836
+          },
+          "16": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 7.144344272091985e-05,
+            "wm_rms": 1.2200564015074633e-05,
+            "gain_median": 0.3244139850139618,
+            "cosine_median": -0.20907314121723175
+          },
+          "32": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 7.20654206816107e-05,
+            "wm_rms": 7.868625289120246e-06,
+            "gain_median": 0.45365792512893677,
+            "cosine_median": -0.04658997058868408
+          }
+        },
+        "tcp_position_m": {
+          "1": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 1.2513335150288185e-06,
+            "wm_rms": 2.999260004798998e-07,
+            "gain_median": 0.2704242169857025,
+            "cosine_median": -0.3966148793697357
+          },
+          "4": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 1.6734791643102653e-05,
+            "wm_rms": 4.512568011705298e-06,
+            "gain_median": 0.7076648473739624,
+            "cosine_median": 0.12566052377223969
+          },
+          "8": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 4.30530562880449e-05,
+            "wm_rms": 9.127178600465413e-06,
+            "gain_median": 0.34660604596138,
+            "cosine_median": 0.19912394881248474
+          },
+          "16": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 4.384796920930967e-05,
+            "wm_rms": 1.1736702617781702e-05,
+            "gain_median": 0.3856973946094513,
+            "cosine_median": 0.479512095451355
+          },
+          "32": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 4.433005233295262e-05,
+            "wm_rms": 2.309552473889198e-05,
+            "gain_median": 1.7350364923477173,
+            "cosine_median": 0.11067818105220795
+          }
+        },
+        "jaw_position_m": {
+          "1": {
+            "samples": 16,
+            "measurable": 9,
+            "real_rms": 6.602201665373286e-07,
+            "wm_rms": 2.708223689751321e-07,
+            "gain_median": 0.8570706248283386,
+            "cosine_median": 0.0014902949333190918
+          },
+          "4": {
+            "samples": 16,
+            "measurable": 15,
+            "real_rms": 3.0818551749689505e-05,
+            "wm_rms": 4.512039140536217e-06,
+            "gain_median": 27.966665267944336,
+            "cosine_median": 0.010988324880599976
+          },
+          "8": {
+            "samples": 16,
+            "measurable": 10,
+            "real_rms": 3.03854312733165e-06,
+            "wm_rms": 8.774519301368855e-06,
+            "gain_median": 43.1176872253418,
+            "cosine_median": -0.1832824945449829
+          },
+          "16": {
+            "samples": 16,
+            "measurable": 9,
+            "real_rms": 1.037009838000813e-06,
+            "wm_rms": 2.328866457901313e-06,
+            "gain_median": 0.0,
+            "cosine_median": 0.0
+          },
+          "32": {
+            "samples": 16,
+            "measurable": 5,
+            "real_rms": 7.407317070828867e-07,
+            "wm_rms": 3.3206126772711286e-06,
+            "gain_median": 1.903531789779663,
+            "cosine_median": 0.7332569360733032
+          }
+        }
+      },
+      "arm": {
+        "joint_speed": {
+          "1": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 0.10801716893911362,
+            "wm_rms": 1.4595652828575112e-05,
+            "gain_median": 0.00013547198614105582,
+            "cosine_median": 0.63218092918396
+          },
+          "4": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 0.023365404456853867,
+            "wm_rms": 2.1149220629013143e-05,
+            "gain_median": 0.001164951710961759,
+            "cosine_median": 0.3861531615257263
+          },
+          "8": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 0.0097654452547431,
+            "wm_rms": 1.4345991985464934e-05,
+            "gain_median": 0.0018604176584631205,
+            "cosine_median": 0.331157386302948
+          },
+          "16": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 0.006142616271972656,
+            "wm_rms": 1.0216207556368317e-05,
+            "gain_median": 0.004311642609536648,
+            "cosine_median": -0.44196051359176636
+          },
+          "32": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 0.0028563975356519222,
+            "wm_rms": 8.110624548862688e-06,
+            "gain_median": 0.005006359424442053,
+            "cosine_median": -0.35845112800598145
+          }
+        },
+        "base_velocity_m_s": {
+          "1": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 0.00025895985891111195,
+            "wm_rms": 4.420883499278716e-07,
+            "gain_median": 0.0007963762036524713,
+            "cosine_median": 0.3931800425052643
+          },
+          "4": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 0.00013691105414181948,
+            "wm_rms": 1.7622677432882483e-06,
+            "gain_median": 0.0190406683832407,
+            "cosine_median": -0.33702415227890015
+          },
+          "8": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 0.00015433752560056746,
+            "wm_rms": 1.3712187865166925e-06,
+            "gain_median": 0.012860455550253391,
+            "cosine_median": -0.15217290818691254
+          },
+          "16": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 0.00023167174367699772,
+            "wm_rms": 6.73326212563552e-07,
+            "gain_median": 0.007916713133454323,
+            "cosine_median": -0.4360349774360657
+          },
+          "32": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 9.526061330689117e-05,
+            "wm_rms": 6.089738349146501e-07,
+            "gain_median": 0.006946985609829426,
+            "cosine_median": 0.021032460033893585
+          }
+        },
+        "tcp_position_m": {
+          "1": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 0.00026558799436315894,
+            "wm_rms": 9.229965769463888e-08,
+            "gain_median": 0.0003574313595890999,
+            "cosine_median": -0.2656099200248718
+          },
+          "4": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 0.0001877394679468125,
+            "wm_rms": 3.3231438578695816e-07,
+            "gain_median": 0.0015660574426874518,
+            "cosine_median": -0.3210700750350952
+          },
+          "8": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 0.0003298591182101518,
+            "wm_rms": 6.091402724450745e-07,
+            "gain_median": 0.0028979144990444183,
+            "cosine_median": -0.10301367938518524
+          },
+          "16": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 0.0005515965167433023,
+            "wm_rms": 8.555004455956805e-07,
+            "gain_median": 0.003992319572716951,
+            "cosine_median": 0.4887816607952118
+          },
+          "32": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 0.00012666519614867866,
+            "wm_rms": 3.7340050766943023e-06,
+            "gain_median": 0.036155421286821365,
+            "cosine_median": 0.612826943397522
+          }
+        },
+        "jaw_position_m": {
+          "1": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 0.00011851895396830514,
+            "wm_rms": 1.2399188342726575e-08,
+            "gain_median": 0.00026391303981654346,
+            "cosine_median": 0.0
+          },
+          "4": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 0.00015476590488106012,
+            "wm_rms": 1.1686428535995219e-07,
+            "gain_median": 0.0030414946377277374,
+            "cosine_median": -0.004687458276748657
+          },
+          "8": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 7.039344927761704e-05,
+            "wm_rms": 2.3489303657697747e-07,
+            "gain_median": 0.023741139099001884,
+            "cosine_median": 0.0
+          },
+          "16": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 2.9900218578404747e-05,
+            "wm_rms": 1.8057889406009053e-08,
+            "gain_median": 0.0,
+            "cosine_median": 0.0
+          },
+          "32": {
+            "samples": 16,
+            "measurable": 13,
+            "real_rms": 2.1493338863365352e-05,
+            "wm_rms": 3.0180825660863775e-07,
+            "gain_median": 0.5435817241668701,
+            "cosine_median": 0.0
+          }
+        }
+      },
+      "jaw": {
+        "joint_speed": {
+          "1": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 0.0067876665852963924,
+            "wm_rms": 6.400474831025349e-06,
+            "gain_median": 0.0009512542164884508,
+            "cosine_median": 0.9999265670776367
+          },
+          "4": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 0.001752945827320218,
+            "wm_rms": 4.8108900045917835e-06,
+            "gain_median": 0.0015395772643387318,
+            "cosine_median": -0.989567756652832
+          },
+          "8": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 0.0005541552673093975,
+            "wm_rms": 1.5078800288392813e-06,
+            "gain_median": 0.006541693117469549,
+            "cosine_median": -0.5455988645553589
+          },
+          "16": {
+            "samples": 16,
+            "measurable": 8,
+            "real_rms": 0.0008338260231539607,
+            "wm_rms": 5.116894499224145e-06,
+            "gain_median": 0.02384507842361927,
+            "cosine_median": -0.41519713401794434
+          },
+          "32": {
+            "samples": 16,
+            "measurable": 4,
+            "real_rms": 0.00036410262691788375,
+            "wm_rms": 5.11401913172449e-06,
+            "gain_median": 0.002170958323404193,
+            "cosine_median": 0.8335512280464172
+          }
+        },
+        "base_velocity_m_s": {
+          "1": {
+            "samples": 16,
+            "measurable": 8,
+            "real_rms": 1.007523405860411e-05,
+            "wm_rms": 2.5516424102534074e-06,
+            "gain_median": 8.320788383483887,
+            "cosine_median": 0.2708413600921631
+          },
+          "4": {
+            "samples": 16,
+            "measurable": 9,
+            "real_rms": 1.0691625902836677e-05,
+            "wm_rms": 2.177179339923896e-06,
+            "gain_median": 4.432193756103516,
+            "cosine_median": 0.03292718529701233
+          },
+          "8": {
+            "samples": 16,
+            "measurable": 6,
+            "real_rms": 3.381596616236493e-05,
+            "wm_rms": 2.23092229134636e-06,
+            "gain_median": 0.5357880592346191,
+            "cosine_median": 0.11482308059930801
+          },
+          "16": {
+            "samples": 16,
+            "measurable": 3,
+            "real_rms": 3.728390220203437e-05,
+            "wm_rms": 3.2458792702527717e-06,
+            "gain_median": 0.2955632507801056,
+            "cosine_median": -0.26571041345596313
+          },
+          "32": {
+            "samples": 16,
+            "measurable": 3,
+            "real_rms": 8.127764886012301e-05,
+            "wm_rms": 2.5814897526288405e-06,
+            "gain_median": 1.1877577304840088,
+            "cosine_median": -0.8233778476715088
+          }
+        },
+        "tcp_position_m": {
+          "1": {
+            "samples": 16,
+            "measurable": 10,
+            "real_rms": 2.5209306841134094e-05,
+            "wm_rms": 3.6206856179887836e-07,
+            "gain_median": 0.7594205737113953,
+            "cosine_median": -0.18898223340511322
+          },
+          "4": {
+            "samples": 16,
+            "measurable": 10,
+            "real_rms": 1.4797460607951507e-05,
+            "wm_rms": 2.5340816591779003e-06,
+            "gain_median": 5.810127258300781,
+            "cosine_median": -0.1929754912853241
+          },
+          "8": {
+            "samples": 16,
+            "measurable": 6,
+            "real_rms": 6.281052628764883e-05,
+            "wm_rms": 5.7417300922679715e-06,
+            "gain_median": 0.744326651096344,
+            "cosine_median": -0.3974584639072418
+          },
+          "16": {
+            "samples": 16,
+            "measurable": 6,
+            "real_rms": 7.127376011339948e-05,
+            "wm_rms": 1.2997477824683301e-05,
+            "gain_median": 4.08499002456665,
+            "cosine_median": -0.024125777184963226
+          },
+          "32": {
+            "samples": 16,
+            "measurable": 4,
+            "real_rms": 7.774733967380598e-05,
+            "wm_rms": 2.6166690076934174e-05,
+            "gain_median": 9.308822631835938,
+            "cosine_median": 0.1612154245376587
+          }
+        },
+        "jaw_position_m": {
+          "1": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 0.00039182405453175306,
+            "wm_rms": 6.402292029861201e-08,
+            "gain_median": 0.00011691777763189748,
+            "cosine_median": 0.9999228715896606
+          },
+          "4": {
+            "samples": 16,
+            "measurable": 16,
+            "real_rms": 1.9241773770772852e-05,
+            "wm_rms": 3.8507681665578275e-07,
+            "gain_median": 0.018407396972179413,
+            "cosine_median": -0.8835893273353577
+          },
+          "8": {
+            "samples": 16,
+            "measurable": 14,
+            "real_rms": 2.152124943677336e-05,
+            "wm_rms": 6.307218427537009e-07,
+            "gain_median": 0.5660442113876343,
+            "cosine_median": -0.5230766534805298
+          },
+          "16": {
+            "samples": 16,
+            "measurable": 4,
+            "real_rms": 1.875033922260627e-05,
+            "wm_rms": 1.6097759214517282e-07,
+            "gain_median": 0.0,
+            "cosine_median": 0.0
+          },
+          "32": {
+            "samples": 16,
+            "measurable": 4,
+            "real_rms": 1.1493960300867911e-05,
+            "wm_rms": 4.80732296637143e-07,
+            "gain_median": 0.01854410208761692,
+            "cosine_median": 0.5933911204338074
+          }
+        }
+      }
+    }
+  },
+  "smoke": {
+    "summary": {
+      "counts": {
+        "real": 2048,
+        "cycles": 1,
+        "wm_windows": 48,
+        "wm_predictions": 384,
+        "wm_valid": 380,
+        "wm_updates": 4,
+        "actor_starts": 12,
+        "imagined": 384,
+        "imagined_valid": 233,
+        "actor_updates": 1,
+        "critic_updates": 20,
+        "target_updates": 1
+      },
+      "iterations": 1,
+      "replay_bytes": 30932992,
+      "preparation_s": 1.9478875030763447,
+      "elapsed_s": 8.276565665961243,
+      "best_score": null
+    },
+    "iterations": [
+      {
+        "iteration": 1,
+        "counts": {
+          "real": 2048,
+          "cycles": 1,
+          "wm_windows": 48,
+          "wm_predictions": 384,
+          "wm_valid": 380,
+          "wm_updates": 4,
+          "actor_starts": 12,
+          "imagined": 384,
+          "imagined_valid": 233,
+          "actor_updates": 1,
+          "critic_updates": 20,
+          "target_updates": 1
+        },
+        "reward": -0.30339813814498484,
+        "elapsed_s": 8.190796723007225,
+        "collect_s": 0.3139418479986489,
+        "physics_s": 0.1335698610637337,
+        "cycle_s": 8.190793870948255,
+        "wm_predicted_per_real": 0.1875,
+        "imagined_per_real": 0.1875,
+        "wm_valid_fraction": 0.9895833333333334,
+        "actor_valid_fraction": 0.6067708333333334,
+        "world_model": [
+          {
+            "replay_s": 0.00030615192372351885,
+            "transfer_s": 8.39669955894351e-05,
+            "update_s": 0.9966498930007219,
+            "gradient_norm": 2.121767997741699,
+            "physical": {
+              "base_linear": 5.02968692779541,
+              "base_angular": 4.507750988006592,
+              "leg": 2.442662239074707,
+              "wheel": 1.8758063316345215,
+              "arm": 6.162450313568115,
+              "jaw": 0.2840862274169922,
+              "ball": 0.0002436643117107451,
+              "base_pose": 3.91862416267395,
+              "leg_position": 14.78699016571045,
+              "arm_position": 26.09627342224121,
+              "jaw_position": 3.343200922012329,
+              "ball_position": 2.6364195946371183e-06
+            },
+            "si_rmse": {
+              "base_linear": 0.3580758273601532,
+              "base_angular": 1.5057470798492432,
+              "leg": 5.271247386932373,
+              "wheel": 8.424586296081543,
+              "arm": 6.527225017547607,
+              "jaw": 0.05725662782788277,
+              "ball": 0.0009756094077602029,
+              "base_position": 0.025708908215165138,
+              "projected_gravity": 0.09379410743713379,
+              "leg_position": 0.38453856110572815,
+              "arm_position": 0.5108451247215271,
+              "jaw_position": 0.009142211638391018,
+              "ball_position": 8.118527330225334e-05
+            },
+            "events": {
+              "fingers": 0.6944506764411926,
+              "wheels": 0.6934706568717957,
+              "basket_support": 0.6918272376060486,
+              "basket_collision": 0.6946015954017639
+            },
+            "valid": 96
+          },
+          {
+            "replay_s": 0.0015250679571181536,
+            "transfer_s": 7.122103124856949e-05,
+            "update_s": 0.21626257593743503,
+            "gradient_norm": 2.211782693862915,
+            "physical": {
+              "base_linear": 5.57399320602417,
+              "base_angular": 3.723345994949341,
+              "leg": 2.586679458618164,
+              "wheel": 2.306642770767212,
+              "arm": 5.62722635269165,
+              "jaw": 0.3221346139907837,
+              "ball": 0.00014846188423689455,
+              "base_pose": 2.976257562637329,
+              "leg_position": 17.331817626953125,
+              "arm_position": 24.69451904296875,
+              "jaw_position": 1.6532182693481445,
+              "ball_position": 1.0283375786457327e-06
+            },
+            "si_rmse": {
+              "base_linear": 0.370724618434906,
+              "base_angular": 1.4317158460617065,
+              "leg": 5.662076473236084,
+              "wheel": 9.329061508178711,
+              "arm": 6.016514778137207,
+              "jaw": 0.06097044050693512,
+              "ball": 0.0007615308277308941,
+              "base_position": 0.02514220029115677,
+              "projected_gravity": 0.07814236730337143,
+              "leg_position": 0.4163150191307068,
+              "arm_position": 0.49693578481674194,
+              "jaw_position": 0.006428876891732216,
+              "ball_position": 5.070348925073631e-05
+            },
+            "events": {
+              "fingers": 0.6934344172477722,
+              "wheels": 0.6933457851409912,
+              "basket_support": 0.6911869645118713,
+              "basket_collision": 0.6938362121582031
+            },
+            "valid": 96
+          },
+          {
+            "replay_s": 0.0015619840705767274,
+            "transfer_s": 6.664893589913845e-05,
+            "update_s": 0.32684561307542026,
+            "gradient_norm": 1.8120347261428833,
+            "physical": {
+              "base_linear": 6.410024166107178,
+              "base_angular": 3.7825136184692383,
+              "leg": 2.4985854625701904,
+              "wheel": 2.0589935779571533,
+              "arm": 5.779567718505859,
+              "jaw": 0.8923099040985107,
+              "ball": 0.00044381138286553323,
+              "base_pose": 3.309859275817871,
+              "leg_position": 15.029219627380371,
+              "arm_position": 19.57378578186035,
+              "jaw_position": 7.028152942657471,
+              "ball_position": 7.494320016121492e-06
+            },
+            "si_rmse": {
+              "base_linear": 0.4002602994441986,
+              "base_angular": 1.4858348369598389,
+              "leg": 5.506599426269531,
+              "wheel": 8.795248985290527,
+              "arm": 5.593926906585693,
+              "jaw": 0.10147486627101898,
+              "ball": 0.0013166769640520215,
+              "base_position": 0.026089193299412727,
+              "projected_gravity": 0.092164546251297,
+              "leg_position": 0.38767537474632263,
+              "arm_position": 0.4424227476119995,
+              "jaw_position": 0.013255331665277481,
+              "ball_position": 0.0001368787925457582
+            },
+            "events": {
+              "fingers": 0.6926617622375488,
+              "wheels": 0.6930163502693176,
+              "basket_support": 0.6902130246162415,
+              "basket_collision": 0.693312406539917
+            },
+            "valid": 96
+          },
+          {
+            "replay_s": 0.0016779149882495403,
+            "transfer_s": 7.347692735493183e-05,
+            "update_s": 0.21258330100681633,
+            "gradient_norm": 2.3414700031280518,
+            "physical": {
+              "base_linear": 6.3214030265808105,
+              "base_angular": 3.582550048828125,
+              "leg": 3.2107033729553223,
+              "wheel": 2.5070183277130127,
+              "arm": 3.5390067100524902,
+              "jaw": 0.46283021569252014,
+              "ball": 0.00017330933769699186,
+              "base_pose": 2.4489738941192627,
+              "leg_position": 24.92353630065918,
+              "arm_position": 13.256131172180176,
+              "jaw_position": 2.7364659309387207,
+              "ball_position": 1.3855795941708493e-06
+            },
+            "si_rmse": {
+              "base_linear": 0.4643974304199219,
+              "base_angular": 1.3781777620315552,
+              "leg": 6.417787551879883,
+              "wheel": 9.678272247314453,
+              "arm": 4.907413005828857,
+              "jaw": 0.07308218628168106,
+              "ball": 0.0008227937505580485,
+              "base_position": 0.03370222821831703,
+              "projected_gravity": 0.07247232645750046,
+              "leg_position": 0.49923476576805115,
+              "arm_position": 0.364089697599411,
+              "jaw_position": 0.00827113352715969,
+              "ball_position": 5.885532300453633e-05
+            },
+            "events": {
+              "fingers": 0.6918514370918274,
+              "wheels": 0.6923123002052307,
+              "basket_support": 0.6899983286857605,
+              "basket_collision": 0.6927031874656677
+            },
+            "valid": 92
+          }
+        ],
+        "actor": [
+          {
+            "lr": 6.000000000000001e-08,
+            "process_return": -3.042696237564087,
+            "terminal_bootstrap": 0.008527961559593678,
+            "gradient_norm": 0.4056377112865448,
+            "mean_survival": 0.5831102132797241,
+            "forward_s": 3.6298516235351563,
+            "backward_s": 2.3549910278320314,
+            "reward_gradient_norm": 0.8988845348358154,
+            "bootstrap_gradient_norm": 0.0,
+            "replay_s": 0.0004228469915688038,
+            "transfer_s": 7.039401680231094e-05,
+            "update_s": 6.062507871072739
+          }
+        ],
+        "critic": [
+          {
+            "loss": 183.63743591308594,
+            "value": 0.17297819256782532,
+            "td_lambda_target": 1.0212032794952393,
+            "explained_variance": 0.007843315601348877,
+            "update_s": 0.030276068020612
+          }
+        ],
+        "dev_score": null,
+        "peak_cuda_mib": 65.171875,
+        "peak_cuda_reserved_mib": 70.0,
+        "gpu_utilization": {
+          "gpu_devices": [
+            {
+              "utilization_pct": 39,
+              "used_mib": 839
+            }
+          ]
+        },
+        "rss_mib": 4334.34375,
+        "peak_rss_mib": 4334.34375
+      }
+    ]
+  },
+  "smoke_resume": {
+    "summary": {
+      "counts": {
+        "real": 4096,
+        "cycles": 2,
+        "wm_windows": 96,
+        "wm_predictions": 768,
+        "wm_valid": 752,
+        "wm_updates": 8,
+        "actor_starts": 24,
+        "imagined": 768,
+        "imagined_valid": 483,
+        "actor_updates": 2,
+        "critic_updates": 40,
+        "target_updates": 2
+      },
+      "iterations": 2,
+      "replay_bytes": 30932992,
+      "preparation_s": 1.9389245100319386,
+      "elapsed_s": 15.256598941981792,
+      "best_score": null
+    },
+    "iterations": [
+      {
+        "iteration": 2,
+        "counts": {
+          "real": 4096,
+          "cycles": 2,
+          "wm_windows": 96,
+          "wm_predictions": 768,
+          "wm_valid": 752,
+          "wm_updates": 8,
+          "actor_starts": 24,
+          "imagined": 768,
+          "imagined_valid": 483,
+          "actor_updates": 2,
+          "critic_updates": 40,
+          "target_updates": 2
+        },
+        "reward": -0.9360697427764535,
+        "elapsed_s": 15.188128390931524,
+        "collect_s": 0.6400712209288031,
+        "physics_s": 0.29769597377162427,
+        "cycle_s": 6.911964014987461,
+        "wm_predicted_per_real": 0.1875,
+        "imagined_per_real": 0.1875,
+        "wm_valid_fraction": 0.9791666666666666,
+        "actor_valid_fraction": 0.62890625,
+        "world_model": [
+          {
+            "replay_s": 0.00031500495970249176,
+            "transfer_s": 9.08049987629056e-05,
+            "update_s": 1.0339933740906417,
+            "gradient_norm": 2.4040024280548096,
+            "physical": {
+              "base_linear": 8.857463836669922,
+              "base_angular": 4.726242542266846,
+              "leg": 3.5076262950897217,
+              "wheel": 2.9385569095611572,
+              "arm": 4.304430961608887,
+              "jaw": 0.3795889616012573,
+              "ball": 0.00015603522479068488,
+              "base_pose": 4.742763042449951,
+              "leg_position": 32.049713134765625,
+              "arm_position": 11.649041175842285,
+              "jaw_position": 4.159571170806885,
+              "ball_position": 2.7635605874820612e-06
+            },
+            "si_rmse": {
+              "base_linear": 0.42536449432373047,
+              "base_angular": 1.6640297174453735,
+              "leg": 7.0883283615112305,
+              "wheel": 10.406168937683105,
+              "arm": 4.862766742706299,
+              "jaw": 0.060718536376953125,
+              "ball": 0.0007807128713466227,
+              "base_position": 0.031557049602270126,
+              "projected_gravity": 0.11049108952283859,
+              "leg_position": 0.566124677658081,
+              "arm_position": 0.3413069248199463,
+              "jaw_position": 0.010197513736784458,
+              "ball_position": 8.311980491271242e-05
+            },
+            "events": {
+              "fingers": 0.6911150217056274,
+              "wheels": 0.6921578645706177,
+              "basket_support": 0.6886667609214783,
+              "basket_collision": 0.6912730932235718
+            },
+            "valid": 95
+          },
+          {
+            "replay_s": 0.001564383041113615,
+            "transfer_s": 7.027201354503632e-05,
+            "update_s": 0.21673234703484923,
+            "gradient_norm": 1.7716823816299438,
+            "physical": {
+              "base_linear": 7.21226167678833,
+              "base_angular": 5.406364440917969,
+              "leg": 2.60746431350708,
+              "wheel": 2.640789270401001,
+              "arm": 5.307658672332764,
+              "jaw": 0.6006140112876892,
+              "ball": 0.00024314697657246143,
+              "base_pose": 4.927348613739014,
+              "leg_position": 17.823684692382812,
+              "arm_position": 16.672452926635742,
+              "jaw_position": 2.5941050052642822,
+              "ball_position": 2.1105586256453535e-06
+            },
+            "si_rmse": {
+              "base_linear": 0.37414538860321045,
+              "base_angular": 1.7362573146820068,
+              "leg": 5.724191665649414,
+              "wheel": 9.830110549926758,
+              "arm": 5.546757221221924,
+              "jaw": 0.07637693732976913,
+              "ball": 0.0009745731949806213,
+              "base_position": 0.026046661660075188,
+              "projected_gravity": 0.11904039978981018,
+              "leg_position": 0.42218104004859924,
+              "arm_position": 0.4083191454410553,
+              "jaw_position": 0.008053112775087357,
+              "ball_position": 7.263880252139643e-05
+            },
+            "events": {
+              "fingers": 0.6898510456085205,
+              "wheels": 0.6920568346977234,
+              "basket_support": 0.687493622303009,
+              "basket_collision": 0.6904258131980896
+            },
+            "valid": 96
+          },
+          {
+            "replay_s": 0.001712388009764254,
+            "transfer_s": 7.538299541920424e-05,
+            "update_s": 0.33202221896499395,
+            "gradient_norm": 2.3281548023223877,
+            "physical": {
+              "base_linear": 4.827876567840576,
+              "base_angular": 6.5611572265625,
+              "leg": 2.831493377685547,
+              "wheel": 2.994394540786743,
+              "arm": 4.767592906951904,
+              "jaw": 0.9385262131690979,
+              "ball": 0.0007832285482436419,
+              "base_pose": 7.277923107147217,
+              "leg_position": 20.571590423583984,
+              "arm_position": 15.851880073547363,
+              "jaw_position": 5.05578088760376,
+              "ball_position": 1.173260261566611e-05
+            },
+            "si_rmse": {
+              "base_linear": 0.32622280716896057,
+              "base_angular": 2.0391745567321777,
+              "leg": 6.01315450668335,
+              "wheel": 10.526822090148926,
+              "arm": 5.449764728546143,
+              "jaw": 0.09547457098960876,
+              "ball": 0.0017491388134658337,
+              "base_position": 0.02711993269622326,
+              "projected_gravity": 0.14268068969249725,
+              "leg_position": 0.45355913043022156,
+              "arm_position": 0.3981441557407379,
+              "jaw_position": 0.01124253123998642,
+              "ball_position": 0.00017126444436144084
+            },
+            "events": {
+              "fingers": 0.6892586946487427,
+              "wheels": 0.6924520134925842,
+              "basket_support": 0.6865660548210144,
+              "basket_collision": 0.689207911491394
+            },
+            "valid": 90
+          },
+          {
+            "replay_s": 0.0017479099333286285,
+            "transfer_s": 6.441900040954351e-05,
+            "update_s": 0.20809994207229465,
+            "gradient_norm": 2.9534239768981934,
+            "physical": {
+              "base_linear": 10.182975769042969,
+              "base_angular": 4.065321922302246,
+              "leg": 2.772932767868042,
+              "wheel": 1.9571187496185303,
+              "arm": 4.923166275024414,
+              "jaw": 0.43735525012016296,
+              "ball": 0.00037055060965940356,
+              "base_pose": 4.025668621063232,
+              "leg_position": 17.867618560791016,
+              "arm_position": 14.769709587097168,
+              "jaw_position": 1.887052059173584,
+              "ball_position": 5.511260496859904e-06
+            },
+            "si_rmse": {
+              "base_linear": 0.44080448150634766,
+              "base_angular": 1.4194467067718506,
+              "leg": 5.884387969970703,
+              "wheel": 8.357877731323242,
+              "arm": 5.690465450286865,
+              "jaw": 0.06517510116100311,
+              "ball": 0.0012031056685373187,
+              "base_position": 0.030661992728710175,
+              "projected_gravity": 0.10212230682373047,
+              "leg_position": 0.42270106077194214,
+              "arm_position": 0.38431379199028015,
+              "jaw_position": 0.006868500262498856,
+              "ball_position": 0.00011738037574104965
+            },
+            "events": {
+              "fingers": 0.6886656284332275,
+              "wheels": 0.6906801462173462,
+              "basket_support": 0.6860500574111938,
+              "basket_collision": 0.6888790726661682
+            },
+            "valid": 91
+          }
+        ],
+        "actor": [
+          {
+            "lr": 1.2000000000000002e-07,
+            "process_return": -36.95772171020508,
+            "terminal_bootstrap": 0.00143424014095217,
+            "gradient_norm": 0.6645737886428833,
+            "mean_survival": 0.595313549041748,
+            "forward_s": 1.9191524658203125,
+            "backward_s": 2.437753479003906,
+            "replay_s": 0.0004393260460346937,
+            "transfer_s": 6.999203469604254e-05,
+            "update_s": 4.427799636963755
+          }
+        ],
+        "critic": [
+          {
+            "loss": 1482.2119140625,
+            "value": 0.0372932031750679,
+            "td_lambda_target": -8.697484016418457,
+            "explained_variance": 0.0023809075355529785,
+            "update_s": 0.02085957396775484
+          }
+        ],
+        "dev_score": null,
+        "peak_cuda_mib": 69.626953125,
+        "peak_cuda_reserved_mib": 92.0,
+        "gpu_utilization": [
+          {
+            "utilization_pct": 47,
+            "used_mib": 1199
+          }
+        ],
+        "rss_mib": 4339.265625,
+        "peak_rss_mib": 4339.265625
+      }
+    ]
+  },
+  "regression": {
+    "go2_unilab_passed": 77,
+    "supermimic_mjlab_reward_audit_passed": 14,
+    "paired_export_held_out_layouts": 100,
+    "paired_export_smoke_steps_per_layout": 5
+  }
+}

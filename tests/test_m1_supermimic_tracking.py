@@ -1,0 +1,359 @@
+"""M1 SuperMimic replay, integration and optimizer equivalence."""
+
+import copy
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+import torch
+
+from supermimic.kinematics.rotations import quat_apply, quat_from_yaw, quat_mul
+from supermimic.sugarv2.ball_teacher import BALL, BALL_VEL, QD, TCP, Q
+from supermimic.sugarv2.command_latent import (
+    motor_coordinates,
+    physical_observation,
+)
+from supermimic.sugarv2.command_latent_data import new_actor
+from supermimic.sugarv2.dynamic_execution import ExecutionSpec
+from supermimic.sugarv2.dynamic_reference import (
+    DYNAMIC_SIZE,
+    FRAME_SIZE,
+    REF_TCP,
+    TCP_VEL,
+    TOOL,
+    MotionBank,
+    Reference,
+)
+from supermimic.sugarv2.dynamic_wheels import wheel_geometry
+from supermimic.sugarv2.learned_dynamics import PROPRIO_DIM, DynamicsNetwork
+from supermimic.sugarv2.tracking_imagination import TrackingImagination, lambda_returns
+from supermimic.sugarv2.tracking_model_learning import (
+    LearningClock,
+    TrackingLearner,
+    actor_rate,
+    fit_world_model,
+)
+from supermimic.sugarv2.tracking_model_replay import TrackingReplay
+from supermimic.sugarv2.tracking_rollout import TrackingReward
+from supermimic.sugarv2.tracking_world_model import STATE_DIM, TrackingWorldModel, world_model_loss
+
+
+@pytest.fixture(autouse=True)
+def single_thread():
+    before = torch.get_num_threads()
+    torch.set_num_threads(1)
+    torch.manual_seed(6)
+    yield
+    torch.set_num_threads(before)
+
+
+def state(rows):
+    packed = torch.zeros(rows, DYNAMIC_SIZE)
+    packed[:, 2:4] = torch.tensor([0.36, 1])
+    packed[:, BALL] = torch.tensor([0.35, 0.0, 0.0275])
+    packed[:, TOOL.start] = 1.0
+    packed[:, Q.stop - 2 : Q.stop] = 0.025
+    return packed
+
+
+def fixture(rows=5):
+    spec = ExecutionSpec(
+        torch.zeros(22),
+        torch.ones(22),
+        torch.full((22,), -1.0),
+        torch.ones(22),
+        torch.full((18,), 50.0),
+        torch.ones(23),
+        torch.ones(18),
+    )
+
+    def kinematics(position, orientation, linear, angular, joints, speeds):
+        offset = torch.stack(
+            (0.35 + 0.05 * joints[:, 16], joints[:, 17] * 0.05, joints[:, 18] * 0.05), -1
+        )
+        shift = quat_apply(orientation, offset)
+        return (
+            position + shift,
+            orientation,
+            linear + torch.cross(angular, shift, dim=-1) + 0.05 * speeds[:, 16:19],
+        )
+
+    packed = state(rows)
+    pose, quat, speed = kinematics(
+        packed[:, :3],
+        packed[:, 3:7],
+        packed[:, 7:10],
+        packed[:, 10:13],
+        packed[:, Q],
+        packed[:, QD],
+    )
+    packed[:, TCP], packed[:, TOOL], packed[:, TCP_VEL] = pose, quat, speed
+    record = {
+        "id": "trajectory",
+        "grasp_center_tool_m": [0.0, 0.0, 0.134],
+        "scene": {
+            "basket_pose": [0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0],
+            "floor_height": 0.0,
+            "basket_inner_size": [0.45, 0.35],
+            "basket_height": 0.18,
+            "basket_thickness": 0.015,
+            "ball_mass": 0.05,
+            "balls": [{"radius": 0.0275, "position": [0.35, 0.0, 0.0275]}],
+        },
+    }
+    frames = np.zeros((200, FRAME_SIZE), np.float32)
+    frames[:, 0] = np.arange(200) * 0.002
+    frames[:, 2:4] = [0.36, 1.0]
+    frames[:, REF_TCP] = [0.4, 0.0, 0.36, 1.0, 0.0, 0.0, 0.0]
+    reference = Reference(
+        Path("."),
+        record,
+        frames,
+        np.array([[90, 95, 105, 130, 145, 170]]),
+        np.array([0]),
+        np.array([[0.0, 0.0, 0.34]]),
+    )
+    bank = MotionBank([reference], [0.0] * 22, [1.0] * 22, "cpu", assist_hold=True)
+    bank.execution_spec = spec
+    bank.tread = torch.tensor([[0.06] * 4, [0.01] * 4, [0.0] * 4])
+    bank.wheel_coefficients = tuple(tensor.to(packed) for tensor in wheel_geometry())
+    cfg = SimpleNamespace(
+        wheel_contact_height_m=0.003,
+        wheel_contact_softness_m=0.003,
+        wheel_position_weight=0.1,
+        wheel_position_sigma_m=0.04,
+        wheel_lateral_slip_weight=0.1,
+        wheel_lateral_slip_scale_m_s=0.15,
+    )
+    dynamics = DynamicsNetwork(1, torch.zeros(PROPRIO_DIM), torch.ones(PROPRIO_DIM), 0.05, spec.kp)
+    dynamics.requires_grad_(False)
+    actor = new_actor(spec, dynamics, "cpu")
+    model = TrackingWorldModel(spec, 0.0, kinematics, hidden=(32, 32, 32))
+    model.requires_grad_(False)
+    reward = TrackingReward(
+        SimpleNamespace(count=rows, bank=bank), cfg, (0.15, 0.15, 0.1), (1.5, 1.2, 0.60)
+    )
+    seed = {
+        "state": packed,
+        "previous": torch.zeros(rows, 23),
+        "contacts": torch.zeros(rows, 6),
+        "clip": torch.zeros(rows, dtype=torch.long),
+        "frame": torch.arange(rows),
+        "gate": torch.zeros(rows, bank.gate_size, dtype=torch.long),
+        "cleared": torch.zeros(rows, dtype=torch.bool),
+        "touched": torch.zeros(rows, dtype=torch.bool),
+    }
+    seed["history"] = physical_observation(packed, seed["previous"], 0.0)[:, None].repeat(1, 10, 1)
+    return TrackingImagination(bank, actor, dynamics, model, reward), seed
+
+
+def gradients(module):
+    return torch.cat([parameter.grad.flatten() for parameter in module.parameters()])
+
+
+def compare_optimizers(module_a, module_b, opt_a, opt_b, count):
+    for left, right in zip(module_a.parameters(), module_b.parameters(), strict=True):
+        torch.testing.assert_close(left, right, atol=2e-6, rtol=2e-5)
+        for name in ("step", "exp_avg", "exp_avg_sq"):
+            torch.testing.assert_close(
+                opt_a.state[left][name], opt_b.state[right][name], atol=2e-8, rtol=2e-4
+            )
+        assert opt_a.state[left]["step"] == count
+
+
+def wm_batch(imagination, seed):
+    steps = 8
+    model = imagination.model
+    state = seed["state"]
+    motor = torch.randn(len(state), steps, 23) * 0.15
+    action = motor[:, 0]
+    connected = torch.zeros(len(state), dtype=torch.bool)
+    nxt = model(state, action, seed["previous"], seed["contacts"], connected).state
+    valid = torch.arange(steps)[None] < torch.tensor([8, 2, 1, 6, 0])[:, None]
+    event_valid = valid.clone()
+    event_valid[1:3] = False
+    return {
+        "state": state[:, None].repeat(1, steps, 1).masked_fill(~valid[..., None], float("nan")),
+        "next": nxt[:, None].repeat(1, steps, 1).masked_fill(~valid[..., None], float("nan")),
+        "contacts": seed["contacts"][:, None].repeat(1, steps, 1),
+        "next_contacts": torch.rand(len(state), steps, 6).masked_fill(
+            ~event_valid[..., None], float("nan")
+        ),
+        "motor": motor,
+        "previous": motor.roll(1, 1),
+        "connected": connected[:, None].expand(-1, steps),
+        "valid": valid,
+        "event_valid": event_valid,
+    }
+
+
+@pytest.mark.parametrize("no_events", [False, True])
+def test_masked_h8_full_batch_and_micro_adam(no_events):
+    imagination, seed = fixture()
+    batch = wm_batch(imagination, seed)
+    if no_events:
+        batch["event_valid"].fill_(False)
+    model = imagination.model.requires_grad_(True)
+    copy_model = copy.deepcopy(model)
+    full, micro = [torch.optim.Adam(m.parameters(), lr=2e-4) for m in (model, copy_model)]
+    all_loss, all_norm = fit_world_model(model, full, batch, 5)
+    split_loss, split_norm = fit_world_model(copy_model, micro, batch, 2)
+    torch.testing.assert_close(all_loss, split_loss, atol=5e-7, rtol=1e-5)
+    torch.testing.assert_close(all_norm, split_norm)
+    torch.testing.assert_close(gradients(model), gradients(copy_model))
+    compare_optimizers(model, copy_model, full, micro, 1)
+
+
+def test_h8_recursion_does_not_read_future_true_states():
+    imagination, seed = fixture()
+    batch = wm_batch(imagination, seed)
+    baseline = world_model_loss(imagination.model, batch)
+    batch["state"][:, 1:] = float("nan")
+    replaced = world_model_loss(imagination.model, batch)
+    for left, right in zip(baseline, replaced, strict=True):
+        torch.testing.assert_close(left, right, atol=0.0, rtol=0.0)
+
+
+def test_actor_full_h32_and_equivalent_critic_targets():
+    imagination, seed = fixture()
+    args = SimpleNamespace(actor_lr=6e-5, actor_micro=5, actor_ramp=1, actor_hold=0, actor_decay=0)
+    learner = TrackingLearner(imagination, args, torch.device("cpu"))
+    trace = []
+    result = imagination.rollout(seed, learner.target, 32, 0.99, 0.95, trace=trace)
+    first_motor = trace[0][0]
+    late_reward = torch.autograd.grad(trace[-1][1].sum(), first_motor, retain_graph=True)[0]
+    terminal = torch.autograd.grad(result[1], first_motor, retain_graph=True)[0]
+    assert late_reward.norm() > 1e-6
+    assert terminal.norm() > 1e-7
+    assert not result[2].requires_grad and not result[3].requires_grad
+    modules = [learner.model, learner.target, imagination.dynamics]
+    frozen = [copy.deepcopy(module.state_dict()) for module in modules]
+    sliced = copy.deepcopy(learner)
+    sliced.args = replace_like(args, actor_micro=2)
+    full, all_metrics = learner.actor_update(seed, gradient_diagnostics=True)
+    micro, split_metrics = sliced.actor_update(seed)
+    for a, b in zip(full, micro, strict=True):
+        torch.testing.assert_close(a, b, atol=1e-5, rtol=1e-5)
+    for name in ("process_return", "terminal_bootstrap", "gradient_norm"):
+        assert all_metrics[name] == pytest.approx(split_metrics[name], rel=2e-5)
+    assert (
+        all_metrics["reward_gradient_norm"] > 0.0 and all_metrics["bootstrap_gradient_norm"] > 0.0
+    )
+    assert all(p.grad is not None for p in learner.actor.encoder.parameters())
+    assert all(p.grad is not None for p in learner.actor.decoder.parameters())
+    torch.testing.assert_close(
+        gradients(learner.actor), gradients(sliced.actor), atol=1e-6, rtol=2e-5
+    )
+    compare_optimizers(
+        learner.actor, sliced.actor, learner.optimizers["actor"], sliced.optimizers["actor"], 1
+    )
+    for module, values in zip(modules, frozen, strict=True):
+        assert all(p.grad is None for p in module.parameters())
+        assert all(torch.equal(values[name], value) for name, value in module.state_dict().items())
+    learner.fit_critic(full)
+    for name, target in learner.target.named_parameters():
+        expected = frozen[1][name].lerp(dict(learner.critic.named_parameters())[name], 0.02)
+        torch.testing.assert_close(target, expected, atol=0.0, rtol=0.0)
+    assert (
+        learner.clock.actor_updates,
+        learner.clock.critic_updates,
+        learner.clock.target_updates,
+    ) == (1, 20, 1)
+
+
+def replace_like(namespace, **values):
+    return SimpleNamespace(**(vars(namespace) | values))
+
+
+def test_state_contract_equivariance_and_jaw_order():
+    imagination, seed = fixture()
+    model = imagination.model
+    packed, contacts = seed["state"], seed["contacts"]
+    packed[:, QD] = torch.arange(24) * 0.01
+    moved = packed.clone()
+    yaw = quat_from_yaw(torch.full((len(packed),), 0.8))
+    for field in (slice(0, 3), BALL, TCP):
+        moved[:, field] = quat_apply(yaw, packed[:, field]) + torch.tensor([1.0, 2.0, 0.0])
+    for field in (slice(7, 10), slice(10, 13), BALL_VEL, TCP_VEL):
+        moved[:, field] = quat_apply(yaw, packed[:, field])
+    for field in (slice(3, 7), TOOL):
+        moved[:, field] = -quat_mul(yaw, packed[:, field])
+    local = model.local_state(packed, contacts)
+    assert local.shape == (len(packed), STATE_DIM)
+    torch.testing.assert_close(local, model.local_state(moved, contacts), atol=1e-6, rtol=1e-6)
+    motor = seed["previous"]
+    next_real = model(packed, motor, motor, contacts, seed["cleared"]).state
+    next_moved = model(moved, motor, motor, contacts, seed["cleared"]).state
+    torch.testing.assert_close(next_real[:, Q], next_moved[:, Q])
+    torch.testing.assert_close(next_real[:, QD], next_moved[:, QD])
+    torch.testing.assert_close(next_real[:, Q.stop - 2], next_real[:, Q.stop - 1])
+    for field in (slice(0, 3), BALL, TCP):
+        torch.testing.assert_close(
+            quat_apply(yaw, next_real[:, field]) + torch.tensor([1.0, 2.0, 0.0]),
+            next_moved[:, field],
+            atol=1e-6,
+            rtol=1e-6,
+        )
+
+
+def test_ring_replay_keeps_terminal_label_and_cross_target_history():
+    imagination, seed = fixture(rows=1)
+    replay = TrackingReplay(14, 1, *motor_coordinates(imagination.spec), 0.0)
+    row = {name: value for name, value in seed.items() if name != "history"}
+    row = row | {
+        "next": row["state"],
+        "next_contacts": row["contacts"],
+        "motor": row["previous"],
+        "connected": torch.zeros(1, dtype=torch.bool),
+        "reward": torch.zeros(1),
+    }
+
+    def append(t, timeout=9, switch=20):
+        state_at_t = row["state"].clone()
+        state_at_t[:, 2] = float(t)
+        replay.add(
+            row
+            | {
+                "state": state_at_t,
+                "done": torch.zeros(1, dtype=torch.bool),
+                "timeout": torch.tensor([t == timeout]),
+                "switch": torch.tensor([t == switch]),
+            }
+        )
+
+    for time in range(23):
+        append(time)
+    candidates = replay.actor_candidates()
+    assert candidates.tolist() == [[19, 0], [20, 0], [21, 0], [22, 0]]
+    rng = torch.Generator().manual_seed(40)
+    window = replay.sample_world_model(100, 8, rng)
+    starts = window["state"][:, 0, 2]
+    sample = starts == 15
+    assert sample.any()
+    assert window["valid"][sample][0].tolist() == [True] * 6 + [False] * 2
+    assert torch.equal(window["event_valid"], window["valid"])
+    latest = replay.sample_actor(1, candidates[-1:], rng)
+    assert latest["history"][0, :, 74].tolist() == list(map(float, range(13, 23)))
+    new = TrackingReplay(14, 1, replay.center, replay.scale, 0.0)
+    new.load_state_dict(replay.state_dict())
+    torch.testing.assert_close(new.actor_candidates(), candidates)
+
+
+def test_td_lambda_and_real_learning_budget():
+    reward = torch.tensor([[1.0], [2.0], [300.0]])
+    survival = torch.tensor([[1.0], [0.0], [1.0]])
+    values = torch.tensor([[4.0], [6.0], [2.0]])
+    out = lambda_returns(reward, survival, values, 0.9, 0.8)
+    assert out[:, 0].tolist() == pytest.approx([1 + 0.9 * (0.2 * 4 + 0.8 * 2), 2.0, 301.8])
+    clock = LearningClock()
+    clock.real += 1000
+    assert clock.owed == 0
+    clock.real += 1048
+    assert clock.owed == 1
+    clock.cycles += 1
+    clock.real += 4 * 2048 + 139
+    assert clock.owed == 4
+    assert actor_rate(0) == pytest.approx(6e-8)
+    assert actor_rate(999) == pytest.approx(6e-5)
+    assert actor_rate(1050, hold=1000, decay=50) == pytest.approx(1.2e-5)

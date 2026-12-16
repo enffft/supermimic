@@ -33,8 +33,10 @@ def _coefficients(device, dtype):
     return tuple(value.to(device=device, dtype=dtype) for value in wheel_geometry())
 
 
-def _wheel_chain(leg_q, leg_qd=None):
-    origin, hip_x, lateral, upper, lower = _coefficients(leg_q.device, leg_q.dtype)
+def _wheel_chain(leg_q, leg_qd=None, coefficients=None):
+    if coefficients is None:
+        coefficients = _coefficients(leg_q.device, leg_q.dtype)
+    origin, hip_x, lateral, upper, lower = coefficients
     abad, hip, knee = leg_q.unflatten(-1, (4, 3)).unbind(-1)
     angles = torch.stack((abad, hip, hip + knee), dim=-1)
     sin_abad, hip_sin, shin_sin = angles.sin().unbind(-1)
@@ -56,9 +58,9 @@ def _wheel_chain(leg_q, leg_qd=None):
     return center, velocity, axis, abad_rate
 
 
-def wheel_position_fk(leg_q):
+def wheel_position_fk(leg_q, *, coefficients=None):
     """Map [..., 12] to [..., 4, 3] wheel centers in FAR, FBL, RAR, RBL order."""
-    return _wheel_chain(leg_q)
+    return _wheel_chain(leg_q, coefficients=coefficients)
 
 
 def wheel_tread(model):
@@ -73,9 +75,9 @@ def wheel_tread(model):
     return torch.tensor([[g.size[0], g.size[1], g.pos[1]] for g in geoms], dtype=torch.float64).T
 
 
-def wheel_contact_kinematics(root, leg_q, leg_qd, tread, floor):
+def wheel_contact_kinematics(root, leg_q, leg_qd, tread, floor, *, coefficients=None):
     """Return base-frame centers, signed ground clearance and lateral contact speed in SI."""
-    center, joint_velocity, axis_local, abad_rate = _wheel_chain(leg_q, leg_qd)
+    center, joint_velocity, axis_local, abad_rate = _wheel_chain(leg_q, leg_qd, coefficients)
     # Rotate all three sets of vectors together. The hip, knee and wheel spin
     # share the wheel axis and their angular contribution has zero projection
     # on that axis's horizontal projection at the tread support point.

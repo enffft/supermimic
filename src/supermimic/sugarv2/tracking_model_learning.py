@@ -1,0 +1,247 @@
+"""Go2W update schedule, full-batch denominators and optimizer ownership."""
+
+from copy import deepcopy
+from dataclasses import dataclass
+from math import cos, pi
+from time import perf_counter
+
+import torch
+
+from supermimic.sugarv2.tracking_world_model import EVENT_GROUPS, VELOCITY_GROUPS, world_model_loss
+
+REAL_UNIT = 2048
+TARGET_TAU = 0.02
+GAMMA, LAMBDA = 0.99, 0.95
+WM_HORIZON, ACTOR_HORIZON = 8, 32
+WM_BATCH, ACTOR_BATCH = 2048, 4096
+CRITIC_EPOCHS, CRITIC_MINIBATCHES = 5, 4
+GEOMETRY = ("base_pose", "leg_position", "arm_position", "jaw_position", "ball_position")
+SI_GEOMETRY = ("base_position", "projected_gravity", *GEOMETRY[1:])
+
+
+@dataclass
+class LearningClock:
+    """Every complete 2048 real transfers pays for one reference cycle."""
+
+    real: int = 0
+    cycles: int = 0
+    wm_windows: int = 0
+    wm_predictions: int = 0
+    wm_valid: int = 0
+    wm_updates: int = 0
+    actor_starts: int = 0
+    imagined: int = 0
+    imagined_valid: int = 0
+    actor_updates: int = 0
+    critic_updates: int = 0
+    target_updates: int = 0
+
+    @property
+    def owed(self):
+        return self.real // REAL_UNIT - self.cycles
+
+
+def actor_rate(updates, base=6e-5, ramp=1000, hold=20000, decay=0):
+    ramp_factor = min(1.0, (updates + 1) / max(1, ramp))
+    progress = min(1.0, max(0, updates - hold) / decay) if decay else 0.0
+    return base * ramp_factor * (0.2 + 0.8 * 0.5 * (1.0 + cos(pi * progress)))
+
+
+def optimizer_step(optimizer, parameters, element_clip=None):
+    parameters = list(parameters)
+    norm = torch.nn.utils.clip_grad_norm_(parameters, 1.0, error_if_nonfinite=True)
+    if element_clip is not None:
+        torch.nn.utils.clip_grad_value_(parameters, element_clip)
+    optimizer.step()
+    return norm.detach()
+
+
+def fit_world_model(model, optimizer, batch, micro_batch):
+    physical_count = batch["valid"].sum().clamp_min(1)
+    event_count = batch["event_valid"].sum().clamp_min(1)
+    optimizer.zero_grad(set_to_none=True)
+    totals = None
+    for start in range(0, len(batch["state"]), micro_batch):
+        part = {name: tensor[start : start + micro_batch] for name, tensor in batch.items()}
+        physical, si, events = world_model_loss(model, part)
+        loss = physical.mean() / physical_count + events.mean() / event_count
+        loss.backward()
+        metrics = torch.cat(
+            (physical / physical_count, (si / physical_count), events / event_count)
+        ).detach()
+        totals = metrics if totals is None else totals + metrics
+    norm = optimizer_step(optimizer, model.parameters())
+    return totals, norm
+
+
+class TrackingLearner:
+    def __init__(self, imagination, args, device):
+        self.imagination, self.args, self.device = imagination, args, device
+        self.model = imagination.model
+        self.actor = imagination.actor
+        self.critic = imagination.critic(device)
+        self.target = deepcopy(self.critic).requires_grad_(False)
+        self.models = {
+            "world_model": self.model,
+            "actor": self.actor,
+            "critic": self.critic,
+            "target": self.target,
+        }
+        self.optimizers = {
+            name: torch.optim.Adam(self.models[name].parameters(), lr=lr)
+            for name, lr in (("world_model", 2e-4), ("actor", args.actor_lr), ("critic", 2e-4))
+        }
+        self.clock = LearningClock()
+
+    def synchronize(self):
+        if self.device.type == "cuda":
+            torch.cuda.synchronize(self.device)
+
+    def transfer(self, batch):
+        return {name: tensor.to(self.device, non_blocking=True) for name, tensor in batch.items()}
+
+    def fit(self, replay, rng):
+        self.model.requires_grad_(True)
+        started = perf_counter()
+        batch = replay.sample_world_model(self.args.wm_batch, WM_HORIZON, rng)
+        valid = int(batch["valid"].sum())
+        sampled = perf_counter()
+        device_batch = self.transfer(batch)
+        self.synchronize()
+        transferred = perf_counter()
+        loss, norm = fit_world_model(
+            self.model, self.optimizers["world_model"], device_batch, self.args.wm_micro
+        )
+        self.synchronize()
+        self.clock.wm_windows += self.args.wm_batch
+        self.clock.wm_predictions += self.args.wm_batch * WM_HORIZON
+        self.clock.wm_valid += valid
+        self.clock.wm_updates += 1
+        groups = (*VELOCITY_GROUPS, *GEOMETRY)
+        expected = len(groups)
+        si_groups = (*VELOCITY_GROUPS, *SI_GEOMETRY)
+        end_si = expected + len(si_groups)
+        return {
+            "replay_s": sampled - started,
+            "transfer_s": transferred - sampled,
+            "update_s": perf_counter() - transferred,
+            "gradient_norm": float(norm),
+            "physical": dict(zip(groups, loss[:expected].tolist(), strict=True)),
+            "si_rmse": dict(zip(si_groups, loss[expected:end_si].sqrt().tolist(), strict=True)),
+            "events": dict(zip(EVENT_GROUPS, loss[end_si:].tolist(), strict=True)),
+            "valid": valid,
+        }
+
+    def actor_update(self, seed, *, gradient_diagnostics=False):
+        self.model.requires_grad_(False)
+        self.optimizers["world_model"].zero_grad(set_to_none=True)
+        args, clock = self.args, self.clock
+        optimizer = self.optimizers["actor"]
+        rate = actor_rate(
+            clock.actor_updates, args.actor_lr, args.actor_ramp, args.actor_hold, args.actor_decay
+        )
+        optimizer.param_groups[0]["lr"] = rate
+        optimizer.zero_grad(set_to_none=True)
+        batch = len(seed["state"])
+        process_mean = seed["state"].new_zeros(())
+        terminal_mean = torch.zeros_like(process_mean)
+        inputs, targets, weights = [], [], []
+        events = []
+        cpu_times = []
+        actor_parameters = list(self.actor.parameters())
+        diagnostics = []
+        for start in range(0, batch, args.actor_micro):
+            part = {name: tensor[start : start + args.actor_micro] for name, tensor in seed.items()}
+            if self.device.type == "cuda":
+                marks = [torch.cuda.Event(enable_timing=True) for _ in range(3)]
+                marks[0].record()
+                events.append(marks)
+            cpu_times.append([perf_counter()])
+            process, terminal, x, y, survival = self.imagination.rollout(
+                part,
+                self.target,
+                ACTOR_HORIZON,
+                GAMMA,
+                LAMBDA,
+            )
+            if gradient_diagnostics and start == 0:
+                for objective in (process, terminal):
+                    gradients = torch.autograd.grad(objective, actor_parameters, retain_graph=True)
+                    diagnostics.append(torch.stack([g.detach().norm() for g in gradients]).norm())
+            if events:
+                marks[1].record()
+            cpu_times[-1].append(perf_counter())
+            fraction = len(part["state"]) / batch
+            (-(process + terminal) * fraction).backward()
+            if events:
+                marks[2].record()
+            cpu_times[-1].append(perf_counter())
+            process_mean += process.detach() * fraction
+            terminal_mean += terminal.detach() * fraction
+            inputs.append(x)
+            targets.append(y)
+            weights.append(survival)
+            del process, terminal
+        norm = optimizer_step(optimizer, actor_parameters, 0.1)
+        self.synchronize()
+        timings = (
+            [sum(mark[i].elapsed_time(mark[i + 1]) for mark in events) / 1000 for i in range(2)]
+            if events
+            else [sum(mark[i + 1] - mark[i] for mark in cpu_times) for i in range(2)]
+        )
+        x, y, w = (torch.cat(values, dim=1).flatten(0, 1) for values in (inputs, targets, weights))
+        clock.actor_starts += batch
+        clock.imagined += batch * ACTOR_HORIZON
+        clock.imagined_valid += int((w > 0).sum())
+        clock.actor_updates += 1
+        metrics = {
+            "lr": rate,
+            "process_return": float(process_mean),
+            "terminal_bootstrap": float(terminal_mean),
+            "gradient_norm": float(norm),
+            "mean_survival": float(w.mean()),
+            "forward_s": timings[0],
+            "backward_s": timings[1],
+        }
+        if diagnostics:
+            metrics["reward_gradient_norm"], metrics["bootstrap_gradient_norm"] = torch.stack(
+                diagnostics
+            ).tolist()
+        return (x, y, w), metrics
+
+    def fit_critic(self, batch):
+        x, y, weight = batch
+        optimizer = self.optimizers["critic"]
+        losses = []
+        for _ in range(CRITIC_EPOCHS):
+            order = torch.randperm(len(x), device=x.device)
+            for idx in order.tensor_split(CRITIC_MINIBATCHES):
+                optimizer.zero_grad(set_to_none=True)
+                error = self.critic(x[idx]).squeeze(-1) - y[idx]
+                loss = (error.square() * weight[idx]).sum() / weight[idx].sum().clamp_min(1)
+                loss.backward()
+                optimizer_step(optimizer, self.critic.parameters())
+                self.clock.critic_updates += 1
+                losses.append(loss.detach())
+        with torch.no_grad():
+            for target, source in zip(
+                self.target.parameters(), self.critic.parameters(), strict=True
+            ):
+                target.lerp_(source, TARGET_TAU)
+            self.clock.target_updates += 1
+            prediction = self.critic(x).squeeze(-1)
+            importance = weight / weight.sum().clamp_min(1)
+            residual = prediction - y
+            variance = (importance * (y - (importance * y).sum()).square()).sum()
+            error = (importance * (residual - (importance * residual).sum()).square()).sum()
+            values = torch.stack(
+                (
+                    torch.stack(losses).mean(),
+                    (prediction * importance).sum(),
+                    (y * importance).sum(),
+                    1 - error / variance.clamp_min(1e-8),
+                )
+            ).tolist()
+        return dict(
+            zip(("loss", "value", "td_lambda_target", "explained_variance"), values, strict=True)
+        )

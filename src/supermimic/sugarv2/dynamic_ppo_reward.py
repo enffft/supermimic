@@ -1,5 +1,7 @@
 """Physical #1049 reward adapted to the current sequential ball task."""
 
+from typing import NamedTuple
+
 import torch
 
 from supermimic.sugarv2.ball_teacher import (
@@ -13,6 +15,15 @@ from supermimic.sugarv2.dynamic_wheels import wheel_position_fk, wheel_soft_cont
 from supermimic.sugarv2.interaction_reference import DT
 
 REWARD_CONTRACT = "historical_teacher_physical_multiball"
+
+
+class RewardContext(NamedTuple):
+    gate: torch.Tensor
+    connected: torch.Tensor
+    assist_drop: torch.Tensor
+    collision: torch.Tensor
+    cleared: torch.Tensor
+    touched: torch.Tensor
 
 
 class PhysicalTeacherReward:
@@ -34,7 +45,20 @@ class PhysicalTeacherReward:
 
     def __call__(self, previous, state, clip, frame, gate, action, last, events, done, switch,
                  *, stationary=None):
-        lane, bank, cfg = self.lane, self.bank, self.config
+        lane = self.lane
+        context = RewardContext(lane.gate, lane.assist_step[:, 1], lane.assist_step[:, 3],
+                                lane.robot_basket_contact, self.cleared, self.touched_basket)
+        reward, parts, cleared, touched = self.evaluate(
+            previous, state, clip, frame, gate, action, last, events, done, switch, context,
+            stationary=stationary,
+        )
+        self.cleared.copy_(cleared)
+        self.touched_basket.copy_(touched)
+        return reward, parts
+
+    def evaluate(self, previous, state, clip, frame, gate, action, last, events, done, switch,
+                 context, *, stationary=None):
+        bank, cfg = self.bank, self.config
         task = gate[:, TASK]
         marks = bank.events[clip, task]
         ref = bank.at(clip, frame, stationary=stationary)
@@ -46,31 +70,31 @@ class PhysicalTeacherReward:
         lifted = ball[:, 2] - bank.scene[clip, bank.order[clip, task], 2]
         # Assistance starts after a measured grasp. Require the measured ball
         # to remain close to the TCP and move with it even while held by CONNECT.
-        grip = self.grip(state, lane.assist_step[:, 1])
+        grip = self.grip(state, context.connected)
         held = grip & (lifted > .05)
         previous_held = self.grip(previous, gate[:, ASSIST_ACTIVE].bool()) & (
             previous[:, BALL][:, 2] > bank.scene[clip, bank.order[clip, task], 2] + .05)
         over_opening = ((ball[:, :2] - bank.basket[:2]).abs() + bank.radius <= bank.half).all(-1)
         fall, grasp, _, placed, _ = events
-        released = gate[:, RELEASED].bool() | (~switch & lane.gate[:, RELEASED].bool())
+        released = gate[:, RELEASED].bool() | (~switch & context.gate[:, RELEASED].bool())
         at_rim = (gate[:, PLACE].bool() | grasp) & held & over_opening & (ball[:, 2] - bank.radius > bank.rim)
-        rim_event = at_rim & ~self.cleared
-        self.cleared |= at_rim
-        collision = lane.robot_basket_contact
-        self.touched_basket |= collision
+        rim_event = at_rim & ~context.cleared
+        cleared = context.cleared | at_rim
+        collision = context.collision
+        touched = context.touched | collision
 
-        required = (frame >= marks[:, LIFT]) & ~released & ((frame < marks[:, RELEASE]) | ~self.cleared)
+        required = (frame >= marks[:, LIFT]) & ~released & ((frame < marks[:, RELEASE]) | ~cleared)
         # Signed progress of the physical ball toward the active placement goal.
         target = bank.release_points[clip, task, :2]
         displacement = (previous[:, BALL][:, :2] - target).norm(dim=-1) - (ball[:, :2] - target).norm(dim=-1)
         _, weight, progress = carry_terms(displacement, held.float(), previous_held.float(), required.float(), DT)
-        settle = released & (switch | (lane.gate[:, SETTLE] > 0)) & self.cleared & ~self.touched_basket
+        settle = released & (switch | (context.gate[:, SETTLE] > 0)) & cleared & ~touched
         legal_placement = placed & settle
         # The jaw can release the constraint outside the opening before the
         # physical lost-contact counter reaches its terminal threshold.
-        drop = done & ~switch & ((lane.gate[:, LOST] >= 3) | lane.assist_step[:, 3])
+        drop = done & ~switch & ((context.gate[:, LOST] >= 3) | context.assist_drop)
         wheels, clearance, lateral = bank.wheel_contact(state)
-        wheel_target = wheel_position_fk(ref[:, JOINTS][:, bank.legs])
+        wheel_target = wheel_position_fk(ref[:, JOINTS][:, bank.legs], coefficients=bank.wheel_coefficients)
         slip_contact = wheel_soft_contact(clearance, cfg.wheel_contact_height_m,
                                          cfg.wheel_contact_softness_m)
         tracking = dict(
@@ -98,5 +122,5 @@ class PhysicalTeacherReward:
         )
         parts = {name: value.masked_fill(drop, 0.) for name, value in parts.items()}
         parts["drop"] = DROP_REWARD * drop
-        self.reset(switch | done)
-        return sum(parts.values()), parts
+        keep = ~(switch | done)
+        return sum(parts.values()), parts, cleared & keep, touched & keep

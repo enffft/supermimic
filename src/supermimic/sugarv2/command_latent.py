@@ -224,14 +224,18 @@ def reference_features(state, future, floor):
     )
 
 
-def conditions(bank, state, last, clip, frame, gate, *, proprio=None):
+def reference_conditions(bank, state, clip, frame, gate):
     future = future_reference(bank, state, clip, frame, gate)
     return (
-        physical_observation(state, last, bank.signature[1], proprio=proprio),
         unified_task(bank, state, clip, gate),
         explicit_command(future[:, 0]),
         reference_features(state, future, bank.signature[1]).flatten(1),
     )
+
+
+def conditions(bank, state, last, clip, frame, gate, *, proprio=None):
+    observation = physical_observation(state, last, bank.signature[1], proprio=proprio)
+    return observation, *reference_conditions(bank, state, clip, frame, gate)
 
 
 def motor_coordinates(spec):

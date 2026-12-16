@@ -196,6 +196,7 @@ class MotionBank:
         self.basket_tolerance = np.deg2rad(task.basket_heading_tolerance_deg)
         self.gate_size = GATE_SIZE + bool(self.basket_wait_steps)
         self.tread = None
+        self.wheel_coefficients = None
         self.records, self.paths, self.ids = [], [], {}
         self.used = 0
         self.frames = torch.empty((sum(len(ref.frames) for ref in refs), FRAME_SIZE), device=device)
@@ -421,7 +422,8 @@ class MotionBank:
 
     def wheel_contact(self, state):
         return wheel_contact_kinematics(state[..., ROOT], state[..., Q].index_select(-1, self.legs),
-                                        state[..., QD].index_select(-1, self.legs), self.tread, self.signature[1])
+                                        state[..., QD].index_select(-1, self.legs), self.tread, self.signature[1],
+                                        coefficients=self.wheel_coefficients)
 
     def fixed_feedforward(self, clip, command_frame):
         """Return the table's pre-projection torque and execution-valid rows."""

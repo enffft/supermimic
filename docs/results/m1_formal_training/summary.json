@@ -1,0 +1,292 @@
+{
+  "training": {
+    "steps": 85983232,
+    "blocks": 1312,
+    "stop_reason": "wall_clock_budget",
+    "preparation_s": 29.60972445702646,
+    "dynamics_updates": 19,
+    "elapsed_s": 9008.59353079804,
+    "snapshots": 144209
+  },
+  "seed": {
+    "layouts": 800,
+    "successful": 744,
+    "snapshots": 87740,
+    "preparation_s": 481.63325956399785
+  },
+  "ppo": {
+    "accepted": 2395,
+    "rejected": 625,
+    "updates_per_block_median": 2.0,
+    "exact_kl_median": 0.015374033246189356,
+    "exact_kl_max": 0.019990520551800728,
+    "initial_logp_max_error": 0.000244140625
+  },
+  "dynamics": {
+    "accepted_blocks": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      25
+    ],
+    "candidates": 2607,
+    "rejected_candidates": 2588,
+    "label_candidates": 1343488,
+    "valid_labels": 1152503,
+    "historical_loss_initial": 0.0013492450816556811,
+    "historical_loss_active_final": 0.0015516031999140978,
+    "historical_loss_limit_final": 0.0015516318439040332
+  },
+  "median_sample_steps_s": 11838.517570719509,
+  "training_episodes": {
+    "birth": {
+      "episodes": 75962,
+      "first_contact": 0,
+      "first_lift": 0,
+      "success": 0,
+      "fall": 0,
+      "drop": 0,
+      "task_timeout": 75962
+    },
+    "uniform_rsi": {
+      "episodes": 76740,
+      "first_contact": 936,
+      "first_lift": 33,
+      "success": 5322,
+      "fall": 0,
+      "drop": 42057,
+      "task_timeout": 29361
+    },
+    "difficult_rsi": {
+      "episodes": 102240,
+      "first_contact": 3651,
+      "first_lift": 63,
+      "success": 2569,
+      "fall": 0,
+      "drop": 72455,
+      "task_timeout": 27216
+    }
+  },
+  "evaluation": {
+    "best": {
+      "sha256": {
+        "teacher": "ee596773862568940573c50048f26a154b7f083153a45ce2cd830c6678d6d711",
+        "dynamics": "2a9cb32469d6d9198f51d334d6bd46dcd51323a567be7ba0a879b182985906da"
+      },
+      "splits": {
+        "fixed": {
+          "scenes": 20,
+          "first_contact": 0,
+          "first_lift": 0,
+          "success": 0,
+          "placements": 0,
+          "falls": 0,
+          "drops": 0,
+          "end_reasons": {
+            "grasp_end_timeout": 20
+          },
+          "median_frames": 766.5,
+          "mean_tcp_rmse_m": 1.215335959567011,
+          "median_tracking": {
+            "base_xy_m": 0.8030406908511925,
+            "base_yaw_rad": 0.8875256463368992,
+            "base_height_m": 0.09946308276298643,
+            "base_tilt_rad": 0.1273139685510558,
+            "leg_rad": 0.28494696868367736,
+            "arm_rad": 0.6292885683703036,
+            "tcp_m": 1.2127081822390235,
+            "wheel_center_body_m": 0.12073814996320203
+          },
+          "median_min_tcp_to_first_ball_m": 1.6349772214889526
+        },
+        "random": {
+          "scenes": 40,
+          "first_contact": 0,
+          "first_lift": 0,
+          "success": 0,
+          "placements": 0,
+          "falls": 0,
+          "drops": 0,
+          "end_reasons": {
+            "grasp_end_timeout": 40
+          },
+          "median_frames": 743.0,
+          "mean_tcp_rmse_m": 1.2068975499237002,
+          "median_tracking": {
+            "base_xy_m": 0.7722114786688883,
+            "base_yaw_rad": 0.867409887505081,
+            "base_height_m": 0.10065441260225025,
+            "base_tilt_rad": 0.12940015836199303,
+            "leg_rad": 0.28707727546244843,
+            "arm_rad": 0.6370135155654526,
+            "tcp_m": 1.2359429697845736,
+            "wheel_center_body_m": 0.12169010517623444
+          },
+          "median_min_tcp_to_first_ball_m": 1.6135415434837341
+        },
+        "holdout": {
+          "scenes": 100,
+          "first_contact": 0,
+          "first_lift": 0,
+          "success": 0,
+          "placements": 0,
+          "falls": 0,
+          "drops": 0,
+          "end_reasons": {
+            "grasp_end_timeout": 100
+          },
+          "median_frames": 743.0,
+          "mean_tcp_rmse_m": 1.2173126226770976,
+          "median_tracking": {
+            "base_xy_m": 0.7637176858625678,
+            "base_yaw_rad": 0.886920252543822,
+            "base_height_m": 0.10090005574660132,
+            "base_tilt_rad": 0.12942533940576606,
+            "leg_rad": 0.28758096606732275,
+            "arm_rad": 0.6385421336462453,
+            "tcp_m": 1.2386259516354856,
+            "wheel_center_body_m": 0.12133031850052733
+          },
+          "median_min_tcp_to_first_ball_m": 1.6476882696151733
+        }
+      },
+      "block": 962,
+      "steps": 63045632
+    },
+    "final": {
+      "sha256": {
+        "teacher": "b505df55d4ffe867471e80925423b5bbacfc0f1c78c87054bde529f74fbb0379",
+        "dynamics": "4c183f079cdbbe685c94b05bf1fd976615a83985913a457b36bebd2096bb9778"
+      },
+      "splits": {
+        "fixed": {
+          "scenes": 20,
+          "first_contact": 0,
+          "first_lift": 0,
+          "success": 0,
+          "placements": 0,
+          "falls": 0,
+          "drops": 0,
+          "end_reasons": {
+            "grasp_end_timeout": 20
+          },
+          "median_frames": 766.5,
+          "mean_tcp_rmse_m": 1.2189139193647336,
+          "median_tracking": {
+            "base_xy_m": 0.8065812958099818,
+            "base_yaw_rad": 0.887439526506046,
+            "base_height_m": 0.09946741869735129,
+            "base_tilt_rad": 0.12712746107307255,
+            "leg_rad": 0.2855201878362533,
+            "arm_rad": 0.6313886471206493,
+            "tcp_m": 1.2197081969780343,
+            "wheel_center_body_m": 0.12051407679784368
+          },
+          "median_min_tcp_to_first_ball_m": 1.6351972818374634
+        },
+        "random": {
+          "scenes": 40,
+          "first_contact": 0,
+          "first_lift": 0,
+          "success": 0,
+          "placements": 0,
+          "falls": 0,
+          "drops": 0,
+          "end_reasons": {
+            "grasp_end_timeout": 40
+          },
+          "median_frames": 743.0,
+          "mean_tcp_rmse_m": 1.2109114607343168,
+          "median_tracking": {
+            "base_xy_m": 0.7766008277108831,
+            "base_yaw_rad": 0.8679942512120216,
+            "base_height_m": 0.10067391578494791,
+            "base_tilt_rad": 0.12922696683199578,
+            "leg_rad": 0.2877421265818412,
+            "arm_rad": 0.6390945635520644,
+            "tcp_m": 1.245147517005416,
+            "wheel_center_body_m": 0.1215139278492061
+          },
+          "median_min_tcp_to_first_ball_m": 1.6212362051010132
+        },
+        "holdout": {
+          "scenes": 100,
+          "first_contact": 0,
+          "first_lift": 0,
+          "success": 0,
+          "placements": 0,
+          "falls": 0,
+          "drops": 0,
+          "end_reasons": {
+            "grasp_end_timeout": 100
+          },
+          "median_frames": 743.0,
+          "mean_tcp_rmse_m": 1.2207980489196402,
+          "median_tracking": {
+            "base_xy_m": 0.769426645288412,
+            "base_yaw_rad": 0.887204670846283,
+            "base_height_m": 0.10090930131413411,
+            "base_tilt_rad": 0.12927209721064403,
+            "leg_rad": 0.288242370238626,
+            "arm_rad": 0.6407011063909763,
+            "tcp_m": 1.2458360189635638,
+            "wheel_center_body_m": 0.1211638200283883
+          },
+          "median_min_tcp_to_first_ball_m": 1.650664508342743
+        }
+      },
+      "block": 1312,
+      "steps": 85983232
+    }
+  },
+  "development": {
+    "first": {
+      "step": 3014656,
+      "block": 46,
+      "success": 0,
+      "placements": 0,
+      "first_lift": 0,
+      "first_contact": 0,
+      "falls": 0,
+      "drops": 0,
+      "mean_tcp_rmse_m": 1.2761347510753247
+    },
+    "best": {
+      "step": 63045632,
+      "block": 962,
+      "success": 0,
+      "placements": 0,
+      "first_lift": 0,
+      "first_contact": 0,
+      "falls": 0,
+      "drops": 0,
+      "mean_tcp_rmse_m": 1.2111566007543753
+    },
+    "last": {
+      "step": 84017152,
+      "block": 1282,
+      "success": 0,
+      "placements": 0,
+      "first_lift": 0,
+      "first_contact": 0,
+      "falls": 0,
+      "drops": 0,
+      "mean_tcp_rmse_m": 1.2164020146358034
+    }
+  }
+}

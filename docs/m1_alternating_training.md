@@ -135,3 +135,7 @@ python -m pytest -q tests/test_m1_alternating_training.py tests/test_m1_command_
   tests/test_m1_learned_dynamics.py tests/test_m1_dynamics_prior_ppo.py \
   tests/test_m1_dynamic_multiball.py tests/test_m1_student_bc.py tests/test_m1_dual_head_execution.py
 ```
+
+## 正式训练测评
+
+150 分钟正式联合训练完成 85,983,232 个真实控制步。`best` 和 `final` 各从完整出生测评 160 场，所有回合均在抓取门控超时，首球双指接触、抬升和完整成功均为 0。[正式训练测评及逐场结果](m1_formal_training_evaluation.md)

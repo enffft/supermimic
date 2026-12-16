@@ -2,12 +2,14 @@ seed: 2026
 num_envs: 4096
 training_minutes: 120
 data: results/go2_mani_contact_tracker/natural_slope_goals.json
+ground_sequences: results/go2_mani_contact_tracker/ground_contact_sequences.json
 control_dt: 0.02
 physics_dt: 0.002
 episode_seconds: 20.0
 joint_margin_rad: 0.03
 action_scale_rad: 1.30
 initial_std_rad: 0.04
+minimum_std_rad: 0.001
 maximum_std_rad: 0.08
 position_tolerance_m: 0.08
 front_load_n: 2.5
@@ -16,34 +18,37 @@ slip_mps: 0.08
 base_speed_mps: 0.10
 angular_speed_rad_s: 0.45
 stand_distance_m: [0.60, 0.85]
-near_stand_distance_m: [[0.27, 0.36], [0.27, 0.36], [0.28, 0.37], [0.29, 0.38],
-                        [0.32, 0.41], [0.35, 0.44], [0.37, 0.46], [0.38, 0.47]]
-near_stand_fraction: 0.70
+sequence:
+  foot_tolerance_m: 0.055
+  base_lag_m: 0.065
+  nearest_ahead_m: 0.025
+  minimum_motion_m: 0.04
+promotion_hold_seconds: 3.0
+promotion_success_rate: 0.50
+promotion_eval_episodes: 64
+promotion_eval_interval_updates: 50
 pspi:
   capacity_per_node: 128
   min_snapshots: 8
   min_age_steps: 5
   minimum_standing_fraction: 0.5
-  mastered_fraction: 0.2
+  uniform_fraction: 0.2
+  node_cap_fraction: 0.25
+  history_fraction: 0.2
+  preview_fraction: 0.1
   allocation_interval: 8
-  promotion_success: 0.70
-  promotion_episodes: 64
-  promotion_windows: 3
   zero_progress_minutes: 20
 rewards:
-  approach: 1.0
-  approach_sigma_m: 0.32
-  approach_progress: 12.0
-  reach: 1.0
-  reach_sigma_m: 0.33
-  rear_reach: 0.12
-  contact: 1.4
-  contact_alpha: 0.45
-  contact_sigma_m: 0.14
-  dual: 1.4
+  reach: 1.2
+  reach_sigma_m: 0.22
+  hold: 1.4
+  hold_alpha: 0.45
+  hold_sigma_m: 0.075
   stable: 2.2
   posture: 0.10
   posture_sigma_rad: 0.35
+  local_success: 0.80
+  final_activation: 5.0
   success: 25.0
   action_rate: 0.20
   power: 0.0015

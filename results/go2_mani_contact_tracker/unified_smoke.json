@@ -1,0 +1,236 @@
+{
+  "old_20deg_U999_far_mean": {
+    "ground": {
+      "steps": 241,
+      "maximum_command_residual_rad": 1.090684175491333,
+      "maximum_angle_residual_rad": 0.7581906318664551
+    },
+    "near_wall": {
+      "steps": 160,
+      "maximum_command_residual_rad": 1.109952449798584,
+      "maximum_angle_residual_rad": 0.8325402736663818
+    },
+    "first_front": {
+      "steps": 54,
+      "maximum_command_residual_rad": 1.006579875946045,
+      "maximum_angle_residual_rad": 0.7839112281799316
+    },
+    "double_front": {
+      "steps": 2188,
+      "maximum_command_residual_rad": 0.9302501678466797,
+      "maximum_angle_residual_rad": 0.7013583183288574
+    }
+  },
+  "guarded_second_swing.json": {
+    "steps": 1405,
+    "maximum_command_residual_rad": 1.1104182257890791,
+    "maximum_angle_residual_rad": 1.1225259712114926
+  },
+  "physical_execution.json": {
+    "steps": 2632,
+    "maximum_command_residual_rad": 1.1286601497272655,
+    "maximum_angle_residual_rad": 1.142284632189709
+  },
+  "wall_release.json": {
+    "steps": 300,
+    "maximum_command_residual_rad": 0.7929789319378784,
+    "maximum_angle_residual_rad": 0.8690333151041723
+  },
+  "reference_targets": {
+    "20": {
+      "steps": 1,
+      "maximum_command_residual_rad": 0.22066165418442418,
+      "maximum_angle_residual_rad": 0.21083837330150623
+    },
+    "30": {
+      "steps": 1,
+      "maximum_command_residual_rad": 0.1812139248119847,
+      "maximum_angle_residual_rad": 0.3043442562906111
+    },
+    "40": {
+      "steps": 1,
+      "maximum_command_residual_rad": 0.2804818493517294,
+      "maximum_angle_residual_rad": 0.3631679564753687
+    },
+    "50": {
+      "steps": 1,
+      "maximum_command_residual_rad": 0.4620015549205583,
+      "maximum_angle_residual_rad": 0.3875274246405567
+    },
+    "60": {
+      "steps": 1,
+      "maximum_command_residual_rad": 0.6443006172718961,
+      "maximum_angle_residual_rad": 0.4470843138917109
+    },
+    "70": {
+      "steps": 1,
+      "maximum_command_residual_rad": 0.47107278111344186,
+      "maximum_angle_residual_rad": 0.31729568589574364
+    },
+    "80": {
+      "steps": 1,
+      "maximum_command_residual_rad": 0.9319657299053288,
+      "maximum_angle_residual_rad": 0.744844415046443
+    },
+    "90": {
+      "steps": 1,
+      "maximum_command_residual_rad": 0.9944952172185484,
+      "maximum_angle_residual_rad": 0.8680625331897043
+    }
+  },
+  "mjwarp_4096_smoke": [
+    {
+      "update": 1,
+      "elapsed_seconds": 10.778468940989114,
+      "ppo/minibatches": 40,
+      "ppo/unique_coverage": 1.0,
+      "performance/rollout_seconds": 9.79185852908995,
+      "performance/optimize_seconds": 0.9802505569532514,
+      "performance/transitions_per_second": 12160.539749903648,
+      "performance/gpu_peak_allocated_bytes": 1035633152,
+      "ppo/probe_kl": 0.00915617123246193,
+      "ppo/actor_grad_clipped_peak": 0.9999999403953552,
+      "ppo/critic_grad_clipped_peak": 0.6589203476905823,
+      "ppo/action_std_rad": 0.04000000283122063,
+      "performance/contact_overflow": 0,
+      "course/20deg/actual_step_share": 0.89990234375,
+      "course/30deg/actual_step_share": 0.10009765625
+    },
+    {
+      "update": 2,
+      "elapsed_seconds": 21.36888114293106,
+      "ppo/minibatches": 40,
+      "ppo/unique_coverage": 1.0,
+      "performance/rollout_seconds": 9.648467016988434,
+      "performance/optimize_seconds": 0.9408554600086063,
+      "performance/transitions_per_second": 12376.477657400867,
+      "performance/gpu_peak_allocated_bytes": 1035633152,
+      "ppo/probe_kl": 0.005089927464723587,
+      "ppo/actor_grad_clipped_peak": 1.0,
+      "ppo/critic_grad_clipped_peak": 0.6890972852706909,
+      "ppo/action_std_rad": 0.039885200560092926,
+      "performance/contact_overflow": 0,
+      "course/20deg/actual_step_share": 0.89990234375,
+      "course/30deg/actual_step_share": 0.10009765625
+    },
+    {
+      "update": 3,
+      "elapsed_seconds": 32.04886263993103,
+      "ppo/minibatches": 40,
+      "ppo/unique_coverage": 1.0,
+      "performance/rollout_seconds": 9.740944094024599,
+      "performance/optimize_seconds": 0.9379530949518085,
+      "performance/transitions_per_second": 12272.680438333942,
+      "performance/gpu_peak_allocated_bytes": 1035633152,
+      "ppo/probe_kl": 0.007520460523664951,
+      "ppo/actor_grad_clipped_peak": 0.9999998807907104,
+      "ppo/critic_grad_clipped_peak": 0.8260866403579712,
+      "ppo/action_std_rad": 0.03985999524593353,
+      "performance/contact_overflow": 0,
+      "course/20deg/actual_step_share": 0.89990234375,
+      "course/30deg/actual_step_share": 0.10009765625
+    }
+  ],
+  "cpu_8_smoke_and_resume": [
+    {
+      "update": 1,
+      "elapsed_seconds": 0.42434782395139337,
+      "ppo/minibatches": 5,
+      "ppo/unique_coverage": 1.0,
+      "performance/rollout_seconds": 0.12898928602226079,
+      "performance/optimize_seconds": 0.2947437680559233,
+      "performance/transitions_per_second": 603.2786915606367,
+      "performance/gpu_peak_allocated_bytes": 0,
+      "ppo/probe_kl": 0.022429874166846275,
+      "ppo/actor_grad_clipped_peak": 0.9999998807907104,
+      "ppo/critic_grad_clipped_peak": 0.6733506917953491,
+      "ppo/action_std_rad": 0.03999999910593033,
+      "performance/contact_overflow": 0,
+      "course/20deg/actual_step_share": 1.0,
+      "course/30deg/actual_step_share": 0.0
+    },
+    {
+      "update": 2,
+      "elapsed_seconds": 0.8110259718960151,
+      "ppo/minibatches": 5,
+      "ppo/unique_coverage": 1.0,
+      "performance/rollout_seconds": 0.1281274639768526,
+      "performance/optimize_seconds": 0.2579722589580342,
+      "performance/transitions_per_second": 662.04930731349,
+      "performance/gpu_peak_allocated_bytes": 0,
+      "ppo/probe_kl": 0.03316381201148033,
+      "ppo/actor_grad_clipped_peak": 0.9999998807907104,
+      "ppo/critic_grad_clipped_peak": 0.6768685579299927,
+      "ppo/action_std_rad": 0.039958346635103226,
+      "performance/contact_overflow": 0,
+      "course/20deg/actual_step_share": 1.0,
+      "course/30deg/actual_step_share": 0.0
+    },
+    {
+      "update": 3,
+      "elapsed_seconds": 1.2395812649047002,
+      "ppo/minibatches": 5,
+      "ppo/unique_coverage": 1.0,
+      "performance/rollout_seconds": 0.13110157602932304,
+      "performance/optimize_seconds": 0.29679780593141913,
+      "performance/transitions_per_second": 597.3558235688665,
+      "performance/gpu_peak_allocated_bytes": 0,
+      "ppo/probe_kl": 0.03459253907203674,
+      "ppo/actor_grad_clipped_peak": 0.9999998807907104,
+      "ppo/critic_grad_clipped_peak": 0.7146009206771851,
+      "ppo/action_std_rad": 0.039898961782455444,
+      "performance/contact_overflow": 0,
+      "course/20deg/actual_step_share": 1.0,
+      "course/30deg/actual_step_share": 0.0
+    }
+  ],
+  "mujoco_viewer_evaluation": {
+    "update": 3,
+    "slope": 90,
+    "node": "standing",
+    "sampled": false,
+    "backend": "mujoco",
+    "seed": 2027,
+    "episodes": 1.0,
+    "success": 0.0,
+    "advance": 0.0,
+    "first": 0.0,
+    "dual": 0.0,
+    "stable1": 0.0,
+    "stable2": 0.0,
+    "stable3": 0.0,
+    "stable5": 0.0,
+    "collision": 0.0,
+    "head": 0.0,
+    "calf": 0.0,
+    "fall": 0.0,
+    "timeout": 1.0,
+    "peak_seconds": 0.0,
+    "precise5": 0.0,
+    "final_active": 0.0,
+    "physical_progress": -1.0,
+    "final_foot_error_m": 0.6762147545814514,
+    "final_FL_error_m": 0.780785322189331,
+    "final_FR_error_m": 0.78497314453125,
+    "final_RL_error_m": 0.5715935826301575,
+    "final_RR_error_m": 0.5675070881843567,
+    "dual/target_jump_rad_p50_p90": null,
+    "dual/foot_tangent_mps_p50_p90": null,
+    "dual/base_speed_mps_p50_p90": null,
+    "dual/spin_rad_s_p50_p90": null,
+    "peak_forward_m_mean": 0.004136264324188232,
+    "peak_height_change_m_mean": 0.0008994042873382568,
+    "peak_pitch_change_deg_mean": 0.3686119616031647,
+    "min_front_error_m_mean": 0.7828792333602905,
+    "success_rate": 0.0,
+    "stable3_rate": 0.0,
+    "correct_contact_rate": 0.0,
+    "precise5_rate": 0.0
+  },
+  "isolated_mjwarp_promotion_smoke": {
+    "promotion_eval_count": 64,
+    "promotion_success_rate": 0.0,
+    "isolated": true
+  },
+  "interactive_viewer": "Launched on MuJoCo/GLFW and ran for the five-second smoke window."
+}

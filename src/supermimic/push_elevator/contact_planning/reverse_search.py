@@ -72,7 +72,7 @@ class ReverseSearch:
         feet, normals = current.contact_positions.copy(), current.contact_normals.copy()
         feet[leg], normals[leg] = goal, normal
         ref = current.pose.copy()
-        wall = normals @ self.plant.normal > 0.9
+        wall = np.isclose(normals @ self.plant.normal, 1.0)
         if (
             self.max_wall_height_gap is not None
             and np.count_nonzero(wall) == 2

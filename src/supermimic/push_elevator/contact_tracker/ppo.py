@@ -1,11 +1,13 @@
-"""Single-policy PPO for final-contact Mani and PSPI."""
+"""Native RSL-RL PPO with unified contact commands and isolated promotion evaluation."""
 
 import math
+import random
 import subprocess
 import time
 from functools import partial
 from pathlib import Path
 
+import numpy as np
 import torch
 import yaml
 from rsl_rl.models import MLPModel
@@ -18,9 +20,10 @@ from ..dual_head_ppo import intermediate_layers, observation_scale
 from ..scene import ROOT
 from ..unilab.env import make_env
 from .data import BANK, SETTINGS, SLOPES, scene_config
+from .pspi import OUTCOMES
 from .task import ACTOR_GROUPS, AUDIT_GEOMS, ContactTrackerTask
 
-SCHEMA = "go2-mani-contact-pspi/dense"
+SCHEMA = "go2-unified-contact-pspi/local-commands"
 read_checkpoint = partial(shared.read_checkpoint, schema=SCHEMA)
 OBS_GROUPS = {"actor": list(ACTOR_GROUPS), "critic": [*ACTOR_GROUPS, "privileged"]}
 
@@ -35,37 +38,42 @@ class ContactActor(MLPModel):
         *,
         scale,
         initial_std_rad,
+        minimum_std_rad,
         maximum_std_rad,
     ):
         super().__init__(obs, obs_groups, obs_set, output_dim, hidden_dims=(1,))
         self.mlp = nn.Sequential(
             observation_scale(self.obs_dim),
             *intermediate_layers(self.obs_dim, 2048, 1024, 512, 256),
-            nn.Linear(256, output_dim),
         )
-        with torch.no_grad():
-            nn.init.uniform_(self.mlp[-1].weight, -1e-3, 1e-3)
-            nn.init.zeros_(self.mlp[-1].bias)
+        self.mean_head = nn.Linear(256, output_dim)
+        self.log_std_head = nn.Linear(256, output_dim)
         scale = torch.tensor(scale)
-        self.log_std = nn.Parameter((initial_std_rad / scale).log())
+        self.register_buffer("action_scale", scale)
+        self.register_buffer("min_log_std", (minimum_std_rad / scale).log())
         self.register_buffer("max_log_std", (maximum_std_rad / scale).log())
+        with torch.no_grad():
+            nn.init.uniform_(self.mean_head.weight, -1e-3, 1e-3)
+            nn.init.zeros_(self.mean_head.bias)
+            nn.init.zeros_(self.log_std_head.weight)
+            self.log_std_head.bias.copy_((initial_std_rad / scale).log())
         self.distribution = HeteroscedasticGaussianDistribution(
             output_dim,
             std_type="log",
-            std_range=(1e-4, 2.0),
+            std_range=(
+                float((minimum_std_rad / scale).min()),
+                float((maximum_std_rad / scale).max()),
+            ),
         )
 
     def forward(self, obs, masks=None, hidden_state=None, stochastic_output=False):
-        mean = self.mlp(torch.cat([obs[key] for key in ACTOR_GROUPS], -1)).tanh()
+        features = self.mlp(torch.cat([obs[key] for key in ACTOR_GROUPS], -1))
+        mean = self.mean_head(features).tanh()
         if stochastic_output:
-            self.distribution.update(
-                torch.stack((mean, self.bounded_log_std().expand_as(mean)), -2)
-            )
+            log_std = self.log_std_head(features).clamp(self.min_log_std, self.max_log_std)
+            self.distribution.update(torch.stack((mean, log_std), -2))
             return self.distribution.sample()
         return mean
-
-    def bounded_log_std(self):
-        return self.log_std.clamp_max(self.max_log_std)
 
 
 class ContactCritic(MLPModel):
@@ -88,6 +96,9 @@ def build_env(cfg, *, num_envs, backend, visual=False, evaluation=None):
         raise ValueError("Use MJWarp for large training batches")
     key = TaskKey(SLOPES[level], 0.75, 0.0, "FL")
     scene = scene_config()
+    if backend == "mujoco" and evaluation is None:
+        # MuJoCo shares a fixed terrain model between worlds. Mixed training uses MJWarp.
+        cfg = {**cfg, "pspi": {**cfg["pspi"], "preview_fraction": 0.0}}
     env = make_env(
         config=scene,
         backend_type=backend,
@@ -104,7 +115,12 @@ def build_env(cfg, *, num_envs, backend, visual=False, evaluation=None):
         bank_path=BANK,
         audit_geoms=AUDIT_GEOMS,
         task_type=ContactTrackerTask,
-        task_kwargs={"tracker": cfg, "data_path": data_path(cfg), "evaluation": evaluation},
+        task_kwargs={
+            "tracker": cfg,
+            "data_path": data_path(cfg),
+            "sequence_path": ROOT / cfg["ground_sequences"],
+            "evaluation": evaluation,
+        },
         settings_overrides={"approach": {"enable_button_manipulation": False}},
         nominal_fixtures=True,
     )
@@ -119,7 +135,7 @@ def build_env(cfg, *, num_envs, backend, visual=False, evaluation=None):
 def actor_options(task, cfg):
     return {
         "scale": task.targets.scale.tolist(),
-        **{key: cfg[key] for key in ("initial_std_rad", "maximum_std_rad")},
+        **{key: cfg[key] for key in ("initial_std_rad", "minimum_std_rad", "maximum_std_rad")},
     }
 
 
@@ -142,6 +158,10 @@ def actor_contract(task):
         **shared.actor_contract(task),
         "mapping": "default_pose_residual_joint_clamp",
         "action_scale_rad": task.targets.scale.tolist(),
+        "history_shape": [5, 46],
+        "feet": ["FL", "FR", "RL", "RR"],
+        "target_representation": "active foot sphere centers and surface normals in body frame",
+        "distribution": "state_dependent_log_std",
     }
 
 
@@ -153,6 +173,7 @@ def contract(env, cfg, runner_cfg):
         "envs": env.num_envs,
         "physics_dt": env.physics_dt,
         "data_sha256": shared.digest(data_path(cfg)),
+        "sequence_sha256": shared.digest(ROOT / cfg["ground_sequences"]),
         "settings": task.cfg,
         "scene": task.config,
         "run": cfg,
@@ -161,9 +182,12 @@ def contract(env, cfg, runner_cfg):
 
 
 def load_actor(env, cfg, checkpoint):
-    if checkpoint["contract"]["actor"] != actor_contract(env.task) or checkpoint["contract"][
-        "data_sha256"
-    ] != shared.digest(data_path(cfg)):
+    expected = checkpoint["contract"]
+    if (
+        expected["actor"] != actor_contract(env.task)
+        or expected["data_sha256"] != shared.digest(data_path(cfg))
+        or expected["sequence_sha256"] != shared.digest(ROOT / cfg["ground_sequences"])
+    ):
         raise ValueError("Checkpoint observation, physical action or contact data contract differs")
     vector = shared.ClimbingVector(env)
     actor = ContactActor(
@@ -178,6 +202,8 @@ def update(vector, runner, rollout_steps):
     start = time.monotonic()
     alg.train_mode()
     obs = vector.get_observations()
+    task = vector.unilab.task
+    exploration = []
     with torch.inference_mode():
         probe = obs[: min(vector.num_envs, 1024)]
         for step in range(rollout_steps):
@@ -186,6 +212,19 @@ def update(vector, runner, rollout_steps):
                 old = tuple(
                     param[: len(probe)].clone() for param in alg.actor.output_distribution_params
                 )
+            std = alg.actor.output_distribution_params[1] * alg.actor.action_scale
+            # Use a rotating, deterministic subset of rollout worlds for distribution diagnostics.
+            selection = slice(step % 8, None, 8)
+            node = task.node[selection]
+            stage = torch.where(
+                task.final_active()[selection],
+                torch.where(node < task.near_node, 2, node - task.near_node + 1),
+                (
+                    task.reached_index[selection]
+                    >= task.sequence_counts[task.terrain_level[selection]] - 3
+                ).long(),
+            )
+            exploration.append((std[selection], stage))
             obs, reward, done, extra = vector.step(action)
             if extra["terminal"] is not None:
                 raise RuntimeError("Mani uses a finite horizon, including its timeout penalty")
@@ -211,6 +250,10 @@ def update(vector, runner, rollout_steps):
     collected = time.monotonic()
     grad = torch.zeros(2, device=vector.device)
     accepted = 0
+    # Native feed-forward storage uses a permutation of the first used rows.
+    batch = vector.num_envs * rollout_steps
+    covered_per_epoch = batch // alg.num_mini_batches * alg.num_mini_batches
+    expected_steps = alg.num_learning_epochs * alg.num_mini_batches
 
     def observe_step(optimizer, args, kwargs):
         nonlocal accepted
@@ -239,30 +282,68 @@ def update(vector, runner, rollout_steps):
     finally:
         hook.remove()
     with torch.inference_mode():
+        if accepted != expected_steps or covered_per_epoch != batch:
+            raise RuntimeError(
+                f"Incomplete PPO optimization or coverage: {accepted}/{expected_steps}, "
+                f"{covered_per_epoch}/{batch}"
+            )
         alg.actor(probe, stochastic_output=True)
         kl = alg.actor.get_kl_divergence(old, alg.actor.output_distribution_params).mean()
         if not all(
             p.isfinite().all() for model in (alg.actor, alg.critic) for p in model.parameters()
         ):
             raise FloatingPointError("Non-finite PPO parameters")
-        std = alg.actor.bounded_log_std().exp()
+        std = torch.cat([values for values, _ in exploration])
+        stages = torch.cat([stage for _, stage in exploration])
         result = {
             "ppo/value_loss": losses["value"],
             "ppo/policy_loss": losses["surrogate"],
             "ppo/entropy": losses["entropy"],
             "ppo/probe_kl": float(kl),
             "ppo/minibatches": accepted,
-            "ppo/unique_coverage": min(1.0, accepted / alg.num_mini_batches),
+            "ppo/unique_coverage": covered_per_epoch / batch,
             "ppo/actor_grad_clipped_peak": float(grad[0]),
             "ppo/critic_grad_clipped_peak": float(grad[1]),
-            "ppo/action_std": float(std.mean()),
-            "ppo/action_std_rad": float((std * 1.30).mean()),
-            "ppo/action_std_rad_min": float((std * 1.30).min()),
-            "ppo/action_std_rad_max": float((std * 1.30).max()),
+            "ppo/action_std": float((std / alg.actor.action_scale).mean()),
+            "ppo/action_std_rad": float(std.mean()),
+            "ppo/action_std_rad_min": float(std.min()),
+            "ppo/action_std_rad_max": float(std.max()),
             "ppo/learning_rate": alg.learning_rate,
             "performance/rollout_seconds": collected - start,
             "performance/optimize_seconds": time.monotonic() - collected,
         }
+        labels = ("ground", "near_wall", "transition", "single", "dual", "stable")
+        high = alg.actor.max_log_std.exp() * alg.actor.action_scale
+        low = alg.actor.min_log_std.exp() * alg.actor.action_scale
+        for i, label in enumerate(labels):
+            subset = std[stages == i]
+            if not subset.numel():
+                continue
+            prefix = f"exploration/std_rad_by_state/{label}"
+            quantiles = subset.flatten().quantile(subset.new_tensor([0.1, 0.5, 0.9])).tolist()
+            result.update(
+                {
+                    f"{prefix}/{key}": value
+                    for key, value in zip(
+                        ("p10", "median", "p90"),
+                        quantiles,
+                        strict=True,
+                    )
+                }
+            )
+            result.update(
+                {
+                    f"{prefix}/count": len(subset),
+                    f"{prefix}/mean": float(subset.mean()),
+                    f"{prefix}/min": float(subset.min()),
+                    f"{prefix}/max": float(subset.max()),
+                    f"{prefix}/lower_fraction": float((subset <= low + 1e-7).float().mean()),
+                    f"{prefix}/upper_fraction": float((subset >= high - 1e-7).float().mean()),
+                }
+            )
+            result.update(
+                {f"{prefix}/joint_{j}": value for j, value in enumerate(subset.mean(0).tolist())}
+            )
         if not all(math.isfinite(value) for value in result.values()):
             raise FloatingPointError("Non-finite PPO statistics")
     return result
@@ -276,12 +357,53 @@ def initialize(args, runner, device):
 def validate(env):
     task = env.task
     if (
-        sum(task.OBS_WIDTHS[name] for name in ACTOR_GROUPS) != 245
+        sum(task.OBS_WIDTHS[name] for name in ACTOR_GROUPS) != 269
         or task.dt != task.tracker["control_dt"]
     ):
         raise ValueError("Invalid Mani observation or control period")
     if task.env.max_episode_length <= task.hold_steps:
         raise ValueError("Episode needs time for both approach and five-second hold")
+
+
+@torch.inference_mode()
+def promotion_evaluation(task, actor, cfg, backend, update):
+    if update % cfg["promotion_eval_interval_updates"]:
+        return
+    device = task.device
+    level = task.pspi.frontier
+    episodes = cfg["promotion_eval_episodes"]
+    python_rng, numpy_rng = random.getstate(), np.random.get_state()
+    try:
+        with torch.random.fork_rng(devices=[device] if device.type == "cuda" else []):
+            env = build_env(
+                {**cfg, "seed": cfg["seed"] + 10_000 + level},
+                num_envs=episodes,
+                backend=backend,
+                evaluation=(level, "standing"),
+            )
+            try:
+                vector = shared.ClimbingVector(env)
+                obs = vector.get_observations()
+                for _ in range(env.max_episode_length):
+                    obs, _, _, _ = vector.step(actor(obs))
+                    if env.task.episode_count.all():
+                        break
+                outcomes = env.task.last_episode
+                stable = outcomes[:, OUTCOMES.index("stable3")].bool()
+                unsafe = outcomes[:, [OUTCOMES.index("collision"), OUTCOMES.index("fall")]].bool()
+                successes = int((stable & ~unsafe.any(-1)).sum())
+                evaluated = int((env.task.episode_count > 0).sum())
+            finally:
+                env.close()
+    finally:
+        random.setstate(python_rng)
+        np.random.set_state(numpy_rng)
+    task.pspi.promote(
+        successes,
+        evaluated,
+        threshold=cfg["promotion_success_rate"],
+        minimum_episodes=episodes,
+    )
 
 
 def train(args):
@@ -311,14 +433,24 @@ def train(args):
             return "no forward PSPI visits or front load after the initial slope exploration budget"
         return None
 
+    def train_update(vector, runner, rollout_steps):
+        stats = update(vector, runner, rollout_steps)
+        task = vector.unilab.task
+        number = task.update + 1
+        since = time.monotonic()
+        if args.backend == "mjwarp":
+            promotion_evaluation(task, runner.alg.actor, cfg, args.backend, number)
+        stats["performance/promotion_eval_seconds"] = time.monotonic() - since
+        return stats
+
     recipe = shared.TrainingRecipe(
         schema=SCHEMA,
-        algorithm_name="PPO Go2 Mani PSPI",
+        algorithm_name="PPO Go2 Unified Contact Tracker",
         build=partial(build_env, backend=args.backend),
         configure=runner_config,
         contract=contract,
         initialize=initialize,
-        update=update,
+        update=train_update,
         validate=validate,
         checkpoint_interval_minutes=interval,
         retain_initial_checkpoint=True,

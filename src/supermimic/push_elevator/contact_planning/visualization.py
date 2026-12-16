@@ -57,6 +57,12 @@ def draw_goals(
             geom = _geom(scene, kind, point, 0.003, rgba)
             if geom is not None:
                 mj.mjv_connector(geom, kind, 0.003, feet[leg], point)
+            normals = getattr(current, "contact_normals", None)
+            if normals is not None:
+                arrow = mj.mjtGeom.mjGEOM_ARROW
+                geom = _geom(scene, arrow, point, 0.004, (*color, 0.95))
+                if geom is not None:
+                    mj.mjv_connector(geom, arrow, 0.004, point, point + 0.085 * normals[leg])
         next_point = following.contact_positions[leg]
         if (
             show_future

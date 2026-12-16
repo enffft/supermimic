@@ -295,8 +295,8 @@ class Execution:
             live_leg = leg
             ground, wall, _ = p.contacts()
             normal = edge.end.contact_normals[leg]
-            force = wall[leg] if normal @ p.normal > 0.9 else ground[leg]
-            wallward = normal @ p.normal > 0.9
+            wallward = np.isclose(normal @ p.normal, 1.0)
+            force = wall[leg] if wallward else ground[leg]
             if self.phase == 1:
                 # Allow true contact to emerge despite compliant surfaces and tracking lag.
                 late = np.clip((self.time / duration - 0.78) / 0.22, 0, 1)

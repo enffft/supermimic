@@ -16,6 +16,7 @@ from ..configuration_bank import TaskKey
 from ..contact_planning.cli import read, write
 from ..contact_planning.equilibrium import Equilibrium
 from ..contact_planning.plant import UP, ContactPlant
+from ..contact_planning.reverse_search import ReverseSearch
 from ..scene import CONFIGS, GROUND, ROOT, WALL, load_config
 from ..unilab.env import make_env
 from ..unilab.model import fixtures
@@ -329,20 +330,83 @@ def generate(cfg, path, slopes=SLOPES, *, shortlist=False):
     )
 
 
+def plan_ground_bridge(plant, cfg, bank):
+    search = ReverseSearch(Equilibrium(plant))
+    start = np.asarray(bank["standing_pose"]).copy()
+    start[0] = -sum(cfg["stand_distance_m"]) / 2
+    plant.place(start)
+    feet = plant.data.geom_xpos[plant.foot].copy()
+    feet[:, 2] = 0
+    normal = np.tile(UP, (4, 1))
+    first = search.fit_stance(feet, normal, start)[0].configuration
+    for x in (-0.36, -0.39, -0.42):
+        end = start.copy()
+        end[0] = x
+        for fit in search.fit_stance(feet + [x - start[0], 0, 0], normal, end)[:2]:
+            edges, connected = search.floor_bridge(first, fit.configuration)
+            if connected:
+                return start, first, edges
+    raise RuntimeError("No floor bridge for the given terrain")
+
+
+def ground_sequence(slope, cfg, bank):
+    """Check a forward floor bridge on this slope's actual MuJoCo geometry."""
+    env, plant = make_plant(slope, cfg)
+    try:
+        start, first, edges = plan_ground_bridge(plant, cfg, bank)
+        moves = [edge for edge in edges if edge.swing_leg >= 0]
+        nodes = []
+        for configuration in [first, *(edge.end for edge in moves)]:
+            target = configuration.joint_positions + configuration.feedforward_torques / plant.kp
+            plant.place(configuration.pose)
+            for _ in range(round(1 / plant.dt)):
+                if plant.step(target):
+                    raise RuntimeError(f"Collision in {slope}° ground stance")
+            ground, ramp, _ = plant.contacts()
+            if ground.min() < cfg["rear_load_n"] or ramp.max() > 0.1:
+                raise RuntimeError(f"Invalid ground support at {slope}°")
+            nodes.append(
+                {
+                    "position": configuration.contact_positions.tolist(),
+                    "pose": configuration.pose.tolist(),
+                    "target": target.tolist(),
+                    "minimum_terminal_ground_load_n": float(ground.min()),
+                    "maximum_terminal_ramp_load_n": float(ramp.max()),
+                }
+            )
+        return {
+            "slope": slope,
+            "start_x": float(start[0]),
+            "nodes": nodes,
+            "minimum_path_clearance_m": float(min(edge.clearance for edge in moves)),
+        }
+    finally:
+        env.close()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=SETTINGS)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--slope", type=int, choices=SLOPES)
     parser.add_argument("--shortlist", action="store_true")
+    parser.add_argument("--ground-sequences", action="store_true")
     args = parser.parse_args()
     if args.slope is not None and args.output is None:
         parser.error("--slope requires a separate --output")
     cfg = yaml.safe_load(args.config.read_text())
+    slopes = SLOPES if args.slope is None else (args.slope,)
+    if args.ground_sequences:
+        bank = read(ROOT / cfg["data"])
+        write(
+            args.output or ROOT / cfg["ground_sequences"],
+            {"slopes": [ground_sequence(slope, cfg, bank) for slope in slopes]},
+        )
+        return
     generate(
         cfg,
         args.output or ROOT / cfg["data"],
-        SLOPES if args.slope is None else (args.slope,),
+        slopes,
         shortlist=args.shortlist,
     )
 

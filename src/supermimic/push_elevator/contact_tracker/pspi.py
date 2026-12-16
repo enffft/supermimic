@@ -1,18 +1,19 @@
-"""Forward state collection and control-step allocation for Mani."""
+"""Forward state collection and allocation by slope and physical progress."""
 
 import math
 
 import numpy as np
 import torch
 
-NODES = ("standing", "approach", "adjust", "single", "dual", "stable")
 OUTCOMES = (
     "episodes",
     "success",
     "advance",
     "first",
     "dual",
+    "stable1",
     "stable2",
+    "stable3",
     "stable5",
     "collision",
     "head",
@@ -21,31 +22,50 @@ OUTCOMES = (
     "timeout",
     "peak_seconds",
     "precise5",
+    "final_active",
+    "physical_progress",
+    "final_foot_error_m",
+    "final_FL_error_m",
+    "final_FR_error_m",
+    "final_RL_error_m",
+    "final_RR_error_m",
 )
 SNAPSHOT = {
     "state": (37,),
-    "history": (5, 42),
+    "history": (5, 46),
     "target": (12,),
     "force": (2, 4, 3),
     "goal": (),
     "node": (),
+    "active_index": (),
+    "reached_index": (),
     "level": (),
     "update": (),
 }
 
 
 class PSPI:
-    def __init__(self, levels, worlds, cfg, device, generator, fixed_level, fixed_node):
+    def __init__(self, ground_counts, worlds, cfg, device, generator, fixed_level, fixed_node):
         self.cfg = cfg
         self.device = device
         self.generator = generator
         self.worlds = worlds
-        self.levels = levels
-        self.groups = len(NODES) * levels
+        self.ground_counts = ground_counts
+        self.nodes = (
+            "standing",
+            *(f"ground_{i + 1}" for i in range(max(ground_counts))),
+            "near_wall",
+            "single",
+            "dual",
+            "stable",
+        )
+        self.levels = len(ground_counts)
+        self.groups = len(self.nodes) * self.levels
         self.fixed_level = fixed_level
         self.fixed_node = fixed_node
         self.frontier = 0
-        self.streak = 0
+        self.promotion_rate = 0.0
+        self.promotion_count = 0
         self.capacity = cfg["capacity_per_node"]
         self.count = torch.zeros(self.groups, device=device, dtype=torch.long)
         self.pool = {
@@ -63,13 +83,12 @@ class PSPI:
         self.window = torch.zeros((self.groups, len(OUTCOMES)), device=device)
         self.totals = torch.zeros_like(self.window)
         self.recent = np.zeros((self.groups, 2))
-        self.promotion = np.zeros(2)
         self.order = torch.randperm(worlds, generator=generator, device=device)
         self.assign()
 
     def capture(self, level, node, valid, snapshot, update):
         # Limit duplication from a single time slice. The ring also bounds memory.
-        groups = level * len(NODES) + node
+        groups = level * len(self.nodes) + node
         for group in groups[valid].unique().tolist():
             rows = (valid & (groups == group)).nonzero().flatten()
             n = min(len(rows), 4, self.capacity)
@@ -84,37 +103,47 @@ class PSPI:
 
     def assign(self):
         if self.fixed_level is not None:
-            self.proposed.fill_(self.fixed_level * len(NODES) + self.fixed_node)
+            node = self.nodes.index(self.fixed_node)
+            if self.ground_counts[self.fixed_level] < node <= max(self.ground_counts):
+                raise ValueError("Requested ground node does not exist at this slope")
+            self.proposed.fill_(self.fixed_level * len(self.nodes) + node)
             return
         count = self.count.cpu().numpy()
         recent = self.recent
-        mastered = round(self.worlds * self.cfg["mastered_fraction"]) if self.frontier else 0
+        history = round(self.worlds * self.cfg["history_fraction"]) if self.frontier else 0
+        preview = (
+            round(self.worlds * self.cfg["preview_fraction"])
+            if self.frontier < self.levels - 1
+            else 0
+        )
         budgets = [
-            mastered // self.frontier + int(i < mastered % self.frontier)
+            history // self.frontier + int(i < history % self.frontier)
             for i in range(self.frontier)
         ]
-        budgets.append(self.worlds - mastered)
+        budgets.append(self.worlds - history - preview)
+        if preview:
+            budgets.append(preview)
         groups = []
         for level, budget in enumerate(budgets):
-            standing = level * len(NODES)
+            standing = level * len(self.nodes)
             options = [
                 standing + i
-                for i in range(1, len(NODES))
+                for i in range(1, len(self.nodes))
                 if count[standing + i] >= self.cfg["min_snapshots"]
             ]
+            cap = math.ceil(budget * self.cfg["node_cap_fraction"])
             extra = min(
                 budget - math.ceil(budget * self.cfg["minimum_standing_fraction"]),
-                len(options) * math.ceil(budget * 0.25),
+                len(options) * cap,
             )
-            groups += [standing] * (budget - extra if options else budget)
-            if not options or extra == 0:
+            groups += [standing] * (budget - extra)
+            if not extra:
                 continue
             allocation = np.zeros(len(options), dtype=int)
-            # Difficulty matters once there is evidence of onward progress. Stalled nodes retain a base weight.
-            weights = 0.12 + (1 - recent[options, 0]) * np.sqrt(recent[options, 1])
-            cap = math.ceil(budget * 0.25)
-            for _ in range(extra):
-                priority = weights / (allocation + 1)
+            weights = 0.12 + 1 - recent[options, 1]
+            uniform = min(extra, round(budget * self.cfg["uniform_fraction"]))
+            for i in range(extra):
+                priority = (1 if i < uniform else weights) / (allocation + 1)
                 priority[allocation >= cap] = -1
                 allocation[priority.argmax()] += 1
             for group, size in zip(options, allocation, strict=True):
@@ -129,28 +158,30 @@ class PSPI:
         self.recent[nonempty] = (
             0.9 * self.recent[nonempty] + 0.1 * window[nonempty, 1:3] / window[nonempty, :1]
         )
-        if self.fixed_level is None and self.frontier < self.levels - 1:
-            self.promotion += window[self.frontier * len(NODES), :2]
-            if self.promotion[0] >= self.cfg["promotion_episodes"]:
-                rate = self.promotion[1] / self.promotion[0]
-                self.streak = self.streak + 1 if rate >= self.cfg["promotion_success"] else 0
-                self.promotion[:] = 0
-                if self.streak >= self.cfg["promotion_windows"]:
-                    self.frontier += 1
-                    self.streak = 0
-                    self.assign()
         if update % self.cfg["allocation_interval"] == 0 and self.fixed_level is None:
             self.assign()
         return window
+
+    def promote(self, successes, episodes, *, threshold, minimum_episodes):
+        self.promotion_count = episodes
+        self.promotion_rate = successes / max(episodes, 1)
+        if (
+            self.fixed_level is None
+            and self.frontier < self.levels - 1
+            and episodes >= minimum_episodes
+            and self.promotion_rate >= threshold
+        ):
+            self.frontier += 1
+            self.assign()
 
     def state_dict(self):
         names = ("count", "pool", "steps", "resets", "first_visit", "totals", "order", "proposed")
         # Compact primitive-only checkpoint compatible with weights_only loading.
         return {name: getattr(self, name) for name in names} | {
             "frontier": self.frontier,
-            "streak": self.streak,
+            "promotion_rate": self.promotion_rate,
+            "promotion_count": self.promotion_count,
             "recent": self.recent.tolist(),
-            "promotion": self.promotion.tolist(),
         }
 
     def load(self, state, *, pool_only=False):
@@ -160,6 +191,6 @@ class PSPI:
             for name in ("steps", "resets", "first_visit", "totals", "order", "proposed"):
                 getattr(self, name).copy_(state[name])
             self.frontier = state["frontier"]
-            self.streak = state["streak"]
+            self.promotion_rate = state["promotion_rate"]
+            self.promotion_count = state["promotion_count"]
             self.recent[:] = state["recent"]
-            self.promotion[:] = state["promotion"]

@@ -1,286 +1,292 @@
-"""Check Mani reward ordering, snapshot restoration and backend contact drift."""
+"""Compare complete discounted returns and check the planned and terminal contacts."""
 
 import argparse
-import gzip
 import itertools
-import json
+import math
 from pathlib import Path
-from types import SimpleNamespace
 
-import mujoco as mj
 import numpy as np
 import torch
 import yaml
-from PIL import Image
 
+from supermimic.push_elevator.contact_planning.cli import read, write
+from supermimic.push_elevator.contact_planning.execution import Execution
 from supermimic.push_elevator.contact_tracker import ppo
-from supermimic.push_elevator.contact_tracker.data import SLOPES, make_plant
-from supermimic.push_elevator.contact_tracker.task import (
-    TASK_REWARDS,
-    final_contact_rewards,
-    operation_gap,
+from supermimic.push_elevator.contact_tracker.data import (
+    SLOPES,
+    make_plant,
+    plan_ground_bridge,
+    verify,
 )
-from supermimic.push_elevator.ppo_climbing import ClimbingVector
-from supermimic.push_elevator.unilab.feet import GO2_FOOT_RADIUS, go2_feet_world
+from supermimic.push_elevator.contact_tracker.task import contact_rewards
+from supermimic.push_elevator.unilab.feet import GO2_FOOT_RADIUS
 
 
-def reward_cases(cfg):
-    gamma, dt = cfg["ppo"]["gamma"], cfg["control_dt"]
-    scores = {}
-    cases = (
-        "idle",
-        "approach",
-        "adjust",
-        "reach_air",
-        "single",
-        "dual",
-        "stable",
-        "delayed_stable",
-    )
-    for case in cases:
-        commit = case in ("stable", "delayed_stable")
-        begin = 400 if case == "delayed_stable" else 125
-        n = begin + 250 if commit else round(cfg["episode_seconds"] / dt)
-        step = torch.arange(n)
-        phase = ((step + 1) / begin).clamp_max(1)
-        advances = case not in ("idle", "reach_air")
-        gap = 0.38 - 0.32 * phase * advances
-        previous = torch.cat((torch.tensor([0.38]), gap[:-1]))
-        distances = torch.full((n, 4), 0.65)
-        if case != "idle":
-            distances[:, :2] -= ({"approach": 0.32, "adjust": 0.42}.get(case, 0.49)) * phase[
-                :, None
-            ]
-            if advances:
-                distances[:, 2:] -= 0.20 * phase[:, None]
-        front = torch.zeros_like(distances[:, :2], dtype=torch.bool)
-        front[:, 0] = (step >= begin) & (case in ("single", "dual", "stable", "delayed_stable"))
-        front[:, 1] = (step >= begin) & (case in ("dual", "stable", "delayed_stable"))
-        quality = torch.full_like(gap, 0.30 if case == "dual" else 1.0)
-        terms = final_contact_rewards(
-            gap,
-            previous,
-            distances,
-            front,
-            torch.ones_like(front),
-            quality,
-            torch.full_like(gap, 0.05),
-            cfg["rewards"],
-            dt,
-        )
-        running = (torch.stack(terms).sum(0) - ((step < begin) & advances) * 0.15) * dt
-        dense = float((running * gamma**step).sum())
-        terminal = cfg["rewards"]["success"] if commit else -cfg["rewards"]["timeout"]
-        scores[case] = {"dense": dense, "total": dense + terminal * gamma ** (n - 1)}
-    order = ("idle", "approach", "adjust", "single", "dual", "stable")
-    # The dense-only comparison makes a success bonus insufficient to pass this test.
-    assert scores["approach"]["dense"] > scores["idle"]["dense"]
-    assert scores["stable"]["dense"] > scores["single"]["dense"]
-    assert scores["delayed_stable"]["total"] > scores["single"]["total"]
-    assert all(scores[b]["total"] > scores[a]["total"] for a, b in itertools.pairwise(order))
-    return scores
+def discounted_reward(
+    cfg,
+    distance,
+    loads,
+    final,
+    quality,
+    joint_error,
+    *,
+    regularization=0,
+    safety_at=None,
+    successes_at=None,
+    timed_out=True,
+    local_successes=(),
+    final_activation_at=None,
+):
+    w = cfg["rewards"]
+    terms = contact_rewards(distance, loads, final, quality, joint_error, w)
+    reward = (sum(terms) - regularization) * cfg["control_dt"]
+    if safety_at is not None:
+        reward = reward[: safety_at + 1].clone()
+        reward[-1] = -w["safety"]
+    elif timed_out:
+        reward[-1] -= w["timeout"]
+    if successes_at is not None:
+        reward[successes_at] += w["success"]
+    if final_activation_at is not None:
+        reward[final_activation_at] += w["final_activation"]
+    for step in local_successes:
+        reward[step] += w["local_success"]
+    discounts = cfg["ppo"]["gamma"] ** torch.arange(len(reward), dtype=reward.dtype)
+    return {
+        "discounted_return": float(reward @ discounts),
+        "steps": len(reward),
+        "reach_dense_return": float((terms[0][: len(reward)] * cfg["control_dt"]) @ discounts),
+        "hold_dense_return": float((terms[1][: len(reward)] * cfg["control_dt"]) @ discounts),
+    }
 
 
-def historical_returns(cfg):
-    file = Path("results/go2_brace_transition_review/trajectories/policy_676_30.json.gz")
-    source = json.loads(gzip.decompress(file.read_bytes()))
-    goal = json.loads(ppo.data_path(cfg).read_text())["slopes"][1]["goals"][0]
-    comparison = {}
-    for example in source["examples"]:
-        frames = example["frames"]
-        state = torch.tensor([row["state"] for row in frames])
-        feet, velocity = go2_feet_world(state)
-        normal = torch.tensor(goal["normal"])
-        distance = (feet - GO2_FOOT_RADIUS * normal - torch.tensor(goal["goal"])).norm(dim=-1)
-        front = torch.tensor([row["region_force"] for row in frames]) >= cfg["front_load_n"]
-        # The archive stores rear ground-contact bits, without force magnitude.
-        rear = torch.tensor([row["ground"][2:] for row in frames], dtype=torch.bool)
-        actual = torch.cat((front, rear), dim=-1)
-        slip = (velocity - (velocity * normal).sum(-1, keepdim=True) * normal).norm(dim=-1)
-        quality = (
-            -(slip.amax(-1) / cfg["slip_mps"]).square()
-            - (state[:, 19:22].norm(dim=-1) / cfg["base_speed_mps"]).square()
-            - (state[:, 22:25].norm(dim=-1) / cfg["angular_speed_rad_s"]).square()
-        ).exp()
-        gap = operation_gap(state[:, 0], torch.tensor(goal["goal"])[:2, 0].mean())
-        target = torch.tensor([row["target"] for row in frames])
-        joint = (state[:, 7:19] - torch.tensor(goal["pose"][7:])).square().mean(-1)
-        terms = final_contact_rewards(
-            gap,
-            torch.cat((gap[:1], gap[:-1])),
+def synthetic_cases(cfg):
+    steps = round(cfg["episode_seconds"] / cfg["control_dt"])
+    final_step = 240
+    # Matched prefixes isolate the effects of command completion, physical load and stability.
+    cases = {
+        "standing": (False, False, 0, False),
+        "track_ground": (True, False, 0, False),
+        "reach_final_without_front_load": (True, True, 0, False),
+        "single_support": (True, True, 1, False),
+        "dual_unstable": (True, True, 2, False),
+        "dual_stable": (True, True, 2, True),
+        "collision_with_local_contact": (True, True, 2, False),
+    }
+    result = {}
+    for key, (move, final_active, front, stable) in cases.items():
+        distance = torch.tensor([0.12, 0.12, 0.12, 0.12]).repeat(steps, 1)
+        load = torch.ones(steps, 4, dtype=torch.bool)
+        final = torch.zeros(steps, dtype=torch.bool)
+        quality = torch.zeros(steps)
+        joint_error = torch.full((steps,), 0.1)
+        regs = torch.full((steps,), 0.02)
+        if move:
+            distance[:final_step] = torch.tensor([0.035, 0.04, 0.045, 0.05])
+            distance[final_step:] = 0.05
+            load[:final_step:4, 0] = False
+            regs[:final_step] += 0.12
+        if final_active:
+            final[final_step:] = True
+            distance[final_step:] = torch.tensor([0.08, 0.08, 0.10, 0.10])
+            load[final_step:, :2] = False
+            load[final_step:, :front] = True
+            if front == 2:
+                quality[final_step:] = 0.88 if stable else 0.18
+                regs[final_step:] += 0.015 if stable else 0.12
+        result[key] = discounted_reward(
+            cfg,
             distance,
-            front,
-            rear,
+            load,
+            final,
             quality,
-            joint,
-            cfg["rewards"],
-            source["dt"],
+            joint_error,
+            regularization=regs,
+            safety_at=final_step + 25 if key.startswith("collision") else None,
+            successes_at=final_step + 249 if stable else None,
+            timed_out=not stable,
+            local_successes=range(29, final_step, 30) if move else (),
+            final_activation_at=final_step - 1 if final_active else None,
         )
-        safe = ~torch.tensor([row["collision"] for row in frames])
-        discount = cfg["ppo"]["gamma"] ** torch.arange(len(frames))
-        parts = torch.stack(terms) * safe * discount * source["dt"]
-        change = torch.diff(target, dim=0, prepend=target[:1]).square().mean(-1)
-        slip_cost = (slip * actual).sum(-1) / actual.sum(-1).clamp_min(1)
-        cost = cfg["rewards"]["action_rate"] * change + cfg["rewards"]["slip"] * slip_cost
-        comparison[example["label"]] = {
-            "frames": len(frames),
-            "historical_hold_s": example["best_hold_s"],
-            "dual_frames": int(actual.all(-1).sum()),
-            "reward_components": dict(zip(TASK_REWARDS, parts.sum(-1).tolist(), strict=True)),
-            "partial_discounted_return": float(
-                parts.sum() - (cost * discount).sum() * source["dt"]
-            ),
-        }
-    return comparison
+    lower = [
+        result[key]["discounted_return"]
+        for key in (
+            "standing",
+            "track_ground",
+            "single_support",
+            "dual_unstable",
+            "dual_stable",
+        )
+    ]
+    if not all(a < b for a, b in itertools.pairwise(lower)):
+        raise RuntimeError(f"Unexpected synthetic return ordering: {lower}")
+    return result
 
 
-def check_spawn(cfg, slope):
-    env, plant = make_plant(slope, cfg)
+@torch.inference_mode()
+def physical_ground_returns(cfg, slope, frames, reset_feet):
+    level = SLOPES.index(slope)
+    env = ppo.build_env(cfg, num_envs=1, backend="mujoco", evaluation=(level, "standing"))
     try:
-        tests = []
-        for radius in np.linspace(*cfg["near_stand_distance_m"][SLOPES.index(slope)], 5):
-            pose = np.asarray(json.loads(ppo.data_path(cfg).read_text())["standing_pose"])
-            pose[0] = -radius
-            plant.place(pose)
-            minimum = float("inf")
-            for _ in range(15):
-                assert not plant.step(plant.offset)
-                floor, ramp, _ = plant.contacts()
-                assert not ramp.any()
-                assert floor.min() >= cfg["rear_load_n"]
-                minimum = min(minimum, float(floor.min()))
-            tests.append({"distance_m": radius, "min_floor_load_n": minimum})
-        return tests
+        task = env.task
+        task.start_x.fill_(frames[0]["pose"][0])
+        task.start_feet[0] = torch.as_tensor(reset_feet)
+        ahead = task.sequence_valid[level] & (
+            task.sequence_base_x[level] > task.start_x + cfg["sequence"]["nearest_ahead_m"]
+        )
+        first = int(ahead.long().argmax())
+        steps = env.max_episode_length
+
+        def score(rows):
+            task.active_index.fill_(first)
+            task.reached_index.fill_(-1)
+            distances, loads, stages, bonuses, reg = [], [], [], [], []
+            previous = task.default.numpy()
+            activation = None
+            for i, frame in enumerate(rows[:steps]):
+                points, normal = task.active_contacts(
+                    task.goal, task.terrain_level, task.active_index
+                )
+                feet = torch.tensor([frame["feet"]])
+                distance = (feet - GO2_FOOT_RADIUS * normal - points).norm(dim=-1)
+                floor = torch.tensor([frame["force_ground"]])
+                ramp = torch.tensor([frame["force_wall"]])
+                before = int(task.active_index[0])
+                final = bool(task.final_active()[0])
+                loaded = floor >= cfg["rear_load_n"]
+                if final:
+                    loaded[:, :2] = ramp[:, :2] >= cfg["front_load_n"]
+                distances.append(distance[0])
+                loads.append(loaded[0])
+                stages.append(final)
+                # All these recorded examples stay on the floor.
+                assert not frame["pairs"]
+                visited = task.advance_sequence(
+                    feet, torch.tensor([frame["pose"][0]]), floor, torch.tensor([True])
+                )
+                if not final and int(visited[0]) >= before:
+                    bonuses.append(i)
+                    if task.final_active().item():
+                        activation = i
+                target = np.asarray(frame["target"])
+                w = cfg["rewards"]
+                slip = np.asarray(frame["slip"])
+                reg.append(
+                    w["power"] * np.abs(np.asarray(frame["torque"]) * frame["velocity"][6:]).sum()
+                    + w["action_rate"] * np.mean((target - previous) ** 2)
+                    + w["slip"] * float(slip[loaded[0].numpy()].mean())
+                    if loaded.any()
+                    else 0.0
+                )
+                previous = target
+            return {
+                **discounted_reward(
+                    cfg,
+                    torch.stack(distances),
+                    torch.stack(loads),
+                    torch.tensor(stages),
+                    torch.zeros(steps),
+                    torch.zeros(steps),
+                    regularization=torch.tensor(reg, dtype=torch.float32),
+                    local_successes=bonuses,
+                    final_activation_at=activation,
+                ),
+                "active_index": int(task.active_index[0]),
+                "reached_index": int(task.reached_index[0]),
+                "local_success_count": len(bonuses),
+                "timeout_seconds": steps * env.task.dt,
+            }
+
+        def freeze_after(step):
+            frame = {**frames[step], "velocity": [0.0] * 18, "slip": [0.0] * 4}
+            return [*frames[:step], *([frame] * (steps - step))]
+
+        result = {
+            "controller_ground_replay": score(frames),
+            "freeze_initial_frame": score(freeze_after(0)),
+            "freeze_during_approach_4p2s": score(freeze_after(210)),
+            "freeze_during_approach_11s": score(freeze_after(550)),
+        }
+        if result["controller_ground_replay"]["discounted_return"] <= max(
+            case["discounted_return"] for key, case in result.items() if key.startswith("freeze")
+        ):
+            raise ValueError(f"Ground tracking loses to a frozen comparison: {result}")
+        return result
     finally:
         env.close()
 
 
-@torch.inference_mode()
-def brace_compare(cfg, slope, backend):
-    level = SLOPES.index(slope)
-    env = ppo.build_env(cfg, num_envs=1, backend=backend, evaluation=(level, 0))
+def validate_slope(cfg, bank, slope):
+    env, plant = make_plant(slope, cfg)
     try:
-        task = env.task
-        case = json.loads(ppo.data_path(cfg).read_text())["slopes"][level]["goals"][0]
-        original = task.write_snapshot
-        pose = task.default.new_tensor(case["pose"])
-        target = task.default.new_tensor(case["hold"]["target"])
-        state = torch.cat((pose, pose.new_zeros(18)))
-        reference_feet, _ = go2_feet_world(state[None])
-        normals = task.default.new_tensor(case["normal"])
-
-        def set_diagnostic_pose(rows, states, history, targets, force):
-            original(
-                rows, state.expand(len(rows), -1), history, target.expand(len(rows), -1), force
-            )
-
-        task.write_snapshot = set_diagnostic_pose
-        env.reset()
-        task.write_snapshot = original
-        task.age.zero_()
-        vector = ClimbingVector(env)
-        action = task.targets.encode(target)[None]
-        drift = 0.0
-        peak_slip = 0.0
-        tail_slip = 0.0
-        min_load = float("inf")
-        previous = reference_feet
-        for step in range(300):
-            _, _, done, _ = vector.step(action)
-            feet, velocity = go2_feet_world(task.current_state)
-            delta = feet - previous
-            tangent = delta - (delta * normals).sum(-1, keepdim=True) * normals
-            speed = velocity - (velocity * normals).sum(-1, keepdim=True) * normals
-            max_slip = float(speed.norm(dim=-1).max())
-            peak_slip = max(peak_slip, max_slip)
-            if step >= 50:
-                tail_slip = max(tail_slip, max_slip)
-                if not done.item():
-                    load = task.contact_status()
-                    min_load = min(
-                        min_load, float(load[0][0, 2:].min()), float(load[1][0, :2].min())
-                    )
-            drift += float(tangent.norm(dim=-1).mean())
-            previous = feet
-            if done.item():
-                break
-        return {
-            "steps": step + 1,
-            "success": bool(task.last_episode[0, 1]),
-            "longest_stable_s": max(
-                int(task.hold_peak_steps[0]) * task.dt, float(task.last_episode[0, 12])
-            ),
-            "collision": bool(task.last_episode[0, 7]),
-            "max_slip_mps": peak_slip,
-            "max_slip_after_1s_mps": tail_slip,
-            "min_load_after_1s_n": min_load if min_load != float("inf") else None,
-            "cumulative_tangent_m_per_foot": drift,
-            "max_net_foot_displacement_m": float((previous - reference_feet).norm(dim=-1).max()),
+        reference = next(row["goals"][0] for row in bank["slopes"] if row["slope"] == slope)
+        hold = verify(
+            plant,
+            np.array(reference["pose"]),
+            None,
+            np.array(reference["goal"]),
+            np.array(reference["normal"]),
+            cfg,
+            target=np.array(reference["hold"]["target"]),
+        )
+        if hold["stable_seconds"] < 5.0 or hold["collision"]:
+            raise RuntimeError(f"Invalid terminal brace at {slope}°")
+        start, _, edges = plan_ground_bridge(plant, cfg, bank)
+        plant.start = start
+        plant.place(start)
+        reset_feet = plant.data.geom_xpos[plant.foot].copy()
+        execution = Execution(plant, edges, time_scale=0.55, hold_s=cfg["episode_seconds"])
+        while execution.status == "running" and execution.index < len(edges):
+            execution.step()
+        arrival = len(execution.rows)
+        if execution.index != len(edges):
+            raise RuntimeError(f"{slope}° physical floor replay failed: {execution.status}")
+        horizon = math.ceil(cfg["episode_seconds"] / plant.dt)
+        for _ in range(max(round(1.0 / plant.dt), horizon - arrival)):
+            if execution.step() is None:
+                raise RuntimeError(f"{slope}° floor holding failed: {execution.status}")
+        tail = execution.rows[arrival:]
+        if min(min(row["force_ground"]) for row in tail) < cfg["rear_load_n"]:
+            raise RuntimeError(f"{slope}° final floor stance lost loading")
+        result = {
+            "ground_replay": {
+                "completed_edges_including_initial_body_shift": len(execution.completed),
+                "arrival_seconds": arrival * plant.dt,
+                "controller_time_scale": execution.time_scale,
+                "minimum_tail_load_n": min(min(row["force_ground"]) for row in tail),
+                "maximum_tail_base_speed_mps": max(row["base_speed"] for row in tail),
+                "maximum_tail_spin_rad_s": max(row["angular_speed"] for row in tail),
+                "collisions": sum(bool(row["pairs"]) for row in execution.rows),
+                "final_base_x_m": execution.rows[-1]["pose"][0],
+            },
+            "terminal_fixed_pd": hold,
         }
+        if slope in (20, 90):
+            assert len(execution.rows) >= math.ceil(cfg["episode_seconds"] / plant.dt)
+            result["physical_ground_returns"] = physical_ground_returns(
+                cfg,
+                slope,
+                execution.rows,
+                reset_feet,
+            )
+        return result
     finally:
         env.close()
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--backend", choices=("mujoco", "mjwarp", "both"), default="mujoco")
+    parser.add_argument("--config", type=Path, default=ppo.SETTINGS)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--montage", type=Path)
+    parser.add_argument("--slope", type=int, choices=SLOPES)
     args = parser.parse_args()
-    cfg = yaml.safe_load(ppo.SETTINGS.read_text())
-    backends = ("mujoco", "mjwarp") if args.backend == "both" else (args.backend,)
-    result = {
-        "discounted_returns": reward_cases(cfg),
-        "historical_rollouts": historical_returns(cfg),
-        "near_spawn": {slope: check_spawn(cfg, slope) for slope in SLOPES},
-        "fixed_pd": {
-            backend: {slope: brace_compare(cfg, slope, backend) for slope in SLOPES}
-            for backend in backends
-        },
-    }
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
-    if args.montage:
-        render_course(cfg, args.montage)
-
-
-def render_course(cfg, path):
-    from supermimic.push_elevator.contact_planning import visualization
-    from supermimic.push_elevator.unilab.model import FEET
-
-    goals = json.loads(ppo.data_path(cfg).read_text())["slopes"]
-    sheet = Image.new("RGB", (1600, 520))
-    for index, record in enumerate(goals):
-        slope = record["slope"]
-        case = record["goals"][0]
-        env = ppo.build_env(
-            cfg, num_envs=1, backend="mujoco", visual=True, evaluation=(SLOPES.index(slope), 0)
-        )
-        try:
-            model = env.render_model
-            data = mj.MjData(model)
-            plant = SimpleNamespace(data=data, foot=[model.geom(name).id for name in FEET])
-            data.qpos[:] = case["pose"]
-            data.ctrl[:] = np.array(case["hold"]["target"])[env.task.actuator_order.numpy()]
-            mj.mj_forward(model, data)
-            goal = SimpleNamespace(
-                contact_positions=np.array(case["goal"]), contact_mask=np.ones(4, bool)
-            )
-            with mj.Renderer(model, 260, 400) as renderer:
-                image = visualization.render_frame(
-                    plant,
-                    renderer,
-                    goal,
-                    goal,
-                    goal.contact_mask,
-                    f"{slope} deg | pitch {case['pitch_deg']:+.1f} deg",
-                    1,
-                )
-                sheet.paste(image, (400 * (index % 4), 260 * (index // 4)))
-        finally:
-            env.close()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    sheet.save(path)
+    cfg = yaml.safe_load(args.config.read_text())
+    bank = read(ppo.data_path(cfg))
+    document = {"synthetic_reward_cases": synthetic_cases(cfg), "physical": {}}
+    for slope in SLOPES if args.slope is None else (args.slope,):
+        document["physical"][slope] = validate_slope(cfg, bank, slope)
+        print(f"{slope}° passed", flush=True)
+    write(args.output, document)
 
 
 if __name__ == "__main__":

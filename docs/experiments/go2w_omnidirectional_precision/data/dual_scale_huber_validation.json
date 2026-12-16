@@ -1,0 +1,81 @@
+{
+  "dual_scale_huber": {
+    "zero_loss": 0.0,
+    "zero_gradient": 0.0,
+    "all_gradients_finite": true,
+    "breakpoint_gradient_checks": {
+      "0.05": {
+        "left_gradient": 6.399987199999999,
+        "right_gradient": 6.400000799999999,
+        "absolute_jump": 1.3599999999946988e-05
+      },
+      "0.5": {
+        "left_gradient": 9.9999992,
+        "right_gradient": 10.0,
+        "absolute_jump": 8.000000004670937e-07
+      }
+    },
+    "passed": true
+  },
+  "mirror": {
+    "observation_double_reflection_max_abs": 0.0,
+    "action_double_reflection_max_abs": 0.0,
+    "command_reflection_vx_vy_wz": [
+      0.30000001192092896,
+      -0.20000000298023224,
+      0.4000000059604645
+    ],
+    "passed": true
+  },
+  "rolling_gate": {
+    "flat_low_lateral_yaw_zero_command": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "passed": true
+  },
+  "posture_scales": {
+    "flat_pure_lateral_hip_leg": [
+      0.30000001192092896,
+      0.699999988079071
+    ],
+    "flat_pure_yaw_hip_leg": [
+      0.30000001192092896,
+      0.699999988079071
+    ],
+    "terrain_forward_command": {
+      "flat": {
+        "hip": 1.0,
+        "leg": 1.0,
+        "upright": 1.0
+      },
+      "up": {
+        "hip": 0.25,
+        "leg": 1.0,
+        "upright": 0.30000001192092896
+      },
+      "down": {
+        "hip": 0.25,
+        "leg": 1.0,
+        "upright": 0.30000001192092896
+      },
+      "platform": {
+        "hip": 0.25,
+        "leg": 1.0,
+        "upright": 0.30000001192092896
+      },
+      "slope": {
+        "hip": 0.4000000059604645,
+        "leg": 1.0,
+        "upright": 0.5
+      },
+      "rubble": {
+        "hip": 0.5,
+        "leg": 1.0,
+        "upright": 0.699999988079071
+      }
+    },
+    "passed": true
+  }
+}

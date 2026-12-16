@@ -1,246 +1,58 @@
 {
-  "initialization_checkpoint": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/structured_precision_joint_20261216T053000_seed0/model_31600.pt",
-  "checkpoint_logical_actor_iteration": 130000,
-  "separate_output": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/omni_precision_smoke2048_20261216",
-  "device": "NVIDIA GeForce RTX 4070 SUPER",
-  "torch": "2.11.0+cu126",
-  "cuda_driver_warning": "Driver 12.2 made CUDA graph capture unavailable; training continued with queued FP32 execution and compiled imagination.",
-  "128_env_smoke": {
-    "effective_actor_updates": 25,
-    "skipped_updates": 0,
-    "replay_warmup_steps": 8,
-    "adaptive_sampler": "fell back toward uniform when skill pools were sparse"
+  "canonical_summary": "final_gpu_smoke_summary.json",
+  "hardware": {
+    "host_gpu_used_mib": 5114,
+    "host_gpu_free_mib": 6886,
+    "gpu_utilization_percent": 56,
+    "driver_version": "535.230.02",
+    "gpu_name": "NVIDIA GeForce RTX 4070 SUPER"
   },
-  "2048_env_smoke": {
-    "steps_start_end": [
-      31600,
-      32000
-    ],
-    "effective_actor_updates": 100,
-    "actor_optimizer_steps_start_end": [
-      25000,
-      25100
-    ],
-    "wm_optimizer_steps_start_end": [
-      126288,
-      127860
-    ],
-    "critic_optimizer_steps_start_end": [
-      520000,
-      522000
-    ],
+  "source_checkpoint": {
+    "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/structured_precision_joint_20261216T053000_seed0/model_31600.pt",
+    "logical_actor_iteration": 130000,
+    "actor_optimizer_steps": 25000,
+    "wm_optimizer_steps": 126288,
+    "critic_optimizer_steps": 520000,
+    "target_critic_updates": 26000
+  },
+  "final_2048_env_smoke": {
+    "num_envs": 2048,
+    "warmup_steps": 300,
+    "start_logical_actor_iteration": 130000,
+    "end_logical_actor_iteration": 130140,
+    "actor_optimizer_updates": 140,
+    "skipped_updates": 0,
+    "rejected_actor_updates": 0,
+    "invalid_env_resets": 1
+  },
+  "execution_modes": {
+    "wm_execution": "fixed_shape_compiled",
+    "wm_fixed_shape_path_installed": true,
+    "wm_compiled": true,
+    "critic_loss_compiled": true,
+    "lambda_returns_compiled": true,
+    "imagination_requested_compiled": true,
+    "imagination_compiled": true,
+    "execution": "queued",
+    "precision": "fp32"
+  },
+  "throughput": {
+    "steady_real_transitions_s_mean": 3214.2189015641843,
+    "steady_imagined_transitions_s_mean": 205710.0097001078,
+    "steady_iterations_s_mean": 1.5694428230293869,
+    "historical_130k_transitions_s": 3371,
+    "change_vs_historical_fraction": -0.04650878031320549,
+    "sampled_steady_gpu_utilization_percent": 72.2439024390244,
+    "torch_peak_allocated_mib": 3361.4658203125,
+    "torch_peak_reserved_mib": 3440.0
+  },
+  "preliminary_128_env_smoke": {
+    "effective_actor_updates": 25,
+    "wm_updates": 26,
+    "critic_updates": 25,
     "skipped_updates": 0,
     "invalid_env_resets": 0,
-    "nonwheel_terminations": 174,
-    "elapsed_s": 325.3315033799736,
-    "compile_interval_tps": 1109.3,
-    "first_post_compile_actor_interval_tps": 2107.5,
-    "warmup_physics_tps": 3272.1,
-    "previous_stage_tps": 3371,
-    "post_compile_change_vs_previous_pct": -37.5,
-    "wm_loss": 4.878748893737793,
-    "actor_loss": -8.6309175491333,
-    "critic_loss": 0.026116227731108665,
-    "symmetry": {
-      "enabled": true,
-      "raw_loss": 0.057004187256097794,
-      "weighted_loss": 0.005700418725609779,
-      "eligible_samples": 424.0,
-      "eligible_fraction": 0.103515625,
-      "actor_loss": -8.710617065429688,
-      "actor_gradient_norm": 1.6588712930679321,
-      "weighted_symmetry_gradient_norm": 0.052755288779735565,
-      "gradient_norm_ratio": 0.031801916658878326
-    },
-    "adaptive_sampling": {
-      "enabled": true,
-      "last_sample_counts": [
-        227,
-        190,
-        0,
-        0,
-        183,
-        183,
-        149,
-        216,
-        223,
-        233,
-        208,
-        236
-      ],
-      "last_skill_probabilities": [
-        0.10899905860424042,
-        0.08604107052087784,
-        0.0,
-        0.0,
-        0.08604107052087784,
-        0.08604107052087784,
-        0.08604107052087784,
-        0.10690728574991226,
-        0.11192703247070312,
-        0.10490035265684128,
-        0.10772085934877396,
-        0.11538119614124298
-      ],
-      "uniform_fallback_fraction": 0.0,
-      "scores": [
-        0.39175736904144287,
-        0.5,
-        0.5,
-        0.5,
-        0.5,
-        0.5,
-        0.5,
-        0.4003753364086151,
-        0.3803858160972595,
-        0.4087913930416107,
-        0.39960533380508423,
-        0.3679284453392029
-      ],
-      "best_scores": [
-        0.5,
-        0.5,
-        0.5,
-        0.5,
-        0.5,
-        0.5,
-        0.5,
-        0.5,
-        0.5,
-        0.5,
-        0.5,
-        0.5
-      ],
-      "priorities": [
-        0.7623639702796936,
-        0.6000000238418579,
-        0.6000000238418579,
-        0.6000000238418579,
-        0.6000000238418579,
-        0.6000000238418579,
-        0.6000000238418579,
-        0.7494369745254517,
-        0.779421329498291,
-        0.7368128895759583,
-        0.7505919933319092,
-        0.798107385635376
-      ],
-      "valid_samples": [
-        160,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        1364,
-        599,
-        401,
-        396,
-        902
-      ],
-      "uniform_actual_fraction": 0.5,
-      "adaptive_actual_fraction": 0.5,
-      "sample_skill_counts": [
-        317,
-        205,
-        16,
-        14,
-        216,
-        217,
-        184,
-        900,
-        543,
-        452,
-        405,
-        627
-      ],
-      "sample_skill_fractions": [
-        0.077392578125,
-        0.050048828125,
-        0.00390625,
-        0.00341796875,
-        0.052734375,
-        0.052978515625,
-        0.044921875,
-        0.2197265625,
-        0.132568359375,
-        0.1103515625,
-        0.098876953125,
-        0.153076171875
-      ],
-      "flat_lateral_direction_counts": [
-        205,
-        16
-      ],
-      "flat_yaw_direction_counts": [
-        14,
-        216
-      ],
-      "sample_low_speed_counts": [
-        573,
-        376,
-        178
-      ],
-      "sample_zero_command_count": 700
-    },
-    "replay_velocity_reward_probe": {
-      "sample_count": 400,
-      "mean_linear_loss": 0.47494080662727356,
-      "max_linear_loss": 6.060983180999756,
-      "negative_linear_reward_fraction": 0.017500000074505806,
-      "mean_angular_loss": 0.27012547850608826,
-      "max_angular_loss": 3.2831180095672607,
-      "negative_angular_reward_fraction": 0.007499999832361937,
-      "by_terrain": [
-        {
-          "terrain_type": 0,
-          "count": 41,
-          "mean_linear_loss": 0.4744494833597323,
-          "mean_angular_loss": 0.3186814843154535
-        },
-        {
-          "terrain_type": 1,
-          "count": 145,
-          "mean_linear_loss": 0.40621921933930494,
-          "mean_angular_loss": 0.2942928445750269
-        },
-        {
-          "terrain_type": 2,
-          "count": 47,
-          "mean_linear_loss": 0.5016393052770737,
-          "mean_angular_loss": 0.25957204940471246
-        },
-        {
-          "terrain_type": 3,
-          "count": 36,
-          "mean_linear_loss": 0.3691093656751845,
-          "mean_angular_loss": 0.20297753810882568
-        },
-        {
-          "terrain_type": 4,
-          "count": 46,
-          "mean_linear_loss": 0.5265205217444379,
-          "mean_angular_loss": 0.19316275223441745
-        },
-        {
-          "terrain_type": 5,
-          "count": 85,
-          "mean_linear_loss": 0.5945550357594209,
-          "mean_angular_loss": 0.28140263276941635
-        }
-      ]
-    },
-    "velocity_mae_vx_vy_wz": [
-      0.08634784072637558,
-      0.06013767793774605,
-      0.1217464804649353
-    ],
-    "dynamic_start_stop": {
-      "stop_events": 25,
-      "stop_events_on_nonflat_relief": 10,
-      "nonflat_fraction": 0.4000000059604645
-    }
+    "purpose": "preliminary functional smoke; final compilation verification is the 2048-env run"
   },
-  "interpretation": "This validates implementation and a short training path only; it does not demonstrate that precise tracking, stable terrain stops, or obstacle traversal have been solved."
+  "interpretation": "Implementation and training-path validation only; no claim that locomotion performance has been solved."
 }

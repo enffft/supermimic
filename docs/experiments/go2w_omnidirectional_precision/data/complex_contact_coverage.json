@@ -1,0 +1,323 @@
+{
+  "terrain_level_definition": "low-level means terrain level <= 2",
+  "window": {
+    "global_step_start": 31650,
+    "global_step_end": 32040,
+    "logical_actor_iteration_start": 130000,
+    "logical_actor_iteration_end": 130140
+  },
+  "obstacle_entry_prefix": {
+    "forward_speed_m_s": 0.4,
+    "duration_s": 4,
+    "starts": 37,
+    "completions": 37
+  },
+  "dynamic_stop_events": {
+    "total": 182,
+    "on_nonflat_relief": 92,
+    "nonflat_fraction": 0.5054945054945055
+  },
+  "coverage_by_terrain_and_command_mode": {
+    "flat": {
+      "longitudinal": {
+        "samples": 38734,
+        "two_or_more_contacts": 38357,
+        "noncoplanar_support_gt_1cm": 0,
+        "obstacle_surface_support_samples": 0,
+        "low_level_samples": 0,
+        "low_level_obstacle_surface_support_samples": 0,
+        "two_or_more_contact_fraction": 0.9902669489337533,
+        "noncoplanar_fraction": 0.0,
+        "obstacle_surface_support_fraction": 0.0,
+        "low_level_obstacle_surface_support_fraction": null
+      },
+      "lateral": {
+        "samples": 20012,
+        "two_or_more_contacts": 18794,
+        "noncoplanar_support_gt_1cm": 0,
+        "obstacle_surface_support_samples": 0,
+        "low_level_samples": 0,
+        "low_level_obstacle_surface_support_samples": 0,
+        "two_or_more_contact_fraction": 0.9391365180891466,
+        "noncoplanar_fraction": 0.0,
+        "obstacle_surface_support_fraction": 0.0,
+        "low_level_obstacle_surface_support_fraction": null
+      },
+      "yaw": {
+        "samples": 15923,
+        "two_or_more_contacts": 15596,
+        "noncoplanar_support_gt_1cm": 0,
+        "obstacle_surface_support_samples": 0,
+        "low_level_samples": 0,
+        "low_level_obstacle_surface_support_samples": 0,
+        "two_or_more_contact_fraction": 0.9794636689066131,
+        "noncoplanar_fraction": 0.0,
+        "obstacle_surface_support_fraction": 0.0,
+        "low_level_obstacle_surface_support_fraction": null
+      },
+      "mixed": {
+        "samples": 15530,
+        "two_or_more_contacts": 14457,
+        "noncoplanar_support_gt_1cm": 0,
+        "obstacle_surface_support_samples": 0,
+        "low_level_samples": 0,
+        "low_level_obstacle_surface_support_samples": 0,
+        "two_or_more_contact_fraction": 0.9309079201545396,
+        "noncoplanar_fraction": 0.0,
+        "obstacle_surface_support_fraction": 0.0,
+        "low_level_obstacle_surface_support_fraction": null
+      }
+    },
+    "up": {
+      "longitudinal": {
+        "samples": 277503,
+        "two_or_more_contacts": 269815,
+        "noncoplanar_support_gt_1cm": 84370,
+        "obstacle_surface_support_samples": 84370,
+        "low_level_samples": 24495,
+        "low_level_obstacle_surface_support_samples": 9292,
+        "two_or_more_contact_fraction": 0.9722957950004144,
+        "noncoplanar_fraction": 0.3040327491955042,
+        "obstacle_surface_support_fraction": 0.3040327491955042,
+        "low_level_obstacle_surface_support_fraction": 0.37934272300469485
+      },
+      "lateral": {
+        "samples": 7939,
+        "two_or_more_contacts": 7374,
+        "noncoplanar_support_gt_1cm": 2391,
+        "obstacle_surface_support_samples": 2391,
+        "low_level_samples": 3082,
+        "low_level_obstacle_surface_support_samples": 2391,
+        "two_or_more_contact_fraction": 0.9288323466431541,
+        "noncoplanar_fraction": 0.3011714321702985,
+        "obstacle_surface_support_fraction": 0.3011714321702985,
+        "low_level_obstacle_surface_support_fraction": 0.7757949383517196
+      },
+      "yaw": {
+        "samples": 6863,
+        "two_or_more_contacts": 6686,
+        "noncoplanar_support_gt_1cm": 2196,
+        "obstacle_surface_support_samples": 2196,
+        "low_level_samples": 2734,
+        "low_level_obstacle_surface_support_samples": 2174,
+        "two_or_more_contact_fraction": 0.974209529360338,
+        "noncoplanar_fraction": 0.3199766865802127,
+        "obstacle_surface_support_fraction": 0.3199766865802127,
+        "low_level_obstacle_surface_support_fraction": 0.7951719092904169
+      },
+      "mixed": {
+        "samples": 22567,
+        "two_or_more_contacts": 21139,
+        "noncoplanar_support_gt_1cm": 6058,
+        "obstacle_surface_support_samples": 6058,
+        "low_level_samples": 2452,
+        "low_level_obstacle_surface_support_samples": 484,
+        "two_or_more_contact_fraction": 0.9367217618646696,
+        "noncoplanar_fraction": 0.2684450746665485,
+        "obstacle_surface_support_fraction": 0.2684450746665485,
+        "low_level_obstacle_surface_support_fraction": 0.19738988580750408
+      }
+    },
+    "down": {
+      "longitudinal": {
+        "samples": 117259,
+        "two_or_more_contacts": 111145,
+        "noncoplanar_support_gt_1cm": 34132,
+        "obstacle_surface_support_samples": 34132,
+        "low_level_samples": 10498,
+        "low_level_obstacle_surface_support_samples": 3885,
+        "two_or_more_contact_fraction": 0.9478590129542295,
+        "noncoplanar_fraction": 0.29108213442038566,
+        "obstacle_surface_support_fraction": 0.29108213442038566,
+        "low_level_obstacle_surface_support_fraction": 0.3700704896170699
+      },
+      "lateral": {
+        "samples": 816,
+        "two_or_more_contacts": 727,
+        "noncoplanar_support_gt_1cm": 320,
+        "obstacle_surface_support_samples": 320,
+        "low_level_samples": 652,
+        "low_level_obstacle_surface_support_samples": 320,
+        "two_or_more_contact_fraction": 0.8909313725490197,
+        "noncoplanar_fraction": 0.39215686274509803,
+        "obstacle_surface_support_fraction": 0.39215686274509803,
+        "low_level_obstacle_surface_support_fraction": 0.49079754601226994
+      },
+      "yaw": {
+        "samples": 1594,
+        "two_or_more_contacts": 1546,
+        "noncoplanar_support_gt_1cm": 774,
+        "obstacle_surface_support_samples": 774,
+        "low_level_samples": 958,
+        "low_level_obstacle_surface_support_samples": 774,
+        "two_or_more_contact_fraction": 0.9698870765370138,
+        "noncoplanar_fraction": 0.48557089084065247,
+        "obstacle_surface_support_fraction": 0.48557089084065247,
+        "low_level_obstacle_surface_support_fraction": 0.8079331941544885
+      },
+      "mixed": {
+        "samples": 15382,
+        "two_or_more_contacts": 14227,
+        "noncoplanar_support_gt_1cm": 5791,
+        "obstacle_surface_support_samples": 5791,
+        "low_level_samples": 1532,
+        "low_level_obstacle_surface_support_samples": 476,
+        "two_or_more_contact_fraction": 0.9249122350799636,
+        "noncoplanar_fraction": 0.37647900143024315,
+        "obstacle_surface_support_fraction": 0.37647900143024315,
+        "low_level_obstacle_surface_support_fraction": 0.31070496083550914
+      }
+    },
+    "platform": {
+      "longitudinal": {
+        "samples": 79345,
+        "two_or_more_contacts": 77736,
+        "noncoplanar_support_gt_1cm": 14117,
+        "obstacle_surface_support_samples": 22499,
+        "low_level_samples": 7325,
+        "low_level_obstacle_surface_support_samples": 2966,
+        "two_or_more_contact_fraction": 0.9797214695317915,
+        "noncoplanar_fraction": 0.17791921356103094,
+        "obstacle_surface_support_fraction": 0.283559140462537,
+        "low_level_obstacle_surface_support_fraction": 0.40491467576791806
+      },
+      "lateral": {
+        "samples": 2549,
+        "two_or_more_contacts": 2402,
+        "noncoplanar_support_gt_1cm": 166,
+        "obstacle_surface_support_samples": 387,
+        "low_level_samples": 589,
+        "low_level_obstacle_surface_support_samples": 387,
+        "two_or_more_contact_fraction": 0.9423303256178893,
+        "noncoplanar_fraction": 0.06512357787367595,
+        "obstacle_surface_support_fraction": 0.15182424480188308,
+        "low_level_obstacle_surface_support_fraction": 0.6570458404074703
+      },
+      "yaw": {
+        "samples": 2024,
+        "two_or_more_contacts": 1986,
+        "noncoplanar_support_gt_1cm": 236,
+        "obstacle_surface_support_samples": 848,
+        "low_level_samples": 858,
+        "low_level_obstacle_surface_support_samples": 848,
+        "two_or_more_contact_fraction": 0.9812252964426877,
+        "noncoplanar_fraction": 0.116600790513834,
+        "obstacle_surface_support_fraction": 0.4189723320158103,
+        "low_level_obstacle_surface_support_fraction": 0.9883449883449883
+      },
+      "mixed": {
+        "samples": 6240,
+        "two_or_more_contacts": 5900,
+        "noncoplanar_support_gt_1cm": 1238,
+        "obstacle_surface_support_samples": 1708,
+        "low_level_samples": 908,
+        "low_level_obstacle_surface_support_samples": 46,
+        "two_or_more_contact_fraction": 0.9455128205128205,
+        "noncoplanar_fraction": 0.1983974358974359,
+        "obstacle_surface_support_fraction": 0.27371794871794874,
+        "low_level_obstacle_surface_support_fraction": 0.05066079295154185
+      }
+    },
+    "slope": {
+      "longitudinal": {
+        "samples": 59209,
+        "two_or_more_contacts": 58336,
+        "noncoplanar_support_gt_1cm": 24420,
+        "obstacle_surface_support_samples": 24420,
+        "low_level_samples": 0,
+        "low_level_obstacle_surface_support_samples": 0,
+        "two_or_more_contact_fraction": 0.9852556199226469,
+        "noncoplanar_fraction": 0.41243729838369164,
+        "obstacle_surface_support_fraction": 0.41243729838369164,
+        "low_level_obstacle_surface_support_fraction": null
+      },
+      "lateral": {
+        "samples": 10411,
+        "two_or_more_contacts": 9684,
+        "noncoplanar_support_gt_1cm": 1050,
+        "obstacle_surface_support_samples": 1050,
+        "low_level_samples": 0,
+        "low_level_obstacle_surface_support_samples": 0,
+        "two_or_more_contact_fraction": 0.9301700124867928,
+        "noncoplanar_fraction": 0.10085486504658535,
+        "obstacle_surface_support_fraction": 0.10085486504658535,
+        "low_level_obstacle_surface_support_fraction": null
+      },
+      "yaw": {
+        "samples": 10854,
+        "two_or_more_contacts": 10669,
+        "noncoplanar_support_gt_1cm": 1706,
+        "obstacle_surface_support_samples": 1706,
+        "low_level_samples": 0,
+        "low_level_obstacle_surface_support_samples": 0,
+        "two_or_more_contact_fraction": 0.9829555924083287,
+        "noncoplanar_fraction": 0.15717707757508753,
+        "obstacle_surface_support_fraction": 0.15717707757508753,
+        "low_level_obstacle_surface_support_fraction": null
+      },
+      "mixed": {
+        "samples": 9725,
+        "two_or_more_contacts": 8699,
+        "noncoplanar_support_gt_1cm": 1906,
+        "obstacle_surface_support_samples": 1906,
+        "low_level_samples": 0,
+        "low_level_obstacle_surface_support_samples": 0,
+        "two_or_more_contact_fraction": 0.8944987146529563,
+        "noncoplanar_fraction": 0.19598971722365038,
+        "obstacle_surface_support_fraction": 0.19598971722365038,
+        "low_level_obstacle_surface_support_fraction": null
+      }
+    },
+    "rubble": {
+      "longitudinal": {
+        "samples": 92209,
+        "two_or_more_contacts": 89513,
+        "noncoplanar_support_gt_1cm": 31267,
+        "obstacle_surface_support_samples": 31267,
+        "low_level_samples": 0,
+        "low_level_obstacle_surface_support_samples": 0,
+        "two_or_more_contact_fraction": 0.9707620731165071,
+        "noncoplanar_fraction": 0.339088375321281,
+        "obstacle_surface_support_fraction": 0.339088375321281,
+        "low_level_obstacle_surface_support_fraction": null
+      },
+      "lateral": {
+        "samples": 31700,
+        "two_or_more_contacts": 28853,
+        "noncoplanar_support_gt_1cm": 2196,
+        "obstacle_surface_support_samples": 2196,
+        "low_level_samples": 0,
+        "low_level_obstacle_surface_support_samples": 0,
+        "two_or_more_contact_fraction": 0.9101892744479495,
+        "noncoplanar_fraction": 0.06927444794952681,
+        "obstacle_surface_support_fraction": 0.06927444794952681,
+        "low_level_obstacle_surface_support_fraction": null
+      },
+      "yaw": {
+        "samples": 27991,
+        "two_or_more_contacts": 27128,
+        "noncoplanar_support_gt_1cm": 2909,
+        "obstacle_surface_support_samples": 2909,
+        "low_level_samples": 0,
+        "low_level_obstacle_surface_support_samples": 0,
+        "two_or_more_contact_fraction": 0.9691686613554357,
+        "noncoplanar_fraction": 0.10392626201278983,
+        "obstacle_surface_support_fraction": 0.10392626201278983,
+        "low_level_obstacle_surface_support_fraction": null
+      },
+      "mixed": {
+        "samples": 28484,
+        "two_or_more_contacts": 23864,
+        "noncoplanar_support_gt_1cm": 6441,
+        "obstacle_surface_support_samples": 6441,
+        "low_level_samples": 0,
+        "low_level_obstacle_surface_support_samples": 0,
+        "two_or_more_contact_fraction": 0.837803679258531,
+        "noncoplanar_fraction": 0.2261269484622946,
+        "obstacle_surface_support_fraction": 0.2261269484622946,
+        "low_level_obstacle_surface_support_fraction": null
+      }
+    }
+  },
+  "note": "物理环境短训观察到的接触覆盖，不代表成功穿越或稳健策略。"
+}

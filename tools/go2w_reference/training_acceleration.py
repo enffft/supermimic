@@ -83,6 +83,17 @@ def initialize_learner(learner):
         for module in (learner.actor, learner.critic, learner.target, learner.model):
             module._bf16_mlp = True
     wm_execution, compile_critic, compile_lambda = learner_execution_modes(args)
+    learner.execution_modes = {
+        "wm_execution": wm_execution,
+        "wm_fixed_shape_path_installed": wm_execution != "dynamic_eager",
+        "wm_compiled": wm_execution == "fixed_shape_compiled",
+        "critic_loss_compiled": bool(compile_critic),
+        "lambda_returns_compiled": bool(compile_lambda),
+        "imagination_requested_compiled": bool(args.compile_imagination),
+        "imagination_compiled": False,
+        "execution": args.execution,
+        "precision": args.precision,
+    }
     if wm_execution == "fixed_shape_eager":
         learner.model._fixed_wm_step = fixed_wm_step
     elif wm_execution == "fixed_shape_compiled":

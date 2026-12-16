@@ -1,0 +1,52 @@
+{
+  "source_and_checkpoint": {
+    "fixed_reference_sha": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+    "source_checkpoint_logical_actor_iteration": 130000,
+    "checkpoint_manifest_verified": true,
+    "architecture_and_dimensions_unchanged": true,
+    "resume_state_migration_10_to_12_skills": true,
+    "actor_output_matches_source_checkpoint_before_update": true
+  },
+  "math_and_state": {
+    "mirror_observation_and_action_involutions": true,
+    "dual_scale_huber_values_and_gradients_finite_and_c1": true,
+    "terrain_scales_and_tau_alpha_checked": true,
+    "zero_command_drift_accumulates_and_clips_at_existing_bound": true,
+    "motion_stop_start_reverse_reset_cases": true,
+    "rolling_gate_low_speed_lateral_and_yaw_release": true,
+    "terrain_posture_and_upright_scales_checked": true,
+    "reward_gradient_csv_and_figures_generated": true,
+    "dual_scale_huber_autograd_zero_breakpoints_finite_gradient_test": true,
+    "mirror_command_and_action_direct_source_test": true
+  },
+  "terrain_and_curriculum": {
+    "actual_39_terrain_level_rows_checked": true,
+    "slope_angle_and_step_height_buckets_checked": true,
+    "curriculum_only_counts_longitudinal_traversal": true,
+    "low_level_obstacle_entry_prefix_4_seconds": true,
+    "dynamic_start_stop_observed_on_nonflat_relief": true
+  },
+  "training_and_sampling": {
+    "compiled_fixed_shape_wm": true,
+    "compiled_imagination": true,
+    "compiled_critic_loss": true,
+    "compiled_lambda_returns": true,
+    "queued_fp32": true,
+    "adaptive_sampling_actual_50_50": true,
+    "sampler_candidate_count_dtype_int64": true,
+    "all_12_skills_eligible_in_reported_actor_batches": true,
+    "nonfinite_or_skipped_updates": 0,
+    "rejected_actor_updates": 0,
+    "invalid_env_resets": 1
+  },
+  "real_imagination_reward_parity": {
+    "fixed_case_parity_validation_passed": true,
+    "max_state_error_magnitude": 1.49e-08
+  },
+  "limitations": [
+    "短训验证实现和训练链路，不代表运动能力已解决。",
+    "短训初始发生 1 次 invalid environment reset，后续未复现。",
+    "奖励目标变化后的 Critic 适应仍需较长训练观察。",
+    "短窗口的真实命令方向样本存在轻度不均衡，下楼梯侧移样本较少。"
+  ]
+}

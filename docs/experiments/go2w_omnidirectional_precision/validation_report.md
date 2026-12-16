@@ -1,37 +1,42 @@
 # 验证报告
 
-## 数学和状态更新
+## 数学、状态与 Checkpoint
 
-CPU 数学验证通过：观测及动作左右镜像连续应用两次恢复原值；左右命令/角速度/重力符号正确；低速 0.01m/s、0.02rad/s 不会落入静止类别；双尺度 Huber 在两个分段点连续可微，误差范围内梯度有限。地形速度倍率、τ/α、无衰减和 zero-command 特例、姿态倍率及 rolling gate 均按配置返回预期值。
+CPU 验证覆盖了镜像观测/动作双重变换、左右命令与关节轴符号、双尺度 Huber 的零点与分段连续性及有限梯度、地形倍率、τ/α、rolling gate、髋/腿/Upright 倍率和任务分类。`data/audit_function_validation.json`、`data/motion_error_validation.json` 和 `data/symmetry_validation.json` 保存了具体结果。
 
-人工零速漂移测试从位置 0 开始，每秒注入 0.002m 位移，累计 60s；误差持续增加并在现有限幅处达到 −0.10m，停车参考没有逐帧重建，积分损失仍继续计算。运动→停车、持续停车、停车→运动、方向反转和 Episode reset 状态切换均通过。
+人工零速漂移从 0m 开始，每秒注入 0.002m 位移共 60 秒；累计误差持续增加并在既有限幅 −0.10m 截断，loss 持续计算。运动→停车、连续停车、停车→运动、方向反转与 Episode reset 均通过。真实环境和想象环境在 8 个固定样本上的速度、姿态、轮速奖励最大差为 0；运动状态最大差 `5.59e-9`，累计误差 loss 最大差 `1.49e-8`。两条路径共享数学函数、地形次序、命令倍率、状态更新、终止 mask 与一次 dt 缩放。
 
-## 配置和 Checkpoint 恢复
+130k manifest 确认逻辑迭代为 130000。Actor、WM、Critic、Target Critic、优化器和地形/课程状态可恢复；旧 10 技能状态迁移到 12 技能；Actor/WM/Critic 网络维度不变；更新前同观测 Actor 输出与源 Checkpoint 一致。细节见 `data/audit_checklist.json`。
 
-源 Checkpoint 为 `artifacts/go2w_reference_reproduction/training/structured_precision_joint_20261216T053000_seed0/model_31600.pt`；manifest 中 `logical_actor_iteration=130000`。恢复验证保留 Actor、WM、Critic、Target Critic、三组优化器状态、terrain state 和 `(6,10,4)` curriculum state。Actor 输入/输出和 WM/Critic 维度保持不变；新 12 技能状态从旧 10 技能状态迁移；用相同观测检查的 Actor 输出与源 Checkpoint 完全一致。
+## 命令、课程与接触覆盖
 
-## 真实环境与想象 Reward 对齐
+39 个地形等级组合、实际坡角和台阶高度分桶通过 CPU 检查；命令 profile 生成抽样与目标比例接近。真实短训累计约 901,120 条环境技能样本，均覆盖 12 个技能。最后报告的 4096 个 Actor Replay 起点包含 50% Uniform 和 50% Adaptive；12 类均满足 16 条候选门槛，没有回退或重复填充。最后 batch 中平地侧移正/负样本为 177/121、yaw 为 112/145；低速 vx/vy/wz 样本为 730/505/351，零命令 563。方向都被覆盖，但短窗口仍略有比例差异。
 
-固定状态覆盖平地纵移、平地低速侧移、纯旋转、静止、斜坡、低台阶侧移、高台阶前进和平台。真实物理与 WM 想象逐项最大绝对差：线/角速度、upright、轮速、姿态均为 0；运动状态约 `5.59e-9`，累计运动 loss 约 `1.49e-8`。共享 terrain 编码顺序、命令倍率、零速状态切换、dt 缩放和终止 mask。Critic 沿用原状态/value 输入，不增维。
+低等级障碍全向任务的 4 秒进入前缀记录 37 次开始、37 次完成。真实接触覆盖中，低等级上楼侧移/yaw 在起伏或障碍面上的支撑比例为 77.6%/79.5%；下楼侧移样本较少，为 49.1%（652 个低等级样本），yaw 为 80.8%；平台侧移/yaw 为 65.7%/98.8%。启停记录 182 次停车事件，其中 92 次位于非平地起伏区域。分地形/任务的完整计数见 `data/complex_contact_coverage.json`；逐事件 trace 见 `data/command_transition_trace.csv`。
 
-## 训练链路
+## GPU 短训
 
-| 阶段 | 环境 | 有效 Actor 更新 | 结果 |
-|---|---:|---:|---|
-| Replay / 维度 smoke | 128 | 25 | 通过；无跳过更新；稀疏技能时采样按设计回退 |
-| 独立正式规模 smoke | 2048 | 100 | 通过；Actor/WM/Critic 更新；跳过更新 0；非法 reset 0 |
+先前 128 环境功能 smoke 完成 25 次 Actor 更新，WM/Actor/Critic 均更新，跳过更新和 invalid reset 均为 0。先前 2048 环境 smoke 完成 100 次 Actor 更新，但本轮审计发现其 Critic/Lambda/想象编译链没有全部确认，因此用最终 retry2 独立从源 130k Checkpoint 重跑并替代为正式链路验证。
 
-2048 smoke 从 130k 源 Checkpoint 独立恢复，训练范围 local step 31600→32000，Actor optimizer update 25000→25100。H8 WM、H32 imagination、4096 imagination batch、1024 microbatch、queued FP32 均正常。镜像样本占首个 Actor batch 10.35%；权重 0.1 的镜像梯度比例实测 3.18%。最终配置改为 0.2 后预估 6.36%，此权重需要在正式训练日志中复核。
+| 指标 | 最终独立短训 |
+|---|---:|
+| 环境数 / warmup | 2048 / 300 |
+| Actor 更新 | 140（逻辑迭代 130000→130140） |
+| WM / Critic / Target Critic 更新 | 1732 / 2800 / 140 |
+| skipped / rejected Actor 更新 | 0 / 0 |
+| FP32 queued、fixed-shape compiled WM | 确认 |
+| compiled H32 imagination / Critic Loss / Lambda Returns | 均确认 |
+| 稳态真实 transitions/s | 3214 |
+| 上一阶段参考吞吐 | 约 3371 transitions/s（本次低约 4.7%） |
+| 平均采样 GPU 利用率 | 72.2% |
 
-50/50 uniform/adaptive 在 2048 更新中实际记录为 0.5/0.5，回退比例为 0；每技能自适应概率上限 30%。正负技能在短 Actor Replay 样本中均出现，但平地侧移为 205/16、yaw 为 14/216，明显偏斜；环境侧符号采集相对平衡。正式训练应继续检查这项分布，不能仅凭 100 次更新认定采样充分。动态启停在最后 50 步记录 25 次停车事件，其中 10 次位于非平地起伏。
+运行从 130k 源 Checkpoint 独立恢复，完成训练的 Actor、WM 和 Critic 更新。Actor 镜像梯度实测为基础 Actor 梯度的 4.99%，有效镜像样本 555/4096。Replay 速度奖励探针（440 条）线/角平均损失 0.500/0.298，最大 8.091/4.511；负速度回报比例 2.27%/1.14%。这些值用于观察奖励量级，不表明运动性能已有改善。短训开头出现 1 次 invalid environment reset，之后计数保持 1；没有观察到非有限梯度导致的跳过更新或 Actor 拒绝更新。
 
-Replay 速度损失探针最大线/角损失 6.06/3.28，均值 0.475/0.270；对应负速度回报比例 1.75%/0.75%。Actor/WM/Critic 最终 loss 为 −8.63/4.88/0.026。价值目标已变化，旧 Critic 的适应性还需要后续观察。
+完整模式、checkpoint manifest、loss 和采样数据见 `data/final_gpu_smoke_summary.json` 与 `data/execution_mode_validation.json`。运行原始产物在仓库外：`artifacts/go2w_reference_reproduction/training/omni_precision_validation_20261216_retry2/`。训练吞吐包含采样 profile 的执行环境，与长期阶段仍有测量差异。
 
-GPU 为 RTX 4070 SUPER。此前阶段约 3371 transitions/s；本次 warmup 约 3272 transitions/s，第一次 H32 编译更新区间约 1110，编译后最后一个 50 步区间约 2108 transitions/s，较旧吞吐低约 37.5%。首次 compiled imagination 更新耗时包含冷编译；短训只有一个编译后测量窗口，所以稳定吞吐仍需长一点运行确认。驱动报告为 12.2，CUDA graph capture 不可用警告出现，但 queued FP32 与训练继续正常。
+## 下一阶段正式训练命令
 
-## 下一阶段命令
-
-正式配置安排从源 130k 状态恢复，warmup 300 步后执行 20k 次有效 Actor 更新；目标 logical Actor iteration 150k。启动前如有另一个 GPU 任务，应等待其完成。命令从仓库根目录运行：
+配置从源 130k 状态恢复，目标为再进行 20k 次有效 Actor 更新，使逻辑 Actor iteration 达到 150k。输出目录尚未创建；本轮未启动正式长训。命令从仓库根目录运行：
 
 ```bash
 base=/home/yifeiy/ws_go2_unilab
@@ -47,4 +52,4 @@ run="$artifact/training/omni_precision_joint_20261216_seed0"
   --imagination compiled --
 ```
 
-本轮未启动长程训练；命令所指输出目录尚未创建。短训只验证实现和训练链路，不据此宣称运动死区、复杂地形启停或楼梯越障已经解决。
+正式训练仍需关注：速度方向对称是否改善、低速跟踪是否出现长期漂移或反向运动、停车期间的位姿保持、非目标轴串扰、障碍越障进度、负速度奖励比例和 Critic 适应。短训仅证明代码路径可执行，不证明死区、启停或楼梯能力已经解决。

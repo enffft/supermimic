@@ -1,0 +1,137 @@
+{
+  "hardware": {
+    "host_gpu_used_mib": 5114,
+    "host_gpu_free_mib": 6886,
+    "gpu_utilization_percent": 56,
+    "driver_version": "535.230.02"
+  },
+  "source_checkpoint": {
+    "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/structured_precision_joint_20261216T053000_seed0/model_31600.pt",
+    "logical_actor_iteration": 130000,
+    "actor_optimizer_steps": 25000,
+    "wm_optimizer_steps": 126288,
+    "critic_optimizer_steps": 520000,
+    "target_critic_updates": 26000
+  },
+  "smoke": {
+    "output_dir": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/omni_precision_validation_20261216_retry2",
+    "num_envs": 2048,
+    "warmup_steps": 300,
+    "start_global_step": 31650,
+    "end_global_step": 32040,
+    "start_logical_actor_iteration": 130000,
+    "end_logical_actor_iteration": 130140,
+    "actor_optimizer_updates": 140,
+    "wm_optimizer_steps_end": 128020,
+    "critic_optimizer_steps_end": 522800,
+    "target_critic_updates_end": 26140,
+    "skipped_updates": 0,
+    "rejected_actor_updates": 0,
+    "invalid_env_resets": 1,
+    "elapsed_after_first_physics_step_s": 214.880604658043
+  },
+  "execution_modes": {
+    "wm_execution": "fixed_shape_compiled",
+    "wm_fixed_shape_path_installed": true,
+    "wm_compiled": true,
+    "critic_loss_compiled": true,
+    "lambda_returns_compiled": true,
+    "imagination_requested_compiled": true,
+    "imagination_compiled": true,
+    "execution": "queued",
+    "precision": "fp32"
+  },
+  "execution_call_counters": {
+    "world_model_fit_calls": 1732,
+    "wm_fixed_shape_fit_calls": 1732,
+    "imagination_calls": 140,
+    "critic_loss_calls": 2800,
+    "lambda_return_calls": 140
+  },
+  "throughput": {
+    "steady_real_transitions_s_mean": 3214.2189015641843,
+    "steady_imagined_transitions_s_mean": 205710.0097001078,
+    "steady_iterations_s_mean": 1.5694428230293869,
+    "historical_130k_transitions_s": 3371,
+    "change_vs_historical_fraction": -0.04650878031320549,
+    "sampled_steady_gpu_utilization_percent": 72.2439024390244,
+    "torch_peak_allocated_mib": 3361.4658203125,
+    "torch_peak_reserved_mib": 3440.0
+  },
+  "losses_last_report": {
+    "wm_loss": 5.926062107086182,
+    "actor_loss": -8.521814346313477,
+    "critic_loss": 0.023471375927329063,
+    "reward_mean": 0.05894953012466431,
+    "velocity_mae": [
+      0.09339721500873566,
+      0.0579894557595253,
+      0.12889643013477325
+    ]
+  },
+  "actor_symmetry_diagnostic": {
+    "enabled": true,
+    "raw_loss": 0.058885358273983,
+    "weighted_loss": 0.01177707314491272,
+    "eligible_samples": 555.0,
+    "eligible_fraction": 0.135498046875,
+    "actor_loss": -8.533591270446777,
+    "actor_gradient_norm": 2.0913424491882324,
+    "weighted_symmetry_gradient_norm": 0.10442916303873062,
+    "gradient_norm_ratio": 0.049934033304452896
+  },
+  "replay_velocity_reward_probe": {
+    "sample_count": 440,
+    "mean_linear_loss": 0.5001546740531921,
+    "max_linear_loss": 8.090869903564453,
+    "negative_linear_reward_fraction": 0.022727273404598236,
+    "mean_angular_loss": 0.29753097891807556,
+    "max_angular_loss": 4.511221408843994,
+    "negative_angular_reward_fraction": 0.011363636702299118,
+    "by_terrain": [
+      {
+        "terrain_type": 0,
+        "count": 44,
+        "mean_linear_loss": 0.40839052200317383,
+        "mean_angular_loss": 0.2971597801555287
+      },
+      {
+        "terrain_type": 1,
+        "count": 161,
+        "mean_linear_loss": 0.40781568444293476,
+        "mean_angular_loss": 0.272889771076463
+      },
+      {
+        "terrain_type": 2,
+        "count": 68,
+        "mean_linear_loss": 0.5261088539572323,
+        "mean_angular_loss": 0.289067128125359
+      },
+      {
+        "terrain_type": 3,
+        "count": 30,
+        "mean_linear_loss": 0.3394417444864909,
+        "mean_angular_loss": 0.29441941579182945
+      },
+      {
+        "terrain_type": 4,
+        "count": 53,
+        "mean_linear_loss": 0.5698110832358306,
+        "mean_angular_loss": 0.23172302965847952
+      },
+      {
+        "terrain_type": 5,
+        "count": 84,
+        "mean_linear_loss": 0.7176418304443359,
+        "mean_angular_loss": 0.3944391068958101
+      }
+    ]
+  },
+  "checkpoint_saved": {
+    "file": "model_32040.pt",
+    "logical_actor_iteration": 130140,
+    "sha256": "9769aafa40ee93bedeac124ffc49d3720e21d83a2db8c24ab6734172ca052035",
+    "outside_repository": true
+  },
+  "note": "短训验证训练和编译链路。初始出现 1 次 invalid environment reset，后续计数未增加；skipped/rejected Actor 更新为 0。"
+}

@@ -105,8 +105,7 @@ def run(args, training_args):
         if args.debug_wm or args.capture_wm_batches:
             fingerprint_files += ("wm_diagnostics.py",)
         if args.optimization_config is not None:
-            fingerprint_files += ("post_training.patch", "training_metadata.patch",
-                                  "execution_modes.patch", "precision_post_training_config.json")
+            fingerprint_files += ("post_training.patch", "precision_post_training_config.json")
         audit_versions = {}
         for name in ("unilab", "unisim-core", "mjbatch-uni"):
             try:

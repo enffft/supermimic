@@ -1,0 +1,274 @@
+{
+  "terrain_profiles": {
+    "row_count": 39,
+    "mode_sampling": {
+      "0": {
+        "counts": [
+          20140,
+          9930,
+          9999,
+          9931
+        ],
+        "observed_fraction": [
+          0.4028,
+          0.1986,
+          0.19998,
+          0.19862
+        ],
+        "expected_fraction": [
+          0.4,
+          0.2,
+          0.2,
+          0.2
+        ]
+      },
+      "1": {
+        "counts": [
+          29967,
+          7411,
+          7608,
+          5014
+        ],
+        "observed_fraction": [
+          0.59934,
+          0.14822,
+          0.15216,
+          0.10028
+        ],
+        "expected_fraction": [
+          0.6,
+          0.15,
+          0.15,
+          0.1
+        ]
+      },
+      "2": {
+        "counts": [
+          39990,
+          2449,
+          2543,
+          5018
+        ],
+        "observed_fraction": [
+          0.7998,
+          0.04898,
+          0.05086,
+          0.10036
+        ],
+        "expected_fraction": [
+          0.8,
+          0.05,
+          0.05,
+          0.1
+        ]
+      },
+      "3": {
+        "counts": [
+          44851,
+          0,
+          0,
+          5149
+        ],
+        "observed_fraction": [
+          0.89702,
+          0.0,
+          0.0,
+          0.10298
+        ],
+        "expected_fraction": [
+          0.9,
+          0.0,
+          0.0,
+          0.1
+        ]
+      }
+    },
+    "slope_angles_deg": [
+      3.0,
+      5.400000095367432,
+      7.800000190734863,
+      10.200000762939453,
+      12.600000381469727,
+      15.0
+    ]
+  },
+  "dynamic_lifecycle": {
+    "initial_move": true,
+    "stop": true,
+    "timed_stop_hold": true,
+    "resume_despite_standing_flag": true,
+    "repeated_stop": true
+  },
+  "curriculum": {
+    "levels_before": [
+      1,
+      2,
+      1,
+      2,
+      2,
+      2
+    ],
+    "levels_after": [
+      2,
+      1,
+      2,
+      1,
+      3,
+      2
+    ],
+    "trials_by_type": [
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      2.0,
+      2.0
+    ],
+    "eligibility": {
+      "slope_nontraversal": true,
+      "rubble_nontraversal": true,
+      "stair_nontraversal": false,
+      "stair_traversal": true
+    }
+  },
+  "command_sampling": {
+    "low_speed_skill_ids": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "obstacle_anchor_fraction": 0.4988171458244324,
+    "ordinary_flat_mixed_abs_max": [
+      0.9999850392341614,
+      0.3999759554862976,
+      0.9998675584793091
+    ]
+  },
+  "motion_error": {
+    "zero_command_alpha": [
+      1.0,
+      1.0
+    ],
+    "60s_drift_error_m": [
+      [
+        -0.10000000149011612,
+        0.0,
+        0.0
+      ]
+    ],
+    "minimum_loss": 0.000800000096205622,
+    "timeouts_s": [
+      113.0,
+      20.0,
+      20.0
+    ]
+  },
+  "reward_gates": {
+    "wheel_rewards": [
+      -5.5,
+      -5.5,
+      -0.019999997690320015,
+      -0.0,
+      -0.0,
+      -0.0,
+      -0.0,
+      -0.0,
+      -0.0
+    ],
+    "rolling_gate": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "terrain_tracking_scales": [
+      [
+        0.30000001192092896,
+        1.0,
+        1.0
+      ],
+      [
+        1.0,
+        0.30000001192092896,
+        1.0
+      ],
+      [
+        1.0,
+        1.0,
+        0.30000001192092896
+      ],
+      [
+        1.0,
+        1.0,
+        1.0
+      ]
+    ],
+    "obstacle_progress": [
+      0.0,
+      1.0,
+      0.0,
+      1.0,
+      1.0
+    ]
+  },
+  "stage_learning_rate": [
+    {
+      "historical_actor_optimizer_steps": 25000,
+      "joint_actor_steps": 25001,
+      "stage_local_actor_steps": 1,
+      "logical_actor_iteration": 130001,
+      "actor_lr": 2.9999999851955936e-08,
+      "save_checkpoint": false
+    },
+    {
+      "historical_actor_optimizer_steps": 25000,
+      "joint_actor_steps": 25100,
+      "stage_local_actor_steps": 100,
+      "logical_actor_iteration": 130100,
+      "actor_lr": 2.999851958977993e-06,
+      "save_checkpoint": false
+    },
+    {
+      "historical_actor_optimizer_steps": 25000,
+      "joint_actor_steps": 26000,
+      "stage_local_actor_steps": 1000,
+      "logical_actor_iteration": 131000,
+      "actor_lr": 2.9852260087141655e-05,
+      "save_checkpoint": false
+    },
+    {
+      "historical_actor_optimizer_steps": 25000,
+      "joint_actor_steps": 30000,
+      "stage_local_actor_steps": 5000,
+      "logical_actor_iteration": 135000,
+      "actor_lr": 2.648528137423857e-05,
+      "save_checkpoint": true
+    },
+    {
+      "historical_actor_optimizer_steps": 25000,
+      "joint_actor_steps": 35000,
+      "stage_local_actor_steps": 10000,
+      "logical_actor_iteration": 140000,
+      "actor_lr": 1.8000000000000004e-05,
+      "save_checkpoint": true
+    },
+    {
+      "historical_actor_optimizer_steps": 25000,
+      "joint_actor_steps": 40000,
+      "stage_local_actor_steps": 15000,
+      "logical_actor_iteration": 145000,
+      "actor_lr": 9.51471862576143e-06,
+      "save_checkpoint": true
+    },
+    {
+      "historical_actor_optimizer_steps": 25000,
+      "joint_actor_steps": 45000,
+      "stage_local_actor_steps": 20000,
+      "logical_actor_iteration": 150000,
+      "actor_lr": 6e-06,
+      "save_checkpoint": true
+    }
+  ],
+  "adaptive_state_migration_10_to_12": true
+}

@@ -51,18 +51,17 @@
     "deterministic_actor": true,
     "world_model_or_critic_loss_modified": false
   },
-  "smoke_weight": 0.1,
+  "smoke_weight": 0.2,
   "final_config_weight": 0.2,
   "first_actor_update": {
-    "step": 31950,
-    "raw_symmetry_loss": 0.057004187256097794,
-    "weighted_symmetry_loss": 0.005700418725609779,
-    "eligible_samples": 424,
-    "eligible_fraction": 0.103515625,
-    "base_actor_gradient_norm": 1.6588712930679321,
-    "weighted_symmetry_gradient_norm_at_0_1": 0.052755288779735565,
-    "measured_gradient_ratio_at_0_1": 0.031801916658878326,
-    "linear_rescale_estimate_ratio_at_0_2": 0.06360383331775665
+    "step_range": "300 步预热后的有效 Actor 更新；诊断在 step 32000 interval 输出",
+    "raw_symmetry_loss": 0.058885358273983,
+    "weighted_symmetry_loss": 0.01177707314491272,
+    "eligible_samples": 555.0,
+    "eligible_fraction": 0.135498046875,
+    "base_actor_gradient_norm": 2.0913424491882324,
+    "weighted_symmetry_gradient_norm": 0.10442916303873062,
+    "measured_gradient_ratio": 0.049934033304452896
   },
-  "adjustment_reason": "0.1 yielded 3.18%, below the requested 5–15% tuning reference; 0.2 predicts 6.36% on the same captured gradient. The 0.2 value itself was not run through another optimizer update."
+  "adjustment_reason": "初步 0.1 权重测得 3.18%，低于 5–15% 参考范围。最终短训使用 0.2，实测梯度比例 4.99%，接近参考下缘，暂时保留；未增加自动权重控制器。"
 }

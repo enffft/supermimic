@@ -12,7 +12,7 @@
   "warmup": 300,
   "critic_epochs": 5,
   "critic_minibatches": 4,
-  "save_interval": 1000,
+  "save_interval": 5000,
   "log_interval": 50,
   "seed": 0,
   "num_steps_per_env": 1,
@@ -57,5 +57,8 @@
   "effective_joint_iterations": 45000,
   "logical_actor_start": 105000,
   "resume": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/structured_precision_joint_20261216T053000_seed0/model_31600.pt",
-  "output": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/omni_precision_joint_20261216_seed0"
+  "output": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/omni_precision_joint_20261216_seed0",
+  "wm_execution": "fixed_shape_compiled",
+  "compile_critic_loss": true,
+  "compile_lambda_returns": true
 }

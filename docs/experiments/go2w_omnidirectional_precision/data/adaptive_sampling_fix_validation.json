@@ -1,0 +1,132 @@
+{
+  "skill_names": [
+    "flat_vx",
+    "flat_vy_positive",
+    "flat_vy_negative",
+    "flat_yaw_positive",
+    "flat_yaw_negative",
+    "flat_stop",
+    "flat_mixed",
+    "stair_up",
+    "stair_down",
+    "platform",
+    "slope",
+    "rubble"
+  ],
+  "checkpoint_migration": {
+    "old_skill_count": 10,
+    "new_skill_count": 12,
+    "flat_lateral_old_ema_best_copied_to_positive_and_negative": true,
+    "flat_yaw_old_ema_best_copied_to_positive_and_negative": true,
+    "other_skill_states_preserved_by_mapping": true,
+    "course_state_preserved": true,
+    "source_checkpoint_logical_actor_iteration": 130000
+  },
+  "fixes": {
+    "stop_command_tolerance": 1e-06,
+    "axis_classification_tolerance": 0.001,
+    "minimum_candidate_count_per_skill": 16,
+    "candidate_count_dtype": "int64",
+    "candidate_count_dtype_regression_reproduced_and_fixed": true
+  },
+  "observed_training": {
+    "actual_uniform_fraction_mean": 0.5,
+    "actual_adaptive_fraction_mean": 0.5,
+    "uniform_fallback_fraction_mean": 0.0,
+    "adaptive_replacement_fallback_batches_total": 0,
+    "candidate_eligible_all_12_skills_every_reported_actor_batch": true,
+    "single_skill_adaptive_cap": 0.3,
+    "last_actor_batch_uniform_skill_counts": [
+      64,
+      37,
+      18,
+      20,
+      27,
+      20,
+      32,
+      727,
+      318,
+      216,
+      193,
+      376
+    ],
+    "last_actor_batch_adaptive_skill_counts": [
+      193,
+      140,
+      103,
+      92,
+      118,
+      126,
+      106,
+      236,
+      258,
+      230,
+      207,
+      239
+    ],
+    "last_actor_batch_total_skill_counts": [
+      257,
+      177,
+      121,
+      112,
+      145,
+      146,
+      138,
+      963,
+      576,
+      446,
+      400,
+      615
+    ],
+    "last_actor_batch_positive_negative_flat_lateral_counts": [
+      177,
+      121
+    ],
+    "last_actor_batch_positive_negative_flat_yaw_counts": [
+      112,
+      145
+    ],
+    "last_actor_batch_low_speed_counts_vx_vy_wz": [
+      730,
+      505,
+      351
+    ],
+    "last_actor_batch_zero_command_count": 563,
+    "real_skill_counts_over_training_window": [
+      28680,
+      12063,
+      7949,
+      6152,
+      9771,
+      10055,
+      15530,
+      315040,
+      135080,
+      90200,
+      90200,
+      180400
+    ],
+    "real_skill_fractions_over_training_window": [
+      0.03182705965909091,
+      0.013386674360795454,
+      0.008821244673295455,
+      0.006827059659090909,
+      0.01084317294034091,
+      0.011158336292613636,
+      0.017234108664772728,
+      0.349609375,
+      0.14990234375,
+      0.10009765625,
+      0.10009765625,
+      0.2001953125
+    ],
+    "imagined_seed_low_speed_counts_vx_vy_wz": [
+      105751,
+      58703,
+      45362
+    ],
+    "imagined_seed_zero_command_count": 77739,
+    "eligible_actor_metric_reports": 13,
+    "notes": "Before the first effective Actor update, candidate counters are zero by design. All 13 reports after Actor updates began show all 12 skills above the minimum candidate threshold."
+  }
+}

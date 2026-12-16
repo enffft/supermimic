@@ -1,21 +1,21 @@
 # Go2W 复杂地形精确全向运动优化
 
-本轮沿既定主线开展：在不改变 Actor、World Model、Critic 结构和输入输出契约的前提下，优化平地精确全向运动、复杂地形启停和连续越障的训练目标、物理约束与任务分布。
+本轮围绕平地及粗糙地形的精确全向运动、复杂地形稳定启停和连续越障，修改训练损失、轮腿约束、课程采样及 Replay 技能采样。Actor、World Model、Critic 的网络结构与输入输出契约保持不变。
 
 ## 交付
 
-- [开发报告](development_report.md)：代码改动和状态迁移。
-- [奖励设计](reward_design.md)：双尺度速度损失、地形倍率、积分、姿态和滚动门控。
-- [验证报告](validation_report.md)：数学测试、Checkpoint 恢复、真实/想象对齐及 GPU smoke。
+- [开发报告](development_report.md)：改动范围、修复审计项及 130k 状态迁移。
+- [奖励设计](reward_design.md)：双尺度 Huber、地形倍率、SE(2)误差、Rolling Gate 和姿态约束。
+- [验证报告](validation_report.md)：数学与状态验证、真实/想象奖励对齐、2048 环境 GPU 短训。
 - [训练配置](../../../tools/go2w_reference/precision_optimization_config.json)：本轮优化参数。
-- [下一阶段训练配置](../../../tools/go2w_reference/precision_omnidirectional_training_config.json)：从 130k 完整状态启动的建议配置。
+- [下一阶段训练配置](../../../tools/go2w_reference/precision_omnidirectional_training_config.json)：从 130k 完整 Checkpoint 启动的 20k Actor 更新建议配置。
 
-## 主要结论
+## 本轮结果
 
-- Actor 输入仍为 245 维、5 帧历史，输出仍为 16 维；World Model 输入仍为 358 维、H8 训练窗口，想象时域 H32。
-- 共享真实环境与 World Model 的双尺度 Huber 速度损失；零命令时积分状态不再每帧清零。
-- 加入纯侧移/纯旋转、仅平地、确定性 Actor 的镜像约束。短训权重 0.1 的镜像梯度比例为 3.18%；最终配置单次调整为 0.2，按同批未加权梯度线性估算为 6.36%，没有为此另跑一次优化更新。
-- 2048 环境完成 100 次 Actor 更新，Actor、WM、Critic 均更新，未跳过更新。编译完成后的最后 50 步约 2.1k transitions/s，低于上一阶段约 3.37k；首次 H32 编译区间显著变慢。
-- 这些短训只验证实现和训练链路，不证明运动精度、启停或楼梯能力已经解决。
+- 双尺度 Huber 替换原四项速度跟踪奖励；零速期间 SE(2) 累计误差继续积分并保持既有状态限幅。
+- 平地纯侧移/纯旋转使用原始观测镜像约束。最终权重 0.2 在短训实测的镜像梯度范数为基础 Actor 梯度的 4.99%，有效镜像样本占 13.55%。
+- 地形命令分层、低等级障碍进入前缀和动态启停均在真实环境中获得覆盖；12 类 Replay 技能实际按 50/50 Uniform/Adaptive 采样。
+- 2048 环境独立短训从逻辑 130000 到 130140，Actor 更新 140 次；fixed-shape WM、H32 imagination、Critic Loss、Lambda Returns 均确认走编译路径，FP32 queued。未观察到跳过或被拒绝的更新。
+- 稳态吞吐均值为 3214 transitions/s，对比上一阶段约 3371 transitions/s 低约 4.7%。短训只验证实现和训练链路，不证明运动问题已经解决。
 
-数据文件和曲线位于 `data/` 与 `figures/`。
+短训摘要、命令分布、地形接触和数学检查均记录在 `data/`；奖励与梯度曲线位于 `figures/`。模型及运行日志保存在仓库外的 artifacts 路径。

@@ -39,8 +39,8 @@
         1.0,
         1.0
       ],
-      "lateral_pure_tolerance_m_s": 0.03,
-      "yaw_pure_tolerance_rad_s": 0.05
+      "lateral_pure_tolerance_m_s": 0.001,
+      "yaw_pure_tolerance_rad_s": 0.001
     },
     "accumulated_motion_tracking": {
       "enabled": true,
@@ -249,7 +249,8 @@
     "priority_min": 0.1,
     "priority_max": 1.5,
     "linear_floor_m_s": 0.05,
-    "yaw_floor_rad_s": 0.05
+    "yaw_floor_rad_s": 0.05,
+    "min_sampling_candidates": 16
   },
   "symmetry": {
     "enabled": true,

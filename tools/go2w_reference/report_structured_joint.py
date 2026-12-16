@@ -267,6 +267,15 @@ def main():
     write_csv(data / "terrain_tracking.csv", terrain)
     write_json(data / "training_summary.json", summarize_training(args.training))
     tools = Path(__file__).parent
+    probes = {}
+    for name in ("platform_30cm_probes", "stair_down_25cm_probes"):
+        source = args.raw / f"{name}.json"
+        if source.is_file():
+            probes[name] = {"trajectory_artifact": str(source.with_suffix(".traces.npz").resolve()),
+                            "observations": [
+                                {key: row.get(key) for key in ("iteration", "case", "outcome", "crossing_s",
+                                 "duration_s", "max_forward_progress_m")} for row in read(source)["results"]
+                            ]}
     files = ("evaluate_structured_joint.py", "report_structured_joint.py", "precision_optimization_config.json")
     write_json(data / "evaluation_manifest.json", {
         "reference_sha": flat["reference_sha"],
@@ -275,6 +284,7 @@ def main():
         "evaluation_seed": flat["seed"], "deterministic_actor": True, "exploration_noise": False,
         "dependencies": {name: version(name) for name in ("torch", "mujoco", "mujoco-warp", "mjlab")},
         "training_used_for_model_selection": False, "world_model_used_for_evaluation": False,
+        "representative_probes": probes,
         "selection": {k: v for k, v in selection.items() if k != "scores"},
         "checkpoints": flat["checkpoints"], "raw_artifact_directory": str(args.raw.resolve()),
         "suites": {batch["suite"]: {"rows": len(batch["results"]), "backend": batch["backend"],

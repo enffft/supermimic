@@ -281,6 +281,7 @@ def train_loop(args, original, lane, development, preparation_start):
             "iterations",
             "max_minutes",
             "checkpoint_every",
+            "checkpoint_every_minutes",
             "eval_every_steps",
             "gradient_diagnostics",
             "compile",
@@ -344,6 +345,8 @@ def train_loop(args, original, lane, development, preparation_start):
     sampled_actor_update = -1
     clock = learner.clock
     last_saved = None
+    checkpoint_interval = 60 * (args.checkpoint_every_minutes or 0)
+    checkpoint_slot = int(spent // checkpoint_interval) if checkpoint_interval else 0
 
     def elapsed():
         return spent + perf_counter() - started
@@ -498,7 +501,12 @@ def train_loop(args, original, lane, development, preparation_start):
             ),
             flush=True,
         )
-        if iteration % args.checkpoint_every == 0:
+        if checkpoint_interval:
+            current_slot = int(elapsed() // checkpoint_interval)
+            if current_slot > checkpoint_slot:
+                last_saved = save()
+                checkpoint_slot = current_slot
+        elif iteration % args.checkpoint_every == 0:
             last_saved = save()
 
     if last_saved is None or last_saved.name != f"block_{iteration:08d}":

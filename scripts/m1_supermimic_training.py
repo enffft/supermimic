@@ -55,6 +55,11 @@ def parse_args(argv=None):
     train.add_argument("--max-minutes", type=float, required=True)
     train.add_argument("--iterations", type=int, default=80_000)
     train.add_argument("--checkpoint-every", type=int, default=1000)
+    train.add_argument(
+        "--checkpoint-every-minutes",
+        type=float,
+        help="Save at elapsed training time boundaries instead of iteration intervals",
+    )
     train.add_argument("--eval-every-steps", type=int, default=3_000_000)
     train.add_argument("--eval-steps", type=int, default=11100)
     train.add_argument("--wm-micro", type=int, default=WM_BATCH)
@@ -115,6 +120,9 @@ def parse_args(argv=None):
             not math.isfinite(args.noise) or args.noise < 0 or not 0 <= args.noise_correlation < 1
         ):
             parser.error("Invalid wall-clock budget, learning rate or exploration scale")
+        interval = args.checkpoint_every_minutes
+        if interval is not None and (not math.isfinite(interval) or interval <= 0):
+            parser.error("--checkpoint-every-minutes must be finite and positive")
         if args.noise_si is not None and any(not math.isfinite(x) or x < 0 for x in args.noise_si):
             parser.error("--noise-si requires four finite nonnegative standard deviations")
         if args.actor_batch < 4:

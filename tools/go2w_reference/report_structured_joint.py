@@ -25,7 +25,7 @@ def write_json(path, data):
 def write_csv(path, rows):
     fields = list(dict.fromkeys(key for row in rows for key in row))
     with path.open("w", newline="") as stream:
-        output = csv.DictWriter(stream, fields)
+        output = csv.DictWriter(stream, fields, lineterminator="\n")
         output.writeheader()
         for row in rows:
             output.writerow({k: json.dumps(v, ensure_ascii=False) if isinstance(v, (list, dict)) else v
@@ -135,7 +135,7 @@ def tidy_motion(flat, extra, selected):
     return motions
 
 
-def plot_all(figures, selection, flat, extra, motion, terrain):
+def plot_all(figures, selection, flat, extra, motion, terrain, probes):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -204,6 +204,12 @@ def plot_all(figures, selection, flat, extra, motion, terrain):
     models = [r["iteration"] for r in rows]
     cases = list(dict.fromkeys(r["case"] for r in terrain))
     by_pair = {(r["case"], r["iteration"]): r for r in terrain}
+    changed = set()
+    for probe in probes.values():
+        for r in probe["observations"]:
+            key = r["case"], r["iteration"]
+            if key in by_pair and r["outcome"] != by_pair[key]["outcome"]:
+                changed.add(key)
     values = np.zeros((len(cases), len(models)))
     failure = {"fall": "Fall", "severe_collision": "Collision", "off_route": "Off route",
                "timeout_insufficient_progress": "Timeout", "stuck": "Stuck",
@@ -219,6 +225,8 @@ def plot_all(figures, selection, flat, extra, motion, terrain):
             else:
                 values[i, j] = 1
                 label = failure[r["outcome"]]
+            if (case, step) in changed:
+                label += "*"
             ax.text(j, i, label, ha="center", va="center", fontsize=8)
     colors = ["#f1f2f3", "#f7cbc2", "#b6dfcf"]
     ax.imshow(values, cmap=ListedColormap(colors), vmin=0, vmax=2, aspect="auto")
@@ -232,7 +240,10 @@ def plot_all(figures, selection, flat, extra, motion, terrain):
         axis = "vy" if row["target_vy"] else "vx"
         labels.append(f"{surface}{height} · {axis} {row[f'target_{axis}']:.2f} m/s")
     ax.set_yticks(range(len(cases)), labels)
-    ax.set_title("Terrain capability on paired fixed cases")
+    title = "Terrain capability on paired fixed cases"
+    if changed:
+        title += "\n* Outcome changed in a diagnostic replay"
+    ax.set_title(title)
     for spine in ax.spines.values():
         spine.set_visible(False)
     ax.tick_params(length=0)
@@ -268,13 +279,15 @@ def main():
     write_json(data / "training_summary.json", summarize_training(args.training))
     tools = Path(__file__).parent
     probes = {}
-    for name in ("platform_30cm_probes", "stair_down_25cm_probes"):
+    for name in ("platform_30cm_probes", "platform_30cm_six_worlds_probes", "stair_down_25cm_probes"):
         source = args.raw / f"{name}.json"
         if source.is_file():
+            replay = read(source)
             probes[name] = {"trajectory_artifact": str(source.with_suffix(".traces.npz").resolve()),
+                            "batch_world_count": len(replay["results"]),
                             "observations": [
                                 {key: row.get(key) for key in ("iteration", "case", "outcome", "crossing_s",
-                                 "duration_s", "max_forward_progress_m")} for row in read(source)["results"]
+                                 "duration_s", "max_forward_progress_m")} for row in replay["results"]
                             ]}
     files = ("evaluate_structured_joint.py", "report_structured_joint.py", "precision_optimization_config.json")
     write_json(data / "evaluation_manifest.json", {
@@ -291,7 +304,7 @@ def main():
                                    "effective_protocols": batch["protocols"]}
                    for batch in (flat, core, extra, hard)},
     })
-    plot_all(figs, selection, flat["results"], extra["results"], motion, terrain)
+    plot_all(figs, selection, flat["results"], extra["results"], motion, terrain, probes)
 
 
 if __name__ == "__main__":

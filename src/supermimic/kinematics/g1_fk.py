@@ -32,6 +32,9 @@ import torch
 
 from supermimic.kinematics.rotations import quat_apply, quat_from_angle_axis, quat_mul, quat_normalize
 
+# Dynamo can specialize pybind enum comparisons differently from Python.
+HINGE_JOINT = int(mujoco.mjtJoint.mjJNT_HINGE)
+
 
 @dataclass
 class _BodyLink:
@@ -93,7 +96,7 @@ class G1Kinematics:
         jnt_axis = np.zeros((self.nbody, 3))
         qpos0 = np.zeros(self.nbody)
         for i, l in enumerate(links):
-            if l.joint_type == mujoco.mjtJoint.mjJNT_HINGE:
+            if l.joint_type == HINGE_JOINT:
                 j = int(model.body_jntadr[l.body_id])
                 jnt_pos[i] = model.jnt_pos[j]
                 jnt_axis[i] = model.jnt_axis[j]
@@ -102,7 +105,7 @@ class G1Kinematics:
         self.jnt_axis = t(jnt_axis)
         self.qpos0 = t(qpos0)
         # Hinge bookkeeping in body order (skip root / fixed bodies).
-        self.hinge_body_idx = [i for i, l in enumerate(links) if l.joint_type == mujoco.mjtJoint.mjJNT_HINGE]
+        self.hinge_body_idx = [i for i, l in enumerate(links) if l.joint_type == HINGE_JOINT]
         self.hinge_qpos_adr = torch.tensor([links[i].qpos_adr for i in self.hinge_body_idx], device=self.device)
         self.hinge_dof_adr = torch.tensor([links[i].dof_adr for i in self.hinge_body_idx], device=self.device)
 
@@ -149,7 +152,7 @@ class G1Kinematics:
             # Body frame from parent frame (fixed offset).
             b_pos = pp + quat_apply(pq, self.body_pos[i].expand(*batch, 3))
             b_quat = quat_mul(pq, self.body_quat[i].expand(*batch, 4))
-            if l.joint_type == mujoco.mjtJoint.mjJNT_HINGE:
+            if l.joint_type == HINGE_JOINT:
                 anchor = b_pos + quat_apply(b_quat, self.jnt_pos[i].expand(*batch, 3))
                 axis_w = quat_apply(b_quat, self.jnt_axis[i].expand(*batch, 3))
                 angle = qpos[..., l.qpos_adr] - self.qpos0[i]

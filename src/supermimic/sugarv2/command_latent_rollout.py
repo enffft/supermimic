@@ -24,7 +24,7 @@ from supermimic.sugarv2.command_latent_data import (
     write_shard,
 )
 from supermimic.sugarv2.dynamic_control import heading_velocity
-from supermimic.sugarv2.dynamic_execution import compose_motion
+from supermimic.sugarv2.dynamic_execution import compose_motion, motion_to_motor23
 from supermimic.sugarv2.dynamic_ppo_reward import PhysicalTeacherReward
 from supermimic.sugarv2.dynamic_priors import OFFSET_LIMIT_RAD
 from supermimic.sugarv2.dynamic_reference import COMMAND, DT, REF_TCP
@@ -120,15 +120,21 @@ def physical_evaluate(
         )
         _, latent = actor.encode(command_device, ref)
         motion = actor.decoder(history_device, task_device, command_device, latent).cpu()
-        torque = control.feedforward(state)
-        motor, execution = compose_motion(motion, torque, control.spec)
+        if dynamics is None:
+            motor, execution = motion_to_motor23(motion, control.spec), motion
+            servo = {"projected": (motion < actor.decoder.action_lower.cpu()) |
+                                   (motion > actor.decoder.action_upper.cpu())}
+        else:
+            torque = control.feedforward(state)
+            motor, execution = compose_motion(motion, torque, control.spec)
+            servo = {
+                "feedforward": torque,
+                "limited": torque.abs() >= control.spec.kp * OFFSET_LIMIT_RAD,
+                "projected": torch.cat((execution[:, :23] != motion, execution[:, 23:] != torque), -1),
+            }
         target = bank.at(lane.reference, lane.frame)
         diagnostics = {
-            "feedforward": torque,
-            "limited": torque.abs() >= control.spec.kp * OFFSET_LIMIT_RAD,
-            "projected": torch.cat(
-                (execution[:, :23] != motion, execution[:, 23:] != torque), dim=-1
-            ),
+            **servo,
             "reference_errors": tracking(state, target),
             "reference_velocity_error": heading_velocity(state) - target[:, COMMAND],
             "reference_root": target[:, :7],
@@ -155,13 +161,13 @@ def physical_evaluate(
                     "projected",
                     "reference_errors",
                     "reference_velocity_error",
-                )
+                ) if k in diagnostics
             }
         records.append({key: item.numpy() for key, item in diagnostics.items()})
         return motor, execution
 
     try:
-        trace, reconstruction = rollout(lane, command, steps)
+        trace, reconstruction = rollout(lane, command, steps, pd=dynamics is None)
         values = {k: np.stack([record[k] for record in records]) for k in records[0]}
         results = []
         for i, row in enumerate(rows):

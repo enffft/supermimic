@@ -309,3 +309,14 @@ def compose_motor23(exec41, spec: ExecutionSpec):
     motor_norm = ((motor - spec.motor_center) / spec.motor_scale).clamp(-1., 1.)
     jaw_norm = (exec41[..., 22:23] * (2. / JAW_TRAVEL) - 1.).clamp(-1., 1.)
     return torch.cat((motor_norm, jaw_norm), dim=-1)
+
+
+def motion_to_motor23(motion, spec: ExecutionSpec):
+    """Map SI motion to the existing normalized position/velocity servos."""
+    if motion.shape[-1] != ACTION_DIM:
+        raise ValueError("Expected a complete 23D motion target")
+    _require(torch.isfinite(motion), "Motion targets must be finite")
+    target = motion[..., :22].clamp(spec.motor_low, spec.motor_high)
+    motor = ((target - spec.motor_center) / spec.motor_scale).clamp(-1., 1.)
+    jaw = (motion[..., 22:].clamp(0., JAW_TRAVEL) * (2. / JAW_TRAVEL) - 1.).clamp(-1., 1.)
+    return torch.cat((motor, jaw), dim=-1)

@@ -34,10 +34,16 @@ from supermimic.sugarv2.tracking_rsi import DifficultStarts, Recoverability, Rec
 MILESTONES = (10_000_000, 25_000_000, 50_000_000)
 
 
-def load_snapshot_pool(path, identity, starts, *, subset=False):
+def load_snapshot_pool(path, identity, starts, *, subset=False, historical_motor=False):
+    def check(provenance):
+        if historical_motor:
+            # Snapshots preserve observed Motor23, including historical feedforward.
+            return all(provenance.get(key) == identity[key] for key in ("controller", "control"))
+        return provenance == identity
+
     if path.is_dir():
         manifest = json.loads((path / "manifest.json").read_text())
-        if manifest["identity"] != identity:
+        if not check(manifest["identity"]):
             raise ValueError("RSI manifest requires matching dynamics and Controller")
         paths = [path / name for name in manifest["snapshot_chunks"]]
     else:
@@ -46,7 +52,7 @@ def load_snapshot_pool(path, identity, starts, *, subset=False):
     fingerprints = []
     for file in paths:
         saved = torch.load(file, map_location="cpu", weights_only=True, mmap=True)
-        if saved["input_contract"] != INPUT_CONTRACT or saved["identity"] != identity:
+        if saved["input_contract"] != INPUT_CONTRACT or not check(saved["identity"]):
             raise ValueError("RSI snapshots require matching dynamics, Controller and observation contracts")
         data = saved["data"]
         locations = [str(Path(path).resolve()) for path in saved["paths"]]

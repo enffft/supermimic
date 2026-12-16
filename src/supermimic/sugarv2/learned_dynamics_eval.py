@@ -132,19 +132,18 @@ def episode_metrics(episode, bank):
                 name: rms(episode["reference_errors"][:, i])
                 for i, name in enumerate(TRACKING_NAMES)
             },
-            "output_clip_rate": float(episode["limited"].mean()),
             "actuator_projection_rate": float(episode["projected"].mean()),
-            "torque_rate_rms_nm_s": rms(np.diff(episode["feedforward"], axis=0) / dt),
-            "torque_jump_over_20mrad": float(
-                (np.abs(np.diff(episode["feedforward"], axis=0)) / spec.kp.numpy() > 0.02)
-                .any(-1)
-                .mean()
-            )
-            if len(stable) > 1
-            else None,
             "recovery_s": recovery_metrics(episode) if "perturbation_active" in episode else [],
         }
     )
+    if "feedforward" in episode:
+        torque_delta = np.diff(episode["feedforward"], axis=0)
+        result.update(
+            output_clip_rate=float(episode["limited"].mean()),
+            torque_rate_rms_nm_s=rms(torque_delta / dt),
+            torque_jump_over_20mrad=float((np.abs(torque_delta) / spec.kp.numpy() > 0.02)
+                                          .any(-1).mean()) if len(stable) > 1 else None,
+        )
     return result
 
 

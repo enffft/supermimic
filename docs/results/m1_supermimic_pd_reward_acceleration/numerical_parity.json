@@ -1,0 +1,3322 @@
+{
+  "before_fk_fix": {
+    "sample_ms": 81.81402797345072,
+    "transfer_ms": 14.894002000801265,
+    "micro": 1024,
+    "actor": {
+      "1": {
+        "objective": {
+          "max_abs": 0.06010937690734863,
+          "relative_l2": 0.045351542969249314
+        },
+        "critic_features": {
+          "max_abs": 9.5367431640625e-07,
+          "relative_l2": 3.3327255707642535e-08
+        },
+        "td_lambda": {
+          "max_abs": 0.8706718683242798,
+          "relative_l2": 0.11517655278572159
+        },
+        "survival": {
+          "max_abs": 0.0,
+          "relative_l2": 0.0
+        },
+        "gradient": {
+          "max_abs": 6.673968164250255e-05,
+          "relative_l2": 0.03871072722624733
+        },
+        "adam_delta": {
+          "max_abs": 0.00011973956134170294,
+          "relative_l2": 0.10734367937895495
+        },
+        "adam_m": {
+          "max_abs": 6.673970347037539e-06,
+          "relative_l2": 0.038710728975958945
+        },
+        "adam_v": {
+          "max_abs": 8.045247801291566e-11,
+          "relative_l2": 0.05600352803468668
+        }
+      },
+      "8": {
+        "objective": {
+          "max_abs": 0.9556045532226562,
+          "relative_l2": 0.12366715217997674
+        },
+        "critic_features": {
+          "max_abs": 10.989190220832825,
+          "relative_l2": 0.2257874117994355
+        },
+        "td_lambda": {
+          "max_abs": 10.463994145393372,
+          "relative_l2": 0.1463986062000225
+        },
+        "survival": {
+          "max_abs": 0.3554595112800598,
+          "relative_l2": 0.0053252435788883265
+        },
+        "gradient": {
+          "max_abs": 0.007364853285253048,
+          "relative_l2": 0.09748173017129894
+        },
+        "adam_delta": {
+          "max_abs": 0.00011999544585705735,
+          "relative_l2": 0.36947012943449975
+        },
+        "adam_m": {
+          "max_abs": 0.0007364854100160301,
+          "relative_l2": 0.0974817301897494
+        },
+        "adam_v": {
+          "max_abs": 2.47033995037782e-07,
+          "relative_l2": 0.0938012125977812
+        }
+      },
+      "32": {
+        "objective": {
+          "max_abs": 2.530323028564453,
+          "relative_l2": 0.17414103346330528
+        },
+        "critic_features": {
+          "max_abs": 12.522014379501343,
+          "relative_l2": 0.15563564190808435
+        },
+        "td_lambda": {
+          "max_abs": 47.645233154296875,
+          "relative_l2": 0.13428608137970843
+        },
+        "survival": {
+          "max_abs": 0.6202501058578491,
+          "relative_l2": 0.02080647259833451
+        },
+        "gradient": {
+          "max_abs": 0.03683015541173518,
+          "relative_l2": 0.18326997902333472
+        },
+        "adam_delta": {
+          "max_abs": 0.00011999998241662979,
+          "relative_l2": 0.5751586315138425
+        },
+        "adam_m": {
+          "max_abs": 0.0036830155877396464,
+          "relative_l2": 0.19955953234853158
+        },
+        "adam_v": {
+          "max_abs": 3.186138656019466e-06,
+          "relative_l2": 0.15001748583278307
+        }
+      }
+    },
+    "trace": [
+      {
+        "step": 1,
+        "reward": {
+          "max_abs": 0.8706718683242798,
+          "relative_l2": 0.11402424215851542
+        },
+        "continuation": {
+          "max_abs": 0.0,
+          "relative_l2": 0.0
+        },
+        "critic_input": {
+          "max_abs": 9.5367431640625e-07,
+          "relative_l2": 3.3327255707642535e-08
+        },
+        "motor": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 7.473019899579892e-07
+        },
+        "state": {
+          "max_abs": 9.8631481975317,
+          "relative_l2": 0.17755496696303708
+        },
+        "previous": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 7.473019899579892e-07
+        },
+        "contacts": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 4.4154048076918534e-08
+        },
+        "history": {
+          "max_abs": 0.437151700258255,
+          "relative_l2": 0.0039141075919537135
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 0
+        },
+        "same_input_reward": {
+          "max_abs": 0.8706718683242798,
+          "relative_l2": 0.11402424215851542
+        }
+      },
+      {
+        "step": 2,
+        "reward": {
+          "max_abs": 2.075201988220215,
+          "relative_l2": 0.14421159507023634
+        },
+        "continuation": {
+          "max_abs": 1.5079975128173828e-05,
+          "relative_l2": 5.849194573824915e-07
+        },
+        "critic_input": {
+          "max_abs": 9.923519991338253,
+          "relative_l2": 0.2248208776602741
+        },
+        "motor": {
+          "max_abs": 0.00016772979870438576,
+          "relative_l2": 0.003257411978833863
+        },
+        "state": {
+          "max_abs": 10.70381572842598,
+          "relative_l2": 0.18141746043617896
+        },
+        "previous": {
+          "max_abs": 0.00016772979870438576,
+          "relative_l2": 0.003257411978833863
+        },
+        "contacts": {
+          "max_abs": 0.016700178384780884,
+          "relative_l2": 0.0034990241751280066
+        },
+        "history": {
+          "max_abs": 0.5083556175231934,
+          "relative_l2": 0.005892371056174515
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 3
+        }
+      },
+      {
+        "step": 3,
+        "reward": {
+          "max_abs": 2.5942665338516235,
+          "relative_l2": 0.16266435923787165
+        },
+        "continuation": {
+          "max_abs": 0.00020384788513183594,
+          "relative_l2": 9.377993645768842e-06
+        },
+        "critic_input": {
+          "max_abs": 10.408927172422409,
+          "relative_l2": 0.2370624136845134
+        },
+        "motor": {
+          "max_abs": 0.00083573890151456,
+          "relative_l2": 0.005319881886365197
+        },
+        "state": {
+          "max_abs": 9.788142338395119,
+          "relative_l2": 0.1837992263946088
+        },
+        "previous": {
+          "max_abs": 0.00083573890151456,
+          "relative_l2": 0.005319881886365197
+        },
+        "contacts": {
+          "max_abs": 0.017870783805847168,
+          "relative_l2": 0.004215892704251999
+        },
+        "history": {
+          "max_abs": 0.5402713418006897,
+          "relative_l2": 0.007918095616153063
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 9
+        }
+      },
+      {
+        "step": 4,
+        "reward": {
+          "max_abs": 2.623011350631714,
+          "relative_l2": 0.16947283337793742
+        },
+        "continuation": {
+          "max_abs": 0.0016660690307617188,
+          "relative_l2": 8.359641316195139e-05
+        },
+        "critic_input": {
+          "max_abs": 10.429446369409561,
+          "relative_l2": 0.24503578866370268
+        },
+        "motor": {
+          "max_abs": 0.0011081635020673275,
+          "relative_l2": 0.00864492492475967
+        },
+        "state": {
+          "max_abs": 8.836008608341217,
+          "relative_l2": 0.18618144024721245
+        },
+        "previous": {
+          "max_abs": 0.0011081635020673275,
+          "relative_l2": 0.00864492492475967
+        },
+        "contacts": {
+          "max_abs": 0.019602835178375244,
+          "relative_l2": 0.004705410738793931
+        },
+        "history": {
+          "max_abs": 0.7101832628250122,
+          "relative_l2": 0.01024219474964649
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 13
+        }
+      },
+      {
+        "step": 5,
+        "reward": {
+          "max_abs": 2.117942452430725,
+          "relative_l2": 0.161737260246623
+        },
+        "continuation": {
+          "max_abs": 0.00850611925125122,
+          "relative_l2": 0.00037944015570686514
+        },
+        "critic_input": {
+          "max_abs": 10.76093602180481,
+          "relative_l2": 0.2492038259425926
+        },
+        "motor": {
+          "max_abs": 0.0022709621116518974,
+          "relative_l2": 0.013426060680885551
+        },
+        "state": {
+          "max_abs": 10.490957260131836,
+          "relative_l2": 0.18842759767008357
+        },
+        "previous": {
+          "max_abs": 0.0022709621116518974,
+          "relative_l2": 0.013426060680885551
+        },
+        "contacts": {
+          "max_abs": 0.020744025707244873,
+          "relative_l2": 0.00488047102399151
+        },
+        "history": {
+          "max_abs": 0.9477484822273254,
+          "relative_l2": 0.012875187117067796
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 11
+        }
+      },
+      {
+        "step": 6,
+        "reward": {
+          "max_abs": 2.2348636984825134,
+          "relative_l2": 0.16060041523125995
+        },
+        "continuation": {
+          "max_abs": 0.03214120864868164,
+          "relative_l2": 0.0013902920998008288
+        },
+        "critic_input": {
+          "max_abs": 10.853696346282959,
+          "relative_l2": 0.24614760949379116
+        },
+        "motor": {
+          "max_abs": 0.003595351241528988,
+          "relative_l2": 0.01942501572553601
+        },
+        "state": {
+          "max_abs": 10.733655095100403,
+          "relative_l2": 0.1903323488978449
+        },
+        "previous": {
+          "max_abs": 0.003595351241528988,
+          "relative_l2": 0.01942501572553601
+        },
+        "contacts": {
+          "max_abs": 0.01902487874031067,
+          "relative_l2": 0.004608033093046076
+        },
+        "history": {
+          "max_abs": 1.105617105960846,
+          "relative_l2": 0.015748773101570322
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 11
+        }
+      },
+      {
+        "step": 7,
+        "reward": {
+          "max_abs": 7.051269710063934,
+          "relative_l2": 0.19348594067527647
+        },
+        "continuation": {
+          "max_abs": 0.5135822892189026,
+          "relative_l2": 0.022637123914677367
+        },
+        "critic_input": {
+          "max_abs": 10.989190220832825,
+          "relative_l2": 0.23743346927739623
+        },
+        "motor": {
+          "max_abs": 0.006442904472351074,
+          "relative_l2": 0.02853457420141742
+        },
+        "state": {
+          "max_abs": 9.80144190788269,
+          "relative_l2": 0.1916831976374363
+        },
+        "previous": {
+          "max_abs": 0.006442904472351074,
+          "relative_l2": 0.02853457420141742
+        },
+        "contacts": {
+          "max_abs": 0.016522765159606934,
+          "relative_l2": 0.004047095253761976
+        },
+        "history": {
+          "max_abs": 1.1519317030906677,
+          "relative_l2": 0.018764794931915924
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 12
+        }
+      },
+      {
+        "step": 8,
+        "reward": {
+          "max_abs": 2.2959008291363716,
+          "relative_l2": 0.1381408901862814
+        },
+        "continuation": {
+          "max_abs": 0.01628100872039795,
+          "relative_l2": 0.0007267572840291565
+        },
+        "critic_input": {
+          "max_abs": 10.970090210437775,
+          "relative_l2": 0.22261313291878904
+        },
+        "motor": {
+          "max_abs": 0.008286058902740479,
+          "relative_l2": 0.035115551892840796
+        },
+        "state": {
+          "max_abs": 9.842155277729034,
+          "relative_l2": 0.19231293135726096
+        },
+        "previous": {
+          "max_abs": 0.008286058902740479,
+          "relative_l2": 0.035115551892840796
+        },
+        "contacts": {
+          "max_abs": 0.015266358852386475,
+          "relative_l2": 0.0033732770422771367
+        },
+        "history": {
+          "max_abs": 1.1980023384094238,
+          "relative_l2": 0.02179361095110412
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 11
+        }
+      },
+      {
+        "step": 9,
+        "reward": {
+          "max_abs": 2.450465738773346,
+          "relative_l2": 0.13127760969772356
+        },
+        "continuation": {
+          "max_abs": 0.023125290870666504,
+          "relative_l2": 0.0010926957455295004
+        },
+        "critic_input": {
+          "max_abs": 10.748740494251251,
+          "relative_l2": 0.20590415474043045
+        },
+        "motor": {
+          "max_abs": 0.008569671277655289,
+          "relative_l2": 0.04176760638911212
+        },
+        "state": {
+          "max_abs": 10.681107342243195,
+          "relative_l2": 0.19217539988532847
+        },
+        "previous": {
+          "max_abs": 0.008569671277655289,
+          "relative_l2": 0.04176760638911212
+        },
+        "contacts": {
+          "max_abs": 0.0195462703704834,
+          "relative_l2": 0.003064965998666559
+        },
+        "history": {
+          "max_abs": 1.2848191261291504,
+          "relative_l2": 0.024714036215794398
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 11
+        }
+      },
+      {
+        "step": 10,
+        "reward": {
+          "max_abs": 2.628230333328247,
+          "relative_l2": 0.11865207786189315
+        },
+        "continuation": {
+          "max_abs": 0.023478388786315918,
+          "relative_l2": 0.0014095460214000204
+        },
+        "critic_input": {
+          "max_abs": 10.247287213802338,
+          "relative_l2": 0.1903075289334662
+        },
+        "motor": {
+          "max_abs": 0.009000416845083237,
+          "relative_l2": 0.04535355342091445
+        },
+        "state": {
+          "max_abs": 11.438557028770447,
+          "relative_l2": 0.1913862091634034
+        },
+        "previous": {
+          "max_abs": 0.009000416845083237,
+          "relative_l2": 0.04535355342091445
+        },
+        "contacts": {
+          "max_abs": 0.026171624660491943,
+          "relative_l2": 0.003487650362707122
+        },
+        "history": {
+          "max_abs": 1.3808364868164062,
+          "relative_l2": 0.027436650286527416
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 11
+        }
+      },
+      {
+        "step": 11,
+        "reward": {
+          "max_abs": 2.1968706846237183,
+          "relative_l2": 0.11213856920485225
+        },
+        "continuation": {
+          "max_abs": 0.03762483596801758,
+          "relative_l2": 0.0028508831026107196
+        },
+        "critic_input": {
+          "max_abs": 9.25794318318367,
+          "relative_l2": 0.1781394244732545
+        },
+        "motor": {
+          "max_abs": 0.0093923918902874,
+          "relative_l2": 0.04722627370553878
+        },
+        "state": {
+          "max_abs": 10.689391300082207,
+          "relative_l2": 0.1901936620181861
+        },
+        "previous": {
+          "max_abs": 0.0093923918902874,
+          "relative_l2": 0.04722627370553878
+        },
+        "contacts": {
+          "max_abs": 0.02955704927444458,
+          "relative_l2": 0.004404388259276677
+        },
+        "history": {
+          "max_abs": 1.4314565658569336,
+          "relative_l2": 0.029662536685808046
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 11
+        }
+      },
+      {
+        "step": 12,
+        "reward": {
+          "max_abs": 6.7877631625160575,
+          "relative_l2": 0.14385279680187918
+        },
+        "continuation": {
+          "max_abs": 0.5332807302474976,
+          "relative_l2": 0.025005250785624794
+        },
+        "critic_input": {
+          "max_abs": 9.554622858762741,
+          "relative_l2": 0.1689560253245747
+        },
+        "motor": {
+          "max_abs": 0.010495983995497227,
+          "relative_l2": 0.04838510580556631
+        },
+        "state": {
+          "max_abs": 9.68000527843833,
+          "relative_l2": 0.1889015616221271
+        },
+        "previous": {
+          "max_abs": 0.010495983995497227,
+          "relative_l2": 0.04838510580556631
+        },
+        "contacts": {
+          "max_abs": 0.030093371868133545,
+          "relative_l2": 0.005409530723830649
+        },
+        "history": {
+          "max_abs": 1.4314565658569336,
+          "relative_l2": 0.031652557079084896
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 10
+        }
+      },
+      {
+        "step": 13,
+        "reward": {
+          "max_abs": 7.432630032300949,
+          "relative_l2": 0.1454090226332918
+        },
+        "continuation": {
+          "max_abs": 0.6078051328659058,
+          "relative_l2": 0.028660872755548503
+        },
+        "critic_input": {
+          "max_abs": 9.572050154209137,
+          "relative_l2": 0.16220463412766442
+        },
+        "motor": {
+          "max_abs": 0.009458825923502445,
+          "relative_l2": 0.050194279308066685
+        },
+        "state": {
+          "max_abs": 9.105486772954464,
+          "relative_l2": 0.18781721754428807
+        },
+        "previous": {
+          "max_abs": 0.009458825923502445,
+          "relative_l2": 0.050194279308066685
+        },
+        "contacts": {
+          "max_abs": 0.02970176935195923,
+          "relative_l2": 0.006291606570206954
+        },
+        "history": {
+          "max_abs": 1.4314565658569336,
+          "relative_l2": 0.033381606204598575
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 11
+        }
+      },
+      {
+        "step": 14,
+        "reward": {
+          "max_abs": 2.697930097579956,
+          "relative_l2": 0.08761096311024574
+        },
+        "continuation": {
+          "max_abs": 0.15428787469863892,
+          "relative_l2": 0.006785098545510411
+        },
+        "critic_input": {
+          "max_abs": 10.224316388368607,
+          "relative_l2": 0.15733347129278205
+        },
+        "motor": {
+          "max_abs": 0.007964526303112507,
+          "relative_l2": 0.052071663454340646
+        },
+        "state": {
+          "max_abs": 8.332025051116943,
+          "relative_l2": 0.1871924240022735
+        },
+        "previous": {
+          "max_abs": 0.007964526303112507,
+          "relative_l2": 0.052071663454340646
+        },
+        "contacts": {
+          "max_abs": 0.028749942779541016,
+          "relative_l2": 0.006969585298497833
+        },
+        "history": {
+          "max_abs": 1.4314565658569336,
+          "relative_l2": 0.0348510568437851
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 10
+        }
+      },
+      {
+        "step": 15,
+        "reward": {
+          "max_abs": 7.005151718854904,
+          "relative_l2": 0.1045095062059909
+        },
+        "continuation": {
+          "max_abs": 0.7422598600387573,
+          "relative_l2": 0.02597778723654362
+        },
+        "critic_input": {
+          "max_abs": 10.209390595555305,
+          "relative_l2": 0.15386243280815123
+        },
+        "motor": {
+          "max_abs": 0.008120487444102764,
+          "relative_l2": 0.0539065599620445
+        },
+        "state": {
+          "max_abs": 8.85665887594223,
+          "relative_l2": 0.1871817813677879
+        },
+        "previous": {
+          "max_abs": 0.008120487444102764,
+          "relative_l2": 0.0539065599620445
+        },
+        "contacts": {
+          "max_abs": 0.029374301433563232,
+          "relative_l2": 0.007394860085454733
+        },
+        "history": {
+          "max_abs": 1.4314565658569336,
+          "relative_l2": 0.0360835077047427
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 11
+        }
+      },
+      {
+        "step": 16,
+        "reward": {
+          "max_abs": 1.1341364979743958,
+          "relative_l2": 0.07025023393104864
+        },
+        "continuation": {
+          "max_abs": 0.14591574668884277,
+          "relative_l2": 0.009673228373946888
+        },
+        "critic_input": {
+          "max_abs": 10.194763898849487,
+          "relative_l2": 0.15126231836456813
+        },
+        "motor": {
+          "max_abs": 0.009574447758495808,
+          "relative_l2": 0.05526865095889692
+        },
+        "state": {
+          "max_abs": 10.088365733623505,
+          "relative_l2": 0.18781758912527394
+        },
+        "previous": {
+          "max_abs": 0.009574447758495808,
+          "relative_l2": 0.05526865095889692
+        },
+        "contacts": {
+          "max_abs": 0.029341936111450195,
+          "relative_l2": 0.007532382847262537
+        },
+        "history": {
+          "max_abs": 1.4395074844360352,
+          "relative_l2": 0.0371249960966324
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 10
+        }
+      },
+      {
+        "step": 17,
+        "reward": {
+          "max_abs": 7.045650467276573,
+          "relative_l2": 0.1329075432591991
+        },
+        "continuation": {
+          "max_abs": 0.5659759640693665,
+          "relative_l2": 0.038809313732248815
+        },
+        "critic_input": {
+          "max_abs": 10.373734444379807,
+          "relative_l2": 0.14894866803658122
+        },
+        "motor": {
+          "max_abs": 0.010557236149907112,
+          "relative_l2": 0.056147465340699226
+        },
+        "state": {
+          "max_abs": 10.260415852069855,
+          "relative_l2": 0.1890409607671204
+        },
+        "previous": {
+          "max_abs": 0.010557236149907112,
+          "relative_l2": 0.056147465340699226
+        },
+        "contacts": {
+          "max_abs": 0.02980959415435791,
+          "relative_l2": 0.00740339262908155
+        },
+        "history": {
+          "max_abs": 1.6881022453308105,
+          "relative_l2": 0.038040108966032285
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 12
+        }
+      },
+      {
+        "step": 18,
+        "reward": {
+          "max_abs": 7.142569899559021,
+          "relative_l2": 0.0945294212290831
+        },
+        "continuation": {
+          "max_abs": 0.595638632774353,
+          "relative_l2": 0.029537590341843143
+        },
+        "critic_input": {
+          "max_abs": 10.57404911518097,
+          "relative_l2": 0.14668068381700683
+        },
+        "motor": {
+          "max_abs": 0.010162457823753357,
+          "relative_l2": 0.056559373130305284
+        },
+        "state": {
+          "max_abs": 9.299714714288712,
+          "relative_l2": 0.19072757343955948
+        },
+        "previous": {
+          "max_abs": 0.010162457823753357,
+          "relative_l2": 0.056559373130305284
+        },
+        "contacts": {
+          "max_abs": 0.030924439430236816,
+          "relative_l2": 0.0071139125914799345
+        },
+        "history": {
+          "max_abs": 1.8792037963867188,
+          "relative_l2": 0.038905085060576806
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 10
+        }
+      },
+      {
+        "step": 19,
+        "reward": {
+          "max_abs": 7.016577959060669,
+          "relative_l2": 0.0751823895659717
+        },
+        "continuation": {
+          "max_abs": 0.6133441925048828,
+          "relative_l2": 0.024739070519236954
+        },
+        "critic_input": {
+          "max_abs": 11.636977195739746,
+          "relative_l2": 0.14446047804404777
+        },
+        "motor": {
+          "max_abs": 0.012636650819331408,
+          "relative_l2": 0.05796810932604497
+        },
+        "state": {
+          "max_abs": 8.100740551948547,
+          "relative_l2": 0.19270432669111343
+        },
+        "previous": {
+          "max_abs": 0.012636650819331408,
+          "relative_l2": 0.05796810932604497
+        },
+        "contacts": {
+          "max_abs": 0.03143876791000366,
+          "relative_l2": 0.006627849697091015
+        },
+        "history": {
+          "max_abs": 1.9790990352630615,
+          "relative_l2": 0.039786397865517444
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 11
+        }
+      },
+      {
+        "step": 20,
+        "reward": {
+          "max_abs": 6.970502078533173,
+          "relative_l2": 0.07171698804469706
+        },
+        "continuation": {
+          "max_abs": 0.5437257289886475,
+          "relative_l2": 0.02304646024561625
+        },
+        "critic_input": {
+          "max_abs": 11.685450911521912,
+          "relative_l2": 0.1419970030984531
+        },
+        "motor": {
+          "max_abs": 0.014470698777586222,
+          "relative_l2": 0.06106014052723209
+        },
+        "state": {
+          "max_abs": 8.627097964286804,
+          "relative_l2": 0.194797171787682
+        },
+        "previous": {
+          "max_abs": 0.014470698777586222,
+          "relative_l2": 0.06106014052723209
+        },
+        "contacts": {
+          "max_abs": 0.02891296148300171,
+          "relative_l2": 0.006066171162244146
+        },
+        "history": {
+          "max_abs": 2.194697380065918,
+          "relative_l2": 0.040716607575957194
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 11
+        }
+      },
+      {
+        "step": 21,
+        "reward": {
+          "max_abs": 32.64520221948624,
+          "relative_l2": 0.22601170971598863
+        },
+        "continuation": {
+          "max_abs": 0.5895220041275024,
+          "relative_l2": 0.06633224107608689
+        },
+        "critic_input": {
+          "max_abs": 11.724194526672363,
+          "relative_l2": 0.14026202040017874
+        },
+        "motor": {
+          "max_abs": 0.01596314855851233,
+          "relative_l2": 0.06540520650916125
+        },
+        "state": {
+          "max_abs": 9.737240076065063,
+          "relative_l2": 0.19686207105803427
+        },
+        "previous": {
+          "max_abs": 0.01596314855851233,
+          "relative_l2": 0.06540520650916125
+        },
+        "contacts": {
+          "max_abs": 0.02771693468093872,
+          "relative_l2": 0.005609160393871766
+        },
+        "history": {
+          "max_abs": 2.3323662281036377,
+          "relative_l2": 0.04168603932554903
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 11
+        }
+      },
+      {
+        "step": 22,
+        "reward": {
+          "max_abs": 7.242272138595581,
+          "relative_l2": 0.1010786691401532
+        },
+        "continuation": {
+          "max_abs": 0.5941886901855469,
+          "relative_l2": 0.05896710116747496
+        },
+        "critic_input": {
+          "max_abs": 11.619450092315674,
+          "relative_l2": 0.14002920519101905
+        },
+        "motor": {
+          "max_abs": 0.017149347346276045,
+          "relative_l2": 0.07024451455041275
+        },
+        "state": {
+          "max_abs": 9.77152407169342,
+          "relative_l2": 0.19880183690777953
+        },
+        "previous": {
+          "max_abs": 0.017149347346276045,
+          "relative_l2": 0.07024451455041275
+        },
+        "contacts": {
+          "max_abs": 0.03016430139541626,
+          "relative_l2": 0.005481821569969959
+        },
+        "history": {
+          "max_abs": 2.3540091514587402,
+          "relative_l2": 0.04265554929121382
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 11
+        }
+      },
+      {
+        "step": 23,
+        "reward": {
+          "max_abs": 8.979745149612427,
+          "relative_l2": 0.06752660247128955
+        },
+        "continuation": {
+          "max_abs": 0.5995456576347351,
+          "relative_l2": 0.0351712271270039
+        },
+        "critic_input": {
+          "max_abs": 11.13559114933014,
+          "relative_l2": 0.1401451371604731
+        },
+        "motor": {
+          "max_abs": 0.017810847610235214,
+          "relative_l2": 0.0742929707781146
+        },
+        "state": {
+          "max_abs": 9.890215992927551,
+          "relative_l2": 0.20057707678484407
+        },
+        "previous": {
+          "max_abs": 0.017810847610235214,
+          "relative_l2": 0.0742929707781146
+        },
+        "contacts": {
+          "max_abs": 0.02986311912536621,
+          "relative_l2": 0.005668275810906328
+        },
+        "history": {
+          "max_abs": 2.3540091514587402,
+          "relative_l2": 0.043567302384120855
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 10
+        }
+      },
+      {
+        "step": 24,
+        "reward": {
+          "max_abs": 5.724697113037109,
+          "relative_l2": 0.05400132057870508
+        },
+        "continuation": {
+          "max_abs": 0.1754172444343567,
+          "relative_l2": 0.01627299900104747
+        },
+        "critic_input": {
+          "max_abs": 11.240232586860657,
+          "relative_l2": 0.1403661425458537
+        },
+        "motor": {
+          "max_abs": 0.017795685678720474,
+          "relative_l2": 0.07755533635136365
+        },
+        "state": {
+          "max_abs": 9.859252691268921,
+          "relative_l2": 0.2022122752043532
+        },
+        "previous": {
+          "max_abs": 0.017795685678720474,
+          "relative_l2": 0.07755533635136365
+        },
+        "contacts": {
+          "max_abs": 0.031132131814956665,
+          "relative_l2": 0.0060623924465994915
+        },
+        "history": {
+          "max_abs": 2.3540091514587402,
+          "relative_l2": 0.04436986009800514
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 7
+        }
+      },
+      {
+        "step": 25,
+        "reward": {
+          "max_abs": 10.37818193435669,
+          "relative_l2": 0.10400866090857065
+        },
+        "continuation": {
+          "max_abs": 0.5801507234573364,
+          "relative_l2": 0.05539940165464353
+        },
+        "critic_input": {
+          "max_abs": 11.610431909561157,
+          "relative_l2": 0.14098229835604753
+        },
+        "motor": {
+          "max_abs": 0.0170415542088449,
+          "relative_l2": 0.08079097246140632
+        },
+        "state": {
+          "max_abs": 10.190307423472404,
+          "relative_l2": 0.20375407310562935
+        },
+        "previous": {
+          "max_abs": 0.0170415542088449,
+          "relative_l2": 0.08079097246140632
+        },
+        "contacts": {
+          "max_abs": 0.035951435565948486,
+          "relative_l2": 0.006486393016853091
+        },
+        "history": {
+          "max_abs": 2.3540091514587402,
+          "relative_l2": 0.045030174286000264
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 8
+        }
+      },
+      {
+        "step": 26,
+        "reward": {
+          "max_abs": 7.147062242031097,
+          "relative_l2": 0.10108991896126965
+        },
+        "continuation": {
+          "max_abs": 0.6242653727531433,
+          "relative_l2": 0.060106648020794594
+        },
+        "critic_input": {
+          "max_abs": 12.277518272399902,
+          "relative_l2": 0.14153195326967727
+        },
+        "motor": {
+          "max_abs": 0.014611506834626198,
+          "relative_l2": 0.08320665257303593
+        },
+        "state": {
+          "max_abs": 10.195813030004501,
+          "relative_l2": 0.20524802733589778
+        },
+        "previous": {
+          "max_abs": 0.014611506834626198,
+          "relative_l2": 0.08320665257303593
+        },
+        "contacts": {
+          "max_abs": 0.0400385856628418,
+          "relative_l2": 0.006915684764110374
+        },
+        "history": {
+          "max_abs": 2.3540091514587402,
+          "relative_l2": 0.045537317259168146
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 1
+        },
+        "touched": {
+          "different": 9
+        }
+      },
+      {
+        "step": 27,
+        "reward": {
+          "max_abs": 36.21535682678223,
+          "relative_l2": 0.19832603238804333
+        },
+        "continuation": {
+          "max_abs": 0.6460908055305481,
+          "relative_l2": 0.06871114097137468
+        },
+        "critic_input": {
+          "max_abs": 12.522014379501343,
+          "relative_l2": 0.1418998749757275
+        },
+        "motor": {
+          "max_abs": 0.013633683323860168,
+          "relative_l2": 0.08368226331540633
+        },
+        "state": {
+          "max_abs": 10.427461206912994,
+          "relative_l2": 0.20670821132063397
+        },
+        "previous": {
+          "max_abs": 0.013633683323860168,
+          "relative_l2": 0.08368226331540633
+        },
+        "contacts": {
+          "max_abs": 0.04295593500137329,
+          "relative_l2": 0.0073405113763623684
+        },
+        "history": {
+          "max_abs": 2.3540091514587402,
+          "relative_l2": 0.04590107975808052
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 1
+        },
+        "touched": {
+          "different": 9
+        }
+      },
+      {
+        "step": 28,
+        "reward": {
+          "max_abs": 7.0450122356414795,
+          "relative_l2": 0.06477822670420484
+        },
+        "continuation": {
+          "max_abs": 0.6088500618934631,
+          "relative_l2": 0.03956455885422556
+        },
+        "critic_input": {
+          "max_abs": 12.104737520217896,
+          "relative_l2": 0.14201551538219662
+        },
+        "motor": {
+          "max_abs": 0.01393327210098505,
+          "relative_l2": 0.08286991490564494
+        },
+        "state": {
+          "max_abs": 10.629817709326744,
+          "relative_l2": 0.20811684341005057
+        },
+        "previous": {
+          "max_abs": 0.01393327210098505,
+          "relative_l2": 0.08286991490564494
+        },
+        "contacts": {
+          "max_abs": 0.03885465860366821,
+          "relative_l2": 0.007633371944994671
+        },
+        "history": {
+          "max_abs": 2.506600558757782,
+          "relative_l2": 0.04614936464386866
+        },
+        "gate": {
+          "different": 1
+        },
+        "frame": {
+          "different": 1
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 8
+        }
+      },
+      {
+        "step": 29,
+        "reward": {
+          "max_abs": 7.084229469299316,
+          "relative_l2": 0.053840250806463374
+        },
+        "continuation": {
+          "max_abs": 0.6597659587860107,
+          "relative_l2": 0.04269517842182359
+        },
+        "critic_input": {
+          "max_abs": 11.677440166473389,
+          "relative_l2": 0.14152480330930167
+        },
+        "motor": {
+          "max_abs": 0.014638960827142,
+          "relative_l2": 0.08282660877591097
+        },
+        "state": {
+          "max_abs": 10.387573003768921,
+          "relative_l2": 0.20943750631155308
+        },
+        "previous": {
+          "max_abs": 0.014638960827142,
+          "relative_l2": 0.08282660877591097
+        },
+        "contacts": {
+          "max_abs": 0.03587028384208679,
+          "relative_l2": 0.0078316928363404
+        },
+        "history": {
+          "max_abs": 2.809780180454254,
+          "relative_l2": 0.04631924391909652
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 1
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 6
+        }
+      },
+      {
+        "step": 30,
+        "reward": {
+          "max_abs": 10.324848175048828,
+          "relative_l2": 0.06587006605422357
+        },
+        "continuation": {
+          "max_abs": 0.583746075630188,
+          "relative_l2": 0.04375774505203036
+        },
+        "critic_input": {
+          "max_abs": 11.710785865783691,
+          "relative_l2": 0.1416101971344715
+        },
+        "motor": {
+          "max_abs": 0.01630124356597662,
+          "relative_l2": 0.08270586044508241
+        },
+        "state": {
+          "max_abs": 10.330474853515625,
+          "relative_l2": 0.2106775004142684
+        },
+        "previous": {
+          "max_abs": 0.01630124356597662,
+          "relative_l2": 0.08270586044508241
+        },
+        "contacts": {
+          "max_abs": 0.038875728845596313,
+          "relative_l2": 0.008148666322123094
+        },
+        "history": {
+          "max_abs": 3.0119858980178833,
+          "relative_l2": 0.0464622393290504
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 1
+        },
+        "cleared": {
+          "different": 1
+        },
+        "touched": {
+          "different": 6
+        }
+      },
+      {
+        "step": 31,
+        "reward": {
+          "max_abs": 22.909104824066162,
+          "relative_l2": 0.10151156589581754
+        },
+        "continuation": {
+          "max_abs": 0.6068603992462158,
+          "relative_l2": 0.06517526043651806
+        },
+        "critic_input": {
+          "max_abs": 11.535465359687805,
+          "relative_l2": 0.14125247904838686
+        },
+        "motor": {
+          "max_abs": 0.016887624748051167,
+          "relative_l2": 0.08253622394581238
+        },
+        "state": {
+          "max_abs": 10.990892887115479,
+          "relative_l2": 0.21184757115517996
+        },
+        "previous": {
+          "max_abs": 0.016887624748051167,
+          "relative_l2": 0.08253622394581238
+        },
+        "contacts": {
+          "max_abs": 0.04231211543083191,
+          "relative_l2": 0.008456947982877433
+        },
+        "history": {
+          "max_abs": 3.3148674964904785,
+          "relative_l2": 0.046632963820171194
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 1
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 6
+        }
+      },
+      {
+        "step": 32,
+        "reward": {
+          "max_abs": 10.685458660125732,
+          "relative_l2": 0.11273848817890572
+        },
+        "continuation": {
+          "max_abs": 0.8405934572219849,
+          "relative_l2": 0.09742221261527516
+        },
+        "critic_input": {
+          "max_abs": 11.976163148880005,
+          "relative_l2": 0.14091778479178635
+        },
+        "motor": {
+          "max_abs": 0.013569633243605494,
+          "relative_l2": 0.08243299496649627
+        },
+        "state": {
+          "max_abs": 11.553161859512329,
+          "relative_l2": 0.21292606916449347
+        },
+        "previous": {
+          "max_abs": 0.013569633243605494,
+          "relative_l2": 0.08243299496649627
+        },
+        "contacts": {
+          "max_abs": 0.040266335010528564,
+          "relative_l2": 0.008534839717727283
+        },
+        "history": {
+          "max_abs": 3.4411449432373047,
+          "relative_l2": 0.04687619647585329
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 1
+        },
+        "cleared": {
+          "different": 2
+        },
+        "touched": {
+          "different": 8
+        }
+      }
+    ],
+    "wm": {
+      "losses_si": {
+        "max_abs": 1.3883782625198364,
+        "relative_l2": 0.03963855479023183
+      },
+      "gradient_before_clip_norm": {
+        "max_abs": 0.10002541542053223,
+        "relative_l2": 0.08008220921125694
+      },
+      "gradient_clipped": {
+        "max_abs": 0.15453043580055237,
+        "relative_l2": 0.4242205641212829
+      },
+      "adam_delta": {
+        "max_abs": 0.00039999978616833687,
+        "relative_l2": 0.7254263588569875
+      }
+    },
+    "dynamo": {
+      "stats": {
+        "calls_captured": 16890,
+        "unique_graphs": 5
+      },
+      "graph_break": {},
+      "inductor": {
+        "triton_bundler_load_static_autotuner": 440,
+        "async_compile_cache_miss": 1379,
+        "async_compile_cache_hit": 440,
+        "pattern_matcher_count": 146,
+        "pattern_matcher_nodes": 165,
+        "extern_calls": 98,
+        "fxgraph_cache_hit": 4,
+        "removed_pointless_view_pair": 3,
+        "fxgraph_cache_miss": 5,
+        "triton_bundler_save_kernel": 7920,
+        "triton_bundler_save_static_autotuner": 5,
+        "benchmarking.InductorBenchmarker.benchmark": 963,
+        "benchmarking.InductorBenchmarker.benchmark_gpu": 965,
+        "pad_mm_bench": 1
+      }
+    }
+  },
+  "after_fk_fix": {
+    "sample_ms": 53.730185027234256,
+    "transfer_ms": 2.1453690715134144,
+    "micro": 1024,
+    "actor": {
+      "1": {
+        "objective": {
+          "max_abs": 0.0,
+          "relative_l2": 0.0
+        },
+        "critic_features": {
+          "max_abs": 9.5367431640625e-07,
+          "relative_l2": 3.3327255707642535e-08
+        },
+        "td_lambda": {
+          "max_abs": 2.765655517578125e-05,
+          "relative_l2": 8.797444792100526e-07
+        },
+        "survival": {
+          "max_abs": 0.0,
+          "relative_l2": 0.0
+        },
+        "gradient": {
+          "max_abs": 8.731149137020111e-11,
+          "relative_l2": 1.5943880891794715e-07
+        },
+        "adam_delta": {
+          "max_abs": 1.6530975699424744e-08,
+          "relative_l2": 2.993204852736656e-06
+        },
+        "adam_m": {
+          "max_abs": 9.094947017729282e-12,
+          "relative_l2": 1.6153522439011854e-07
+        },
+        "adam_v": {
+          "max_abs": 8.326672684688674e-17,
+          "relative_l2": 1.1511086089511547e-07
+        }
+      },
+      "8": {
+        "objective": {
+          "max_abs": 9.5367431640625e-07,
+          "relative_l2": 1.2341829693871226e-07
+        },
+        "critic_features": {
+          "max_abs": 1.0013580322265625e-05,
+          "relative_l2": 1.8650968383211554e-07
+        },
+        "td_lambda": {
+          "max_abs": 0.00010967254638671875,
+          "relative_l2": 7.644027887707191e-07
+        },
+        "survival": {
+          "max_abs": 2.4139881134033203e-06,
+          "relative_l2": 4.5671104078065196e-08
+        },
+        "gradient": {
+          "max_abs": 1.4901161193847656e-08,
+          "relative_l2": 4.140299957475719e-07
+        },
+        "adam_delta": {
+          "max_abs": 2.2910535335540771e-07,
+          "relative_l2": 1.3956144863240022e-05
+        },
+        "adam_m": {
+          "max_abs": 1.3969838619232178e-09,
+          "relative_l2": 4.122084493933401e-07
+        },
+        "adam_v": {
+          "max_abs": 2.0463630789890885e-12,
+          "relative_l2": 6.13078644968461e-07
+        }
+      },
+      "32": {
+        "objective": {
+          "max_abs": 5.7220458984375e-06,
+          "relative_l2": 3.938007859624205e-07
+        },
+        "critic_features": {
+          "max_abs": 0.00010070949792861938,
+          "relative_l2": 2.9097408644265557e-07
+        },
+        "td_lambda": {
+          "max_abs": 0.002330780029296875,
+          "relative_l2": 2.0526111247298135e-06
+        },
+        "survival": {
+          "max_abs": 1.7821788787841797e-05,
+          "relative_l2": 9.07849338590638e-07
+        },
+        "gradient": {
+          "max_abs": 7.301568984985352e-07,
+          "relative_l2": 3.7776422194476895e-06
+        },
+        "adam_delta": {
+          "max_abs": 1.1284369975328445e-05,
+          "relative_l2": 0.000295099482998569
+        },
+        "adam_m": {
+          "max_abs": 4.7963112592697144e-08,
+          "relative_l2": 3.926066447099586e-06
+        },
+        "adam_v": {
+          "max_abs": 4.0472514228895307e-11,
+          "relative_l2": 3.288768974723621e-06
+        }
+      }
+    },
+    "trace": [
+      {
+        "step": 1,
+        "reward": {
+          "max_abs": 3.361701965332031e-05,
+          "relative_l2": 1.1515918428559606e-06
+        },
+        "continuation": {
+          "max_abs": 0.0,
+          "relative_l2": 0.0
+        },
+        "critic_input": {
+          "max_abs": 9.5367431640625e-07,
+          "relative_l2": 3.3327255707642535e-08
+        },
+        "motor": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 7.473019899579892e-07
+        },
+        "state": {
+          "max_abs": 7.152557373046875e-06,
+          "relative_l2": 8.543643815598231e-08
+        },
+        "previous": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 7.473019899579892e-07
+        },
+        "contacts": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 4.4154048076918534e-08
+        },
+        "history": {
+          "max_abs": 1.1920928955078125e-06,
+          "relative_l2": 6.670869674783183e-09
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 0
+        },
+        "same_input_reward": {
+          "max_abs": 3.361701965332031e-05,
+          "relative_l2": 1.1515918428559606e-06
+        }
+      },
+      {
+        "step": 2,
+        "reward": {
+          "max_abs": 7.867813110351562e-05,
+          "relative_l2": 1.261283263298726e-06
+        },
+        "continuation": {
+          "max_abs": 5.960464477539063e-08,
+          "relative_l2": 2.634331387949406e-09
+        },
+        "critic_input": {
+          "max_abs": 1.0013580322265625e-05,
+          "relative_l2": 1.5775912713553648e-07
+        },
+        "motor": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 6.913374247208806e-07
+        },
+        "state": {
+          "max_abs": 6.67572021484375e-06,
+          "relative_l2": 9.005064081938179e-08
+        },
+        "previous": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 6.913374247208806e-07
+        },
+        "contacts": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 4.476503232356843e-08
+        },
+        "history": {
+          "max_abs": 2.86102294921875e-06,
+          "relative_l2": 1.2305767072408717e-08
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 0
+        }
+      },
+      {
+        "step": 3,
+        "reward": {
+          "max_abs": 2.6702880859375e-05,
+          "relative_l2": 7.681139981269866e-07
+        },
+        "continuation": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 4.165614673074044e-09
+        },
+        "critic_input": {
+          "max_abs": 9.059906005859375e-06,
+          "relative_l2": 1.7766392067547767e-07
+        },
+        "motor": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 7.418136518849782e-07
+        },
+        "state": {
+          "max_abs": 6.198883056640625e-06,
+          "relative_l2": 9.721437931794942e-08
+        },
+        "previous": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 7.418136518849782e-07
+        },
+        "contacts": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 4.397236020255165e-08
+        },
+        "history": {
+          "max_abs": 3.814697265625e-06,
+          "relative_l2": 1.841567962116829e-08
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 0
+        }
+      },
+      {
+        "step": 4,
+        "reward": {
+          "max_abs": 1.6927719116210938e-05,
+          "relative_l2": 8.194722815709033e-07
+        },
+        "continuation": {
+          "max_abs": 4.76837158203125e-07,
+          "relative_l2": 1.603063874028492e-08
+        },
+        "critic_input": {
+          "max_abs": 9.179115295410156e-06,
+          "relative_l2": 1.8809098972123897e-07
+        },
+        "motor": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 7.644446680875015e-07
+        },
+        "state": {
+          "max_abs": 8.58306884765625e-06,
+          "relative_l2": 1.0549261754757581e-07
+        },
+        "previous": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 7.644446680875015e-07
+        },
+        "contacts": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 4.494094878434854e-08
+        },
+        "history": {
+          "max_abs": 5.4836273193359375e-06,
+          "relative_l2": 2.517564295174786e-08
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 0
+        }
+      },
+      {
+        "step": 5,
+        "reward": {
+          "max_abs": 3.129243850708008e-05,
+          "relative_l2": 1.070927380364652e-06
+        },
+        "continuation": {
+          "max_abs": 1.9073486328125e-06,
+          "relative_l2": 6.101231809274175e-08
+        },
+        "critic_input": {
+          "max_abs": 7.62939453125e-06,
+          "relative_l2": 1.9877965245423298e-07
+        },
+        "motor": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 6.837173419222787e-07
+        },
+        "state": {
+          "max_abs": 6.4373016357421875e-06,
+          "relative_l2": 1.0775925475965748e-07
+        },
+        "previous": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 6.837173419222787e-07
+        },
+        "contacts": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 4.37640900349921e-08
+        },
+        "history": {
+          "max_abs": 6.4373016357421875e-06,
+          "relative_l2": 3.1905713546944565e-08
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 0
+        }
+      },
+      {
+        "step": 6,
+        "reward": {
+          "max_abs": 4.458427429199219e-05,
+          "relative_l2": 1.4716803031143614e-06
+        },
+        "continuation": {
+          "max_abs": 5.960464477539062e-07,
+          "relative_l2": 4.344611444058595e-08
+        },
+        "critic_input": {
+          "max_abs": 7.62939453125e-06,
+          "relative_l2": 2.0603301633275174e-07
+        },
+        "motor": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 7.052905700479245e-07
+        },
+        "state": {
+          "max_abs": 6.67572021484375e-06,
+          "relative_l2": 1.0880046311108024e-07
+        },
+        "previous": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 7.052905700479245e-07
+        },
+        "contacts": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 4.337941784733666e-08
+        },
+        "history": {
+          "max_abs": 7.152557373046875e-06,
+          "relative_l2": 3.8934595585335174e-08
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 0
+        }
+      },
+      {
+        "step": 7,
+        "reward": {
+          "max_abs": 3.0994415283203125e-05,
+          "relative_l2": 1.3752902659780979e-06
+        },
+        "continuation": {
+          "max_abs": 2.6226043701171875e-06,
+          "relative_l2": 1.2606784012207295e-07
+        },
+        "critic_input": {
+          "max_abs": 9.5367431640625e-06,
+          "relative_l2": 2.0988097491480361e-07
+        },
+        "motor": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 7.476906106392317e-07
+        },
+        "state": {
+          "max_abs": 6.9141387939453125e-06,
+          "relative_l2": 1.238280253784836e-07
+        },
+        "previous": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 7.476906106392317e-07
+        },
+        "contacts": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 4.3187258930826725e-08
+        },
+        "history": {
+          "max_abs": 7.152557373046875e-06,
+          "relative_l2": 4.636759611043629e-08
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 0
+        }
+      },
+      {
+        "step": 8,
+        "reward": {
+          "max_abs": 4.291534423828125e-05,
+          "relative_l2": 1.4928532423531498e-06
+        },
+        "continuation": {
+          "max_abs": 2.2649765014648438e-06,
+          "relative_l2": 9.965466328083585e-08
+        },
+        "critic_input": {
+          "max_abs": 8.58306884765625e-06,
+          "relative_l2": 2.2799171609545465e-07
+        },
+        "motor": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 7.385199085445033e-07
+        },
+        "state": {
+          "max_abs": 6.67572021484375e-06,
+          "relative_l2": 1.241282386160632e-07
+        },
+        "previous": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 7.385199085445033e-07
+        },
+        "contacts": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 4.3868039520417905e-08
+        },
+        "history": {
+          "max_abs": 7.152557373046875e-06,
+          "relative_l2": 5.365342475689935e-08
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 0
+        }
+      },
+      {
+        "step": 9,
+        "reward": {
+          "max_abs": 3.719329833984375e-05,
+          "relative_l2": 1.3151108430885263e-06
+        },
+        "continuation": {
+          "max_abs": 2.4437904357910156e-06,
+          "relative_l2": 1.4184495772362865e-07
+        },
+        "critic_input": {
+          "max_abs": 9.298324584960938e-06,
+          "relative_l2": 2.2198593737863926e-07
+        },
+        "motor": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 7.766468212289839e-07
+        },
+        "state": {
+          "max_abs": 6.67572021484375e-06,
+          "relative_l2": 1.2812148941063275e-07
+        },
+        "previous": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 7.766468212289839e-07
+        },
+        "contacts": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 4.22633532446323e-08
+        },
+        "history": {
+          "max_abs": 7.152557373046875e-06,
+          "relative_l2": 6.122969047769162e-08
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 0
+        }
+      },
+      {
+        "step": 10,
+        "reward": {
+          "max_abs": 7.2479248046875e-05,
+          "relative_l2": 1.6434840414647395e-06
+        },
+        "continuation": {
+          "max_abs": 3.0994415283203125e-06,
+          "relative_l2": 1.7844710867526716e-07
+        },
+        "critic_input": {
+          "max_abs": 8.344650268554688e-06,
+          "relative_l2": 2.2519705587467324e-07
+        },
+        "motor": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 7.453630411621926e-07
+        },
+        "state": {
+          "max_abs": 7.152557373046875e-06,
+          "relative_l2": 1.402501017181927e-07
+        },
+        "previous": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 7.453630411621926e-07
+        },
+        "contacts": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 4.340454617932875e-08
+        },
+        "history": {
+          "max_abs": 7.3909759521484375e-06,
+          "relative_l2": 6.922269084894843e-08
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 0
+        }
+      },
+      {
+        "step": 11,
+        "reward": {
+          "max_abs": 0.00020623207092285156,
+          "relative_l2": 2.8255959163368727e-06
+        },
+        "continuation": {
+          "max_abs": 3.4570693969726562e-06,
+          "relative_l2": 2.087284574709627e-07
+        },
+        "critic_input": {
+          "max_abs": 8.58306884765625e-06,
+          "relative_l2": 2.3656709793464028e-07
+        },
+        "motor": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 7.405169395481144e-07
+        },
+        "state": {
+          "max_abs": 7.867813110351562e-06,
+          "relative_l2": 1.4694187428722634e-07
+        },
+        "previous": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 7.405169395481144e-07
+        },
+        "contacts": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 4.2898313168853095e-08
+        },
+        "history": {
+          "max_abs": 7.62939453125e-06,
+          "relative_l2": 7.720628502643988e-08
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 0
+        }
+      },
+      {
+        "step": 12,
+        "reward": {
+          "max_abs": 6.818771362304688e-05,
+          "relative_l2": 1.766811826500242e-06
+        },
+        "continuation": {
+          "max_abs": 8.761882781982422e-06,
+          "relative_l2": 3.6484742789629953e-07
+        },
+        "critic_input": {
+          "max_abs": 1.0013580322265625e-05,
+          "relative_l2": 2.405205281566992e-07
+        },
+        "motor": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 8.025385349504375e-07
+        },
+        "state": {
+          "max_abs": 9.5367431640625e-06,
+          "relative_l2": 1.559402990787636e-07
+        },
+        "previous": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 8.025385349504375e-07
+        },
+        "contacts": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 4.2987601845628794e-08
+        },
+        "history": {
+          "max_abs": 9.059906005859375e-06,
+          "relative_l2": 8.50660245547818e-08
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 0
+        }
+      },
+      {
+        "step": 13,
+        "reward": {
+          "max_abs": 8.7738037109375e-05,
+          "relative_l2": 1.7759826078933666e-06
+        },
+        "continuation": {
+          "max_abs": 4.172325134277344e-06,
+          "relative_l2": 3.398836263231855e-07
+        },
+        "critic_input": {
+          "max_abs": 1.1682510375976562e-05,
+          "relative_l2": 2.4393661024265375e-07
+        },
+        "motor": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 8.218996439564053e-07
+        },
+        "state": {
+          "max_abs": 1.0251998901367188e-05,
+          "relative_l2": 1.649421419857339e-07
+        },
+        "previous": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 8.218996439564053e-07
+        },
+        "contacts": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 4.447572879980299e-08
+        },
+        "history": {
+          "max_abs": 9.5367431640625e-06,
+          "relative_l2": 9.277251063105232e-08
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 0
+        }
+      },
+      {
+        "step": 14,
+        "reward": {
+          "max_abs": 7.82012939453125e-05,
+          "relative_l2": 1.561178193057782e-06
+        },
+        "continuation": {
+          "max_abs": 7.092952728271484e-06,
+          "relative_l2": 5.622154552949202e-07
+        },
+        "critic_input": {
+          "max_abs": 1.621246337890625e-05,
+          "relative_l2": 2.521007833600218e-07
+        },
+        "motor": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 8.173565668175859e-07
+        },
+        "state": {
+          "max_abs": 9.059906005859375e-06,
+          "relative_l2": 1.6906902180522572e-07
+        },
+        "previous": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 8.173565668175859e-07
+        },
+        "contacts": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 4.33003633992616e-08
+        },
+        "history": {
+          "max_abs": 9.775161743164062e-06,
+          "relative_l2": 1.0012524604523308e-07
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 0
+        }
+      },
+      {
+        "step": 15,
+        "reward": {
+          "max_abs": 8.58306884765625e-05,
+          "relative_l2": 1.6250205457754703e-06
+        },
+        "continuation": {
+          "max_abs": 6.9141387939453125e-06,
+          "relative_l2": 5.773319603075264e-07
+        },
+        "critic_input": {
+          "max_abs": 1.239776611328125e-05,
+          "relative_l2": 2.504081588102792e-07
+        },
+        "motor": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 8.545663894067757e-07
+        },
+        "state": {
+          "max_abs": 1.049041748046875e-05,
+          "relative_l2": 1.7540993545157043e-07
+        },
+        "previous": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 8.545663894067757e-07
+        },
+        "contacts": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 4.4364923903241404e-08
+        },
+        "history": {
+          "max_abs": 9.775161743164062e-06,
+          "relative_l2": 1.072858675690586e-07
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 0
+        }
+      },
+      {
+        "step": 16,
+        "reward": {
+          "max_abs": 0.00010967254638671875,
+          "relative_l2": 1.7777855900579938e-06
+        },
+        "continuation": {
+          "max_abs": 6.735324859619141e-06,
+          "relative_l2": 5.187765379781619e-07
+        },
+        "critic_input": {
+          "max_abs": 1.1444091796875e-05,
+          "relative_l2": 2.5731838156955616e-07
+        },
+        "motor": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 8.41624189895835e-07
+        },
+        "state": {
+          "max_abs": 9.298324584960938e-06,
+          "relative_l2": 1.8230717946336904e-07
+        },
+        "previous": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 8.41624189895835e-07
+        },
+        "contacts": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 4.4526047322100256e-08
+        },
+        "history": {
+          "max_abs": 9.775161743164062e-06,
+          "relative_l2": 1.1410399572696956e-07
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 0
+        }
+      },
+      {
+        "step": 17,
+        "reward": {
+          "max_abs": 0.00011920928955078125,
+          "relative_l2": 1.7814787489995063e-06
+        },
+        "continuation": {
+          "max_abs": 5.364418029785156e-06,
+          "relative_l2": 4.5624383664671506e-07
+        },
+        "critic_input": {
+          "max_abs": 1.1444091796875e-05,
+          "relative_l2": 2.598491478959742e-07
+        },
+        "motor": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 8.98701948183861e-07
+        },
+        "state": {
+          "max_abs": 1.0251998901367188e-05,
+          "relative_l2": 1.8838237346801808e-07
+        },
+        "previous": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 8.98701948183861e-07
+        },
+        "contacts": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 4.4903861729785087e-08
+        },
+        "history": {
+          "max_abs": 1.0251998901367188e-05,
+          "relative_l2": 1.206183908866064e-07
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 0
+        }
+      },
+      {
+        "step": 18,
+        "reward": {
+          "max_abs": 0.0001239776611328125,
+          "relative_l2": 1.686818261492154e-06
+        },
+        "continuation": {
+          "max_abs": 7.450580596923828e-06,
+          "relative_l2": 6.80017405463667e-07
+        },
+        "critic_input": {
+          "max_abs": 1.33514404296875e-05,
+          "relative_l2": 2.637428358990871e-07
+        },
+        "motor": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 8.603570579261312e-07
+        },
+        "state": {
+          "max_abs": 1.0728836059570312e-05,
+          "relative_l2": 1.9222864437276795e-07
+        },
+        "previous": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 8.603570579261312e-07
+        },
+        "contacts": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 4.439876207504884e-08
+        },
+        "history": {
+          "max_abs": 1.0728836059570312e-05,
+          "relative_l2": 1.2693861113787882e-07
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 0
+        }
+      },
+      {
+        "step": 19,
+        "reward": {
+          "max_abs": 0.00013065338134765625,
+          "relative_l2": 1.3840623110394008e-06
+        },
+        "continuation": {
+          "max_abs": 1.537799835205078e-05,
+          "relative_l2": 8.78053878002394e-07
+        },
+        "critic_input": {
+          "max_abs": 1.239776611328125e-05,
+          "relative_l2": 2.629838273964112e-07
+        },
+        "motor": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 8.756414692586089e-07
+        },
+        "state": {
+          "max_abs": 1.2040138244628906e-05,
+          "relative_l2": 2.083458459844575e-07
+        },
+        "previous": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 8.756414692586089e-07
+        },
+        "contacts": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 4.488683046166663e-08
+        },
+        "history": {
+          "max_abs": 1.1920928955078125e-05,
+          "relative_l2": 1.329709606725606e-07
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 0
+        }
+      },
+      {
+        "step": 20,
+        "reward": {
+          "max_abs": 0.0001430511474609375,
+          "relative_l2": 1.525551561834481e-06
+        },
+        "continuation": {
+          "max_abs": 5.125999450683594e-06,
+          "relative_l2": 6.587996693629087e-07
+        },
+        "critic_input": {
+          "max_abs": 1.1920928955078125e-05,
+          "relative_l2": 2.729645884112454e-07
+        },
+        "motor": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 8.679534138832757e-07
+        },
+        "state": {
+          "max_abs": 1.2159347534179688e-05,
+          "relative_l2": 2.091423997644553e-07
+        },
+        "previous": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 8.679534138832757e-07
+        },
+        "contacts": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 4.644489348607767e-08
+        },
+        "history": {
+          "max_abs": 1.1920928955078125e-05,
+          "relative_l2": 1.387923243004021e-07
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 0
+        }
+      },
+      {
+        "step": 21,
+        "reward": {
+          "max_abs": 0.001056671142578125,
+          "relative_l2": 6.0362837170151266e-06
+        },
+        "continuation": {
+          "max_abs": 9.834766387939453e-06,
+          "relative_l2": 8.928480288848363e-07
+        },
+        "critic_input": {
+          "max_abs": 1.4603137969970703e-05,
+          "relative_l2": 2.772318756426333e-07
+        },
+        "motor": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 8.850932043557579e-07
+        },
+        "state": {
+          "max_abs": 1.3589859008789062e-05,
+          "relative_l2": 2.2461079378782708e-07
+        },
+        "previous": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 8.850932043557579e-07
+        },
+        "contacts": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 4.70463854500436e-08
+        },
+        "history": {
+          "max_abs": 1.1920928955078125e-05,
+          "relative_l2": 1.443417111866029e-07
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 0
+        }
+      },
+      {
+        "step": 22,
+        "reward": {
+          "max_abs": 0.0014858245849609375,
+          "relative_l2": 7.309012644481893e-06
+        },
+        "continuation": {
+          "max_abs": 1.0371208190917969e-05,
+          "relative_l2": 8.844876630556971e-07
+        },
+        "critic_input": {
+          "max_abs": 1.3589859008789062e-05,
+          "relative_l2": 2.8241261523568174e-07
+        },
+        "motor": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 9.008242057122539e-07
+        },
+        "state": {
+          "max_abs": 1.239776611328125e-05,
+          "relative_l2": 2.2734330596929452e-07
+        },
+        "previous": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 9.008242057122539e-07
+        },
+        "contacts": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 4.667206080399139e-08
+        },
+        "history": {
+          "max_abs": 1.2874603271484375e-05,
+          "relative_l2": 1.4966657511100682e-07
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 0
+        }
+      },
+      {
+        "step": 23,
+        "reward": {
+          "max_abs": 0.002330780029296875,
+          "relative_l2": 1.0932082393539004e-05
+        },
+        "continuation": {
+          "max_abs": 8.285045623779297e-06,
+          "relative_l2": 9.89502060415437e-07
+        },
+        "critic_input": {
+          "max_abs": 1.3589859008789062e-05,
+          "relative_l2": 2.861924807935079e-07
+        },
+        "motor": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 8.998046128924235e-07
+        },
+        "state": {
+          "max_abs": 1.424551010131836e-05,
+          "relative_l2": 2.4205736807320177e-07
+        },
+        "previous": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 8.998046128924235e-07
+        },
+        "contacts": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 4.6824652166308916e-08
+        },
+        "history": {
+          "max_abs": 1.33514404296875e-05,
+          "relative_l2": 1.5470786968207748e-07
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 0
+        }
+      },
+      {
+        "step": 24,
+        "reward": {
+          "max_abs": 0.0008869171142578125,
+          "relative_l2": 4.518686555118241e-06
+        },
+        "continuation": {
+          "max_abs": 1.233816146850586e-05,
+          "relative_l2": 1.2763825543308322e-06
+        },
+        "critic_input": {
+          "max_abs": 1.9788742065429688e-05,
+          "relative_l2": 2.952104054437944e-07
+        },
+        "motor": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 8.983041727729399e-07
+        },
+        "state": {
+          "max_abs": 1.5288591384887695e-05,
+          "relative_l2": 2.4687659431032723e-07
+        },
+        "previous": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 8.983041727729399e-07
+        },
+        "contacts": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 4.810344716748348e-08
+        },
+        "history": {
+          "max_abs": 1.3828277587890625e-05,
+          "relative_l2": 1.59569404934611e-07
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 0
+        }
+      },
+      {
+        "step": 25,
+        "reward": {
+          "max_abs": 0.000484466552734375,
+          "relative_l2": 2.873348392130516e-06
+        },
+        "continuation": {
+          "max_abs": 9.357929229736328e-06,
+          "relative_l2": 1.1256141525075114e-06
+        },
+        "critic_input": {
+          "max_abs": 2.658367156982422e-05,
+          "relative_l2": 3.0288403822001057e-07
+        },
+        "motor": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 9.074471339941242e-07
+        },
+        "state": {
+          "max_abs": 2.1338462829589844e-05,
+          "relative_l2": 2.589531787462285e-07
+        },
+        "previous": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 9.074471339941242e-07
+        },
+        "contacts": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 4.87905806721998e-08
+        },
+        "history": {
+          "max_abs": 1.3828277587890625e-05,
+          "relative_l2": 1.6436886544806362e-07
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 0
+        }
+      },
+      {
+        "step": 26,
+        "reward": {
+          "max_abs": 0.0002689361572265625,
+          "relative_l2": 2.1375349534778565e-06
+        },
+        "continuation": {
+          "max_abs": 9.655952453613281e-06,
+          "relative_l2": 1.1303356919218666e-06
+        },
+        "critic_input": {
+          "max_abs": 0.00010070949792861938,
+          "relative_l2": 3.4102759300919495e-07
+        },
+        "motor": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 9.524287645537411e-07
+        },
+        "state": {
+          "max_abs": 1.7404556274414062e-05,
+          "relative_l2": 2.66071841979294e-07
+        },
+        "previous": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 9.524287645537411e-07
+        },
+        "contacts": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 4.848342070781181e-08
+        },
+        "history": {
+          "max_abs": 1.4066696166992188e-05,
+          "relative_l2": 1.6905960317969912e-07
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 0
+        }
+      },
+      {
+        "step": 27,
+        "reward": {
+          "max_abs": 0.0004425048828125,
+          "relative_l2": 3.755655586297417e-06
+        },
+        "continuation": {
+          "max_abs": 1.0907649993896484e-05,
+          "relative_l2": 1.256467295159774e-06
+        },
+        "critic_input": {
+          "max_abs": 1.9341707229614258e-05,
+          "relative_l2": 3.1253697881662427e-07
+        },
+        "motor": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 9.071096240336499e-07
+        },
+        "state": {
+          "max_abs": 2.002716064453125e-05,
+          "relative_l2": 2.795930927926401e-07
+        },
+        "previous": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 9.071096240336499e-07
+        },
+        "contacts": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 4.885353348920116e-08
+        },
+        "history": {
+          "max_abs": 1.430511474609375e-05,
+          "relative_l2": 1.7374824233980305e-07
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 0
+        }
+      },
+      {
+        "step": 28,
+        "reward": {
+          "max_abs": 0.0008296966552734375,
+          "relative_l2": 4.131637407653287e-06
+        },
+        "continuation": {
+          "max_abs": 8.58306884765625e-06,
+          "relative_l2": 1.1109445791815474e-06
+        },
+        "critic_input": {
+          "max_abs": 2.288818359375e-05,
+          "relative_l2": 3.223287166546454e-07
+        },
+        "motor": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 9.789841763771106e-07
+        },
+        "state": {
+          "max_abs": 2.586841583251953e-05,
+          "relative_l2": 2.9149366538893263e-07
+        },
+        "previous": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 9.789841763771106e-07
+        },
+        "contacts": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 4.905052644057507e-08
+        },
+        "history": {
+          "max_abs": 1.430511474609375e-05,
+          "relative_l2": 1.783592915677485e-07
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 0
+        }
+      },
+      {
+        "step": 29,
+        "reward": {
+          "max_abs": 0.0006551742553710938,
+          "relative_l2": 2.8926233063883033e-06
+        },
+        "continuation": {
+          "max_abs": 1.0132789611816406e-05,
+          "relative_l2": 1.3342234616836887e-06
+        },
+        "critic_input": {
+          "max_abs": 2.002716064453125e-05,
+          "relative_l2": 3.2832016229524966e-07
+        },
+        "motor": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 9.18933205419914e-07
+        },
+        "state": {
+          "max_abs": 3.218650817871094e-05,
+          "relative_l2": 3.0480829736694166e-07
+        },
+        "previous": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 9.18933205419914e-07
+        },
+        "contacts": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 4.863051941610979e-08
+        },
+        "history": {
+          "max_abs": 1.52587890625e-05,
+          "relative_l2": 1.8290587710627808e-07
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 0
+        }
+      },
+      {
+        "step": 30,
+        "reward": {
+          "max_abs": 0.0002155303955078125,
+          "relative_l2": 1.470468045287864e-06
+        },
+        "continuation": {
+          "max_abs": 9.5367431640625e-06,
+          "relative_l2": 1.4437607495846692e-06
+        },
+        "critic_input": {
+          "max_abs": 2.47955322265625e-05,
+          "relative_l2": 3.37169616170306e-07
+        },
+        "motor": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 9.502783292621594e-07
+        },
+        "state": {
+          "max_abs": 3.62396240234375e-05,
+          "relative_l2": 3.159864747255093e-07
+        },
+        "previous": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 9.502783292621594e-07
+        },
+        "contacts": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 4.977768824389743e-08
+        },
+        "history": {
+          "max_abs": 1.52587890625e-05,
+          "relative_l2": 1.8744659031461077e-07
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 0
+        }
+      },
+      {
+        "step": 31,
+        "reward": {
+          "max_abs": 0.00029754638671875,
+          "relative_l2": 1.6981668526180318e-06
+        },
+        "continuation": {
+          "max_abs": 1.1205673217773438e-05,
+          "relative_l2": 1.6513689292804147e-06
+        },
+        "critic_input": {
+          "max_abs": 2.193450927734375e-05,
+          "relative_l2": 3.412386000744801e-07
+        },
+        "motor": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 9.513764239097738e-07
+        },
+        "state": {
+          "max_abs": 3.62396240234375e-05,
+          "relative_l2": 3.306111397850252e-07
+        },
+        "previous": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 9.513764239097738e-07
+        },
+        "contacts": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 4.949457974789531e-08
+        },
+        "history": {
+          "max_abs": 1.52587890625e-05,
+          "relative_l2": 1.920201922884334e-07
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 0
+        }
+      },
+      {
+        "step": 32,
+        "reward": {
+          "max_abs": 0.0004978179931640625,
+          "relative_l2": 2.989664216746469e-06
+        },
+        "continuation": {
+          "max_abs": 1.0251998901367188e-05,
+          "relative_l2": 1.5111446601901718e-06
+        },
+        "critic_input": {
+          "max_abs": 2.3603439331054688e-05,
+          "relative_l2": 3.5095302746249065e-07
+        },
+        "motor": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 9.538265800860208e-07
+        },
+        "state": {
+          "max_abs": 2.6702880859375e-05,
+          "relative_l2": 3.389110524190925e-07
+        },
+        "previous": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 9.538265800860208e-07
+        },
+        "contacts": {
+          "max_abs": 1.1920928955078125e-07,
+          "relative_l2": 4.9674601556671424e-08
+        },
+        "history": {
+          "max_abs": 1.6927719116210938e-05,
+          "relative_l2": 1.9665105019151119e-07
+        },
+        "gate": {
+          "different": 0
+        },
+        "frame": {
+          "different": 0
+        },
+        "cleared": {
+          "different": 0
+        },
+        "touched": {
+          "different": 0
+        }
+      }
+    ],
+    "wm": {
+      "losses_si": {
+        "max_abs": 6.198883056640625e-06,
+        "relative_l2": 1.2499944518735158e-07
+      },
+      "gradient_before_clip_norm": {
+        "max_abs": 0.0,
+        "relative_l2": 0.0
+      },
+      "gradient_clipped": {
+        "max_abs": 8.940696716308594e-08,
+        "relative_l2": 3.748137169992883e-07
+      },
+      "adam_delta": {
+        "max_abs": 2.3050233721733093e-06,
+        "relative_l2": 2.5577470985710853e-05
+      }
+    },
+    "dynamo": {
+      "stats": {
+        "calls_captured": 23478,
+        "unique_graphs": 5
+      },
+      "graph_break": {},
+      "inductor": {
+        "triton_bundler_load_static_autotuner": 957,
+        "async_compile_cache_miss": 2110,
+        "async_compile_cache_hit": 957,
+        "pattern_matcher_count": 83,
+        "pattern_matcher_nodes": 91,
+        "extern_calls": 98,
+        "fxgraph_cache_hit": 8,
+        "fxgraph_cache_miss": 1,
+        "triton_bundler_save_kernel": 1760,
+        "triton_bundler_save_static_autotuner": 1,
+        "benchmarking.InductorBenchmarker.benchmark": 152,
+        "benchmarking.InductorBenchmarker.benchmark_gpu": 152
+      }
+    }
+  },
+  "isolated_first_step_before": 5.286296725273132,
+  "isolated_first_step_after": 2.1457672119140625e-06
+}

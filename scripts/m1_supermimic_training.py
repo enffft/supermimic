@@ -15,9 +15,9 @@ from supermimic.sugarv2.tracking_model_learning import ACTOR_BATCH, WM_BATCH
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="mode", required=True)
-    train, diagnose = (sub.add_parser(name) for name in ("train", "diagnose"))
-    for command in (train, diagnose):
-        for path in ("controller", "dynamics", "clean", "output"):
+    train, diagnose, evaluate = (sub.add_parser(name) for name in ("train", "diagnose", "evaluate"))
+    for command in (train, diagnose, evaluate):
+        for path in ("controller", "clean", "output"):
             command.add_argument("--" + path, type=Path, required=True)
         command.add_argument("--snapshots", type=Path)
         command.add_argument("--device", default="cuda")
@@ -44,6 +44,14 @@ def parse_args(argv=None):
     train.add_argument(
         "--noise", type=float, default=0.15, help="Stationary OU std in Teacher raw logits"
     )
+    train.add_argument(
+        "--noise-si",
+        nargs=4,
+        type=float,
+        metavar=("LEG_RAD", "WHEEL_RAD_S", "ARM_RAD", "JAW_M"),
+        help="Use these stationary OU standard deviations on the SI motion target",
+    )
+    train.add_argument("--noise-correlation", type=float, default=0.95)
     train.add_argument("--max-minutes", type=float, required=True)
     train.add_argument("--iterations", type=int, default=80_000)
     train.add_argument("--checkpoint-every", type=int, default=1000)
@@ -55,9 +63,19 @@ def parse_args(argv=None):
     train.add_argument("--actor-batch", type=int, default=ACTOR_BATCH)
     train.add_argument("--gradient-diagnostics", action="store_true")
     train.add_argument(
-        "--compile", action="store_true", help="Compile the full differentiable imagined step"
+        "--compile",
+        nargs="?",
+        const="actor",
+        choices=("off", "actor", "all"),
+        default="off",
+        help="Compile Actor imagination alone or together with the WM step and TD(lambda)",
     )
+    train.add_argument("--transfer", choices=("pageable", "pinned"), default="pageable")
     diagnose.add_argument("--checkpoint", type=Path)
+    evaluate.add_argument("--checkpoint", type=Path, required=True)
+    evaluate.add_argument("--split", choices=("validation", "test"), default="test")
+    evaluate.add_argument("--steps", type=int, default=11100)
+    evaluate.add_argument("--batch", type=int, default=20)
     diagnose.add_argument("--probes", type=int, default=12)
     args = parser.parse_args(argv)
     if args.per_count is not None and args.per_count < 1:
@@ -94,13 +112,17 @@ def parse_args(argv=None):
                 "Replay requires at least ten frames and schedule counts must be nonnegative"
             )
         if any(not math.isfinite(x) or x <= 0 for x in (args.max_minutes, args.actor_lr)) or (
-            not math.isfinite(args.noise) or args.noise < 0
+            not math.isfinite(args.noise) or args.noise < 0 or not 0 <= args.noise_correlation < 1
         ):
             parser.error("Invalid wall-clock budget, learning rate or exploration scale")
+        if args.noise_si is not None and any(not math.isfinite(x) or x < 0 for x in args.noise_si):
+            parser.error("--noise-si requires four finite nonnegative standard deviations")
         if args.actor_batch < 4:
             parser.error("Critic requires at least four minibatches")
-    elif args.probes < 1:
+    elif args.mode == "diagnose" and args.probes < 1:
         parser.error("--probes must be positive")
+    elif args.mode == "evaluate" and min(args.steps, args.batch) < 1:
+        parser.error("--steps and --batch must be positive")
     return args
 
 
@@ -115,6 +137,10 @@ def main():
         from supermimic.sugarv2.tracking_model_train import train
 
         return train(args)
+    if args.mode == "evaluate":
+        from supermimic.sugarv2.tracking_model_train import evaluate
+
+        return evaluate(args)
     from supermimic.sugarv2.tracking_model_diagnostics import diagnose
 
     return diagnose(args)

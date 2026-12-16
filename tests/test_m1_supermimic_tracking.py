@@ -14,8 +14,8 @@ from supermimic.sugarv2.command_latent import (
     motor_coordinates,
     physical_observation,
 )
-from supermimic.sugarv2.command_latent_data import new_actor
-from supermimic.sugarv2.dynamic_execution import ExecutionSpec
+from supermimic.sugarv2.dynamic_execution import ExecutionSpec, compose_motion, motion_to_motor23
+from supermimic.sugarv2.dynamic_ppo_reward import RewardContext
 from supermimic.sugarv2.dynamic_reference import (
     DYNAMIC_SIZE,
     FRAME_SIZE,
@@ -26,7 +26,7 @@ from supermimic.sugarv2.dynamic_reference import (
     Reference,
 )
 from supermimic.sugarv2.dynamic_wheels import wheel_geometry
-from supermimic.sugarv2.learned_dynamics import PROPRIO_DIM, DynamicsNetwork
+from supermimic.sugarv2.tracking_control import new_pd_actor
 from supermimic.sugarv2.tracking_imagination import TrackingImagination, lambda_returns
 from supermimic.sugarv2.tracking_model_learning import (
     LearningClock,
@@ -35,7 +35,7 @@ from supermimic.sugarv2.tracking_model_learning import (
     fit_world_model,
 )
 from supermimic.sugarv2.tracking_model_replay import TrackingReplay
-from supermimic.sugarv2.tracking_rollout import TrackingReward
+from supermimic.sugarv2.tracking_reward import ReferenceTrackingReward
 from supermimic.sugarv2.tracking_world_model import STATE_DIM, TrackingWorldModel, world_model_loss
 
 
@@ -118,22 +118,10 @@ def fixture(rows=5):
     bank.execution_spec = spec
     bank.tread = torch.tensor([[0.06] * 4, [0.01] * 4, [0.0] * 4])
     bank.wheel_coefficients = tuple(tensor.to(packed) for tensor in wheel_geometry())
-    cfg = SimpleNamespace(
-        wheel_contact_height_m=0.003,
-        wheel_contact_softness_m=0.003,
-        wheel_position_weight=0.1,
-        wheel_position_sigma_m=0.04,
-        wheel_lateral_slip_weight=0.1,
-        wheel_lateral_slip_scale_m_s=0.15,
-    )
-    dynamics = DynamicsNetwork(1, torch.zeros(PROPRIO_DIM), torch.ones(PROPRIO_DIM), 0.05, spec.kp)
-    dynamics.requires_grad_(False)
-    actor = new_actor(spec, dynamics, "cpu")
+    actor = new_pd_actor(spec, "cpu")
     model = TrackingWorldModel(spec, 0.0, kinematics, hidden=(32, 32, 32))
     model.requires_grad_(False)
-    reward = TrackingReward(
-        SimpleNamespace(count=rows, bank=bank), cfg, (0.15, 0.15, 0.1), (1.5, 1.2, 0.60)
-    )
+    reward = ReferenceTrackingReward(SimpleNamespace(count=rows, bank=bank))
     seed = {
         "state": packed,
         "previous": torch.zeros(rows, 23),
@@ -145,7 +133,7 @@ def fixture(rows=5):
         "touched": torch.zeros(rows, dtype=torch.bool),
     }
     seed["history"] = physical_observation(packed, seed["previous"], 0.0)[:, None].repeat(1, 10, 1)
-    return TrackingImagination(bank, actor, dynamics, model, reward), seed
+    return TrackingImagination(bank, actor, model, reward), seed
 
 
 def gradients(module):
@@ -227,7 +215,7 @@ def test_actor_full_h32_and_equivalent_critic_targets():
     assert late_reward.norm() > 1e-6
     assert terminal.norm() > 1e-7
     assert not result[2].requires_grad and not result[3].requires_grad
-    modules = [learner.model, learner.target, imagination.dynamics]
+    modules = [learner.model, learner.target]
     frozen = [copy.deepcopy(module.state_dict()) for module in modules]
     sliced = copy.deepcopy(learner)
     sliced.args = replace_like(args, actor_micro=2)
@@ -357,3 +345,76 @@ def test_td_lambda_and_real_learning_budget():
     assert actor_rate(0) == pytest.approx(6e-8)
     assert actor_rate(999) == pytest.approx(6e-5)
     assert actor_rate(1050, hold=1000, decay=50) == pytest.approx(1.2e-5)
+
+
+def test_pure_pd_matches_zero_feedforward_across_asymmetric_limits():
+    imagination, _ = fixture()
+    spec = imagination.spec
+    motion = torch.randn(100, 23)
+    direct = motion_to_motor23(motion, spec)
+    zero_feedforward, _ = compose_motion(motion, torch.zeros(100, 18), spec)
+    torch.testing.assert_close(direct, zero_feedforward, atol=0, rtol=0)
+    assert torch.count_nonzero(direct[:, -1].abs() == 1) > 50
+
+
+def test_pd_reward_event_additivity_and_continuous_tcp_gradient():
+    imagination, seed = fixture(rows=3)
+    reward = imagination.reward
+    frame, gate = seed["frame"], seed["gate"]
+    following = seed["state"].clone().requires_grad_()
+    motor = seed["previous"]
+    off = torch.zeros(3, dtype=torch.bool)
+    on = ~off
+    events = (off, off, off, off, off)
+    context = RewardContext(gate, off, off, off, off, off)
+    args = (following, seed["clip"], frame, gate, motor, motor)
+    base, terms, _, _ = reward.evaluate(*args, events, off, off, context, stationary=off)
+    dropped, drop_terms, _, _ = reward.evaluate(
+        *args,
+        events,
+        on,
+        off,
+        context._replace(assist_drop=on),
+        stationary=off,
+    )
+    torch.testing.assert_close(dropped, base - 15)
+    torch.testing.assert_close(terms["base_position"], drop_terms["base_position"])
+    delta = torch.autograd.grad(terms["tcp_coarse"].sum(), following)[0]
+    assert delta[:, TCP].norm() > 0
+    reward.lane.gate = gate
+    reward.lane.assist_step = torch.zeros(3, 4, dtype=torch.bool)
+    reward.lane.robot_basket_contact = off
+    real, actual_terms = reward(*args, events, off, off, stationary=off)
+    torch.testing.assert_close(real, base, atol=0, rtol=0)
+    assert all(torch.equal(actual_terms[name], term) for name, term in terms.items())
+
+
+def test_dynamo_tcp_chain_keeps_mujoco_hinge_branches():
+    import mujoco
+
+    from supermimic.kinematics.g1_fk import G1Kinematics
+
+    model = mujoco.MjModel.from_xml_string("""
+        <mujoco>
+          <worldbody>
+            <body>
+              <freejoint/>
+              <geom size=".05" mass="1"/>
+              <body pos=".2 0 0">
+                <joint type="hinge" axis="0 0 1"/>
+                <geom size=".03" mass="1"/>
+                <body name="tcp" pos=".2 0 0"/>
+              </body>
+            </body>
+          </worldbody>
+        </mujoco>
+    """)
+    fk = G1Kinematics(model, target_body="tcp")
+    pos = torch.tensor([[0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.8]], requires_grad=True)
+    vel = torch.tensor([[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.7]], requires_grad=True)
+    expected = fk(pos, vel)
+    actual = torch.compile(fk.forward, backend="eager", fullgraph=True)(pos, vel)
+    for name in expected:
+        torch.testing.assert_close(actual[name], expected[name])
+    assert torch.autograd.grad(actual["pos"][0, -1, 1], pos)[0][0, -1].abs() > 0.1
+    assert torch.autograd.grad(actual["lin_vel"][0, -1, 1], vel)[0][0, -1].abs() > 0.1

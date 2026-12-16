@@ -237,7 +237,60 @@ class TrackingWorldModel(nn.Module):
         return Prediction(packed, probability[:, 2:], logits)
 
 
-def world_model_loss(model, batch):
+def world_model_step(
+    model, state, contacts, observed, motor, previous, connected, mask, labels, label_mask
+):
+    target = torch.where(mask, observed, state.detach())
+    motor = torch.where(mask, motor, 0.0)
+    last = torch.where(mask, previous, 0.0)
+    prediction = model(state, motor, last, contacts, connected & mask[:, 0])
+    speed = velocities(prediction.state, state[:, 3:7]) - velocities(target, state[:, 3:7])
+    normalized = speed / model.delta_norm.scale
+    position = prediction.state[:, :3] - target[:, :3]
+    tilt = projected_gravity(prediction.state[:, 3:7]) - projected_gravity(target[:, 3:7])
+    pose = prediction.state[:, 3:7]
+    # Dot-product orientation loss is invariant to quaternion sign.
+    rotation = (1.0 - (pose * target[:, 3:7]).sum(-1).square()).clamp_min(0.0)
+    joint = prediction.state[:, Q] - target[:, Q]
+    ball = prediction.state[:, BALL] - target[:, BALL]
+    geometry = torch.stack(
+        (
+            (position / 0.05).square().mean(-1) + rotation / 0.05**2,
+            (joint[:, list(LEGS)] / 0.1).square().mean(-1),
+            (joint[:, list(ARMS)] / 0.1).square().mean(-1),
+            (joint[:, -2:] / 0.005).square().mean(-1),
+            (ball / 0.05).square().mean(-1),
+        ),
+        -1,
+    )
+    errors = torch.stack(
+        [normalized[:, sl].square().mean(-1) for sl in VELOCITY_GROUPS.values()], -1
+    )
+    loss = torch.where(mask, torch.cat((errors, geometry), -1), 0.0).sum(0)
+    si = torch.stack(
+        [speed[:, sl].square().mean(-1) for sl in VELOCITY_GROUPS.values()]
+        + [
+            position.square().mean(-1),
+            tilt.square().mean(-1),
+            joint[:, list(LEGS)].square().mean(-1),
+            joint[:, list(ARMS)].square().mean(-1),
+            joint[:, -2:].square().mean(-1),
+            ball.square().mean(-1),
+        ],
+        -1,
+    )
+    squared = torch.where(mask, si, 0.0).sum(0)
+    bce = F.binary_cross_entropy_with_logits(
+        prediction.logits, torch.where(label_mask, labels, 0.0), reduction="none"
+    )
+    groups = torch.stack([bce[:, sl].mean(-1) for sl in EVENT_GROUPS.values()], -1)
+    events = torch.where(label_mask, groups, 0.0).sum(0)
+    state = torch.where(mask, prediction.state, state)
+    contacts = torch.where(mask, prediction.contacts, contacts)
+    return state, contacts, (loss, squared, events)
+
+
+def world_model_loss(model, batch, step=world_model_step):
     """Return sum over valid steps per group, plus unscaled SI squared error."""
     initial = batch["state"][:, 0]
     present = (batch["valid"] | batch["event_valid"]).any(1, keepdim=True)
@@ -245,56 +298,20 @@ def world_model_loss(model, batch):
     neutral[3] = neutral[TOOL.start] = 1.0
     state = torch.where(present, initial, neutral)
     contacts = torch.where(present, batch["contacts"][:, 0], 0.0)
-    losses, squared, events = [], [], []
+    totals = []
     for t in range(batch["motor"].shape[1]):
-        mask = batch["valid"][:, t, None]
-        target = torch.where(mask, batch["next"][:, t], state.detach())
-        motor = torch.where(mask, batch["motor"][:, t], 0.0)
-        last = torch.where(mask, batch["previous"][:, t], 0.0)
-        prediction = model(state, motor, last, contacts, batch["connected"][:, t] & mask[:, 0])
-        speed = velocities(prediction.state, state[:, 3:7]) - velocities(target, state[:, 3:7])
-        normalized = speed / model.delta_norm.scale
-        position = prediction.state[:, :3] - target[:, :3]
-        tilt = projected_gravity(prediction.state[:, 3:7]) - projected_gravity(target[:, 3:7])
-        pose = prediction.state[:, 3:7]
-        # Dot-product orientation loss is invariant to quaternion sign.
-        rotation = (1.0 - (pose * target[:, 3:7]).sum(-1).square()).clamp_min(0.0)
-        joint = prediction.state[:, Q] - target[:, Q]
-        ball = prediction.state[:, BALL] - target[:, BALL]
-        geometry = torch.stack(
-            (
-                (position / 0.05).square().mean(-1) + rotation / 0.05**2,
-                (joint[:, list(LEGS)] / 0.1).square().mean(-1),
-                (joint[:, list(ARMS)] / 0.1).square().mean(-1),
-                (joint[:, -2:] / 0.005).square().mean(-1),
-                (ball / 0.05).square().mean(-1),
-            ),
-            -1,
-        )
-        errors = torch.stack(
-            [normalized[:, sl].square().mean(-1) for sl in VELOCITY_GROUPS.values()], -1
-        )
-        losses.append(torch.where(mask, torch.cat((errors, geometry), -1), 0.0).sum(0))
-        si = torch.stack(
-            [speed[:, sl].square().mean(-1) for sl in VELOCITY_GROUPS.values()]
-            + [
-                position.square().mean(-1),
-                tilt.square().mean(-1),
-                joint[:, list(LEGS)].square().mean(-1),
-                joint[:, list(ARMS)].square().mean(-1),
-                joint[:, -2:].square().mean(-1),
-                ball.square().mean(-1),
-            ],
-            -1,
-        )
-        squared.append(torch.where(mask, si, 0.0).sum(0))
         labels = torch.cat((batch["next"][:, t, CONTACT], batch["next_contacts"][:, t]), -1)
-        label_mask = batch["event_valid"][:, t, None]
-        bce = F.binary_cross_entropy_with_logits(
-            prediction.logits, torch.where(label_mask, labels, 0.0), reduction="none"
+        state, contacts, terms = step(
+            model,
+            state,
+            contacts,
+            batch["next"][:, t],
+            batch["motor"][:, t],
+            batch["previous"][:, t],
+            batch["connected"][:, t],
+            batch["valid"][:, t, None],
+            labels,
+            batch["event_valid"][:, t, None],
         )
-        groups = torch.stack([bce[:, sl].mean(-1) for sl in EVENT_GROUPS.values()], -1)
-        events.append(torch.where(label_mask, groups, 0.0).sum(0))
-        state = torch.where(mask, prediction.state, state)
-        contacts = torch.where(mask, prediction.contacts, contacts)
-    return tuple(torch.stack(values).sum(0) for values in (losses, squared, events))
+        totals.append(terms)
+    return tuple(torch.stack(values).sum(0) for values in zip(*totals, strict=True))

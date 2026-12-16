@@ -5,10 +5,9 @@ from typing import NamedTuple
 import torch
 
 from supermimic.sugarv2.command_latent import physical_observation, reference_conditions
-from supermimic.sugarv2.dynamic_execution import compose_motion
+from supermimic.sugarv2.dynamic_execution import motion_to_motor23
 from supermimic.sugarv2.dynamic_ppo_reward import RewardContext
 from supermimic.sugarv2.dynamic_reference import ASSIST_ACTIVE, TASK, soft_fall
-from supermimic.sugarv2.learned_dynamics import physical_proprioception
 from supermimic.sugarv2.tracking_world_model import BASKET_SUPPORT, COLLISION, STATE_DIM
 from supermimic.world_model.dynamics import MLP
 
@@ -26,9 +25,8 @@ class ImaginationState(NamedTuple):
     touched: torch.Tensor
 
 
-def execute_teacher(actor, dynamics, spec, state, raw):
-    torque, _ = dynamics.limited(physical_proprioception(state)[:, None])
-    return compose_motion(actor.decoder.motion(raw), torque, spec)[0]
+def execute_teacher(actor, spec, raw):
+    return motion_to_motor23(actor.decoder.motion(raw), spec)
 
 
 def lambda_returns(rewards, continuation, next_values, gamma=0.99, lam=0.95):
@@ -43,11 +41,12 @@ def lambda_returns(rewards, continuation, next_values, gamma=0.99, lam=0.95):
 
 
 class TrackingImagination:
-    def __init__(self, bank, actor, dynamics, model, reward):
-        self.bank, self.actor, self.dynamics, self.model = bank, actor, dynamics, model
+    def __init__(self, bank, actor, model, reward):
+        self.bank, self.actor, self.model = bank, actor, model
         self.reward = reward
         self.spec = bank.execution_spec
         self.step_fn = self.step
+        self.return_fn = lambda_returns
 
     @staticmethod
     def critic(device):
@@ -79,7 +78,7 @@ class TrackingImagination:
         state, last, contacts, history, gate, frame, cleared, touched = current
         task, command, future = self.condition(current, clip)
         raw = self.actor(history, task, command, future)
-        motor = execute_teacher(self.actor, self.dynamics, self.spec, state, raw)
+        motor = execute_teacher(self.actor, self.spec, raw)
         controlled, assist_drop, _ = bank.assist_control(state.detach(), motor.detach(), gate)
         connected = controlled[:, ASSIST_ACTIVE].bool()
         prediction = self.model(state, motor, last, contacts, connected)
@@ -106,7 +105,6 @@ class TrackingImagination:
             touched,
         )
         value, _, cleared, touched = self.reward.evaluate(
-            state,
             following,
             clip,
             reward_frame,
@@ -158,7 +156,7 @@ class TrackingImagination:
             x = torch.stack(features)
             successors = torch.cat((x[1:], terminal_features.detach()[None]), dim=0)
             values = target(successors).squeeze(-1)
-            targets = lambda_returns(
+            targets = self.return_fn(
                 torch.stack(rewards), torch.stack(continuations), values, gamma, lam
             )
         return process.mean(), terminal.mean(), x, targets, torch.stack(survival)

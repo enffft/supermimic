@@ -1,5 +1,7 @@
 # CoMotive M1 World Model 与 BPTT 复现对齐
 
+当前训练入口采用纯 PD 与简化参考跟踪奖励。执行资产兼容、编译偏差修复、后续验证及最新命令见[纯 PD 与训练加速报告](m1_supermimic_pd_reward_acceleration.md)。下文记录此前含前馈补偿的对齐实验。
+
 M1 新入口在 RTX 4070 SUPER 12 GB 上完成 2,048 环境、全量 800 个训练布局和旧 Controller RSI 池的两轮连续联合更新。每轮使用 WM 2048×H8、Actor 4096×H32 和 Critic 5×4。实测 eager CUDA 分配峰值 2,794 MiB。小批真实数据上，WM 与 Actor 分批梯度相对 L2 误差分别约 8.14×10⁻⁸ 与 8.49×10⁻⁷。只进行了限步正确性测试及压力测量。现有短测 WM 的动作响应幅值还远小于 MuJoCo，参考运动跟踪能力留待后续验证。
 
 ## Go2W 对齐依据

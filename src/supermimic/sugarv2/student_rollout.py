@@ -14,7 +14,7 @@ from supermimic.sugarv2.dynamic_actions import (
     motor_coordinates,
     observation_coordinates,
 )
-from supermimic.sugarv2.dynamic_execution import ExecutionSpec, compose_motor23
+from supermimic.sugarv2.dynamic_execution import ExecutionSpec, compose_motor23, motion_to_motor23
 from supermimic.sugarv2.dynamic_priors import control_fingerprint
 from supermimic.sugarv2.dynamic_reference import TASK, CommandTeacher, MotionBank, Reference
 from supermimic.sugarv2.dynamic_train import PPO_SCHEMA, checkpoint, policy_config, policy_contract
@@ -166,10 +166,10 @@ def observation(lane, state):
 class RolloutTrace:
     """Store control-time observations and labels alongside ensuing physical events."""
 
-    def __init__(self, steps, count, disturbed=False):
+    def __init__(self, steps, count, disturbed=False, *, pd=False):
         shapes = {
             "obs": (OBS_DIM,),
-            "exec41": (41,),
+            **({"motion23": (23,)} if pd else {"exec41": (41,)}),
             "motor23": (23,),
             "state": (79,),
             "next_state": (79,),
@@ -234,7 +234,7 @@ class RolloutTrace:
         _, _, lateral = lane.bank.wheel_contact(following)
         values = {
             "obs": obs,
-            "exec41": exec41,
+            ("motion23" if "motion23" in self.rows else "exec41"): exec41,
             "motor23": motor,
             "state": state,
             "next_state": following,
@@ -286,9 +286,9 @@ def summarize(trace):
 
 
 @torch.inference_mode()
-def rollout(lane, command, steps, render=None, disturbance=None):
+def rollout(lane, command, steps, render=None, disturbance=None, *, pd=False):
     alive = torch.ones(lane.count, dtype=torch.bool)
-    trace = RolloutTrace(steps, lane.count, disturbed=disturbance is not None)
+    trace = RolloutTrace(steps, lane.count, disturbed=disturbance is not None, pd=pd)
     reconstruction_max = execution_max = 0.0
     for t in range(steps):
         state = lane.state()
@@ -319,7 +319,10 @@ def rollout(lane, command, steps, render=None, disturbance=None):
             ball,
             details,
         )
-        reconstructed = compose_motor23(exec41, lane.bank.execution_spec)
+        reconstructed = (
+            motion_to_motor23(exec41, lane.bank.execution_spec) if pd
+            else compose_motor23(exec41, lane.bank.execution_spec)
+        )
         reconstruction_max = max(reconstruction_max, float((reconstructed - motor).abs().max()))
         if render is not None and not render(lane):
             break
@@ -328,7 +331,7 @@ def rollout(lane, command, steps, render=None, disturbance=None):
             break
     if reconstruction_max > 2e-6:
         raise RuntimeError(
-            f"exec41 reconstruction error {reconstruction_max:.3g} exceeds tolerance"
+            f"Motor23 reconstruction error {reconstruction_max:.3g} exceeds tolerance"
         )
     if execution_max > 2e-6:
         raise RuntimeError(f"Executed command disagrees with lane.last by {execution_max:.3g}")

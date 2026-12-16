@@ -14,22 +14,20 @@ from supermimic.sugarv2.command_latent import (
     motor_coordinates,
     physical_observation,
 )
-from supermimic.sugarv2.command_latent_data import identity_for, load_dynamics
+from supermimic.sugarv2.command_latent_data import digest
 from supermimic.sugarv2.command_latent_rollout import balanced_layouts, capture, restore
 from supermimic.sugarv2.dynamic_kinematics import TcpKinematics
 from supermimic.sugarv2.dynamic_reference import ASSIST_ACTIVE, TCP_VEL, TOOL
 from supermimic.sugarv2.interaction_reference import DT
-from supermimic.sugarv2.learned_dynamics import physical_proprioception
 from supermimic.sugarv2.learned_dynamics_data import write_json
 from supermimic.sugarv2.student_rollout import Demonstrations
+from supermimic.sugarv2.tracking_control import PD_CONTROL
 from supermimic.sugarv2.tracking_model_train import (
     MODEL_CONTRACT,
-    VELOCITY_SIGMAS,
-    VELOCITY_WEIGHTS,
-    TrackingReward,
     bank_on,
     contact_labels,
 )
+from supermimic.sugarv2.tracking_reward import ReferenceTrackingReward
 from supermimic.sugarv2.tracking_rsi import PHASES, DifficultStarts, phases
 from supermimic.sugarv2.tracking_train import load_snapshot_pool
 from supermimic.sugarv2.tracking_world_model import TrackingWorldModel
@@ -42,7 +40,7 @@ def setup_probes(lane, reward, args, identity):
     if not args.snapshots:
         return
     start = DifficultStarts(lane, ObservationHistory(lane.count), reward, (0.3, 0.3, 0.4))
-    load_snapshot_pool(args.snapshots, identity, start, subset=True)
+    load_snapshot_pool(args.snapshots, identity, start, subset=True, historical_motor=True)
     groups = [[] for _ in PHASES]
     for bucket in start.pool.values():
         for phase, _, handle in bucket:
@@ -133,9 +131,8 @@ def diagnose_lane(args, expert, lane, device):
     bank = bank_on(cpu_bank, device)
     spec = cpu_bank.execution_spec
     control = cpu_bank.prior_identity["control"]
-    identity = identity_for(args.controller, args.dynamics, control)
-    dynamics = load_dynamics(args.dynamics, control, spec, "cpu")
-    reward = TrackingReward(lane, expert.config.reward, VELOCITY_WEIGHTS, VELOCITY_SIGMAS)
+    identity = {"controller": digest(args.controller), "control": control, "execution": PD_CONTROL}
+    reward = ReferenceTrackingReward(lane)
     setup_probes(lane, reward, args, identity)
     if args.checkpoint:
         path = args.checkpoint / "state.pt" if args.checkpoint.is_dir() else args.checkpoint
@@ -191,14 +188,13 @@ def diagnose_lane(args, expert, lane, device):
     for _ in range(max(HORIZONS)):
         state = lane.state()
         inputs = cpu_bank.condition(state, lane.last, lane.reference, lane.frame, lane.gate)
-        torque, _ = dynamics.limited(physical_proprioception(state)[:, None])
         motor = cpu_bank.execute(
             expert.actor(*inputs),
             lane.reference,
             lane.frame,
             gate=lane.gate,
             state=state,
-            feedforward=torque,
+            feedforward=state.new_zeros(len(state), 18),
         )
         commands.append(motor)
         following, ref_frame, _, _, _, _ = lane.step(motor)

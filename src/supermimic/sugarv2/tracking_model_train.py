@@ -9,6 +9,7 @@ from time import perf_counter
 import torch
 
 from supermimic.sugarv2.command_latent import (
+    CONTRACT,
     INPUT_CONTRACT,
     NETWORK_CONTRACT,
     ObservationHistory,
@@ -18,10 +19,6 @@ from supermimic.sugarv2.command_latent_data import (
     assets,
     digest,
     execution_on,
-    identity_for,
-    load_actor,
-    load_dynamics,
-    new_actor,
 )
 from supermimic.sugarv2.command_latent_rollout import (
     balanced_layouts,
@@ -34,25 +31,63 @@ from supermimic.sugarv2.dynamic_kinematics import TcpKinematics
 from supermimic.sugarv2.dynamic_ppo import gpu_utilization
 from supermimic.sugarv2.dynamic_train import process_resources
 from supermimic.sugarv2.dynamic_wheels import wheel_geometry
-from supermimic.sugarv2.learned_dynamics import DynamicsNetwork
 from supermimic.sugarv2.learned_dynamics_data import write_json
 from supermimic.sugarv2.tracking_checkpoint import (
     TrackingCheckpoints,
     capture_rng,
-    policy_pair,
     restore_rng,
 )
-from supermimic.sugarv2.tracking_imagination import TrackingImagination, execute_teacher
+from supermimic.sugarv2.tracking_control import (
+    NORMALIZATION_CONTROL,
+    NORMALIZATION_SOURCE,
+    PD_CONTROL,
+    exploration_units,
+    explored_motor,
+    new_pd_actor,
+)
+from supermimic.sugarv2.tracking_imagination import TrackingImagination, lambda_returns
 from supermimic.sugarv2.tracking_model_learning import WM_HORIZON, LearningClock, TrackingLearner
 from supermimic.sugarv2.tracking_model_replay import TrackingReplay
-from supermimic.sugarv2.tracking_rollout import TrackingReward
+from supermimic.sugarv2.tracking_reward import REWARD_CONFIG, ReferenceTrackingReward
 from supermimic.sugarv2.tracking_rsi import DifficultStarts, snapshot
 from supermimic.sugarv2.tracking_train import load_snapshot_pool
 from supermimic.sugarv2.tracking_world_model import TrackingWorldModel
 
-MODEL_CONTRACT = {"name": "m1_tracking_supermimic", "revision": 1, "rate_hz": 50}
-VELOCITY_WEIGHTS = (0.15, 0.15, 0.10)
-VELOCITY_SIGMAS = (1.5, 1.2, 0.60)
+MODEL_CONTRACT = {
+    "name": "m1_tracking_supermimic",
+    "revision": 2,
+    "rate_hz": 50,
+    "control": PD_CONTROL,
+}
+
+
+def compile_kernel(fn, *, preserve_rounding=False):
+    options = {"triton.cudagraphs": False}
+    if preserve_rounding:
+        options.update({"emulate_precision_casts": True, "use_fast_math": False})
+    return torch.compile(fn, dynamic=False, fullgraph=True, options=options)
+
+
+def read_teacher(path, actor, identity, *, allow_historical=False):
+    saved = torch.load(path, map_location="cpu", weights_only=True, mmap=True)
+    if (saved.get("schema"), saved.get("input_contract"), saved.get("network_contract")) != (
+        CONTRACT,
+        INPUT_CONTRACT,
+        NETWORK_CONTRACT,
+    ):
+        raise ValueError("Incompatible Teacher input or network contract")
+    provenance = saved["identity"]
+    compatible = provenance == identity or (
+        allow_historical
+        and all(provenance.get(key) == identity[key] for key in ("controller", "control"))
+    )
+    if not compatible:
+        raise ValueError("Teacher controller or execution contract differs from this lane")
+    buffers = dict(actor.named_buffers())
+    if any(not torch.equal(saved["actor"][name], value.cpu()) for name, value in buffers.items()):
+        raise ValueError("Teacher normalization or motion coordinates differ")
+    actor.load_state_dict(saved["actor"])
+    return saved
 
 
 def bank_on(bank, device):
@@ -78,16 +113,16 @@ def contact_labels(lane, ball):
 
 
 class PhysicalTracking:
-    def __init__(self, lane, actor, dynamics, reward, starts, args):
-        self.lane, self.actor, self.dynamics, self.reward, self.starts = (
-            lane,
-            actor,
-            dynamics,
-            reward,
-            starts,
-        )
+    def __init__(self, lane, actor, reward, starts, args):
+        self.lane, self.actor, self.reward, self.starts = lane, actor, reward, starts
         self.history, self.args = starts.history, args
         self.noise = torch.zeros(lane.count, 23)
+        self.noise_in_si = args.noise_si is not None
+        self.noise_scale = (
+            exploration_units(args.noise_si, self.noise)
+            if self.noise_in_si
+            else self.noise.new_full((23,), args.noise)
+        )
 
     @torch.no_grad()
     def collect(self, replay, rng):
@@ -105,11 +140,15 @@ class PhysicalTracking:
         obs, task, command, ref = conditions(bank, state, previous, clip, frame, gate)
         raw = self.actor(self.history.push(obs), task, command, ref)
         # OU exploration is independent across lanes and reset with the episode.
-        self.noise.mul_(0.85).add_(
-            torch.randn(raw.shape, generator=rng), alpha=self.args.noise * (1 - 0.85**2) ** 0.5
-        )
-        motor = execute_teacher(
-            self.actor, self.dynamics, bank.execution_spec, state, raw + self.noise
+        innovation = torch.randn(raw.shape, generator=rng)
+        gain = (1 - self.args.noise_correlation**2) ** 0.5
+        if self.noise_in_si:
+            innovation = innovation * self.noise_scale
+        else:
+            gain *= self.args.noise
+        self.noise.mul_(self.args.noise_correlation).add_(innovation, alpha=gain)
+        motor = explored_motor(
+            self.actor, bank.execution_spec, raw, self.noise, in_motion_units=self.noise_in_si
         )
         started = perf_counter()
         following, reward_frame, done, switch, events, _ = lane.step(motor)
@@ -119,7 +158,6 @@ class PhysicalTracking:
             if wait is not None:
                 stationary = stationary | wait.frozen
         reward, _ = self.reward(
-            state,
             following,
             clip,
             reward_frame,
@@ -185,41 +223,47 @@ def train(args):
 
 def train_loop(args, original, lane, development, preparation_start):
     device = torch.device(args.device)
-    cpu_bank, spec = lane.bank, lane.bank.execution_spec
+    cpu_bank = lane.bank
     bank = bank_on(cpu_bank, device)
     control = cpu_bank.prior_identity["control"]
-    identity = identity_for(args.controller, args.dynamics, control)
-    dynamics_cpu = load_dynamics(args.dynamics, control, spec, "cpu").requires_grad_(False)
-    _, dynamics_metadata = DynamicsNetwork.load(args.dynamics, "cpu", kp=spec.kp)
-    dynamics = deepcopy(dynamics_cpu).to(device)
-    if args.initialize is None:
-        actor = new_actor(bank.execution_spec, dynamics, device)
-    else:
-        actor, _ = load_actor(args.initialize, spec, dynamics, identity, device)
+    if control != NORMALIZATION_CONTROL:
+        raise ValueError("Scene actuator contract differs from the audited M1 calibration")
+    identity = {"controller": digest(args.controller), "control": control, "execution": PD_CONTROL}
+    actor = new_pd_actor(bank.execution_spec, device)
+    if args.initialize is not None:
+        read_teacher(args.initialize, actor, identity, allow_historical=True)
     actor_cpu = deepcopy(actor).cpu()
     model = TrackingWorldModel(bank.execution_spec, lane.floor, TcpKinematics(lane, device)).to(
         device
     )
-    reward = TrackingReward(lane, original.config.reward, VELOCITY_WEIGHTS, VELOCITY_SIGMAS)
-    imagination = TrackingImagination(bank, actor, dynamics, model, reward)
-    # Real and imagined evaluation share the reward class and the unchanged parameters.
-    imagination.reward = copy(reward)
-    imagination.reward.bank = bank
-    imagination.reward.joints = reward.joints.to(device)
-    if args.compile:
-        imagination.step_fn = torch.compile(imagination.step, fullgraph=True, dynamic=False)
+    reward = ReferenceTrackingReward(lane)
+    imagined_reward = copy(reward)
+    imagined_reward.bank = bank
+    imagination = TrackingImagination(bank, actor, model, imagined_reward)
+    if args.compile in ("actor", "all"):
+        imagination.step_fn = compile_kernel(imagination.step, preserve_rounding=True)
+    if args.compile == "all":
+        imagination.return_fn = compile_kernel(lambda_returns)
     learner = TrackingLearner(imagination, args, device)
+    if args.compile == "all":
+        learner.wm_step = compile_kernel(learner.wm_step, preserve_rounding=True)
     replay = TrackingReplay(
         args.replay_frames, args.envs, model.motor_center.cpu(), model.motor_scale.cpu(), lane.floor
     )
     history = ObservationHistory(args.envs)
     starts = DifficultStarts(lane, history, reward, (0.3, 0.3, 0.4))
     seed_identity = (
-        load_snapshot_pool(args.snapshots, identity, starts, subset=args.per_count is not None)
+        load_snapshot_pool(
+            args.snapshots,
+            identity,
+            starts,
+            subset=args.per_count is not None,
+            historical_motor=True,
+        )
         if args.snapshots
         else []
     )
-    physical = PhysicalTracking(lane, actor_cpu, dynamics_cpu, reward, starts, args)
+    physical = PhysicalTracking(lane, actor_cpu, reward, starts, args)
     samplers = [torch.Generator().manual_seed(args.seed + offset) for offset in (1, 2)]
     sample_rng, exploration_rng = samplers
     configuration = {
@@ -240,12 +284,19 @@ def train_loop(args, original, lane, development, preparation_start):
             "eval_every_steps",
             "gradient_diagnostics",
             "compile",
+            "transfer",
+            "actor_micro",
+            "wm_micro",
         )
     }
+    if args.noise_si is None:
+        contract.pop("noise_si")
     contract |= {
         "assets": identity,
         "snapshots": seed_identity,
         "model_contract": MODEL_CONTRACT,
+        "reward": asdict(REWARD_CONFIG),
+        "normalization_source": NORMALIZATION_SOURCE,
         "references": [
             (str(path), digest(path / "record.json"), digest(path / "episode.npz"))
             for path in (*cpu_bank.paths, *(Path(row["path"]) for row in development))
@@ -255,6 +306,8 @@ def train_loop(args, original, lane, development, preparation_start):
     if args.resume:
         path = args.resume / "state.pt" if args.resume.is_dir() else args.resume
         saved = torch.load(path, map_location="cpu", weights_only=True, mmap=True)
+        if saved["contract"].get("model_contract") != MODEL_CONTRACT:
+            raise ValueError("Pure PD requires fresh World Model, Replay and optimizer state")
         if (
             saved["contract"] != contract
             or saved["input_contract"] != INPUT_CONTRACT
@@ -296,7 +349,19 @@ def train_loop(args, original, lane, development, preparation_start):
         return spent + perf_counter() - started
 
     def pair():
-        return policy_pair(actor, dynamics, identity, dynamics_metadata, iteration, clock.real, 0)
+        return {
+            "teacher": {
+                "schema": CONTRACT,
+                "stage": "pure_pd_tracking",
+                "input_contract": INPUT_CONTRACT,
+                "network_contract": NETWORK_CONTRACT,
+                "identity": identity,
+                "actor": actor.state_dict(),
+                "block": iteration,
+                "steps": clock.real,
+                "normalization_source": NORMALIZATION_SOURCE,
+            }
+        }
 
     def save():
         return checkpoints.save(
@@ -383,18 +448,17 @@ def train_loop(args, original, lane, development, preparation_start):
             directory = args.output / f"development_{clock.real:012d}"
             directory.mkdir()
             scenes = physical_evaluate(
-                original, actor, dynamics, development, args.cpus, directory, args.eval_steps
+                original, actor, None, development, args.cpus, directory, args.eval_steps
             )
             ranked = score(scenes)
             development_score = (*ranked[:-1], -sum(row["drops"] for row in scenes), ranked[-1])
             write_json(directory / "results.json", {"score": development_score, "scenes": scenes})
             if best_score is None or tuple(best_score) < development_score:
                 best_score, best_pair = development_score, pair()
-                for module, key in (("teacher", "actor"), ("dynamics", "state")):
-                    best_pair[module][key] = {
-                        name: tensor.detach().to("cpu", copy=True)
-                        for name, tensor in best_pair[module][key].items()
-                    }
+                best_pair["teacher"]["actor"] = {
+                    name: tensor.detach().to("cpu", copy=True)
+                    for name, tensor in actor.state_dict().items()
+                }
                 checkpoints.best(best_pair)
         row = {
             "iteration": iteration,
@@ -450,4 +514,40 @@ def train_loop(args, original, lane, development, preparation_start):
             "elapsed_s": elapsed(),
             "best_score": best_score,
         },
+    )
+
+
+def evaluate(args):
+    catalog = balanced_layouts(args.clean, args.split, args.per_count, args.seed)
+    original = assets(args.controller)
+    args.output.mkdir(parents=True, exist_ok=False)
+    lane = original.open(
+        [Path(catalog[0]["path"])], args.output / "scene.xml", args.cpus, with_tables=False
+    )
+    try:
+        actor = new_pd_actor(lane.bank.execution_spec, args.device)
+        identity = {
+            "controller": digest(args.controller),
+            "control": lane.bank.prior_identity["control"],
+            "execution": PD_CONTROL,
+        }
+    finally:
+        lane.close()
+    checkpoint = args.checkpoint / "teacher.pt" if args.checkpoint.is_dir() else args.checkpoint
+    read_teacher(checkpoint, actor, identity)
+    rows = []
+    for start in range(0, len(catalog), args.batch):
+        rows.extend(
+            physical_evaluate(
+                original,
+                actor,
+                None,
+                catalog[start : start + args.batch],
+                args.cpus,
+                args.output,
+                args.steps,
+            )
+        )
+    write_json(
+        args.output / "results.json", {"control": PD_CONTROL, "score": score(rows), "scenes": rows}
     )

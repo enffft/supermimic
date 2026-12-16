@@ -7,7 +7,12 @@ from time import perf_counter
 
 import torch
 
-from supermimic.sugarv2.tracking_world_model import EVENT_GROUPS, VELOCITY_GROUPS, world_model_loss
+from supermimic.sugarv2.tracking_world_model import (
+    EVENT_GROUPS,
+    VELOCITY_GROUPS,
+    world_model_loss,
+    world_model_step,
+)
 
 REAL_UNIT = 2048
 TARGET_TAU = 0.02
@@ -56,14 +61,14 @@ def optimizer_step(optimizer, parameters, element_clip=None):
     return norm.detach()
 
 
-def fit_world_model(model, optimizer, batch, micro_batch):
+def fit_world_model(model, optimizer, batch, micro_batch, step=world_model_step):
     physical_count = batch["valid"].sum().clamp_min(1)
     event_count = batch["event_valid"].sum().clamp_min(1)
     optimizer.zero_grad(set_to_none=True)
     totals = None
     for start in range(0, len(batch["state"]), micro_batch):
         part = {name: tensor[start : start + micro_batch] for name, tensor in batch.items()}
-        physical, si, events = world_model_loss(model, part)
+        physical, si, events = world_model_loss(model, part, step)
         loss = physical.mean() / physical_count + events.mean() / event_count
         loss.backward()
         metrics = torch.cat(
@@ -92,13 +97,26 @@ class TrackingLearner:
             for name, lr in (("world_model", 2e-4), ("actor", args.actor_lr), ("critic", 2e-4))
         }
         self.clock = LearningClock()
+        self.wm_step = world_model_step
+        self.staging = {}
 
     def synchronize(self):
         if self.device.type == "cuda":
             torch.cuda.synchronize(self.device)
 
     def transfer(self, batch):
-        return {name: tensor.to(self.device, non_blocking=True) for name, tensor in batch.items()}
+        if self.device.type != "cuda" or self.args.transfer != "pinned":
+            return {
+                name: tensor.to(self.device, non_blocking=True) for name, tensor in batch.items()
+            }
+        # Each caller completes its CUDA work before reusing these CPU buffers.
+        result = {}
+        for name, tensor in batch.items():
+            key = name, tensor.shape, tensor.dtype
+            if key not in self.staging:
+                self.staging[key] = torch.empty_like(tensor, pin_memory=True)
+            result[name] = self.staging[key].copy_(tensor).to(self.device, non_blocking=True)
+        return result
 
     def fit(self, replay, rng):
         self.model.requires_grad_(True)
@@ -110,7 +128,11 @@ class TrackingLearner:
         self.synchronize()
         transferred = perf_counter()
         loss, norm = fit_world_model(
-            self.model, self.optimizers["world_model"], device_batch, self.args.wm_micro
+            self.model,
+            self.optimizers["world_model"],
+            device_batch,
+            self.args.wm_micro,
+            self.wm_step,
         )
         self.synchronize()
         self.clock.wm_windows += self.args.wm_batch

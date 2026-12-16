@@ -44,21 +44,21 @@
       },
       "2": {
         "counts": [
-          39990,
-          2449,
-          2543,
+          30033,
+          7518,
+          7431,
           5018
         ],
         "observed_fraction": [
-          0.7998,
-          0.04898,
-          0.05086,
+          0.60066,
+          0.15036,
+          0.14862,
           0.10036
         ],
         "expected_fraction": [
-          0.8,
-          0.05,
-          0.05,
+          0.6,
+          0.15,
+          0.15,
           0.1
         ]
       },
@@ -129,6 +129,14 @@
       "rubble_nontraversal": true,
       "stair_nontraversal": false,
       "stair_traversal": true
+    },
+    "retained_level_split": {
+      "low_2_to_8cm": 1,
+      "mid_12_to_16cm": 1,
+      "total_retained": 2,
+      "expected_total_retained": 2,
+      "low_level_at_env0": 2,
+      "mid_level_at_env10": 4
     }
   },
   "command_sampling": {
@@ -139,7 +147,7 @@
       4,
       5
     ],
-    "obstacle_anchor_fraction": 0.4988171458244324,
+    "obstacle_anchor_fraction": 0.49676457047462463,
     "ordinary_flat_mixed_abs_max": [
       0.9999850392341614,
       0.3999759554862976,

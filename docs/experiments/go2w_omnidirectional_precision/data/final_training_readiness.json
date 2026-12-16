@@ -1,0 +1,59 @@
+{
+  "generated_at": "2026-12-16",
+  "branch": "experiment/go2w-reference-reproduction",
+  "starting_commit": "dc0659338e16a2890f351873a749838d0866749f",
+  "overall": "READY_FOR_USER_AUTHORIZED_START_WITH_PARTIAL_CONTACT_COVERAGE",
+  "formal_training_started": false,
+  "formal_training_start_requires_user_instruction": true,
+  "checks": [
+    {"id": 1, "status": "PASS", "item": "16cm及以下全向命令采样", "evidence": "39种实际地形组合通过；profile2 12/16cm实抽60.07/15.04/14.86/10.04%，profile3 >=20cm为89.70/0/0/10.30%。"},
+    {"id": 2, "status": "PASS", "item": "12–16cm专项启停", "evidence": "浮点高度资格函数在12/16cm为eligible；物理trace中共有105次进入停车与126次恢复运动转移，复杂地形动态任务发生在楼梯、平台、斜坡和碎石。"},
+    {"id": 3, "status": "PASS", "item": ">=20cm纵向越障分布", "evidence": "高等级采样为90/0/0/10%，20cm及以上动态启停资格关闭；高等级越障配置未改变。"},
+    {"id": 4, "status": "PASS", "item": "障碍进入前缀", "evidence": "实际物理trace开始30次、完成30次；普通障碍4.0s，16cm平台8.0s，速度0.4m/s。"},
+    {"id": 5, "status": "PARTIAL", "item": "12cm复杂接触全向覆盖", "evidence": "12cm上楼侧移85.6%；下楼侧移/yaw 90.8/89.8%；平台侧移/yaw 88.5/89.8%。上楼yaw环境在初始化课程reset后落到8cm，因此该格没有有效12cm物理样本。"},
+    {"id": 6, "status": "PARTIAL", "item": "16cm复杂接触全向覆盖", "evidence": "上楼侧移/yaw 89.0/71.9%；下楼85.4/86.2%；平台侧移81.8%。平台yaw有效复杂接触30.5%；其中平台顶面支撑322/1300帧（24.8%），作为主要残余覆盖目标。"},
+    {"id": 7, "status": "PASS", "item": "低/中等级长期地形覆盖", "evidence": "源130k地形状态在12/16cm楼梯上/下及平台共有422个环境；保留环境总比例仍为10%，其中楼梯/平台拆为低等级5%与12–16cm 5%，CPU状态迁移smoke通过。"},
+    {"id": 8, "status": "PARTIAL", "item": "动态启停完整生命周期", "evidence": "真实trace覆盖移动、停车、持续零速、恢复；16cm平台yaw首个Episode在进入停车前结束，后续同任务Episode完成停车与恢复。"},
+    {"id": 9, "status": "PASS", "item": "非穿越课程统计隔离", "evidence": "函数验证确认仅纵向楼梯/平台穿越参与越障成功率；侧移、yaw、停车和启停被隔离，斜坡/碎石原有课程保留。"},
+    {"id": 10, "status": "PASS", "item": "非穿越timeout", "evidence": "CPU函数测试确认侧移/yaw/启停使用普通Episode预算；低速纵向穿越专用timeout未套用于非穿越任务。"},
+    {"id": 11, "status": "PASS", "item": "运动转停车积分更新", "evidence": "物理trace含105次enter_stop；停车切换时清理旧欠量并只重置一次。"},
+    {"id": 12, "status": "PASS", "item": "持续停车积分更新", "evidence": "2,665/2,665条压缩停车帧均有正motion loss和非零积分更新。"},
+    {"id": 13, "status": "PASS", "item": "停车转运动及Replay起点", "evidence": "物理trace有126次resume_motion；Replay命令和积分起点对Reward状态最大差均为0。"},
+    {"id": 14, "status": "PASS", "item": "初始化偏移与积分时序差异定位", "evidence": "初始化参考位姿差0；按Reward实际输入重放积分更新最大差0。外层bridge非终止预测差最大4.15mm、位姿读数差最大5.335mm，来自MJLab派生运动学滞后一物理子步；自动reset后的终止样本另列，不用于transition误差。"},
+    {"id": 15, "status": "PASS", "item": "Reward命令与Replay一致性", "evidence": "Reward真实读取命令与动作transition命令及Replay命令最大差均为0。"},
+    {"id": 16, "status": "PASS", "item": "镜像FK及关节映射", "evidence": "固定Go2W MJCF非对称构型下轮体左右反射最大位置残差0m；左右腿交换，髋符号取反，大腿/小腿/轮速符号保持。"},
+    {"id": 17, "status": "PASS", "item": "网络与核心奖励保持", "evidence": "Actor 245→256/128/64→16，WM358→512x3，Critic340→256/128/64及H8/H32保持；双尺度Huber、镜像权重0.2、积分和姿态/滚动参数未改。"},
+    {"id": 18, "status": "PASS", "item": "完整编译配置", "evidence": "训练配置解析为queued FP32、fixed_shape_compiled WM、compiled imagination、Critic Loss与Lambda Returns编译；前轮2048环境140次有效Actor更新确认整链运行。"},
+    {"id": 19, "status": "PASS", "item": "130k源Checkpoint完整性", "evidence": "model_31600.pt SHA256=85d7b21126798240739b88a854e013ee2bd9f450024380fb85a2da7c5a92dc9d；manifest logical_actor_iteration=130000、global_iteration=31600、actor_optimizer_updates=25000；本轮物理验证从该Checkpoint完整加载且未更新参数。"},
+    {"id": 20, "status": "PASS", "item": "150k有效更新预算", "evidence": "从25000历史Actor更新新增20000次有效更新，累计目标45000；内部iterations=51900包含global step31600与warmup300。"},
+    {"id": 21, "status": "PASS", "item": "新阶段学习率", "evidence": "源Checkpoint的joint_actor_origin_updates=0保留累计步数；新阶段actor_stage_origin_updates缺失时回退到optimizer step=25000。阶段内更新1/100/1000/5000/10000/15000/20000对应3e-8/3e-6/2.985e-5/2.649e-5/1.8e-5/9.515e-6/6e-6。"},
+    {"id": 22, "status": "PASS", "item": "135k/140k/145k/150k保存计划", "evidence": "save_interval=5000；内部step36900/41900/46900/51900分别映射逻辑Actor iteration135k/140k/145k/150k。"},
+    {"id": 23, "status": "PASS", "item": "正式CLI及配置", "evidence": "固定CLI参数已核对，CLI帮助解析通过；resolved训练配置确认所有compile flags及源Checkpoint。正式输出目录当前不存在。"},
+    {"id": 24, "status": "PASS", "item": "正式训练未启动", "evidence": "未执行150k正式启动命令；当前遵循用户要求等待明确开始指令。物理验证冻结网络、未做优化器更新。"}
+  ],
+  "source_checkpoint": {
+    "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/structured_precision_joint_20261216T053000_seed0/model_31600.pt",
+    "logical_actor_iteration": 130000,
+    "global_iteration": 31600,
+    "actor_optimizer_updates": 25000,
+    "sha256": "85d7b21126798240739b88a854e013ee2bd9f450024380fb85a2da7c5a92dc9d"
+  },
+  "target_run": {
+    "config": "tools/go2w_reference/precision_omnidirectional_training_config.json",
+    "output": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/omni_precision_joint_20261216_seed0",
+    "expected_duration_hours_at_3214_transitions_per_second": 3.6,
+    "started": false
+  },
+  "physics_diagnostic": {
+    "output": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/omni_precision_physics_validation_20261216_retry7",
+    "num_envs": 128,
+    "physics_steps": 1300,
+    "network_updates": 0,
+    "trace_transitions": 44200,
+    "compact_trace_rows": 6856,
+    "entry_prefix_started_completed": [30, 30],
+    "motion_to_stop_transitions": 105,
+    "stop_to_motion_transitions": 126,
+    "zero_hold_frames_positive_loss_and_integrator_update": [2665, 2665]
+  }
+}

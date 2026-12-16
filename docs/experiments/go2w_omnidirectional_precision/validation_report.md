@@ -53,3 +53,7 @@ run="$artifact/training/omni_precision_joint_20261216_seed0"
 ```
 
 正式训练仍需关注：速度方向对称是否改善、低速跟踪是否出现长期漂移或反向运动、停车期间的位姿保持、非目标轴串扰、障碍越障进度、负速度奖励比例和 Critic 适应。短训仅证明代码路径可执行，不证明死区、启停或楼梯能力已经解决。
+
+## 最终150k续训准备
+
+后续16cm任务扩展、真实物理启停积分时序以及正式训练准备已单独验收，详见[final_training_readiness.md](final_training_readiness.md)。本轮新的事件中心trace替换旧的128行启动trace：旧trace仅有step 31601的`resume_motion`，新trace覆盖实际运动、停车、零速保持和恢复。Reward输入复算误差为0；外层bridge对Reward实际位姿存在最多5.335mm的一物理子步派生状态时差，详见新报告。正式150k训练仍未启动。

@@ -7,6 +7,7 @@
 - [开发报告](development_report.md)：改动范围、修复审计项及 130k 状态迁移。
 - [奖励设计](reward_design.md)：双尺度 Huber、地形倍率、SE(2)误差、Rolling Gate 和姿态约束。
 - [验证报告](validation_report.md)：数学与状态验证、真实/想象奖励对齐、2048 环境 GPU 短训。
+- [150k续训准备与最终验收](final_training_readiness.md)：16cm任务分布、物理启停时序、镜像FK和24项训练准备检查。
 - [训练配置](../../../tools/go2w_reference/precision_optimization_config.json)：本轮优化参数。
 - [下一阶段训练配置](../../../tools/go2w_reference/precision_omnidirectional_training_config.json)：从 130k 完整 Checkpoint 启动的 20k Actor 更新建议配置。
 
@@ -19,3 +20,7 @@
 - 稳态吞吐均值为 3214 transitions/s，对比上一阶段约 3371 transitions/s 低约 4.7%。短训只验证实现和训练链路，不证明运动问题已经解决。
 
 短训摘要、命令分布、地形接触和数学检查均记录在 `data/`；奖励与梯度曲线位于 `figures/`。模型及运行日志保存在仓库外的 artifacts 路径。
+
+## 最终续训准备
+
+本轮将12–16cm障碍全向命令与动态启停纳入课程，详细物理接触覆盖、部分覆盖限制、积分时序trace及130k→150k启动配置见[最终准备报告](final_training_readiness.md)。正式长训尚未启动。

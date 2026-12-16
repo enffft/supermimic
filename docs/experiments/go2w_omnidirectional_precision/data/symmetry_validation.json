@@ -54,7 +54,7 @@
   "smoke_weight": 0.2,
   "final_config_weight": 0.2,
   "first_actor_update": {
-    "step_range": "300 步预热后的有效 Actor 更新；诊断在 step 32000 interval 输出",
+    "step_range": "300 \u6b65\u9884\u70ed\u540e\u7684\u6709\u6548 Actor \u66f4\u65b0\uff1b\u8bca\u65ad\u5728 step 32000 interval \u8f93\u51fa",
     "raw_symmetry_loss": 0.058885358273983,
     "weighted_symmetry_loss": 0.01177707314491272,
     "eligible_samples": 555.0,
@@ -63,5 +63,81 @@
     "weighted_symmetry_gradient_norm": 0.10442916303873062,
     "measured_gradient_ratio": 0.049934033304452896
   },
-  "adjustment_reason": "初步 0.1 权重测得 3.18%，低于 5–15% 参考范围。最终短训使用 0.2，实测梯度比例 4.99%，接近参考下缘，暂时保留；未增加自动权重控制器。"
+  "adjustment_reason": "\u521d\u6b65 0.1 \u6743\u91cd\u6d4b\u5f97 3.18%\uff0c\u4f4e\u4e8e 5\u201315% \u53c2\u8003\u8303\u56f4\u3002\u6700\u7ec8\u77ed\u8bad\u4f7f\u7528 0.2\uff0c\u5b9e\u6d4b\u68af\u5ea6\u6bd4\u4f8b 4.99%\uff0c\u63a5\u8fd1\u53c2\u8003\u4e0b\u7f18\uff0c\u6682\u65f6\u4fdd\u7559\uff1b\u672a\u589e\u52a0\u81ea\u52a8\u6743\u91cd\u63a7\u5236\u5668\u3002",
+  "physical_mjcf_fk_validation": {
+    "model_path": "go2w_supermimic/robot/model/go2w.xml",
+    "asymmetric_joint_configuration": true,
+    "wheel_body_positions_original_m": {
+      "FL": [
+        0.2103461799688368,
+        0.18234172507978605,
+        0.27117106383734724
+      ],
+      "FR": [
+        0.06891559142425586,
+        -0.16973876810939661,
+        0.2578274535515629
+      ],
+      "RL": [
+        -0.18604403981195772,
+        0.16137649489177894,
+        0.2803119012167948
+      ],
+      "RR": [
+        -0.33547238927356593,
+        -0.1842843717425855,
+        0.2827862495298141
+      ]
+    },
+    "wheel_body_positions_mirrored_m": {
+      "FL": [
+        0.06891559142425586,
+        0.16973876810939661,
+        0.2578274535515629
+      ],
+      "FR": [
+        0.2103461799688368,
+        -0.18234172507978605,
+        0.27117106383734724
+      ],
+      "RL": [
+        -0.33547238927356593,
+        0.1842843717425855,
+        0.2827862495298141
+      ],
+      "RR": [
+        -0.18604403981195772,
+        -0.16137649489177894,
+        0.2803119012167948
+      ]
+    },
+    "position_reflection_residual_m": {
+      "FL->FR": 0.0,
+      "FR->FL": 0.0,
+      "RL->RR": 0.0,
+      "RR->RL": 0.0
+    },
+    "max_residual_m": 0.0,
+    "joint_axis_sign_conclusion": {
+      "hip_axis_xyz": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "thigh_calf_axis_xyz": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "wheel_axis_xyz": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "hip_action_sign": "negate after FL<->FR and RL<->RR swap",
+      "thigh_calf_action_sign": "preserve after left-right swap",
+      "wheel_action_sign": "preserve after left-right swap"
+    },
+    "geometry_residual_reason": "All four wheel-link body positions are exactly mirrored in the fixed Go2W MJCF for the chosen asymmetric joint pose; no model edits were made."
+  }
 }

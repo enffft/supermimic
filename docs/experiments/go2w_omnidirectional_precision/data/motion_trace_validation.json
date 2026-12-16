@@ -1,0 +1,932 @@
+{
+  "recorded_full_transition_samples": 44200,
+  "written_compact_trace_samples": 6856,
+  "selected_environment_count": 34,
+  "actual_reward_update_recompute_max_abs_error": 0.0,
+  "actual_reward_loss_recompute_max_abs_error": 0.0,
+  "outer_bridge_prediction_max_abs_error": 0.00415043905377388,
+  "command_used_vs_action_transition_max_abs_error": 0.0,
+  "Replay_command_vs_reward_max_abs_error": 0.0,
+  "Replay_motion_error_vs_reset_state_max_abs_error": 0.0,
+  "reward_reference_vs_cached_pose_max_abs_error": 0.0,
+  "initialization_reference_pose_max_abs_error": 0.0,
+  "outer_bridge_pose_vs_reward_reference_max_abs_error": 0.005334913730621338,
+  "initial_outer_bridge_pose_vs_reward_reference_max_abs_error": 0.0,
+  "reset_reason_counts": {
+    "none": 43969,
+    "enter_stop": 105,
+    "resume_motion": 126,
+    "direction_reversal": 0
+  },
+  "dynamic_stop_events": 108,
+  "entry_prefix_started": 30,
+  "entry_prefix_completed": 30,
+  "lifecycle_by_environment": {
+    "13:0": {
+      "terrain_type": 1,
+      "terrain_level": 0,
+      "actual_height_m": 0.019999999552965164,
+      "requested_motion_mode": 1,
+      "entry_started": true,
+      "entry_completed": true,
+      "entered_stop": true,
+      "resumed_motion": true,
+      "zero_command_samples": 609,
+      "valid_samples": 1300
+    },
+    "14:0": {
+      "terrain_type": 1,
+      "terrain_level": 0,
+      "actual_height_m": 0.019999999552965164,
+      "requested_motion_mode": 2,
+      "entry_started": true,
+      "entry_completed": true,
+      "entered_stop": true,
+      "resumed_motion": true,
+      "zero_command_samples": 581,
+      "valid_samples": 1300
+    },
+    "15:0": {
+      "terrain_type": 1,
+      "terrain_level": 1,
+      "actual_height_m": 0.03999999910593033,
+      "requested_motion_mode": 1,
+      "entry_started": true,
+      "entry_completed": true,
+      "entered_stop": true,
+      "resumed_motion": true,
+      "zero_command_samples": 479,
+      "valid_samples": 1300
+    },
+    "16:0": {
+      "terrain_type": 1,
+      "terrain_level": 1,
+      "actual_height_m": 0.03999999910593033,
+      "requested_motion_mode": 2,
+      "entry_started": true,
+      "entry_completed": true,
+      "entered_stop": true,
+      "resumed_motion": true,
+      "zero_command_samples": 555,
+      "valid_samples": 1300
+    },
+    "17:0": {
+      "terrain_type": 1,
+      "terrain_level": 2,
+      "actual_height_m": 0.07999999821186066,
+      "requested_motion_mode": 1,
+      "entry_started": true,
+      "entry_completed": true,
+      "entered_stop": true,
+      "resumed_motion": true,
+      "zero_command_samples": 504,
+      "valid_samples": 1300
+    },
+    "18:0": {
+      "terrain_type": 1,
+      "terrain_level": 2,
+      "actual_height_m": 0.07999999821186066,
+      "requested_motion_mode": 2,
+      "entry_started": true,
+      "entry_completed": true,
+      "entered_stop": true,
+      "resumed_motion": true,
+      "zero_command_samples": 456,
+      "valid_samples": 1300
+    },
+    "19:0": {
+      "terrain_type": 1,
+      "terrain_level": 3,
+      "actual_height_m": 0.11999999731779099,
+      "requested_motion_mode": 1,
+      "entry_started": true,
+      "entry_completed": true,
+      "entered_stop": true,
+      "resumed_motion": true,
+      "zero_command_samples": 489,
+      "valid_samples": 1300
+    },
+    "20:0": {
+      "terrain_type": 1,
+      "terrain_level": 2,
+      "actual_height_m": 0.07999999821186066,
+      "requested_motion_mode": 2,
+      "entry_started": true,
+      "entry_completed": true,
+      "entered_stop": true,
+      "resumed_motion": true,
+      "zero_command_samples": 531,
+      "valid_samples": 1300
+    },
+    "21:0": {
+      "terrain_type": 1,
+      "terrain_level": 4,
+      "actual_height_m": 0.1599999964237213,
+      "requested_motion_mode": 1,
+      "entry_started": true,
+      "entry_completed": true,
+      "entered_stop": true,
+      "resumed_motion": true,
+      "zero_command_samples": 548,
+      "valid_samples": 1300
+    },
+    "22:0": {
+      "terrain_type": 1,
+      "terrain_level": 4,
+      "actual_height_m": 0.1599999964237213,
+      "requested_motion_mode": 2,
+      "entry_started": true,
+      "entry_completed": true,
+      "entered_stop": true,
+      "resumed_motion": true,
+      "zero_command_samples": 366,
+      "valid_samples": 1059
+    },
+    "57:0": {
+      "terrain_type": 2,
+      "terrain_level": 0,
+      "actual_height_m": 0.019999999552965164,
+      "requested_motion_mode": 1,
+      "entry_started": true,
+      "entry_completed": true,
+      "entered_stop": true,
+      "resumed_motion": true,
+      "zero_command_samples": 521,
+      "valid_samples": 1300
+    },
+    "58:0": {
+      "terrain_type": 2,
+      "terrain_level": 0,
+      "actual_height_m": 0.019999999552965164,
+      "requested_motion_mode": 2,
+      "entry_started": true,
+      "entry_completed": true,
+      "entered_stop": true,
+      "resumed_motion": true,
+      "zero_command_samples": 454,
+      "valid_samples": 1300
+    },
+    "59:0": {
+      "terrain_type": 2,
+      "terrain_level": 1,
+      "actual_height_m": 0.03999999910593033,
+      "requested_motion_mode": 1,
+      "entry_started": true,
+      "entry_completed": true,
+      "entered_stop": true,
+      "resumed_motion": true,
+      "zero_command_samples": 542,
+      "valid_samples": 1300
+    },
+    "60:0": {
+      "terrain_type": 2,
+      "terrain_level": 1,
+      "actual_height_m": 0.03999999910593033,
+      "requested_motion_mode": 2,
+      "entry_started": true,
+      "entry_completed": true,
+      "entered_stop": true,
+      "resumed_motion": true,
+      "zero_command_samples": 552,
+      "valid_samples": 1300
+    },
+    "61:0": {
+      "terrain_type": 2,
+      "terrain_level": 2,
+      "actual_height_m": 0.07999999821186066,
+      "requested_motion_mode": 1,
+      "entry_started": true,
+      "entry_completed": true,
+      "entered_stop": true,
+      "resumed_motion": true,
+      "zero_command_samples": 557,
+      "valid_samples": 1300
+    },
+    "62:0": {
+      "terrain_type": 2,
+      "terrain_level": 2,
+      "actual_height_m": 0.07999999821186066,
+      "requested_motion_mode": 2,
+      "entry_started": true,
+      "entry_completed": true,
+      "entered_stop": true,
+      "resumed_motion": true,
+      "zero_command_samples": 517,
+      "valid_samples": 1300
+    },
+    "63:0": {
+      "terrain_type": 2,
+      "terrain_level": 3,
+      "actual_height_m": 0.11999999731779099,
+      "requested_motion_mode": 1,
+      "entry_started": true,
+      "entry_completed": true,
+      "entered_stop": true,
+      "resumed_motion": true,
+      "zero_command_samples": 455,
+      "valid_samples": 1300
+    },
+    "64:0": {
+      "terrain_type": 2,
+      "terrain_level": 3,
+      "actual_height_m": 0.11999999731779099,
+      "requested_motion_mode": 2,
+      "entry_started": true,
+      "entry_completed": true,
+      "entered_stop": true,
+      "resumed_motion": true,
+      "zero_command_samples": 464,
+      "valid_samples": 1300
+    },
+    "65:0": {
+      "terrain_type": 2,
+      "terrain_level": 4,
+      "actual_height_m": 0.1599999964237213,
+      "requested_motion_mode": 1,
+      "entry_started": true,
+      "entry_completed": true,
+      "entered_stop": true,
+      "resumed_motion": true,
+      "zero_command_samples": 531,
+      "valid_samples": 1300
+    },
+    "66:0": {
+      "terrain_type": 2,
+      "terrain_level": 4,
+      "actual_height_m": 0.1599999964237213,
+      "requested_motion_mode": 2,
+      "entry_started": true,
+      "entry_completed": true,
+      "entered_stop": true,
+      "resumed_motion": true,
+      "zero_command_samples": 472,
+      "valid_samples": 1266
+    },
+    "76:0": {
+      "terrain_type": 3,
+      "terrain_level": 0,
+      "actual_height_m": 0.019999999552965164,
+      "requested_motion_mode": 1,
+      "entry_started": true,
+      "entry_completed": true,
+      "entered_stop": true,
+      "resumed_motion": true,
+      "zero_command_samples": 586,
+      "valid_samples": 1300
+    },
+    "77:0": {
+      "terrain_type": 3,
+      "terrain_level": 0,
+      "actual_height_m": 0.019999999552965164,
+      "requested_motion_mode": 2,
+      "entry_started": true,
+      "entry_completed": true,
+      "entered_stop": true,
+      "resumed_motion": true,
+      "zero_command_samples": 450,
+      "valid_samples": 1300
+    },
+    "78:0": {
+      "terrain_type": 3,
+      "terrain_level": 1,
+      "actual_height_m": 0.03999999910593033,
+      "requested_motion_mode": 1,
+      "entry_started": true,
+      "entry_completed": true,
+      "entered_stop": true,
+      "resumed_motion": true,
+      "zero_command_samples": 570,
+      "valid_samples": 1300
+    },
+    "79:0": {
+      "terrain_type": 3,
+      "terrain_level": 1,
+      "actual_height_m": 0.03999999910593033,
+      "requested_motion_mode": 2,
+      "entry_started": true,
+      "entry_completed": true,
+      "entered_stop": true,
+      "resumed_motion": true,
+      "zero_command_samples": 402,
+      "valid_samples": 1300
+    },
+    "80:0": {
+      "terrain_type": 3,
+      "terrain_level": 2,
+      "actual_height_m": 0.07999999821186066,
+      "requested_motion_mode": 1,
+      "entry_started": true,
+      "entry_completed": true,
+      "entered_stop": true,
+      "resumed_motion": true,
+      "zero_command_samples": 495,
+      "valid_samples": 1300
+    },
+    "81:0": {
+      "terrain_type": 3,
+      "terrain_level": 2,
+      "actual_height_m": 0.07999999821186066,
+      "requested_motion_mode": 2,
+      "entry_started": true,
+      "entry_completed": true,
+      "entered_stop": true,
+      "resumed_motion": true,
+      "zero_command_samples": 458,
+      "valid_samples": 1300
+    },
+    "82:0": {
+      "terrain_type": 3,
+      "terrain_level": 3,
+      "actual_height_m": 0.11999999731779099,
+      "requested_motion_mode": 1,
+      "entry_started": true,
+      "entry_completed": true,
+      "entered_stop": true,
+      "resumed_motion": true,
+      "zero_command_samples": 577,
+      "valid_samples": 1300
+    },
+    "83:0": {
+      "terrain_type": 3,
+      "terrain_level": 3,
+      "actual_height_m": 0.11999999731779099,
+      "requested_motion_mode": 2,
+      "entry_started": true,
+      "entry_completed": true,
+      "entered_stop": true,
+      "resumed_motion": true,
+      "zero_command_samples": 507,
+      "valid_samples": 1300
+    },
+    "84:0": {
+      "terrain_type": 3,
+      "terrain_level": 4,
+      "actual_height_m": 0.1599999964237213,
+      "requested_motion_mode": 1,
+      "entry_started": true,
+      "entry_completed": true,
+      "entered_stop": true,
+      "resumed_motion": true,
+      "zero_command_samples": 416,
+      "valid_samples": 1300
+    },
+    "85:0": {
+      "terrain_type": 3,
+      "terrain_level": 4,
+      "actual_height_m": 0.1599999964237213,
+      "requested_motion_mode": 2,
+      "entry_started": true,
+      "entry_completed": true,
+      "entered_stop": false,
+      "resumed_motion": true,
+      "zero_command_samples": 0,
+      "valid_samples": 577
+    },
+    "89:0": {
+      "terrain_type": 4,
+      "terrain_level": 0,
+      "actual_height_m": 0.0,
+      "requested_motion_mode": 1,
+      "entry_started": false,
+      "entry_completed": false,
+      "entered_stop": true,
+      "resumed_motion": true,
+      "zero_command_samples": 563,
+      "valid_samples": 1300
+    },
+    "90:0": {
+      "terrain_type": 4,
+      "terrain_level": 0,
+      "actual_height_m": 0.0,
+      "requested_motion_mode": 2,
+      "entry_started": false,
+      "entry_completed": false,
+      "entered_stop": true,
+      "resumed_motion": true,
+      "zero_command_samples": 605,
+      "valid_samples": 1300
+    },
+    "102:0": {
+      "terrain_type": 5,
+      "terrain_level": 0,
+      "actual_height_m": 0.019999999552965164,
+      "requested_motion_mode": 1,
+      "entry_started": false,
+      "entry_completed": false,
+      "entered_stop": true,
+      "resumed_motion": true,
+      "zero_command_samples": 633,
+      "valid_samples": 1300
+    },
+    "103:0": {
+      "terrain_type": 5,
+      "terrain_level": 0,
+      "actual_height_m": 0.019999999552965164,
+      "requested_motion_mode": 2,
+      "entry_started": false,
+      "entry_completed": false,
+      "entered_stop": true,
+      "resumed_motion": true,
+      "zero_command_samples": 622,
+      "valid_samples": 1300
+    },
+    "85:1": {
+      "terrain_type": 3,
+      "terrain_level": 4,
+      "actual_height_m": 0.1599999964237213,
+      "requested_motion_mode": 2,
+      "entry_started": false,
+      "entry_completed": false,
+      "entered_stop": true,
+      "resumed_motion": true,
+      "zero_command_samples": 444,
+      "valid_samples": 722
+    },
+    "22:1": {
+      "terrain_type": 1,
+      "terrain_level": 4,
+      "actual_height_m": 0.1599999964237213,
+      "requested_motion_mode": 2,
+      "entry_started": false,
+      "entry_completed": false,
+      "entered_stop": false,
+      "resumed_motion": true,
+      "zero_command_samples": 239,
+      "valid_samples": 240
+    },
+    "66:1": {
+      "terrain_type": 2,
+      "terrain_level": 4,
+      "actual_height_m": 0.1599999964237213,
+      "requested_motion_mode": 2,
+      "entry_started": false,
+      "entry_completed": false,
+      "entered_stop": false,
+      "resumed_motion": false,
+      "zero_command_samples": 33,
+      "valid_samples": 33
+    }
+  },
+  "coverage_by_terrain_height_mode": {
+    "flat": {},
+    "up": {
+      "0.019999999552965164": {
+        "lateral": {
+          "total_samples": 1300,
+          "two_or_more_wheel_contacts": 1273,
+          "two_or_more_wheel_contact_fraction": 0.9792307615280151,
+          "mean_wheel_ground_height_difference_m": 0.02523994818329811,
+          "noncoplanar_support_samples": 1089,
+          "stair_surface_support_samples": 1164,
+          "stair_landing_support_samples": 0,
+          "obstacle_surface_support_samples": 1164,
+          "platform_top_support_samples": 0,
+          "effective_complex_contact_fraction": 0.8953846096992493
+        },
+        "yaw": {
+          "total_samples": 1300,
+          "two_or_more_wheel_contacts": 1295,
+          "two_or_more_wheel_contact_fraction": 0.9961538314819336,
+          "mean_wheel_ground_height_difference_m": 0.025586387142539024,
+          "noncoplanar_support_samples": 1156,
+          "stair_surface_support_samples": 1182,
+          "stair_landing_support_samples": 0,
+          "obstacle_surface_support_samples": 1182,
+          "platform_top_support_samples": 0,
+          "effective_complex_contact_fraction": 0.9092307686805725
+        }
+      },
+      "0.03999999910593033": {
+        "lateral": {
+          "total_samples": 1300,
+          "two_or_more_wheel_contacts": 1254,
+          "two_or_more_wheel_contact_fraction": 0.9646154046058655,
+          "mean_wheel_ground_height_difference_m": 0.03949794918298721,
+          "noncoplanar_support_samples": 1143,
+          "stair_surface_support_samples": 1179,
+          "stair_landing_support_samples": 0,
+          "obstacle_surface_support_samples": 1179,
+          "platform_top_support_samples": 0,
+          "effective_complex_contact_fraction": 0.9069230556488037
+        },
+        "yaw": {
+          "total_samples": 1300,
+          "two_or_more_wheel_contacts": 1288,
+          "two_or_more_wheel_contact_fraction": 0.9907692074775696,
+          "mean_wheel_ground_height_difference_m": 0.03662226349115372,
+          "noncoplanar_support_samples": 982,
+          "stair_surface_support_samples": 1200,
+          "stair_landing_support_samples": 0,
+          "obstacle_surface_support_samples": 1200,
+          "platform_top_support_samples": 0,
+          "effective_complex_contact_fraction": 0.9230769276618958
+        }
+      },
+      "0.07999999821186066": {
+        "lateral": {
+          "total_samples": 1300,
+          "two_or_more_wheel_contacts": 1226,
+          "two_or_more_wheel_contact_fraction": 0.9430769085884094,
+          "mean_wheel_ground_height_difference_m": 0.07518860697746277,
+          "noncoplanar_support_samples": 1119,
+          "stair_surface_support_samples": 1139,
+          "stair_landing_support_samples": 0,
+          "obstacle_surface_support_samples": 1139,
+          "platform_top_support_samples": 0,
+          "effective_complex_contact_fraction": 0.876153826713562
+        },
+        "yaw": {
+          "total_samples": 2600,
+          "two_or_more_wheel_contacts": 2540,
+          "two_or_more_wheel_contact_fraction": 0.9769230484962463,
+          "mean_wheel_ground_height_difference_m": 0.0883302167057991,
+          "noncoplanar_support_samples": 2190,
+          "stair_surface_support_samples": 2351,
+          "stair_landing_support_samples": 0,
+          "obstacle_surface_support_samples": 2351,
+          "platform_top_support_samples": 0,
+          "effective_complex_contact_fraction": 0.9042307734489441
+        }
+      },
+      "0.11999999731779099": {
+        "lateral": {
+          "total_samples": 1300,
+          "two_or_more_wheel_contacts": 1225,
+          "two_or_more_wheel_contact_fraction": 0.942307710647583,
+          "mean_wheel_ground_height_difference_m": 0.12074101716279984,
+          "noncoplanar_support_samples": 1054,
+          "stair_surface_support_samples": 1113,
+          "stair_landing_support_samples": 0,
+          "obstacle_surface_support_samples": 1113,
+          "platform_top_support_samples": 0,
+          "effective_complex_contact_fraction": 0.8561538457870483
+        }
+      },
+      "0.1599999964237213": {
+        "lateral": {
+          "total_samples": 1300,
+          "two_or_more_wheel_contacts": 1268,
+          "two_or_more_wheel_contact_fraction": 0.9753845930099487,
+          "mean_wheel_ground_height_difference_m": 0.15162073075771332,
+          "noncoplanar_support_samples": 1130,
+          "stair_surface_support_samples": 1157,
+          "stair_landing_support_samples": 0,
+          "obstacle_surface_support_samples": 1157,
+          "platform_top_support_samples": 0,
+          "effective_complex_contact_fraction": 0.8899999856948853
+        },
+        "yaw": {
+          "total_samples": 1300,
+          "two_or_more_wheel_contacts": 1278,
+          "two_or_more_wheel_contact_fraction": 0.9830769300460815,
+          "mean_wheel_ground_height_difference_m": 0.11784835904836655,
+          "noncoplanar_support_samples": 905,
+          "stair_surface_support_samples": 935,
+          "stair_landing_support_samples": 0,
+          "obstacle_surface_support_samples": 935,
+          "platform_top_support_samples": 0,
+          "effective_complex_contact_fraction": 0.7192307710647583
+        }
+      }
+    },
+    "down": {
+      "0.019999999552965164": {
+        "lateral": {
+          "total_samples": 1300,
+          "two_or_more_wheel_contacts": 1277,
+          "two_or_more_wheel_contact_fraction": 0.9823076725006104,
+          "mean_wheel_ground_height_difference_m": 0.022531496360898018,
+          "noncoplanar_support_samples": 1161,
+          "stair_surface_support_samples": 1184,
+          "stair_landing_support_samples": 93,
+          "obstacle_surface_support_samples": 1184,
+          "platform_top_support_samples": 0,
+          "effective_complex_contact_fraction": 0.9107692241668701
+        },
+        "yaw": {
+          "total_samples": 1300,
+          "two_or_more_wheel_contacts": 1291,
+          "two_or_more_wheel_contact_fraction": 0.9930769205093384,
+          "mean_wheel_ground_height_difference_m": 0.019672250375151634,
+          "noncoplanar_support_samples": 1157,
+          "stair_surface_support_samples": 1207,
+          "stair_landing_support_samples": 84,
+          "obstacle_surface_support_samples": 1207,
+          "platform_top_support_samples": 0,
+          "effective_complex_contact_fraction": 0.9284615516662598
+        }
+      },
+      "0.03999999910593033": {
+        "lateral": {
+          "total_samples": 1300,
+          "two_or_more_wheel_contacts": 1258,
+          "two_or_more_wheel_contact_fraction": 0.9676923155784607,
+          "mean_wheel_ground_height_difference_m": 0.021915115416049957,
+          "noncoplanar_support_samples": 665,
+          "stair_surface_support_samples": 1180,
+          "stair_landing_support_samples": 78,
+          "obstacle_surface_support_samples": 1180,
+          "platform_top_support_samples": 0,
+          "effective_complex_contact_fraction": 0.9076923131942749
+        },
+        "yaw": {
+          "total_samples": 1300,
+          "two_or_more_wheel_contacts": 1287,
+          "two_or_more_wheel_contact_fraction": 0.9900000095367432,
+          "mean_wheel_ground_height_difference_m": 0.0428745336830616,
+          "noncoplanar_support_samples": 1124,
+          "stair_surface_support_samples": 1193,
+          "stair_landing_support_samples": 94,
+          "obstacle_surface_support_samples": 1193,
+          "platform_top_support_samples": 0,
+          "effective_complex_contact_fraction": 0.9176923036575317
+        }
+      },
+      "0.07999999821186066": {
+        "lateral": {
+          "total_samples": 1300,
+          "two_or_more_wheel_contacts": 1258,
+          "two_or_more_wheel_contact_fraction": 0.9676923155784607,
+          "mean_wheel_ground_height_difference_m": 0.07435999065637589,
+          "noncoplanar_support_samples": 1124,
+          "stair_surface_support_samples": 1176,
+          "stair_landing_support_samples": 82,
+          "obstacle_surface_support_samples": 1176,
+          "platform_top_support_samples": 0,
+          "effective_complex_contact_fraction": 0.9046154022216797
+        },
+        "yaw": {
+          "total_samples": 1300,
+          "two_or_more_wheel_contacts": 1272,
+          "two_or_more_wheel_contact_fraction": 0.9784615635871887,
+          "mean_wheel_ground_height_difference_m": 0.07076980173587799,
+          "noncoplanar_support_samples": 1072,
+          "stair_surface_support_samples": 1180,
+          "stair_landing_support_samples": 92,
+          "obstacle_surface_support_samples": 1180,
+          "platform_top_support_samples": 0,
+          "effective_complex_contact_fraction": 0.9076923131942749
+        }
+      },
+      "0.11999999731779099": {
+        "lateral": {
+          "total_samples": 1300,
+          "two_or_more_wheel_contacts": 1273,
+          "two_or_more_wheel_contact_fraction": 0.9792307615280151,
+          "mean_wheel_ground_height_difference_m": 0.12007161229848862,
+          "noncoplanar_support_samples": 1147,
+          "stair_surface_support_samples": 1181,
+          "stair_landing_support_samples": 92,
+          "obstacle_surface_support_samples": 1181,
+          "platform_top_support_samples": 0,
+          "effective_complex_contact_fraction": 0.9084615111351013
+        },
+        "yaw": {
+          "total_samples": 1300,
+          "two_or_more_wheel_contacts": 1254,
+          "two_or_more_wheel_contact_fraction": 0.9646154046058655,
+          "mean_wheel_ground_height_difference_m": 0.11363191157579422,
+          "noncoplanar_support_samples": 1085,
+          "stair_surface_support_samples": 1168,
+          "stair_landing_support_samples": 86,
+          "obstacle_surface_support_samples": 1168,
+          "platform_top_support_samples": 0,
+          "effective_complex_contact_fraction": 0.8984615206718445
+        }
+      },
+      "0.1599999964237213": {
+        "lateral": {
+          "total_samples": 1300,
+          "two_or_more_wheel_contacts": 1232,
+          "two_or_more_wheel_contact_fraction": 0.947692334651947,
+          "mean_wheel_ground_height_difference_m": 0.07400863617658615,
+          "noncoplanar_support_samples": 456,
+          "stair_surface_support_samples": 1110,
+          "stair_landing_support_samples": 122,
+          "obstacle_surface_support_samples": 1110,
+          "platform_top_support_samples": 0,
+          "effective_complex_contact_fraction": 0.8538461327552795
+        },
+        "yaw": {
+          "total_samples": 1300,
+          "two_or_more_wheel_contacts": 1259,
+          "two_or_more_wheel_contact_fraction": 0.9684615135192871,
+          "mean_wheel_ground_height_difference_m": 0.15553174912929535,
+          "noncoplanar_support_samples": 1077,
+          "stair_surface_support_samples": 1121,
+          "stair_landing_support_samples": 138,
+          "obstacle_surface_support_samples": 1121,
+          "platform_top_support_samples": 0,
+          "effective_complex_contact_fraction": 0.8623076677322388
+        }
+      }
+    },
+    "platform": {
+      "0.019999999552965164": {
+        "lateral": {
+          "total_samples": 1300,
+          "two_or_more_wheel_contacts": 1262,
+          "two_or_more_wheel_contact_fraction": 0.9707692265510559,
+          "mean_wheel_ground_height_difference_m": 0.014530222862958908,
+          "noncoplanar_support_samples": 944,
+          "stair_surface_support_samples": 0,
+          "stair_landing_support_samples": 0,
+          "obstacle_surface_support_samples": 991,
+          "platform_top_support_samples": 543,
+          "effective_complex_contact_fraction": 0.7623077034950256
+        },
+        "yaw": {
+          "total_samples": 1300,
+          "two_or_more_wheel_contacts": 1294,
+          "two_or_more_wheel_contact_fraction": 0.9953846335411072,
+          "mean_wheel_ground_height_difference_m": 0.0008235551067627966,
+          "noncoplanar_support_samples": 50,
+          "stair_surface_support_samples": 0,
+          "stair_landing_support_samples": 0,
+          "obstacle_surface_support_samples": 1188,
+          "platform_top_support_samples": 1172,
+          "effective_complex_contact_fraction": 0.9138461351394653
+        }
+      },
+      "0.03999999910593033": {
+        "lateral": {
+          "total_samples": 1300,
+          "two_or_more_wheel_contacts": 1257,
+          "two_or_more_wheel_contact_fraction": 0.9669230580329895,
+          "mean_wheel_ground_height_difference_m": 0.029452309012413025,
+          "noncoplanar_support_samples": 964,
+          "stair_surface_support_samples": 0,
+          "stair_landing_support_samples": 0,
+          "obstacle_surface_support_samples": 1129,
+          "platform_top_support_samples": 737,
+          "effective_complex_contact_fraction": 0.868461549282074
+        },
+        "yaw": {
+          "total_samples": 1300,
+          "two_or_more_wheel_contacts": 1283,
+          "two_or_more_wheel_contact_fraction": 0.986923098564148,
+          "mean_wheel_ground_height_difference_m": 0.018794778734445572,
+          "noncoplanar_support_samples": 620,
+          "stair_surface_support_samples": 0,
+          "stair_landing_support_samples": 0,
+          "obstacle_surface_support_samples": 834,
+          "platform_top_support_samples": 446,
+          "effective_complex_contact_fraction": 0.6415384411811829
+        }
+      },
+      "0.07999999821186066": {
+        "lateral": {
+          "total_samples": 1300,
+          "two_or_more_wheel_contacts": 1265,
+          "two_or_more_wheel_contact_fraction": 0.9730769395828247,
+          "mean_wheel_ground_height_difference_m": 0.06713218986988068,
+          "noncoplanar_support_samples": 1094,
+          "stair_surface_support_samples": 0,
+          "stair_landing_support_samples": 0,
+          "obstacle_surface_support_samples": 1151,
+          "platform_top_support_samples": 597,
+          "effective_complex_contact_fraction": 0.8853846192359924
+        },
+        "yaw": {
+          "total_samples": 1300,
+          "two_or_more_wheel_contacts": 1286,
+          "two_or_more_wheel_contact_fraction": 0.989230751991272,
+          "mean_wheel_ground_height_difference_m": 0.038147296756505966,
+          "noncoplanar_support_samples": 655,
+          "stair_surface_support_samples": 0,
+          "stair_landing_support_samples": 0,
+          "obstacle_surface_support_samples": 1168,
+          "platform_top_support_samples": 1055,
+          "effective_complex_contact_fraction": 0.8984615206718445
+        }
+      },
+      "0.11999999731779099": {
+        "lateral": {
+          "total_samples": 1300,
+          "two_or_more_wheel_contacts": 1260,
+          "two_or_more_wheel_contact_fraction": 0.9692307710647583,
+          "mean_wheel_ground_height_difference_m": 0.0049104331992566586,
+          "noncoplanar_support_samples": 54,
+          "stair_surface_support_samples": 0,
+          "stair_landing_support_samples": 0,
+          "obstacle_surface_support_samples": 1150,
+          "platform_top_support_samples": 1129,
+          "effective_complex_contact_fraction": 0.8846153616905212
+        },
+        "yaw": {
+          "total_samples": 1300,
+          "two_or_more_wheel_contacts": 1286,
+          "two_or_more_wheel_contact_fraction": 0.989230751991272,
+          "mean_wheel_ground_height_difference_m": 0.030891092494130135,
+          "noncoplanar_support_samples": 409,
+          "stair_surface_support_samples": 0,
+          "stair_landing_support_samples": 0,
+          "obstacle_surface_support_samples": 1168,
+          "platform_top_support_samples": 1070,
+          "effective_complex_contact_fraction": 0.8984615206718445
+        }
+      },
+      "0.1599999964237213": {
+        "lateral": {
+          "total_samples": 1300,
+          "two_or_more_wheel_contacts": 1250,
+          "two_or_more_wheel_contact_fraction": 0.9615384340286255,
+          "mean_wheel_ground_height_difference_m": 0.11669719964265823,
+          "noncoplanar_support_samples": 956,
+          "stair_surface_support_samples": 0,
+          "stair_landing_support_samples": 0,
+          "obstacle_surface_support_samples": 1063,
+          "platform_top_support_samples": 608,
+          "effective_complex_contact_fraction": 0.8176922798156738
+        },
+        "yaw": {
+          "total_samples": 1300,
+          "two_or_more_wheel_contacts": 1288,
+          "two_or_more_wheel_contact_fraction": 0.9907692074775696,
+          "mean_wheel_ground_height_difference_m": 0.02812919020652771,
+          "noncoplanar_support_samples": 255,
+          "stair_surface_support_samples": 0,
+          "stair_landing_support_samples": 0,
+          "obstacle_surface_support_samples": 396,
+          "platform_top_support_samples": 322,
+          "effective_complex_contact_fraction": 0.3046153783798218
+        }
+      }
+    },
+    "slope": {
+      "0.0": {
+        "lateral": {
+          "total_samples": 1300,
+          "two_or_more_wheel_contacts": 1280,
+          "two_or_more_wheel_contact_fraction": 0.9846153855323792,
+          "mean_wheel_ground_height_difference_m": 0.0,
+          "noncoplanar_support_samples": 0,
+          "stair_surface_support_samples": 0,
+          "stair_landing_support_samples": 0,
+          "obstacle_surface_support_samples": 0,
+          "platform_top_support_samples": 0,
+          "effective_complex_contact_fraction": 0.0
+        },
+        "yaw": {
+          "total_samples": 1300,
+          "two_or_more_wheel_contacts": 1294,
+          "two_or_more_wheel_contact_fraction": 0.9953846335411072,
+          "mean_wheel_ground_height_difference_m": 0.0,
+          "noncoplanar_support_samples": 0,
+          "stair_surface_support_samples": 0,
+          "stair_landing_support_samples": 0,
+          "obstacle_surface_support_samples": 0,
+          "platform_top_support_samples": 0,
+          "effective_complex_contact_fraction": 0.0
+        }
+      }
+    },
+    "rubble": {
+      "0.019999999552965164": {
+        "lateral": {
+          "total_samples": 1300,
+          "two_or_more_wheel_contacts": 1285,
+          "two_or_more_wheel_contact_fraction": 0.9884615540504456,
+          "mean_wheel_ground_height_difference_m": 0.0,
+          "noncoplanar_support_samples": 0,
+          "stair_surface_support_samples": 0,
+          "stair_landing_support_samples": 0,
+          "obstacle_surface_support_samples": 0,
+          "platform_top_support_samples": 0,
+          "effective_complex_contact_fraction": 0.0
+        },
+        "yaw": {
+          "total_samples": 1300,
+          "two_or_more_wheel_contacts": 1291,
+          "two_or_more_wheel_contact_fraction": 0.9930769205093384,
+          "mean_wheel_ground_height_difference_m": 0.0,
+          "noncoplanar_support_samples": 0,
+          "stair_surface_support_samples": 0,
+          "stair_landing_support_samples": 0,
+          "obstacle_surface_support_samples": 0,
+          "platform_top_support_samples": 0,
+          "effective_complex_contact_fraction": 0.0
+        }
+      }
+    }
+  },
+  "note": "The CSV is compacted around actual command/entry/stop/resume events. Coverage counters use every captured physics transition before compaction.",
+  "outer_bridge_prediction_max_abs_error_nonterminal_valid": 0.00415043905377388,
+  "outer_bridge_prediction_max_abs_error_all_transitions_including_auto_reset": 0.28385066986083984,
+  "outer_bridge_pose_refresh_explanation": "Nonterminal comparison uses the trainer bridge pose before/after env.step. MJLab computes rewards from derived kinematics that lag qpos by one physics substep; those reads differ by <=5.34 mm here. Terminal/invalid rows are excluded from the transition comparison because env.step returns an auto-reset pose, not the terminal post-action pose.",
+  "outer_bridge_prediction_nonterminal_sample_count": 6853,
+  "zero_command_hold_compact_samples": 2665,
+  "zero_command_hold_positive_loss_samples": 2665,
+  "zero_command_hold_nonzero_integrator_updates": 2665,
+  "old_trace_replacement_note": "This event-centered trace replaces the earlier 128-row startup-only trace from step 31601. The old file contained only resume_motion initialization rows and did not cover stop, sustained zero command, or resume.",
+  "physics_validation": {
+    "seed": 0,
+    "num_envs": 128,
+    "controlled_physics_steps": 1300,
+    "selected_trace_environments": 34,
+    "network_updates": 0,
+    "entry_forward_speed_m_s": 0.4,
+    "entry_base_duration_s": 4.0,
+    "platform_16cm_entry_duration_s": 8.0
+  }
+}

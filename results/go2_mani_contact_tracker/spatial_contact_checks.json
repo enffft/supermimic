@@ -1,0 +1,1592 @@
+{
+  "synthetic_reward_cases": {
+    "standing": {
+      "discounted_return": 5.971610069274902,
+      "steps": 1000,
+      "reach_dense_return": 4.406794548034668,
+      "hold_dense_return": 1.7909619808197021
+    },
+    "track_ground": {
+      "discounted_return": 14.537957191467285,
+      "steps": 1000,
+      "reach_dense_return": 6.1723480224609375,
+      "hold_dense_return": 4.63206672668457
+    },
+    "reach_final_without_front_load": {
+      "discounted_return": 16.703136444091797,
+      "steps": 1000,
+      "reach_dense_return": 5.712063789367676,
+      "hold_dense_return": 4.819099426269531
+    },
+    "single_support": {
+      "discounted_return": 17.879796981811523,
+      "steps": 1000,
+      "reach_dense_return": 5.712063789367676,
+      "hold_dense_return": 5.995760440826416
+    },
+    "dual_unstable": {
+      "discounted_return": 19.98859405517578,
+      "steps": 1000,
+      "reach_dense_return": 5.712063789367676,
+      "hold_dense_return": 7.172421455383301
+    },
+    "dual_stable": {
+      "discounted_return": 30.629348754882812,
+      "steps": 1000,
+      "reach_dense_return": 5.712063789367676,
+      "hold_dense_return": 7.172421455383301
+    },
+    "collision_with_local_contact": {
+      "discounted_return": 11.536256790161133,
+      "steps": 266,
+      "reach_dense_return": 3.583609104156494,
+      "hold_dense_return": 2.92728853225708
+    }
+  },
+  "physical": {
+    "20": {
+      "ground_replay": {
+        "completed_edges_including_initial_body_shift": 13,
+        "arrival_seconds": 13.120000000000001,
+        "controller_time_scale": 0.55,
+        "minimum_tail_load_n": 17.378034994390806,
+        "maximum_tail_base_speed_mps": 0.20824769891890557,
+        "maximum_tail_spin_rad_s": 1.211930639683195,
+        "collisions": 0,
+        "final_base_x_m": -0.3836771412437891
+      },
+      "terminal_fixed_pd": {
+        "target": [
+          -0.0986308197191881,
+          1.0206616541844242,
+          -1.5621110769392292,
+          0.09863081971918829,
+          1.0206616541844242,
+          -1.5621110769392295,
+          -0.08792630401137086,
+          0.9463519294759928,
+          -1.4803427377296132,
+          0.08792630401137089,
+          0.9463519294759929,
+          -1.480342737729613
+        ],
+        "tail_slip_mps": 0.02725852303300258,
+        "tail_drift_m": 0.1027047902105659,
+        "max_effort_fraction": 0.2387501827273939,
+        "minimum_tail_load_n": [
+          28.824757502426568,
+          28.824586174743978,
+          27.080705677079113,
+          27.08006968510505
+        ],
+        "stable_seconds": 6.0,
+        "collision": false,
+        "terminal_seconds": 6.0,
+        "max_command_residual_rad": 0.22066165418442418,
+        "end_error_m": [
+          0.06576789658733893,
+          0.06576618889443779,
+          0.06752736993740295,
+          0.06752823981374473
+        ],
+        "end_load_n": [
+          46.705735952539385,
+          46.70560177630727,
+          27.080705677079113,
+          27.08006968510505
+        ]
+      },
+      "physical_ground_returns": {
+        "controller_ground_replay": {
+          "discounted_return": 14.348742485046387,
+          "steps": 1000,
+          "reach_dense_return": 5.427845478057861,
+          "hold_dense_return": 4.523343086242676,
+          "active_index": 13,
+          "reached_index": 12,
+          "local_success_count": 12,
+          "activation_seconds": 13.02,
+          "command_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ],
+          "advances_without_new_visit": 10,
+          "observed_nodes": [
+            "ground_10",
+            "ground_11",
+            "ground_12",
+            "ground_13",
+            "ground_2",
+            "ground_3",
+            "ground_4",
+            "ground_5",
+            "ground_6",
+            "ground_7",
+            "ground_8",
+            "ground_9",
+            "near_wall",
+            "standing"
+          ],
+          "timeout_seconds": 20.0
+        },
+        "freeze_initial_frame": {
+          "discounted_return": 9.943708419799805,
+          "steps": 1000,
+          "reach_dense_return": 5.763505935668945,
+          "hold_dense_return": 4.279651165008545,
+          "active_index": 3,
+          "reached_index": -1,
+          "local_success_count": 0,
+          "activation_seconds": null,
+          "command_indices": [
+            3
+          ],
+          "advances_without_new_visit": 0,
+          "observed_nodes": [
+            "standing"
+          ],
+          "timeout_seconds": 20.0
+        },
+        "freeze_during_approach_4p2s": {
+          "discounted_return": 12.691913604736328,
+          "steps": 1000,
+          "reach_dense_return": 6.061835289001465,
+          "hold_dense_return": 5.044512748718262,
+          "active_index": 5,
+          "reached_index": 3,
+          "local_success_count": 3,
+          "activation_seconds": null,
+          "command_indices": [
+            3,
+            4,
+            5
+          ],
+          "advances_without_new_visit": 2,
+          "observed_nodes": [
+            "ground_2",
+            "ground_3",
+            "ground_4",
+            "standing"
+          ],
+          "timeout_seconds": 20.0
+        },
+        "freeze_during_approach_11s": {
+          "discounted_return": 13.76689338684082,
+          "steps": 1000,
+          "reach_dense_return": 5.8121795654296875,
+          "hold_dense_return": 4.505279541015625,
+          "active_index": 12,
+          "reached_index": 10,
+          "local_success_count": 10,
+          "activation_seconds": null,
+          "command_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "advances_without_new_visit": 9,
+          "observed_nodes": [
+            "ground_10",
+            "ground_11",
+            "ground_2",
+            "ground_3",
+            "ground_4",
+            "ground_5",
+            "ground_6",
+            "ground_7",
+            "ground_8",
+            "ground_9",
+            "standing"
+          ],
+          "timeout_seconds": 20.0
+        },
+        "pspi_inherited_frozen_node": {
+          "discounted_return": 9.943708419799805,
+          "steps": 1000,
+          "reach_dense_return": 5.763505935668945,
+          "hold_dense_return": 4.279651165008545,
+          "active_index": 3,
+          "reached_index": 3,
+          "local_success_count": 0,
+          "activation_seconds": null,
+          "command_indices": [
+            3
+          ],
+          "advances_without_new_visit": 0,
+          "observed_nodes": [
+            "ground_1"
+          ],
+          "timeout_seconds": 20.0
+        },
+        "replay_exceeds_all_frozen_returns": true
+      }
+    },
+    "30": {
+      "ground_replay": {
+        "completed_edges_including_initial_body_shift": 13,
+        "arrival_seconds": 13.14,
+        "controller_time_scale": 0.55,
+        "minimum_tail_load_n": 17.114875048938753,
+        "maximum_tail_base_speed_mps": 0.20672161554289764,
+        "maximum_tail_spin_rad_s": 1.169531857233251,
+        "collisions": 0,
+        "final_base_x_m": -0.3861944398841975
+      },
+      "terminal_fixed_pd": {
+        "target": [
+          -0.02931005728883581,
+          0.7463582947042904,
+          -1.345089338312701,
+          0.029310057288835865,
+          0.7463582947042905,
+          -1.345089338312701,
+          -0.0812139248119847,
+          1.1021234848332233,
+          -1.4530368110895768,
+          0.08121392481198467,
+          1.1021234848332233,
+          -1.453036811089577
+        ],
+        "tail_slip_mps": 0.015081413219622445,
+        "tail_drift_m": 0.04008529058753712,
+        "max_effort_fraction": 0.48758120602684285,
+        "minimum_tail_load_n": [
+          3.21173448485718,
+          3.211699324580937,
+          64.38742623107305,
+          64.38749583005729
+        ],
+        "stable_seconds": 6.0,
+        "collision": false,
+        "terminal_seconds": 6.0,
+        "max_command_residual_rad": 0.1812139248119847,
+        "end_error_m": [
+          0.044775485080833455,
+          0.04477559152131828,
+          0.0428935313157544,
+          0.04289408381531812
+        ],
+        "end_load_n": [
+          10.978106197207904,
+          10.977953274879292,
+          64.38742623107305,
+          64.38749583005729
+        ]
+      },
+      "physical_ground_returns": {
+        "controller_ground_replay": {
+          "discounted_return": 14.276298522949219,
+          "steps": 1000,
+          "reach_dense_return": 5.385420799255371,
+          "hold_dense_return": 4.49753475189209,
+          "active_index": 13,
+          "reached_index": 12,
+          "local_success_count": 12,
+          "activation_seconds": 13.040000000000001,
+          "command_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ],
+          "advances_without_new_visit": 10,
+          "observed_nodes": [
+            "ground_10",
+            "ground_11",
+            "ground_12",
+            "ground_13",
+            "ground_2",
+            "ground_3",
+            "ground_4",
+            "ground_5",
+            "ground_6",
+            "ground_7",
+            "ground_8",
+            "ground_9",
+            "near_wall",
+            "standing"
+          ],
+          "timeout_seconds": 20.0
+        },
+        "freeze_initial_frame": {
+          "discounted_return": 9.943708419799805,
+          "steps": 1000,
+          "reach_dense_return": 5.763505935668945,
+          "hold_dense_return": 4.279651165008545,
+          "active_index": 3,
+          "reached_index": -1,
+          "local_success_count": 0,
+          "activation_seconds": null,
+          "command_indices": [
+            3
+          ],
+          "advances_without_new_visit": 0,
+          "observed_nodes": [
+            "standing"
+          ],
+          "timeout_seconds": 20.0
+        },
+        "freeze_during_approach_4p2s": {
+          "discounted_return": 12.691913604736328,
+          "steps": 1000,
+          "reach_dense_return": 6.061835289001465,
+          "hold_dense_return": 5.044512748718262,
+          "active_index": 5,
+          "reached_index": 3,
+          "local_success_count": 3,
+          "activation_seconds": null,
+          "command_indices": [
+            3,
+            4,
+            5
+          ],
+          "advances_without_new_visit": 2,
+          "observed_nodes": [
+            "ground_2",
+            "ground_3",
+            "ground_4",
+            "standing"
+          ],
+          "timeout_seconds": 20.0
+        },
+        "freeze_during_approach_11s": {
+          "discounted_return": 13.733896255493164,
+          "steps": 1000,
+          "reach_dense_return": 5.802314758300781,
+          "hold_dense_return": 4.481295585632324,
+          "active_index": 12,
+          "reached_index": 10,
+          "local_success_count": 10,
+          "activation_seconds": null,
+          "command_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "advances_without_new_visit": 9,
+          "observed_nodes": [
+            "ground_10",
+            "ground_11",
+            "ground_2",
+            "ground_3",
+            "ground_4",
+            "ground_5",
+            "ground_6",
+            "ground_7",
+            "ground_8",
+            "ground_9",
+            "standing"
+          ],
+          "timeout_seconds": 20.0
+        },
+        "pspi_inherited_frozen_node": {
+          "discounted_return": 9.943708419799805,
+          "steps": 1000,
+          "reach_dense_return": 5.763505935668945,
+          "hold_dense_return": 4.279651165008545,
+          "active_index": 3,
+          "reached_index": 3,
+          "local_success_count": 0,
+          "activation_seconds": null,
+          "command_indices": [
+            3
+          ],
+          "advances_without_new_visit": 0,
+          "observed_nodes": [
+            "ground_1"
+          ],
+          "timeout_seconds": 20.0
+        },
+        "replay_exceeds_all_frozen_returns": true
+      }
+    },
+    "40": {
+      "ground_replay": {
+        "completed_edges_including_initial_body_shift": 13,
+        "arrival_seconds": 13.120000000000001,
+        "controller_time_scale": 0.55,
+        "minimum_tail_load_n": 17.378034994390806,
+        "maximum_tail_base_speed_mps": 0.20824769891890557,
+        "maximum_tail_spin_rad_s": 1.211930639683195,
+        "collisions": 0,
+        "final_base_x_m": -0.3836771412437891
+      },
+      "terminal_fixed_pd": {
+        "target": [
+          -0.03136384077744895,
+          0.8372657620169318,
+          -1.3954106888846225,
+          0.031363840777449185,
+          0.8372657620169318,
+          -1.3954106888846225,
+          -0.06707342195781725,
+          1.2804818493517294,
+          -1.5072584870562624,
+          0.06707342195781726,
+          1.2804818493517294,
+          -1.5072584870562622
+        ],
+        "tail_slip_mps": 0.031134746008286265,
+        "tail_drift_m": 0.09686212232870164,
+        "max_effort_fraction": 0.4286879310242454,
+        "minimum_tail_load_n": [
+          5.622796024821732,
+          5.6227525158719125,
+          55.72673597927369,
+          55.726780954108726
+        ],
+        "stable_seconds": 5.18,
+        "collision": false,
+        "terminal_seconds": 6.0,
+        "max_command_residual_rad": 0.2804818493517294,
+        "end_error_m": [
+          0.07184030078136804,
+          0.07184004235353589,
+          0.10351268320228707,
+          0.10351388342136102
+        ],
+        "end_load_n": [
+          19.99277356994339,
+          19.992354705038736,
+          55.72673597927369,
+          55.726780954108726
+        ]
+      },
+      "physical_ground_returns": {
+        "controller_ground_replay": {
+          "discounted_return": 14.311038970947266,
+          "steps": 1000,
+          "reach_dense_return": 5.390325546264648,
+          "hold_dense_return": 4.523159027099609,
+          "active_index": 13,
+          "reached_index": 12,
+          "local_success_count": 12,
+          "activation_seconds": 13.02,
+          "command_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ],
+          "advances_without_new_visit": 10,
+          "observed_nodes": [
+            "ground_10",
+            "ground_11",
+            "ground_12",
+            "ground_13",
+            "ground_2",
+            "ground_3",
+            "ground_4",
+            "ground_5",
+            "ground_6",
+            "ground_7",
+            "ground_8",
+            "ground_9",
+            "near_wall",
+            "standing"
+          ],
+          "timeout_seconds": 20.0
+        },
+        "freeze_initial_frame": {
+          "discounted_return": 9.943708419799805,
+          "steps": 1000,
+          "reach_dense_return": 5.763505935668945,
+          "hold_dense_return": 4.279651165008545,
+          "active_index": 3,
+          "reached_index": -1,
+          "local_success_count": 0,
+          "activation_seconds": null,
+          "command_indices": [
+            3
+          ],
+          "advances_without_new_visit": 0,
+          "observed_nodes": [
+            "standing"
+          ],
+          "timeout_seconds": 20.0
+        },
+        "freeze_during_approach_4p2s": {
+          "discounted_return": 12.691913604736328,
+          "steps": 1000,
+          "reach_dense_return": 6.061835289001465,
+          "hold_dense_return": 5.044512748718262,
+          "active_index": 5,
+          "reached_index": 3,
+          "local_success_count": 3,
+          "activation_seconds": null,
+          "command_indices": [
+            3,
+            4,
+            5
+          ],
+          "advances_without_new_visit": 2,
+          "observed_nodes": [
+            "ground_2",
+            "ground_3",
+            "ground_4",
+            "standing"
+          ],
+          "timeout_seconds": 20.0
+        },
+        "freeze_during_approach_11s": {
+          "discounted_return": 13.76689338684082,
+          "steps": 1000,
+          "reach_dense_return": 5.8121795654296875,
+          "hold_dense_return": 4.505279541015625,
+          "active_index": 12,
+          "reached_index": 10,
+          "local_success_count": 10,
+          "activation_seconds": null,
+          "command_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "advances_without_new_visit": 9,
+          "observed_nodes": [
+            "ground_10",
+            "ground_11",
+            "ground_2",
+            "ground_3",
+            "ground_4",
+            "ground_5",
+            "ground_6",
+            "ground_7",
+            "ground_8",
+            "ground_9",
+            "standing"
+          ],
+          "timeout_seconds": 20.0
+        },
+        "pspi_inherited_frozen_node": {
+          "discounted_return": 9.943708419799805,
+          "steps": 1000,
+          "reach_dense_return": 5.763505935668945,
+          "hold_dense_return": 4.279651165008545,
+          "active_index": 3,
+          "reached_index": 3,
+          "local_success_count": 0,
+          "activation_seconds": null,
+          "command_indices": [
+            3
+          ],
+          "advances_without_new_visit": 0,
+          "observed_nodes": [
+            "ground_1"
+          ],
+          "timeout_seconds": 20.0
+        },
+        "replay_exceeds_all_frozen_returns": true
+      }
+    },
+    "50": {
+      "ground_replay": {
+        "completed_edges_including_initial_body_shift": 13,
+        "arrival_seconds": 13.14,
+        "controller_time_scale": 0.55,
+        "minimum_tail_load_n": 21.670326662122132,
+        "maximum_tail_base_speed_mps": 0.16450427362888176,
+        "maximum_tail_spin_rad_s": 0.9757915679474336,
+        "collisions": 0,
+        "final_base_x_m": -0.3864968883693661
+      },
+      "terminal_fixed_pd": {
+        "target": [
+          -0.03463040119448923,
+          0.9253810338365301,
+          -1.5031948785307583,
+          0.03463040119448922,
+          0.9253810338365301,
+          -1.5031948785307583,
+          -0.05022761667255067,
+          1.4620015549205583,
+          -1.5273394132437281,
+          0.050227616672550685,
+          1.4620015549205583,
+          -1.5273394132437281
+        ],
+        "tail_slip_mps": 0.0516843000700636,
+        "tail_drift_m": 0.13711366216036527,
+        "max_effort_fraction": 0.4134745565784067,
+        "minimum_tail_load_n": [
+          5.963114245344857,
+          5.963045737073426,
+          52.701805393371956,
+          52.701616050036975
+        ],
+        "stable_seconds": 5.5200000000000005,
+        "collision": false,
+        "terminal_seconds": 6.0,
+        "max_command_residual_rad": 0.4620015549205583,
+        "end_error_m": [
+          0.06472791631971919,
+          0.06472752276403236,
+          0.10210379115776522,
+          0.10210515151220305
+        ],
+        "end_load_n": [
+          23.414084739636376,
+          23.413795609186895,
+          52.701805393371956,
+          52.701616050036975
+        ]
+      },
+      "physical_ground_returns": {
+        "controller_ground_replay": {
+          "discounted_return": 14.280993461608887,
+          "steps": 1000,
+          "reach_dense_return": 5.386021137237549,
+          "hold_dense_return": 4.492228984832764,
+          "active_index": 13,
+          "reached_index": 12,
+          "local_success_count": 12,
+          "activation_seconds": 12.98,
+          "command_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ],
+          "advances_without_new_visit": 10,
+          "observed_nodes": [
+            "ground_10",
+            "ground_11",
+            "ground_12",
+            "ground_13",
+            "ground_2",
+            "ground_3",
+            "ground_4",
+            "ground_5",
+            "ground_6",
+            "ground_7",
+            "ground_8",
+            "ground_9",
+            "near_wall",
+            "standing"
+          ],
+          "timeout_seconds": 20.0
+        },
+        "freeze_initial_frame": {
+          "discounted_return": 9.943708419799805,
+          "steps": 1000,
+          "reach_dense_return": 5.763505935668945,
+          "hold_dense_return": 4.279651165008545,
+          "active_index": 3,
+          "reached_index": -1,
+          "local_success_count": 0,
+          "activation_seconds": null,
+          "command_indices": [
+            3
+          ],
+          "advances_without_new_visit": 0,
+          "observed_nodes": [
+            "standing"
+          ],
+          "timeout_seconds": 20.0
+        },
+        "freeze_during_approach_4p2s": {
+          "discounted_return": 12.691913604736328,
+          "steps": 1000,
+          "reach_dense_return": 6.061835289001465,
+          "hold_dense_return": 5.044512748718262,
+          "active_index": 5,
+          "reached_index": 3,
+          "local_success_count": 3,
+          "activation_seconds": null,
+          "command_indices": [
+            3,
+            4,
+            5
+          ],
+          "advances_without_new_visit": 2,
+          "observed_nodes": [
+            "ground_2",
+            "ground_3",
+            "ground_4",
+            "standing"
+          ],
+          "timeout_seconds": 20.0
+        },
+        "freeze_during_approach_11s": {
+          "discounted_return": 13.733896255493164,
+          "steps": 1000,
+          "reach_dense_return": 5.802314758300781,
+          "hold_dense_return": 4.481295585632324,
+          "active_index": 12,
+          "reached_index": 10,
+          "local_success_count": 10,
+          "activation_seconds": null,
+          "command_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "advances_without_new_visit": 9,
+          "observed_nodes": [
+            "ground_10",
+            "ground_11",
+            "ground_2",
+            "ground_3",
+            "ground_4",
+            "ground_5",
+            "ground_6",
+            "ground_7",
+            "ground_8",
+            "ground_9",
+            "standing"
+          ],
+          "timeout_seconds": 20.0
+        },
+        "pspi_inherited_frozen_node": {
+          "discounted_return": 9.943708419799805,
+          "steps": 1000,
+          "reach_dense_return": 5.763505935668945,
+          "hold_dense_return": 4.279651165008545,
+          "active_index": 3,
+          "reached_index": 3,
+          "local_success_count": 0,
+          "activation_seconds": null,
+          "command_indices": [
+            3
+          ],
+          "advances_without_new_visit": 0,
+          "observed_nodes": [
+            "ground_1"
+          ],
+          "timeout_seconds": 20.0
+        },
+        "replay_exceeds_all_frozen_returns": true
+      }
+    },
+    "60": {
+      "ground_replay": {
+        "completed_edges_including_initial_body_shift": 13,
+        "arrival_seconds": 13.120000000000001,
+        "controller_time_scale": 0.55,
+        "minimum_tail_load_n": 17.378034994390806,
+        "maximum_tail_base_speed_mps": 0.20824769891890557,
+        "maximum_tail_spin_rad_s": 1.211930639683195,
+        "collisions": 0,
+        "final_base_x_m": -0.3836771412437891
+      },
+      "terminal_fixed_pd": {
+        "target": [
+          -0.037877643955738595,
+          0.9855053199352166,
+          -1.5871322408350754,
+          0.03787764395573863,
+          0.9855053199352168,
+          -1.5871322408350754,
+          -0.02877925117635116,
+          1.6443006172718961,
+          -1.5363594409529868,
+          0.028779251176351134,
+          1.6443006172718961,
+          -1.5363594409529866
+        ],
+        "tail_slip_mps": 0.09395174671562143,
+        "tail_drift_m": 0.19182669897290638,
+        "max_effort_fraction": 0.4146806271279436,
+        "minimum_tail_load_n": [
+          5.513794579828446,
+          5.513670699935997,
+          48.6952635515745,
+          48.69454451556177
+        ],
+        "stable_seconds": 5.0600000000000005,
+        "collision": false,
+        "terminal_seconds": 6.0,
+        "max_command_residual_rad": 0.6443006172718961,
+        "end_error_m": [
+          0.11304442978396638,
+          0.11304357409159614,
+          0.15013982177118435,
+          0.15014197171149968
+        ],
+        "end_load_n": [
+          27.480086915180202,
+          27.479962258436014,
+          48.6952635515745,
+          48.69454451556177
+        ]
+      },
+      "physical_ground_returns": {
+        "controller_ground_replay": {
+          "discounted_return": 14.325997352600098,
+          "steps": 1000,
+          "reach_dense_return": 5.404760360717773,
+          "hold_dense_return": 4.523683547973633,
+          "active_index": 13,
+          "reached_index": 12,
+          "local_success_count": 12,
+          "activation_seconds": 13.02,
+          "command_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ],
+          "advances_without_new_visit": 10,
+          "observed_nodes": [
+            "ground_10",
+            "ground_11",
+            "ground_12",
+            "ground_13",
+            "ground_2",
+            "ground_3",
+            "ground_4",
+            "ground_5",
+            "ground_6",
+            "ground_7",
+            "ground_8",
+            "ground_9",
+            "near_wall",
+            "standing"
+          ],
+          "timeout_seconds": 20.0
+        },
+        "freeze_initial_frame": {
+          "discounted_return": 9.943708419799805,
+          "steps": 1000,
+          "reach_dense_return": 5.763505935668945,
+          "hold_dense_return": 4.279651165008545,
+          "active_index": 3,
+          "reached_index": -1,
+          "local_success_count": 0,
+          "activation_seconds": null,
+          "command_indices": [
+            3
+          ],
+          "advances_without_new_visit": 0,
+          "observed_nodes": [
+            "standing"
+          ],
+          "timeout_seconds": 20.0
+        },
+        "freeze_during_approach_4p2s": {
+          "discounted_return": 12.691913604736328,
+          "steps": 1000,
+          "reach_dense_return": 6.061835289001465,
+          "hold_dense_return": 5.044512748718262,
+          "active_index": 5,
+          "reached_index": 3,
+          "local_success_count": 3,
+          "activation_seconds": null,
+          "command_indices": [
+            3,
+            4,
+            5
+          ],
+          "advances_without_new_visit": 2,
+          "observed_nodes": [
+            "ground_2",
+            "ground_3",
+            "ground_4",
+            "standing"
+          ],
+          "timeout_seconds": 20.0
+        },
+        "freeze_during_approach_11s": {
+          "discounted_return": 13.76689338684082,
+          "steps": 1000,
+          "reach_dense_return": 5.8121795654296875,
+          "hold_dense_return": 4.505279541015625,
+          "active_index": 12,
+          "reached_index": 10,
+          "local_success_count": 10,
+          "activation_seconds": null,
+          "command_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "advances_without_new_visit": 9,
+          "observed_nodes": [
+            "ground_10",
+            "ground_11",
+            "ground_2",
+            "ground_3",
+            "ground_4",
+            "ground_5",
+            "ground_6",
+            "ground_7",
+            "ground_8",
+            "ground_9",
+            "standing"
+          ],
+          "timeout_seconds": 20.0
+        },
+        "pspi_inherited_frozen_node": {
+          "discounted_return": 9.943708419799805,
+          "steps": 1000,
+          "reach_dense_return": 5.763505935668945,
+          "hold_dense_return": 4.279651165008545,
+          "active_index": 3,
+          "reached_index": 3,
+          "local_success_count": 0,
+          "activation_seconds": null,
+          "command_indices": [
+            3
+          ],
+          "advances_without_new_visit": 0,
+          "observed_nodes": [
+            "ground_1"
+          ],
+          "timeout_seconds": 20.0
+        },
+        "replay_exceeds_all_frozen_returns": true
+      }
+    },
+    "70": {
+      "ground_replay": {
+        "completed_edges_including_initial_body_shift": 13,
+        "arrival_seconds": 13.120000000000001,
+        "controller_time_scale": 0.55,
+        "minimum_tail_load_n": 17.378034994390806,
+        "maximum_tail_base_speed_mps": 0.20824769891890557,
+        "maximum_tail_spin_rad_s": 1.211930639683195,
+        "collisions": 0,
+        "final_base_x_m": -0.3836771412437891
+      },
+      "terminal_fixed_pd": {
+        "target": [
+          -0.16831779882727085,
+          0.5074417576689302,
+          -1.585626830096637,
+          0.009451892153391839,
+          0.5037202515176724,
+          -1.557285925986021,
+          -0.10753440475400937,
+          1.4710727811134419,
+          -1.4116545813408705,
+          -0.018353991625038632,
+          1.4159755217190524,
+          -1.4257549383387356
+        ],
+        "tail_slip_mps": 0.0497224576156934,
+        "tail_drift_m": 0.13047863439214913,
+        "max_effort_fraction": 0.46120855305435476,
+        "minimum_tail_load_n": [
+          3.7188917286189622,
+          3.3260516002785976,
+          68.19160548318362,
+          57.28080730925644
+        ],
+        "stable_seconds": 5.12,
+        "collision": false,
+        "terminal_seconds": 6.0,
+        "max_command_residual_rad": 0.47107278111344186,
+        "end_error_m": [
+          0.06646032830164911,
+          0.06677548752799778,
+          0.10030385031513005,
+          0.09228211416259809
+        ],
+        "end_load_n": [
+          16.19347881923476,
+          16.35617252333047,
+          68.19160548318362,
+          57.28080730925644
+        ]
+      },
+      "physical_ground_returns": {
+        "controller_ground_replay": {
+          "discounted_return": 14.358643531799316,
+          "steps": 1000,
+          "reach_dense_return": 5.434955596923828,
+          "hold_dense_return": 4.5261335372924805,
+          "active_index": 13,
+          "reached_index": 12,
+          "local_success_count": 12,
+          "activation_seconds": 13.02,
+          "command_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ],
+          "advances_without_new_visit": 10,
+          "observed_nodes": [
+            "ground_10",
+            "ground_11",
+            "ground_12",
+            "ground_13",
+            "ground_2",
+            "ground_3",
+            "ground_4",
+            "ground_5",
+            "ground_6",
+            "ground_7",
+            "ground_8",
+            "ground_9",
+            "near_wall",
+            "standing"
+          ],
+          "timeout_seconds": 20.0
+        },
+        "freeze_initial_frame": {
+          "discounted_return": 9.943708419799805,
+          "steps": 1000,
+          "reach_dense_return": 5.763505935668945,
+          "hold_dense_return": 4.279651165008545,
+          "active_index": 3,
+          "reached_index": -1,
+          "local_success_count": 0,
+          "activation_seconds": null,
+          "command_indices": [
+            3
+          ],
+          "advances_without_new_visit": 0,
+          "observed_nodes": [
+            "standing"
+          ],
+          "timeout_seconds": 20.0
+        },
+        "freeze_during_approach_4p2s": {
+          "discounted_return": 12.691913604736328,
+          "steps": 1000,
+          "reach_dense_return": 6.061835289001465,
+          "hold_dense_return": 5.044512748718262,
+          "active_index": 5,
+          "reached_index": 3,
+          "local_success_count": 3,
+          "activation_seconds": null,
+          "command_indices": [
+            3,
+            4,
+            5
+          ],
+          "advances_without_new_visit": 2,
+          "observed_nodes": [
+            "ground_2",
+            "ground_3",
+            "ground_4",
+            "standing"
+          ],
+          "timeout_seconds": 20.0
+        },
+        "freeze_during_approach_11s": {
+          "discounted_return": 13.76689338684082,
+          "steps": 1000,
+          "reach_dense_return": 5.8121795654296875,
+          "hold_dense_return": 4.505279541015625,
+          "active_index": 12,
+          "reached_index": 10,
+          "local_success_count": 10,
+          "activation_seconds": null,
+          "command_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "advances_without_new_visit": 9,
+          "observed_nodes": [
+            "ground_10",
+            "ground_11",
+            "ground_2",
+            "ground_3",
+            "ground_4",
+            "ground_5",
+            "ground_6",
+            "ground_7",
+            "ground_8",
+            "ground_9",
+            "standing"
+          ],
+          "timeout_seconds": 20.0
+        },
+        "pspi_inherited_frozen_node": {
+          "discounted_return": 9.943708419799805,
+          "steps": 1000,
+          "reach_dense_return": 5.763505935668945,
+          "hold_dense_return": 4.279651165008545,
+          "active_index": 3,
+          "reached_index": 3,
+          "local_success_count": 0,
+          "activation_seconds": null,
+          "command_indices": [
+            3
+          ],
+          "advances_without_new_visit": 0,
+          "observed_nodes": [
+            "ground_1"
+          ],
+          "timeout_seconds": 20.0
+        },
+        "replay_exceeds_all_frozen_returns": true
+      }
+    },
+    "80": {
+      "ground_replay": {
+        "completed_edges_including_initial_body_shift": 13,
+        "arrival_seconds": 13.120000000000001,
+        "controller_time_scale": 0.55,
+        "minimum_tail_load_n": 17.378034994390806,
+        "maximum_tail_base_speed_mps": 0.20824769891890557,
+        "maximum_tail_spin_rad_s": 1.211930639683195,
+        "collisions": 0,
+        "final_base_x_m": -0.3836771412437891
+      },
+      "terminal_fixed_pd": {
+        "target": [
+          0.0806257603902147,
+          0.6164333386469011,
+          -1.6604547276420836,
+          -0.019352416110030066,
+          0.6215700424987001,
+          -1.6522384242823014,
+          0.22647358855305333,
+          1.9187644118641167,
+          -1.484747208144797,
+          -0.1229892315550841,
+          1.9319657299053288,
+          -1.4926226121632569
+        ],
+        "tail_slip_mps": 0.042015123253447265,
+        "tail_drift_m": 0.11648715651946147,
+        "max_effort_fraction": 0.42434314405976853,
+        "minimum_tail_load_n": [
+          2.823934703674418,
+          3.4213435285735896,
+          64.20128995600702,
+          71.44859334472866
+        ],
+        "stable_seconds": 5.24,
+        "collision": false,
+        "terminal_seconds": 6.0,
+        "max_command_residual_rad": 0.9319657299053288,
+        "end_error_m": [
+          0.04146331826558483,
+          0.0512204624910861,
+          0.08838886143932918,
+          0.08393158101773966
+        ],
+        "end_load_n": [
+          12.764486843941377,
+          11.989868864819861,
+          64.20128995600702,
+          71.44859334472866
+        ]
+      },
+      "physical_ground_returns": {
+        "controller_ground_replay": {
+          "discounted_return": 14.336954116821289,
+          "steps": 1000,
+          "reach_dense_return": 5.413416385650635,
+          "hold_dense_return": 4.525982856750488,
+          "active_index": 13,
+          "reached_index": 12,
+          "local_success_count": 12,
+          "activation_seconds": 13.02,
+          "command_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ],
+          "advances_without_new_visit": 10,
+          "observed_nodes": [
+            "ground_10",
+            "ground_11",
+            "ground_12",
+            "ground_13",
+            "ground_2",
+            "ground_3",
+            "ground_4",
+            "ground_5",
+            "ground_6",
+            "ground_7",
+            "ground_8",
+            "ground_9",
+            "near_wall",
+            "standing"
+          ],
+          "timeout_seconds": 20.0
+        },
+        "freeze_initial_frame": {
+          "discounted_return": 9.943708419799805,
+          "steps": 1000,
+          "reach_dense_return": 5.763505935668945,
+          "hold_dense_return": 4.279651165008545,
+          "active_index": 3,
+          "reached_index": -1,
+          "local_success_count": 0,
+          "activation_seconds": null,
+          "command_indices": [
+            3
+          ],
+          "advances_without_new_visit": 0,
+          "observed_nodes": [
+            "standing"
+          ],
+          "timeout_seconds": 20.0
+        },
+        "freeze_during_approach_4p2s": {
+          "discounted_return": 12.691913604736328,
+          "steps": 1000,
+          "reach_dense_return": 6.061835289001465,
+          "hold_dense_return": 5.044512748718262,
+          "active_index": 5,
+          "reached_index": 3,
+          "local_success_count": 3,
+          "activation_seconds": null,
+          "command_indices": [
+            3,
+            4,
+            5
+          ],
+          "advances_without_new_visit": 2,
+          "observed_nodes": [
+            "ground_2",
+            "ground_3",
+            "ground_4",
+            "standing"
+          ],
+          "timeout_seconds": 20.0
+        },
+        "freeze_during_approach_11s": {
+          "discounted_return": 13.76689338684082,
+          "steps": 1000,
+          "reach_dense_return": 5.8121795654296875,
+          "hold_dense_return": 4.505279541015625,
+          "active_index": 12,
+          "reached_index": 10,
+          "local_success_count": 10,
+          "activation_seconds": null,
+          "command_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "advances_without_new_visit": 9,
+          "observed_nodes": [
+            "ground_10",
+            "ground_11",
+            "ground_2",
+            "ground_3",
+            "ground_4",
+            "ground_5",
+            "ground_6",
+            "ground_7",
+            "ground_8",
+            "ground_9",
+            "standing"
+          ],
+          "timeout_seconds": 20.0
+        },
+        "pspi_inherited_frozen_node": {
+          "discounted_return": 9.943708419799805,
+          "steps": 1000,
+          "reach_dense_return": 5.763505935668945,
+          "hold_dense_return": 4.279651165008545,
+          "active_index": 3,
+          "reached_index": 3,
+          "local_success_count": 0,
+          "activation_seconds": null,
+          "command_indices": [
+            3
+          ],
+          "advances_without_new_visit": 0,
+          "observed_nodes": [
+            "ground_1"
+          ],
+          "timeout_seconds": 20.0
+        },
+        "replay_exceeds_all_frozen_returns": true
+      }
+    },
+    "90": {
+      "ground_replay": {
+        "completed_edges_including_initial_body_shift": 13,
+        "arrival_seconds": 13.120000000000001,
+        "controller_time_scale": 0.55,
+        "minimum_tail_load_n": 17.378034994390806,
+        "maximum_tail_base_speed_mps": 0.20824769891890557,
+        "maximum_tail_spin_rad_s": 1.211930639683195,
+        "collisions": 0,
+        "final_base_x_m": -0.3836771412437891
+      },
+      "terminal_fixed_pd": {
+        "target": [
+          -0.005296889849823463,
+          0.5292002278553473,
+          -1.7189766052103097,
+          0.20562738220180468,
+          0.4996719342150885,
+          -1.6922656296629413,
+          0.09014086005409692,
+          1.9944952172185484,
+          -1.423886191429419,
+          -0.06658281059108434,
+          1.9413708010084147,
+          -1.3815388197621457
+        ],
+        "tail_slip_mps": 0.09352199816421744,
+        "tail_drift_m": 0.18738274172415548,
+        "max_effort_fraction": 0.40385955241865207,
+        "minimum_tail_load_n": [
+          4.130588413931534,
+          4.229413358345429,
+          64.66916575596925,
+          64.73847148577279
+        ],
+        "stable_seconds": 5.08,
+        "collision": false,
+        "terminal_seconds": 6.0,
+        "max_command_residual_rad": 0.9944952172185484,
+        "end_error_m": [
+          0.10083287589488685,
+          0.09996457985189847,
+          0.14387520027823883,
+          0.14529814214839817
+        ],
+        "end_load_n": [
+          18.459991007187977,
+          18.720694937218084,
+          64.66916575596925,
+          64.73847148577279
+        ]
+      },
+      "physical_ground_returns": {
+        "controller_ground_replay": {
+          "discounted_return": 14.415152549743652,
+          "steps": 1000,
+          "reach_dense_return": 5.47834587097168,
+          "hold_dense_return": 4.539253234863281,
+          "active_index": 13,
+          "reached_index": 12,
+          "local_success_count": 12,
+          "activation_seconds": 13.02,
+          "command_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+          ],
+          "advances_without_new_visit": 10,
+          "observed_nodes": [
+            "ground_10",
+            "ground_11",
+            "ground_12",
+            "ground_13",
+            "ground_2",
+            "ground_3",
+            "ground_4",
+            "ground_5",
+            "ground_6",
+            "ground_7",
+            "ground_8",
+            "ground_9",
+            "near_wall",
+            "standing"
+          ],
+          "timeout_seconds": 20.0
+        },
+        "freeze_initial_frame": {
+          "discounted_return": 9.943708419799805,
+          "steps": 1000,
+          "reach_dense_return": 5.763505935668945,
+          "hold_dense_return": 4.279651165008545,
+          "active_index": 3,
+          "reached_index": -1,
+          "local_success_count": 0,
+          "activation_seconds": null,
+          "command_indices": [
+            3
+          ],
+          "advances_without_new_visit": 0,
+          "observed_nodes": [
+            "standing"
+          ],
+          "timeout_seconds": 20.0
+        },
+        "freeze_during_approach_4p2s": {
+          "discounted_return": 12.691913604736328,
+          "steps": 1000,
+          "reach_dense_return": 6.061835289001465,
+          "hold_dense_return": 5.044512748718262,
+          "active_index": 5,
+          "reached_index": 3,
+          "local_success_count": 3,
+          "activation_seconds": null,
+          "command_indices": [
+            3,
+            4,
+            5
+          ],
+          "advances_without_new_visit": 2,
+          "observed_nodes": [
+            "ground_2",
+            "ground_3",
+            "ground_4",
+            "standing"
+          ],
+          "timeout_seconds": 20.0
+        },
+        "freeze_during_approach_11s": {
+          "discounted_return": 13.76689338684082,
+          "steps": 1000,
+          "reach_dense_return": 5.8121795654296875,
+          "hold_dense_return": 4.505279541015625,
+          "active_index": 12,
+          "reached_index": 10,
+          "local_success_count": 10,
+          "activation_seconds": null,
+          "command_indices": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "advances_without_new_visit": 9,
+          "observed_nodes": [
+            "ground_10",
+            "ground_11",
+            "ground_2",
+            "ground_3",
+            "ground_4",
+            "ground_5",
+            "ground_6",
+            "ground_7",
+            "ground_8",
+            "ground_9",
+            "standing"
+          ],
+          "timeout_seconds": 20.0
+        },
+        "pspi_inherited_frozen_node": {
+          "discounted_return": 9.943708419799805,
+          "steps": 1000,
+          "reach_dense_return": 5.763505935668945,
+          "hold_dense_return": 4.279651165008545,
+          "active_index": 3,
+          "reached_index": 3,
+          "local_success_count": 0,
+          "activation_seconds": null,
+          "command_indices": [
+            3
+          ],
+          "advances_without_new_visit": 0,
+          "observed_nodes": [
+            "ground_1"
+          ],
+          "timeout_seconds": 20.0
+        },
+        "replay_exceeds_all_frozen_returns": true
+      }
+    }
+  }
+}

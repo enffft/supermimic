@@ -1,3 +1,61 @@
+# Go2 Unified Contact Tracker 五小时训练准备
+
+开发基线 `37dc680af5ca5d466782c88ebc259c618083a6b5`，修复提交 `5a216bfd7deac266440ba7a1ee2c069b92a204d4` 和 `155077480cbab5fafe883a382b94c108712624d8`。下方保留历史实验说明，各节命令对应其提交和 checkpoint 合同。
+
+## 修复与验收
+
+|验收项|原因与实现|实测|
+|---|---|---|
+|接触指令、真实访问、目标单调性|`task.py` 每个控制周期从有效地面构型取距基座前方超过 2.5 cm 的最近索引，和旧索引取最大。无前方候选时保留末节点。真实访问独立检查足端误差、物理承载、基座和安全。|静止、跨节点、后退、无候选和无有效接触用例通过。八坡真实回放每坡 10 次指令变化发生在无新物理访问的控制步。|
+|最终指令与 PSPI 池隔离|地面选令到达末端后，基座进入末构型 x 坐标后方 3.5 cm 内且至少两足有物理支撑，安全时激活最终目标。该命令在本回合锁存。PSPI 以更新后的指令和当前测量分类，Ground 只接收地面命令，搭墙节点只接收最终命令。|八坡回放在 12.98–13.04 s 激活。真实 MuJoCo 近墙和稳定支撑采集、入池、恢复测试通过。|
+|PSPI 正向探索、Reset 推进、虚假推进|站立起点继续使用 4 cm 初始运动门槛。PSPI 以快照带入的最高访问为基准，新的物理匹配可推进。末 Ground → Near Wall 的重分类本身无推进信用。新前足承载、双足以及稳定事件改变物理进度。|2.5 cm 相邻落脚推进、继承节点、重复匹配、坡度隔离和 PSPI 首帧回归通过。|
+|Warm Start 与探索|普通 Reset 从实测状态重复填五帧，恢复快照沿用真实五帧。Ground/Near Wall/Transition/Single/Dual/Stable 映射从当前采样观测对应的接触状态计算。|六类映射、归一化动作与物理 rad、Gaussian 输出梯度通过。真实 Stable 快照重置后分类为 Dual，并从零累计保持时长。|
+|晋级与成功|20°–80° 使用完整安全回合的 3 s 成绩，90° 使用 5 s。历史达标、完整回合安全达标、终止步稳定和精确接触分别报告。|150/250 步、失载、跌倒、碰撞和奖励一次性测试通过。达到成绩继续运行至回合上限或安全终止。|
+|评估和课程日志|`ppo.py` 保存实际评估坡度、Update、回合数、各成绩、升阶来源和目标坡度。首次评估前省略成功率。|模拟 20°→30° 晋级的日志与评估坡度对应。20° 和 90° 各跑 64 个真实确定性回合，训练观测、历史、池和随机状态保持一致。|
+|奖励与时序|稠密奖励按产生动作时的命令计。首次实际访问新地面节点给 +0.80，安全区域首次激活给 +5.0，首次稳定 5 s 仍给 +25。|旧目标 Reward 与下一帧目标切换、重复进入、PSPI 继承以及八坡折扣回报测试通过。|
+|Observation、动作、PPO|Actor 269D、Critic 294D、5×46 历史和状态相关标准差。使用固定 PD 与 RSL-RL。|CPU/GPU rollout、优化、checkpoint、Resume、Evaluate 与原有 Viewer 入口实测通过。|
+
+真实规则控制器回放用于接口与物理诊断，回放数据未写入正式训练的 PSPI 池。20°–90° 地面回放均高于同回合冻结对照。20° 和 90° 的完整地面回报分别为 14.35 和 14.42，站立和中途冻结的评分、合成支撑对照及八坡固定 PD 检查均可复查。稳定目标在每坡保持 ≥5 s。 [物理回放与奖励数据](../results/go2_mani_contact_tracker/spatial_contact_checks.json)
+
+## 正式配置与工程结果
+
+4096 环境、300 分钟、20 s 回合、50 Hz 控制、500 Hz 物理、0.60–0.85 m 站立初始距离。八坡课程及 PSPI 预算沿用既有方案，Joints 12D 默认站姿残差 1.30 rad，Kp/Kd=40/1。初始 std 0.04 rad，范围 0.001–0.08 rad。PPO 32 rollout 步、16384 minibatch、5 epoch、自适应 KL 0.01，初始学习率 1e−4、gamma 0.997、GAE 0.95、clip 0.2、entropy 1e−4、value loss 1.0、最大梯度 1.0。奖励权重与基线一致。 [完整 YAML](../configs/push_elevator/ppo_contact_tracker.yaml)
+
+- 22 项 Contact Tracker 测试通过，另外 75 项相关回归通过。其中 7 项需要显式配置历史原生 Go2 MJCF。
+- CPU 8 环境完成 U1–U2，续训完成 U3，并用实物理 Evaluate 和交互 Viewer 验证入口。Viewer 成功启动，两个进度字段分别显示。指令走在真实访问之前的行为通过八坡回放核实。
+- MJWarp 4096 环境随机初始化完成 U1–U3，重启进程后恢复并完成 U4。每轮 131,072 transitions、40 次优化、样本覆盖率 100%，非有限值和物理缓冲区溢出均未出现。吞吐 11.60–12.00k transitions/s，约 10.92–11.30 s/update，PyTorch 峰值约 0.966 GiB。
+- GPU 续训实测保存时间从 33.23 s 延续到 44.16 s，训练预算为 300 分钟。加载 U3 时校验了模型与优化器、课程与池、随机状态、动作历史和接触命令等字段。位姿在数值容差内恢复。MuJoCo/MJWarp 求解器内部缓存不属于快照。
+- 独立评估的 20° 和 90° 均为 0/64 安全成绩。 关闭评估环境后收集对评估张量的循环引用。复测时第一轮结束 PyTorch 仍分配约 44.16 MiB，第二轮结束仍为 44.16 MiB，两次峰值约 68.24 MiB。课程用例另外构造了 3 s 与 5 s 不同的成绩，验证 90° 取安全 5 s 指标。正式五小时策略的课程推进和 90° 自主能力有待训练测量。 [工程验证数据](../results/go2_mani_contact_tracker/spatial_training_checks.json)
+
+训练每 15 分钟保存里程碑，同时保留初始、最终和最新 checkpoint。模型训练后的单份 checkpoint 为 72.55 MB。5 小时按 22 份规划，约 1.60 GB，工作区可用约 115 GB，另给日志和原子写入留裕量。训练目录 `logs/go2_unified_contact` 已核实尚未使用，短测目录在 `/tmp`。第 20 分钟若仍无真实地面访问或前足承载，写入诊断和警告，运行继续。非有限梯度、非有限 PPO 数值、覆盖率或优化异常、物理溢出、GPU 错误及 checkpoint 写入失败仍会中止。
+
+## 五小时启动、续训与验收命令
+
+```bash
+cd /home/yifeiy/ws_supermimic_push_elevator
+conda activate go2_unilab
+export PYTHONPATH=src:.
+export OMP_NUM_THREADS=1
+export OPENBLAS_NUM_THREADS=1
+
+tracker=supermimic.push_elevator.contact_tracker.cli
+run=logs/go2_unified_contact
+checkpoint="$run/checkpoint.pt"
+
+python -m "$tracker" train --backend mjwarp --envs 4096 --minutes 300 --checkpoint-interval-minutes 15 --log-dir "$run"
+python -m "$tracker" train --backend mjwarp --resume "$checkpoint" --checkpoint-interval-minutes 15 --log-dir "$run"
+tensorboard --logdir "$run" --port 6006
+
+python -m "$tracker" evaluate "$checkpoint" --backend mjwarp --slope 20 --envs 64
+python -m "$tracker" evaluate "$checkpoint" --backend mjwarp --slope 20 --envs 64 --sampled
+python -m "$tracker" view "$checkpoint" --slope 20
+python -m "$tracker" view "$checkpoint" --slope 20 --node dual
+```
+
+节点回放要求对应坡度已有该节点真实快照。新合同为 `go2-unified-contact-pspi/spatial-commands`，历史 checkpoint 依其既有 Git 提交运行。本轮验证使用短程随机初始化，五小时训练由用户启动。
+
+---
+
 # Go2 Unified Contact Tracker
 
 代码提交 `fadd67d6cbf6c396d91fa9643396286a50d0cb8e`，分支 `feat/push-elevator`，重构基线 `422f0883dae884f486884dff502c5ade6972c7d6`。本轮完成工程重构、八级物理验证和短程训练验证。短测 Actor 尚未展现完整自主搭墙能力。下方保留此前的 Mani 实验记录，其中的旧 CLI 和权重合同对应各节注明的历史提交。

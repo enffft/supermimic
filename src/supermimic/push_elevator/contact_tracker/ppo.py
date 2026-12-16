@@ -1,5 +1,6 @@
 """Native RSL-RL PPO with unified contact commands and isolated promotion evaluation."""
 
+import gc
 import math
 import random
 import subprocess
@@ -366,26 +367,32 @@ def promotion_evaluation(task, actor, cfg, backend, update):
     python_rng, numpy_rng = random.getstate(), np.random.get_state()
     try:
         with torch.random.fork_rng(devices=[device] if device.type == "cuda" else []):
-            env = build_env(
-                {**cfg, "seed": cfg["seed"] + 10_000 + level},
-                num_envs=episodes,
-                backend=backend,
-                evaluation=(level, "standing"),
-            )
-            try:
-                vector = shared.ClimbingVector(env)
-                obs = vector.get_observations()
-                for _ in range(env.max_episode_length):
-                    obs, _, _, _ = vector.step(actor(obs))
-                    if env.task.episode_count.all():
-                        break
-                totals = dict(zip(OUTCOMES, env.task.last_episode.sum(0).tolist(), strict=True))
-            finally:
-                env.close()
+            totals = evaluate_course(cfg, actor, backend, level, episodes)
     finally:
+        # UniLab managers hold cycles that retain the closed evaluation world's tensors.
+        gc.collect()
         random.setstate(python_rng)
         np.random.set_state(numpy_rng)
     record_course_evaluation(task.pspi, cfg, level, update, totals)
+
+
+def evaluate_course(cfg, actor, backend, level, episodes):
+    env = build_env(
+        {**cfg, "seed": cfg["seed"] + 10_000 + level},
+        num_envs=episodes,
+        backend=backend,
+        evaluation=(level, "standing"),
+    )
+    try:
+        vector = shared.ClimbingVector(env)
+        obs = vector.get_observations()
+        for _ in range(env.max_episode_length):
+            obs, _, _, _ = vector.step(actor(obs))
+            if env.task.episode_count.all():
+                break
+        return dict(zip(OUTCOMES, env.task.last_episode.sum(0).tolist(), strict=True))
+    finally:
+        env.close()
 
 
 def record_course_evaluation(pspi, cfg, level, update, totals):

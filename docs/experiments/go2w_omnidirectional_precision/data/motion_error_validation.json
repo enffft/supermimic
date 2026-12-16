@@ -1,0 +1,52 @@
+{
+  "terrain_order": [
+    "flat",
+    "up_stairs",
+    "down_stairs",
+    "platform",
+    "slope",
+    "rubble"
+  ],
+  "position_and_yaw_tau_s": {
+    "flat": 1.0,
+    "rubble": 3.0,
+    "slope": 5.0,
+    "up_stairs": null,
+    "down_stairs": null,
+    "platform": null
+  },
+  "alpha_dt_0_02": {
+    "flat": 0.9801986733067553,
+    "rubble": 0.9933555062550344,
+    "slope": 0.9960079893439915,
+    "stairs_platform": 1.0,
+    "zero_command": 1.0,
+    "pure_lateral_vy_0_02": 0.9980019986673331,
+    "pure_yaw_wz_0_02": 0.9980019986673331
+  },
+  "low_speed_min_tau_s": 10.0,
+  "command_zero_tolerance": 1e-06,
+  "max_position_error_m": 0.1,
+  "max_yaw_error_rad": 0.2,
+  "position_error_sigma_m": 0.05,
+  "yaw_error_sigma_rad": 0.1,
+  "motion_loss_weight": 0.3,
+  "zero_drift_test": {
+    "start_position_m": 0.0,
+    "command": "zero",
+    "injected_drift_m_per_second": 0.002,
+    "duration_s": 60,
+    "integral_state_final_m": -0.1,
+    "loss_continues_after_clip": true,
+    "passed": true
+  },
+  "transition_tests": {
+    "move_to_stop_clears_previous_tracking_once": true,
+    "continued_stop_keeps_reference_and_accumulates_drift": true,
+    "stop_to_move_reanchors": true,
+    "direction_reversal_reanchors": true,
+    "episode_reset_clears_all_state": true
+  },
+  "replay_observed_mean_clipped_position_fraction": 0.3725878894329071,
+  "note": "The clipped state is bounded accumulated motion error, not an unbounded position integrator."
+}

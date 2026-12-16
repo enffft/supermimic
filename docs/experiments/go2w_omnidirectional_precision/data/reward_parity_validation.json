@@ -1,0 +1,26 @@
+{
+  "fixed_cases": [
+    "flat_forward",
+    "flat_low_speed_lateral",
+    "flat_pure_yaw",
+    "zero_command",
+    "slope",
+    "low_stair_lateral",
+    "high_stair_forward",
+    "platform"
+  ],
+  "max_abs_difference": {
+    "linear_reward": 0.0,
+    "angular_reward": 0.0,
+    "upright_reward": 0.0,
+    "wheel_reward": 0.0,
+    "posture_reward": 0.0,
+    "motion_state": 5.59e-09,
+    "motion_loss": 1.49e-08
+  },
+  "same_math_functions_and_config": true,
+  "same_terrain_order": true,
+  "dt_applied_once": true,
+  "terminal_mask_updates_checked": true,
+  "critic_receives_existing_motion_state_without_dimension_change": true
+}

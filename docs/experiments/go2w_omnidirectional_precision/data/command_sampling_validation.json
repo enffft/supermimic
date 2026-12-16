@@ -1,0 +1,172 @@
+{
+  "profile_order": [
+    "longitudinal",
+    "lateral",
+    "yaw",
+    "mixed"
+  ],
+  "generated_profile_samples_per_profile": 16000,
+  "profiles": [
+    {
+      "name": "flat",
+      "target": [
+        0.4,
+        0.2,
+        0.2,
+        0.2
+      ],
+      "observed": [
+        0.3973,
+        0.1996,
+        0.2034,
+        0.1996
+      ]
+    },
+    {
+      "name": "low_complex",
+      "target": [
+        0.6,
+        0.15,
+        0.15,
+        0.1
+      ],
+      "observed": [
+        0.6006,
+        0.153,
+        0.151,
+        0.0954
+      ]
+    },
+    {
+      "name": "mid_complex",
+      "target": [
+        0.8,
+        0.05,
+        0.05,
+        0.1
+      ],
+      "observed": [
+        0.7986,
+        0.0528,
+        0.0479,
+        0.1007
+      ]
+    },
+    {
+      "name": "high_complex",
+      "target": [
+        0.9,
+        0,
+        0,
+        0.1
+      ],
+      "observed": [
+        0.8976,
+        0,
+        0,
+        0.1024
+      ]
+    }
+  ],
+  "flat_low_speed_ranges": {
+    "vx_m_s": [
+      0.01,
+      0.15
+    ],
+    "vy_m_s": [
+      0.02,
+      0.15
+    ],
+    "wz_rad_s": [
+      0.02,
+      0.2
+    ],
+    "low_speed_task_fraction": 0.3
+  },
+  "low_complex_ranges": {
+    "vy_m_s": [
+      0.1,
+      0.25
+    ],
+    "wz_rad_s": [
+      0.2,
+      0.6
+    ],
+    "mixed_vx_m_s": [
+      0.15,
+      0.4
+    ]
+  },
+  "dynamic_start_stop": {
+    "probability_within_selected_tasks": 0.2,
+    "moving_s": [
+      2,
+      5
+    ],
+    "stop_s": [
+      2,
+      5
+    ]
+  },
+  "smoke_step": 32000,
+  "adaptive_sampling": {
+    "uniform_actual_fraction": 0.5,
+    "adaptive_actual_fraction": 0.5,
+    "uniform_fallback_fraction": 0.0,
+    "single_skill_adaptive_cap": 0.3,
+    "positive_negative_flat_lateral_actor_samples": [
+      205,
+      16
+    ],
+    "positive_negative_flat_yaw_actor_samples": [
+      14,
+      216
+    ],
+    "skill_counts": [
+      317,
+      205,
+      16,
+      14,
+      216,
+      217,
+      184,
+      900,
+      543,
+      452,
+      405,
+      627
+    ],
+    "low_speed_actor_sample_counts": [
+      573,
+      376,
+      178
+    ],
+    "zero_command_actor_samples": 700
+  },
+  "environment_command_signs_flat_positive_negative": [
+    [
+      2254,
+      2659
+    ],
+    [
+      1659,
+      1846
+    ],
+    [
+      1850,
+      1822
+    ]
+  ],
+  "imagined_low_speed_seed_counts": [
+    27835,
+    19711,
+    8711
+  ],
+  "imagined_zero_command_seed_count": 34724,
+  "dynamic_stop_events_in_last_update": {
+    "stop_events": 25,
+    "stop_events_on_nonflat_relief": 10,
+    "nonflat_fraction": 0.4000000059604645
+  },
+  "note": "Both directions appeared. The short actor Replay batch had pronounced flat lateral/yaw sign skew despite near-balanced flat command collection; monitor this on a longer run."
+}

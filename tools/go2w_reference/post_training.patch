@@ -40,7 +40,7 @@ index 861d230..9244f2b 100644
 +  severe=(labels[...,1] > .5) if labels.shape[-1] > 1 else (labels.squeeze(-1) > .5)
 +  return (severe & batch['collision_valid'].squeeze(-1).bool() & prefix).any(-1)
 diff --git a/go2w_supermimic/core/imagine.py b/go2w_supermimic/core/imagine.py
-index dbd960e..8d97b8c 100644
+index dbd960e..643fa20 100644
 --- a/go2w_supermimic/core/imagine.py
 +++ b/go2w_supermimic/core/imagine.py
 @@ -26,7 +26,8 @@ def survival(state):
@@ -53,7 +53,44 @@ index dbd960e..8d97b8c 100644
    v, w = state[:, LIN_VEL], state[:, ANG_VEL]
    q, qd, wd = state[:, LEG_POS], state[:, LEG_VEL], state[:, WHEEL_VEL]
    standing = (command.square().sum(-1) < 1e-6).float()
-@@ -65,13 +66,21 @@ def reward_terms(state, action, previous, command, constants, survival_prob, sca
+@@ -39,18 +40,30 @@ def reward_terms(state, action, previous, command, constants, survival_prob, sca
+   limits = ((constants["limits"][..., 0] - absolute_q).clamp_min(0)
+             + (absolute_q - constants["limits"][..., 1]).clamp_min(0)).sum(-1)
+   posture = q.square().sum(-1)
++  optimization = constants.get("precision_optimization")
+   if constants.get("terrain_posture_v2", False) and not constants.get("wheel_local_rewards", False):
+     if scan is None:
+       raise ValueError("Terrain v2 posture reward requires the privileged scan")
+     from .terrain_posture import posture_cost
+-    posture = posture_cost(q, scan)
++    posture = posture_cost(q, scan, command, terrain_type, optimization)
+   terrain = constants.get("terrain_rewards", False)
++  if optimization is not None:
++    from .precision_optimization import velocity_tracking_rewards, upright_scale
++    tracking = velocity_tracking_rewards(state, command, optimization, terrain_type)
++    upright_multiplier = upright_scale(terrain_type, state[:, GRAVITY], optimization)
++    linear_tracking = tracking["track_linear_velocity"]
++    angular_tracking = tracking["track_angular_velocity"]
++  else:
++    linear_tracking = torch.exp(-((v[:, :2] - command[:, :2]).square().sum(-1)
++                                  + (0. if terrain else v[:, 2].square())) / 0.25)
++    angular_tracking = torch.exp(-((w[:, 2] - command[:, 2]).square()
++                                   + (0. if terrain else w[:, :2].square().sum(-1))) / 0.5)
++    upright_multiplier = 1.0
+   terms = {
+-    "track_linear_velocity": torch.exp(-((v[:, :2] - command[:, :2]).square().sum(-1)
+-                                          + (0. if terrain else v[:, 2].square())) / 0.25),
+-    "track_angular_velocity": torch.exp(-((w[:, 2] - command[:, 2]).square()
+-                                           + (0. if terrain else w[:, :2].square().sum(-1))) / 0.5),
+-    "upright": torch.exp(-state[:, GRAVITY][:, :2].square().sum(-1) / constants.get("upright_std", 0.45)**2),
++    "track_linear_velocity": linear_tracking,
++    "track_angular_velocity": angular_tracking,
++    "upright": upright_multiplier * torch.exp(
++        -state[:, GRAVITY][:, :2].square().sum(-1) / constants.get("upright_std", 0.45)**2),
+     "leg_posture": posture,
+     "standstill": standing * (v.square().sum(-1) + w.square().sum(-1)
+                               + 0.01 * wd.square().sum(-1)),
+@@ -65,13 +78,20 @@ def reward_terms(state, action, previous, command, constants, survival_prob, sca
        raise ValueError("Rolling rewards require a terrain scan")
      from .rolling_rewards import rolling_costs
      terms.update(rolling_costs(state if rolling_input is None else rolling_input,
@@ -64,20 +101,19 @@ index dbd960e..8d97b8c 100644
      from .obstacle_rewards import obstacle_progress
 -    terms["obstacle_progress"] = obstacle_progress(state, command, scan)
 +    terms["obstacle_progress"] = obstacle_progress(
-+        state, command, scan, constants.get("obstacle_progress_min_speed", 1e-6))
++        state, command, scan, constants.get("obstacle_progress_min_speed", 1e-6),
++        constants.get("obstacle_progress_command_tolerances"))
    if constants.get("wheel_local_rewards", False):
      from .wheel_terrain_rewards import wheel_terms
      terms.update(wheel_terms(state, command, scan, constants["default_q"]))
-+  optimization = constants.get("precision_optimization")
 +  if optimization is not None and scan is not None:
-+    from .precision_optimization import fine_velocity_terms, wheel_velocity_term
-+    terms.update(fine_velocity_terms(state, command, scan, optimization, terrain_type))
++    from .precision_optimization import wheel_velocity_term
 +    terms['wheel_velocity_tracking'] = wheel_velocity_term(
 +        state, command, scan, optimization, contact_fraction, terrain_type)
    return terms
  
  
-@@ -99,22 +108,45 @@ def make_imagined_step(model, actor, constants, weights, env_action_order,
+@@ -99,22 +119,45 @@ def make_imagined_step(model, actor, constants, weights, env_action_order,
                         dt=.02, noise=True, field=None):
    """Pure single-step graph, shared by eager and compiled execution."""
    teacher = bool(getattr(actor, "scan_dim", 0))
@@ -131,7 +167,7 @@ index dbd960e..8d97b8c 100644
      cont = survival(nxt)
      if collision_prob is not None:
        cont = cont * (1. - collision_prob)
-@@ -122,14 +154,23 @@ def make_imagined_step(model, actor, constants, weights, env_action_order,
+@@ -122,14 +165,24 @@ def make_imagined_step(model, actor, constants, weights, env_action_order,
      if teacher and constants.get("rolling_rewards", False):
        from .rolling_rewards import rolling_state
        rolling_input = rolling_state(nxt, field, pose)
@@ -145,7 +181,8 @@ index dbd960e..8d97b8c 100644
 +    if constants.get('precision_optimization') is not None:
 +      from .precision_optimization import motion_error_step
 +      next_motion_error, motion_loss = motion_error_step(
-+          motion_error, old_pose, delta, command, dt, constants['precision_optimization'])
++          motion_error, old_pose, delta, command, dt, constants['precision_optimization'],
++          terrain_type)
 +      terms['accumulated_motion_tracking'] = motion_loss
      if teacher:
        cont = field.reward_terms(terms, course, nxt, pose, contacts, cont, command)
@@ -157,7 +194,7 @@ index dbd960e..8d97b8c 100644
    return step
  
  
-@@ -144,26 +185,43 @@ def rollout(model, actor, target_critic, seed, constants, weights, env_action_or
+@@ -144,26 +197,43 @@ def rollout(model, actor, target_critic, seed, constants, weights, env_action_or
    state, previous, history = seed["state"], seed["previous"], seed["history"]
    command, context, bias = seed["command"], seed["context"], seed["bias"]
    pose = seed.get("world_pose")
@@ -210,159 +247,341 @@ index dbd960e..8d97b8c 100644
        inputs.append(endpoint.detach())
      else:
 diff --git a/go2w_supermimic/core/mixed_commands.py b/go2w_supermimic/core/mixed_commands.py
-index b4a7509..c6b910e 100644
+index b4a7509..a1e2d1d 100644
 --- a/go2w_supermimic/core/mixed_commands.py
 +++ b/go2w_supermimic/core/mixed_commands.py
-@@ -4,20 +4,94 @@ import torch
+@@ -1,48 +1,262 @@
+-"""Explicit straight/side/yaw command modes, with more stair traversal samples."""
++"""Terrain-conditioned commands with a small timed start/stop curriculum."""
++
+ from dataclasses import dataclass
++
+ import torch
  from mjlab.tasks.velocity.mdp.velocity_command import UniformVelocityCommand, UniformVelocityCommandCfg
  
  
 -def mix_commands(values, stairs):
-+def _signed_magnitude(bounds, count, device, negative_max=None):
-+  direction = torch.where(torch.rand(count, device=device) < .5, -1., 1.)
-+  positive_max = bounds[1]
-+  negative_max = positive_max if negative_max is None else min(positive_max, negative_max)
-+  max_magnitude = torch.where(direction < 0,
-+                              torch.full_like(direction, negative_max),
-+                              torch.full_like(direction, positive_max))
-+  magnitude = bounds[0] + (max_magnitude - bounds[0]) * torch.rand(count, device=device)
-+  return magnitude * direction
-+
-+
-+def _obstacle_low_speed(settings, count, device):
-+  low, high = settings['obstacle_low_speed_magnitude']
-+  continuous = low + (high - low) * torch.rand(count, device=device)
-+  anchors = torch.as_tensor(settings['obstacle_low_speed_anchors'], device=device)
-+  selected_anchor = anchors[torch.randint(len(anchors), (count,), device=device)]
-+  magnitude = torch.where(
-+      torch.rand(count, device=device) < settings['obstacle_low_speed_anchor_probability'],
-+      selected_anchor, continuous)
-+  direction = torch.where(torch.rand(count, device=device) < .5, -1., 1.)
-+  return magnitude * direction
-+
-+
-+def mix_commands(values, stairs, settings=None, standing=None):
-   result = values.clone()
-+  if standing is None:
-+    standing = torch.zeros(len(values), dtype=torch.bool, device=values.device)
-   mode = torch.rand(len(values),device=values.device)
-   # General terrain: 40% pure vx, 20% pure vy, 20% pure yaw, 20% combined.
-   result[mode<.4,1:] = 0.
-   result[(mode>=.4)&(mode<.6),0] = 0.
-   result[(mode>=.4)&(mode<.6),2] = 0.
-   result[(mode>=.6)&(mode<.8),:2] = 0.
+-  result = values.clone()
+-  mode = torch.rand(len(values),device=values.device)
+-  # General terrain: 40% pure vx, 20% pure vy, 20% pure yaw, 20% combined.
+-  result[mode<.4,1:] = 0.
+-  result[(mode>=.4)&(mode<.6),0] = 0.
+-  result[(mode>=.4)&(mode<.6),2] = 0.
+-  result[(mode>=.6)&(mode<.8),:2] = 0.
 -  # Stairs: 80% low-speed pure forward/backward, 20% full-range commands.
-+  if settings is not None:
-+    low_probability = (settings['low_speed_probability']
-+                       if settings.get('low_speed_sampling_enabled', True) else 0.0)
-+    low = (~stairs) & (~standing) & (torch.rand(len(values), device=values.device) < low_probability)
-+    longitudinal = (mode < .4) | (mode >= .8)
-+    lateral = (mode >= .4) & (mode < .6) | (mode >= .8)
-+    yaw = (mode >= .6) | (mode >= .8)
-+    for axis, active, key in ((0, longitudinal, 'longitudinal_magnitude'),
-+                              (1, lateral, 'lateral_magnitude'),
-+                              (2, yaw, 'yaw_magnitude')):
-+      selected = low & active
-+      bounds = settings[key]
-+      sampled = _signed_magnitude(bounds, len(values), values.device)
-+      result[:, axis] = torch.where(selected, sampled, result[:, axis])
-+    # Keep the original 40/20/20/20 mode mixture while removing the lateral dead zone.
-+    lateral_nonzero = (~stairs) & (~standing) & ~low & (result[:, 1].abs() > 1e-6) & (result[:, 1].abs() < .05)
-+    command_ranges = settings.get('command_ranges', settings['ranges'])
-+    bounds = (0.05, max(abs(command_ranges['vy'][0]), abs(command_ranges['vy'][1])))
-+    sampled_lateral = _signed_magnitude(bounds, len(values), values.device)
-+    result[:, 1] = torch.where(lateral_nonzero, sampled_lateral, result[:, 1])
-+
-+  # Stairs: 40% low-speed traversal, 40% normal-speed traversal, 20% general.
-   result[stairs] = values[stairs]
+-  result[stairs] = values[stairs]
 -  traverse = stairs & (mode<.8)
 -  magnitude = .2 + .4*torch.rand(len(values),device=values.device)
 -  result[traverse,0] = torch.where(values[traverse,0]<0,-magnitude[traverse],magnitude[traverse])
-+  traverse = stairs & (~standing) & (mode<.8)
+-  result[traverse,1:] = 0.
+-  return result
++def _signed_magnitude(bounds, count, device, negative_max=None):
++  positive_max = float(bounds[1])
++  negative_max = positive_max if negative_max is None else min(positive_max, float(negative_max))
++  direction = torch.where(torch.rand(count, device=device) < 0.5, -1.0, 1.0)
++  maximum = torch.where(direction < 0,
++                        torch.full_like(direction, negative_max),
++                        torch.full_like(direction, positive_max))
++  minimum = min(float(bounds[0]), positive_max, negative_max)
++  magnitude = minimum + (maximum - minimum).clamp_min(0.0) * torch.rand(count, device=device)
++  return direction * magnitude
++
++
++def _sample_axis(bounds, count, device, *, minimum=0.0):
++  negative_limit = abs(float(bounds[0]))
++  positive_limit = float(bounds[1])
++  direction = torch.where(torch.rand(count, device=device) < 0.5, -1.0, 1.0)
++  maximum = torch.where(direction < 0,
++                        torch.full_like(direction, negative_limit),
++                        torch.full_like(direction, positive_limit))
++  magnitude = minimum + (maximum - minimum).clamp_min(0.0) * torch.rand(count, device=device)
++  return direction * magnitude
++
++
++def _terrain_profile(terrain_type, terrain_level, settings, generator):
++  """0 ordinary, 1 low complex, 2 12-16 cm, 3 >=20 cm."""
++  profile = torch.zeros_like(terrain_type)
++  for type_id, kind in enumerate(generator.sub_terrains):
++    rows = terrain_type == type_id
++    if kind in ("up", "down", "platform"):
++      key = "platform_heights_m" if kind == "platform" else "stair_heights_m"
++      heights = settings.get(key, ())
++      if heights:
++        h = terrain_level.new_tensor(heights)[terrain_level.clamp_max(len(heights) - 1)]
++        profile = torch.where(rows & (h <= settings["low_complex_height_m"]), 1, profile)
++        profile = torch.where(rows & (h > settings["low_complex_height_m"])
++                              & (h <= settings["mid_complex_height_m"]), 2, profile)
++        profile = torch.where(rows & (h > settings["mid_complex_height_m"]), 3, profile)
++    elif kind == "slope":
++      cfg = generator.sub_terrains[kind]
++      difficulty = (terrain_level.float() / 5.0).clamp(0.0, 1.0)
++      angle = 3.0 + (float(cfg.max_slope_deg) - 3.0) * difficulty
++      profile = torch.where(rows & (angle > settings["slope_low_high_angle_deg"]), 1, profile)
++  return profile
++
++
++def _profile_mode(profile, count, device):
++  draw = torch.rand(count, device=device)
++  vx_p = torch.where(profile == 3, .90, torch.where(profile == 2, .80,
++          torch.where(profile == 1, .60, .40)))
++  vy_p = torch.where(profile == 3, 0.0, torch.where(profile == 2, .05,
++          torch.where(profile == 1, .15, .20)))
++  yaw_p = vy_p
++  mixed_p = torch.where(profile == 3, .10, torch.where(profile == 2, .10,
++             torch.where(profile == 1, .10, .20)))
++  mode = torch.full((count,), 3, dtype=torch.long, device=device)
++  mode = torch.where(draw < vx_p, 0, mode)
++  mode = torch.where((draw >= vx_p) & (draw < vx_p + vy_p), 1, mode)
++  mode = torch.where((draw >= vx_p + vy_p) & (draw < vx_p + vy_p + yaw_p), 2, mode)
++  # The last interval is the remaining mixed-command probability.
++  return mode
++
++
++def mix_commands(values, profile, terrain_type, settings=None, standing=None):
++  if standing is None:
++    standing = torch.zeros(len(values), dtype=torch.bool, device=values.device)
 +  if settings is None:
-+    magnitude = .2 + .4*torch.rand(len(values),device=values.device)
-+    result[traverse,0] = torch.where(values[traverse,0]<0,-magnitude[traverse],magnitude[traverse])
-+  else:
-+    obstacle_probability = (settings['obstacle_low_speed_probability']
-+                            if settings.get('obstacle_low_speed_sampling_enabled', True) else 0.0)
-+    low_traverse = traverse & (torch.rand(len(values), device=values.device)
-+                               < obstacle_probability / .8)
-+    normal_traverse = traverse & ~low_traverse
-+    low_sample = _obstacle_low_speed(settings, len(values), values.device)
-+    normal_bounds = settings['obstacle_normal_speed_magnitude']
-+    command_ranges = settings.get('command_ranges', settings['ranges'])
-+    negative_limit = min(normal_bounds[1], abs(command_ranges['vx'][0]))
-+    normal_sample = _signed_magnitude(normal_bounds, len(values), values.device, negative_limit)
-+    result[:, 0] = torch.where(low_traverse, low_sample, result[:, 0])
-+    result[:, 0] = torch.where(normal_traverse, normal_sample, result[:, 0])
-   result[traverse,1:] = 0.
-+  if settings is not None:
-+    # Reject the narrow nonzero bands associated with the measured deadzones.
-+    # Sample directly from each sign's feasible interval to avoid a clamp pileup.
-+    minima = (0.01, 0.05, 0.02)
-+    ranges = settings.get('command_ranges', settings['ranges'])
-+    for axis, (name, minimum) in enumerate(zip(('vx', 'vy', 'wz'), minima)):
-+      bounds = ranges[name]
-+      negative_limit = abs(bounds[0])
-+      positive_limit = bounds[1]
-+      too_small = ((result[:, axis].abs() > 1e-6)
-+                   & (result[:, axis].abs() < minimum) & ~standing)
-+      sampled = _signed_magnitude((minimum, positive_limit), len(values), values.device,
-+                                  negative_limit)
-+      result[:, axis] = torch.where(too_small, sampled, result[:, axis])
-   return result
++    result = values.clone()
++    draw = torch.rand(len(values), device=values.device)
++    general = profile == 0
++    result[general & (draw < .4), 1:] = 0.0
++    result[general & (draw >= .4) & (draw < .6), 0] = 0.0
++    result[general & (draw >= .4) & (draw < .6), 2] = 0.0
++    result[general & (draw >= .6) & (draw < .8), :2] = 0.0
++    traverse = ~general & ~standing
++    magnitude = .2 + .4 * torch.rand(len(values), device=values.device)
++    result[traverse, 0] = torch.where(values[traverse, 0] < 0,
++                                      -magnitude[traverse], magnitude[traverse])
++    result[traverse, 1:] = 0.0
++    return result, torch.where(general, torch.full_like(profile, -1), torch.zeros_like(profile))
++
++  commands = settings["ranges"]
++  modes = _profile_mode(profile, len(values), values.device)
++  result = torch.zeros_like(values)
++  longitudinal = _sample_axis(commands["vx"], len(values), values.device)
++  lateral = _sample_axis(commands["vy"], len(values), values.device)
++  yaw = _sample_axis(commands["wz"], len(values), values.device)
++  result[:, 0] = torch.where(modes == 0, longitudinal, result[:, 0])
++  result[:, 1] = torch.where(modes == 1, lateral, result[:, 1])
++  result[:, 2] = torch.where(modes == 2, yaw, result[:, 2])
++  obstacle_longitudinal = ((terrain_type == 1) | (terrain_type == 2) | (terrain_type == 3)) & (modes == 0)
++  low_obstacle = (torch.rand(len(values), device=values.device)
++                  < settings["obstacle_low_speed_probability"])
++  low_obstacle_speed = _signed_magnitude(
++      settings["obstacle_low_speed_magnitude"], len(values), values.device,
++      min(abs(commands["vx"][0]), commands["vx"][1]))
++  normal_obstacle_speed = _signed_magnitude(
++      settings["obstacle_normal_speed_magnitude"], len(values), values.device,
++      min(abs(commands["vx"][0]), commands["vx"][1]))
++  obstacle_speed = torch.where(low_obstacle, low_obstacle_speed, normal_obstacle_speed)
++  result[:, 0] = torch.where(obstacle_longitudinal, obstacle_speed, result[:, 0])
++
++  easy = settings["easy_terrain_commands"]
++  easy_profile = profile > 0
++  easy_lateral = _signed_magnitude(easy["lateral_magnitude"], len(values), values.device,
++                                  min(abs(commands["vy"][0]), commands["vy"][1]))
++  easy_yaw = _signed_magnitude(easy["yaw_magnitude"], len(values), values.device,
++                               min(abs(commands["wz"][0]), commands["wz"][1]))
++  result[:, 1] = torch.where((modes == 1) & easy_profile, easy_lateral, result[:, 1])
++  result[:, 2] = torch.where((modes == 2) & easy_profile, easy_yaw, result[:, 2])
++
++  mixed_long = _signed_magnitude(easy["mixed_longitudinal_magnitude"], len(values), values.device,
++                                 min(abs(commands["vx"][0]), commands["vx"][1]))
++  result[:, 0] = torch.where(modes == 3, mixed_long, result[:, 0])
++  mixed_side = _signed_magnitude(easy["lateral_magnitude"], len(values), values.device,
++                                 min(abs(commands["vy"][0]), commands["vy"][1]))
++  mixed_yaw = _signed_magnitude(easy["yaw_magnitude"], len(values), values.device,
++                                min(abs(commands["wz"][0]), commands["wz"][1]))
++  high = profile == 3
++  side_correction = (torch.rand(len(values), device=values.device) * 2.0 - 1.0) * easy[
++      "high_level_lateral_correction"]
++  yaw_correction = (torch.rand(len(values), device=values.device) * 2.0 - 1.0) * easy[
++      "high_level_yaw_correction"]
++  result[:, 1] = torch.where((modes == 3) & ~high, mixed_side, result[:, 1])
++  result[:, 2] = torch.where((modes == 3) & ~high, mixed_yaw, result[:, 2])
++  result[:, 1] = torch.where((modes == 3) & high, side_correction, result[:, 1])
++  result[:, 2] = torch.where((modes == 3) & high, yaw_correction, result[:, 2])
++
++  # Keep low-speed commands to flat tasks. The sampler uses a separate exact
++  # zero tolerance, so 0.01/0.02 commands remain moving tasks.
++  flat_low = ((terrain_type == 0) & ~standing
++              & (torch.rand(len(values), device=values.device) < settings["low_speed_probability"]))
++  low_ranges = (settings["longitudinal_magnitude"], settings["lateral_magnitude"],
++                settings["yaw_magnitude"])
++  for axis, bounds in enumerate(low_ranges):
++    low = _signed_magnitude(bounds, len(values), values.device,
++                            min(abs(commands[("vx", "vy", "wz")[axis]][0]),
++                                commands[("vx", "vy", "wz")[axis]][1]))
++    result[:, axis] = torch.where(flat_low & (modes == axis), low, result[:, axis])
++    if axis < 3:
++      mixed_low = flat_low & (modes == 3)
++      result[:, axis] = torch.where(mixed_low, low, result[:, axis])
++
++  result = torch.where(standing[:, None], torch.zeros_like(result), result)
++  return result, modes
  
  
-@@ -27,13 +101,20 @@ class MixedVelocityCommand(UniformVelocityCommand):
-     gen = self._env.cfg.scene.terrain.terrain_generator
-     stair_columns = torch.tensor([c.kind in self.cfg.traversal_kinds for c in gen.sub_terrains.values()],device=self.device)
-     stairs = stair_columns[self._env.scene.terrain.terrain_types[env_ids]]
+ class MixedVelocityCommand(UniformVelocityCommand):
+   def _resample_command(self, env_ids):
++    settings = getattr(self.cfg, "precision_command_settings", None)
++    previous = self.vel_command_b[env_ids].clone()
+     super()._resample_command(env_ids)
+-    gen = self._env.cfg.scene.terrain.terrain_generator
+-    stair_columns = torch.tensor([c.kind in self.cfg.traversal_kinds for c in gen.sub_terrains.values()],device=self.device)
+-    stairs = stair_columns[self._env.scene.terrain.terrain_types[env_ids]]
 -    mixed = mix_commands(self.vel_command_b[env_ids],stairs)
-+    settings = getattr(self.cfg, 'precision_command_settings', None)
-+    mixed = mix_commands(self.vel_command_b[env_ids], stairs, settings,
-+                         self.is_standing_env[env_ids])
-     # Stair magnitudes must obey the current curriculum bounds, including reverse.
-     for i, bounds in enumerate((self.cfg.ranges.lin_vel_x, self.cfg.ranges.lin_vel_y, self.cfg.ranges.ang_vel_z)):
-       mixed[:,i].clamp_(*bounds)
-     self.vel_command_b[env_ids] = mixed
+-    # Stair magnitudes must obey the current curriculum bounds, including reverse.
+-    for i, bounds in enumerate((self.cfg.ranges.lin_vel_x, self.cfg.ranges.lin_vel_y, self.cfg.ranges.ang_vel_z)):
+-      mixed[:,i].clamp_(*bounds)
+-    self.vel_command_b[env_ids] = mixed
++    generator = self._env.cfg.scene.terrain.terrain_generator
++    terrain_type = self._env.scene.terrain.terrain_types[env_ids]
++    terrain_level = self._env.scene.terrain.terrain_levels[env_ids]
++
++    if settings is None:
++      stairs_columns = torch.tensor(
++          [c.kind in self.cfg.traversal_kinds for c in generator.sub_terrains.values()],
++          device=self.device)
++      profile = stairs_columns[terrain_type].long()
++      mixed, _ = mix_commands(self.vel_command_b[env_ids], profile, terrain_type,
++                              None, self.is_standing_env[env_ids])
++      self.vel_command_b[env_ids] = mixed
++      if self.cfg.hold_stair_command:
++        self.time_left[env_ids[profile.bool()]] = self._env.cfg.episode_length_s + 1.0
++      return
++
++    profile = _terrain_profile(terrain_type, terrain_level, settings, generator)
++    mixed, modes = mix_commands(self.vel_command_b[env_ids], profile, terrain_type,
++                                settings, self.is_standing_env[env_ids])
++    types = terrain_type
++    initial = self._env.episode_length_buf[env_ids] == 0
++    n = self._env.num_envs
++    if not hasattr(self, "_precision_dynamic_task"):
++      self._precision_dynamic_task = torch.zeros(n, dtype=torch.bool, device=self.device)
++      self._precision_dynamic_stopped = torch.zeros(n, dtype=torch.bool, device=self.device)
++      self._precision_resume_command = torch.zeros(n, 3, device=self.device)
++      self._precision_episode_traversal = torch.zeros(n, dtype=torch.bool, device=self.device)
++      self._precision_stop_event = torch.zeros(n, dtype=torch.bool, device=self.device)
++      self._env._precision_dynamic_task = self._precision_dynamic_task
++      self._env._precision_longitudinal_task = self._precision_episode_traversal
++      self._env._precision_dynamic_stop_event = self._precision_stop_event
++
++    eligible = (types == 4) | (types == 5)
++    for type_id, kind in enumerate(generator.sub_terrains):
++      if kind in ("up", "down", "platform"):
++        key = "platform_heights_m" if kind == "platform" else "stair_heights_m"
++        heights = settings.get(key, ())
++        if heights:
++          h = terrain_level.new_tensor(heights)[terrain_level.clamp_max(len(heights) - 1)]
++          eligible |= (types == type_id) & (h <= settings["mid_complex_height_m"])
++    new_dynamic = (torch.rand(len(env_ids), device=self.device)
++                   < settings["dynamic_start_stop_probability"]) & eligible
++    self._precision_dynamic_task[env_ids] = torch.where(
++        initial, new_dynamic & ~self.is_standing_env[env_ids],
++        self._precision_dynamic_task[env_ids])
++    self._precision_dynamic_stopped[env_ids] = torch.where(
++        initial, torch.zeros_like(initial), self._precision_dynamic_stopped[env_ids])
++    dynamic = self._precision_dynamic_task[env_ids]
++    switch_to_stop = dynamic & ~initial & ~self._precision_dynamic_stopped[env_ids]
++    switch_to_move = dynamic & ~initial & self._precision_dynamic_stopped[env_ids]
++
++    current = mixed.clone()
++    current[switch_to_move] = self._precision_resume_command[env_ids[switch_to_move]]
++    self._precision_resume_command[env_ids[initial & dynamic]] = current[initial & dynamic]
++    self._precision_resume_command[env_ids[switch_to_stop]] = previous[switch_to_stop]
++    current[switch_to_stop] = 0.0
++    current = torch.where(self.is_standing_env[env_ids, None], torch.zeros_like(current), current)
++    stopped = torch.where(switch_to_stop, torch.ones_like(switch_to_stop),
++                          torch.where(switch_to_move, torch.zeros_like(switch_to_move),
++                                      self._precision_dynamic_stopped[env_ids]))
++    dynamic_moving = dynamic & ~stopped
++    current[dynamic_moving] = self._precision_resume_command[env_ids[dynamic_moving]]
++    current[switch_to_stop] = 0.0
++    self.vel_command_b[env_ids] = current
++
++    if hasattr(self._env, "_precision_dynamic_stop_event"):
++      self._precision_stop_event[env_ids] = switch_to_stop
++    self._precision_dynamic_stopped[env_ids] = stopped
++
++    longitudinal = ((modes == 0)
++                    | ((profile == 3) & (modes == 3)))
++    traversal_type = (types == 1) | (types == 2) | (types == 3)
++    episode_traversal = (longitudinal & traversal_type & ~self.is_standing_env[env_ids]
++                         & ~self._precision_dynamic_task[env_ids])
++    self._precision_episode_traversal[env_ids] = torch.where(
++        initial, episode_traversal, self._precision_episode_traversal[env_ids])
++
      if self.cfg.hold_stair_command:
-       self.time_left[env_ids[stairs]] = self._env.cfg.episode_length_s + 1.
-+      if settings is not None:
-+        from .precision_optimization import time_budget
-+        timeout = time_budget(mixed[stairs], self._env.scene.terrain.terrain_types[env_ids[stairs]],
-+                              self._env._precision_optimization_config)
-+        self.time_left[env_ids[stairs]] = timeout + 1.
-     if self.cfg.forward_course_kind is not None:
-       column = tuple(gen.sub_terrains).index(self.cfg.forward_course_kind)
-       ids = env_ids[self._env.scene.terrain.terrain_types[env_ids] == column]
-@@ -51,5 +132,6 @@ class MixedVelocityCommandCfg(UniformVelocityCommandCfg):
+-      self.time_left[env_ids[stairs]] = self._env.cfg.episode_length_s + 1.
+-    if self.cfg.forward_course_kind is not None:
+-      column = tuple(gen.sub_terrains).index(self.cfg.forward_course_kind)
+-      ids = env_ids[self._env.scene.terrain.terrain_types[env_ids] == column]
+-      self.vel_command_b[ids] = 0.
+-      self.vel_command_b[ids, 0] = torch.empty(len(ids), device=self.device).uniform_(*self.cfg.forward_course_speed)
+-      self.is_heading_env[ids] = False
+-      self.is_standing_env[ids] = False
+-      self.is_world_env[ids] = False
+-      self.time_left[ids] = self._env.cfg.episode_length_s + 1.
++      hold = traversal_type & self._precision_episode_traversal[env_ids] & ~dynamic & ~initial
++      # Initial traversal commands also need their prescribed holding time.
++      hold |= traversal_type & episode_traversal & ~dynamic & initial
++      self.time_left[env_ids] = torch.where(
++          hold, torch.full_like(self.time_left[env_ids], self._env.cfg.episode_length_s + 1.0),
++          self.time_left[env_ids])
++      from .precision_optimization import time_budget
++      timeout = time_budget(current, types, self._env._precision_optimization_config)
++      self.time_left[env_ids] = torch.where(hold, timeout + 1.0, self.time_left[env_ids])
++
++    moving_range = settings["moving_duration_s"]
++    stop_range = settings["stop_duration_s"]
++    duration = moving_range[0] + (moving_range[1] - moving_range[0]) * torch.rand(
++        len(env_ids), device=self.device)
++    duration = torch.where(switch_to_stop,
++        stop_range[0] + (stop_range[1] - stop_range[0]) * torch.rand(len(env_ids), device=self.device),
++        duration)
++    self.time_left[env_ids[dynamic]] = duration[dynamic]
++    self.is_standing_env[env_ids[dynamic]] = (
++        self._precision_dynamic_stopped[env_ids[dynamic]])
++    self.is_heading_env[env_ids[dynamic]] = False
++    self.is_world_env[env_ids[dynamic]] = False
+ 
+ 
+ @dataclass(kw_only=True)
+@@ -51,5 +265,7 @@ class MixedVelocityCommandCfg(UniformVelocityCommandCfg):
    forward_course_kind: str | None = None
    forward_course_speed: tuple[float, float] = (.50, 1.00)
    traversal_kinds: tuple[str, ...] = ("up", "down")
 +  precision_command_settings: dict | None = None
++
    def build(self, env):
-     return MixedVelocityCommand(self,env)
+-    return MixedVelocityCommand(self,env)
++    return MixedVelocityCommand(self, env)
 diff --git a/go2w_supermimic/core/obstacle_rewards.py b/go2w_supermimic/core/obstacle_rewards.py
-index 28106d0..23054b1 100644
+index 28106d0..95533ba 100644
 --- a/go2w_supermimic/core/obstacle_rewards.py
 +++ b/go2w_supermimic/core/obstacle_rewards.py
-@@ -8,11 +8,12 @@ def obstacle_gate(scan):
+@@ -8,11 +8,15 @@ def obstacle_gate(scan):
    return ((local.amax(-1) - local.amin(-1) - .02) / .08).clamp(0., 1.)
  
  
 -def obstacle_progress(state, command, scan):
-+def obstacle_progress(state, command, scan, minimum_speed=1e-6):
-   speed = command[:, :2].norm(dim=-1)
+-  speed = command[:, :2].norm(dim=-1)
 -  along = (state[:, LIN_VEL][:, :2] * command[:, :2]).sum(-1) / speed.clamp_min(.1)
-+  active = speed > minimum_speed
-+  along = (state[:, LIN_VEL][:, :2] * command[:, :2]).sum(-1) / speed.clamp_min(1e-6)
-   # Signed and capped: no benefit for wheel spin, pure yaw, lifting or overspeed.
+-  # Signed and capped: no benefit for wheel spin, pure yaw, lifting or overspeed.
 -  return obstacle_gate(scan) * (speed > .1) * (along / speed.clamp_min(.2)).clamp(-1., 1.)
++def obstacle_progress(state, command, scan, minimum_speed=1e-6, tolerances=None):
++  lateral_tolerance, yaw_tolerance = (0.05, 0.10) if tolerances is None else tolerances
++  speed = command[:, 0].abs()
++  active = ((speed > minimum_speed) & (command[:, 1].abs() <= lateral_tolerance)
++            & (command[:, 2].abs() <= yaw_tolerance))
++  direction = command[:, 0].sign()
++  along = state[:, LIN_VEL][:, 0] * direction
++  # Only longitudinal course progress counts; side/yaw tasks cannot earn it.
 +  return obstacle_gate(scan) * active * (along / speed.clamp_min(1e-6)).clamp(-1., 1.)
  
  
  def env_obstacle_progress(env):
-@@ -24,11 +25,37 @@ def env_obstacle_progress(env):
+@@ -24,11 +28,39 @@ def env_obstacle_progress(env):
      env._go2w_posture_bridge = bridge
    state = bridge.state()
    scan = bridge.field.scan(state, bridge.pose())
@@ -394,15 +613,17 @@ index 28106d0..23054b1 100644
    buffers(env)
 -  stalled = ((command[:, :2].norm(dim=-1) > .1)
 -             & (state[:, LIN_VEL][:, :2].norm(dim=-1) < .05)
-+  command_speed = command[:, :2].norm(dim=-1)
-+  projected_speed = (state[:, LIN_VEL][:, :2] * command[:, :2]).sum(-1) / command_speed.clamp_min(1e-6)
-+  stalled = ((command_speed > .01)
++  command_speed = command[:, 0].abs()
++  longitudinal_task = ((command_speed > .05) & (command[:, 1].abs() <= .05)
++                       & (command[:, 2].abs() <= .10))
++  projected_speed = state[:, LIN_VEL][:, 0] * command[:, 0].sign()
++  stalled = (longitudinal_task
 +             & (projected_speed < torch.maximum(command_speed * .2, command_speed.new_full((), .01)))
               & (obstacle_gate(scan) > .5))
    env._stair_stall_time = torch.where(stalled, env._stair_stall_time + env.step_dt, 0.)
    env._stair_stuck |= env._stair_stall_time >= 3.
 -  return obstacle_progress(state, command, scan)
-+  return obstacle_progress(state, command, scan, minimum_speed)
++  return obstacle_progress(state, command, scan, minimum_speed, (0.05, 0.10))
 diff --git a/go2w_supermimic/core/policy.py b/go2w_supermimic/core/policy.py
 index a6322b4..3483e94 100644
 --- a/go2w_supermimic/core/policy.py
@@ -467,11 +688,11 @@ index a6322b4..3483e94 100644
      return cfg
 diff --git a/go2w_supermimic/core/precision_optimization.py b/go2w_supermimic/core/precision_optimization.py
 new file mode 100644
-index 0000000..677fb13
+index 0000000..513c907
 --- /dev/null
 +++ b/go2w_supermimic/core/precision_optimization.py
-@@ -0,0 +1,296 @@
-+"""Opt-in precision and terrain post-training mechanisms for Blind V7."""
+@@ -0,0 +1,531 @@
++"""Shared precision rewards, motion-error updates, and observation reflection."""
 +
 +import json
 +import math
@@ -481,29 +702,55 @@ index 0000000..677fb13
 +import torch.nn.functional as F
 +
 +
++TERRAIN_TYPES = ("flat", "up", "down", "platform", "slope", "rubble")
++TERRAIN_TRACKING = (1.0, 0.3, 0.3, 0.3, 0.7, 0.8)
++TERRAIN_POSITION_TAU = (1.0, None, None, None, 5.0, 3.0)
++TERRAIN_YAW_TAU = (1.0, None, None, None, 5.0, 3.0)
++TERRAIN_HIP_POSTURE = (1.0, 0.25, 0.25, 0.25, 0.4, 0.5)
++TERRAIN_UPRIGHT = (1.0, 0.3, 0.3, 0.3, 0.5, 0.7)
++
 +DEFAULTS = {
 +    "world_model": {"scan_resolution": [21, 13], "scan_x_range_m": [-0.42, 0.78],
 +                    "scan_y_range_m": [-0.36, 0.36], "wheel_local_features": True},
 +    "rewards": {
-+        "fine_linear_velocity": {"enabled": True, "loss": "huber", "scale_m_s": 0.05, "weight": 0.10},
-+        "fine_angular_velocity": {"enabled": True, "loss": "huber", "scale_rad_s": 0.10, "weight": 0.10},
++        "linear_velocity": {"fine_scale": 0.05, "coarse_scale": 0.50,
++                            "fine_weight": 0.30, "coarse_weight": 2.00},
++        "angular_velocity": {"fine_scale": 0.10, "coarse_scale": 0.70,
++                             "fine_weight": 0.30, "coarse_weight": 2.00},
 +        "wheel_velocity_tracking": {
 +            "enabled": True, "loss": "huber", "scale_m_s": 0.05,
 +            "weight": 0.10, "radius_m": 0.086,
 +            "joint_velocity_signs": [1.0, 1.0, 1.0, 1.0],
++            "lateral_pure_tolerance_m_s": 0.03,
++            "yaw_pure_tolerance_rad_s": 0.05,
 +        },
 +        "accumulated_motion_tracking": {
-+            "enabled": True, "weight": 0.3,
-+            "position_time_constant_s": 1.0, "yaw_time_constant_s": 1.0,
++            "enabled": True, "weight": 0.30,
++            "position_time_constants_s": {"flat": 1.0, "rubble": 3.0, "slope": 5.0,
++                                          "stairs": None, "platform": None},
++            "yaw_time_constants_s": {"flat": 1.0, "rubble": 3.0, "slope": 5.0,
++                                     "stairs": None, "platform": None},
++            "low_speed_min_time_constant_s": 10.0,
++            "low_speed_lateral_max_m_s": 0.05,
++            "low_speed_yaw_max_rad_s": 0.10,
++            "command_zero_tolerance": 1e-6,
++            "axis_zero_tolerance": 1e-3,
 +            "max_position_error_m": 0.10, "max_yaw_error_rad": 0.20,
 +            "position_error_sigma_m": 0.05, "yaw_error_sigma_rad": 0.10,
 +            "reset_on_zero_command": True, "reset_on_direction_reversal": True,
 +        },
 +    },
++    "terrain_motion": {
++        "tracking_scale": dict(zip(TERRAIN_TYPES, TERRAIN_TRACKING)),
++        "hip_posture_scale": dict(zip(TERRAIN_TYPES, TERRAIN_HIP_POSTURE)),
++        "upright_scale": dict(zip(TERRAIN_TYPES, TERRAIN_UPRIGHT)),
++        "flat_omni_hip_scale": 0.30,
++        "flat_omni_leg_scale": 0.70,
++    },
 +    "exploration": {"ou_rho": 0.95, "hip_noise": 0.15,
 +                    "thigh_noise": 0.15, "calf_noise": 0.15, "wheel_noise": 0.05},
-+    "adaptive_sampling": {"enabled": True, "uniform_fraction": 0.70,
-+        "adaptive_fraction": 0.30, "update_interval_iterations": 500,
++    "adaptive_sampling": {"enabled": True, "uniform_fraction": 0.50,
++        "adaptive_fraction": 0.50, "update_interval_iterations": 500,
 +        "ema_alpha": 0.10, "min_valid_samples": 128,
 +        "max_adaptive_skill_share": 0.30, "priority_min": 0.10,
 +        "priority_max": 1.50, "linear_floor_m_s": 0.05,
@@ -513,14 +760,30 @@ index 0000000..677fb13
 +        "terminate_on_severe": True, "terminate_on_light": False},
 +    "rolling_gate": {"enabled": True, "lateral_release_scale": 0.05,
 +                     "yaw_release_scale": 0.10},
++    "symmetry": {"enabled": True, "weight": 0.20, "flat_only": True,
++                 "pure_lateral": True, "pure_yaw": True,
++                 "mixed_motion": False, "longitudinal": False,
++                 "gradient_diagnostics": True},
 +    "commands": {
 +        "stage": 1, "automatic_stage_promotion": False,
 +        "ranges": {"vx": [-0.5, 1.0], "vy": [-0.4, 0.4], "wz": [-1.0, 1.0]},
 +        "low_speed_sampling_enabled": True,
 +        "low_speed_probability": 0.30,
 +        "longitudinal_magnitude": [0.01, 0.15],
-+        "lateral_magnitude": [0.05, 0.15],
++        "lateral_magnitude": [0.02, 0.15],
 +        "yaw_magnitude": [0.02, 0.20],
++        "easy_terrain_commands": {
++            "lateral_magnitude": [0.10, 0.25], "yaw_magnitude": [0.20, 0.60],
++            "mixed_longitudinal_magnitude": [0.15, 0.40],
++            "high_level_lateral_correction": 0.05,
++            "high_level_yaw_correction": 0.10,
++        },
++        "slope_low_high_angle_deg": 8.0,
++        "low_complex_height_m": 0.08,
++        "mid_complex_height_m": 0.16,
++        "dynamic_start_stop_probability": 0.20,
++        "moving_duration_s": [2.0, 5.0],
++        "stop_duration_s": [2.0, 5.0],
 +        "obstacle_low_speed_sampling_enabled": True,
 +        "obstacle_low_speed_probability": 0.40,
 +        "obstacle_low_speed_magnitude": [0.05, 0.20],
@@ -536,34 +799,14 @@ index 0000000..677fb13
 +        "stair_heights_m": [0.02, 0.04, 0.08, 0.12, 0.16, 0.20, 0.22, 0.25],
 +        "platform_heights_m": [0.02, 0.04, 0.08, 0.12, 0.16, 0.20, 0.25, 0.30, 0.35, 0.40],
 +        "rough_heights_m": [0.02, 0.04, 0.08, 0.12, 0.16, 0.20],
++        "retain_low_level_fraction": 0.10,
++        "retain_low_level_max_level": 2,
 +        "low_speed_timeout_min_s": 35.0,
 +        "timeout_distance_m": 5.4,
 +        "timeout_multiplier": 2.0,
 +        "timeout_margin_s": 5.0,
 +    },
 +}
-+
-+
-+def load_config(path):
-+    with Path(path).open() as stream:
-+        user = json.load(stream)
-+    result=_merge(DEFAULTS,user)
-+    from .terrain import SCAN_RESOLUTION,SCAN_X_RANGE,SCAN_Y_RANGE
-+    scan=result['world_model']
-+    if (tuple(scan['scan_resolution'])!=SCAN_RESOLUTION
-+        or tuple(scan['scan_x_range_m'])!=SCAN_X_RANGE
-+        or tuple(scan['scan_y_range_m'])!=SCAN_Y_RANGE
-+        or not scan['wheel_local_features']):
-+        raise ValueError('World Model terrain scan/feature contract differs from the v2 input protocol')
-+    adaptive=result['adaptive_sampling']
-+    if abs(adaptive['uniform_fraction']+adaptive['adaptive_fraction']-1.)>1e-6:
-+        raise ValueError('Uniform and adaptive Replay fractions must sum to one')
-+    if not 0 < adaptive['max_adaptive_skill_share'] <= 1:
-+        raise ValueError('Adaptive skill share must be in (0, 1]')
-+    collision=result['collision']
-+    if not 0 < collision['light_force_threshold_n'] < collision['severe_force_threshold_n']:
-+        raise ValueError('Severe collision threshold must exceed the light-contact threshold')
-+    return result
 +
 +
 +def _merge(base, update):
@@ -573,6 +816,31 @@ index 0000000..677fb13
 +            result[key] = _merge(result[key], value)
 +        else:
 +            result[key] = value
++    return result
++
++
++def load_config(path):
++    with Path(path).open() as stream:
++        user = json.load(stream)
++    result = _merge(DEFAULTS, user)
++    from .terrain import SCAN_RESOLUTION, SCAN_X_RANGE, SCAN_Y_RANGE
++    scan = result["world_model"]
++    if (tuple(scan["scan_resolution"]) != SCAN_RESOLUTION
++            or tuple(scan["scan_x_range_m"]) != SCAN_X_RANGE
++            or tuple(scan["scan_y_range_m"]) != SCAN_Y_RANGE
++            or not scan["wheel_local_features"]):
++        raise ValueError("World Model terrain scan/feature contract differs from the v2 input protocol")
++    adaptive = result["adaptive_sampling"]
++    if abs(adaptive["uniform_fraction"] + adaptive["adaptive_fraction"] - 1.0) > 1e-6:
++        raise ValueError("Uniform and adaptive Replay fractions must sum to one")
++    if not 0 < adaptive["max_adaptive_skill_share"] <= 1:
++        raise ValueError("Adaptive skill share must be in (0, 1]")
++    collision = result["collision"]
++    if not 0 < collision["light_force_threshold_n"] < collision["severe_force_threshold_n"]:
++        raise ValueError("Severe collision threshold must exceed the light-contact threshold")
++    symmetry = result["symmetry"]
++    if symmetry["weight"] < 0:
++        raise ValueError("Symmetry weight must be nonnegative")
 +    return result
 +
 +
@@ -587,40 +855,82 @@ index 0000000..677fb13
 +
 +
 +def normalized_huber(error):
-+    absolute=error.abs()
-+    return torch.where(absolute <= 1.0,0.5*error.square(),absolute-0.5)
++    absolute = error.abs()
++    return torch.where(absolute <= 1.0, 0.5 * error.square(), absolute - 0.5)
 +
 +
-+def fine_velocity_terms(state, command, scan, cfg, terrain_type=None):
++def dual_scale_tracking_loss(error, fine_scale, coarse_scale, fine_weight, coarse_weight):
++    fine = normalized_huber(error / fine_scale)
++    coarse = normalized_huber(error / coarse_scale)
++    return fine_weight * fine + coarse_weight * coarse
++
++
++def terrain_tracking_scale(command, terrain_type, config):
++    """Scale only commanded axes; keep zero-command cross-axis drift constrained."""
++    settings = config["rewards"]["accumulated_motion_tracking"]
++    scales = config["terrain_motion"]["tracking_scale"]
++    table = tuple(scales[name] for name in TERRAIN_TYPES)
++    if terrain_type is None:
++        terrain_scale = command.new_ones(command.shape[:-1])
++    else:
++        terrain_scale = command.new_tensor(table)[terrain_type.long().clamp(0, len(table) - 1)]
++    axis_tolerance = float(settings["axis_zero_tolerance"])
++    active = command.abs() > float(settings["command_zero_tolerance"])
++    scale = torch.where(active, terrain_scale[..., None], torch.ones_like(command))
++
++    pure_lateral = ((command[..., 0].abs() <= axis_tolerance)
++                    & (command[..., 2].abs() <= axis_tolerance)
++                    & (command[..., 1].abs() > float(settings["command_zero_tolerance"]))
++                    & (command[..., 1].abs() <= config["rewards"]["accumulated_motion_tracking"]
++                       ["low_speed_lateral_max_m_s"]))
++    pure_yaw = ((command[..., 0].abs() <= axis_tolerance)
++                & (command[..., 1].abs() <= axis_tolerance)
++                & (command[..., 2].abs() > float(settings["command_zero_tolerance"]))
++                & (command[..., 2].abs() <= config["rewards"]["accumulated_motion_tracking"]
++                   ["low_speed_yaw_max_rad_s"]))
++    release = torch.full_like(terrain_scale, 0.3)
++    scale[..., 1] = torch.where(pure_lateral, torch.minimum(scale[..., 1], release), scale[..., 1])
++    scale[..., 2] = torch.where(pure_yaw, torch.minimum(scale[..., 2], release), scale[..., 2])
++    return scale
++
++
++def velocity_tracking_rewards(state, command, config, terrain_type=None):
 +    from .world_model import LIN_VEL, ANG_VEL
 +
-+    gate = flatness_gate(scan)
-+    if terrain_type is not None:
-+        type_scale = state.new_tensor((1.0, 0.05, 0.05, 0.05, 0.35, 0.20))[terrain_type.long()]
-+        gate = gate * type_scale
-+    linear_scale=cfg["fine_linear_velocity"].get("scale_m_s",.05)
-+    yaw_scale=cfg["fine_angular_velocity"].get("scale_rad_s",.10)
-+    linear_error=(state[...,LIN_VEL][...,:2]-command[...,:2])/linear_scale
-+    yaw_error=(state[...,ANG_VEL][...,2]-command[...,2])/yaw_scale
-+    linear=normalized_huber(linear_error).mean(-1)
-+    angular=normalized_huber(yaw_error)
-+    return {"fine_linear_velocity":-gate*linear,
-+            "fine_angular_velocity":-gate*angular}
++    linear = config["rewards"]["linear_velocity"]
++    angular = config["rewards"]["angular_velocity"]
++    scales = terrain_tracking_scale(command, terrain_type, config)
++    linear_error = state[..., LIN_VEL][..., :2] - command[..., :2]
++    yaw_error = state[..., ANG_VEL][..., 2] - command[..., 2]
++    linear_loss = dual_scale_tracking_loss(
++        linear_error, linear["fine_scale"], linear["coarse_scale"],
++        linear["fine_weight"], linear["coarse_weight"])
++    yaw_loss = dual_scale_tracking_loss(
++        yaw_error, angular["fine_scale"], angular["coarse_scale"],
++        angular["fine_weight"], angular["coarse_weight"])
++    return {
++        "track_linear_velocity": 2.0 - (linear_loss * scales[..., :2]).sum(-1),
++        "track_angular_velocity": 2.0 - yaw_loss * scales[..., 2],
++    }
 +
 +
 +def wheel_velocity_term(state, command, scan, cfg, contact_fraction=None, terrain_type=None):
-+    from .world_model import LIN_VEL, WHEEL_VEL
++    from .world_model import WHEEL_VEL
 +
-+    settings = cfg["wheel_velocity_tracking"]
++    settings = cfg["rewards"]["wheel_velocity_tracking"]
 +    signs = state.new_tensor(settings.get("joint_velocity_signs", (1.0, 1.0, 1.0, 1.0)))
 +    equivalent = settings["radius_m"] * state[..., WHEEL_VEL] * signs
 +    error = equivalent - command[..., 0:1]
-+    loss = normalized_huber(error / settings.get("scale_m_s", .05)).mean(-1)
-+    straight = ((command[...,1].abs()<.03)&(command[...,2].abs()<.05)).to(state.dtype)
-+    moving = command[..., 0].abs() > 0.005
++    loss = normalized_huber(error / settings.get("scale_m_s", 0.05)).mean(-1)
++    lateral_tol = settings.get("lateral_pure_tolerance_m_s", 0.03)
++    yaw_tol = settings.get("yaw_pure_tolerance_rad_s", 0.05)
++    straight = ((command[..., 1].abs() <= lateral_tol)
++                & (command[..., 2].abs() <= yaw_tol)).to(state.dtype)
++    moving = (command[..., 0].abs() > 1e-6).to(state.dtype)
 +    contact_gate = 1.0 if contact_fraction is None else contact_fraction
 +    terrain_gate = 1.0 if terrain_type is None else (terrain_type == 0).to(state.dtype)
-+    return -(flatness_gate(scan) * terrain_gate * straight * moving * contact_gate * loss)
++    local_flat = flatness_gate(scan)
++    return -(local_flat * terrain_gate * straight * moving * contact_gate * loss)
 +
 +
 +def _rotate_xy(vector, yaw):
@@ -633,98 +943,235 @@ index 0000000..677fb13
 +    return torch.atan2(angle.sin(), angle.cos())
 +
 +
-+def motion_error_step(error, pose, delta, command, dt, cfg, previous_command=None):
-+    """Update body-frame planar displacement/yaw error with a clipped state."""
-+    settings = cfg["accumulated_motion_tracking"]
-+    alpha_xy = math.exp(-dt / settings["position_time_constant_s"])
-+    alpha_yaw = math.exp(-dt / settings["yaw_time_constant_s"])
-+    old_yaw, new_yaw = pose[..., 2], pose[..., 2] + delta[..., 2]
++def _terrain_tau(terrain_type, config, key, device, dtype):
++    settings = config["rewards"]["accumulated_motion_tracking"]
++    names = ("flat", "stairs", "stairs", "platform", "slope", "rubble")
++    values = settings[key]
++    table = tuple(values[name] for name in names)
++    if terrain_type is None:
++        terrain_type = torch.zeros((), device=device, dtype=torch.long)
++    terrain = terrain_type.long().clamp(0, len(table) - 1)
++    result = torch.full(terrain.shape, float("inf"), device=device, dtype=dtype)
++    for index, tau in enumerate(table):
++        if tau is not None:
++            result = torch.where(terrain == index, torch.full_like(result, float(tau)), result)
++    return result
++
++
++def motion_decay(command, terrain_type, dt, config):
++    settings = config["rewards"]["accumulated_motion_tracking"]
++    position_tau = _terrain_tau(terrain_type, config, "position_time_constants_s",
++                                command.device, command.dtype)
++    yaw_tau = _terrain_tau(terrain_type, config, "yaw_time_constants_s",
++                           command.device, command.dtype)
++    tolerance = float(settings["command_zero_tolerance"])
++    axis_tolerance = float(settings["axis_zero_tolerance"])
++    lateral = ((command[..., 0].abs() <= axis_tolerance)
++               & (command[..., 2].abs() <= axis_tolerance)
++               & (command[..., 1].abs() > tolerance))
++    yaw_only = ((command[..., 0].abs() <= axis_tolerance)
++                & (command[..., 1].abs() <= axis_tolerance)
++                & (command[..., 2].abs() > tolerance))
++    low_side = lateral & (command[..., 1].abs() <= settings["low_speed_lateral_max_m_s"])
++    low_yaw = yaw_only & (command[..., 2].abs() <= settings["low_speed_yaw_max_rad_s"])
++    long_tau = float(settings["low_speed_min_time_constant_s"])
++    position_tau = torch.where(low_side, torch.maximum(position_tau, torch.full_like(position_tau, long_tau)),
++                               position_tau)
++    yaw_tau = torch.where(low_yaw, torch.maximum(yaw_tau, torch.full_like(yaw_tau, long_tau)),
++                          yaw_tau)
++    zero = command.abs().amax(-1) <= tolerance
++    decay_xy = torch.isfinite(position_tau) & ~zero
++    decay_yaw = torch.isfinite(yaw_tau) & ~zero
++    safe_position_tau = torch.where(decay_xy, position_tau, torch.ones_like(position_tau))
++    safe_yaw_tau = torch.where(decay_yaw, yaw_tau, torch.ones_like(yaw_tau))
++    alpha_xy = torch.where(decay_xy, torch.exp(-dt / safe_position_tau),
++                           torch.ones_like(position_tau))
++    alpha_yaw = torch.where(decay_yaw, torch.exp(-dt / safe_yaw_tau),
++                            torch.ones_like(yaw_tau))
++    return alpha_xy, alpha_yaw
++
++
++def motion_error_step(error, pose, delta, command, dt, cfg, terrain_type=None):
++    """Update clipped body-frame path/yaw error; this remains a training target."""
++    settings = cfg["rewards"]["accumulated_motion_tracking"]
++    alpha_xy, alpha_yaw = motion_decay(command, terrain_type, dt, cfg)
++    old_yaw = pose[..., 2]
++    new_yaw = pose[..., 2] + delta[..., 2]
 +    previous_world = _rotate_xy(error[..., :2], old_yaw)
-+    # The reference trajectory follows its own heading (actual heading + yaw error).
 +    desired_world = _rotate_xy(command[..., :2] * dt, old_yaw + error[..., 2])
 +    actual_world = _rotate_xy(delta[..., :2], old_yaw)
-+    raw_world = alpha_xy * previous_world + desired_world - actual_world
++    raw_world = alpha_xy[..., None] * previous_world + desired_world - actual_world
 +    raw_xy = _rotate_xy(raw_world, -new_yaw)
 +    raw_yaw = alpha_yaw * error[..., 2] + _wrapped(command[..., 2] * dt - delta[..., 2])
 +    raw = torch.cat((raw_xy, raw_yaw[..., None]), -1)
-+
-+    active = command.abs().amax(-1) > 1e-6
-+    if settings.get("reset_on_direction_reversal", True) and previous_command is not None:
-+        opposite = (command[..., :2] * previous_command[..., :2] < 0)
-+        active_axes = (command[..., :2].abs() > 1e-6) & (previous_command[..., :2].abs() > 1e-6)
-+        linear_reversal = (opposite & active_axes).any(-1)
-+        yaw_reversal = ((command[..., 2] * previous_command[..., 2] < 0)
-+                        & (command[..., 2].abs() > 1e-6)
-+                        & (previous_command[..., 2].abs() > 1e-6))
-+        previous_translation = previous_command[..., :2].norm(dim=-1) > 1e-6
-+        current_translation = command[..., :2].norm(dim=-1) > 1e-6
-+        previous_rotation = previous_command[..., 2].abs() > 1e-6
-+        current_rotation = command[..., 2].abs() > 1e-6
-+        clear_position = linear_reversal | (previous_translation & ~current_translation)
-+        clear_yaw = yaw_reversal | (previous_rotation & ~current_rotation)
-+    else:
-+        clear_position = torch.zeros_like(active)
-+        clear_yaw = torch.zeros_like(active)
-+    raw = torch.where(clear_position[..., None], 0.0, raw)
-+    raw = torch.cat((raw[..., :2], torch.where(clear_yaw, 0.0, raw[..., 2])[..., None]), -1)
-+
-+    position_limit = settings["max_position_error_m"]
-+    yaw_limit = settings["max_yaw_error_rad"]
-+    clipped = torch.cat((raw[..., :2].clamp(-position_limit, position_limit),
-+                         raw[..., 2:3].clamp(-yaw_limit, yaw_limit)), -1)
-+    clipped = torch.where(active[..., None], clipped, torch.zeros_like(clipped))
++    clipped = torch.cat((raw[..., :2].clamp(-settings["max_position_error_m"],
++                                            settings["max_position_error_m"]),
++                         raw[..., 2:3].clamp(-settings["max_yaw_error_rad"],
++                                             settings["max_yaw_error_rad"])), -1)
 +    normalized = torch.cat((raw[..., :2] / settings["position_error_sigma_m"],
 +                            raw[..., 2:3] / settings["yaw_error_sigma_rad"]), -1)
 +    loss = F.smooth_l1_loss(normalized, torch.zeros_like(normalized), reduction="none").sum(-1)
-+    loss = torch.where(active, loss, torch.zeros_like(loss))
 +    return clipped, loss
 +
 +
 +def reset_motion_error_for_command(error, command, previous_command, cfg):
-+    """Clear task-specific accumulated error before using a newly sampled command."""
-+    settings = cfg["accumulated_motion_tracking"]
++    """Reset once on entering stop, restarting, or reversing the commanded axis."""
++    settings = cfg["rewards"]["accumulated_motion_tracking"]
++    tolerance = float(settings["command_zero_tolerance"])
++    current_stop = command.abs().amax(-1) <= tolerance
++    previous_stop = previous_command.abs().amax(-1) <= tolerance
++    transition = current_stop ^ previous_stop
 +    if settings.get("reset_on_zero_command", True):
-+        stopped = command.abs().amax(-1) <= 1e-6
++        clear_xy = transition
++        clear_yaw = transition
 +    else:
-+        stopped = torch.zeros(command.shape[:-1], dtype=torch.bool, device=command.device)
++        clear_xy = torch.zeros_like(current_stop)
++        clear_yaw = torch.zeros_like(current_stop)
 +    if settings.get("reset_on_direction_reversal", True):
-+        linear_reversal = (((command[..., :2] * previous_command[..., :2] < 0)
-+                            & (command[..., :2].abs() > 1e-6)
-+                            & (previous_command[..., :2].abs() > 1e-6)).any(-1))
++        opposite = command[..., :2] * previous_command[..., :2] < 0
++        active_axes = (command[..., :2].abs() > tolerance) & (previous_command[..., :2].abs() > tolerance)
++        linear_reversal = (opposite & active_axes).any(-1)
 +        yaw_reversal = ((command[..., 2] * previous_command[..., 2] < 0)
-+                        & (command[..., 2].abs() > 1e-6)
-+                        & (previous_command[..., 2].abs() > 1e-6))
-+        previous_translation = previous_command[..., :2].norm(dim=-1) > 1e-6
-+        current_translation = command[..., :2].norm(dim=-1) > 1e-6
-+        previous_rotation = previous_command[..., 2].abs() > 1e-6
-+        current_rotation = command[..., 2].abs() > 1e-6
-+        linear_reversal = linear_reversal | (previous_translation & ~current_translation)
-+        yaw_reversal = yaw_reversal | (previous_rotation & ~current_rotation)
-+    else:
-+        linear_reversal = torch.zeros_like(stopped)
-+        yaw_reversal = torch.zeros_like(stopped)
-+    xy = torch.where((stopped | linear_reversal)[..., None], 0.0, error[..., :2])
-+    yaw = torch.where((stopped | yaw_reversal), 0.0, error[..., 2])
++                        & (command[..., 2].abs() > tolerance)
++                        & (previous_command[..., 2].abs() > tolerance))
++        clear_xy = clear_xy | linear_reversal
++        clear_yaw = clear_yaw | yaw_reversal
++    xy = torch.where(clear_xy[..., None], torch.zeros_like(error[..., :2]), error[..., :2])
++    yaw = torch.where(clear_yaw, torch.zeros_like(error[..., 2]), error[..., 2])
 +    return torch.cat((xy, yaw[..., None]), -1)
 +
 +
-+def update_real_motion_error(error, before, after, command, previous_command, dt, cfg):
++def update_real_motion_error(error, before, after, command, dt, cfg, terrain_type=None):
 +    delta_xy_world = after[..., :2] - before[..., :2]
 +    c, s = before[..., 2].cos(), before[..., 2].sin()
 +    delta_local = torch.stack((c * delta_xy_world[..., 0] + s * delta_xy_world[..., 1],
 +                               -s * delta_xy_world[..., 0] + c * delta_xy_world[..., 1],
 +                               _wrapped(after[..., 2] - before[..., 2])), -1)
-+    return motion_error_step(error, before, delta_local, command, dt, cfg, previous_command)
++    return motion_error_step(error, before, delta_local, command, dt, cfg, terrain_type)
++
++
++def upright_scale(terrain_type, reference, config):
++    scales = config["terrain_motion"]["upright_scale"]
++    table = tuple(scales[name] for name in TERRAIN_TYPES)
++    if terrain_type is None:
++        return reference.new_ones(reference.shape[:-1] if reference.ndim > 1 else reference.shape)
++    return reference.new_tensor(table)[terrain_type.long().clamp(0, len(table) - 1)]
++
++
++def terrain_posture_scales(command, terrain_type, config):
++    motion = config["terrain_motion"]
++    table = tuple(motion["hip_posture_scale"][name] for name in TERRAIN_TYPES)
++    if terrain_type is None:
++        terrain_scale = command.new_ones(command.shape[:-1])
++    else:
++        terrain_scale = command.new_tensor(table)[terrain_type.long().clamp(0, len(table) - 1)]
++    axis_tol = 1e-3
++    lateral = command[..., 1].abs() > axis_tol
++    yaw = command[..., 2].abs() > axis_tol
++    vx = command[..., 0].abs() > axis_tol
++    pure_omni = (~vx) & (lateral ^ yaw)
++    demand = torch.sqrt((command[..., 1] / 0.25).square() + (command[..., 2] / 0.60).square())
++    demand = demand.clamp(0.0, 1.0)
++    flat_hip = torch.where(pure_omni,
++        command.new_full(pure_omni.shape, motion["flat_omni_hip_scale"]),
++        1.0 - (1.0 - motion["flat_omni_hip_scale"]) * demand)
++    flat_leg = torch.where(pure_omni,
++        command.new_full(pure_omni.shape, motion["flat_omni_leg_scale"]),
++        1.0 - (1.0 - motion["flat_omni_leg_scale"]) * demand)
++    flat_mask = (terrain_type == 0) if terrain_type is not None else torch.ones_like(pure_omni)
++    hip = torch.where(flat_mask, flat_hip, terrain_scale)
++    leg = torch.where(flat_mask, flat_leg, torch.ones_like(demand))
++    return hip, leg
++
++
++def mirror_action(action):
++    """Reflect canonical FL,FR,RL,RR joint and wheel outputs across the sagittal plane."""
++    order = torch.tensor((1, 0, 3, 2), device=action.device)
++    legs = action[..., :12].reshape(*action.shape[:-1], 4, 3)
++    legs = legs.index_select(-2, order) * action.new_tensor((-1.0, 1.0, 1.0))
++    wheels = action[..., 12:].index_select(-1, order)
++    return torch.cat((legs.reshape(*action.shape[:-1], 12), wheels), -1)
++
++
++def mirror_observation(history, history_length=5):
++    """Mirror the raw term-major Actor history before its existing normalizer."""
++    terms = (3, 3, 12, 12, 16, 3)
++    if history.shape[-1] != sum(terms) * history_length:
++        raise ValueError(f"Expected {sum(terms) * history_length} Actor inputs, got {history.shape[-1]}")
++    result = history.clone()
++    src = dst = 0
++    for term_index, width in enumerate(terms):
++        block = history[..., src:src + width * history_length].reshape(
++            *history.shape[:-1], history_length, width)
++        if term_index == 0:  # body angular velocity: (-wx, wy, -wz)
++            signs = history.new_tensor((-1.0, 1.0, -1.0))
++            mirrored = block * signs
++        elif term_index == 1:  # projected gravity: (gx, -gy, gz)
++            signs = history.new_tensor((1.0, -1.0, 1.0))
++            mirrored = block * signs
++        elif term_index in (2, 3):  # joint position/velocity: swap legs; hip axis changes sign
++            shaped = block.reshape(*block.shape[:-1], 4, 3)
++            order = torch.tensor((1, 0, 3, 2), device=history.device)
++            mirrored = shaped.index_select(-2, order) * history.new_tensor((-1.0, 1.0, 1.0))
++            mirrored = mirrored.reshape(*block.shape[:-1], width)
++        elif term_index == 4:  # previous actions: 12 leg joints, then four wheels
++            order = torch.tensor((1, 0, 3, 2), device=history.device)
++            shaped_legs = block[..., :12].reshape(*block.shape[:-1], 4, 3)
++            mirrored_legs = shaped_legs.index_select(-2, order) * history.new_tensor(
++                (-1.0, 1.0, 1.0))
++            shaped_wheels = block[..., 12:].reshape(*block.shape[:-1], 4)
++            mirrored_wheels = shaped_wheels.index_select(-1, order)
++            mirrored = torch.cat((mirrored_legs.reshape(*block.shape[:-1], 12),
++                                  mirrored_wheels), -1)
++        else:  # vx stays, vy and wz reverse
++            mirrored = block * history.new_tensor((1.0, -1.0, -1.0))
++        result[..., dst:dst + width * history_length] = mirrored.reshape(
++            *history.shape[:-1], width * history_length)
++        src += width * history_length
++        dst += width * history_length
++    return result
++
++
++def symmetry_eligibility(command, course, config):
++    settings = config["symmetry"]
++    tolerance = 1e-6
++    pure_lateral = ((command[:, 0].abs() <= tolerance) & (command[:, 2].abs() <= tolerance)
++                    & (command[:, 1].abs() > tolerance))
++    pure_yaw = ((command[:, 0].abs() <= tolerance) & (command[:, 1].abs() <= tolerance)
++                & (command[:, 2].abs() > tolerance))
++    eligible = torch.zeros_like(pure_lateral)
++    if settings.get("pure_lateral", True):
++        eligible |= pure_lateral
++    if settings.get("pure_yaw", True):
++        eligible |= pure_yaw
++    if settings.get("flat_only", True) and course is not None:
++        eligible &= course[:, 0].long() == 0
++    return eligible
++
++
++def symmetry_samples(actor, history, command, course, config):
++    if not config["symmetry"].get("enabled", True):
++        return history.new_zeros(len(history)), torch.zeros(len(history), device=history.device, dtype=torch.bool)
++    eligible = symmetry_eligibility(command, course, config)
++    mirrored_obs = mirror_observation(history, actor.history)
++    original_action = actor(history)
++    mirrored_output = actor(mirrored_obs)
++    target = mirror_action(original_action)
++    per_sample = (mirrored_output - target).square().mean(-1)
++    return per_sample, eligible
 +
 +
 +def time_budget(command, terrain_type, cfg):
 +    course = cfg["course"]
 +    special = (terrain_type == 1) | (terrain_type == 2) | (terrain_type == 3)
-+    speed = command[..., 0].abs().clamp_min(1e-6)
-+    computed = course["timeout_multiplier"] * course["timeout_distance_m"] / speed + course["timeout_margin_s"]
++    speed = command[..., 0].abs()
++    pure_longitudinal = ((speed >= 0.05)
++                         & (command[..., 1].abs() <= 0.05)
++                         & (command[..., 2].abs() <= 0.10))
++    computed = (course["timeout_multiplier"] * course["timeout_distance_m"]
++                / speed.clamp_min(0.05) + course["timeout_margin_s"])
 +    enabled = course.get("low_speed_timeout_enabled", True)
-+    moving = command[..., 0].abs() > 1e-6
-+    return torch.where(enabled & special & moving,
++    return torch.where(enabled & special & pure_longitudinal,
 +                       computed.clamp_min(course["low_speed_timeout_min_s"]),
 +                       torch.full_like(speed, course["low_speed_timeout_min_s"]))
 +
@@ -740,9 +1187,18 @@ index 0000000..677fb13
 +    return torch.bincount(torch.cat(codes), minlength=54).reshape(6, 3, 3)
 +
 +
++def command_direction_histogram(command, terrain_type):
++    """Positive, negative, and zero command counts by terrain and axis."""
++    axis = torch.arange(3, device=command.device).view(1, 3)
++    direction = torch.where(command > 1e-6, 0,
++                            torch.where(command < -1e-6, 1, 2))
++    code = terrain_type[:, None] * 9 + axis * 3 + direction
++    return torch.bincount(code.reshape(-1), minlength=54).reshape(6, 3, 3)[..., :2]
++
++
 +def low_speed_tracking(command, actual):
 +    limits = command.new_tensor((0.15, 0.15, 0.20))
-+    minimum = command.new_tensor((0.0, 0.05, 0.02))
++    minimum = command.new_tensor((0.0, 0.02, 0.02))
 +    active = (command.abs() >= minimum) & (command.abs() <= limits) & (command.abs() > 0)
 +    counts = active.sum(0)
 +    error = torch.where(active, (actual - command).abs(), 0.0).sum(0)
@@ -768,7 +1224,7 @@ index 0000000..677fb13
 +            raise ValueError(f"Cannot migrate critic tensor {key}: {value.shape} to {adapted[key].shape}")
 +    return adapted
 diff --git a/go2w_supermimic/core/replay.py b/go2w_supermimic/core/replay.py
-index 5483a52..5e4ce7f 100644
+index 5483a52..402a03e 100644
 --- a/go2w_supermimic/core/replay.py
 +++ b/go2w_supermimic/core/replay.py
 @@ -7,7 +7,7 @@ from .world_model import STATE_DIM, ACTION_DIM, CONTEXT_DIM
@@ -780,7 +1236,7 @@ index 5483a52..5e4ce7f 100644
      if min(length, num_envs) < 1:
        raise ValueError("Replay length and environment count must be positive")
      self.length, self.size, self.cursor = length, 0, 0
-@@ -20,7 +20,9 @@ class Replay:
+@@ -20,9 +20,11 @@ class Replay:
      if contacts:
        dims["next_contacts"] = 16
      if collisions:
@@ -789,9 +1245,12 @@ index 5483a52..5e4ce7f 100644
 +    if motion_error:
 +      dims['motion_error'] = 3
      if courses:
-       dims["course"] = 4  # type, level, uphill ground transition, top crossing
+-      dims["course"] = 4  # type, level, uphill ground transition, top crossing
++      dims["course"] = 5  # type, level, progress, top crossing, traversal marker
      if history_dim:
-@@ -45,6 +47,69 @@ class Replay:
+       dims.update(history=history_dim, command=3, bias=12)
+     self.data = {k: torch.zeros(length, num_envs, dim, device=device) for k, dim in dims.items()}
+@@ -45,6 +47,75 @@ class Replay:
      envs = torch.randint(self.data["state"].shape[1], (batch, 1), device=device)
      return {k: v[times, envs] for k, v in self.data.items() if keys is None or k in keys}
  
@@ -806,7 +1265,7 @@ index 5483a52..5e4ce7f 100644
 +    command=candidates['command'][:,0]
 +    course=None if 'course' not in candidates else candidates['course'][:,0]
 +    skills=skill_ids(command,course)
-+    counts=torch.bincount(skills[valid & (skills>=0)],minlength=10).to(command.dtype)
++    counts=torch.bincount(skills[valid & (skills>=0)],minlength=12).to(command.dtype)
 +    eligible=counts>=config['min_valid_samples']
 +    priority=skill_sampler.priorities(config).to(command)
 +    raw=priority*eligible
@@ -846,22 +1305,28 @@ index 5483a52..5e4ce7f 100644
 +      times=locations[:,0,None]
 +      envs=locations[:,1,None]
 +      selected_data={k:v[times,envs][:,0] for k,v in self.data.items() if k in keys}
-+      return selected_data,{'adaptive_skill_counts':torch.zeros(10,device=command.device),
-+        'adaptive_skill_probabilities':probs,'adaptive_uniform_fallback_fraction':command.new_tensor(1.),
-+        'adaptive_valid_candidates':valid_count,'all_candidate_starts_invalid':True}
++      metrics=actor_sample_metrics(selected_data['command'],selected_data.get('course'),1.,0.)
++      metrics.update(adaptive_skill_counts=torch.zeros(12,device=command.device),
++        adaptive_skill_probabilities=probs,
++        adaptive_uniform_fallback_fraction=command.new_tensor(1.),
++        adaptive_valid_candidates=valid_count,all_candidate_starts_invalid=True)
++      return selected_data,metrics
 +    selected=torch.cat((uniform_ids,adaptive_ids))
 +    selected_data={k:v[selected,0] for k,v in candidates.items()}
 +    permutation=torch.randperm(batch,device=command.device)
 +    selected_data={k:v[permutation] for k,v in selected_data.items()}
-+    observed=torch.bincount(skills[adaptive_ids].clamp_min(0),minlength=10)
-+    metrics={'adaptive_skill_counts':observed,'adaptive_skill_probabilities':probs,
-+             'adaptive_uniform_fallback_fraction':1-adaptive_mass,
-+             'adaptive_valid_candidates':valid_count}
++    observed=torch.bincount(skills[adaptive_ids].clamp_min(0),minlength=12)
++    effective_uniform = (uniform_n + adaptive_n * (1 - adaptive_mass)) / max(batch, 1)
++    metrics=actor_sample_metrics(selected_data['command'],selected_data.get('course'),
++                                effective_uniform,1-effective_uniform)
++    metrics.update(adaptive_skill_counts=observed,adaptive_skill_probabilities=probs,
++                   adaptive_uniform_fallback_fraction=1-adaptive_mass,
++                   adaptive_valid_candidates=valid_count)
 +    return selected_data,metrics
  
    def sample_world_model(self, batch, window, prioritized=.25, archived=.25,
                           capacity=100000, keep_prob=.02):
-@@ -94,12 +159,7 @@ class Replay:
+@@ -94,12 +165,7 @@ class Replay:
        rare |= collision_events(candidates)
      for archive, chosen in ((self.archive, rare), (self.success_archive, useful)):
        chosen = chosen & (torch.rand_like(score) < keep_prob)
@@ -875,41 +1340,64 @@ index 5483a52..5e4ce7f 100644
      n_success = batch // 8 if self.success_archive.size else 0
      n_rare = batch // 8 if self.archive.size else 0
      # At least half the batch is always uniform replay, including when sparse.
-@@ -113,6 +173,98 @@ class Replay:
+@@ -113,6 +179,134 @@ class Replay:
      return {k:torch.cat([part[k] for part in parts]) for k in keys}
  
  
 +
-+SKILL_NAMES=('flat_vx','flat_vy','flat_yaw','flat_stop','flat_mixed',
++SKILL_NAMES=('flat_vx','flat_vy_positive','flat_vy_negative',
++             'flat_yaw_positive','flat_yaw_negative','flat_stop','flat_mixed',
 +             'stair_up','stair_down','platform','slope','rubble')
 +
 +
 +def skill_ids(command,course):
-+  """Assign at most one skill using small command deadbands and course labels."""
-+  quiet=command.abs()<=.03
-+  flat_stop=quiet.all(-1)
-+  vx=(~quiet[:,0])&quiet[:,1]&quiet[:,2]
-+  vy=quiet[:,0]&(~quiet[:,1])&quiet[:,2]
-+  yaw=quiet[:,0]&quiet[:,1]&(~quiet[:,2])
-+  flat_id=torch.full((len(command),),4,device=command.device,dtype=torch.long)
-+  flat_id=torch.where(flat_stop,3,flat_id)
++  """Separate true stops from low-speed axis motion and retain turn direction."""
++  zero_tol=1e-6
++  axis_tol=1e-3
++  stop=command.abs().amax(-1)<=zero_tol
++  vx=(command[:,1].abs()<=axis_tol)&(command[:,2].abs()<=axis_tol)&(command[:,0].abs()>zero_tol)
++  vy=(command[:,0].abs()<=axis_tol)&(command[:,2].abs()<=axis_tol)&(command[:,1].abs()>zero_tol)
++  yaw=(command[:,0].abs()<=axis_tol)&(command[:,1].abs()<=axis_tol)&(command[:,2].abs()>zero_tol)
++  flat_id=torch.full((len(command),),6,device=command.device,dtype=torch.long)
++  flat_id=torch.where(stop,5,flat_id)
 +  flat_id=torch.where(vx,0,flat_id)
-+  flat_id=torch.where(vy,1,flat_id)
-+  flat_id=torch.where(yaw,2,flat_id)
++  flat_id=torch.where(vy&(command[:,1]>0),1,flat_id)
++  flat_id=torch.where(vy&(command[:,1]<0),2,flat_id)
++  flat_id=torch.where(yaw&(command[:,2]>0),3,flat_id)
++  flat_id=torch.where(yaw&(command[:,2]<0),4,flat_id)
 +  if course is None:
 +    return flat_id
 +  terrain=course[:,0].long()
-+  mapping=terrain.new_tensor((-1,5,6,7,8,9))
-+  terrain_id=mapping[terrain.clamp(0,5)]
-+  return torch.where(terrain==0,flat_id,terrain_id)
++  mapping=terrain.new_tensor((-1,7,8,9,10,11))
++  return torch.where(terrain==0,flat_id,mapping[terrain.clamp(0,5)])
++
++
++def actor_sample_metrics(command,course,uniform_fraction,adaptive_fraction):
++  labels=skill_ids(command,course)
++  counts=torch.bincount(labels.clamp_min(0),minlength=12)
++  low=((command.abs()>0)&(command.abs()<=command.new_tensor((.15,.15,.20))))
++  uniform_actual=torch.as_tensor(uniform_fraction,device=command.device,dtype=command.dtype)
++  adaptive_actual=torch.as_tensor(adaptive_fraction,device=command.device,dtype=command.dtype)
++  return {
++    'uniform_actual_fraction':uniform_actual,
++    'adaptive_actual_fraction':adaptive_actual,
++    'skill_counts':counts,
++    'skill_fractions':counts.float()/max(1,len(command)),
++    'flat_lateral_direction_counts':torch.stack((
++      ((command[:,1]>0)&(labels==1)).sum(),((command[:,1]<0)&(labels==2)).sum())),
++    'flat_yaw_direction_counts':torch.stack((
++      ((command[:,2]>0)&(labels==3)).sum(),((command[:,2]<0)&(labels==4)).sum())),
++    'low_speed_counts':low.sum(0),
++    'zero_command_count':(command.abs().amax(-1)<=1e-6).sum(),
++  }
 +
 +
 +class AdaptiveSkillSampler:
 +  """EMA scores, matched-level course pass rates, and bounded forgetting priorities."""
 +  def __init__(self,device):
-+    self.current=torch.full((10,),.5,device=device)
-+    self.best=torch.full((10,),.5,device=device)
-+    self.valid=torch.zeros(10,device=device,dtype=torch.long)
++    self.current=torch.full((12,),.5,device=device)
++    self.best=torch.full((12,),.5,device=device)
++    self.valid=torch.zeros(12,device=device,dtype=torch.long)
 +    self.last_course=None
 +
 +  def priorities(self,config):
@@ -928,12 +1416,12 @@ index 5483a52..5e4ce7f 100644
 +                            config.get('yaw_floor_rad_s',.05)))
 +    normalized=(actual-command).abs()/torch.maximum(command.abs(),floor)
 +    score=torch.exp(-normalized.mean(-1))
-+    stop=labels==3
++    stop=labels==5
 +    drift=state[:,4:6].norm(dim=-1)/config.get('linear_floor_m_s',.05)
 +    drift=drift+state[:,9].abs()/config.get('yaw_floor_rad_s',.05)
 +    score=torch.where(stop,torch.exp(-drift),score)
-+    counts=torch.bincount(labels[valid & (labels>=0)],minlength=10)
-+    totals=state.new_zeros(10)
++    counts=torch.bincount(labels[valid & (labels>=0)],minlength=12)
++    totals=state.new_zeros(12)
 +    totals.scatter_add_(0,labels[valid & (labels>=0)],score[valid & (labels>=0)])
 +    enough=counts>=config['min_valid_samples']
 +    observed=totals/counts.clamp_min(1)
@@ -949,7 +1437,7 @@ index 5483a52..5e4ce7f 100644
 +        self.last_course=stats.clone()
 +        trials=delta[:,:,0]
 +        passes=delta[:,:,1]
-+        for type_id,skill_id in ((1,5),(2,6),(3,7),(4,8),(5,9)):
++        for type_id,skill_id in ((1,7),(2,8),(3,9),(4,10),(5,11)):
 +          use=trials[type_id]>=config['min_valid_samples']
 +          if use.any():
 +            level_scores=passes[type_id,use]/trials[type_id,use].clamp_min(1)
@@ -965,9 +1453,22 @@ index 5483a52..5e4ce7f 100644
 +
 +  def load_state_dict(self,state):
 +    if state is None:return
-+    self.current.copy_(state['current'].to(self.current))
-+    self.best.copy_(state['best'].to(self.best))
-+    self.valid.copy_(state['valid'].to(self.valid))
++    old_current=state['current'].to(self.current)
++    old_best=state['best'].to(self.best)
++    old_valid=state['valid'].to(self.valid)
++    if old_current.numel()==10:
++      mapping=((0,0),(1,1),(2,1),(3,2),(4,2),(5,3),(6,4),
++               (7,5),(8,6),(9,7),(10,8),(11,9))
++      for new_id,old_id in mapping:
++        self.current[new_id]=old_current[old_id]
++        self.best[new_id]=old_best[old_id]
++        self.valid[new_id]=old_valid[old_id]
++    elif old_current.numel()==12:
++      self.current.copy_(old_current)
++      self.best.copy_(old_best)
++      self.valid.copy_(old_valid)
++    else:
++      raise ValueError(f"Unsupported adaptive sampler skill count: {old_current.numel()}")
 +    self.last_course=None if state.get('last_course') is None else state['last_course'].to(self.current)
 +
 +
@@ -975,10 +1476,10 @@ index 5483a52..5e4ce7f 100644
    """Measured wheel contact transitions; ignore all labels after a reset.
  
 diff --git a/go2w_supermimic/core/rolling_rewards.py b/go2w_supermimic/core/rolling_rewards.py
-index 3b5ef17..282d3a2 100644
+index 3b5ef17..29c12bf 100644
 --- a/go2w_supermimic/core/rolling_rewards.py
 +++ b/go2w_supermimic/core/rolling_rewards.py
-@@ -3,13 +3,19 @@ import torch
+@@ -3,14 +3,26 @@ import torch
  from .world_model import GRAVITY, LEG_POS, LEG_VEL
  
  
@@ -988,19 +1489,28 @@ index 3b5ef17..282d3a2 100644
    relief = local.amax(-1) - local.amin(-1)
    # Flat (<2 cm): favor rolling; near obstacles (>=6 cm): allow lifting.
    flat = (1. - (relief - .02) / .04).clamp(0., 1.)
-   # Non-steerable wheels may require stepping for lateral/yaw maneuvers.
+-  # Non-steerable wheels may require stepping for lateral/yaw maneuvers.
 -  straight = torch.exp(-(command[:,1]/.25).square() - (command[:,2]/1.).square())
+-  return flat * straight
++  # Keep complete rolling preference for straight travel and standing. Pure
++  # side/yaw commands need stepping; mixed commands release continuously.
++  lateral = command[:, 1].abs()
++  yaw = command[:, 2].abs()
++  active_xy = command[:, 0].abs() > 1e-6
++  pure_side = (~active_xy) & (lateral > 1e-6) & (yaw <= 1e-6)
++  pure_yaw = (~active_xy) & (lateral <= 1e-6) & (yaw > 1e-6)
 +  if settings is None:
-+    lateral_scale, yaw_scale = .25, 1.0
++    lateral_scale, yaw_scale = .05, .10
 +  else:
 +    lateral_scale = settings["lateral_release_scale"]
 +    yaw_scale = settings["yaw_release_scale"]
-+  straight = torch.exp(-(command[:,1]/lateral_scale).square()
-+                       -(command[:,2]/yaw_scale).square())
-   return flat * straight
++  mixed_gate = torch.exp(-(lateral / lateral_scale).square() - (yaw / yaw_scale).square())
++  command_gate = torch.where(pure_side | pure_yaw, torch.zeros_like(flat), mixed_gate)
++  return flat * command_gate
  
  
-@@ -37,8 +43,8 @@ def wheel_bottom_height(state, default_q):
+ def wheel_geometry(state, default_q):
+@@ -37,8 +49,8 @@ def wheel_bottom_height(state, default_q):
    return state[:,:1] + (point*up[:,None,:]).sum(-1) - radius_z
  
  
@@ -1011,7 +1521,7 @@ index 3b5ef17..282d3a2 100644
    # Tolerate 5 mm of clearance; no positive reward for lifting anywhere.
    lift = ((wheel_bottom_height(state,default_q)-.005).clamp_min(0)/.05).square().sum(-1)
    # Reference mjlab task uses mean squared speed and relaxes during recovery.
-@@ -62,6 +68,9 @@ def env_rolling_cost(env, term):
+@@ -62,6 +74,9 @@ def env_rolling_cost(env, term):
      bridge = TerrainBridge(env,TerrainField.from_env(env))
      env._go2w_posture_bridge = bridge
    state, pose = bridge.state(), bridge.pose()
@@ -1023,7 +1533,7 @@ index 3b5ef17..282d3a2 100644
 -                       bridge.robot.data.default_joint_pos[0,bridge.legs])[term]
 +                       bridge.robot.data.default_joint_pos[0,bridge.legs], settings)[term]
 diff --git a/go2w_supermimic/core/stair_curriculum.py b/go2w_supermimic/core/stair_curriculum.py
-index fffd75f..5cc92d3 100644
+index fffd75f..5835b5f 100644
 --- a/go2w_supermimic/core/stair_curriculum.py
 +++ b/go2w_supermimic/core/stair_curriculum.py
 @@ -8,17 +8,36 @@ KINDS = ('flat', 'up', 'down', 'platform', 'slope', 'rubble')
@@ -1065,7 +1575,7 @@ index fffd75f..5cc92d3 100644
    expected = torch.where(up, 5 * heights, -5 * heights)
    return ((offset[:, 0].abs() > 2.8) & (offset[:, 1].abs() < 2.5)
            & (offset[:, 2] > expected + .20) & (offset[:, 2] < expected + .60)
-@@ -41,16 +60,28 @@ def curriculum(env, env_ids):
+@@ -41,16 +60,40 @@ def curriculum(env, env_ids):
    # Landing contacts rule out simply jumping through the clearance test.
    contact = env.scene['wheel_ground_contact'].data.found[env_ids].reshape(len(env_ids), -1).gt(0).sum(-1) >= 2
    success = torch.where(stairs, top & contact, success) & active & ~fallen
@@ -1076,11 +1586,16 @@ index fffd75f..5cc92d3 100644
 +    success = torch.where(types == 3, platform_pass, success)
    command = env.command_manager.get_command('twist')[env_ids]
 -  traversal = (command[:, 0].abs() > .1) & (command[:, 1:].abs().amax(-1) < .05)
-+  traversal_threshold = .01 if getattr(env, '_precision_optimization_config', None) is not None else .1
-+  traversal = (command[:, 0].abs() > traversal_threshold) & (command[:, 1:].abs().amax(-1) < .05)
-+  if getattr(env, '_precision_optimization_config', None) is not None:
-+    success &= ~((stairs | (types == 3)) & ~traversal)
-   trials = (~stairs | traversal) & active & ((env.episode_length_buf[env_ids] * env.step_dt >= 5.) | fallen)
+-  trials = (~stairs | traversal) & active & ((env.episode_length_buf[env_ids] * env.step_dt >= 5.) | fallen)
++  precision = getattr(env, '_precision_optimization_config', None)
++  if precision is not None and hasattr(env, '_precision_longitudinal_task'):
++    traversal = env._precision_longitudinal_task[env_ids]
++  else:
++    traversal_threshold = .01 if precision is not None else .1
++    traversal = ((command[:, 0].abs() > traversal_threshold)
++                 & (command[:, 1:].abs().amax(-1) < .05))
++  success &= traversal
++  trials = traversal & active & ((env.episode_length_buf[env_ids] * env.step_dt >= 5.) | fallen)
    values = torch.stack((trials, success & trials, fallen & trials,
                          env._stair_stuck[env_ids] & trials), -1).float()
 -  stats.view(-1, 4).index_add_(0, types * 6 + levels, values)
@@ -1088,7 +1603,15 @@ index fffd75f..5cc92d3 100644
 +  num_levels = stats.shape[1]
 +  stats.view(-1, 4).index_add_(0, types * num_levels + levels, values)
 +  limits = torch.tensor(level_limits(env), device=env.device)[types]
-+  terrain.terrain_levels[env_ids] = (levels + success.long() - (active & fallen).long()).minimum(limits).clamp_min(0)
++  adjustment = (success.long() - (active & fallen & traversal).long())
++  if precision is not None:
++    fraction = float(precision['course'].get('retain_low_level_fraction', 0.0))
++    if fraction > 0.0:
++      stride = max(1, round(1.0 / fraction))
++      retained = (env_ids % stride == 0) & (types != 0)
++      max_retained = int(precision['course'].get('retain_low_level_max_level', 2))
++      limits = torch.where(retained, torch.minimum(limits, torch.full_like(limits, max_retained)), limits)
++  terrain.terrain_levels[env_ids] = (levels + adjustment).minimum(limits).clamp_min(0)
    terrain.env_origins[env_ids] = terrain.terrain_origins[terrain.terrain_levels[env_ids], types]
    env._stair_stall_time[env_ids] = 0
    env._stair_stuck[env_ids] = False
@@ -1097,7 +1620,7 @@ index fffd75f..5cc92d3 100644
    return terrain.terrain_levels.float().mean()
  
  
-@@ -65,11 +96,13 @@ def next_stage(stage, iteration, stats, velocity_mae):
+@@ -65,11 +108,13 @@ def next_stage(stage, iteration, stats, velocity_mae):
  
  
  def summary(env):
@@ -1245,6 +1768,47 @@ index 30ddd46..210ac52 100644
    @classmethod
    def from_env(cls, env, resolution=.04, *, preserve_negative=False):
      """Rasterize exact oriented boxes in small bounding rectangles, no per-pixel rays.
+diff --git a/go2w_supermimic/core/terrain_posture.py b/go2w_supermimic/core/terrain_posture.py
+index 7b2497c..481fb18 100644
+--- a/go2w_supermimic/core/terrain_posture.py
++++ b/go2w_supermimic/core/terrain_posture.py
+@@ -4,15 +4,21 @@ import torch
+ LEG_SCALES = (0.25, 0.6, 0.8) * 4
+ 
+ 
+-def posture_cost(q, scan):
+-  # Only the supporting/approaching ground near the body should relax posture.
+-  # scan is body height minus ground; its range is independent of body height.
++def posture_cost(q, scan, command=None, terrain_type=None, config=None):
++  # Only supporting/approaching ground near the body relaxes thigh/calf posture.
+   local = scan.reshape(-1, 21, 13)[:, 5:16, 3:10].flatten(1)
+   relief = ((local.amax(-1) - local.amin(-1)) / 0.12).clamp(0., 1.)
+   multiplier = 1. - 0.875 * relief
+   legs = q.reshape(-1, 4, 3).square()
+-  # Hip abduction stays constrained even on steps; flexion is freer there.
+-  return 2. * legs[:, :, 0].sum(-1) + multiplier * legs[:, :, 1:].sum((1, 2))
++  if config is None or command is None:
++    hip_scale = torch.ones_like(multiplier)
++    leg_scale = torch.ones_like(multiplier)
++  else:
++    from .precision_optimization import terrain_posture_scales
++    hip_scale, leg_scale = terrain_posture_scales(command, terrain_type, config)
++  hip = 2.0 * hip_scale * legs[:, :, 0].sum(-1)
++  leg = multiplier * leg_scale * legs[:, :, 1:].sum((1, 2))
++  return hip + leg
+ 
+ 
+ def env_posture_cost(env, asset_cfg):
+@@ -23,4 +29,8 @@ def env_posture_cost(env, asset_cfg):
+     env._go2w_posture_bridge = bridge
+   d = env.scene[asset_cfg.name].data
+   q = d.joint_pos[:, asset_cfg.joint_ids] - d.default_joint_pos[:, asset_cfg.joint_ids]
+-  return posture_cost(q, bridge.field.scan(bridge.state(), bridge.pose()))
++  command = env.command_manager.get_command("twist")
++  config = getattr(env, "_precision_optimization_config", None)
++  terrain_type = env.scene.terrain.terrain_types if hasattr(env.scene, "terrain") else None
++  return posture_cost(q, bridge.field.scan(bridge.state(), bridge.pose()),
++                      command, terrain_type, config)
 diff --git a/go2w_supermimic/core/terrain_world_model.py b/go2w_supermimic/core/terrain_world_model.py
 index 013c81c..5681ffa 100644
 --- a/go2w_supermimic/core/terrain_world_model.py
@@ -1604,7 +2168,7 @@ index 013c81c..5681ffa 100644
 +    model.load_state_dict(checkpoint['model'])
      return model
 diff --git a/go2w_supermimic/core/train.py b/go2w_supermimic/core/train.py
-index 054aa91..e2e4207 100644
+index 054aa91..bc1735f 100644
 --- a/go2w_supermimic/core/train.py
 +++ b/go2w_supermimic/core/train.py
 @@ -17,6 +17,7 @@ from .policy import Actor, Network, FRAME_DIM, CRITIC_DIM, POLICY_FORMAT, critic
@@ -1838,7 +2402,7 @@ index 054aa91..e2e4207 100644
    p.add_argument("--execution", choices=("reference", "queued"), default="reference")
    p.add_argument("--precision", choices=("fp32", "tf32", "bf16"), default="fp32")
    p.add_argument("--compile-learning", choices=("imagination", "wm", "all"), default="imagination")
-@@ -255,12 +331,13 @@ def parser():
+@@ -255,12 +333,13 @@ def parser():
    p.add_argument("--teacher-task", choices=("platform", "gap"))
    p.add_argument("--level", type=int, choices=range(6), help="Fixed Teacher obstacle level")
    p.add_argument("--terrain", action="store_true", help="Blind static rough-terrain task")
@@ -1854,7 +2418,7 @@ index 054aa91..e2e4207 100644
    p.add_argument("--output", default="")
    return p
  
-@@ -268,6 +345,14 @@ def parser():
+@@ -268,6 +347,14 @@ def parser():
  def main(argv=None):
    p = parser()
    args = p.parse_args(argv)
@@ -1869,7 +2433,7 @@ index 054aa91..e2e4207 100644
    if args.teacher_task:
      # Shared training settings recorded by go2w_vision_30000. Keep the
      # requested Teacher concurrency and its separate obstacle curriculum.
-@@ -288,9 +373,9 @@ def main(argv=None):
+@@ -288,9 +375,9 @@ def main(argv=None):
    if any(micro is not None and not 1 <= micro <= batch for micro, batch in
           ((args.imag_micro_batch, args.imag_batch), (args.wm_micro_batch, args.wm_batch))):
      p.error("Micro batch must be between 1 and its effective batch")
@@ -1881,7 +2445,7 @@ index 054aa91..e2e4207 100644
      p.error("Acceleration options require the Blind terrain training task")
    queued = args.execution == "queued"
    stair_training = args.terrain_revision >= 5 and not args.teacher_task
-@@ -317,14 +402,15 @@ def main(argv=None):
+@@ -317,14 +404,15 @@ def main(argv=None):
    torch.manual_seed(args.seed)
    if args.resume and args.init_actor:
      p.error("Choose resume or init-actor")
@@ -1899,7 +2463,7 @@ index 054aa91..e2e4207 100644
    else:
      cfg = go2w_velocity_flat_env_cfg(history=args.history)
    if args.command_curriculum:
-@@ -332,10 +418,58 @@ def main(argv=None):
+@@ -332,10 +420,60 @@ def main(argv=None):
        p.error("command-curriculum requires terrain revision >=4")
      from .command_curriculum import set_command_stage
      set_command_stage(cfg.commands["twist"], 0)
@@ -1927,6 +2491,8 @@ index 054aa91..e2e4207 100644
 +    command_cfg.ranges.lin_vel_x = tuple(settings['ranges']['vx'])
 +    command_cfg.ranges.lin_vel_y = tuple(settings['ranges']['vy'])
 +    command_cfg.ranges.ang_vel_z = tuple(settings['ranges']['wz'])
++    settings["stair_heights_m"] = list(course_settings["stair_heights_m"])
++    settings["platform_heights_m"] = list(course_settings["platform_heights_m"])
 +    command_cfg.precision_command_settings = settings
 +    command_cfg.hold_stair_command = True
 +    command_cfg.traversal_kinds = ('up', 'down', 'platform')
@@ -1958,7 +2524,7 @@ index 054aa91..e2e4207 100644
      obs, _ = env.reset()
      field = None
      if args.terrain:
-@@ -348,50 +482,117 @@ def main(argv=None):
+@@ -348,50 +486,118 @@ def main(argv=None):
        bridge = TerrainBridge(env, field)
        env._go2w_posture_bridge = bridge
        print(f"Shared terrain atlas: {field.h.numel()*4/2**20:.1f} MiB", flush=True)
@@ -2024,12 +2590,13 @@ index 054aa91..e2e4207 100644
 +            print("Terrain distribution warm-start: " + json.dumps(terrain_warmstart), flush=True)
      constants = constants_from_bridge(bridge)
 +    if precision_config is not None:
-+      constants['precision_optimization'] = precision_config['rewards']
++      constants['precision_optimization'] = precision_config
 +      rolling_settings = precision_config['rolling_gate']
 +      constants['rolling_gate_settings'] = (rolling_settings
 +          if rolling_settings.get('enabled', True) else None)
 +      constants['obstacle_progress_min_speed'] = (
 +          1e-6 if precision_config['course'].get('low_speed_progress_enabled', True) else .1)
++      constants['obstacle_progress_command_tolerances'] = (.05, .10)
      weights = {name: term.weight for name, term in cfg.rewards.items()}
      contact_targets = args.terrain and args.terrain_revision >= 4
      replay = Replay(args.buffer_len, args.num_envs, args.device, FRAME_DIM * args.history,
@@ -2083,12 +2650,17 @@ index 054aa91..e2e4207 100644
        set_command_stage(env.command_manager.get_term('twist').cfg, 0, stage=command_stage)
      if start >= args.iterations:
        raise ValueError("iterations must exceed the resumed checkpoint step")
-@@ -405,6 +606,23 @@ def main(argv=None):
+@@ -405,6 +611,28 @@ def main(argv=None):
      ou = torch.zeros_like(previous)
      totals = torch.zeros(6, device=args.device)
      reward_totals = torch.zeros(len(env.reward_manager.active_terms), device=args.device)
 +    if precision_config is not None:
 +      command_hist = torch.zeros(6, 3, 3, device=args.device, dtype=torch.int64)
++      command_sign_hist = torch.zeros(6, 3, 2, device=args.device, dtype=torch.int64)
++      real_skill_hist = torch.zeros(12, device=args.device, dtype=torch.int64)
++      replay_zero_count = torch.zeros((), device=args.device, dtype=torch.int64)
++      dynamic_stop_events = torch.zeros((), device=args.device, dtype=torch.int64)
++      dynamic_stop_terrain_events = torch.zeros((), device=args.device, dtype=torch.int64)
 +      low_speed_counts = torch.zeros(3, device=args.device, dtype=torch.int64)
 +      low_speed_error = torch.zeros(3, device=args.device)
 +      low_speed_signs = torch.zeros(2, 3, device=args.device, dtype=torch.int64)
@@ -2107,7 +2679,7 @@ index 054aa91..e2e4207 100644
      interval_steps = 0
      nonwheel_terminations = torch.zeros((), device=args.device, dtype=torch.int64) if queued else 0
      invalid_env_resets = torch.zeros_like(nonwheel_terminations) if queued else 0
-@@ -414,8 +632,11 @@ def main(argv=None):
+@@ -414,8 +642,11 @@ def main(argv=None):
        restore_rng(learner.rng_state, args.device)
      with (output / "metrics.jsonl").open("a") as log:
        for step in range(start, args.iterations):
@@ -2121,7 +2693,7 @@ index 054aa91..e2e4207 100644
          if args.command_curriculum and args.terrain_revision < 5:
            command_stage = set_command_stage(env.command_manager.get_term("twist").cfg,
                                               step - args.command_curriculum_start)
-@@ -424,18 +645,42 @@ def main(argv=None):
+@@ -424,18 +655,58 @@ def main(argv=None):
              history = obs["actor"].clone()
              state, pose, context = bridge.state(), bridge.pose(), bridge.context()
              command = env.command_manager.get_command("twist").clone()
@@ -2129,10 +2701,24 @@ index 054aa91..e2e4207 100644
 +              from .precision_optimization import reset_motion_error_for_command
 +              env._precision_motion_error.copy_(reset_motion_error_for_command(
 +                  env._precision_motion_error, command, env._precision_previous_command,
-+                  precision_config['rewards']))
++                  precision_config))
 +              env._precision_previous_command.copy_(command)
              bias = bridge.robot.data.encoder_bias[:, bridge.legs].clone()
              scan = field.scan(state, pose) if field is not None else None
++            if precision_config is not None:
++              from .precision_optimization import command_direction_histogram
++              from .replay import skill_ids
++              terrain_type = env.scene.terrain.terrain_types
++              command_sign_hist += command_direction_histogram(command, terrain_type)
++              real_skill_hist += torch.bincount(
++                  skill_ids(command, terrain_type[:, None]), minlength=12)
++              stop_event = env._precision_dynamic_stop_event
++              local_scan = scan.reshape(-1, 21, 13)[:, 5:16, 3:10]
++              local_relief = local_scan.amax(dim=(-2, -1)) - local_scan.amin(dim=(-2, -1))
++              dynamic_stop_events += stop_event.sum()
++              dynamic_stop_terrain_events += (
++                  stop_event & (terrain_type != 0) & (local_relief > .01)).sum()
++              env._precision_dynamic_stop_event.zero_()
              actor_obs = torch.cat((history, scan), -1) if learner.actor.scan_dim else history
 -            learner.actor.norm.update(actor_obs)
 -            learner.critic.norm.update(learner.critic_input(state, command, context, previous, pose))
@@ -2163,12 +2749,14 @@ index 054aa91..e2e4207 100644
                course_types = env.scene.terrain.terrain_types.clone()
                course_levels = env.scene.terrain.terrain_levels.clone()
                course_origins = env.scene.env_origins.clone()
++              course_traversal = (env._precision_longitudinal_task.clone()
++                                  if precision_config is not None else None)
 +            start_motion_error = (env._precision_motion_error.clone()
 +                                  if precision_config is not None else None)
              obs, real_reward, terminated, truncated, _ = env.step(bridge.env_action(action))
              terminated, truncated = terminated.clone(), truncated.clone()
              obs, bad = recover_invalid_envs(env, obs, real_reward)
-@@ -444,7 +689,39 @@ def main(argv=None):
+@@ -444,7 +715,39 @@ def main(argv=None):
              real_reward = torch.where(bad, torch.zeros_like(real_reward), real_reward)
              nxt, new_pose = bridge.state(), bridge.pose()
              delta = pose_delta(pose, new_pose)
@@ -2208,7 +2796,7 @@ index 054aa91..e2e4207 100644
              if queued:
                reward_totals += torch.where(bad[:, None], 0., env.reward_manager._step_reward).sum(0)
              else:
-@@ -460,7 +737,8 @@ def main(argv=None):
+@@ -460,7 +763,8 @@ def main(argv=None):
              course_data = {}
              if collision_targets:
                label_valid = env._nonwheel_label_valid & ~bad & torch.isfinite(state).all(-1)
@@ -2218,7 +2806,17 @@ index 054aa91..e2e4207 100644
                                   collision_valid=label_valid[:,None].float())
                hits = (env._nonwheel_hit & label_valid).sum()
                nonwheel_terminations += hits if queued else int(hits)
-@@ -477,13 +755,26 @@ def main(argv=None):
+@@ -472,18 +776,35 @@ def main(argv=None):
+               reached = stair_pass(offset, bridge.robot.data.projected_gravity_b, course_levels, course_types == 1)
+               crossing = (pose[:,0] - course_origins[:,0]).abs() <= 2.8
+               useful = (ground_rise > .005) & forward_motion & valid
++              traversal_marker = (course_traversal.float() if course_traversal is not None
++                                  else ((command[:, 0].abs() > .1)
++                                        & (command[:, 1:].abs().amax(-1) < .05)).float())
+               course_data['course'] = torch.stack((course_types.float(), course_levels.float(),
+-                                                   useful.float(), (reached & crossing & valid).float()), -1)
++                                                   useful.float(), (reached & crossing & valid).float(),
++                                                   traversal_marker), -1)
              replay.add(state=state, action=action, previous=previous, context=context,
                         next=nxt, pose=delta, valid=valid[:, None], history=history,
                         command=command, bias=bias, **({"world_pose": pose} if args.terrain else {}),
@@ -2248,7 +2846,7 @@ index 054aa91..e2e4207 100644
              if queued:
                # Replay copies into its ring storage before either tensor is reused.
                previous = action.masked_fill(~valid[:, None], 0.)
-@@ -499,11 +790,36 @@ def main(argv=None):
+@@ -499,11 +820,37 @@ def main(argv=None):
                       if args.prioritized_replay else replay.sample(args.wm_batch, args.wm_window))
              wm_loss = learner.fit(batch)
            # Replay is not checkpointed; refit it during warmup after every resume.
@@ -2270,6 +2868,7 @@ index 054aa91..e2e4207 100644
 +              seed_actual = torch.cat((seed['state'][:, 4:6], seed['state'][:, 9:10]), -1)
 +              seed_counts, _, _ = low_speed_tracking(seed['command'], seed_actual)
 +              replay_low_speed_counts += seed_counts
++              replay_zero_count += (seed['command'].abs().amax(-1) <= 1e-6).sum()
 +            actor_loss, critic_loss = learner.improve(
 +                seed, constants, weights, bridge.to_env, env.step_dt,
 +                update_actor=not args.critic_warm_start_only)
@@ -2289,7 +2888,7 @@ index 054aa91..e2e4207 100644
            if queued:
              losses = (wm_loss, actor_loss, critic_loss)
              active = [loss for loss in losses if loss is not None]
-@@ -518,10 +834,58 @@ def main(argv=None):
+@@ -518,10 +865,129 @@ def main(argv=None):
                       falls=int(totals[1]), interval_steps=interval_steps,
                       velocity_mae=(totals[3:] / totals[2].clamp_min(1)).tolist(),
                       policy_updates=learner.policy_updates,
@@ -2304,13 +2903,60 @@ index 054aa91..e2e4207 100644
            if collision_targets:
              row['nonwheel_terminations'] = int(nonwheel_terminations)
 +          if precision_config is not None:
++            from .precision_optimization import velocity_tracking_rewards
++            probe_n = min(4096, replay.size)
++            probe = replay.sample(probe_n, 1, keys=('next', 'command', 'course', 'valid'))
++            probe_mask = probe['valid'][:, 0, 0].bool()
++            probe_state = probe['next'][:, 0]
++            probe_command = probe['command'][:, 0]
++            probe_course = probe['course'][:, 0, 0].long()
++            probe_tracking = velocity_tracking_rewards(
++                probe_state, probe_command, precision_config, probe_course)
++            probe_linear_loss = 2.0 - probe_tracking['track_linear_velocity']
++            probe_angular_loss = 2.0 - probe_tracking['track_angular_velocity']
++            probe_count = probe_mask.sum().clamp_min(1)
++            by_terrain = []
++            for terrain_id in range(6):
++              selected = probe_mask & (probe_course == terrain_id)
++              selected_count = int(selected.sum().item())
++              if selected_count:
++                by_terrain.append({
++                  'terrain_type': terrain_id,
++                  'count': selected_count,
++                  'mean_linear_loss': (probe_linear_loss * selected).sum().item() / selected_count,
++                  'mean_angular_loss': (probe_angular_loss * selected).sum().item() / selected_count,
++                })
++            valid_probe_count = int(probe_mask.sum().item())
++            row['replay_velocity_reward_probe'] = {
++              'sample_count': valid_probe_count,
++              'mean_linear_loss': ((probe_linear_loss * probe_mask).sum() / probe_count).item(),
++              'max_linear_loss': torch.where(probe_mask, probe_linear_loss,
++                                             torch.full_like(probe_linear_loss, -torch.inf)).amax().item(),
++              'negative_linear_reward_fraction': (
++                ((probe_tracking['track_linear_velocity'] < 0) & probe_mask).sum() / probe_count).item(),
++              'mean_angular_loss': ((probe_angular_loss * probe_mask).sum() / probe_count).item(),
++              'max_angular_loss': torch.where(probe_mask, probe_angular_loss,
++                                              torch.full_like(probe_angular_loss, -torch.inf)).amax().item(),
++              'negative_angular_reward_fraction': (
++                ((probe_tracking['track_angular_velocity'] < 0) & probe_mask).sum() / probe_count).item(),
++              'by_terrain': by_terrain,
++            }
 +            row['tracking_low_speed'] = {
 +              'count': low_speed_counts.tolist(),
 +              'mae': (low_speed_error / low_speed_counts.clamp_min(1)).tolist(),
 +              'negative_positive_counts': low_speed_signs.tolist(),
 +            }
 +            row['command_histogram_by_terrain_axis'] = command_hist.tolist()
++            row['command_sign_counts_by_terrain_axis'] = command_sign_hist.tolist()
++            row['real_skill_counts'] = real_skill_hist.tolist()
 +            row['imagined_seed_low_speed_count'] = replay_low_speed_counts.tolist()
++            row['imagined_seed_zero_command_count'] = int(replay_zero_count.item())
++            row['dynamic_start_stop'] = {
++              'stop_events': int(dynamic_stop_events.item()),
++              'stop_events_on_nonflat_relief': int(dynamic_stop_terrain_events.item()),
++              'nonflat_fraction': (dynamic_stop_terrain_events
++                                   / dynamic_stop_events.clamp_min(1)).item(),
++            }
 +            row['command_zero_fraction'] = (zero_command_count / max(1, interval_steps * args.num_envs)).item()
 +            row['motion_error'] = {
 +              'mean_position_m': env._precision_motion_error[:, :2].norm(dim=-1).mean().item(),
@@ -2337,7 +2983,31 @@ index 054aa91..e2e4207 100644
 +                adaptive_state_metrics['skill_priority'].tolist(),
 +              'valid_samples':None if adaptive_state_metrics is None else
 +                adaptive_state_metrics['skill_valid_samples'].tolist(),
++              'uniform_actual_fraction':None if adaptive_metrics is None else
++                float(adaptive_metrics['uniform_actual_fraction']),
++              'adaptive_actual_fraction':None if adaptive_metrics is None else
++                float(adaptive_metrics['adaptive_actual_fraction']),
++              'sample_skill_counts':None if adaptive_metrics is None else
++                adaptive_metrics['skill_counts'].tolist(),
++              'sample_skill_fractions':None if adaptive_metrics is None else
++                adaptive_metrics['skill_fractions'].tolist(),
++              'flat_lateral_direction_counts':None if adaptive_metrics is None else
++                adaptive_metrics['flat_lateral_direction_counts'].tolist(),
++              'flat_yaw_direction_counts':None if adaptive_metrics is None else
++                adaptive_metrics['flat_yaw_direction_counts'].tolist(),
++              'sample_low_speed_counts':None if adaptive_metrics is None else
++                adaptive_metrics['low_speed_counts'].tolist(),
++              'sample_zero_command_count':None if adaptive_metrics is None else
++                int(adaptive_metrics['zero_command_count'].item()),
 +            }
++            symmetry_metrics = getattr(learner, 'last_symmetry_diagnostics', None)
++            if symmetry_metrics is not None:
++              row['symmetry'] = {
++                key: (None if value is None else
++                      float(value.item()) if isinstance(value, torch.Tensor) and value.numel() == 1
++                      else value.tolist() if isinstance(value, torch.Tensor) else value)
++                for key, value in symmetry_metrics.items()
++              }
 +            wheel_denom = wheel_sample_count.clamp_min(1)
 +            row['wheel_tracking'] = {
 +              'rmse_m_s': (wheel_error_square / wheel_denom).sqrt().item(),
@@ -2348,7 +3018,7 @@ index 054aa91..e2e4207 100644
            if args.terrain:
              row.update({k:v.item() for k,v in learner.model.last_contact_metrics.items()})
              levels = env.scene.terrain.terrain_levels
-@@ -542,8 +906,10 @@ def main(argv=None):
+@@ -542,8 +1008,10 @@ def main(argv=None):
              velocity_ema = [.9*a + .1*b for a,b in zip(velocity_ema, row['velocity_mae'])]
              row['terrain_details'] = summary(env)
              row['success_archive_windows'] = 0 if replay.success_archive is None else replay.success_archive.size
@@ -2361,12 +3031,17 @@ index 054aa91..e2e4207 100644
              row['next_command_stage'] = promoted
            if args.command_curriculum:
              ranges = env.command_manager.get_term("twist").cfg.ranges
-@@ -560,6 +926,21 @@ def main(argv=None):
+@@ -560,6 +1028,26 @@ def main(argv=None):
              set_command_stage(env.command_manager.get_term('twist').cfg, 0, stage=command_stage)
            reward_totals.zero_()
            totals.zero_()
 +          if precision_config is not None:
 +            command_hist.zero_()
++            command_sign_hist.zero_()
++            real_skill_hist.zero_()
++            replay_zero_count.zero_()
++            dynamic_stop_events.zero_()
++            dynamic_stop_terrain_events.zero_()
 +            low_speed_counts.zero_()
 +            low_speed_error.zero_()
 +            low_speed_signs.zero_()
@@ -2404,7 +3079,7 @@ index 95f33b8..1f4bd7c 100644
    cfg.scene.terrain.terrain_generator = None
    cfg.scene.sensors = ()
 diff --git a/go2w_supermimic/env/terrain.py b/go2w_supermimic/env/terrain.py
-index 05abe13..3391e04 100644
+index 05abe13..4295ed7 100644
 --- a/go2w_supermimic/env/terrain.py
 +++ b/go2w_supermimic/env/terrain.py
 @@ -9,6 +9,9 @@ from mjlab.managers import CurriculumTermCfg, TerminationTermCfg, RewardTermCfg
@@ -2417,7 +3092,7 @@ index 05abe13..3391e04 100644
  
  @dataclass
  class CourseCfg(SubTerrainCfg):
-@@ -106,6 +109,71 @@ def terrain_linear_tracking(env):
+@@ -106,6 +109,82 @@ def terrain_linear_tracking(env):
    return torch.exp(-(velocity[:,:2]-command[:,:2]).square().sum(-1)/.25)
  
  
@@ -2430,25 +3105,35 @@ index 05abe13..3391e04 100644
 +  return bridge
 +
 +
-+def fine_linear_velocity(env):
-+  from go2w_supermimic.core.precision_optimization import fine_velocity_terms
++def precision_linear_tracking(env):
++  from go2w_supermimic.core.precision_optimization import velocity_tracking_rewards
 +  bridge = _precision_bridge(env)
-+  command = env.command_manager.get_command('twist')
-+  scan = bridge.field.scan(bridge.state(), bridge.pose())
-+  return fine_velocity_terms(bridge.state(), command, scan,
-+                             env._precision_optimization_config['rewards'],
-+                             env.scene.terrain.terrain_types)['fine_linear_velocity']
-+
-+
-+def fine_angular_velocity(env):
-+  from go2w_supermimic.core.precision_optimization import fine_velocity_terms
-+  bridge = _precision_bridge(env)
-+  command = env.command_manager.get_command('twist')
 +  state = bridge.state()
-+  scan = bridge.field.scan(state, bridge.pose())
-+  return fine_velocity_terms(state, command, scan,
-+                             env._precision_optimization_config['rewards'],
-+                             env.scene.terrain.terrain_types)['fine_angular_velocity']
++  command = env.command_manager.get_command("twist")
++  terrain_type = env.scene.terrain.terrain_types
++  return velocity_tracking_rewards(
++      state, command, env._precision_optimization_config, terrain_type
++  )["track_linear_velocity"]
++
++
++def precision_angular_tracking(env):
++  from go2w_supermimic.core.precision_optimization import velocity_tracking_rewards
++  bridge = _precision_bridge(env)
++  state = bridge.state()
++  command = env.command_manager.get_command("twist")
++  terrain_type = env.scene.terrain.terrain_types
++  return velocity_tracking_rewards(
++      state, command, env._precision_optimization_config, terrain_type
++  )["track_angular_velocity"]
++
++
++def precision_upright(env, std, asset_cfg):
++  from go2w_supermimic.core.precision_optimization import upright_scale
++  bridge = _precision_bridge(env)
++  state = bridge.state()
++  terrain_type = env.scene.terrain.terrain_types
++  scale = upright_scale(terrain_type, state[:, 1:4], env._precision_optimization_config)
++  return scale * torch.exp(-state[:, 1:3].square().sum(-1) / std**2)
 +
 +
 +def wheel_velocity_tracking(env):
@@ -2458,7 +3143,7 @@ index 05abe13..3391e04 100644
 +  contact = bridge.contacts()[:, :4].mean(-1)
 +  return wheel_velocity_term(state, env.command_manager.get_command('twist'),
 +                             bridge.field.scan(state, pose),
-+                             env._precision_optimization_config['rewards'], contact,
++                             env._precision_optimization_config, contact,
 +                             env.scene.terrain.terrain_types)
 +
 +
@@ -2469,9 +3154,10 @@ index 05abe13..3391e04 100644
 +  command = env.command_manager.get_command('twist')
 +  previous_pose = env._precision_previous_pose
 +  previous_command = env._precision_previous_command
++  terrain_type = env.scene.terrain.terrain_types
 +  error, loss = update_real_motion_error(env._precision_motion_error, previous_pose, pose,
-+                                         command, previous_command, env.step_dt,
-+                                         env._precision_optimization_config['rewards'])
++                                         command, env.step_dt,
++                                         env._precision_optimization_config, terrain_type)
 +  env._precision_motion_error.copy_(error)
 +  env._precision_previous_pose.copy_(pose)
 +  env._precision_previous_command.copy_(command)
@@ -2489,18 +3175,19 @@ index 05abe13..3391e04 100644
  def terrain_yaw_tracking(env):
    velocity = env.scene["robot"].data.root_link_ang_vel_b
    command = env.command_manager.get_command("twist")
-@@ -124,7 +192,9 @@ def course_curriculum(env, env_ids):
+@@ -124,7 +203,10 @@ def course_curriculum(env, env_ids):
    fallen = env.termination_manager.terminated[env_ids]
    success = active & ~fallen & (offset[:,0] > 5.4) & (offset[:,1].abs() < 2.7)
    failure = active & (fallen | (offset[:,0] < -.65) | (offset[:,1].abs() > 2.7))
 -  terrain.terrain_levels[env_ids] = (terrain.terrain_levels[env_ids] + success.long() - failure.long()).clamp(0,5)
++  types = terrain.terrain_types[env_ids]
 +  limits = torch.tensor(PRECISION_LEVEL_LIMITS, device=env.device)[types]
 +  terrain.terrain_levels[env_ids] = (terrain.terrain_levels[env_ids] + success.long() - failure.long()).minimum(limits)
 +  terrain.terrain_levels[env_ids].clamp_(min=0)
    terrain.env_origins[env_ids] = terrain.terrain_origins[terrain.terrain_levels[env_ids], terrain.terrain_types[env_ids]]
    return terrain.terrain_levels.float().mean()
  
-@@ -143,15 +213,19 @@ def bidirectional_curriculum(env, env_ids):
+@@ -143,15 +225,19 @@ def bidirectional_curriculum(env, env_ids):
    # of clearing steps; negative commands no longer count as failure.
    success = active & ~fallen & (offset[:,0].abs() > 5.4) & (offset[:,1].abs() < 6.5)
    failure = active & fallen
@@ -2525,7 +3212,7 @@ index 05abe13..3391e04 100644
    cfg.sim.nconmax = 128
    cfg.sim.njmax = 512
    cfg.scene.terrain.terrain_type = "generator"
-@@ -160,6 +234,30 @@ def go2w_velocity_terrain_env_cfg(play=False, history=5, seed=0, revision=1, act
+@@ -160,6 +246,34 @@ def go2w_velocity_terrain_env_cfg(play=False, history=5, seed=0, revision=1, act
      seed=seed, size=(8.,8.), num_rows=6, curriculum=True, color_scheme="none",
      sub_terrains={kind: CourseCfg(kind=kind, proportion=weight) for kind,weight in
                   (("flat",.10),("up",.25),("down",.20),("platform",.15),("slope",.10),("rubble",.20))})
@@ -2544,10 +3231,14 @@ index 05abe13..3391e04 100644
 +        course.step_heights = heights[kind]
 +    if not play:
 +      from go2w_supermimic.core.precision_optimization import DEFAULTS
-+      cfg.rewards['fine_linear_velocity'] = RewardTermCfg(
-+        func=fine_linear_velocity, weight=DEFAULTS['rewards']['fine_linear_velocity']['weight'])
-+      cfg.rewards['fine_angular_velocity'] = RewardTermCfg(
-+        func=fine_angular_velocity, weight=DEFAULTS['rewards']['fine_angular_velocity']['weight'])
++      cfg.rewards['track_linear_velocity'].func = precision_linear_tracking
++      cfg.rewards['track_linear_velocity'].params = {}
++      cfg.rewards['track_linear_velocity'].weight = 1.0
++      cfg.rewards['track_angular_velocity'].func = precision_angular_tracking
++      cfg.rewards['track_angular_velocity'].params = {}
++      cfg.rewards['track_angular_velocity'].weight = 1.0
++      cfg.rewards['upright'].func = precision_upright
++      cfg.rewards['upright'].weight = 1.0
 +      cfg.rewards['wheel_velocity_tracking'] = RewardTermCfg(
 +        func=wheel_velocity_tracking, weight=DEFAULTS['rewards']['wheel_velocity_tracking']['weight'])
 +      cfg.rewards['accumulated_motion_tracking'] = RewardTermCfg(
@@ -2556,6 +3247,20 @@ index 05abe13..3391e04 100644
    cfg.events["reset_base"].params["pose_range"].update(x=(-.1,.1),y=(-.1,.1),yaw=(-.08,.08))
    command = cfg.commands["twist"]
    command.ranges.lin_vel_x = (.2,.45)
+@@ -173,6 +287,13 @@ def go2w_velocity_terrain_env_cfg(play=False, history=5, seed=0, revision=1, act
+   cfg.rewards["track_angular_velocity"].func = terrain_yaw_tracking
+   cfg.rewards["track_angular_velocity"].params = {}
+   cfg.rewards["upright"].params["std"] = .6
++  if revision >= 8 and not play:
++    cfg.rewards["track_linear_velocity"].func = precision_linear_tracking
++    cfg.rewards["track_linear_velocity"].params = {}
++    cfg.rewards["track_linear_velocity"].weight = 1.0
++    cfg.rewards["track_angular_velocity"].func = precision_angular_tracking
++    cfg.rewards["track_angular_velocity"].params = {}
++    cfg.rewards["track_angular_velocity"].weight = 1.0
+   if revision >= 2:
+     from go2w_supermimic.core.terrain_posture import env_posture_cost
+     cfg.actions["joint_pos"].scale = {".*_hip_joint": .25, ".*_thigh_joint": .6, ".*_calf_joint": .8}
 diff --git a/go2w_supermimic/robot/config.py b/go2w_supermimic/robot/config.py
 index 5f0823e..76dd353 100644
 --- a/go2w_supermimic/robot/config.py

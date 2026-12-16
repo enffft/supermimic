@@ -1,0 +1,68 @@
+{
+  "architecture_unchanged": {
+    "actor_input_dim": 245,
+    "history_frames": 5,
+    "actor_hidden": [
+      256,
+      128,
+      64
+    ],
+    "actor_output_dim": 16,
+    "world_model_input_dim": 358,
+    "world_model_hidden": [
+      512,
+      512,
+      512
+    ],
+    "critic_hidden": [
+      256,
+      128,
+      64
+    ]
+  },
+  "reflection_checks": {
+    "observation_involution_max_abs_error": 0.0,
+    "action_involution_max_abs_error": 0.0,
+    "command_reflection_passed": true,
+    "raw_observation_term_major_all_5_frames": true,
+    "actor_action_order": "FL/FR/RL/RR x hip/thigh/calf, then FL/FR/RL/RR wheel",
+    "leg_reflection": "swap FL<->FR and RL<->RR; negate hip joint/action only",
+    "wheel_reflection": "swap left-right; retain verified positive wheel signs",
+    "angular_velocity_signs": [
+      -1,
+      1,
+      -1
+    ],
+    "projected_gravity_signs": [
+      1,
+      -1,
+      1
+    ],
+    "velocity_command_signs": [
+      1,
+      -1,
+      -1
+    ]
+  },
+  "scope": {
+    "flat_only": true,
+    "pure_lateral": true,
+    "pure_yaw": true,
+    "deterministic_actor": true,
+    "world_model_or_critic_loss_modified": false
+  },
+  "smoke_weight": 0.1,
+  "final_config_weight": 0.2,
+  "first_actor_update": {
+    "step": 31950,
+    "raw_symmetry_loss": 0.057004187256097794,
+    "weighted_symmetry_loss": 0.005700418725609779,
+    "eligible_samples": 424,
+    "eligible_fraction": 0.103515625,
+    "base_actor_gradient_norm": 1.6588712930679321,
+    "weighted_symmetry_gradient_norm_at_0_1": 0.052755288779735565,
+    "measured_gradient_ratio_at_0_1": 0.031801916658878326,
+    "linear_rescale_estimate_ratio_at_0_2": 0.06360383331775665
+  },
+  "adjustment_reason": "0.1 yielded 3.18%, below the requested 5–15% tuning reference; 0.2 predicts 6.36% on the same captured gradient. The 0.2 value itself was not run through another optimizer update."
+}

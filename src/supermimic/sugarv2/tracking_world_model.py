@@ -100,14 +100,18 @@ def velocities(state, orientation):
 
 
 class TrackingWorldModel(nn.Module):
-    def __init__(self, spec, floor, kinematics, hidden=(512, 512, 512)):
+    def __init__(self, spec, floor, kinematics, hidden=(512, 512, 512), *, joint_limits=False):
         super().__init__()
         self.floor = floor
         self.kinematics = kinematics
+        self.joint_limits = joint_limits
         center, scale = motor_coordinates(spec)
         self.register_buffer("motor_center", center)
         self.register_buffer("motor_scale", scale)
         self.register_buffer("positions", torch.tensor(POSITION_JOINTS, device=center.device))
+        if joint_limits:
+            self.register_buffer("position_lower", spec.motor_low[self.positions], persistent=False)
+            self.register_buffer("position_upper", spec.motor_high[self.positions], persistent=False)
         order = [*LEGS, *WHEELS, *ARMS]
         self.register_buffer("servo_order", torch.tensor(order, device=center.device).argsort())
         velocity_scale = center.new_tensor(
@@ -192,10 +196,24 @@ class TrackingWorldModel(nn.Module):
             root, 0.5 * DT * quat_apply_inverse(root, state[:, 10:13] + angular)
         )
         integrated = state[:, Q] + 0.5 * DT * (state[:, QD] + qd)
-        joints = torch.zeros_like(integrated).index_copy(
-            -1, self.positions, integrated[:, self.positions]
-        )
-        jaw = integrated[:, -2:].mean(-1, keepdim=True).clamp(0.0, JAW_TRAVEL)
+        position_joints = integrated[:, self.positions]
+        jaw = integrated[:, -2:].mean(-1, keepdim=True)
+        if self.joint_limits:
+            # These servo endpoints agree with the URDF and compiled
+            # hinge stops, including the asymmetric Piper joints.
+            at_lower = position_joints <= self.position_lower
+            at_upper = position_joints >= self.position_upper
+            revolute_speed = qd[:, self.positions]
+            revolute_speed = torch.where(at_lower, revolute_speed.clamp_min(0.0), revolute_speed)
+            revolute_speed = torch.where(at_upper, revolute_speed.clamp_max(0.0), revolute_speed)
+            qd = qd.index_copy(-1, self.positions, revolute_speed)
+            jaw_speed = qd[:, -1:]
+            jaw_speed = torch.where(jaw <= 0.0, jaw_speed.clamp_min(0.0), jaw_speed)
+            jaw_speed = torch.where(jaw >= JAW_TRAVEL, jaw_speed.clamp_max(0.0), jaw_speed)
+            qd = torch.cat((qd[:, :-2], jaw_speed.expand(-1, 2)), dim=-1)
+            position_joints = position_joints.clamp(self.position_lower, self.position_upper)
+        joints = torch.zeros_like(integrated).index_copy(-1, self.positions, position_joints)
+        jaw = jaw.clamp(0.0, JAW_TRAVEL)
         joints = torch.cat((joints[:, :-2], jaw.expand(-1, 2)), dim=-1)
         ball_velocity = quat_apply(root, speed[:, 29:])
         ball = state[:, BALL] + 0.5 * DT * (state[:, BALL_VEL] + ball_velocity)

@@ -1,0 +1,5127 @@
+{
+  "layouts": {
+    "1": 200,
+    "2": 200,
+    "3": 200,
+    "4": 200
+  },
+  "audit": {
+    "FAR_ABAD_JOINT": {
+      "urdf_axis": {
+        "xyz": "1 0 0"
+      },
+      "urdf_limit": {
+        "lower": "-0.697",
+        "upper": "0.523",
+        "effort": "180",
+        "velocity": "16.75"
+      },
+      "mj_axis": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "mj_limited": true,
+      "mj_range": [
+        -0.697,
+        0.523
+      ],
+      "mj_ctrlrange": [
+        -1.417,
+        1.243
+      ],
+      "mj_forcerange": [
+        -180.0,
+        180.0
+      ],
+      "gain": [
+        250.0,
+        0.0,
+        0.0
+      ],
+      "bias": [
+        0.0,
+        -250.0,
+        -9.0
+      ],
+      "motion_min_max": [
+        -0.21176216006278992,
+        0.2330399453639984
+      ],
+      "dense_action_range": [
+        -0.6970000267028809,
+        0.5230000019073486
+      ]
+    },
+    "FAR_HIP_JOINT": {
+      "urdf_axis": {
+        "xyz": "0 1 0"
+      },
+      "urdf_limit": {
+        "lower": "-2.443",
+        "upper": "2.443",
+        "effort": "180",
+        "velocity": "16.75"
+      },
+      "mj_axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "mj_limited": true,
+      "mj_range": [
+        -2.443,
+        2.443
+      ],
+      "mj_ctrlrange": [
+        -3.163,
+        3.163
+      ],
+      "mj_forcerange": [
+        -180.0,
+        180.0
+      ],
+      "gain": [
+        250.0,
+        0.0,
+        0.0
+      ],
+      "bias": [
+        0.0,
+        -250.0,
+        -9.0
+      ],
+      "motion_min_max": [
+        0.9032601118087769,
+        1.1961174011230469
+      ],
+      "dense_action_range": [
+        -2.442999839782715,
+        2.443000078201294
+      ]
+    },
+    "FAR_KNEE_JOINT": {
+      "urdf_axis": {
+        "xyz": "0 1 0"
+      },
+      "urdf_limit": {
+        "lower": "-2.801",
+        "upper": "2.801",
+        "effort": "180",
+        "velocity": "16.75"
+      },
+      "mj_axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "mj_limited": true,
+      "mj_range": [
+        -2.801,
+        2.801
+      ],
+      "mj_ctrlrange": [
+        -3.521,
+        3.521
+      ],
+      "mj_forcerange": [
+        -180.0,
+        180.0
+      ],
+      "gain": [
+        250.0,
+        0.0,
+        0.0
+      ],
+      "bias": [
+        0.0,
+        -250.0,
+        -9.0
+      ],
+      "motion_min_max": [
+        -2.800323486328125,
+        -1.6574203968048096
+      ],
+      "dense_action_range": [
+        -2.8010001182556152,
+        2.8010001182556152
+      ]
+    },
+    "FAR_FOOT_JOINT": {
+      "urdf_axis": {
+        "xyz": "0 1 0"
+      },
+      "urdf_limit": {
+        "lower": "-99999",
+        "upper": "99999",
+        "effort": "28.68",
+        "velocity": "110"
+      },
+      "mj_axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "mj_limited": true,
+      "mj_range": [
+        -99999.0,
+        99999.0
+      ],
+      "mj_ctrlrange": [
+        0.0,
+        0.0
+      ],
+      "mj_forcerange": [
+        -28.68,
+        28.68
+      ],
+      "gain": [
+        0.5,
+        0.0,
+        0.0
+      ],
+      "bias": [
+        0.0,
+        0.0,
+        -0.5
+      ],
+      "motion_min_max": [
+        -2.516084909439087,
+        127.11646270751953
+      ],
+      "dense_action_range": [
+        -9.0,
+        9.0
+      ]
+    },
+    "FBL_ABAD_JOINT": {
+      "urdf_axis": {
+        "xyz": "1 0 0"
+      },
+      "urdf_limit": {
+        "lower": "-0.523",
+        "upper": "0.697",
+        "effort": "180",
+        "velocity": "16.75"
+      },
+      "mj_axis": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "mj_limited": true,
+      "mj_range": [
+        -0.523,
+        0.697
+      ],
+      "mj_ctrlrange": [
+        -1.243,
+        1.417
+      ],
+      "mj_forcerange": [
+        -180.0,
+        180.0
+      ],
+      "gain": [
+        250.0,
+        0.0,
+        0.0
+      ],
+      "bias": [
+        0.0,
+        -250.0,
+        -9.0
+      ],
+      "motion_min_max": [
+        -0.23352652788162231,
+        0.2121760994195938
+      ],
+      "dense_action_range": [
+        -0.5230000019073486,
+        0.6970000267028809
+      ]
+    },
+    "FBL_HIP_JOINT": {
+      "urdf_axis": {
+        "xyz": "0 1 0"
+      },
+      "urdf_limit": {
+        "lower": "-2.443",
+        "upper": "2.443",
+        "effort": "180",
+        "velocity": "16.75"
+      },
+      "mj_axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "mj_limited": true,
+      "mj_range": [
+        -2.443,
+        2.443
+      ],
+      "mj_ctrlrange": [
+        -3.163,
+        3.163
+      ],
+      "mj_forcerange": [
+        -180.0,
+        180.0
+      ],
+      "gain": [
+        250.0,
+        0.0,
+        0.0
+      ],
+      "bias": [
+        0.0,
+        -250.0,
+        -9.0
+      ],
+      "motion_min_max": [
+        0.9032602310180664,
+        1.196198582649231
+      ],
+      "dense_action_range": [
+        -2.442999839782715,
+        2.443000078201294
+      ]
+    },
+    "FBL_KNEE_JOINT": {
+      "urdf_axis": {
+        "xyz": "0 1 0"
+      },
+      "urdf_limit": {
+        "lower": "-2.801",
+        "upper": "2.801",
+        "effort": "180",
+        "velocity": "16.75"
+      },
+      "mj_axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "mj_limited": true,
+      "mj_range": [
+        -2.801,
+        2.801
+      ],
+      "mj_ctrlrange": [
+        -3.521,
+        3.521
+      ],
+      "mj_forcerange": [
+        -180.0,
+        180.0
+      ],
+      "gain": [
+        250.0,
+        0.0,
+        0.0
+      ],
+      "bias": [
+        0.0,
+        -250.0,
+        -9.0
+      ],
+      "motion_min_max": [
+        -2.8009884357452393,
+        -1.657425880432129
+      ],
+      "dense_action_range": [
+        -2.8010001182556152,
+        2.8010001182556152
+      ]
+    },
+    "FBL_FOOT_JOINT": {
+      "urdf_axis": {
+        "xyz": "0 1 0"
+      },
+      "urdf_limit": {
+        "lower": "-99999",
+        "upper": "99999",
+        "effort": "28.68",
+        "velocity": "110"
+      },
+      "mj_axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "mj_limited": true,
+      "mj_range": [
+        -99999.0,
+        99999.0
+      ],
+      "mj_ctrlrange": [
+        0.0,
+        0.0
+      ],
+      "mj_forcerange": [
+        -28.68,
+        28.68
+      ],
+      "gain": [
+        0.5,
+        0.0,
+        0.0
+      ],
+      "bias": [
+        0.0,
+        0.0,
+        -0.5
+      ],
+      "motion_min_max": [
+        -2.4322540760040283,
+        127.99675750732422
+      ],
+      "dense_action_range": [
+        -9.0,
+        9.0
+      ]
+    },
+    "RAR_ABAD_JOINT": {
+      "urdf_axis": {
+        "xyz": "1 0 0"
+      },
+      "urdf_limit": {
+        "lower": "-0.697",
+        "upper": "0.523",
+        "effort": "180",
+        "velocity": "16.75"
+      },
+      "mj_axis": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "mj_limited": true,
+      "mj_range": [
+        -0.697,
+        0.523
+      ],
+      "mj_ctrlrange": [
+        -1.417,
+        1.243
+      ],
+      "mj_forcerange": [
+        -180.0,
+        180.0
+      ],
+      "gain": [
+        250.0,
+        0.0,
+        0.0
+      ],
+      "bias": [
+        0.0,
+        -250.0,
+        -9.0
+      ],
+      "motion_min_max": [
+        -0.16784165799617767,
+        0.18092547357082367
+      ],
+      "dense_action_range": [
+        -0.6970000267028809,
+        0.5230000019073486
+      ]
+    },
+    "RAR_HIP_JOINT": {
+      "urdf_axis": {
+        "xyz": "0 1 0"
+      },
+      "urdf_limit": {
+        "lower": "-2.443",
+        "upper": "2.443",
+        "effort": "180",
+        "velocity": "16.75"
+      },
+      "mj_axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "mj_limited": true,
+      "mj_range": [
+        -2.443,
+        2.443
+      ],
+      "mj_ctrlrange": [
+        -3.163,
+        3.163
+      ],
+      "mj_forcerange": [
+        -180.0,
+        180.0
+      ],
+      "gain": [
+        250.0,
+        0.0,
+        0.0
+      ],
+      "bias": [
+        0.0,
+        -250.0,
+        -9.0
+      ],
+      "motion_min_max": [
+        -1.4883034229278564,
+        -0.9268203377723694
+      ],
+      "dense_action_range": [
+        -2.443000078201294,
+        2.442999839782715
+      ]
+    },
+    "RAR_KNEE_JOINT": {
+      "urdf_axis": {
+        "xyz": "0 1 0"
+      },
+      "urdf_limit": {
+        "lower": "-2.801",
+        "upper": "2.801",
+        "effort": "180",
+        "velocity": "16.75"
+      },
+      "mj_axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "mj_limited": true,
+      "mj_range": [
+        -2.801,
+        2.801
+      ],
+      "mj_ctrlrange": [
+        -3.521,
+        3.521
+      ],
+      "mj_forcerange": [
+        -180.0,
+        180.0
+      ],
+      "gain": [
+        250.0,
+        0.0,
+        0.0
+      ],
+      "bias": [
+        0.0,
+        -250.0,
+        -9.0
+      ],
+      "motion_min_max": [
+        1.7001559734344482,
+        2.327303171157837
+      ],
+      "dense_action_range": [
+        -2.8010001182556152,
+        2.8010001182556152
+      ]
+    },
+    "RAR_FOOT_JOINT": {
+      "urdf_axis": {
+        "xyz": "0 1 0"
+      },
+      "urdf_limit": {
+        "lower": "-99999",
+        "upper": "99999",
+        "effort": "28.68",
+        "velocity": "110"
+      },
+      "mj_axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "mj_limited": true,
+      "mj_range": [
+        -99999.0,
+        99999.0
+      ],
+      "mj_ctrlrange": [
+        0.0,
+        0.0
+      ],
+      "mj_forcerange": [
+        -28.68,
+        28.68
+      ],
+      "gain": [
+        0.5,
+        0.0,
+        0.0
+      ],
+      "bias": [
+        0.0,
+        0.0,
+        -0.5
+      ],
+      "motion_min_max": [
+        -2.3745319843292236,
+        129.3274688720703
+      ],
+      "dense_action_range": [
+        -9.0,
+        9.0
+      ]
+    },
+    "RBL_ABAD_JOINT": {
+      "urdf_axis": {
+        "xyz": "1 0 0"
+      },
+      "urdf_limit": {
+        "lower": "-0.523",
+        "upper": "0.697",
+        "effort": "180",
+        "velocity": "16.75"
+      },
+      "mj_axis": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "mj_limited": true,
+      "mj_range": [
+        -0.523,
+        0.697
+      ],
+      "mj_ctrlrange": [
+        -1.243,
+        1.417
+      ],
+      "mj_forcerange": [
+        -180.0,
+        180.0
+      ],
+      "gain": [
+        250.0,
+        0.0,
+        0.0
+      ],
+      "bias": [
+        0.0,
+        -250.0,
+        -9.0
+      ],
+      "motion_min_max": [
+        -0.1812988966703415,
+        0.1672549694776535
+      ],
+      "dense_action_range": [
+        -0.5230000019073486,
+        0.6970000267028809
+      ]
+    },
+    "RBL_HIP_JOINT": {
+      "urdf_axis": {
+        "xyz": "0 1 0"
+      },
+      "urdf_limit": {
+        "lower": "-2.443",
+        "upper": "2.443",
+        "effort": "180",
+        "velocity": "16.75"
+      },
+      "mj_axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "mj_limited": true,
+      "mj_range": [
+        -2.443,
+        2.443
+      ],
+      "mj_ctrlrange": [
+        -3.163,
+        3.163
+      ],
+      "mj_forcerange": [
+        -180.0,
+        180.0
+      ],
+      "gain": [
+        250.0,
+        0.0,
+        0.0
+      ],
+      "bias": [
+        0.0,
+        -250.0,
+        -9.0
+      ],
+      "motion_min_max": [
+        -1.4885027408599854,
+        -0.9267563819885254
+      ],
+      "dense_action_range": [
+        -2.443000078201294,
+        2.442999839782715
+      ]
+    },
+    "RBL_KNEE_JOINT": {
+      "urdf_axis": {
+        "xyz": "0 1 0"
+      },
+      "urdf_limit": {
+        "lower": "-2.801",
+        "upper": "2.801",
+        "effort": "180",
+        "velocity": "16.75"
+      },
+      "mj_axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "mj_limited": true,
+      "mj_range": [
+        -2.801,
+        2.801
+      ],
+      "mj_ctrlrange": [
+        -3.521,
+        3.521
+      ],
+      "mj_forcerange": [
+        -180.0,
+        180.0
+      ],
+      "gain": [
+        250.0,
+        0.0,
+        0.0
+      ],
+      "bias": [
+        0.0,
+        -250.0,
+        -9.0
+      ],
+      "motion_min_max": [
+        1.7000492811203003,
+        2.3275272846221924
+      ],
+      "dense_action_range": [
+        -2.8010001182556152,
+        2.8010001182556152
+      ]
+    },
+    "RBL_FOOT_JOINT": {
+      "urdf_axis": {
+        "xyz": "0 1 0"
+      },
+      "urdf_limit": {
+        "lower": "-99999",
+        "upper": "99999",
+        "effort": "28.68",
+        "velocity": "110"
+      },
+      "mj_axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "mj_limited": true,
+      "mj_range": [
+        -99999.0,
+        99999.0
+      ],
+      "mj_ctrlrange": [
+        0.0,
+        0.0
+      ],
+      "mj_forcerange": [
+        -28.68,
+        28.68
+      ],
+      "gain": [
+        0.5,
+        0.0,
+        0.0
+      ],
+      "bias": [
+        0.0,
+        0.0,
+        -0.5
+      ],
+      "motion_min_max": [
+        -2.299348831176758,
+        130.25047302246094
+      ],
+      "dense_action_range": [
+        -9.0,
+        9.0
+      ]
+    },
+    "piper_x_joint1": {
+      "urdf_axis": {
+        "xyz": "0 0 1"
+      },
+      "urdf_limit": {
+        "lower": "-2.618",
+        "upper": "2.618",
+        "effort": "100",
+        "velocity": "10"
+      },
+      "mj_axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "mj_limited": true,
+      "mj_range": [
+        -2.618,
+        2.618
+      ],
+      "mj_ctrlrange": [
+        -5.743,
+        5.743
+      ],
+      "mj_forcerange": [
+        -100.0,
+        100.0
+      ],
+      "gain": [
+        32.0,
+        0.0,
+        0.0
+      ],
+      "bias": [
+        0.0,
+        -32.0,
+        -1.0
+      ],
+      "motion_min_max": [
+        -7.693020052101929e-06,
+        0.003433043137192726
+      ],
+      "dense_action_range": [
+        -2.618000030517578,
+        2.618000030517578
+      ]
+    },
+    "piper_x_joint2": {
+      "urdf_axis": {
+        "xyz": "0 0 1"
+      },
+      "urdf_limit": {
+        "lower": "0",
+        "upper": "3.14",
+        "effort": "100",
+        "velocity": "10"
+      },
+      "mj_axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "mj_limited": true,
+      "mj_range": [
+        0.0,
+        3.14
+      ],
+      "mj_ctrlrange": [
+        -3.125,
+        6.265
+      ],
+      "mj_forcerange": [
+        -100.0,
+        100.0
+      ],
+      "gain": [
+        32.0,
+        0.0,
+        0.0
+      ],
+      "bias": [
+        0.0,
+        -32.0,
+        -1.0
+      ],
+      "motion_min_max": [
+        0.800000011920929,
+        2.9369425773620605
+      ],
+      "dense_action_range": [
+        0.0,
+        3.1399998664855957
+      ]
+    },
+    "piper_x_joint3": {
+      "urdf_axis": {
+        "xyz": "0 0 1"
+      },
+      "urdf_limit": {
+        "lower": "-2.9671",
+        "upper": "0",
+        "effort": "100",
+        "velocity": "10"
+      },
+      "mj_axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "mj_limited": true,
+      "mj_range": [
+        -2.9671,
+        0.0
+      ],
+      "mj_ctrlrange": [
+        -6.0921,
+        3.125
+      ],
+      "mj_forcerange": [
+        -100.0,
+        100.0
+      ],
+      "gain": [
+        32.0,
+        0.0,
+        0.0
+      ],
+      "bias": [
+        0.0,
+        -32.0,
+        -1.0
+      ],
+      "motion_min_max": [
+        -2.4524800777435303,
+        -0.4000000059604645
+      ],
+      "dense_action_range": [
+        -2.967099905014038,
+        0.0
+      ]
+    },
+    "piper_x_joint4": {
+      "urdf_axis": {
+        "xyz": "0 0 1"
+      },
+      "urdf_limit": {
+        "lower": "-1.57",
+        "upper": "1.57",
+        "effort": "100",
+        "velocity": "10"
+      },
+      "mj_axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "mj_limited": true,
+      "mj_range": [
+        -1.57,
+        1.57
+      ],
+      "mj_ctrlrange": [
+        -4.695,
+        4.695
+      ],
+      "mj_forcerange": [
+        -100.0,
+        100.0
+      ],
+      "gain": [
+        32.0,
+        0.0,
+        0.0
+      ],
+      "bias": [
+        0.0,
+        -32.0,
+        -1.0
+      ],
+      "motion_min_max": [
+        0.14527523517608643,
+        1.222489356994629
+      ],
+      "dense_action_range": [
+        -1.5699999332427979,
+        1.5700000524520874
+      ]
+    },
+    "piper_x_joint5": {
+      "urdf_axis": {
+        "xyz": "0 0 1"
+      },
+      "urdf_limit": {
+        "lower": "-1.57",
+        "upper": "1.57",
+        "effort": "100",
+        "velocity": "10"
+      },
+      "mj_axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "mj_limited": true,
+      "mj_range": [
+        -1.57,
+        1.57
+      ],
+      "mj_ctrlrange": [
+        -4.695,
+        4.695
+      ],
+      "mj_forcerange": [
+        -100.0,
+        100.0
+      ],
+      "gain": [
+        32.0,
+        0.0,
+        0.0
+      ],
+      "bias": [
+        0.0,
+        -32.0,
+        -1.0
+      ],
+      "motion_min_max": [
+        -7.312549314519856e-06,
+        0.007818581536412239
+      ],
+      "dense_action_range": [
+        -1.5700000524520874,
+        1.5700000524520874
+      ]
+    },
+    "piper_x_joint6": {
+      "urdf_axis": {
+        "xyz": "0 0 1"
+      },
+      "urdf_limit": {
+        "lower": "-3.14",
+        "upper": "3.14",
+        "effort": "100",
+        "velocity": "10"
+      },
+      "mj_axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "mj_limited": true,
+      "mj_range": [
+        -3.14,
+        3.14
+      ],
+      "mj_ctrlrange": [
+        -6.265,
+        6.265
+      ],
+      "mj_forcerange": [
+        -100.0,
+        100.0
+      ],
+      "gain": [
+        32.0,
+        0.0,
+        0.0
+      ],
+      "bias": [
+        0.0,
+        -32.0,
+        -1.0
+      ],
+      "motion_min_max": [
+        3.039994716644287,
+        3.0915982723236084
+      ],
+      "dense_action_range": [
+        -3.1399998664855957,
+        3.140000104904175
+      ]
+    },
+    "piper_x_joint7": {
+      "urdf_axis": null,
+      "urdf_limit": null,
+      "mj_axis": [
+        3.6732099999504398e-06,
+        -3.6732099999504398e-06,
+        -0.9999999999865077
+      ],
+      "mj_limited": true,
+      "mj_range": [
+        0.0,
+        0.05
+      ],
+      "mj_ctrlrange": [
+        -0.0176471,
+        0.0676471
+      ],
+      "mj_forcerange": [
+        -15.0,
+        15.0
+      ],
+      "gain": [
+        850.0,
+        0.0,
+        0.0
+      ],
+      "bias": [
+        0.0,
+        -850.0,
+        -4.0
+      ],
+      "motion_min_max": [
+        0.02749999612569809,
+        0.05000000074505806
+      ],
+      "dense_action_range": [
+        0,
+        0.05
+      ]
+    },
+    "piper_x_joint8": {
+      "urdf_axis": null,
+      "urdf_limit": null,
+      "mj_axis": [
+        -3.6732099999504398e-06,
+        3.6732099999504398e-06,
+        -0.9999999999865077
+      ],
+      "mj_limited": true,
+      "mj_range": [
+        0.0,
+        0.05
+      ],
+      "mj_ctrlrange": [
+        -0.0176471,
+        0.0676471
+      ],
+      "mj_forcerange": [
+        -15.0,
+        15.0
+      ],
+      "gain": [
+        850.0,
+        0.0,
+        0.0
+      ],
+      "bias": [
+        0.0,
+        -850.0,
+        -4.0
+      ],
+      "motion_min_max": [
+        0.02749999612569809,
+        0.05000000074505806
+      ],
+      "dense_action_range": [
+        0,
+        0.05
+      ]
+    }
+  },
+  "rollouts": {
+    "latest": {
+      "step": 52381696,
+      "retained_terminal_reward": -6.9380035400390625,
+      "masked_terminal_bootstrap": -0.006089900620281696,
+      "with_absorption_and_new_reward": [
+        {
+          "step": 1,
+          "active": 512,
+          "hard_done": 185,
+          "raw_max": 15.38995361328125,
+          "critic_absmax": 18.98396110534668,
+          "reward_absmax": {
+            "base_position": 0.8864061236381531,
+            "base_orientation": 0.5405521392822266,
+            "leg_position": 0.763910710811615,
+            "arm_position": 0.610154390335083,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.5271214246749878,
+            "tcp_fine": 0.14231666922569275,
+            "linear_velocity": 0.28576937317848206,
+            "wheel_speed": 0.10938416421413422,
+            "leg_velocity": 0.007548266090452671,
+            "arm_velocity": 0.00021521114103961736,
+            "angular_velocity": 0.062245626002550125,
+            "approach": 0.0006063865148462355,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 120.06330108642578,
+            "collision": 0.0,
+            "fall": 7.0,
+            "smooth": 0.18970230221748352,
+            "drop": 0.0
+          },
+          "base_pos": 4.694738864898682,
+          "base_linear": 3.6400094032287598,
+          "base_angular": 17.096027374267578,
+          "legs": 124.19247436523438,
+          "wheels": 57.576080322265625,
+          "arms": 612.306396484375,
+          "jaw": 501.052734375,
+          "ball_vel": 6.2119622230529785
+        },
+        {
+          "step": 2,
+          "active": 327,
+          "hard_done": 99,
+          "raw_max": 15.901237487792969,
+          "critic_absmax": 37.77293395996094,
+          "reward_absmax": {
+            "base_position": 0.8482367396354675,
+            "base_orientation": 0.5018818974494934,
+            "leg_position": 0.7545366287231445,
+            "arm_position": 0.6260983347892761,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.5284854769706726,
+            "tcp_fine": 0.1464625597000122,
+            "linear_velocity": 0.1445384919643402,
+            "wheel_speed": 0.05880112573504448,
+            "leg_velocity": 0.007167276926338673,
+            "arm_velocity": 0.0008100022678263485,
+            "angular_velocity": 0.08109552413225174,
+            "approach": 0.006410752423107624,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 0.7520557045936584,
+            "collision": 0.0,
+            "fall": 7.0,
+            "smooth": 0.11184138059616089,
+            "drop": 0.0
+          },
+          "base_pos": 4.381968975067139,
+          "base_linear": 3.4997737407684326,
+          "base_angular": 17.514429092407227,
+          "legs": 104.86861419677734,
+          "wheels": 54.12872314453125,
+          "arms": 588.3272705078125,
+          "jaw": 130.49365234375,
+          "ball_vel": 6.153575420379639
+        },
+        {
+          "step": 3,
+          "active": 228,
+          "hard_done": 29,
+          "raw_max": 14.653127670288086,
+          "critic_absmax": 46.81544876098633,
+          "reward_absmax": {
+            "base_position": 0.8382939696311951,
+            "base_orientation": 0.5190370082855225,
+            "leg_position": 0.7409777045249939,
+            "arm_position": 0.5895871520042419,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.5566586256027222,
+            "tcp_fine": 0.26082396507263184,
+            "linear_velocity": 0.4877840578556061,
+            "wheel_speed": 0.06900690495967865,
+            "leg_velocity": 0.010040737688541412,
+            "arm_velocity": 1.245614462269673e-11,
+            "angular_velocity": 0.07215317338705063,
+            "approach": 0.01387337502092123,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 0.055389150977134705,
+            "collision": 0.0,
+            "fall": 7.0,
+            "smooth": 0.08373197168111801,
+            "drop": 0.0
+          },
+          "base_pos": 4.1824259757995605,
+          "base_linear": 3.47554349899292,
+          "base_angular": 17.77308464050293,
+          "legs": 101.27484893798828,
+          "wheels": 74.6055679321289,
+          "arms": 375.075927734375,
+          "jaw": 130.74806213378906,
+          "ball_vel": 6.089530944824219
+        },
+        {
+          "step": 4,
+          "active": 199,
+          "hard_done": 28,
+          "raw_max": 15.260509490966797,
+          "critic_absmax": 7.856023788452148,
+          "reward_absmax": {
+            "base_position": 0.8349836468696594,
+            "base_orientation": 0.5266547799110413,
+            "leg_position": 0.7154717445373535,
+            "arm_position": 0.608383059501648,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.5583730936050415,
+            "tcp_fine": 0.269890159368515,
+            "linear_velocity": 0.19813941419124603,
+            "wheel_speed": 0.005290953908115625,
+            "leg_velocity": 0.008649908937513828,
+            "arm_velocity": 9.877511031319841e-10,
+            "angular_velocity": 0.08199933171272278,
+            "approach": 0.00020911874889861792,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 6.0555626077984925e-06,
+            "collision": 0.0,
+            "fall": 7.0,
+            "smooth": 0.06869343668222427,
+            "drop": 0.0
+          },
+          "base_pos": 4.191234588623047,
+          "base_linear": 3.4233760833740234,
+          "base_angular": 14.72634220123291,
+          "legs": 108.96763610839844,
+          "wheels": 66.17527770996094,
+          "arms": 526.6531372070312,
+          "jaw": 131.8188934326172,
+          "ball_vel": 6.0298237800598145
+        },
+        {
+          "step": 5,
+          "active": 171,
+          "hard_done": 21,
+          "raw_max": 14.584083557128906,
+          "critic_absmax": 7.546966552734375,
+          "reward_absmax": {
+            "base_position": 0.8016139268875122,
+            "base_orientation": 0.4984217882156372,
+            "leg_position": 0.723376989364624,
+            "arm_position": 0.6042302250862122,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.47184523940086365,
+            "tcp_fine": 0.041561201214790344,
+            "linear_velocity": 0.24140088260173798,
+            "wheel_speed": 0.05727795884013176,
+            "leg_velocity": 0.035593774169683456,
+            "arm_velocity": 1.159731866096081e-08,
+            "angular_velocity": 0.09615661203861237,
+            "approach": 0.0002306446258444339,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 0.001624978962354362,
+            "collision": 0.0,
+            "fall": 7.0,
+            "smooth": 0.14761069416999817,
+            "drop": 0.0
+          },
+          "base_pos": 4.0277886390686035,
+          "base_linear": 2.767883777618408,
+          "base_angular": 20.80925178527832,
+          "legs": 93.28239440917969,
+          "wheels": 76.11689758300781,
+          "arms": 525.1267700195312,
+          "jaw": 130.64794921875,
+          "ball_vel": 5.942727088928223
+        },
+        {
+          "step": 6,
+          "active": 150,
+          "hard_done": 20,
+          "raw_max": 15.133378028869629,
+          "critic_absmax": 6.76945686340332,
+          "reward_absmax": {
+            "base_position": 0.8090727925300598,
+            "base_orientation": 0.49606916308403015,
+            "leg_position": 0.6901340484619141,
+            "arm_position": 0.6130533218383789,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.36569249629974365,
+            "tcp_fine": 0.002448334824293852,
+            "linear_velocity": 0.1197257786989212,
+            "wheel_speed": 0.10618666559457779,
+            "leg_velocity": 0.0030027320608496666,
+            "arm_velocity": 0.00015339686069637537,
+            "angular_velocity": 0.034438494592905045,
+            "approach": 0.0004311559023335576,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 1.4322658777236938,
+            "collision": 0.0,
+            "fall": 7.0,
+            "smooth": 0.10524346679449081,
+            "drop": 0.0
+          },
+          "base_pos": 4.042140483856201,
+          "base_linear": 3.1097159385681152,
+          "base_angular": 15.52340316772461,
+          "legs": 136.03355407714844,
+          "wheels": 63.193817138671875,
+          "arms": 668.4622192382812,
+          "jaw": 182.28424072265625,
+          "ball_vel": 5.883153915405273
+        },
+        {
+          "step": 7,
+          "active": 130,
+          "hard_done": 19,
+          "raw_max": 14.961343765258789,
+          "critic_absmax": 7.128164291381836,
+          "reward_absmax": {
+            "base_position": 0.8049587607383728,
+            "base_orientation": 0.4737498462200165,
+            "leg_position": 0.7091509699821472,
+            "arm_position": 0.6317166686058044,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.36025920510292053,
+            "tcp_fine": 0.00207318551838398,
+            "linear_velocity": 0.16717740893363953,
+            "wheel_speed": 0.034639209508895874,
+            "leg_velocity": 0.002621210878714919,
+            "arm_velocity": 0.0007192858611233532,
+            "angular_velocity": 0.08442481607198715,
+            "approach": 0.00033156806603074074,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 1.2190754413604736,
+            "collision": 0.0,
+            "fall": 7.0,
+            "smooth": 0.11735548824071884,
+            "drop": 0.0
+          },
+          "base_pos": 4.060433387756348,
+          "base_linear": 3.0760648250579834,
+          "base_angular": 17.62912368774414,
+          "legs": 99.3029556274414,
+          "wheels": 55.129058837890625,
+          "arms": 663.6002807617188,
+          "jaw": 126.45973205566406,
+          "ball_vel": 5.781111717224121
+        },
+        {
+          "step": 8,
+          "active": 111,
+          "hard_done": 16,
+          "raw_max": 14.220773696899414,
+          "critic_absmax": 6.63015079498291,
+          "reward_absmax": {
+            "base_position": 0.8286392092704773,
+            "base_orientation": 0.44122743606567383,
+            "leg_position": 0.6976644992828369,
+            "arm_position": 0.593275785446167,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.24598541855812073,
+            "tcp_fine": 2.9885673939133994e-05,
+            "linear_velocity": 0.15358057618141174,
+            "wheel_speed": 0.10187722742557526,
+            "leg_velocity": 0.0006623162189498544,
+            "arm_velocity": 0.017664747312664986,
+            "angular_velocity": 0.023483971133828163,
+            "approach": 0.00018806145817507058,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 19.911258697509766,
+            "collision": 0.0,
+            "fall": 7.0,
+            "smooth": 0.06479242444038391,
+            "drop": 0.0
+          },
+          "base_pos": 4.076478958129883,
+          "base_linear": 3.6609957218170166,
+          "base_angular": 11.683982849121094,
+          "legs": 99.96272277832031,
+          "wheels": 68.32965087890625,
+          "arms": 659.2069702148438,
+          "jaw": 203.18626403808594,
+          "ball_vel": 5.008652687072754
+        },
+        {
+          "step": 9,
+          "active": 95,
+          "hard_done": 19,
+          "raw_max": 14.554079055786133,
+          "critic_absmax": 7.168031692504883,
+          "reward_absmax": {
+            "base_position": 0.846307098865509,
+            "base_orientation": 0.46886807680130005,
+            "leg_position": 0.6782247424125671,
+            "arm_position": 0.5978896021842957,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.3395156264305115,
+            "tcp_fine": 0.0010726751061156392,
+            "linear_velocity": 0.044302307069301605,
+            "wheel_speed": 0.026369525119662285,
+            "leg_velocity": 2.729052084760042e-06,
+            "arm_velocity": 1.5332993825722951e-06,
+            "angular_velocity": 0.07503166794776917,
+            "approach": 0.0001784150517778471,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 0.2012164145708084,
+            "collision": 0.0,
+            "fall": 7.0,
+            "smooth": 0.08383933454751968,
+            "drop": 0.0
+          },
+          "base_pos": 4.092450141906738,
+          "base_linear": 3.2877354621887207,
+          "base_angular": 18.450910568237305,
+          "legs": 94.40412139892578,
+          "wheels": 80.56517028808594,
+          "arms": 495.20587158203125,
+          "jaw": 105.9465560913086,
+          "ball_vel": 4.993205547332764
+        },
+        {
+          "step": 10,
+          "active": 76,
+          "hard_done": 13,
+          "raw_max": 14.573210716247559,
+          "critic_absmax": 7.362316131591797,
+          "reward_absmax": {
+            "base_position": 0.8516705632209778,
+            "base_orientation": 0.48666420578956604,
+            "leg_position": 0.6652211546897888,
+            "arm_position": 0.608309805393219,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.2384539097547531,
+            "tcp_fine": 2.115479946951382e-05,
+            "linear_velocity": 0.017573146149516106,
+            "wheel_speed": 0.002768041333183646,
+            "leg_velocity": 2.6368155886302702e-05,
+            "arm_velocity": 0.001064030104316771,
+            "angular_velocity": 0.04080093652009964,
+            "approach": 2.8861812097602524e-05,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 5.9209181557662305e-08,
+            "collision": 0.0,
+            "fall": 7.0,
+            "smooth": 0.08479370921850204,
+            "drop": 0.0
+          },
+          "base_pos": 4.108815670013428,
+          "base_linear": 3.642947196960449,
+          "base_angular": 15.649113655090332,
+          "legs": 134.91909790039062,
+          "wheels": 50.146907806396484,
+          "arms": 509.12213134765625,
+          "jaw": 158.94976806640625,
+          "ball_vel": 4.921731948852539
+        },
+        {
+          "step": 11,
+          "active": 63,
+          "hard_done": 14,
+          "raw_max": 14.57784652709961,
+          "critic_absmax": 9.250778198242188,
+          "reward_absmax": {
+            "base_position": 0.6132030487060547,
+            "base_orientation": 0.4652693569660187,
+            "leg_position": 0.6798014640808105,
+            "arm_position": 0.6064610481262207,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.3147425353527069,
+            "tcp_fine": 0.00046223655226640403,
+            "linear_velocity": 0.12818782031536102,
+            "wheel_speed": 0.046607498079538345,
+            "leg_velocity": 8.462255209451541e-05,
+            "arm_velocity": 1.8899191900345613e-06,
+            "angular_velocity": 0.05556998401880264,
+            "approach": 5.3620671678800136e-05,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 0.0008571305661462247,
+            "collision": 0.0,
+            "fall": 7.0,
+            "smooth": 0.09419018030166626,
+            "drop": 0.0
+          },
+          "base_pos": 4.126081943511963,
+          "base_linear": 3.2956385612487793,
+          "base_angular": 16.669767379760742,
+          "legs": 120.00733184814453,
+          "wheels": 66.49533081054688,
+          "arms": 546.3596801757812,
+          "jaw": 167.01202392578125,
+          "ball_vel": 4.880106449127197
+        },
+        {
+          "step": 12,
+          "active": 49,
+          "hard_done": 11,
+          "raw_max": 14.720175743103027,
+          "critic_absmax": 12.647254943847656,
+          "reward_absmax": {
+            "base_position": 0.6031590700149536,
+            "base_orientation": 0.17268872261047363,
+            "leg_position": 0.655113160610199,
+            "arm_position": 0.6149421334266663,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.3424983024597168,
+            "tcp_fine": 0.0011821575462818146,
+            "linear_velocity": 0.04811535030603409,
+            "wheel_speed": 0.016175687313079834,
+            "leg_velocity": 4.0617429476697e-05,
+            "arm_velocity": 2.423613180583813e-37,
+            "angular_velocity": 0.02254895679652691,
+            "approach": 6.7732958086708095e-06,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 2.446263074874878,
+            "collision": 0.0,
+            "fall": 7.0,
+            "smooth": 0.03971177712082863,
+            "drop": 0.0
+          },
+          "base_pos": 4.143324375152588,
+          "base_linear": 3.3861613273620605,
+          "base_angular": 10.636423110961914,
+          "legs": 168.24166870117188,
+          "wheels": 40.210933685302734,
+          "arms": 686.6569213867188,
+          "jaw": 130.464111328125,
+          "ball_vel": 4.784596920013428
+        },
+        {
+          "step": 13,
+          "active": 38,
+          "hard_done": 8,
+          "raw_max": 14.361396789550781,
+          "critic_absmax": 21.69687271118164,
+          "reward_absmax": {
+            "base_position": 0.5722376108169556,
+            "base_orientation": 0.20791101455688477,
+            "leg_position": 0.6562830805778503,
+            "arm_position": 0.6306764483451843,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.07230837643146515,
+            "tcp_fine": 3.69364816510398e-11,
+            "linear_velocity": 0.002803136594593525,
+            "wheel_speed": 0.02309223636984825,
+            "leg_velocity": 5.227556175668724e-05,
+            "arm_velocity": 2.211071115059882e-16,
+            "angular_velocity": 0.07011599838733673,
+            "approach": 5.313841029419564e-06,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 5.292128844303079e-05,
+            "collision": 0.0,
+            "fall": 7.0,
+            "smooth": 0.03981073945760727,
+            "drop": 0.0
+          },
+          "base_pos": 4.16115665435791,
+          "base_linear": 2.6768462657928467,
+          "base_angular": 13.008913040161133,
+          "legs": 133.5846405029297,
+          "wheels": 73.01477813720703,
+          "arms": 617.7612915039062,
+          "jaw": 105.04379272460938,
+          "ball_vel": 4.7088212966918945
+        },
+        {
+          "step": 14,
+          "active": 30,
+          "hard_done": 5,
+          "raw_max": 15.315046310424805,
+          "critic_absmax": 31.413816452026367,
+          "reward_absmax": {
+            "base_position": 0.522550642490387,
+            "base_orientation": 0.24598634243011475,
+            "leg_position": 0.6631262898445129,
+            "arm_position": 0.5913558602333069,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.0312524139881134,
+            "tcp_fine": 3.3084264121970453e-15,
+            "linear_velocity": 0.13133291900157928,
+            "wheel_speed": 0.00297010806389153,
+            "leg_velocity": 4.151809662289452e-06,
+            "arm_velocity": 5.153538586455397e-05,
+            "angular_velocity": 0.007650237064808607,
+            "approach": 5.5871410040708724e-06,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 6.162320573821489e-07,
+            "collision": 0.0,
+            "fall": 7.0,
+            "smooth": 0.0656675398349762,
+            "drop": 0.0
+          },
+          "base_pos": 4.183860778808594,
+          "base_linear": 2.4893577098846436,
+          "base_angular": 10.387243270874023,
+          "legs": 106.65101623535156,
+          "wheels": 60.63652420043945,
+          "arms": 388.362060546875,
+          "jaw": 117.44044494628906,
+          "ball_vel": 4.602808952331543
+        },
+        {
+          "step": 15,
+          "active": 25,
+          "hard_done": 3,
+          "raw_max": 14.96312427520752,
+          "critic_absmax": 50.328285217285156,
+          "reward_absmax": {
+            "base_position": 0.45522087812423706,
+            "base_orientation": 0.11561740934848785,
+            "leg_position": 0.6675209403038025,
+            "arm_position": 0.5979986786842346,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.01006536278873682,
+            "tcp_fine": 1.1281129583676539e-20,
+            "linear_velocity": 4.682047347159823e-06,
+            "wheel_speed": 0.005558439064770937,
+            "leg_velocity": 3.0659262847620994e-05,
+            "arm_velocity": 4.360069008767009e-19,
+            "angular_velocity": 0.010319074615836143,
+            "approach": 3.202912921551615e-06,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 4.308037954148247e-11,
+            "collision": 0.0,
+            "fall": 7.0,
+            "smooth": 0.03551628440618515,
+            "drop": 0.0
+          },
+          "base_pos": 4.205981254577637,
+          "base_linear": 3.1306710243225098,
+          "base_angular": 6.984734535217285,
+          "legs": 125.50051879882812,
+          "wheels": 41.889320373535156,
+          "arms": 459.83795166015625,
+          "jaw": 102.24922180175781,
+          "ball_vel": 4.512314796447754
+        },
+        {
+          "step": 16,
+          "active": 22,
+          "hard_done": 2,
+          "raw_max": 15.738787651062012,
+          "critic_absmax": 42.2801513671875,
+          "reward_absmax": {
+            "base_position": 0.37978923320770264,
+            "base_orientation": 0.022791460156440735,
+            "leg_position": 0.659448504447937,
+            "arm_position": 0.5787422060966492,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.011074727401137352,
+            "tcp_fine": 3.262149273668534e-20,
+            "linear_velocity": 0.001596255460754037,
+            "wheel_speed": 2.578208841441665e-05,
+            "leg_velocity": 1.1941723165875828e-08,
+            "arm_velocity": 0.0,
+            "angular_velocity": 0.042856983840465546,
+            "approach": 1.7033799482059478e-16,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 4.098366090943273e-10,
+            "collision": 0.0,
+            "fall": 7.0,
+            "smooth": 0.05292237177491188,
+            "drop": 0.0
+          },
+          "base_pos": 4.232241153717041,
+          "base_linear": 2.5347418785095215,
+          "base_angular": 9.460168838500977,
+          "legs": 74.5077896118164,
+          "wheels": 42.67189025878906,
+          "arms": 380.49407958984375,
+          "jaw": 85.11864471435547,
+          "ball_vel": 4.4052958488464355
+        },
+        {
+          "step": 17,
+          "active": 20,
+          "hard_done": 2,
+          "raw_max": 15.084247589111328,
+          "critic_absmax": 43.10847091674805,
+          "reward_absmax": {
+            "base_position": 0.30320069193840027,
+            "base_orientation": 0.002346138469874859,
+            "leg_position": 0.6199097633361816,
+            "arm_position": 0.501285970211029,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.000521581678185612,
+            "tcp_fine": 5.874069822950635e-35,
+            "linear_velocity": 0.000533202663064003,
+            "wheel_speed": 0.002572057070210576,
+            "leg_velocity": 1.1162380048057585e-11,
+            "arm_velocity": 1.9156306552690124e-15,
+            "angular_velocity": 0.030047191306948662,
+            "approach": 9.427829412753555e-17,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 1.1450666193013603e-08,
+            "collision": 0.0,
+            "fall": 7.0,
+            "smooth": 0.06702712923288345,
+            "drop": 0.0
+          },
+          "base_pos": 4.258727073669434,
+          "base_linear": 2.8736441135406494,
+          "base_angular": 10.273650169372559,
+          "legs": 68.74861907958984,
+          "wheels": 29.060327529907227,
+          "arms": 287.2972412109375,
+          "jaw": 77.15886688232422,
+          "ball_vel": 4.302918434143066
+        },
+        {
+          "step": 18,
+          "active": 18,
+          "hard_done": 1,
+          "raw_max": 15.170501708984375,
+          "critic_absmax": 40.94517517089844,
+          "reward_absmax": {
+            "base_position": 0.13172349333763123,
+            "base_orientation": 0.001477267243899405,
+            "leg_position": 0.6227369904518127,
+            "arm_position": 0.48209306597709656,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.00011477587395347655,
+            "tcp_fine": 2.90909561193832e-42,
+            "linear_velocity": 0.00011705944780260324,
+            "wheel_speed": 0.006492980755865574,
+            "leg_velocity": 7.460424455985049e-08,
+            "arm_velocity": 0.0,
+            "angular_velocity": 0.0012321941321715713,
+            "approach": 8.789815741868545e-17,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 3.747083610505797e-05,
+            "collision": 0.0,
+            "fall": 7.0,
+            "smooth": 0.07115122675895691,
+            "drop": 0.0
+          },
+          "base_pos": 4.287322521209717,
+          "base_linear": 2.604410409927368,
+          "base_angular": 12.799148559570312,
+          "legs": 79.97566223144531,
+          "wheels": 35.03207778930664,
+          "arms": 181.48410034179688,
+          "jaw": 83.583740234375,
+          "ball_vel": 4.151475429534912
+        },
+        {
+          "step": 19,
+          "active": 17,
+          "hard_done": 2,
+          "raw_max": 14.49870491027832,
+          "critic_absmax": 23.242876052856445,
+          "reward_absmax": {
+            "base_position": 0.1406005173921585,
+            "base_orientation": 0.0009762286790646613,
+            "leg_position": 0.6369978785514832,
+            "arm_position": 0.45613136887550354,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 3.315648064017296e-05,
+            "tcp_fine": 0.0,
+            "linear_velocity": 9.139040776062757e-05,
+            "wheel_speed": 0.022829459980130196,
+            "leg_velocity": 1.4478010790242024e-08,
+            "arm_velocity": 1.0794282054168891e-25,
+            "angular_velocity": 0.02462473139166832,
+            "approach": 1.1588960788732304e-15,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 6.23573359916918e-05,
+            "collision": 0.0,
+            "fall": 7.0,
+            "smooth": 0.04007015377283096,
+            "drop": 0.0
+          },
+          "base_pos": 2.2717478275299072,
+          "base_linear": 2.5414886474609375,
+          "base_angular": 11.208765983581543,
+          "legs": 89.17508697509766,
+          "wheels": 31.851842880249023,
+          "arms": 196.39779663085938,
+          "jaw": 76.51351928710938,
+          "ball_vel": 4.1023359298706055
+        },
+        {
+          "step": 20,
+          "active": 15,
+          "hard_done": 1,
+          "raw_max": 14.963432312011719,
+          "critic_absmax": 13.487459182739258,
+          "reward_absmax": {
+            "base_position": 0.15158770978450775,
+            "base_orientation": 0.0008381149382330477,
+            "leg_position": 0.6063696146011353,
+            "arm_position": 0.41524526476860046,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 2.1457999537233263e-05,
+            "tcp_fine": 0.0,
+            "linear_velocity": 0.00011332187568768859,
+            "wheel_speed": 0.00013188626326154917,
+            "leg_velocity": 2.4249846922175244e-12,
+            "arm_velocity": 0.0,
+            "angular_velocity": 0.00037494456046260893,
+            "approach": 5.545547406156891e-14,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 5.086904645613694e-15,
+            "collision": 0.0,
+            "fall": 7.0,
+            "smooth": 0.06326616555452347,
+            "drop": 0.0
+          },
+          "base_pos": 2.2896347045898438,
+          "base_linear": 2.6234729290008545,
+          "base_angular": 9.688404083251953,
+          "legs": 95.32698822021484,
+          "wheels": 36.90703201293945,
+          "arms": 251.84500122070312,
+          "jaw": 87.59716033935547,
+          "ball_vel": 4.024720668792725
+        },
+        {
+          "step": 21,
+          "active": 14,
+          "hard_done": 0,
+          "raw_max": 13.968368530273438,
+          "critic_absmax": 17.454017639160156,
+          "reward_absmax": {
+            "base_position": 0.16745296120643616,
+            "base_orientation": 0.0006814271910116076,
+            "leg_position": 0.6224732398986816,
+            "arm_position": 0.42035165429115295,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 4.631691354006762e-06,
+            "tcp_fine": 0.0,
+            "linear_velocity": 8.804470780887641e-06,
+            "wheel_speed": 3.4260767279192805e-05,
+            "leg_velocity": 4.597635779646225e-05,
+            "arm_velocity": 0.0,
+            "angular_velocity": 0.017859045416116714,
+            "approach": 1.2843468422032295e-13,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 1.2822683004287683e-07,
+            "collision": 0.0,
+            "fall": 0.0,
+            "smooth": 0.07878097146749496,
+            "drop": 0.0
+          },
+          "base_pos": 2.3125877380371094,
+          "base_linear": 2.9161341190338135,
+          "base_angular": 12.606460571289062,
+          "legs": 87.28379821777344,
+          "wheels": 32.962432861328125,
+          "arms": 255.83944702148438,
+          "jaw": 92.19135284423828,
+          "ball_vel": 3.9699625968933105
+        },
+        {
+          "step": 22,
+          "active": 14,
+          "hard_done": 1,
+          "raw_max": 13.70407485961914,
+          "critic_absmax": 26.9996395111084,
+          "reward_absmax": {
+            "base_position": 0.1789039820432663,
+            "base_orientation": 0.0005314357113093138,
+            "leg_position": 0.6283074021339417,
+            "arm_position": 0.3938407599925995,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 3.7243173665046925e-06,
+            "tcp_fine": 0.0,
+            "linear_velocity": 0.00012783562124241143,
+            "wheel_speed": 0.008910402655601501,
+            "leg_velocity": 1.7751421665934686e-08,
+            "arm_velocity": 7.425293498307286e-22,
+            "angular_velocity": 0.023286564275622368,
+            "approach": 1.030907740358529e-13,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 0.00014123220171313733,
+            "collision": 0.0,
+            "fall": 7.0,
+            "smooth": 0.0322585254907608,
+            "drop": 0.0
+          },
+          "base_pos": 2.335440158843994,
+          "base_linear": 2.814049243927002,
+          "base_angular": 10.540441513061523,
+          "legs": 72.27527618408203,
+          "wheels": 37.09088897705078,
+          "arms": 166.6868438720703,
+          "jaw": 76.1694107055664,
+          "ball_vel": 3.8383402824401855
+        },
+        {
+          "step": 23,
+          "active": 13,
+          "hard_done": 1,
+          "raw_max": 14.235143661499023,
+          "critic_absmax": 23.384416580200195,
+          "reward_absmax": {
+            "base_position": 0.1854456216096878,
+            "base_orientation": 0.0004268858174327761,
+            "leg_position": 0.6364607214927673,
+            "arm_position": 0.3748551309108734,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 3.862840003421297e-06,
+            "tcp_fine": 0.0,
+            "linear_velocity": 0.0001132023026002571,
+            "wheel_speed": 0.006535031367093325,
+            "leg_velocity": 8.550459460821003e-05,
+            "arm_velocity": 4.366465855554225e-09,
+            "angular_velocity": 0.024469753727316856,
+            "approach": 5.281837589369599e-14,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 4.575912999210674e-12,
+            "collision": 0.0,
+            "fall": 7.0,
+            "smooth": 0.02869483269751072,
+            "drop": 0.0
+          },
+          "base_pos": 2.3562734127044678,
+          "base_linear": 3.4901039600372314,
+          "base_angular": 12.779708862304688,
+          "legs": 79.50617980957031,
+          "wheels": 28.644132614135742,
+          "arms": 182.41075134277344,
+          "jaw": 86.46556091308594,
+          "ball_vel": 3.7934465408325195
+        },
+        {
+          "step": 24,
+          "active": 12,
+          "hard_done": 0,
+          "raw_max": 14.469093322753906,
+          "critic_absmax": 31.93117332458496,
+          "reward_absmax": {
+            "base_position": 0.18325579166412354,
+            "base_orientation": 0.000382211001124233,
+            "leg_position": 0.6316508054733276,
+            "arm_position": 0.3618224561214447,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 2.2935717769456687e-09,
+            "tcp_fine": 0.0,
+            "linear_velocity": 2.00444517872711e-07,
+            "wheel_speed": 0.00048448334564454854,
+            "leg_velocity": 0.0027280007489025593,
+            "arm_velocity": 0.0,
+            "angular_velocity": 0.004307623021304607,
+            "approach": 1.4469680878828606e-14,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 1.3651543229187268e-09,
+            "collision": 0.0,
+            "fall": 0.0,
+            "smooth": 0.03436899930238724,
+            "drop": 0.0
+          },
+          "base_pos": 2.1301159858703613,
+          "base_linear": 3.489311456680298,
+          "base_angular": 10.793331146240234,
+          "legs": 80.99793243408203,
+          "wheels": 39.46563720703125,
+          "arms": 193.89466857910156,
+          "jaw": 78.18305969238281,
+          "ball_vel": 3.6892075538635254
+        },
+        {
+          "step": 25,
+          "active": 12,
+          "hard_done": 0,
+          "raw_max": 15.817100524902344,
+          "critic_absmax": 13.188268661499023,
+          "reward_absmax": {
+            "base_position": 0.17292343080043793,
+            "base_orientation": 0.0003491742827463895,
+            "leg_position": 0.625486433506012,
+            "arm_position": 0.35542598366737366,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 3.0355618019228814e-10,
+            "tcp_fine": 0.0,
+            "linear_velocity": 3.02753977443615e-09,
+            "wheel_speed": 0.0052860211580991745,
+            "leg_velocity": 5.393748114812524e-09,
+            "arm_velocity": 0.0,
+            "angular_velocity": 0.015731995925307274,
+            "approach": 1.4977392215654597e-15,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 5.771716971025853e-08,
+            "collision": 0.0,
+            "fall": 0.0,
+            "smooth": 0.03520873188972473,
+            "drop": 0.0
+          },
+          "base_pos": 2.129183053970337,
+          "base_linear": 4.052272319793701,
+          "base_angular": 11.925629615783691,
+          "legs": 82.95101928710938,
+          "wheels": 25.103866577148438,
+          "arms": 197.10279846191406,
+          "jaw": 88.38858032226562,
+          "ball_vel": 3.67305326461792
+        },
+        {
+          "step": 26,
+          "active": 12,
+          "hard_done": 0,
+          "raw_max": 14.402647972106934,
+          "critic_absmax": 13.389491081237793,
+          "reward_absmax": {
+            "base_position": 0.15580697357654572,
+            "base_orientation": 0.00115491496399045,
+            "leg_position": 0.6099013686180115,
+            "arm_position": 0.35462847352027893,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 1.0110905168669859e-10,
+            "tcp_fine": 0.0,
+            "linear_velocity": 1.0897198128665547e-13,
+            "wheel_speed": 0.00025246228324249387,
+            "leg_velocity": 0.001396826351992786,
+            "arm_velocity": 0.0,
+            "angular_velocity": 0.000311127194436267,
+            "approach": 3.1452096218873645e-16,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 3.779651436275344e-08,
+            "collision": 0.0,
+            "fall": 0.0,
+            "smooth": 0.044725045561790466,
+            "drop": 0.0
+          },
+          "base_pos": 2.126389741897583,
+          "base_linear": 4.019317626953125,
+          "base_angular": 12.080053329467773,
+          "legs": 81.79113006591797,
+          "wheels": 45.029014587402344,
+          "arms": 186.6161651611328,
+          "jaw": 78.39553833007812,
+          "ball_vel": 3.6080727577209473
+        },
+        {
+          "step": 27,
+          "active": 12,
+          "hard_done": 0,
+          "raw_max": 14.923527717590332,
+          "critic_absmax": 13.9766263961792,
+          "reward_absmax": {
+            "base_position": 0.13406549394130707,
+            "base_orientation": 0.00452062301337719,
+            "leg_position": 0.6094639301300049,
+            "arm_position": 0.3532940447330475,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 8.905470250120118e-10,
+            "tcp_fine": 0.0,
+            "linear_velocity": 5.743435647865766e-15,
+            "wheel_speed": 0.0005731033743359149,
+            "leg_velocity": 0.0005082113202661276,
+            "arm_velocity": 0.0,
+            "angular_velocity": 0.002688145264983177,
+            "approach": 9.144880041956726e-17,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 4.249865459549085e-10,
+            "collision": 0.0,
+            "fall": 0.0,
+            "smooth": 0.036110006272792816,
+            "drop": 0.0
+          },
+          "base_pos": 2.1221165657043457,
+          "base_linear": 4.261974334716797,
+          "base_angular": 13.137289047241211,
+          "legs": 64.85850524902344,
+          "wheels": 28.50553321838379,
+          "arms": 180.3036651611328,
+          "jaw": 88.37155151367188,
+          "ball_vel": 3.5819754600524902
+        },
+        {
+          "step": 28,
+          "active": 12,
+          "hard_done": 1,
+          "raw_max": 13.369375228881836,
+          "critic_absmax": 12.909317970275879,
+          "reward_absmax": {
+            "base_position": 0.10922539979219437,
+            "base_orientation": 0.012434624135494232,
+            "leg_position": 0.6125605702400208,
+            "arm_position": 0.3561769723892212,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 5.724289042774444e-09,
+            "tcp_fine": 0.0,
+            "linear_velocity": 1.0766759671117948e-15,
+            "wheel_speed": 0.01065131276845932,
+            "leg_velocity": 3.964127248679006e-09,
+            "arm_velocity": 0.0,
+            "angular_velocity": 4.046137291879859e-06,
+            "approach": 3.8401763984823254e-17,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 2.504177767925775e-11,
+            "collision": 0.0,
+            "fall": 7.0,
+            "smooth": 0.03276628628373146,
+            "drop": 0.0
+          },
+          "base_pos": 2.1152772903442383,
+          "base_linear": 3.785456657409668,
+          "base_angular": 12.797934532165527,
+          "legs": 75.74198150634766,
+          "wheels": 59.09982681274414,
+          "arms": 180.4269256591797,
+          "jaw": 85.02095031738281,
+          "ball_vel": 3.5657176971435547
+        },
+        {
+          "step": 29,
+          "active": 11,
+          "hard_done": 2,
+          "raw_max": 14.330253601074219,
+          "critic_absmax": 12.189563751220703,
+          "reward_absmax": {
+            "base_position": 0.08410382270812988,
+            "base_orientation": 0.0016402547480538487,
+            "leg_position": 0.6323534250259399,
+            "arm_position": 0.34181225299835205,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 5.5243198460175336e-08,
+            "tcp_fine": 0.0,
+            "linear_velocity": 2.7944839775528862e-09,
+            "wheel_speed": 0.007442474830895662,
+            "leg_velocity": 3.595914677134715e-05,
+            "arm_velocity": 3.052505284621274e-26,
+            "angular_velocity": 0.001509738969616592,
+            "approach": 3.112005996529445e-17,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 6.3336225153420855e-09,
+            "collision": 0.0,
+            "fall": 7.0,
+            "smooth": 0.03125360980629921,
+            "drop": 0.0
+          },
+          "base_pos": 2.1062889099121094,
+          "base_linear": 3.1433324813842773,
+          "base_angular": 14.161399841308594,
+          "legs": 77.15875244140625,
+          "wheels": 37.159915924072266,
+          "arms": 179.09854125976562,
+          "jaw": 80.75877380371094,
+          "ball_vel": 3.530674934387207
+        },
+        {
+          "step": 30,
+          "active": 9,
+          "hard_done": 3,
+          "raw_max": 12.148470878601074,
+          "critic_absmax": 8.046737670898438,
+          "reward_absmax": {
+            "base_position": 0.0618203841149807,
+            "base_orientation": 0.007445290219038725,
+            "leg_position": 0.6136414408683777,
+            "arm_position": 0.34073033928871155,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 3.828656076620973e-07,
+            "tcp_fine": 0.0,
+            "linear_velocity": 5.72816584073214e-29,
+            "wheel_speed": 0.0019046398811042309,
+            "leg_velocity": 0.00021148730593267828,
+            "arm_velocity": 1.1195356109285989e-35,
+            "angular_velocity": 8.131263894028962e-05,
+            "approach": 6.698354724121166e-31,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 1.185021162033081,
+            "collision": 0.0,
+            "fall": 7.0,
+            "smooth": 0.029579831287264824,
+            "drop": 0.0
+          },
+          "base_pos": 2.093640089035034,
+          "base_linear": 3.1823363304138184,
+          "base_angular": 12.220952033996582,
+          "legs": 83.39746856689453,
+          "wheels": 23.23419761657715,
+          "arms": 187.36044311523438,
+          "jaw": 85.939697265625,
+          "ball_vel": 3.539693593978882
+        },
+        {
+          "step": 31,
+          "active": 6,
+          "hard_done": 0,
+          "raw_max": 13.400517463684082,
+          "critic_absmax": 5.992769241333008,
+          "reward_absmax": {
+            "base_position": 0.0008013621554709971,
+            "base_orientation": 0.027938619256019592,
+            "leg_position": 0.5680022835731506,
+            "arm_position": 0.17072264850139618,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 3.2015420869946354e-10,
+            "tcp_fine": 0.0,
+            "linear_velocity": 2.7208193246459466e-24,
+            "wheel_speed": 0.0037267289590090513,
+            "leg_velocity": 5.6633283132545564e-12,
+            "arm_velocity": 0.0,
+            "angular_velocity": 2.0644560704201698e-35,
+            "approach": 0.0,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 0.0,
+            "collision": 0.0,
+            "fall": 0.0,
+            "smooth": 0.03403162956237793,
+            "drop": 0.0
+          },
+          "base_pos": 2.0785961151123047,
+          "base_linear": 2.677110195159912,
+          "base_angular": 13.348350524902344,
+          "legs": 82.27607727050781,
+          "wheels": 38.585121154785156,
+          "arms": 205.14761352539062,
+          "jaw": 82.12785339355469,
+          "ball_vel": 3.525743246078491
+        },
+        {
+          "step": 32,
+          "active": 6,
+          "hard_done": 0,
+          "raw_max": 11.792074203491211,
+          "critic_absmax": 5.877668380737305,
+          "reward_absmax": {
+            "base_position": 0.0010018120519816875,
+            "base_orientation": 0.07292373478412628,
+            "leg_position": 0.574456512928009,
+            "arm_position": 0.14676718413829803,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 2.3297390683296726e-09,
+            "tcp_fine": 0.0,
+            "linear_velocity": 1.847235992935083e-34,
+            "wheel_speed": 0.000719583360478282,
+            "leg_velocity": 2.0822783497465025e-08,
+            "arm_velocity": 0.0,
+            "angular_velocity": 1.4659849939882563e-14,
+            "approach": 0.0,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 0.0,
+            "collision": 0.0,
+            "fall": 0.0,
+            "smooth": 0.0253464225679636,
+            "drop": 0.0
+          },
+          "base_pos": 2.060253858566284,
+          "base_linear": 3.425204038619995,
+          "base_angular": 11.591872215270996,
+          "legs": 78.03911590576172,
+          "wheels": 21.909055709838867,
+          "arms": 214.33230590820312,
+          "jaw": 88.26638793945312,
+          "ball_vel": 3.5926575660705566
+        }
+      ],
+      "historical_process": -3.946206569671631,
+      "historical_bootstrap": -0.006089900620281696,
+      "historical": [
+        {
+          "step": 1,
+          "reward_max": 119.46471405029297,
+          "max_speed_change": {
+            "base_pos": 0.06983670592308044,
+            "base_linear": 2.049389123916626,
+            "base_angular": 17.650484085083008,
+            "legs": 129.25015258789062,
+            "wheels": 68.48694610595703,
+            "arms": 589.4265747070312,
+            "jaw": 500.8870544433594,
+            "ball_vel": 0.874245285987854
+          },
+          "active_sample_weight": 1.0,
+          "td_absmax": 118.88661193847656,
+          "base_pos": 4.694738864898682,
+          "base_linear": 3.6400094032287598,
+          "base_angular": 17.096027374267578,
+          "legs": 124.19247436523438,
+          "wheels": 57.576080322265625,
+          "arms": 612.306396484375,
+          "jaw": 501.052734375,
+          "ball_vel": 6.2119622230529785
+        },
+        {
+          "step": 2,
+          "reward_max": 16.515151977539062,
+          "max_speed_change": {
+            "base_pos": 0.07139784097671509,
+            "base_linear": 1.898113489151001,
+            "base_angular": 15.155049324035645,
+            "legs": 213.54104614257812,
+            "wheels": 71.44036865234375,
+            "arms": 1200.6336669921875,
+            "jaw": 451.0398254394531,
+            "ball_vel": 1.1598844528198242
+          },
+          "active_sample_weight": 0.5621452927589417,
+          "td_absmax": 16.515151977539062,
+          "base_pos": 4.674350738525391,
+          "base_linear": 3.4997737407684326,
+          "base_angular": 17.514429092407227,
+          "legs": 106.88557434082031,
+          "wheels": 78.45397186279297,
+          "arms": 588.3272705078125,
+          "jaw": 130.49365234375,
+          "ball_vel": 6.153575420379639
+        },
+        {
+          "step": 3,
+          "reward_max": 21.891357421875,
+          "max_speed_change": {
+            "base_pos": 0.06975317001342773,
+            "base_linear": 1.9516428709030151,
+            "base_angular": 17.186771392822266,
+            "legs": 201.23800659179688,
+            "wheels": 69.44156646728516,
+            "arms": 982.9532470703125,
+            "jaw": 62.31964111328125,
+            "ball_vel": 0.9489419460296631
+          },
+          "active_sample_weight": 0.3866075277328491,
+          "td_absmax": 21.891357421875,
+          "base_pos": 4.653891563415527,
+          "base_linear": 3.47554349899292,
+          "base_angular": 17.77308464050293,
+          "legs": 111.88945007324219,
+          "wheels": 74.6055679321289,
+          "arms": 420.45758056640625,
+          "jaw": 130.74806213378906,
+          "ball_vel": 6.089530944824219
+        },
+        {
+          "step": 4,
+          "reward_max": 32.25909423828125,
+          "max_speed_change": {
+            "base_pos": 0.06898915767669678,
+            "base_linear": 2.782508373260498,
+            "base_angular": 13.956563949584961,
+            "legs": 197.807373046875,
+            "wheels": 70.77796936035156,
+            "arms": 901.7290649414062,
+            "jaw": 70.63076782226562,
+            "ball_vel": 0.38657790422439575
+          },
+          "active_sample_weight": 0.31633418798446655,
+          "td_absmax": 32.25909423828125,
+          "base_pos": 4.631791114807129,
+          "base_linear": 3.4233760833740234,
+          "base_angular": 14.72634220123291,
+          "legs": 119.34161376953125,
+          "wheels": 81.67671203613281,
+          "arms": 526.6531372070312,
+          "jaw": 131.8188934326172,
+          "ball_vel": 6.0298237800598145
+        },
+        {
+          "step": 5,
+          "reward_max": 84.2849349975586,
+          "max_speed_change": {
+            "base_pos": 0.0619126558303833,
+            "base_linear": 2.2005066871643066,
+            "base_angular": 20.84708023071289,
+            "legs": 183.01431274414062,
+            "wheels": 63.884246826171875,
+            "arms": 1051.7799072265625,
+            "jaw": 77.41959381103516,
+            "ball_vel": 0.25251007080078125
+          },
+          "active_sample_weight": 0.25756537914276123,
+          "td_absmax": 84.2849349975586,
+          "base_pos": 4.616365432739258,
+          "base_linear": 2.897047281265259,
+          "base_angular": 20.80925178527832,
+          "legs": 102.29903411865234,
+          "wheels": 76.11689758300781,
+          "arms": 525.1267700195312,
+          "jaw": 130.64794921875,
+          "ball_vel": 5.942727088928223
+        },
+        {
+          "step": 6,
+          "reward_max": 177.1568603515625,
+          "max_speed_change": {
+            "base_pos": 0.058083415031433105,
+            "base_linear": 2.563838243484497,
+            "base_angular": 24.29482078552246,
+            "legs": 220.63209533691406,
+            "wheels": 73.10470581054688,
+            "arms": 1193.5889892578125,
+            "jaw": 169.07907104492188,
+            "ball_vel": 0.3344881534576416
+          },
+          "active_sample_weight": 0.21431687474250793,
+          "td_absmax": 177.1568603515625,
+          "base_pos": 4.604519844055176,
+          "base_linear": 3.32875394821167,
+          "base_angular": 15.52340316772461,
+          "legs": 145.28240966796875,
+          "wheels": 73.1918716430664,
+          "arms": 668.4622192382812,
+          "jaw": 198.77883911132812,
+          "ball_vel": 5.883153915405273
+        },
+        {
+          "step": 7,
+          "reward_max": 147.46788024902344,
+          "max_speed_change": {
+            "base_pos": 0.06185781955718994,
+            "base_linear": 2.91007924079895,
+            "base_angular": 20.181577682495117,
+            "legs": 271.54364013671875,
+            "wheels": 71.40808868408203,
+            "arms": 1332.0625,
+            "jaw": 187.15370178222656,
+            "ball_vel": 0.3552943468093872
+          },
+          "active_sample_weight": 0.1750781089067459,
+          "td_absmax": 147.46788024902344,
+          "base_pos": 4.610162734985352,
+          "base_linear": 3.0760648250579834,
+          "base_angular": 17.62912368774414,
+          "legs": 146.0001678466797,
+          "wheels": 64.8947525024414,
+          "arms": 663.6002807617188,
+          "jaw": 126.45973205566406,
+          "ball_vel": 5.781111717224121
+        },
+        {
+          "step": 8,
+          "reward_max": 497.3937683105469,
+          "max_speed_change": {
+            "base_pos": 0.07453769445419312,
+            "base_linear": 4.587311267852783,
+            "base_angular": 31.551860809326172,
+            "legs": 241.569580078125,
+            "wheels": 65.43389129638672,
+            "arms": 1322.8072509765625,
+            "jaw": 97.86408233642578,
+            "ball_vel": 0.3036110997200012
+          },
+          "active_sample_weight": 0.14162614941596985,
+          "td_absmax": 497.3937683105469,
+          "base_pos": 4.617244243621826,
+          "base_linear": 5.157700061798096,
+          "base_angular": 28.705434799194336,
+          "legs": 132.53749084472656,
+          "wheels": 74.02806854248047,
+          "arms": 659.2069702148438,
+          "jaw": 203.18626403808594,
+          "ball_vel": 5.712688446044922
+        },
+        {
+          "step": 9,
+          "reward_max": 107.71857452392578,
+          "max_speed_change": {
+            "base_pos": 0.09617245197296143,
+            "base_linear": 2.6183671951293945,
+            "base_angular": 24.33182144165039,
+            "legs": 284.35418701171875,
+            "wheels": 86.26930236816406,
+            "arms": 1154.412841796875,
+            "jaw": 132.35598754882812,
+            "ball_vel": 0.2541496753692627
+          },
+          "active_sample_weight": 0.11285568028688431,
+          "td_absmax": 107.71857452392578,
+          "base_pos": 4.622899055480957,
+          "base_linear": 4.567126274108887,
+          "base_angular": 18.450910568237305,
+          "legs": 160.03323364257812,
+          "wheels": 80.56517028808594,
+          "arms": 600.668701171875,
+          "jaw": 111.30967712402344,
+          "ball_vel": 5.6296820640563965
+        },
+        {
+          "step": 10,
+          "reward_max": 2551.23193359375,
+          "max_speed_change": {
+            "base_pos": 0.1361445188522339,
+            "base_linear": 4.6953606605529785,
+            "base_angular": 31.866653442382812,
+            "legs": 292.4434814453125,
+            "wheels": 87.9805908203125,
+            "arms": 1280.4639892578125,
+            "jaw": 99.29081726074219,
+            "ball_vel": 0.24474334716796875
+          },
+          "active_sample_weight": 0.0882912129163742,
+          "td_absmax": 2551.23193359375,
+          "base_pos": 4.6274824142456055,
+          "base_linear": 9.154905319213867,
+          "base_angular": 36.47962188720703,
+          "legs": 141.00299072265625,
+          "wheels": 78.23004150390625,
+          "arms": 679.7952880859375,
+          "jaw": 158.94976806640625,
+          "ball_vel": 5.561050891876221
+        },
+        {
+          "step": 11,
+          "reward_max": 6118.78369140625,
+          "max_speed_change": {
+            "base_pos": 0.19283057749271393,
+            "base_linear": 3.5880069732666016,
+            "base_angular": 22.158231735229492,
+            "legs": 318.248291015625,
+            "wheels": 116.18299102783203,
+            "arms": 1055.4818115234375,
+            "jaw": 130.49082946777344,
+            "ball_vel": 0.5342690944671631
+          },
+          "active_sample_weight": 0.06915006041526794,
+          "td_absmax": 6118.78369140625,
+          "base_pos": 4.632870674133301,
+          "base_linear": 10.128151893615723,
+          "base_angular": 16.735553741455078,
+          "legs": 177.2452850341797,
+          "wheels": 114.40510559082031,
+          "arms": 546.3596801757812,
+          "jaw": 167.01202392578125,
+          "ball_vel": 5.492311477661133
+        },
+        {
+          "step": 12,
+          "reward_max": 6250.15283203125,
+          "max_speed_change": {
+            "base_pos": 0.21459364891052246,
+            "base_linear": 4.178282737731934,
+            "base_angular": 26.138059616088867,
+            "legs": 383.6646728515625,
+            "wheels": 113.45381927490234,
+            "arms": 1233.0166015625,
+            "jaw": 101.0361328125,
+            "ball_vel": 0.34068843722343445
+          },
+          "active_sample_weight": 0.05009745806455612,
+          "td_absmax": 6250.15283203125,
+          "base_pos": 4.643062114715576,
+          "base_linear": 11.331212997436523,
+          "base_angular": 20.379121780395508,
+          "legs": 224.36167907714844,
+          "wheels": 81.54490661621094,
+          "arms": 686.6569213867188,
+          "jaw": 207.70989990234375,
+          "ball_vel": 5.406653881072998
+        },
+        {
+          "step": 13,
+          "reward_max": 18744.708984375,
+          "max_speed_change": {
+            "base_pos": 0.24293531477451324,
+            "base_linear": 5.978878498077393,
+            "base_angular": 16.776248931884766,
+            "legs": 458.65478515625,
+            "wheels": 108.86993408203125,
+            "arms": 1304.418212890625,
+            "jaw": 94.04627227783203,
+            "ball_vel": 0.3222423195838928
+          },
+          "active_sample_weight": 0.03771768510341644,
+          "td_absmax": 18744.708984375,
+          "base_pos": 4.652688980102539,
+          "base_linear": 12.962318420410156,
+          "base_angular": 17.031883239746094,
+          "legs": 234.29312133789062,
+          "wheels": 111.71977996826172,
+          "arms": 617.7612915039062,
+          "jaw": 117.49063110351562,
+          "ball_vel": 5.341532230377197
+        },
+        {
+          "step": 14,
+          "reward_max": 7957.9677734375,
+          "max_speed_change": {
+            "base_pos": 0.29320093989372253,
+            "base_linear": 5.87539005279541,
+            "base_angular": 34.418701171875,
+            "legs": 502.1291809082031,
+            "wheels": 107.26382446289062,
+            "arms": 1006.1233520507812,
+            "jaw": 105.82412719726562,
+            "ball_vel": 0.5334815979003906
+          },
+          "active_sample_weight": 0.02753603085875511,
+          "td_absmax": 7957.9677734375,
+          "base_pos": 4.664717674255371,
+          "base_linear": 16.357776641845703,
+          "base_angular": 26.65498924255371,
+          "legs": 267.8360595703125,
+          "wheels": 87.15476989746094,
+          "arms": 486.8149108886719,
+          "jaw": 159.9897918701172,
+          "ball_vel": 5.264963150024414
+        },
+        {
+          "step": 15,
+          "reward_max": 9029.154296875,
+          "max_speed_change": {
+            "base_pos": 0.31355583667755127,
+            "base_linear": 3.948072910308838,
+            "base_angular": 29.678674697875977,
+            "legs": 510.40435791015625,
+            "wheels": 125.85646057128906,
+            "arms": 1007.502685546875,
+            "jaw": 74.67578887939453,
+            "ball_vel": 0.8454936146736145
+          },
+          "active_sample_weight": 0.021503396332263947,
+          "td_absmax": 9029.154296875,
+          "base_pos": 4.676681041717529,
+          "base_linear": 14.997807502746582,
+          "base_angular": 39.10170364379883,
+          "legs": 277.4556884765625,
+          "wheels": 136.5372772216797,
+          "arms": 525.4878540039062,
+          "jaw": 130.15655517578125,
+          "ball_vel": 5.204629421234131
+        },
+        {
+          "step": 16,
+          "reward_max": 4332.9658203125,
+          "max_speed_change": {
+            "base_pos": 0.3333805203437805,
+            "base_linear": 10.905044555664062,
+            "base_angular": 28.598541259765625,
+            "legs": 649.1973876953125,
+            "wheels": 106.8579330444336,
+            "arms": 1057.6456298828125,
+            "jaw": 99.24417114257812,
+            "ball_vel": 0.8600678443908691
+          },
+          "active_sample_weight": 0.016476139426231384,
+          "td_absmax": 4332.9658203125,
+          "base_pos": 4.686662197113037,
+          "base_linear": 18.340242385864258,
+          "base_angular": 25.57485580444336,
+          "legs": 371.7416687011719,
+          "wheels": 93.29434204101562,
+          "arms": 713.0648193359375,
+          "jaw": 158.66983032226562,
+          "ball_vel": 5.138466835021973
+        },
+        {
+          "step": 17,
+          "reward_max": 6605.56396484375,
+          "max_speed_change": {
+            "base_pos": 0.3293335437774658,
+            "base_linear": 6.726513862609863,
+            "base_angular": 29.686054229736328,
+            "legs": 690.6893310546875,
+            "wheels": 128.52493286132812,
+            "arms": 1325.7830810546875,
+            "jaw": 276.0035095214844,
+            "ball_vel": 1.0205516815185547
+          },
+          "active_sample_weight": 0.013742689043283463,
+          "td_absmax": 6605.56396484375,
+          "base_pos": 4.696600437164307,
+          "base_linear": 14.593116760253906,
+          "base_angular": 24.344022750854492,
+          "legs": 318.9476318359375,
+          "wheels": 166.98028564453125,
+          "arms": 723.0040893554688,
+          "jaw": 434.67333984375,
+          "ball_vel": 5.085012912750244
+        },
+        {
+          "step": 18,
+          "reward_max": 2720.704833984375,
+          "max_speed_change": {
+            "base_pos": 0.3037741184234619,
+            "base_linear": 10.250432968139648,
+            "base_angular": 31.785419464111328,
+            "legs": 708.061279296875,
+            "wheels": 114.94398498535156,
+            "arms": 1369.1290283203125,
+            "jaw": 390.0895690917969,
+            "ball_vel": 0.570733368396759
+          },
+          "active_sample_weight": 0.012141384184360504,
+          "td_absmax": 2720.704833984375,
+          "base_pos": 4.709649085998535,
+          "base_linear": 15.78429889678955,
+          "base_angular": 26.320920944213867,
+          "legs": 389.1136169433594,
+          "wheels": 107.73479461669922,
+          "arms": 780.78857421875,
+          "jaw": 176.3677978515625,
+          "ball_vel": 5.027161121368408
+        },
+        {
+          "step": 19,
+          "reward_max": 3438.243896484375,
+          "max_speed_change": {
+            "base_pos": 0.2722848653793335,
+            "base_linear": 5.582981586456299,
+            "base_angular": 31.31509780883789,
+            "legs": 765.474365234375,
+            "wheels": 108.825927734375,
+            "arms": 1528.961181640625,
+            "jaw": 106.34693908691406,
+            "ball_vel": 0.4356347322463989
+          },
+          "active_sample_weight": 0.01076672226190567,
+          "td_absmax": 3438.243896484375,
+          "base_pos": 4.726612091064453,
+          "base_linear": 11.44418716430664,
+          "base_angular": 30.34693717956543,
+          "legs": 376.36077880859375,
+          "wheels": 179.40292358398438,
+          "arms": 748.172607421875,
+          "jaw": 158.7164306640625,
+          "ball_vel": 4.991910934448242
+        },
+        {
+          "step": 20,
+          "reward_max": 8931.4072265625,
+          "max_speed_change": {
+            "base_pos": 0.25014281272888184,
+            "base_linear": 6.876896858215332,
+            "base_angular": 17.874122619628906,
+            "legs": 737.3497314453125,
+            "wheels": 120.71351623535156,
+            "arms": 1569.5289306640625,
+            "jaw": 145.97866821289062,
+            "ball_vel": 0.35197651386260986
+          },
+          "active_sample_weight": 0.008427402935922146,
+          "td_absmax": 8931.4072265625,
+          "base_pos": 4.745420455932617,
+          "base_linear": 13.57009506225586,
+          "base_angular": 16.746288299560547,
+          "legs": 360.9889221191406,
+          "wheels": 92.3502197265625,
+          "arms": 821.3563232421875,
+          "jaw": 168.2997283935547,
+          "ball_vel": 4.947608947753906
+        },
+        {
+          "step": 21,
+          "reward_max": 9440.0712890625,
+          "max_speed_change": {
+            "base_pos": 0.2769516706466675,
+            "base_linear": 8.645567893981934,
+            "base_angular": 23.63546371459961,
+            "legs": 685.1883544921875,
+            "wheels": 154.27828979492188,
+            "arms": 1437.4053955078125,
+            "jaw": 137.34066772460938,
+            "ball_vel": 0.30647820234298706
+          },
+          "active_sample_weight": 0.007436959072947502,
+          "td_absmax": 9440.0712890625,
+          "base_pos": 4.765219688415527,
+          "base_linear": 16.38869285583496,
+          "base_angular": 19.005767822265625,
+          "legs": 324.19940185546875,
+          "wheels": 246.62850952148438,
+          "arms": 806.0474243164062,
+          "jaw": 143.0116729736328,
+          "ball_vel": 4.932454586029053
+        },
+        {
+          "step": 22,
+          "reward_max": 11750.9990234375,
+          "max_speed_change": {
+            "base_pos": 0.3110159635543823,
+            "base_linear": 6.912377834320068,
+            "base_angular": 30.17732810974121,
+            "legs": 553.8734130859375,
+            "wheels": 241.52206420898438,
+            "arms": 1713.8564453125,
+            "jaw": 299.9087829589844,
+            "ball_vel": 0.5043209791183472
+          },
+          "active_sample_weight": 0.0063128964975476265,
+          "td_absmax": 11750.9990234375,
+          "base_pos": 4.784722805023193,
+          "base_linear": 14.71290397644043,
+          "base_angular": 26.550579071044922,
+          "legs": 229.67398071289062,
+          "wheels": 90.8511962890625,
+          "arms": 1106.427490234375,
+          "jaw": 348.5946044921875,
+          "ball_vel": 4.904256343841553
+        },
+        {
+          "step": 23,
+          "reward_max": 4880.01904296875,
+          "max_speed_change": {
+            "base_pos": 0.2875800132751465,
+            "base_linear": 9.683631896972656,
+            "base_angular": 32.74418258666992,
+            "legs": 498.7320251464844,
+            "wheels": 146.92886352539062,
+            "arms": 2172.974609375,
+            "jaw": 363.638671875,
+            "ball_vel": 1.3920679092407227
+          },
+          "active_sample_weight": 0.004809763748198748,
+          "td_absmax": 4880.01904296875,
+          "base_pos": 4.803757667541504,
+          "base_linear": 14.045108795166016,
+          "base_angular": 27.908775329589844,
+          "legs": 332.4195556640625,
+          "wheels": 152.03530883789062,
+          "arms": 1066.5469970703125,
+          "jaw": 174.09701538085938,
+          "ball_vel": 4.8961381912231445
+        },
+        {
+          "step": 24,
+          "reward_max": 6277.1689453125,
+          "max_speed_change": {
+            "base_pos": 0.30742359161376953,
+            "base_linear": 6.205556869506836,
+            "base_angular": 44.213382720947266,
+            "legs": 788.1920166015625,
+            "wheels": 164.90248107910156,
+            "arms": 1885.9051513671875,
+            "jaw": 121.17469787597656,
+            "ball_vel": 0.6304943561553955
+          },
+          "active_sample_weight": 0.004205182660371065,
+          "td_absmax": 6277.1689453125,
+          "base_pos": 4.823873043060303,
+          "base_linear": 16.697248458862305,
+          "base_angular": 36.101993560791016,
+          "legs": 455.7724914550781,
+          "wheels": 89.65812683105469,
+          "arms": 819.358154296875,
+          "jaw": 151.82130432128906,
+          "ball_vel": 4.878814220428467
+        },
+        {
+          "step": 25,
+          "reward_max": 16945.482421875,
+          "max_speed_change": {
+            "base_pos": 0.26697444915771484,
+            "base_linear": 13.612190246582031,
+            "base_angular": 72.65394592285156,
+            "legs": 929.019287109375,
+            "wheels": 238.35667419433594,
+            "arms": 1859.806396484375,
+            "jaw": 129.51797485351562,
+            "ball_vel": 0.5533425807952881
+          },
+          "active_sample_weight": 0.0041197482496500015,
+          "td_absmax": 16945.482421875,
+          "base_pos": 4.844649314880371,
+          "base_linear": 11.15471076965332,
+          "base_angular": 58.99232864379883,
+          "legs": 473.246826171875,
+          "wheels": 225.489501953125,
+          "arms": 1040.4482421875,
+          "jaw": 180.51446533203125,
+          "ball_vel": 4.8715667724609375
+        },
+        {
+          "step": 26,
+          "reward_max": 92678.7265625,
+          "max_speed_change": {
+            "base_pos": 0.26152491569519043,
+            "base_linear": 9.259026527404785,
+            "base_angular": 76.28922271728516,
+            "legs": 1212.8416748046875,
+            "wheels": 126.7473373413086,
+            "arms": 1872.2294921875,
+            "jaw": 122.91007995605469,
+            "ball_vel": 0.9266524314880371
+          },
+          "active_sample_weight": 0.004061179701238871,
+          "td_absmax": 92678.7265625,
+          "base_pos": 4.863786697387695,
+          "base_linear": 16.152299880981445,
+          "base_angular": 54.646484375,
+          "legs": 739.5948486328125,
+          "wheels": 130.8430938720703,
+          "arms": 831.78125,
+          "jaw": 163.95144653320312,
+          "ball_vel": 4.844366550445557
+        },
+        {
+          "step": 27,
+          "reward_max": 22014.455078125,
+          "max_speed_change": {
+            "base_pos": 0.28237879276275635,
+            "base_linear": 14.54495620727539,
+            "base_angular": 64.20462799072266,
+            "legs": 1091.68359375,
+            "wheels": 319.0513000488281,
+            "arms": 1225.0831298828125,
+            "jaw": 261.3056945800781,
+            "ball_vel": 1.136271357536316
+          },
+          "active_sample_weight": 0.004009991884231567,
+          "td_absmax": 22014.455078125,
+          "base_pos": 4.883252143859863,
+          "base_linear": 21.39141845703125,
+          "base_angular": 23.76442527770996,
+          "legs": 393.54705810546875,
+          "wheels": 417.79345703125,
+          "arms": 599.85888671875,
+          "jaw": 209.5965576171875,
+          "ball_vel": 4.840231418609619
+        },
+        {
+          "step": 28,
+          "reward_max": 55969.0234375,
+          "max_speed_change": {
+            "base_pos": 0.5068017840385437,
+            "base_linear": 8.003954887390137,
+            "base_angular": 113.20419311523438,
+            "legs": 1011.9469604492188,
+            "wheels": 125.46258544921875,
+            "arms": 1043.114501953125,
+            "jaw": 197.52374267578125,
+            "ball_vel": 1.0220834016799927
+          },
+          "active_sample_weight": 0.0038000084459781647,
+          "td_absmax": 55969.0234375,
+          "base_pos": 4.901960372924805,
+          "base_linear": 29.288761138916016,
+          "base_angular": 94.6466064453125,
+          "legs": 618.39990234375,
+          "wheels": 292.33087158203125,
+          "arms": 481.951904296875,
+          "jaw": 149.71253967285156,
+          "ball_vel": 4.790046215057373
+        },
+        {
+          "step": 29,
+          "reward_max": 158574.5,
+          "max_speed_change": {
+            "base_pos": 0.5797562599182129,
+            "base_linear": 24.495914459228516,
+            "base_angular": 57.812347412109375,
+            "legs": 1279.179931640625,
+            "wheels": 160.63632202148438,
+            "arms": 958.9586791992188,
+            "jaw": 115.1136474609375,
+            "ball_vel": 0.8203849792480469
+          },
+          "active_sample_weight": 0.0031090863049030304,
+          "td_absmax": 158574.5,
+          "base_pos": 4.920709609985352,
+          "base_linear": 28.686866760253906,
+          "base_angular": 146.67564392089844,
+          "legs": 660.7799682617188,
+          "wheels": 405.82440185546875,
+          "arms": 556.8827514648438,
+          "jaw": 221.572265625,
+          "ball_vel": 4.76898193359375
+        },
+        {
+          "step": 30,
+          "reward_max": 62682.33203125,
+          "max_speed_change": {
+            "base_pos": 0.4941549301147461,
+            "base_linear": 9.675493240356445,
+            "base_angular": 103.49112701416016,
+            "legs": 518.7599487304688,
+            "wheels": 249.11602783203125,
+            "arms": 973.0177001953125,
+            "jaw": 127.19763946533203,
+            "ball_vel": 1.4959347248077393
+          },
+          "active_sample_weight": 0.002717573894187808,
+          "td_absmax": 62682.33203125,
+          "base_pos": 4.9385881423950195,
+          "base_linear": 28.036224365234375,
+          "base_angular": 79.54471588134766,
+          "legs": 357.7535095214844,
+          "wheels": 156.7083740234375,
+          "arms": 498.8988952636719,
+          "jaw": 198.85264587402344,
+          "ball_vel": 4.706774711608887
+        },
+        {
+          "step": 31,
+          "reward_max": 157448.046875,
+          "max_speed_change": {
+            "base_pos": 0.600480854511261,
+            "base_linear": 23.58712387084961,
+            "base_angular": 156.92501831054688,
+            "legs": 884.86865234375,
+            "wheels": 147.07359313964844,
+            "arms": 883.8095703125,
+            "jaw": 100.81049346923828,
+            "ball_vel": 1.9989216327667236
+          },
+          "active_sample_weight": 0.0014365802053362131,
+          "td_absmax": 157448.046875,
+          "base_pos": 4.956768989562988,
+          "base_linear": 32.01185989379883,
+          "base_angular": 77.38030242919922,
+          "legs": 527.1151733398438,
+          "wheels": 203.84841918945312,
+          "arms": 515.550537109375,
+          "jaw": 174.31727600097656,
+          "ball_vel": 4.660923957824707
+        },
+        {
+          "step": 32,
+          "reward_max": 53756.79296875,
+          "max_speed_change": {
+            "base_pos": 0.6255913972854614,
+            "base_linear": 21.72311782836914,
+            "base_angular": 264.4359130859375,
+            "legs": 993.6028442382812,
+            "wheels": 228.87124633789062,
+            "arms": 1174.3447265625,
+            "jaw": 98.64495086669922,
+            "ball_vel": 1.078078269958496
+          },
+          "active_sample_weight": 0.0014322673669084907,
+          "td_absmax": 53756.79296875,
+          "base_pos": 4.9739813804626465,
+          "base_linear": 30.54728126525879,
+          "base_angular": 197.52584838867188,
+          "legs": 466.4876708984375,
+          "wheels": 206.51620483398438,
+          "arms": 719.5858154296875,
+          "jaw": 194.60755920410156,
+          "ball_vel": 5.040378093719482
+        }
+      ]
+    },
+    "early_retained": {
+      "step": 44019712,
+      "retained_terminal_reward": -4.720987319946289,
+      "masked_terminal_bootstrap": 77.42996215820312,
+      "with_absorption_and_new_reward": [
+        {
+          "step": 1,
+          "active": 512,
+          "hard_done": 63,
+          "raw_max": 10.539527893066406,
+          "critic_absmax": 299.124267578125,
+          "reward_absmax": {
+            "base_position": 0.9060313105583191,
+            "base_orientation": 0.5556995272636414,
+            "leg_position": 0.706953227519989,
+            "arm_position": 0.5346993803977966,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.5053591132164001,
+            "tcp_fine": 0.08908511698246002,
+            "linear_velocity": 0.5709659457206726,
+            "wheel_speed": 0.13713738322257996,
+            "leg_velocity": 1.1045681249987569e-30,
+            "arm_velocity": 0.003258517710492015,
+            "angular_velocity": 0.01771167851984501,
+            "approach": 0.0007789595401845872,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 5.174427032470703,
+            "collision": 0.0,
+            "fall": 7.0,
+            "smooth": 0.32295680046081543,
+            "drop": 0.0
+          },
+          "base_pos": 4.698074817657471,
+          "base_linear": 3.8601181507110596,
+          "base_angular": 15.446202278137207,
+          "legs": 128.19712829589844,
+          "wheels": 34.18106460571289,
+          "arms": 102.12855529785156,
+          "jaw": 67.96931457519531,
+          "ball_vel": 6.264957427978516
+        },
+        {
+          "step": 2,
+          "active": 449,
+          "hard_done": 17,
+          "raw_max": 11.034398078918457,
+          "critic_absmax": 303.4042053222656,
+          "reward_absmax": {
+            "base_position": 0.898106038570404,
+            "base_orientation": 0.5387922525405884,
+            "leg_position": 0.6021080613136292,
+            "arm_position": 0.43395355343818665,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.48218968510627747,
+            "tcp_fine": 0.05288543179631233,
+            "linear_velocity": 0.10385119169950485,
+            "wheel_speed": 0.22379396855831146,
+            "leg_velocity": 8.088145024098358e-28,
+            "arm_velocity": 4.180632027208331e-17,
+            "angular_velocity": 0.04723567143082619,
+            "approach": 0.0002991439832840115,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 179.69065856933594,
+            "collision": 0.0,
+            "fall": 7.0,
+            "smooth": 0.1261642426252365,
+            "drop": 0.0
+          },
+          "base_pos": 4.6808881759643555,
+          "base_linear": 3.811149835586548,
+          "base_angular": 13.416364669799805,
+          "legs": 107.98844909667969,
+          "wheels": 30.312519073486328,
+          "arms": 117.98587799072266,
+          "jaw": 64.61602020263672,
+          "ball_vel": 6.273913383483887
+        },
+        {
+          "step": 3,
+          "active": 432,
+          "hard_done": 47,
+          "raw_max": 10.238903045654297,
+          "critic_absmax": 315.1407470703125,
+          "reward_absmax": {
+            "base_position": 0.8938996195793152,
+            "base_orientation": 0.5477335453033447,
+            "leg_position": 0.5844822525978088,
+            "arm_position": 0.4513669013977051,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.4681284725666046,
+            "tcp_fine": 0.03806507587432861,
+            "linear_velocity": 0.28179726004600525,
+            "wheel_speed": 0.2955999970436096,
+            "leg_velocity": 2.5222459498763783e-07,
+            "arm_velocity": 5.0475322706244885e-12,
+            "angular_velocity": 0.08161960542201996,
+            "approach": 0.0005618168506771326,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 63.440704345703125,
+            "collision": 0.0,
+            "fall": 7.0,
+            "smooth": 0.08355069160461426,
+            "drop": 0.0
+          },
+          "base_pos": 4.662355899810791,
+          "base_linear": 3.200392246246338,
+          "base_angular": 11.313831329345703,
+          "legs": 80.12433624267578,
+          "wheels": 25.617780685424805,
+          "arms": 129.2054901123047,
+          "jaw": 62.17057800292969,
+          "ball_vel": 6.261511325836182
+        },
+        {
+          "step": 4,
+          "active": 385,
+          "hard_done": 55,
+          "raw_max": 9.708516120910645,
+          "critic_absmax": 343.9027404785156,
+          "reward_absmax": {
+            "base_position": 0.8813022971153259,
+            "base_orientation": 0.5356251001358032,
+            "leg_position": 0.6162639856338501,
+            "arm_position": 0.4484041631221771,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.4672974646091461,
+            "tcp_fine": 0.03732099011540413,
+            "linear_velocity": 0.3135899603366852,
+            "wheel_speed": 0.19190911948680878,
+            "leg_velocity": 0.0011615235125645995,
+            "arm_velocity": 2.60216052083706e-06,
+            "angular_velocity": 0.07723935693502426,
+            "approach": 0.001667194883339107,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 17.923131942749023,
+            "collision": 0.0,
+            "fall": 7.0,
+            "smooth": 0.06972665339708328,
+            "drop": 0.0
+          },
+          "base_pos": 4.644629955291748,
+          "base_linear": 2.5239784717559814,
+          "base_angular": 10.47333812713623,
+          "legs": 86.82805633544922,
+          "wheels": 31.032978057861328,
+          "arms": 91.66879272460938,
+          "jaw": 58.07522964477539,
+          "ball_vel": 6.2578840255737305
+        },
+        {
+          "step": 5,
+          "active": 330,
+          "hard_done": 30,
+          "raw_max": 10.90319538116455,
+          "critic_absmax": 352.4433898925781,
+          "reward_absmax": {
+            "base_position": 0.8527328372001648,
+            "base_orientation": 0.5295773148536682,
+            "leg_position": 0.635174572467804,
+            "arm_position": 0.4364124536514282,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.5467162132263184,
+            "tcp_fine": 0.21349172294139862,
+            "linear_velocity": 0.5367533564567566,
+            "wheel_speed": 0.2319839894771576,
+            "leg_velocity": 0.002508041448891163,
+            "arm_velocity": 5.2095751016167924e-05,
+            "angular_velocity": 0.06578109413385391,
+            "approach": 0.0155213363468647,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 156.40878295898438,
+            "collision": 0.0,
+            "fall": 7.0,
+            "smooth": 0.06243688985705376,
+            "drop": 0.0
+          },
+          "base_pos": 4.629558086395264,
+          "base_linear": 2.6407670974731445,
+          "base_angular": 9.392383575439453,
+          "legs": 61.41089630126953,
+          "wheels": 22.615623474121094,
+          "arms": 68.07746887207031,
+          "jaw": 54.43461227416992,
+          "ball_vel": 6.2338643074035645
+        },
+        {
+          "step": 6,
+          "active": 300,
+          "hard_done": 12,
+          "raw_max": 11.136344909667969,
+          "critic_absmax": 352.6277770996094,
+          "reward_absmax": {
+            "base_position": 0.8145850896835327,
+            "base_orientation": 0.5185003280639648,
+            "leg_position": 0.6125115156173706,
+            "arm_position": 0.4207707941532135,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.5273926258087158,
+            "tcp_fine": 0.143132284283638,
+            "linear_velocity": 0.13660556077957153,
+            "wheel_speed": 0.27616366744041443,
+            "leg_velocity": 0.0009476341074332595,
+            "arm_velocity": 0.0003961367183364928,
+            "angular_velocity": 0.0987461730837822,
+            "approach": 0.06999990344047546,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 197.50341796875,
+            "collision": 0.0,
+            "fall": 7.0,
+            "smooth": 0.06302783638238907,
+            "drop": 0.0
+          },
+          "base_pos": 4.63271951675415,
+          "base_linear": 2.428302526473999,
+          "base_angular": 6.709120750427246,
+          "legs": 72.00080871582031,
+          "wheels": 24.726688385009766,
+          "arms": 69.5916748046875,
+          "jaw": 50.18511962890625,
+          "ball_vel": 6.225939750671387
+        },
+        {
+          "step": 7,
+          "active": 288,
+          "hard_done": 15,
+          "raw_max": 10.64708423614502,
+          "critic_absmax": 348.4181213378906,
+          "reward_absmax": {
+            "base_position": 0.7734122276306152,
+            "base_orientation": 0.5521448254585266,
+            "leg_position": 0.6248801946640015,
+            "arm_position": 0.40997567772865295,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.4475674331188202,
+            "tcp_fine": 0.02310929447412491,
+            "linear_velocity": 0.30674421787261963,
+            "wheel_speed": 0.2077854871749878,
+            "leg_velocity": 0.0014384022215381265,
+            "arm_velocity": 0.03054794855415821,
+            "angular_velocity": 0.08622391521930695,
+            "approach": 0.14187270402908325,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 48.61393356323242,
+            "collision": 0.0,
+            "fall": 7.0,
+            "smooth": 0.05094069615006447,
+            "drop": 0.0
+          },
+          "base_pos": 4.654748439788818,
+          "base_linear": 2.5294950008392334,
+          "base_angular": 6.755344390869141,
+          "legs": 52.30412292480469,
+          "wheels": 21.903772354125977,
+          "arms": 90.1475830078125,
+          "jaw": 46.561851501464844,
+          "ball_vel": 6.169037818908691
+        },
+        {
+          "step": 8,
+          "active": 273,
+          "hard_done": 10,
+          "raw_max": 10.375746726989746,
+          "critic_absmax": 347.9073791503906,
+          "reward_absmax": {
+            "base_position": 0.7334096431732178,
+            "base_orientation": 0.5439674258232117,
+            "leg_position": 0.6166067719459534,
+            "arm_position": 0.36340463161468506,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.4768042266368866,
+            "tcp_fine": 0.04668078571557999,
+            "linear_velocity": 0.455581396818161,
+            "wheel_speed": 0.20470356941223145,
+            "leg_velocity": 0.003001654054969549,
+            "arm_velocity": 0.004015872720628977,
+            "angular_velocity": 0.0749354287981987,
+            "approach": 0.16681893169879913,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 0.1344047486782074,
+            "collision": 2.0,
+            "fall": 7.0,
+            "smooth": 0.05719628557562828,
+            "drop": 0.0
+          },
+          "base_pos": 4.674680233001709,
+          "base_linear": 2.5886619091033936,
+          "base_angular": 8.131938934326172,
+          "legs": 47.225006103515625,
+          "wheels": 17.009164810180664,
+          "arms": 75.4791259765625,
+          "jaw": 42.751914978027344,
+          "ball_vel": 6.133232116699219
+        },
+        {
+          "step": 9,
+          "active": 263,
+          "hard_done": 5,
+          "raw_max": 10.850812911987305,
+          "critic_absmax": 362.4643859863281,
+          "reward_absmax": {
+            "base_position": 0.7033437490463257,
+            "base_orientation": 0.5354393124580383,
+            "leg_position": 0.6128077507019043,
+            "arm_position": 0.29763543605804443,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.5029423832893372,
+            "tcp_fine": 0.08446421474218369,
+            "linear_velocity": 0.5806398987770081,
+            "wheel_speed": 0.22314350306987762,
+            "leg_velocity": 0.013337863609194756,
+            "arm_velocity": 0.012900329194962978,
+            "angular_velocity": 0.0905720591545105,
+            "approach": 0.14183080196380615,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 0.07008805125951767,
+            "collision": 2.0,
+            "fall": 7.0,
+            "smooth": 0.05256636068224907,
+            "drop": 0.0
+          },
+          "base_pos": 4.696906566619873,
+          "base_linear": 3.009490728378296,
+          "base_angular": 8.837630271911621,
+          "legs": 42.90772247314453,
+          "wheels": 16.472881317138672,
+          "arms": 64.84099578857422,
+          "jaw": 38.90778350830078,
+          "ball_vel": 6.100140571594238
+        },
+        {
+          "step": 10,
+          "active": 258,
+          "hard_done": 7,
+          "raw_max": 11.355453491210938,
+          "critic_absmax": 369.6669921875,
+          "reward_absmax": {
+            "base_position": 0.7005821466445923,
+            "base_orientation": 0.5253915786743164,
+            "leg_position": 0.6238329410552979,
+            "arm_position": 0.2945345342159271,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.5047499537467957,
+            "tcp_fine": 0.08789920061826706,
+            "linear_velocity": 0.6647376418113708,
+            "wheel_speed": 0.22211439907550812,
+            "leg_velocity": 0.02414294146001339,
+            "arm_velocity": 0.03865780308842659,
+            "angular_velocity": 0.08045671135187149,
+            "approach": 0.11893067508935928,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 34.815303802490234,
+            "collision": 2.0,
+            "fall": 7.0,
+            "smooth": 0.045347705483436584,
+            "drop": 0.0
+          },
+          "base_pos": 4.718368053436279,
+          "base_linear": 3.179006576538086,
+          "base_angular": 5.936547756195068,
+          "legs": 40.62319564819336,
+          "wheels": 17.678516387939453,
+          "arms": 48.85280990600586,
+          "jaw": 35.09565734863281,
+          "ball_vel": 6.079991340637207
+        },
+        {
+          "step": 11,
+          "active": 251,
+          "hard_done": 4,
+          "raw_max": 11.525435447692871,
+          "critic_absmax": 374.6169128417969,
+          "reward_absmax": {
+            "base_position": 0.6951097846031189,
+            "base_orientation": 0.5096709728240967,
+            "leg_position": 0.6394184231758118,
+            "arm_position": 0.2922859489917755,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.4834662675857544,
+            "tcp_fine": 0.05446214601397514,
+            "linear_velocity": 0.4441339075565338,
+            "wheel_speed": 0.23088040947914124,
+            "leg_velocity": 0.046935658901929855,
+            "arm_velocity": 0.04563362896442413,
+            "angular_velocity": 0.07855390757322311,
+            "approach": 0.09469161927700043,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 28.894569396972656,
+            "collision": 2.0,
+            "fall": 7.0,
+            "smooth": 0.0484405979514122,
+            "drop": 0.0
+          },
+          "base_pos": 4.738447666168213,
+          "base_linear": 2.615330219268799,
+          "base_angular": 7.320943832397461,
+          "legs": 36.97675704956055,
+          "wheels": 15.797967910766602,
+          "arms": 49.668819427490234,
+          "jaw": 31.347137451171875,
+          "ball_vel": 6.05545711517334
+        },
+        {
+          "step": 12,
+          "active": 247,
+          "hard_done": 1,
+          "raw_max": 11.611711502075195,
+          "critic_absmax": 374.291015625,
+          "reward_absmax": {
+            "base_position": 0.6928175091743469,
+            "base_orientation": 0.5317302346229553,
+            "leg_position": 0.6162295937538147,
+            "arm_position": 0.3217492401599884,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.47160881757736206,
+            "tcp_fine": 0.041330400854349136,
+            "linear_velocity": 0.5580461025238037,
+            "wheel_speed": 0.29566895961761475,
+            "leg_velocity": 0.023516889661550522,
+            "arm_velocity": 0.06871474534273148,
+            "angular_velocity": 0.09033649414777756,
+            "approach": 0.07901294529438019,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 1.5112104415893555,
+            "collision": 0.0,
+            "fall": 7.0,
+            "smooth": 0.054643698036670685,
+            "drop": 0.0
+          },
+          "base_pos": 4.755728244781494,
+          "base_linear": 2.629422187805176,
+          "base_angular": 6.212218284606934,
+          "legs": 39.158721923828125,
+          "wheels": 15.878859519958496,
+          "arms": 34.9058723449707,
+          "jaw": 27.72216033935547,
+          "ball_vel": 6.007274627685547
+        },
+        {
+          "step": 13,
+          "active": 246,
+          "hard_done": 3,
+          "raw_max": 12.191595077514648,
+          "critic_absmax": 374.9925231933594,
+          "reward_absmax": {
+            "base_position": 0.709500789642334,
+            "base_orientation": 0.5454963445663452,
+            "leg_position": 0.600636899471283,
+            "arm_position": 0.33335909247398376,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.4865948557853699,
+            "tcp_fine": 0.05850871279835701,
+            "linear_velocity": 0.5026633143424988,
+            "wheel_speed": 0.3211835026741028,
+            "leg_velocity": 0.02670431137084961,
+            "arm_velocity": 0.034710586071014404,
+            "angular_velocity": 0.08896355330944061,
+            "approach": 0.1175980493426323,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 2.520601987838745,
+            "collision": 0.0,
+            "fall": 7.0,
+            "smooth": 0.04636886715888977,
+            "drop": 0.0
+          },
+          "base_pos": 4.772439956665039,
+          "base_linear": 2.788498878479004,
+          "base_angular": 6.87081241607666,
+          "legs": 41.97504806518555,
+          "wheels": 17.234859466552734,
+          "arms": 50.280006408691406,
+          "jaw": 23.888227462768555,
+          "ball_vel": 6.002401828765869
+        },
+        {
+          "step": 14,
+          "active": 243,
+          "hard_done": 6,
+          "raw_max": 11.535154342651367,
+          "critic_absmax": 380.33563232421875,
+          "reward_absmax": {
+            "base_position": 0.724830150604248,
+            "base_orientation": 0.5518516302108765,
+            "leg_position": 0.5877024531364441,
+            "arm_position": 0.35323330760002136,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.48845258355140686,
+            "tcp_fine": 0.06103917956352234,
+            "linear_velocity": 0.5483784675598145,
+            "wheel_speed": 0.3226264715194702,
+            "leg_velocity": 0.0677720233798027,
+            "arm_velocity": 0.06420951336622238,
+            "angular_velocity": 0.08802442252635956,
+            "approach": 0.15723097324371338,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 4.000621318817139,
+            "collision": 0.0,
+            "fall": 7.0,
+            "smooth": 0.05531582236289978,
+            "drop": 0.0
+          },
+          "base_pos": 4.789031505584717,
+          "base_linear": 2.845627784729004,
+          "base_angular": 5.502448081970215,
+          "legs": 39.53753662109375,
+          "wheels": 15.678321838378906,
+          "arms": 42.33667755126953,
+          "jaw": 20.2680606842041,
+          "ball_vel": 5.976836204528809
+        },
+        {
+          "step": 15,
+          "active": 237,
+          "hard_done": 0,
+          "raw_max": 11.437037467956543,
+          "critic_absmax": 385.5879211425781,
+          "reward_absmax": {
+            "base_position": 0.7391805648803711,
+            "base_orientation": 0.5569426417350769,
+            "leg_position": 0.5672538876533508,
+            "arm_position": 0.37081149220466614,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.47517043352127075,
+            "tcp_fine": 0.04493402689695358,
+            "linear_velocity": 0.529451310634613,
+            "wheel_speed": 0.32163166999816895,
+            "leg_velocity": 0.07235181331634521,
+            "arm_velocity": 0.0910429060459137,
+            "angular_velocity": 0.08921930193901062,
+            "approach": 0.18596534430980682,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 3.231496572494507,
+            "collision": 0.0,
+            "fall": 0.0,
+            "smooth": 0.04956294596195221,
+            "drop": 0.0
+          },
+          "base_pos": 4.804323196411133,
+          "base_linear": 2.979210138320923,
+          "base_angular": 6.815395832061768,
+          "legs": 47.40087890625,
+          "wheels": 16.401437759399414,
+          "arms": 42.30540466308594,
+          "jaw": 16.529626846313477,
+          "ball_vel": 5.9630961418151855
+        },
+        {
+          "step": 16,
+          "active": 237,
+          "hard_done": 3,
+          "raw_max": 11.313920021057129,
+          "critic_absmax": 384.5404968261719,
+          "reward_absmax": {
+            "base_position": 0.7452781796455383,
+            "base_orientation": 0.553020179271698,
+            "leg_position": 0.5574414134025574,
+            "arm_position": 0.365937203168869,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.5129225254058838,
+            "tcp_fine": 0.10507268458604813,
+            "linear_velocity": 0.5467628836631775,
+            "wheel_speed": 0.3248905837535858,
+            "leg_velocity": 0.04942496865987778,
+            "arm_velocity": 0.0922946110367775,
+            "angular_velocity": 0.09095384925603867,
+            "approach": 0.2092808336019516,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 6.437284469604492,
+            "collision": 0.0,
+            "fall": 7.0,
+            "smooth": 0.048343103379011154,
+            "drop": 0.0
+          },
+          "base_pos": 4.817060947418213,
+          "base_linear": 3.0361409187316895,
+          "base_angular": 5.819411754608154,
+          "legs": 47.22175598144531,
+          "wheels": 16.372650146484375,
+          "arms": 29.139131546020508,
+          "jaw": 12.781750679016113,
+          "ball_vel": 5.946124076843262
+        },
+        {
+          "step": 17,
+          "active": 234,
+          "hard_done": 1,
+          "raw_max": 11.273517608642578,
+          "critic_absmax": 388.33447265625,
+          "reward_absmax": {
+            "base_position": 0.7427287101745605,
+            "base_orientation": 0.5569058060646057,
+            "leg_position": 0.5708893537521362,
+            "arm_position": 0.34835579991340637,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.5189918279647827,
+            "tcp_fine": 0.11974409967660904,
+            "linear_velocity": 0.5994502305984497,
+            "wheel_speed": 0.3298633396625519,
+            "leg_velocity": 0.08074766397476196,
+            "arm_velocity": 0.06042421981692314,
+            "angular_velocity": 0.09394333511590958,
+            "approach": 0.25198182463645935,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 17.30429458618164,
+            "collision": 2.0,
+            "fall": 7.0,
+            "smooth": 0.05234627053141594,
+            "drop": 0.0
+          },
+          "base_pos": 4.82456111907959,
+          "base_linear": 2.9487829208374023,
+          "base_angular": 6.011012077331543,
+          "legs": 48.47750473022461,
+          "wheels": 16.106916427612305,
+          "arms": 43.25299835205078,
+          "jaw": 8.737951278686523,
+          "ball_vel": 5.917370796203613
+        },
+        {
+          "step": 18,
+          "active": 233,
+          "hard_done": 0,
+          "raw_max": 11.211273193359375,
+          "critic_absmax": 389.3429870605469,
+          "reward_absmax": {
+            "base_position": 0.7657959461212158,
+            "base_orientation": 0.554683268070221,
+            "leg_position": 0.5609982013702393,
+            "arm_position": 0.35379019379615784,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.5237343311309814,
+            "tcp_fine": 0.1324794739484787,
+            "linear_velocity": 0.5832338333129883,
+            "wheel_speed": 0.33757010102272034,
+            "leg_velocity": 0.059912119060754776,
+            "arm_velocity": 0.11327150464057922,
+            "angular_velocity": 0.09446974843740463,
+            "approach": 0.2798677682876587,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 13.653676986694336,
+            "collision": 2.0,
+            "fall": 0.0,
+            "smooth": 0.05307039991021156,
+            "drop": 0.0
+          },
+          "base_pos": 4.833106994628906,
+          "base_linear": 3.0074880123138428,
+          "base_angular": 5.90770149230957,
+          "legs": 48.79047393798828,
+          "wheels": 14.394569396972656,
+          "arms": 28.399085998535156,
+          "jaw": 4.989012718200684,
+          "ball_vel": 5.899980545043945
+        },
+        {
+          "step": 19,
+          "active": 233,
+          "hard_done": 0,
+          "raw_max": 11.098041534423828,
+          "critic_absmax": 390.496826171875,
+          "reward_absmax": {
+            "base_position": 0.8086607456207275,
+            "base_orientation": 0.5875924825668335,
+            "leg_position": 0.539638102054596,
+            "arm_position": 0.35784912109375,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.5170966386795044,
+            "tcp_fine": 0.11497426778078079,
+            "linear_velocity": 0.6297028064727783,
+            "wheel_speed": 0.3364182114601135,
+            "leg_velocity": 0.04577484354376793,
+            "arm_velocity": 0.07613515108823776,
+            "angular_velocity": 0.09521888196468353,
+            "approach": 0.28548088669776917,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 14.974791526794434,
+            "collision": 0.0,
+            "fall": 0.0,
+            "smooth": 0.04533392935991287,
+            "drop": 0.0
+          },
+          "base_pos": 4.842916488647461,
+          "base_linear": 3.26125168800354,
+          "base_angular": 5.7678728103637695,
+          "legs": 43.27024841308594,
+          "wheels": 17.423357009887695,
+          "arms": 33.553680419921875,
+          "jaw": 1.0253252983093262,
+          "ball_vel": 5.882352828979492
+        },
+        {
+          "step": 20,
+          "active": 233,
+          "hard_done": 0,
+          "raw_max": 10.898405075073242,
+          "critic_absmax": 391.0185546875,
+          "reward_absmax": {
+            "base_position": 0.8341166377067566,
+            "base_orientation": 0.5856972932815552,
+            "leg_position": 0.5363283157348633,
+            "arm_position": 0.3420056402683258,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.598791241645813,
+            "tcp_fine": 0.5867049098014832,
+            "linear_velocity": 0.6896054148674011,
+            "wheel_speed": 0.338096559047699,
+            "leg_velocity": 0.06067248806357384,
+            "arm_velocity": 0.08525560796260834,
+            "angular_velocity": 0.09735056757926941,
+            "approach": 0.2980814576148987,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 9.866995811462402,
+            "collision": 0.0,
+            "fall": 0.0,
+            "smooth": 0.05177298188209534,
+            "drop": 0.0
+          },
+          "base_pos": 4.853492259979248,
+          "base_linear": 3.2645211219787598,
+          "base_angular": 7.688494682312012,
+          "legs": 41.94977951049805,
+          "wheels": 16.61250114440918,
+          "arms": 37.2196044921875,
+          "jaw": 0.35878777503967285,
+          "ball_vel": 5.869718551635742
+        },
+        {
+          "step": 21,
+          "active": 233,
+          "hard_done": 0,
+          "raw_max": 10.286540985107422,
+          "critic_absmax": 388.5544738769531,
+          "reward_absmax": {
+            "base_position": 0.8335895538330078,
+            "base_orientation": 0.5973799824714661,
+            "leg_position": 0.5527408719062805,
+            "arm_position": 0.3161335289478302,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.5337027311325073,
+            "tcp_fine": 0.1633543074131012,
+            "linear_velocity": 0.6966782212257385,
+            "wheel_speed": 0.3295483887195587,
+            "leg_velocity": 0.10263850539922714,
+            "arm_velocity": 0.06776513904333115,
+            "angular_velocity": 0.09688211977481842,
+            "approach": 0.30873680114746094,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 7.838860988616943,
+            "collision": 0.0,
+            "fall": 0.0,
+            "smooth": 0.041482921689748764,
+            "drop": 0.0
+          },
+          "base_pos": 4.8633012771606445,
+          "base_linear": 3.483104944229126,
+          "base_angular": 5.600759983062744,
+          "legs": 39.49475860595703,
+          "wheels": 15.624397277832031,
+          "arms": 34.32036590576172,
+          "jaw": 0.22771424055099487,
+          "ball_vel": 5.852679252624512
+        },
+        {
+          "step": 22,
+          "active": 233,
+          "hard_done": 1,
+          "raw_max": 10.15444564819336,
+          "critic_absmax": 392.9150695800781,
+          "reward_absmax": {
+            "base_position": 0.8015392422676086,
+            "base_orientation": 0.5939896106719971,
+            "leg_position": 0.5673534274101257,
+            "arm_position": 0.3202648162841797,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.5548815131187439,
+            "tcp_fine": 0.25172004103660583,
+            "linear_velocity": 0.6539486646652222,
+            "wheel_speed": 0.34659886360168457,
+            "leg_velocity": 0.09104211628437042,
+            "arm_velocity": 0.0789695754647255,
+            "angular_velocity": 0.09676060825586319,
+            "approach": 0.3190436363220215,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 4.804820537567139,
+            "collision": 0.0,
+            "fall": 7.0,
+            "smooth": 0.04669695347547531,
+            "drop": 0.0
+          },
+          "base_pos": 4.873238563537598,
+          "base_linear": 3.5747251510620117,
+          "base_angular": 7.786381721496582,
+          "legs": 37.621337890625,
+          "wheels": 16.788476943969727,
+          "arms": 32.62559127807617,
+          "jaw": 0.21561849117279053,
+          "ball_vel": 5.844182968139648
+        },
+        {
+          "step": 23,
+          "active": 232,
+          "hard_done": 0,
+          "raw_max": 10.21094036102295,
+          "critic_absmax": 393.00604248046875,
+          "reward_absmax": {
+            "base_position": 0.7752185463905334,
+            "base_orientation": 0.5826841592788696,
+            "leg_position": 0.5644505620002747,
+            "arm_position": 0.33166882395744324,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.5721192359924316,
+            "tcp_fine": 0.35362544655799866,
+            "linear_velocity": 0.6866744756698608,
+            "wheel_speed": 0.3459416925907135,
+            "leg_velocity": 0.0822836384177208,
+            "arm_velocity": 0.0963759794831276,
+            "angular_velocity": 0.09723660349845886,
+            "approach": 0.3334830105304718,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 11.732478141784668,
+            "collision": 0.0,
+            "fall": 0.0,
+            "smooth": 0.0464569553732872,
+            "drop": 0.0
+          },
+          "base_pos": 4.8837571144104,
+          "base_linear": 3.4466793537139893,
+          "base_angular": 6.915376663208008,
+          "legs": 34.156620025634766,
+          "wheels": 14.818543434143066,
+          "arms": 24.285255432128906,
+          "jaw": 0.2629844546318054,
+          "ball_vel": 5.8304057121276855
+        },
+        {
+          "step": 24,
+          "active": 232,
+          "hard_done": 0,
+          "raw_max": 10.022496223449707,
+          "critic_absmax": 397.24700927734375,
+          "reward_absmax": {
+            "base_position": 0.7776487469673157,
+            "base_orientation": 0.5809455513954163,
+            "leg_position": 0.5466668009757996,
+            "arm_position": 0.33420705795288086,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.5831687450408936,
+            "tcp_fine": 0.4373718500137329,
+            "linear_velocity": 0.6954628825187683,
+            "wheel_speed": 0.3376457691192627,
+            "leg_velocity": 0.10535280406475067,
+            "arm_velocity": 0.11105372756719589,
+            "angular_velocity": 0.09840096533298492,
+            "approach": 0.35399433970451355,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 11.710885047912598,
+            "collision": 0.0,
+            "fall": 0.0,
+            "smooth": 0.037754230201244354,
+            "drop": 0.0
+          },
+          "base_pos": 4.893545627593994,
+          "base_linear": 3.2298336029052734,
+          "base_angular": 7.831338405609131,
+          "legs": 38.87581253051758,
+          "wheels": 14.587239265441895,
+          "arms": 25.897871017456055,
+          "jaw": 0.28547462821006775,
+          "ball_vel": 5.814385890960693
+        },
+        {
+          "step": 25,
+          "active": 232,
+          "hard_done": 0,
+          "raw_max": 10.523723602294922,
+          "critic_absmax": 393.6856384277344,
+          "reward_absmax": {
+            "base_position": 0.7820551991462708,
+            "base_orientation": 0.5838267207145691,
+            "leg_position": 0.5678734183311462,
+            "arm_position": 0.337251752614975,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.5862199664115906,
+            "tcp_fine": 0.4634818732738495,
+            "linear_velocity": 0.6743932366371155,
+            "wheel_speed": 0.3478989601135254,
+            "leg_velocity": 0.08879774808883667,
+            "arm_velocity": 0.07414692640304565,
+            "angular_velocity": 0.09916974604129791,
+            "approach": 0.38381797075271606,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 7.031405448913574,
+            "collision": 0.0,
+            "fall": 0.0,
+            "smooth": 0.027201704680919647,
+            "drop": 0.0
+          },
+          "base_pos": 4.901084899902344,
+          "base_linear": 3.1251869201660156,
+          "base_angular": 7.444572448730469,
+          "legs": 45.96440887451172,
+          "wheels": 13.936173439025879,
+          "arms": 36.10216522216797,
+          "jaw": 0.2055857628583908,
+          "ball_vel": 5.807426452636719
+        },
+        {
+          "step": 26,
+          "active": 232,
+          "hard_done": 0,
+          "raw_max": 10.30030345916748,
+          "critic_absmax": 396.7732849121094,
+          "reward_absmax": {
+            "base_position": 0.7847225069999695,
+            "base_orientation": 0.5827428102493286,
+            "leg_position": 0.566977322101593,
+            "arm_position": 0.338711142539978,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.5857152342796326,
+            "tcp_fine": 0.45906731486320496,
+            "linear_velocity": 0.6958774924278259,
+            "wheel_speed": 0.3384343981742859,
+            "leg_velocity": 0.11980985850095749,
+            "arm_velocity": 0.09402047842741013,
+            "angular_velocity": 0.09675046801567078,
+            "approach": 0.42425045371055603,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 11.251927375793457,
+            "collision": 0.0,
+            "fall": 0.0,
+            "smooth": 0.03590559959411621,
+            "drop": 0.0
+          },
+          "base_pos": 4.903864860534668,
+          "base_linear": 3.3237669467926025,
+          "base_angular": 6.9785590171813965,
+          "legs": 40.48478698730469,
+          "wheels": 13.84471321105957,
+          "arms": 36.2219123840332,
+          "jaw": 0.23571650683879852,
+          "ball_vel": 5.794689178466797
+        },
+        {
+          "step": 27,
+          "active": 232,
+          "hard_done": 0,
+          "raw_max": 9.176745414733887,
+          "critic_absmax": 393.0666809082031,
+          "reward_absmax": {
+            "base_position": 0.7832387685775757,
+            "base_orientation": 0.5899413824081421,
+            "leg_position": 0.5848572254180908,
+            "arm_position": 0.32636192440986633,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.5937146544456482,
+            "tcp_fine": 0.5337457656860352,
+            "linear_velocity": 0.6764758825302124,
+            "wheel_speed": 0.3403089642524719,
+            "leg_velocity": 0.1123979464173317,
+            "arm_velocity": 0.11063216626644135,
+            "angular_velocity": 0.09531357139348984,
+            "approach": 0.44494232535362244,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 3.335740804672241,
+            "collision": 0.0,
+            "fall": 0.0,
+            "smooth": 0.03316713497042656,
+            "drop": 0.0
+          },
+          "base_pos": 4.903553009033203,
+          "base_linear": 3.570084810256958,
+          "base_angular": 7.260624408721924,
+          "legs": 39.44143295288086,
+          "wheels": 12.850875854492188,
+          "arms": 22.84498405456543,
+          "jaw": 0.19046397507190704,
+          "ball_vel": 5.786167144775391
+        },
+        {
+          "step": 28,
+          "active": 232,
+          "hard_done": 0,
+          "raw_max": 9.41714859008789,
+          "critic_absmax": 393.96783447265625,
+          "reward_absmax": {
+            "base_position": 0.7823087573051453,
+            "base_orientation": 0.5936246514320374,
+            "leg_position": 0.5980353951454163,
+            "arm_position": 0.3164844512939453,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.5964846014976501,
+            "tcp_fine": 0.5620765686035156,
+            "linear_velocity": 0.6694985628128052,
+            "wheel_speed": 0.33753111958503723,
+            "leg_velocity": 0.09853649884462357,
+            "arm_velocity": 0.12416193634271622,
+            "angular_velocity": 0.09428954124450684,
+            "approach": 0.4330613911151886,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 4.736196041107178,
+            "collision": 0.0,
+            "fall": 0.0,
+            "smooth": 0.04850783199071884,
+            "drop": 0.0
+          },
+          "base_pos": 4.901828289031982,
+          "base_linear": 3.771279811859131,
+          "base_angular": 7.327214241027832,
+          "legs": 43.151611328125,
+          "wheels": 13.707368850708008,
+          "arms": 23.830028533935547,
+          "jaw": 0.20888972282409668,
+          "ball_vel": 5.767692565917969
+        },
+        {
+          "step": 29,
+          "active": 232,
+          "hard_done": 0,
+          "raw_max": 10.153960227966309,
+          "critic_absmax": 395.465576171875,
+          "reward_absmax": {
+            "base_position": 0.7807838916778564,
+            "base_orientation": 0.5903869271278381,
+            "leg_position": 0.6046996712684631,
+            "arm_position": 0.31233134865760803,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.5962459444999695,
+            "tcp_fine": 0.5595830678939819,
+            "linear_velocity": 0.6977413296699524,
+            "wheel_speed": 0.3448376953601837,
+            "leg_velocity": 0.10442540049552917,
+            "arm_velocity": 0.11204784363508224,
+            "angular_velocity": 0.09873846173286438,
+            "approach": 0.4294816255569458,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 9.530734062194824,
+            "collision": 0.0,
+            "fall": 0.0,
+            "smooth": 0.04733249545097351,
+            "drop": 0.0
+          },
+          "base_pos": 4.900725364685059,
+          "base_linear": 3.629344940185547,
+          "base_angular": 7.034293174743652,
+          "legs": 34.06608200073242,
+          "wheels": 13.151235580444336,
+          "arms": 28.800199508666992,
+          "jaw": 0.2540269196033478,
+          "ball_vel": 5.758962154388428
+        },
+        {
+          "step": 30,
+          "active": 232,
+          "hard_done": 0,
+          "raw_max": 9.813777923583984,
+          "critic_absmax": 392.4281311035156,
+          "reward_absmax": {
+            "base_position": 0.7756264805793762,
+            "base_orientation": 0.5853095054626465,
+            "leg_position": 0.5942705273628235,
+            "arm_position": 0.30446651577949524,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.5924823880195618,
+            "tcp_fine": 0.5215651988983154,
+            "linear_velocity": 0.683821976184845,
+            "wheel_speed": 0.3400641977787018,
+            "leg_velocity": 0.09027113020420074,
+            "arm_velocity": 0.11743445694446564,
+            "angular_velocity": 0.0959005281329155,
+            "approach": 0.4305139482021332,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 1.424296259880066,
+            "collision": 0.0,
+            "fall": 0.0,
+            "smooth": 0.03928839787840843,
+            "drop": 0.0
+          },
+          "base_pos": 4.902020454406738,
+          "base_linear": 3.8268816471099854,
+          "base_angular": 7.887513637542725,
+          "legs": 33.662418365478516,
+          "wheels": 14.538835525512695,
+          "arms": 28.797298431396484,
+          "jaw": 0.4764007329940796,
+          "ball_vel": 5.739127159118652
+        },
+        {
+          "step": 31,
+          "active": 232,
+          "hard_done": 1,
+          "raw_max": 9.770867347717285,
+          "critic_absmax": 388.3185729980469,
+          "reward_absmax": {
+            "base_position": 0.7831279039382935,
+            "base_orientation": 0.5888258218765259,
+            "leg_position": 0.5614550709724426,
+            "arm_position": 0.3133995234966278,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.5910765528678894,
+            "tcp_fine": 0.507978618144989,
+            "linear_velocity": 0.6639035940170288,
+            "wheel_speed": 0.343275785446167,
+            "leg_velocity": 0.12861351668834686,
+            "arm_velocity": 0.12820501625537872,
+            "angular_velocity": 0.09161048382520676,
+            "approach": 0.44574853777885437,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 3.8065009117126465,
+            "collision": 0.0,
+            "fall": 7.0,
+            "smooth": 0.03767474740743637,
+            "drop": 0.0
+          },
+          "base_pos": 4.9065141677856445,
+          "base_linear": 3.913597583770752,
+          "base_angular": 7.162884712219238,
+          "legs": 32.71669387817383,
+          "wheels": 13.582478523254395,
+          "arms": 28.201492309570312,
+          "jaw": 1.0976942777633667,
+          "ball_vel": 5.731905460357666
+        },
+        {
+          "step": 32,
+          "active": 231,
+          "hard_done": 0,
+          "raw_max": 9.035444259643555,
+          "critic_absmax": 393.9638671875,
+          "reward_absmax": {
+            "base_position": 0.7942630648612976,
+            "base_orientation": 0.5927258133888245,
+            "leg_position": 0.5229402780532837,
+            "arm_position": 0.3205483555793762,
+            "jaw_position": 0.10000000149011612,
+            "tcp_coarse": 0.5908522009849548,
+            "tcp_fine": 0.5058403015136719,
+            "linear_velocity": 0.6724886298179626,
+            "wheel_speed": 0.3441433608531952,
+            "leg_velocity": 0.07234081625938416,
+            "arm_velocity": 0.11826424300670624,
+            "angular_velocity": 0.09762167930603027,
+            "approach": 0.4680153727531433,
+            "grasp": 0.0,
+            "placement": 0.0,
+            "slip": 2.199389934539795,
+            "collision": 0.0,
+            "fall": 0.0,
+            "smooth": 0.036826182156801224,
+            "drop": 0.0
+          },
+          "base_pos": 4.9141974449157715,
+          "base_linear": 3.867584466934204,
+          "base_angular": 5.7876715660095215,
+          "legs": 40.890724182128906,
+          "wheels": 12.800878524780273,
+          "arms": 31.843135833740234,
+          "jaw": 0.24341833591461182,
+          "ball_vel": 5.72451114654541
+        }
+      ],
+      "historical_process": 3.3091890811920166,
+      "historical_bootstrap": 77.42996215820312,
+      "historical": [
+        {
+          "step": 1,
+          "reward_max": 11.338668823242188,
+          "max_speed_change": {
+            "base_pos": 0.07088160514831543,
+            "base_linear": 2.1253371238708496,
+            "base_angular": 15.124471664428711,
+            "legs": 150.3594970703125,
+            "wheels": 54.610877990722656,
+            "arms": 109.01693725585938,
+            "jaw": 28.633251190185547,
+            "ball_vel": 0.7225402593612671
+          },
+          "active_sample_weight": 1.0,
+          "td_absmax": 333.7929992675781,
+          "base_pos": 4.698074817657471,
+          "base_linear": 3.8601181507110596,
+          "base_angular": 15.446202278137207,
+          "legs": 128.19712829589844,
+          "wheels": 34.18106460571289,
+          "arms": 102.12855529785156,
+          "jaw": 67.96931457519531,
+          "ball_vel": 6.264957427978516
+        },
+        {
+          "step": 2,
+          "reward_max": 179.5541534423828,
+          "max_speed_change": {
+            "base_pos": 0.07651293277740479,
+            "base_linear": 1.6600056886672974,
+            "base_angular": 10.721196174621582,
+            "legs": 84.02809143066406,
+            "wheels": 33.94287872314453,
+            "arms": 153.69937133789062,
+            "jaw": 10.354066848754883,
+            "ball_vel": 0.45994025468826294
+          },
+          "active_sample_weight": 0.8060823678970337,
+          "td_absmax": 339.5304870605469,
+          "base_pos": 4.6808881759643555,
+          "base_linear": 3.811149835586548,
+          "base_angular": 13.416364669799805,
+          "legs": 107.98844909667969,
+          "wheels": 30.312519073486328,
+          "arms": 117.98587799072266,
+          "jaw": 64.61602020263672,
+          "ball_vel": 6.273913383483887
+        },
+        {
+          "step": 3,
+          "reward_max": 63.35136413574219,
+          "max_speed_change": {
+            "base_pos": 0.06949174404144287,
+            "base_linear": 2.6589443683624268,
+            "base_angular": 10.512094497680664,
+            "legs": 104.58595275878906,
+            "wheels": 27.88214111328125,
+            "arms": 85.07235717773438,
+            "jaw": 12.712353706359863,
+            "ball_vel": 0.47113966941833496
+          },
+          "active_sample_weight": 0.7497577667236328,
+          "td_absmax": 342.9513244628906,
+          "base_pos": 4.662355899810791,
+          "base_linear": 3.200392246246338,
+          "base_angular": 11.313831329345703,
+          "legs": 82.85316467285156,
+          "wheels": 25.617780685424805,
+          "arms": 129.2054901123047,
+          "jaw": 62.17057800292969,
+          "ball_vel": 6.261511325836182
+        },
+        {
+          "step": 4,
+          "reward_max": 24.67056655883789,
+          "max_speed_change": {
+            "base_pos": 0.05860292911529541,
+            "base_linear": 1.879589557647705,
+            "base_angular": 9.024717330932617,
+            "legs": 104.54145050048828,
+            "wheels": 22.304012298583984,
+            "arms": 104.12635803222656,
+            "jaw": 10.633565902709961,
+            "ball_vel": 0.6130692958831787
+          },
+          "active_sample_weight": 0.6580382585525513,
+          "td_absmax": 344.98724365234375,
+          "base_pos": 4.644629955291748,
+          "base_linear": 2.681654453277588,
+          "base_angular": 10.47333812713623,
+          "legs": 86.82805633544922,
+          "wheels": 31.032978057861328,
+          "arms": 91.66879272460938,
+          "jaw": 58.07522964477539,
+          "ball_vel": 6.2578840255737305
+        },
+        {
+          "step": 5,
+          "reward_max": 155.874267578125,
+          "max_speed_change": {
+            "base_pos": 0.050137341022491455,
+            "base_linear": 1.1477431058883667,
+            "base_angular": 8.14417552947998,
+            "legs": 102.44197082519531,
+            "wheels": 24.27591896057129,
+            "arms": 92.77603149414062,
+            "jaw": 10.027324676513672,
+            "ball_vel": 0.5636364221572876
+          },
+          "active_sample_weight": 0.5744503140449524,
+          "td_absmax": 347.5094909667969,
+          "base_pos": 4.629558086395264,
+          "base_linear": 2.6407670974731445,
+          "base_angular": 9.392383575439453,
+          "legs": 61.48188781738281,
+          "wheels": 24.936538696289062,
+          "arms": 68.07746887207031,
+          "jaw": 54.43461227416992,
+          "ball_vel": 6.2338643074035645
+        },
+        {
+          "step": 6,
+          "reward_max": 197.1679229736328,
+          "max_speed_change": {
+            "base_pos": 0.05069071054458618,
+            "base_linear": 1.1256961822509766,
+            "base_angular": 8.242416381835938,
+            "legs": 105.45378875732422,
+            "wheels": 19.995437622070312,
+            "arms": 79.33961486816406,
+            "jaw": 10.338638305664062,
+            "ball_vel": 0.5134398937225342
+          },
+          "active_sample_weight": 0.5333108305931091,
+          "td_absmax": 350.02099609375,
+          "base_pos": 4.63271951675415,
+          "base_linear": 2.428302526473999,
+          "base_angular": 7.200244903564453,
+          "legs": 72.00080871582031,
+          "wheels": 24.726688385009766,
+          "arms": 69.5916748046875,
+          "jaw": 50.18511962890625,
+          "ball_vel": 6.225939750671387
+        },
+        {
+          "step": 7,
+          "reward_max": 47.834991455078125,
+          "max_speed_change": {
+            "base_pos": 0.0495779812335968,
+            "base_linear": 1.6168930530548096,
+            "base_angular": 8.491656303405762,
+            "legs": 50.314491271972656,
+            "wheels": 18.647375106811523,
+            "arms": 65.343017578125,
+            "jaw": 5.738368034362793,
+            "ball_vel": 0.634047269821167
+          },
+          "active_sample_weight": 0.5100343227386475,
+          "td_absmax": 353.3167724609375,
+          "base_pos": 4.654748439788818,
+          "base_linear": 2.5294950008392334,
+          "base_angular": 7.912065029144287,
+          "legs": 52.30412292480469,
+          "wheels": 21.903772354125977,
+          "arms": 90.1475830078125,
+          "jaw": 46.561851501464844,
+          "ball_vel": 6.169037818908691
+        },
+        {
+          "step": 8,
+          "reward_max": 9.580830574035645,
+          "max_speed_change": {
+            "base_pos": 0.048947423696517944,
+            "base_linear": 0.883838951587677,
+            "base_angular": 6.508976936340332,
+            "legs": 47.74885559082031,
+            "wheels": 18.42117691040039,
+            "arms": 72.69970703125,
+            "jaw": 4.56971549987793,
+            "ball_vel": 0.7189875245094299
+          },
+          "active_sample_weight": 0.4875672161579132,
+          "td_absmax": 355.9688415527344,
+          "base_pos": 4.674680233001709,
+          "base_linear": 2.5886619091033936,
+          "base_angular": 8.131938934326172,
+          "legs": 47.225006103515625,
+          "wheels": 18.178491592407227,
+          "arms": 75.4791259765625,
+          "jaw": 42.751914978027344,
+          "ball_vel": 6.133232116699219
+        },
+        {
+          "step": 9,
+          "reward_max": 7.008591175079346,
+          "max_speed_change": {
+            "base_pos": 0.05598151683807373,
+            "base_linear": 0.8493261337280273,
+            "base_angular": 8.751975059509277,
+            "legs": 45.25537872314453,
+            "wheels": 15.098599433898926,
+            "arms": 56.172157287597656,
+            "jaw": 3.8441314697265625,
+            "ball_vel": 0.3344297409057617
+          },
+          "active_sample_weight": 0.47365182638168335,
+          "td_absmax": 357.8846130371094,
+          "base_pos": 4.696906566619873,
+          "base_linear": 3.009490728378296,
+          "base_angular": 8.837630271911621,
+          "legs": 44.40252685546875,
+          "wheels": 18.184162139892578,
+          "arms": 64.84099578857422,
+          "jaw": 38.90778350830078,
+          "ball_vel": 6.100140571594238
+        },
+        {
+          "step": 10,
+          "reward_max": 34.64763641357422,
+          "max_speed_change": {
+            "base_pos": 0.06188496947288513,
+            "base_linear": 1.47776460647583,
+            "base_angular": 7.2709879875183105,
+            "legs": 49.214599609375,
+            "wheels": 16.533872604370117,
+            "arms": 53.60729217529297,
+            "jaw": 3.8121261596679688,
+            "ball_vel": 0.2584404945373535
+          },
+          "active_sample_weight": 0.4637564718723297,
+          "td_absmax": 359.5866394042969,
+          "base_pos": 4.718368053436279,
+          "base_linear": 3.179006576538086,
+          "base_angular": 7.136226654052734,
+          "legs": 46.46999740600586,
+          "wheels": 19.30587387084961,
+          "arms": 51.6116943359375,
+          "jaw": 35.09565734863281,
+          "ball_vel": 6.079991340637207
+        },
+        {
+          "step": 11,
+          "reward_max": 28.541372299194336,
+          "max_speed_change": {
+            "base_pos": 0.05206385254859924,
+            "base_linear": 1.2673360109329224,
+            "base_angular": 6.628013610839844,
+            "legs": 47.58146667480469,
+            "wheels": 16.887468338012695,
+            "arms": 59.41737747192383,
+            "jaw": 3.7485198974609375,
+            "ball_vel": 0.5811562538146973
+          },
+          "active_sample_weight": 0.45214810967445374,
+          "td_absmax": 361.2658996582031,
+          "base_pos": 4.738447666168213,
+          "base_linear": 2.615330219268799,
+          "base_angular": 7.320943832397461,
+          "legs": 39.497833251953125,
+          "wheels": 18.712291717529297,
+          "arms": 66.7632827758789,
+          "jaw": 31.347137451171875,
+          "ball_vel": 6.05545711517334
+        },
+        {
+          "step": 12,
+          "reward_max": 7.0036540031433105,
+          "max_speed_change": {
+            "base_pos": 0.04929691553115845,
+            "base_linear": 1.7335165739059448,
+            "base_angular": 7.698452472686768,
+            "legs": 48.26506042480469,
+            "wheels": 18.860410690307617,
+            "arms": 66.20010375976562,
+            "jaw": 3.6249771118164062,
+            "ball_vel": 0.19305574893951416
+          },
+          "active_sample_weight": 0.4441547393798828,
+          "td_absmax": 363.02471923828125,
+          "base_pos": 4.755728244781494,
+          "base_linear": 2.629422187805176,
+          "base_angular": 6.71038818359375,
+          "legs": 45.60661697387695,
+          "wheels": 20.333984375,
+          "arms": 97.4692611694336,
+          "jaw": 27.72216033935547,
+          "ball_vel": 6.007274627685547
+        },
+        {
+          "step": 13,
+          "reward_max": 10.846872329711914,
+          "max_speed_change": {
+            "base_pos": 0.053523123264312744,
+            "base_linear": 1.1862696409225464,
+            "base_angular": 5.958507537841797,
+            "legs": 48.72816467285156,
+            "wheels": 18.311189651489258,
+            "arms": 44.527706146240234,
+            "jaw": 3.833932876586914,
+            "ball_vel": 0.48645758628845215
+          },
+          "active_sample_weight": 0.43743640184402466,
+          "td_absmax": 364.8811950683594,
+          "base_pos": 4.772439956665039,
+          "base_linear": 2.788498878479004,
+          "base_angular": 7.982424259185791,
+          "legs": 41.97504806518555,
+          "wheels": 19.502960205078125,
+          "arms": 96.23579406738281,
+          "jaw": 23.888227462768555,
+          "ball_vel": 6.002401828765869
+        },
+        {
+          "step": 14,
+          "reward_max": 35.02848815917969,
+          "max_speed_change": {
+            "base_pos": 0.053928375244140625,
+            "base_linear": 1.4934165477752686,
+            "base_angular": 7.426476001739502,
+            "legs": 48.1641845703125,
+            "wheels": 19.251728057861328,
+            "arms": 55.65232467651367,
+            "jaw": 3.620166778564453,
+            "ball_vel": 0.22398078441619873
+          },
+          "active_sample_weight": 0.4285354018211365,
+          "td_absmax": 366.4297180175781,
+          "base_pos": 4.789031505584717,
+          "base_linear": 2.9143800735473633,
+          "base_angular": 7.693190097808838,
+          "legs": 39.53753662109375,
+          "wheels": 21.533288955688477,
+          "arms": 93.32405090332031,
+          "jaw": 20.2680606842041,
+          "ball_vel": 5.976836204528809
+        },
+        {
+          "step": 15,
+          "reward_max": 38.02458572387695,
+          "max_speed_change": {
+            "base_pos": 0.05793467164039612,
+            "base_linear": 1.835133671760559,
+            "base_angular": 6.814611434936523,
+            "legs": 46.54154968261719,
+            "wheels": 21.879680633544922,
+            "arms": 78.21261596679688,
+            "jaw": 3.738433837890625,
+            "ball_vel": 0.30047547817230225
+          },
+          "active_sample_weight": 0.42243513464927673,
+          "td_absmax": 367.6053466796875,
+          "base_pos": 4.804323196411133,
+          "base_linear": 2.979210138320923,
+          "base_angular": 7.672247409820557,
+          "legs": 47.40087890625,
+          "wheels": 21.30913543701172,
+          "arms": 63.395843505859375,
+          "jaw": 16.529626846313477,
+          "ball_vel": 5.9630961418151855
+        },
+        {
+          "step": 16,
+          "reward_max": 11.329484939575195,
+          "max_speed_change": {
+            "base_pos": 0.05795815587043762,
+            "base_linear": 1.3254764080047607,
+            "base_angular": 7.258078575134277,
+            "legs": 45.87909698486328,
+            "wheels": 18.09607696533203,
+            "arms": 72.33723449707031,
+            "jaw": 3.7478761672973633,
+            "ball_vel": 0.28431177139282227
+          },
+          "active_sample_weight": 0.41847652196884155,
+          "td_absmax": 368.9447937011719,
+          "base_pos": 4.817060947418213,
+          "base_linear": 3.0361409187316895,
+          "base_angular": 7.230869293212891,
+          "legs": 47.40713882446289,
+          "wheels": 20.842559814453125,
+          "arms": 51.35530471801758,
+          "jaw": 12.781750679016113,
+          "ball_vel": 5.946124076843262
+        },
+        {
+          "step": 17,
+          "reward_max": 17.392688751220703,
+          "max_speed_change": {
+            "base_pos": 0.05984923243522644,
+            "base_linear": 1.2597203254699707,
+            "base_angular": 6.773629665374756,
+            "legs": 45.93181228637695,
+            "wheels": 19.28211212158203,
+            "arms": 50.39170455932617,
+            "jaw": 4.04379940032959,
+            "ball_vel": 0.3083686828613281
+          },
+          "active_sample_weight": 0.41389918327331543,
+          "td_absmax": 370.28985595703125,
+          "base_pos": 4.82456111907959,
+          "base_linear": 3.0086638927459717,
+          "base_angular": 6.460996627807617,
+          "legs": 55.46654510498047,
+          "wheels": 19.82871437072754,
+          "arms": 43.25299835205078,
+          "jaw": 8.737951278686523,
+          "ball_vel": 5.917370796203613
+        },
+        {
+          "step": 18,
+          "reward_max": 16.029930114746094,
+          "max_speed_change": {
+            "base_pos": 0.059397757053375244,
+            "base_linear": 1.8854509592056274,
+            "base_angular": 9.000127792358398,
+            "legs": 44.583824157714844,
+            "wheels": 16.273712158203125,
+            "arms": 53.96259307861328,
+            "jaw": 3.74893856048584,
+            "ball_vel": 0.4662013649940491
+          },
+          "active_sample_weight": 0.41164690256118774,
+          "td_absmax": 371.7354736328125,
+          "base_pos": 4.833106994628906,
+          "base_linear": 3.0074880123138428,
+          "base_angular": 6.255243301391602,
+          "legs": 53.668296813964844,
+          "wheels": 18.287212371826172,
+          "arms": 44.2171630859375,
+          "jaw": 4.989012718200684,
+          "ball_vel": 5.899980545043945
+        },
+        {
+          "step": 19,
+          "reward_max": 14.715765953063965,
+          "max_speed_change": {
+            "base_pos": 0.06268739700317383,
+            "base_linear": 1.4108517169952393,
+            "base_angular": 7.602713108062744,
+            "legs": 47.48765563964844,
+            "wheels": 16.174762725830078,
+            "arms": 49.71446228027344,
+            "jaw": 3.9636874198913574,
+            "ball_vel": 0.3230660557746887
+          },
+          "active_sample_weight": 0.4107046127319336,
+          "td_absmax": 373.2171325683594,
+          "base_pos": 4.842916488647461,
+          "base_linear": 3.26125168800354,
+          "base_angular": 5.8974833488464355,
+          "legs": 55.17745590209961,
+          "wheels": 19.039987564086914,
+          "arms": 58.81991958618164,
+          "jaw": 1.0253252983093262,
+          "ball_vel": 5.882352828979492
+        },
+        {
+          "step": 20,
+          "reward_max": 26.536968231201172,
+          "max_speed_change": {
+            "base_pos": 0.065257728099823,
+            "base_linear": 1.5819916725158691,
+            "base_angular": 6.299386501312256,
+            "legs": 47.239234924316406,
+            "wheels": 17.79203987121582,
+            "arms": 43.31645584106445,
+            "jaw": 1.384113073348999,
+            "ball_vel": 0.5719801187515259
+          },
+          "active_sample_weight": 0.4099223017692566,
+          "td_absmax": 374.3652038574219,
+          "base_pos": 4.853492259979248,
+          "base_linear": 3.2645211219787598,
+          "base_angular": 7.688494682312012,
+          "legs": 53.94181442260742,
+          "wheels": 18.477115631103516,
+          "arms": 69.81826782226562,
+          "jaw": 0.5673632025718689,
+          "ball_vel": 5.869718551635742
+        },
+        {
+          "step": 21,
+          "reward_max": 32.42177200317383,
+          "max_speed_change": {
+            "base_pos": 0.06747627258300781,
+            "base_linear": 1.23257315158844,
+            "base_angular": 6.404353618621826,
+            "legs": 47.353660583496094,
+            "wheels": 16.68190574645996,
+            "arms": 53.86688232421875,
+            "jaw": 0.7947598099708557,
+            "ball_vel": 0.4676440954208374
+          },
+          "active_sample_weight": 0.4089779257774353,
+          "td_absmax": 375.37298583984375,
+          "base_pos": 4.8633012771606445,
+          "base_linear": 3.483104944229126,
+          "base_angular": 5.872095584869385,
+          "legs": 40.771209716796875,
+          "wheels": 20.30825424194336,
+          "arms": 54.75437545776367,
+          "jaw": 0.5708574056625366,
+          "ball_vel": 5.852679252624512
+        },
+        {
+          "step": 22,
+          "reward_max": 24.137142181396484,
+          "max_speed_change": {
+            "base_pos": 0.07057830691337585,
+            "base_linear": 1.468906283378601,
+            "base_angular": 8.108110427856445,
+            "legs": 46.628753662109375,
+            "wheels": 15.951482772827148,
+            "arms": 46.39566421508789,
+            "jaw": 0.6088013648986816,
+            "ball_vel": 0.3405996561050415
+          },
+          "active_sample_weight": 0.40787917375564575,
+          "td_absmax": 376.581298828125,
+          "base_pos": 4.873238563537598,
+          "base_linear": 3.5747251510620117,
+          "base_angular": 7.786381721496582,
+          "legs": 43.37957000732422,
+          "wheels": 16.788476943969727,
+          "arms": 55.4153938293457,
+          "jaw": 0.38807740807533264,
+          "ball_vel": 5.844182968139648
+        },
+        {
+          "step": 23,
+          "reward_max": 71.74102020263672,
+          "max_speed_change": {
+            "base_pos": 0.0684036910533905,
+            "base_linear": 1.9079742431640625,
+            "base_angular": 8.74454116821289,
+            "legs": 44.36529541015625,
+            "wheels": 15.675002098083496,
+            "arms": 38.82725524902344,
+            "jaw": 0.5676567554473877,
+            "ball_vel": 0.4161405563354492
+          },
+          "active_sample_weight": 0.4066639542579651,
+          "td_absmax": 378.0097961425781,
+          "base_pos": 4.8837571144104,
+          "base_linear": 3.4536123275756836,
+          "base_angular": 6.915376663208008,
+          "legs": 48.34968948364258,
+          "wheels": 16.913198471069336,
+          "arms": 58.775634765625,
+          "jaw": 0.47801464796066284,
+          "ball_vel": 5.8304057121276855
+        },
+        {
+          "step": 24,
+          "reward_max": 19.219127655029297,
+          "max_speed_change": {
+            "base_pos": 0.06567424535751343,
+            "base_linear": 2.2904367446899414,
+            "base_angular": 8.081993103027344,
+            "legs": 47.033729553222656,
+            "wheels": 15.128632545471191,
+            "arms": 39.805519104003906,
+            "jaw": 0.9789273738861084,
+            "ball_vel": 0.3658496141433716
+          },
+          "active_sample_weight": 0.4062734842300415,
+          "td_absmax": 379.3399353027344,
+          "base_pos": 4.893545627593994,
+          "base_linear": 3.4785988330841064,
+          "base_angular": 7.831338405609131,
+          "legs": 45.293701171875,
+          "wheels": 18.484840393066406,
+          "arms": 68.44155883789062,
+          "jaw": 1.0059278011322021,
+          "ball_vel": 5.814385890960693
+        },
+        {
+          "step": 25,
+          "reward_max": 34.99041748046875,
+          "max_speed_change": {
+            "base_pos": 0.067646324634552,
+            "base_linear": 1.8768278360366821,
+            "base_angular": 7.0357513427734375,
+            "legs": 45.511436462402344,
+            "wheels": 14.932528495788574,
+            "arms": 53.13744354248047,
+            "jaw": 1.2866686582565308,
+            "ball_vel": 0.3561006784439087
+          },
+          "active_sample_weight": 0.4059377610683441,
+          "td_absmax": 380.9309387207031,
+          "base_pos": 4.901084899902344,
+          "base_linear": 3.3328628540039062,
+          "base_angular": 7.444572448730469,
+          "legs": 45.96440887451172,
+          "wheels": 19.29723358154297,
+          "arms": 48.54852294921875,
+          "jaw": 0.2807408571243286,
+          "ball_vel": 5.807426452636719
+        },
+        {
+          "step": 26,
+          "reward_max": 18.26285171508789,
+          "max_speed_change": {
+            "base_pos": 0.06928873062133789,
+            "base_linear": 1.5913066864013672,
+            "base_angular": 8.405618667602539,
+            "legs": 47.47453308105469,
+            "wheels": 16.935178756713867,
+            "arms": 47.99079513549805,
+            "jaw": 0.48325857520103455,
+            "ball_vel": 0.375951886177063
+          },
+          "active_sample_weight": 0.4056870937347412,
+          "td_absmax": 382.5946960449219,
+          "base_pos": 4.903864860534668,
+          "base_linear": 3.683511734008789,
+          "base_angular": 7.02195930480957,
+          "legs": 42.94366455078125,
+          "wheels": 15.180540084838867,
+          "arms": 36.2219123840332,
+          "jaw": 0.27907195687294006,
+          "ball_vel": 5.794689178466797
+        },
+        {
+          "step": 27,
+          "reward_max": 38.02584457397461,
+          "max_speed_change": {
+            "base_pos": 0.07050731778144836,
+            "base_linear": 1.6620362997055054,
+            "base_angular": 6.849985599517822,
+            "legs": 44.10118103027344,
+            "wheels": 17.625633239746094,
+            "arms": 39.59799575805664,
+            "jaw": 0.48122233152389526,
+            "ball_vel": 0.2643665075302124
+          },
+          "active_sample_weight": 0.40542903542518616,
+          "td_absmax": 384.092041015625,
+          "base_pos": 4.903553009033203,
+          "base_linear": 3.570084810256958,
+          "base_angular": 7.260624408721924,
+          "legs": 39.44143295288086,
+          "wheels": 16.448036193847656,
+          "arms": 37.29982376098633,
+          "jaw": 0.3390366733074188,
+          "ball_vel": 5.786167144775391
+        },
+        {
+          "step": 28,
+          "reward_max": 17.091615676879883,
+          "max_speed_change": {
+            "base_pos": 0.07341364026069641,
+            "base_linear": 2.1249842643737793,
+            "base_angular": 8.22670841217041,
+            "legs": 49.98445129394531,
+            "wheels": 17.652801513671875,
+            "arms": 35.806434631347656,
+            "jaw": 0.4843533933162689,
+            "ball_vel": 0.28049033880233765
+          },
+          "active_sample_weight": 0.4051285982131958,
+          "td_absmax": 385.6889953613281,
+          "base_pos": 4.901828289031982,
+          "base_linear": 3.771279811859131,
+          "base_angular": 7.327214241027832,
+          "legs": 43.151611328125,
+          "wheels": 15.059524536132812,
+          "arms": 38.893653869628906,
+          "jaw": 0.366584837436676,
+          "ball_vel": 5.767692565917969
+        },
+        {
+          "step": 29,
+          "reward_max": 18.564332962036133,
+          "max_speed_change": {
+            "base_pos": 0.07135140895843506,
+            "base_linear": 1.5492298603057861,
+            "base_angular": 7.3972697257995605,
+            "legs": 48.47456359863281,
+            "wheels": 17.18793487548828,
+            "arms": 38.72934341430664,
+            "jaw": 0.6015141606330872,
+            "ball_vel": 0.2457902431488037
+          },
+          "active_sample_weight": 0.40479564666748047,
+          "td_absmax": 387.4870910644531,
+          "base_pos": 4.927892208099365,
+          "base_linear": 3.6425695419311523,
+          "base_angular": 7.043466567993164,
+          "legs": 34.06608200073242,
+          "wheels": 16.148902893066406,
+          "arms": 30.883472442626953,
+          "jaw": 0.27736568450927734,
+          "ball_vel": 5.758962154388428
+        },
+        {
+          "step": 30,
+          "reward_max": 38.98170471191406,
+          "max_speed_change": {
+            "base_pos": 0.07456225156784058,
+            "base_linear": 2.196458101272583,
+            "base_angular": 6.368466854095459,
+            "legs": 45.995086669921875,
+            "wheels": 16.414358139038086,
+            "arms": 39.26261520385742,
+            "jaw": 0.5520552396774292,
+            "ball_vel": 0.30531227588653564
+          },
+          "active_sample_weight": 0.40449443459510803,
+          "td_absmax": 389.24951171875,
+          "base_pos": 4.956781387329102,
+          "base_linear": 3.848710536956787,
+          "base_angular": 7.887513637542725,
+          "legs": 33.71107864379883,
+          "wheels": 16.245281219482422,
+          "arms": 31.795719146728516,
+          "jaw": 0.4764007329940796,
+          "ball_vel": 5.739127159118652
+        },
+        {
+          "step": 31,
+          "reward_max": 17.27008628845215,
+          "max_speed_change": {
+            "base_pos": 0.07678315043449402,
+            "base_linear": 1.898792028427124,
+            "base_angular": 8.84401798248291,
+            "legs": 45.12738800048828,
+            "wheels": 15.35824203491211,
+            "arms": 44.10683059692383,
+            "jaw": 0.6212935447692871,
+            "ball_vel": 0.2857321500778198
+          },
+          "active_sample_weight": 0.40424537658691406,
+          "td_absmax": 391.1379089355469,
+          "base_pos": 4.987599849700928,
+          "base_linear": 3.913597583770752,
+          "base_angular": 7.614681720733643,
+          "legs": 33.096710205078125,
+          "wheels": 15.526041984558105,
+          "arms": 32.74921417236328,
+          "jaw": 1.0976942777633667,
+          "ball_vel": 5.731905460357666
+        },
+        {
+          "step": 32,
+          "reward_max": 52.506534576416016,
+          "max_speed_change": {
+            "base_pos": 0.07781180739402771,
+            "base_linear": 2.1005160808563232,
+            "base_angular": 6.113836288452148,
+            "legs": 44.68213653564453,
+            "wheels": 14.940201759338379,
+            "arms": 30.265974044799805,
+            "jaw": 1.1541146039962769,
+            "ball_vel": 0.1504276990890503
+          },
+          "active_sample_weight": 0.40399184823036194,
+          "td_absmax": 392.7774963378906,
+          "base_pos": 5.018680095672607,
+          "base_linear": 3.867584466934204,
+          "base_angular": 6.916312217712402,
+          "legs": 40.890724182128906,
+          "wheels": 14.49061393737793,
+          "arms": 34.402130126953125,
+          "jaw": 0.5086799263954163,
+          "ball_vel": 5.72451114654541
+        }
+      ]
+    }
+  },
+  "physics": {
+    "dt": 0.005,
+    "substeps": 4
+  },
+  "real_replay_abs_p999": {
+    "base_pos": 4.378930568695068,
+    "base_linear": 2.9650676250457764,
+    "base_angular": 16.68474006652832,
+    "legs": 98.43734741210938,
+    "wheels": 68.43053436279297,
+    "arms": 54.82125473022461,
+    "jaw": 23.838342666625977,
+    "ball_vel": 6.782168388366699
+  },
+  "real_reward_min": -606.2118530273438,
+  "replay_indices": [
+    [
+      25156,
+      1222
+    ],
+    [
+      25081,
+      42
+    ],
+    [
+      25095,
+      1210
+    ],
+    [
+      25333,
+      137
+    ],
+    [
+      25092,
+      1970
+    ],
+    [
+      25094,
+      1049
+    ],
+    [
+      25521,
+      578
+    ],
+    [
+      25238,
+      1333
+    ],
+    [
+      25119,
+      595
+    ],
+    [
+      25246,
+      761
+    ],
+    [
+      25244,
+      1348
+    ],
+    [
+      25085,
+      1645
+    ]
+  ],
+  "initial_sample_absmax": {
+    "base_pos": 4.714832305908203,
+    "base_linear": 3.7491254806518555,
+    "base_angular": 13.857759475708008,
+    "legs": 89.50654602050781,
+    "wheels": 58.398067474365234,
+    "arms": 186.3602752685547,
+    "jaw": 82.67768859863281,
+    "ball_vel": 6.256471633911133
+  }
+}

@@ -206,15 +206,9 @@ class BallCollectionLane(Lane):
             self.basket_wait_step = BasketWaitStep(after > 0, (before == 0) & (after > 0) & ~done,
                                                   resumed, (after > self.bank.basket_wait_steps) & ~fall,
                                                   duration, basket_heading_error(state, self.bank.basket))
-        if self.assist:
+        if self.assist and not self.bank.reference_gripper:
             engaged = gate[:, ASSIST_ACTIVE].bool() & ~self.gate[:, ASSIST_ACTIVE].bool()
-            rows = self.rows[engaged]
-            anchor = quat_apply_inverse(self.tool_q[rows], state[rows, BALL] - self.tool[rows])
-            eq = self.hold_ids[ball[rows]]
-            self.eq_data[rows, eq, :3] = anchor.to(self.eq_data.dtype)
-            self.eq_data[rows, eq, 3:6] = 0.
-            self.assist_step[:, 0] = engaged
-            self.episode_assisted |= engaged
+            self.anchor_assist(engaged, ball, state)
         self.episode_grasps += grasp
         self.completed_balls[self.rows, ball] |= placed
         self.stable_frames = torch.where(stable, self.stable_frames + 1, 0)
@@ -242,13 +236,26 @@ class BallCollectionLane(Lane):
             self.end_reason = torch.where(done, torch.where(fall, 8, reason), 0)
         return state, frame, done, switch, (fall, grasp, stable, placed, success), long_hold
 
+    def anchor_assist(self, engaged, ball, state):
+        rows = self.rows[engaged]
+        anchor = quat_apply_inverse(self.tool_q[rows], state[rows, BALL] - self.tool[rows])
+        eq = self.hold_ids[ball[rows]]
+        self.eq_data[rows, eq, :3] = anchor.to(self.eq_data.dtype)
+        self.eq_data[rows, eq, 3:6] = 0.
+        self.assist_step[:, 0] = engaged
+        self.episode_assisted |= engaged
+
     def step(self, action):
         self.apply_action(action)
         assist_drop = None
         if self.assist:
             ball = self.bank.target(self.reference, self.gate)
-            self.gate, assist_drop, released = self.bank.assist_control(self.state(ball), action, self.gate)
+            state = self.state(ball)
+            previously_active = self.gate[:, ASSIST_ACTIVE].bool()
+            self.gate, assist_drop, released = self.bank.assist_control(state, action, self.gate)
             active = self.gate[:, ASSIST_ACTIVE].bool()
+            if self.bank.reference_gripper:
+                self.anchor_assist(active & ~previously_active, ball, state)
             self.assist_step[:, 1] = active
             self.assist_step[:, 2] = released
             self.assist_step[:, 3] = assist_drop

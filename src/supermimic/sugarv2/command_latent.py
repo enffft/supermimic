@@ -14,6 +14,7 @@ from supermimic.sugarv2.ball_teacher import BALL, TCP, WHEELS
 from supermimic.sugarv2.dynamic_control import basket_heading_error
 from supermimic.sugarv2.dynamic_execution import TORQUE_INDICES, compose_motion
 from supermimic.sugarv2.dynamic_reference import (
+    ASSIST_ACTIVE,
     COMMAND,
     GRASP_END,
     HOLD,
@@ -166,7 +167,10 @@ def future_reference(bank, state, clip, frame, gate, *, return_stopped=False):
     # Predict only within the currently authorized part of the active target's motion.
     if bank.freeze_at_grasp_end:
         grasp_end = marks[:, GRASP_END]
-        needs_contact = ~place & (frame <= grasp_end) & (gate[:, HOLD] < GRASP_HOLD_FRAMES)
+        contact_ready = gate[:, HOLD] >= GRASP_HOLD_FRAMES
+        if bank.reference_gripper:
+            contact_ready = contact_ready | gate[:, ASSIST_ACTIVE].bool()
+        needs_contact = ~place & (frame <= grasp_end) & ~contact_ready
         end = torch.where(needs_contact, end.minimum(grasp_end), end)
     if bank.basket_wait_steps:
         turn_end = bank.basket_turn_ends[clip, task]

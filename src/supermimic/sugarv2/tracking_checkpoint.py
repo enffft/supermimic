@@ -74,6 +74,8 @@ def policy_pair(actor, dynamics, identity, metadata, block, steps, versions):
 def write_pair(directory, pair):
     if "dynamics" not in pair:
         torch.save(pair["teacher"], directory / "teacher.pt")
+        if "learner" in pair:
+            torch.save(pair["learner"], directory / "learner.pt")
         return
     dynamics_path = directory / "dynamics.pt"
     torch.save(pair["dynamics"], dynamics_path)

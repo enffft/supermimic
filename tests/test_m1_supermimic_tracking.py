@@ -17,8 +17,11 @@ from supermimic.sugarv2.command_latent import (
 from supermimic.sugarv2.dynamic_execution import ExecutionSpec, compose_motion, motion_to_motor23
 from supermimic.sugarv2.dynamic_ppo_reward import RewardContext
 from supermimic.sugarv2.dynamic_reference import (
+    ASSIST_ACTIVE,
     DYNAMIC_SIZE,
     FRAME_SIZE,
+    JOINTS,
+    PLACE,
     REF_TCP,
     TCP_VEL,
     TOOL,
@@ -26,8 +29,8 @@ from supermimic.sugarv2.dynamic_reference import (
     Reference,
 )
 from supermimic.sugarv2.dynamic_wheels import wheel_geometry
-from supermimic.sugarv2.tracking_control import new_pd_actor
-from supermimic.sugarv2.tracking_imagination import TrackingImagination, lambda_returns
+from supermimic.sugarv2.tracking_control import explored_motor, new_pd_actor
+from supermimic.sugarv2.tracking_imagination import TrackingImagination, execute_teacher, lambda_returns
 from supermimic.sugarv2.tracking_model_learning import (
     LearningClock,
     TrackingLearner,
@@ -35,7 +38,7 @@ from supermimic.sugarv2.tracking_model_learning import (
     fit_world_model,
 )
 from supermimic.sugarv2.tracking_model_replay import TrackingReplay
-from supermimic.sugarv2.tracking_reward import ReferenceTrackingReward
+from supermimic.sugarv2.tracking_reward import REWARD_CONFIG, ReferenceTrackingReward, joint_tracking
 from supermimic.sugarv2.tracking_world_model import STATE_DIM, TrackingWorldModel, world_model_loss
 
 
@@ -387,6 +390,99 @@ def test_pd_reward_event_additivity_and_continuous_tcp_gradient():
     real, actual_terms = reward(*args, events, off, off, stationary=off)
     torch.testing.assert_close(real, base, atol=0, rtol=0)
     assert all(torch.equal(actual_terms[name], term) for name, term in terms.items())
+
+
+def test_reference_gripper_capture_precedes_lift_and_releases_after_three_frames():
+    imagination, seed = fixture(rows=3)
+    bank = imagination.bank
+    bank.reference_gripper = True
+    bank.freeze_at_grasp_end, bank.grasp_wait_steps = True, 250
+    bank.frames[:, JOINTS.stop - 2:JOINTS.stop] = 0.0275
+    state, gate, clip = seed["state"], seed["gate"], seed["clip"]
+    frame = torch.full_like(seed["frame"], 95)
+    state[:, TCP] = state[:, BALL] + torch.tensor([[0., 0., .01], [0., 0., .05], [.04, 0., 0.]])
+    raw = torch.randn(3, 23, requires_grad=True)
+    motor = execute_teacher(imagination.actor, bank, raw, clip, frame, gate)
+    noisy = explored_motor(
+        imagination.actor, bank, raw, torch.ones_like(raw), clip, frame, gate, in_motion_units=True
+    )
+    torch.testing.assert_close(motor[:, -1], torch.full((3,), 0.1))
+    torch.testing.assert_close(noisy[:, -1], motor[:, -1])
+    assert torch.autograd.grad(motor.sum(), raw)[0][:, -1].count_nonzero() == 0
+    controlled, drops, releases = bank.assist_control(state, motor, gate)
+    assert controlled[:, ASSIST_ACTIVE].tolist() == [1, 0, 0]
+    assert not (drops | releases).any()
+    assert bank.grasp_waiting(clip, frame, controlled).tolist() == [False, True, True]
+    following, _, done, _, events = bank.interaction(state, motor, clip, frame, controlled)
+    assert following.tolist() == [96, 95, 95]
+    assert not (events[1] | events[2] | done).any()
+
+    # The same opening is a legal release only over the basket and in place mode.
+    controlled[:, ASSIST_ACTIVE] = 1
+    controlled[:2, PLACE] = 1
+    state[:2, BALL] = bank.basket + torch.tensor([0., 0., .3])
+    state[1, BALL] += torch.tensor([1., 0., 0.])
+    state[2, BALL] = state[0, BALL]
+    motor = motor.detach()
+    motor[:, -1] = 1.0
+    for _ in range(2):
+        controlled, drops, releases = bank.assist_control(state, motor, controlled)
+        assert controlled[:, ASSIST_ACTIVE].all() and not (drops | releases).any()
+    controlled, drops, releases = bank.assist_control(state, motor, controlled)
+    assert drops.tolist() == [False, True, True]
+    assert releases.tolist() == [True, False, False]
+    assert not controlled[:, ASSIST_ACTIVE].any()
+
+
+def test_large_joint_error_retains_its_gradient_without_removing_other_rewards():
+    error = torch.zeros(1, 12)
+    error[0, 2] = 5.29
+    error.requires_grad_()
+    value = joint_tracking(error, REWARD_CONFIG.leg)
+    gradient = torch.autograd.grad(value, error)[0]
+    assert value.item() == pytest.approx(.2062, abs=.001)
+    assert gradient[0, 2].item() == pytest.approx(-.033185, abs=1e-5)
+    assert gradient.count_nonzero() == 1
+
+
+def test_hard_terminal_keeps_reward_and_absorbs_subsequent_imagination():
+    imagination, seed = fixture(rows=2)
+    seed["state"][0, 2] = .17
+    learner = TrackingLearner(imagination, SimpleNamespace(actor_lr=6e-5), torch.device("cpu"))
+    trace, details = [], []
+    process, terminal, _, targets, survival = imagination.rollout(
+        seed, learner.target, 32, .99, .95, trace=trace, details=details
+    )
+    assert details[0]["done"][0]
+    assert survival[0, 0] == 1 and not survival[1:, 0].any()
+    torch.testing.assert_close(targets[0, 0], trace[0][1][0])
+    assert not targets[1:, 0].any()
+    for _, reward, state in trace[1:]:
+        assert reward[0] == 0
+        torch.testing.assert_close(state[0], seed["state"][0])
+    (process + terminal).backward()
+    assert torch.isfinite(gradients(imagination.actor)).all() and survival[-1, 1] > 0
+
+
+def test_world_model_projects_limited_joints_and_preserves_inward_velocity():
+    imagination, seed = fixture(rows=2)
+    model = TrackingWorldModel(
+        imagination.spec, 0.0, imagination.model.kinematics, hidden=(8,), joint_limits=True
+    )
+    state = seed["state"].clone()
+    knee = int(imagination.bank.legs[2])
+    state[:, Q.start + knee] = 1.0
+    state[:, QD.start + knee] = torch.tensor([40., -40.])
+    state[:, Q.stop - 2:Q.stop] = 0.05
+    state[:, QD.stop - 2:QD.stop] = torch.tensor([[2.0], [-2.0]])
+    with torch.no_grad():
+        model.network.net[-1].weight.zero_()
+        motor = seed["previous"]
+        prediction = model(state, motor, motor, seed["contacts"], torch.zeros(2, dtype=torch.bool))
+    assert prediction.state[:, Q.start + knee].tolist() == pytest.approx([1.0, .2])
+    assert prediction.state[:, QD.start + knee].tolist() == pytest.approx([0.0, -40.0])
+    assert prediction.state[:, Q.stop - 1].tolist() == pytest.approx([.05, .01])
+    assert prediction.state[:, QD.stop - 1].tolist() == pytest.approx([0.0, -2.0])
 
 
 def test_dynamo_tcp_chain_keeps_mujoco_hinge_branches():

@@ -21,7 +21,7 @@ from supermimic.sugarv2.dynamic_reference import ASSIST_ACTIVE, TCP_VEL, TOOL
 from supermimic.sugarv2.interaction_reference import DT
 from supermimic.sugarv2.learned_dynamics_data import write_json
 from supermimic.sugarv2.student_rollout import Demonstrations
-from supermimic.sugarv2.tracking_control import PD_CONTROL
+from supermimic.sugarv2.tracking_control import GRIPPER_CONTROL, PD_CONTROL
 from supermimic.sugarv2.tracking_model_train import (
     MODEL_CONTRACT,
     bank_on,
@@ -128,25 +128,34 @@ def diagnose(args):
 
 def diagnose_lane(args, expert, lane, device):
     cpu_bank = lane.bank
+    cpu_bank.reference_gripper = not args.historical_protocol
     bank = bank_on(cpu_bank, device)
     spec = cpu_bank.execution_spec
     control = cpu_bank.prior_identity["control"]
     identity = {"controller": digest(args.controller), "control": control, "execution": PD_CONTROL}
+    contract = MODEL_CONTRACT
+    if cpu_bank.reference_gripper:
+        identity["gripper"] = GRIPPER_CONTROL
+    else:
+        contract = {key: value for key, value in MODEL_CONTRACT.items() if key != "gripper"}
+        contract["revision"] = 2
     reward = ReferenceTrackingReward(lane)
     setup_probes(lane, reward, args, identity)
     if args.checkpoint:
-        path = args.checkpoint / "state.pt" if args.checkpoint.is_dir() else args.checkpoint
+        path = args.checkpoint
+        if path.is_dir():
+            path = path / ("state.pt" if (path / "state.pt").exists() else "learner.pt")
         saved = torch.load(path, map_location="cpu", weights_only=True, mmap=True)
-        if (
-            saved["contract"]["model_contract"] != MODEL_CONTRACT
-            or saved["contract"]["assets"] != identity
-        ):
+        identity_saved = saved.get("identity", saved["contract"].get("assets"))
+        contract_saved = saved["contract"].get("model_contract", saved["contract"])
+        if contract_saved != contract or identity_saved != identity:
             raise ValueError("Incompatible M1 world model checkpoint")
     else:
         saved = None
-    model = TrackingWorldModel(bank.execution_spec, lane.floor, TcpKinematics(lane, device)).to(
-        device
-    )
+    model = TrackingWorldModel(
+        bank.execution_spec, lane.floor, TcpKinematics(lane, device),
+        joint_limits=cpu_bank.reference_gripper,
+    ).to(device)
     if saved is not None:
         model.load_state_dict(saved["models"]["world_model"])
     seed = capture(lane, lane.rows)
@@ -184,6 +193,7 @@ def diagnose_lane(args, expert, lane, device):
     for field in (slice(3, 7), TOOL):
         moved[:, field] = -quat_mul(yaw, initial[:, field])
     equivariance = (model.local_state(moved.to(device), contacts.to(device)) - normed).abs().max()
+    center, scale = motor_coordinates(spec)
     commands, nominal_states, nominal_frames = [], [], []
     for _ in range(max(HORIZONS)):
         state = lane.state()
@@ -196,6 +206,9 @@ def diagnose_lane(args, expert, lane, device):
             state=state,
             feedforward=state.new_zeros(len(state), 18),
         )
+        if cpu_bank.reference_gripper:
+            jaw = cpu_bank.reference_jaw(lane.reference, lane.frame, lane.gate)
+            motor[:, -1:] = ((jaw - center[-1]) / scale[-1]).clamp(-1, 1)
         commands.append(motor)
         following, ref_frame, _, _, _, _ = lane.step(motor)
         nominal_frames.append(ref_frame)
@@ -224,8 +237,8 @@ def diagnose_lane(args, expert, lane, device):
                 (DT * after_velocity - displacement).square().mean().sqrt()
             ),
         }
-    center, scale = motor_coordinates(spec)
     result = {
+        "gripper_control": GRIPPER_CONTROL if cpu_bank.reference_gripper else "historical_actor",
         "world_model": "checkpoint" if saved is not None else "random_initialization",
         "checkpoint": str(args.checkpoint) if args.checkpoint else None,
         "phase_counts": dict(zip(PHASES, phase.tolist(), strict=True)),
@@ -249,6 +262,7 @@ def diagnose_lane(args, expert, lane, device):
         },
         "integration_rmse": integrated,
         "response": {},
+        "per_channel_response": {},
     }
     restore(lane, lane.rows, seed)
     replay, _ = physical_path(lane, commands)
@@ -263,15 +277,13 @@ def diagnose_lane(args, expert, lane, device):
     result["checks"]["observation_width"] = physical_observation(
         initial, previous, lane.floor
     ).shape[-1]
-    for name, channels in ACTION_GROUPS.items():
+
+    def paired_response(channels, offset):
         physical, valid, predicted = [], [], []
-        amplitude = AMPLITUDES[name]
-        # Alternate directions within each group to exercise independent axes.
-        direction = amplitude * (1 - 2 * (torch.arange(len(channels)) % 2)) / scale[list(channels)]
         for sign in (1, -1):
             restore(lane, lane.rows, seed)
             actions = commands.clone()
-            actions[0, :, list(channels)] += sign * direction
+            actions[0, :, channels] += sign * offset
             actions.clamp_(-1.0, 1.0)
             real, mask = physical_path(lane, actions)
             physical.append(real)
@@ -287,6 +299,12 @@ def diagnose_lane(args, expert, lane, device):
                     actions.to(device),
                 ).cpu()
             )
+        return physical[0] - physical[1], predicted[0] - predicted[1], valid[0] & valid[1]
+
+    for name, channels in ACTION_GROUPS.items():
+        channels = list(channels)
+        amplitude = AMPLITUDES[name]
+        direction = amplitude * (1 - 2 * (torch.arange(len(channels)) % 2)) / scale[channels]
         group_qd = (
             [QD.start + i for i in channels] if name != "jaw" else list(range(QD.stop - 2, QD.stop))
         )
@@ -296,8 +314,12 @@ def diagnose_lane(args, expert, lane, device):
             "tcp_position_m": list(range(TCP.start, TCP.stop)),
             "jaw_position_m": list(range(Q.stop - 2, Q.stop)),
         }
-        result["response"][name] = response_metrics(
-            physical[0] - physical[1], predicted[0] - predicted[1], valid[0] & valid[1], fields
-        )
+        result["response"][name] = response_metrics(*paired_response(channels, direction), fields)
+        for channel in channels:
+            qd = QD.start + channel if name != "jaw" else QD.stop - 2
+            result["per_channel_response"][channel] = response_metrics(
+                *paired_response([channel], amplitude / scale[channel]),
+                {"joint_speed": [qd]},
+            )["joint_speed"]
     write_json(args.output / "results.json", result)
     print(result["checks"], flush=True)

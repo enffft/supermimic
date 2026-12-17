@@ -8,6 +8,7 @@ from supermimic.sugarv2.command_latent import physical_observation, reference_co
 from supermimic.sugarv2.dynamic_execution import motion_to_motor23
 from supermimic.sugarv2.dynamic_ppo_reward import RewardContext
 from supermimic.sugarv2.dynamic_reference import ASSIST_ACTIVE, TASK, soft_fall
+from supermimic.sugarv2.tracking_control import reference_gripper_motion
 from supermimic.sugarv2.tracking_world_model import BASKET_SUPPORT, COLLISION, STATE_DIM
 from supermimic.world_model.dynamics import MLP
 
@@ -25,17 +26,27 @@ class ImaginationState(NamedTuple):
     touched: torch.Tensor
 
 
-def execute_teacher(actor, spec, raw):
-    return motion_to_motor23(actor.decoder.motion(raw), spec)
+def execute_teacher(actor, bank, raw, clip, frame, gate):
+    motion = actor.decoder.motion(raw)
+    if bank.reference_gripper:
+        motion = reference_gripper_motion(motion, bank, clip, frame, gate)
+    # Let nonfinite imaginations reach the learner's checked gradient norm.
+    # A CUDA device assertion would invalidate the context before diagnostics.
+    return motion_to_motor23(motion, bank.execution_spec, validate=False)
+
+
+def mask_rows(mask, live, dead):
+    return torch.where(mask.reshape(mask.shape + (1,) * (live.ndim - 1)), live, dead)
 
 
 def lambda_returns(rewards, continuation, next_values, gamma=0.99, lam=0.95):
     carry = next_values[-1]
     result = []
     for index in reversed(range(len(rewards))):
-        carry = rewards[index] + gamma * continuation[index] * (
-            (1 - lam) * next_values[index] + lam * carry
+        value = torch.where(
+            continuation[index] != 0, (1 - lam) * next_values[index] + lam * carry, 0.0
         )
+        carry = rewards[index] + gamma * continuation[index] * value
         result.append(carry)
     return torch.stack(result[::-1])
 
@@ -73,12 +84,12 @@ class TrackingImagination:
             -1,
         )
 
-    def step(self, current, clip):
+    def step(self, current, clip, active=None, initial=None, *, details=None):
         bank = self.bank
         state, last, contacts, history, gate, frame, cleared, touched = current
         task, command, future = self.condition(current, clip)
         raw = self.actor(history, task, command, future)
-        motor = execute_teacher(self.actor, self.spec, raw)
+        motor = execute_teacher(self.actor, bank, raw, clip, frame, gate)
         controlled, assist_drop, _ = bank.assist_control(state.detach(), motor.detach(), gate)
         connected = controlled[:, ASSIST_ACTIVE].bool()
         prediction = self.model(state, motor, last, contacts, connected)
@@ -104,7 +115,7 @@ class TrackingImagination:
             cleared,
             touched,
         )
-        value, _, cleared, touched = self.reward.evaluate(
+        value, terms, cleared, touched = self.reward.evaluate(
             following,
             clip,
             reward_frame,
@@ -117,29 +128,52 @@ class TrackingImagination:
             context,
             stationary=stationary,
         )
-        continuation = (1 - soft_fall(following, bank.signature[1], 0.015, 0.025)) * ~(
-            done | switch
-        )
+        boundary = done | switch
+        continuation = torch.where(boundary, 0.0, 1 - soft_fall(following, bank.signature[1], 0.015, 0.025))
         observation = physical_observation(following, motor, bank.signature[1])
         history = torch.cat((history[:, 1:], observation[:, None]), 1)
-        # There is no next-ball model. Keep the outgoing target index after the
-        # boundary for finite tensor shapes, with zero contribution thereafter.
         next_state = ImaginationState(
             following, motor, prediction.contacts, history, new_gate, reward_frame, cleared, touched
         )
         with torch.no_grad():
             features = self.critic_features(current, task, command, future)
-        return next_state, value, continuation, features, motor
+        if details is not None:
+            details.append({
+                "raw": raw, "motor": motor, "state": following, "contacts": prediction.contacts,
+                "logits": prediction.logits, "continuation": continuation, "frame": reward_frame,
+                "gate": new_gate, "connected": connected, "events": events, "switch": switch,
+                "done": done, "terms": terms,
+            })
+        if active is None:
+            return next_state, value, continuation, features, motor
+        # A hard boundary ends this sequence. Later fixed-shape calls use its
+        # finite, detached real seed. Soft fall survival remains differentiable.
+        following_active = active & ~boundary
+        next_state = ImaginationState(*(
+            mask_rows(following_active, value, seed.detach())
+            for value, seed in zip(next_state, initial, strict=True)
+        ))
+        return (next_state, torch.where(active, value, 0.0),
+                torch.where(active, continuation, 0.0), mask_rows(active, features, 0.0),
+                motor, following_active)
 
-    def rollout(self, seed, target, horizon, gamma, lam, *, trace=None):
+    def rollout(self, seed, target, horizon, gamma, lam, *, trace=None, details=None):
         clip = seed["clip"]
         current = ImaginationState(*(seed[name] for name in ImaginationState._fields))
+        initial = current
+        active = torch.ones_like(clip, dtype=torch.bool)
         rewards, continuations, features = [], [], []
         alive = torch.ones_like(clip, dtype=current.state.dtype)
         process = torch.zeros_like(alive)
         survival = []
         for t in range(horizon):
-            current, reward, cont, x, motor = self.step_fn(current, clip)
+            if details is None:
+                result = self.step_fn(current, clip, active, initial)
+            else:
+                result = self.step(current, clip, active, initial, details=details)
+                details[-1]["survival"] = alive
+                details[-1]["value"] = target(result[3]).squeeze(-1)
+            current, reward, cont, x, motor, active = result
             survival.append(alive.detach())
             process = process + gamma**t * alive * reward
             alive = alive * cont
@@ -150,13 +184,18 @@ class TrackingImagination:
                 trace.append((motor, reward, current.state))
         task, command, future = self.condition(current, clip)
         terminal_features = self.critic_features(current, task, command, future)
-        terminal = gamma**horizon * alive * target(terminal_features).squeeze(-1)
+        terminal_value = torch.where(active, target(terminal_features).squeeze(-1), 0.0)
+        terminal = gamma**horizon * alive * terminal_value
         with torch.no_grad():
             # All TD targets are evaluated once against the same target weights.
             x = torch.stack(features)
             successors = torch.cat((x[1:], terminal_features.detach()[None]), dim=0)
-            values = target(successors).squeeze(-1)
+            cont = torch.stack(continuations)
+            values = torch.where(cont != 0, target(successors).squeeze(-1), 0.0)
             targets = self.return_fn(
-                torch.stack(rewards), torch.stack(continuations), values, gamma, lam
+                torch.stack(rewards), cont, values, gamma, lam
             )
+        if details is not None:
+            details[-1]["terminal_value"] = terminal_value
+            details[-1]["targets"] = targets
         return process.mean(), terminal.mean(), x, targets, torch.stack(survival)

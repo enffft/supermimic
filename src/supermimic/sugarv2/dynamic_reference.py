@@ -183,6 +183,7 @@ class MotionBank:
                  prior_torque_bound_factor=1.2):
         self.device = torch.device(device)
         self.assist_hold = assist_hold
+        self.reference_gripper = False
         self.action_config = action
         self.prior_source = prior_source
         self.prior_cache_dir = None if prior_cache_dir is None else Path(prior_cache_dir)
@@ -411,7 +412,14 @@ class MotionBank:
         if not self.freeze_at_grasp_end:
             return None
         end = self.events[clip, gate[:, TASK], GRASP_END]
-        return (frame == end) & ~gate[:, PLACE].bool() & (gate[:, HOLD] < GRASP_HOLD_FRAMES)
+        ready = gate[:, HOLD] >= GRASP_HOLD_FRAMES
+        if self.reference_gripper:
+            ready = ready | gate[:, ASSIST_ACTIVE].bool()
+        return (frame == end) & ~gate[:, PLACE].bool() & ~ready
+
+    def reference_jaw(self, clip, frame, gate):
+        command = self.command_frame(clip, frame, gate)
+        return self.at(clip, command)[..., JOINTS][..., -2:].mean(-1, keepdim=True)
 
     def stationary(self, clip, frame, gate):
         grasp = self.grasp_waiting(clip, frame, gate)
@@ -765,13 +773,25 @@ class MotionBank:
                 & (velocity.norm(dim=-1) < .08))
 
     def assist_control(self, state, action, gate):
-        """Use the old three-frame jaw rule on the current target only."""
+        """Resolve capture and the three-frame release before the physics step."""
         held = gate[:, ASSIST_ACTIVE].bool()
         jaw = jaw_slide(action[:, -1])
         ball = state[:, BALL]
         over_opening = ((ball[:, :2] - self.basket[:2]).abs() + self.radius <= self.half).all(-1)
         over_rim = over_opening & (ball[:, 2] - self.radius > self.rim)
+        if self.reference_gripper:
+            over_rim = over_rim & gate[:, PLACE].bool()
         opening, dropped, released = assisted_release(gate[:, ASSIST_OPEN], held, jaw, over_rim)
+        if self.reference_gripper:
+            offset = quat_apply_inverse(state[:, TOOL], ball - state[:, TCP])
+            # The jaws slide in tool X. Compare the center to the physical
+            # finger opening and use the existing TCP capture radius.
+            half_opening = state[:, Q][:, -2:].mean(-1).maximum(jaw)
+            capturable = (offset.square().sum(-1) <= .045**2) & (offset[:, 0].abs() <= half_opening)
+            held = held | (
+                capturable & (jaw < ASSIST_OPENING_M) & ~gate[:, PLACE].bool()
+                & ~gate[:, RELEASED].bool() & ~gate[:, PLACED].bool()
+            )
         updated = gate.clone()
         updated[:, ASSIST_OPEN] = opening
         updated[:, ASSIST_ACTIVE] = held & ~(released | dropped)
@@ -831,6 +851,8 @@ class MotionBank:
         blocked = None
         if self.freeze_at_grasp_end:
             contact_qualified = contact_ready | ((frame == grasp_end) & (gate[:, HOLD] >= GRASP_HOLD_FRAMES))
+            if self.reference_gripper:
+                contact_qualified = contact_qualified | assist_active.bool()
             blocked = (frame <= grasp_end) & ~place & ~contact_qualified & (following >= grasp_end)
             following = torch.where(blocked, grasp_end, following)
         waiting = ((following >= lift) & ~place) | ((following >= recover) & place & ~ready)
@@ -859,7 +881,7 @@ class MotionBank:
         if assist_drop is not None:
             done |= assist_drop
         switch = ~last & ready & (following >= recover) & ~done
-        if self.assist_hold:
+        if self.assist_hold and not self.reference_gripper:
             assist_active = assist_active.bool() | (grasp & (jaw < ASSIST_OPENING_M) & ~done)
         gate = torch.stack((place.long(), hold, wait, lost, released.long(), settle, task,
                             (scored.bool() | placed).long(), assist_open, assist_active.long()), dim=-1)

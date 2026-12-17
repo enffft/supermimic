@@ -89,15 +89,18 @@ def compare_actor(learner, seed, compiled, horizon):
 
 
 def compare_steps(imagination, seed, compiled):
-    baseline = candidate = ImaginationState(*(seed[name] for name in ImaginationState._fields))
+    initial = ImaginationState(*(seed[name] for name in ImaginationState._fields))
+    baseline = candidate = initial
+    eager_alive = compiled_alive = torch.ones_like(seed["clip"], dtype=torch.bool)
     rows = []
     for index in range(32):
-        left = imagination.step(baseline, seed["clip"])
-        right = compiled(candidate, seed["clip"])
-        same_input = compiled(baseline, seed["clip"]) if index == 0 else None
+        left = imagination.step(baseline, seed["clip"], eager_alive, initial)
+        right = compiled(candidate, seed["clip"], compiled_alive, initial)
+        same_input = compiled(baseline, seed["clip"], eager_alive, initial) if index == 0 else None
         values = {}
         for label, a, b in zip(
-            ("reward", "continuation", "critic_input", "motor"), left[1:], right[1:], strict=True
+            ("reward", "continuation", "critic_input", "motor", "hard_alive"),
+            left[1:], right[1:], strict=True
         ):
             values[label] = difference(a, b)
         row = {
@@ -113,6 +116,7 @@ def compare_steps(imagination, seed, compiled):
         # Match forward values without keeping graphs alive for this trace.
         baseline = ImaginationState(*(x.detach() for x in left[0]))
         candidate = ImaginationState(*(x.detach() for x in right[0]))
+        eager_alive, compiled_alive = left[-1], right[-1]
         rows.append(row)
     return rows
 
@@ -211,11 +215,12 @@ def profiled(learner, seed, windows, micro):
 
 def audit(args, lane, saved):
     device = torch.device("cuda")
+    lane.bank.reference_gripper = True
     bank = bank_on(lane.bank, device)
     actor = new_pd_actor(bank.execution_spec, device)
-    model = TrackingWorldModel(bank.execution_spec, lane.floor, TcpKinematics(lane, device)).to(
-        device
-    )
+    model = TrackingWorldModel(
+        bank.execution_spec, lane.floor, TcpKinematics(lane, device), joint_limits=True
+    ).to(device)
     reward = ReferenceTrackingReward(lane)
     reward.bank = bank
     imagination = TrackingImagination(bank, actor, model, reward)

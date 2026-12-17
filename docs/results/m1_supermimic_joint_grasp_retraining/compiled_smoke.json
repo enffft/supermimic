@@ -1,0 +1,69 @@
+{
+  "stable_iterations": [
+    11,
+    12,
+    13,
+    14,
+    15,
+    16
+  ],
+  "cycle_s_median": 0.8383371259997148,
+  "cycle_s_range": [
+    0.8324605689999771,
+    0.8601755180002328
+  ],
+  "real_per_s": 2442.931293968122,
+  "actor_updates_per_min": 71.57025275297234,
+  "wm_updates_per_min": 286.28101101188935,
+  "actor_imagined_per_s": 156347.60281395982,
+  "wm_predicted_per_s": 78173.80140697991,
+  "collect_s": 0.12682629349978924,
+  "physics_s": 0.06255200949999562,
+  "actor_forward_s": 0.24990665626525876,
+  "actor_backward_s": 0.24911923217773438,
+  "actor_sample_s": 0.02118137849993218,
+  "actor_transfer_s": 0.0017079394997381314,
+  "critic_s": 0.041513279999890074,
+  "wm_single_update": {
+    "replay_s": 0.005530072999818003,
+    "transfer_s": 0.0016217785000662843,
+    "update_s": 0.025496602999965035
+  },
+  "peak_cuda_mib": 1405.8369140625,
+  "peak_cuda_reserved_mib": 1892.0,
+  "cold_wm_cycle_s": 102.04683697500013,
+  "cold_actor_cycle_s": 145.490652685,
+  "resource_sample": {
+    "gpu_utilization": [
+      {
+        "utilization_pct": 44,
+        "used_mib": 2559
+      }
+    ],
+    "rss_mib": 5540.34375,
+    "peak_rss_mib": 5581.4921875
+  },
+  "counts": {
+    "real": 34816,
+    "cycles": 17,
+    "wm_windows": 81920,
+    "wm_predictions": 655360,
+    "wm_valid": 652947,
+    "wm_updates": 40,
+    "actor_starts": 32768,
+    "imagined": 1048576,
+    "imagined_valid": 1046635,
+    "actor_updates": 8,
+    "critic_updates": 160,
+    "target_updates": 8
+  },
+  "development_score": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    -2.4837350693145517
+  ]
+}

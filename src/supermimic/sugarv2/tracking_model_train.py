@@ -7,6 +7,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import perf_counter
 
+import numpy as np
 import torch
 
 from supermimic.sugarv2.command_latent import (
@@ -26,7 +27,6 @@ from supermimic.sugarv2.command_latent_rollout import (
     physical_evaluate,
     restore,
     restore_reward,
-    score,
 )
 from supermimic.sugarv2.dynamic_kinematics import TcpKinematics
 from supermimic.sugarv2.dynamic_ppo import gpu_utilization
@@ -39,6 +39,7 @@ from supermimic.sugarv2.tracking_checkpoint import (
     restore_rng,
 )
 from supermimic.sugarv2.tracking_control import (
+    GRIPPER_CONTROL,
     NORMALIZATION_CONTROL,
     NORMALIZATION_SOURCE,
     PD_CONTROL,
@@ -47,7 +48,14 @@ from supermimic.sugarv2.tracking_control import (
     new_pd_actor,
 )
 from supermimic.sugarv2.tracking_imagination import TrackingImagination, lambda_returns
-from supermimic.sugarv2.tracking_model_learning import WM_HORIZON, LearningClock, TrackingLearner
+from supermimic.sugarv2.tracking_model_learning import (
+    ACTOR_HORIZON,
+    GAMMA,
+    LAMBDA,
+    WM_HORIZON,
+    LearningClock,
+    TrackingLearner,
+)
 from supermimic.sugarv2.tracking_model_replay import TrackingReplay
 from supermimic.sugarv2.tracking_reward import REWARD_CONFIG, ReferenceTrackingReward
 from supermimic.sugarv2.tracking_rsi import DifficultStarts, snapshot
@@ -56,10 +64,26 @@ from supermimic.sugarv2.tracking_world_model import TrackingWorldModel
 
 MODEL_CONTRACT = {
     "name": "m1_tracking_supermimic",
-    "revision": 2,
+    "revision": 3,
     "rate_hz": 50,
     "control": PD_CONTROL,
+    "gripper": GRIPPER_CONTROL,
 }
+MILESTONES = (10_000_000, 25_000_000, 50_000_000)
+
+
+def development_rank(rows):
+    tracking = {"base_xy_m": .35, "base_yaw_rad": .4, "leg_rad": .25, "arm_rad": .25, "tcp_m": .30}
+    error = np.mean([
+        np.mean([row["tracking"][key] / scale for key, scale in tracking.items()])
+        for row in rows
+    ])
+    return tuple(sum(row[key] for row in rows) for key in ("success", "placements", "first_lift")) + (
+        -sum(row["falls"] for row in rows),
+        -sum(row["drops"] for row in rows),
+        sum(row["first_assisted_capture"] for row in rows),
+        -float(error),
+    )
 
 
 def compile_kernel(fn, *, preserve_rounding=False):
@@ -142,6 +166,7 @@ class PhysicalTracking:
         raw = self.actor(self.history.push(obs), task, command, ref)
         # OU exploration is independent across lanes and reset with the episode.
         innovation = torch.randn(raw.shape, generator=rng)
+        innovation[:, -1] = 0.0
         gain = (1 - self.args.noise_correlation**2) ** 0.5
         if self.noise_in_si:
             innovation = innovation * self.noise_scale
@@ -149,7 +174,7 @@ class PhysicalTracking:
             gain *= self.args.noise
         self.noise.mul_(self.args.noise_correlation).add_(innovation, alpha=gain)
         motor = explored_motor(
-            self.actor, bank.execution_spec, raw, self.noise, in_motion_units=self.noise_in_si
+            self.actor, bank, raw, self.noise, clip, frame, gate, in_motion_units=self.noise_in_si
         )
         started = perf_counter()
         following, reward_frame, done, switch, events, _ = lane.step(motor)
@@ -225,18 +250,22 @@ def train(args):
 def train_loop(args, original, lane, development, preparation_start):
     device = torch.device(args.device)
     cpu_bank = lane.bank
+    cpu_bank.reference_gripper = True
     bank = bank_on(cpu_bank, device)
     control = cpu_bank.prior_identity["control"]
     if control != NORMALIZATION_CONTROL:
         raise ValueError("Scene actuator contract differs from the audited M1 calibration")
-    identity = {"controller": digest(args.controller), "control": control, "execution": PD_CONTROL}
+    identity = {
+        "controller": digest(args.controller), "control": control, "execution": PD_CONTROL,
+        "gripper": GRIPPER_CONTROL,
+    }
     actor = new_pd_actor(bank.execution_spec, device)
     if args.initialize is not None:
         read_teacher(args.initialize, actor, identity, allow_historical=True)
     actor_cpu = deepcopy(actor).cpu()
-    model = TrackingWorldModel(bank.execution_spec, lane.floor, TcpKinematics(lane, device)).to(
-        device
-    )
+    model = TrackingWorldModel(
+        bank.execution_spec, lane.floor, TcpKinematics(lane, device), joint_limits=True
+    ).to(device)
     reward = ReferenceTrackingReward(lane)
     imagined_reward = copy(reward)
     imagined_reward.bank = bank
@@ -309,7 +338,7 @@ def train_loop(args, original, lane, development, preparation_start):
         path = args.resume / "state.pt" if args.resume.is_dir() else args.resume
         saved = torch.load(path, map_location="cpu", weights_only=True, mmap=True)
         if saved["contract"].get("model_contract") != MODEL_CONTRACT:
-            raise ValueError("Pure PD requires fresh World Model, Replay and optimizer state")
+            raise ValueError("Assisted reference gripper requires fresh World Model, Replay and optimizer state")
         if (
             saved["contract"] != contract
             or saved["input_contract"] != INPUT_CONTRACT
@@ -356,7 +385,7 @@ def train_loop(args, original, lane, development, preparation_start):
         return {
             "teacher": {
                 "schema": CONTRACT,
-                "stage": "pure_pd_tracking",
+                "stage": "assisted_reference_tracking",
                 "input_contract": INPUT_CONTRACT,
                 "network_contract": NETWORK_CONTRACT,
                 "identity": identity,
@@ -366,6 +395,22 @@ def train_loop(args, original, lane, development, preparation_start):
                 "normalization_source": NORMALIZATION_SOURCE,
             }
         }
+
+    def diagnostic_pair():
+        result = pair()
+        result["teacher"]["actor"] = {
+            name: tensor.detach().to("cpu", copy=True)
+            for name, tensor in actor.state_dict().items()
+        }
+        result["learner"] = {
+            "contract": MODEL_CONTRACT, "identity": identity, "counts": asdict(clock),
+            "models": {
+                name: {key: value.detach().to("cpu", copy=True)
+                       for key, value in module.state_dict().items()}
+                for name, module in learner.models.items() if name != "actor"
+            },
+        }
+        return result
 
     def save():
         return checkpoints.save(
@@ -390,6 +435,9 @@ def train_loop(args, original, lane, development, preparation_start):
             pair(),
             elapsed,
         )
+
+    if checkpoint_interval and args.resume is None:
+        last_saved = save()
 
     while iteration < args.iterations and elapsed() < 60 * args.max_minutes:
         tick = perf_counter()
@@ -421,14 +469,31 @@ def train_loop(args, original, lane, development, preparation_start):
             if not len(candidates):
                 continue
             sample_started = perf_counter()
-            seed = replay.sample_actor(args.actor_batch, candidates, sample_rng)
+            seed, indices = replay.sample_actor(args.actor_batch, candidates, sample_rng, indices=True)
             sampled = perf_counter()
             seed = learner.transfer(seed)
             learner.synchronize()
             transferred = perf_counter()
-            critic_batch, metrics = learner.actor_update(
-                seed, gradient_diagnostics=args.gradient_diagnostics
-            )
+            try:
+                critic_batch, metrics = learner.actor_update(
+                    seed, gradient_diagnostics=args.gradient_diagnostics
+                )
+            except (FloatingPointError, RuntimeError) as exc:
+                if isinstance(exc, FloatingPointError) or "non-finite" in str(exc):
+                    payload = diagnostic_pair() | {
+                        "iteration": iteration, "compile": args.compile, "error": str(exc),
+                        "seed": {name: value.cpu() for name, value in seed.items()},
+                        "replay_indices": indices, "rng": capture_rng(lane, samplers, device),
+                    }
+                    path = args.output / "nonfinite_actor.pt"
+                    torch.save(payload, path)
+                    with torch.no_grad():
+                        details = []
+                        imagination.rollout(
+                            seed, learner.target, ACTOR_HORIZON, GAMMA, LAMBDA, details=details
+                        )
+                        torch.save(details, args.output / "nonfinite_actor_rollout.pt")
+                raise
             fitted = perf_counter()
             actor_metrics.append(
                 metrics
@@ -452,18 +517,17 @@ def train_loop(args, original, lane, development, preparation_start):
             directory = args.output / f"development_{clock.real:012d}"
             directory.mkdir()
             scenes = physical_evaluate(
-                original, actor, None, development, args.cpus, directory, args.eval_steps
+                original, actor, None, development, args.cpus, directory, args.eval_steps,
+                reference_gripper=True,
             )
-            ranked = score(scenes)
-            development_score = (*ranked[:-1], -sum(row["drops"] for row in scenes), ranked[-1])
+            development_score = development_rank(scenes)
             write_json(directory / "results.json", {"score": development_score, "scenes": scenes})
             if best_score is None or tuple(best_score) < development_score:
-                best_score, best_pair = development_score, pair()
-                best_pair["teacher"]["actor"] = {
-                    name: tensor.detach().to("cpu", copy=True)
-                    for name, tensor in actor.state_dict().items()
-                }
+                best_score, best_pair = development_score, diagnostic_pair()
                 checkpoints.best(best_pair)
+        for mark in MILESTONES:
+            if real_before < mark <= clock.real:
+                checkpoints.milestone(mark, diagnostic_pair())
         row = {
             "iteration": iteration,
             "counts": asdict(clock),
@@ -536,11 +600,12 @@ def evaluation_actor(args, original, scene, output):
             "controller": digest(args.controller),
             "control": lane.bank.prior_identity["control"],
             "execution": PD_CONTROL,
+            "gripper": GRIPPER_CONTROL,
         }
     finally:
         lane.close()
     checkpoint = args.checkpoint / "teacher.pt" if args.checkpoint.is_dir() else args.checkpoint
-    read_teacher(checkpoint, actor, identity)
+    read_teacher(checkpoint, actor, identity, allow_historical=True)
     return actor.eval()
 
 
@@ -562,10 +627,12 @@ def evaluate(args):
                 args.cpus,
                 args.output,
                 args.steps,
+                reference_gripper=True,
             )
         )
     write_json(
-        args.output / "results.json", {"control": PD_CONTROL, "score": score(rows), "scenes": rows}
+        args.output / "results.json",
+        {"control": PD_CONTROL, "gripper": GRIPPER_CONTROL, "score": development_rank(rows), "scenes": rows}
     )
 
 
@@ -583,7 +650,8 @@ def play(args):
         actor = evaluation_actor(args, original, selected, output)
         print(f'Playing episode {selected["episode_id"]} from {args.checkpoint}', flush=True)
         rows = physical_evaluate(
-            original, actor, None, [selected], args.cpus, output, args.steps, viewer=True
+            original, actor, None, [selected], args.cpus, output, args.steps, viewer=True,
+            reference_gripper=True,
         )
     row = rows[0]
     print(json.dumps({key: row[key] for key in (

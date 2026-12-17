@@ -1,9 +1,12 @@
 """Pure-PD Teacher control identity and audited proprioception coordinates."""
 
+import torch
+
 from supermimic.sugarv2.command_latent import ACTION_GROUPS, ActionDecoder, CommandLatentTeacher
 from supermimic.sugarv2.dynamic_execution import motion_to_motor23
 
 PD_CONTROL = "m1_motion23_pure_pd"
+GRIPPER_CONTROL = "reference_jaw_early_connect"
 NORMALIZATION_SOURCE = "5629e87c2fc1ae84f23f7ba0966db4fd1cac0f30451400fa8c6eee4a21e3578a"
 NORMALIZATION_CONTROL = "12c25ec5f2d105783038bf76dbb981cbcaf0aee14344bffd3223c6c922e1d1be"
 PROPRIO_CENTER = (
@@ -128,7 +131,14 @@ def exploration_units(values, like):
     return scale
 
 
-def explored_motor(actor, spec, raw, noise, *, in_motion_units):
+def reference_gripper_motion(motion, bank, clip, frame, gate):
+    return torch.cat((motion[..., :-1], bank.reference_jaw(clip, frame, gate)), dim=-1)
+
+
+def explored_motor(actor, bank, raw, noise, clip, frame, gate, *, in_motion_units):
     if in_motion_units:
-        return motion_to_motor23(actor.decoder.motion(raw) + noise, spec)
-    return motion_to_motor23(actor.decoder.motion(raw + noise), spec)
+        motion = actor.decoder.motion(raw) + noise
+    else:
+        motion = actor.decoder.motion(raw + noise)
+    motion = reference_gripper_motion(motion, bank, clip, frame, gate)
+    return motion_to_motor23(motion, bank.execution_spec)

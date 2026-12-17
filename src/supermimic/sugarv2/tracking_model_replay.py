@@ -80,7 +80,7 @@ class TrackingReplay:
         indices[:, 0] += oldest
         return indices
 
-    def sample_actor(self, count, candidates, rng):
+    def sample_actor(self, count, candidates, rng, *, indices=False):
         pair = candidates[torch.randint(len(candidates), (count,), generator=rng)]
         time, lane = pair.unbind(-1)
         index = time % self.frames, lane
@@ -93,7 +93,7 @@ class TrackingReplay:
         seed["history"] = physical_observation(states, previous, self.floor).reshape(
             count, HISTORY_FRAMES, OBSERVATION_DIM
         )
-        return seed
+        return (seed, pair) if indices else seed
 
     def state_dict(self):
         return {

@@ -81,6 +81,10 @@ def parse_args(argv=None):
     )
     train.add_argument("--transfer", choices=("pageable", "pinned"), default="pageable")
     diagnose.add_argument("--checkpoint", type=Path)
+    diagnose.add_argument(
+        "--historical-protocol", action="store_true",
+        help="Measure the prior pure-PD World Model with its recorded gripper and integration contract",
+    )
     for command in (evaluate, play):
         command.add_argument("--checkpoint", type=Path, required=True)
         command.add_argument("--split", choices=("validation", "test"), default="test")

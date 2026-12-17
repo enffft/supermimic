@@ -204,6 +204,8 @@ class TrackingLearner:
             targets.append(y)
             weights.append(survival)
             del process, terminal
+        if not torch.isfinite(process_mean + terminal_mean):
+            raise FloatingPointError("Non-finite imagined Actor return")
         norm = optimizer_step(optimizer, actor_parameters, 0.1)
         self.synchronize()
         timings = (

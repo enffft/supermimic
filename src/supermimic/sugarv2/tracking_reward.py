@@ -23,8 +23,8 @@ from supermimic.sugarv2.dynamic_wheels import wheel_soft_contact
 class TrackingRewardConfig:
     base: tuple = (1.0, 0.35)
     orientation: tuple = (0.6, 0.045)
-    leg: tuple = (0.20, 0.25)
-    arm: tuple = (0.20, 0.25)
+    leg: tuple = (0.40, 0.25, 0.20, 0.50)
+    arm: tuple = (0.30, 0.25, 0.15, 0.50)
     jaw: tuple = (0.10, 0.008)
     tcp_coarse: tuple = (0.6, 0.30)
     tcp_fine: tuple = (0.6, 0.09)
@@ -51,6 +51,13 @@ REWARD_CONFIG = TrackingRewardConfig()
 def tracking_kernel(squared_error, weight_scale):
     weight, scale = weight_scale
     return weight * torch.exp(-squared_error / scale**2)
+
+
+def joint_tracking(error, config):
+    weight, scale, penalty, penalty_scale = config
+    precise = weight * torch.exp(-(error / scale).square())
+    robust = penalty * (torch.sqrt(1.0 + (error / penalty_scale).square()) - 1.0)
+    return (precise - robust).mean(-1)
 
 
 class ReferenceTrackingReward:
@@ -131,8 +138,8 @@ class ReferenceTrackingReward:
         terms = {
             "base_position": tracking_kernel(position, cfg.base),
             "base_orientation": cfg.orientation[0] * torch.exp(-orientation / cfg.orientation[1]),
-            "leg_position": tracking_kernel(q[:, bank.legs].square().mean(-1), cfg.leg),
-            "arm_position": tracking_kernel(q[:, bank.arms].square().mean(-1), cfg.arm),
+            "leg_position": joint_tracking(q[:, bank.legs], cfg.leg),
+            "arm_position": joint_tracking(q[:, bank.arms], cfg.arm),
             "jaw_position": tracking_kernel(jaw, cfg.jaw),
             "tcp_coarse": tracking_kernel(tcp, cfg.tcp_coarse),
             "tcp_fine": tracking_kernel(tcp, cfg.tcp_fine),

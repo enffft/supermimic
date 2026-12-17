@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from supermimic.sugarv2.ball_teacher import BALL, CONTACT, TCP
+from supermimic.sugarv2.ball_teacher import BALL, CONTACT, Q, TCP
 from supermimic.sugarv2.command_latent import (
     INPUT_CONTRACT,
     ObservationHistory,
@@ -27,12 +27,13 @@ from supermimic.sugarv2.dynamic_control import heading_velocity
 from supermimic.sugarv2.dynamic_execution import compose_motion, motion_to_motor23
 from supermimic.sugarv2.dynamic_ppo_reward import PhysicalTeacherReward
 from supermimic.sugarv2.dynamic_priors import OFFSET_LIMIT_RAD
-from supermimic.sugarv2.dynamic_reference import COMMAND, DT, REF_TCP
+from supermimic.sugarv2.dynamic_reference import COMMAND, DT, JOINTS, REF_TCP
 from supermimic.sugarv2.interaction_train import save_checkpoint
 from supermimic.sugarv2.learned_dynamics_data import episodes, write_json
 from supermimic.sugarv2.learned_dynamics_eval import episode_metrics, tracking
 from supermimic.sugarv2.student_evaluate import cases, view_rollout
 from supermimic.sugarv2.student_rollout import Demonstrations, rollout
+from supermimic.sugarv2.tracking_control import GRIPPER_CONTROL, reference_gripper_motion
 
 SNAPSHOT_FIELDS = (
     "full_start",
@@ -101,11 +102,13 @@ def score(rows):
 
 @torch.inference_mode()
 def physical_evaluate(
-    scenes, actor, dynamics, rows, cpus, output, steps, *, video=False, traces=False, viewer=False
+    scenes, actor, dynamics, rows, cpus, output, steps, *, video=False, traces=False, viewer=False,
+    reference_gripper=False,
 ):
     path = output / "scene.xml"
     lane = scenes.open([Path(row["path"]) for row in rows], path, cpus, with_tables=False)
     bank = lane.bank
+    bank.reference_gripper = reference_gripper
     device = next(actor.parameters()).device
     control = TeacherControl(actor, dynamics, bank.execution_spec, lane.count)
     records = []
@@ -121,6 +124,8 @@ def physical_evaluate(
         _, latent = actor.encode(command_device, ref)
         motion = actor.decoder(history_device, task_device, command_device, latent).cpu()
         if dynamics is None:
+            if reference_gripper:
+                motion = reference_gripper_motion(motion, bank, lane.reference, lane.frame, lane.gate)
             motor, execution = motion_to_motor23(motion, control.spec), motion
             servo = {"projected": (motion < actor.decoder.action_lower.cpu()) |
                                    (motion > actor.decoder.action_upper.cpu())}
@@ -148,6 +153,9 @@ def physical_evaluate(
             "motion": motion,
             "last_motor": lane.last.clone(),
         }
+        if reference_gripper:
+            knee = bank.legs[2::3]
+            diagnostics["knee_error"] = (state[:, Q] - target[:, JOINTS])[:, knee]
         if video:
             pose, _ = lane.reference_state(lane.rows, lane.reference, lane.frame)
             pose[:, lane.ball_q] = lane.qpos[:, lane.ball_q]
@@ -161,6 +169,7 @@ def physical_evaluate(
                     "projected",
                     "reference_errors",
                     "reference_velocity_error",
+                    "knee_error",
                 ) if k in diagnostics
             }
         records.append({key: item.numpy() for key, item in diagnostics.items()})
@@ -180,6 +189,11 @@ def physical_evaluate(
             n = len(ep["event"])
             ep.update({key: data[:n, i] for key, data in values.items()})
             metrics = episode_metrics(ep, bank)
+            if reference_gripper:
+                metrics["gripper_control"] = GRIPPER_CONTROL
+                metrics["first_assisted_capture"] = bool(ep["assist"][ep["task"] == 0, 0].any())
+                metrics["assisted_captures"] = int(ep["assist"][:, 0].sum())
+                metrics["knee_rmse_rad"] = np.sqrt((ep["knee_error"] ** 2).mean(0)).tolist()
             metrics["early_tracking"] = {
                 str(seconds): np.sqrt(
                     (ep["reference_errors"][: round(seconds / DT)] ** 2).mean(0)
@@ -199,6 +213,7 @@ def physical_evaluate(
                     {
                         "task": int(task),
                         "contact": bool(ep["next_state"][mask, CONTACT].astype(bool).all(-1).any()),
+                        "assisted_capture": bool(ep["assist"][mask, 0].any()),
                         "lift": bool(ep["event"][mask, 1].any()),
                         "held": bool(ep["event"][mask, 2].any()),
                         "release": bool(ep["assist"][mask, 2].any()),

@@ -31,7 +31,7 @@ from supermimic.sugarv2.dynamic_reference import COMMAND, DT, REF_TCP
 from supermimic.sugarv2.interaction_train import save_checkpoint
 from supermimic.sugarv2.learned_dynamics_data import episodes, write_json
 from supermimic.sugarv2.learned_dynamics_eval import episode_metrics, tracking
-from supermimic.sugarv2.student_evaluate import cases
+from supermimic.sugarv2.student_evaluate import cases, view_rollout
 from supermimic.sugarv2.student_rollout import Demonstrations, rollout
 
 SNAPSHOT_FIELDS = (
@@ -101,7 +101,7 @@ def score(rows):
 
 @torch.inference_mode()
 def physical_evaluate(
-    scenes, actor, dynamics, rows, cpus, output, steps, *, video=False, traces=False
+    scenes, actor, dynamics, rows, cpus, output, steps, *, video=False, traces=False, viewer=False
 ):
     path = output / "scene.xml"
     lane = scenes.open([Path(row["path"]) for row in rows], path, cpus, with_tables=False)
@@ -167,7 +167,12 @@ def physical_evaluate(
         return motor, execution
 
     try:
-        trace, reconstruction = rollout(lane, command, steps, pd=dynamics is None)
+        if viewer:
+            trace, reconstruction = view_rollout(
+                lane, command, steps, title="M1 SuperMimic Pure PD", pd=dynamics is None
+            )
+        else:
+            trace, reconstruction = rollout(lane, command, steps, pd=dynamics is None)
         values = {k: np.stack([record[k] for record in records]) for k in records[0]}
         results = []
         for i, row in enumerate(rows):

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Train and diagnose the Go2W-aligned M1 SuperMimic learner."""
+"""Train, evaluate and play the Go2W-aligned M1 SuperMimic learner."""
 
 import argparse
 import math
@@ -15,12 +15,16 @@ from supermimic.sugarv2.tracking_model_learning import ACTOR_BATCH, WM_BATCH
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="mode", required=True)
-    train, diagnose, evaluate = (sub.add_parser(name) for name in ("train", "diagnose", "evaluate"))
-    for command in (train, diagnose, evaluate):
-        for path in ("controller", "clean", "output"):
+    train, diagnose, evaluate, play = (
+        sub.add_parser(name) for name in ("train", "diagnose", "evaluate", "play")
+    )
+    for command in (train, diagnose, evaluate, play):
+        for path in ("controller", "clean"):
             command.add_argument("--" + path, type=Path, required=True)
+        if command is not play:
+            command.add_argument("--output", type=Path, required=True)
         command.add_argument("--snapshots", type=Path)
-        command.add_argument("--device", default="cuda")
+        command.add_argument("--device", default="cpu" if command is play else "cuda")
         command.add_argument("--seed", type=int, default=731)
         command.add_argument("--cpus", nargs="+", type=int, default=list(range(0, 20, 2)))
         command.add_argument("--per-count", type=int)
@@ -77,10 +81,12 @@ def parse_args(argv=None):
     )
     train.add_argument("--transfer", choices=("pageable", "pinned"), default="pageable")
     diagnose.add_argument("--checkpoint", type=Path)
-    evaluate.add_argument("--checkpoint", type=Path, required=True)
-    evaluate.add_argument("--split", choices=("validation", "test"), default="test")
-    evaluate.add_argument("--steps", type=int, default=11100)
+    for command in (evaluate, play):
+        command.add_argument("--checkpoint", type=Path, required=True)
+        command.add_argument("--split", choices=("validation", "test"), default="test")
+        command.add_argument("--steps", type=int, default=11100)
     evaluate.add_argument("--batch", type=int, default=20)
+    play.add_argument("--episode-id", type=int, help="Play this episode ID from the selected split")
     diagnose.add_argument("--probes", type=int, default=12)
     args = parser.parse_args(argv)
     if args.per_count is not None and args.per_count < 1:
@@ -131,6 +137,8 @@ def parse_args(argv=None):
         parser.error("--probes must be positive")
     elif args.mode == "evaluate" and min(args.steps, args.batch) < 1:
         parser.error("--steps and --batch must be positive")
+    elif args.mode == "play" and args.steps < 1:
+        parser.error("--steps must be positive")
     return args
 
 
@@ -149,6 +157,10 @@ def main():
         from supermimic.sugarv2.tracking_model_train import evaluate
 
         return evaluate(args)
+    if args.mode == "play":
+        from supermimic.sugarv2.tracking_model_train import play
+
+        return play(args)
     from supermimic.sugarv2.tracking_model_diagnostics import diagnose
 
     return diagnose(args)

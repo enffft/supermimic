@@ -4,6 +4,7 @@ import json
 from copy import copy, deepcopy
 from dataclasses import asdict
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from time import perf_counter
 
 import torch
@@ -525,12 +526,9 @@ def train_loop(args, original, lane, development, preparation_start):
     )
 
 
-def evaluate(args):
-    catalog = balanced_layouts(args.clean, args.split, args.per_count, args.seed)
-    original = assets(args.controller)
-    args.output.mkdir(parents=True, exist_ok=False)
+def evaluation_actor(args, original, scene, output):
     lane = original.open(
-        [Path(catalog[0]["path"])], args.output / "scene.xml", args.cpus, with_tables=False
+        [Path(scene["path"])], output / "scene.xml", args.cpus, with_tables=False
     )
     try:
         actor = new_pd_actor(lane.bank.execution_spec, args.device)
@@ -543,6 +541,16 @@ def evaluate(args):
         lane.close()
     checkpoint = args.checkpoint / "teacher.pt" if args.checkpoint.is_dir() else args.checkpoint
     read_teacher(checkpoint, actor, identity)
+    return actor.eval()
+
+
+def evaluate(args):
+    catalog = balanced_layouts(args.clean, args.split, args.per_count, args.seed)
+    if not catalog:
+        raise ValueError(f"No scenes in the {args.split} split")
+    original = assets(args.controller)
+    args.output.mkdir(parents=True, exist_ok=False)
+    actor = evaluation_actor(args, original, catalog[0], args.output)
     rows = []
     for start in range(0, len(catalog), args.batch):
         rows.extend(
@@ -559,3 +567,25 @@ def evaluate(args):
     write_json(
         args.output / "results.json", {"control": PD_CONTROL, "score": score(rows), "scenes": rows}
     )
+
+
+def play(args):
+    catalog = balanced_layouts(args.clean, args.split, None, args.seed)
+    selected = next(
+        (row for row in catalog if args.episode_id is None or row["episode_id"] == args.episode_id),
+        None,
+    )
+    if selected is None:
+        raise ValueError(f"No matching episode in the {args.split} split")
+    original = assets(args.controller)
+    with TemporaryDirectory(prefix="m1-supermimic-play-") as directory:
+        output = Path(directory)
+        actor = evaluation_actor(args, original, selected, output)
+        print(f'Playing episode {selected["episode_id"]} from {args.checkpoint}', flush=True)
+        rows = physical_evaluate(
+            original, actor, None, [selected], args.cpus, output, args.steps, viewer=True
+        )
+    row = rows[0]
+    print(json.dumps({key: row[key] for key in (
+        "frames", "first_contact", "first_lift", "placements", "success", "end_reason"
+    )}))

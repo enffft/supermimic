@@ -187,6 +187,10 @@ def replay_student(lane, student, spec, steps, viewer):
     if not viewer:
         return rollout(lane, command, steps)[0]
 
+    return view_rollout(lane, command, steps, title="M1 CoMotive Student")[0]
+
+
+def view_rollout(lane, command, steps, *, title, pd=False):
     # Keep the GL context and MuJoCo renderer on the calling thread. Closing
     # launch_passive can race native viewer teardown at interpreter exit.
     import glfw
@@ -196,7 +200,7 @@ def replay_student(lane, student, spec, steps, viewer):
     window = None
     context = None
     try:
-        window = glfw.create_window(1100, 750, "M1 CoMotive Student", None, None)
+        window = glfw.create_window(1100, 750, title, None, None)
         if window is None:
             raise RuntimeError("Could not create the MuJoCo viewer window")
         glfw.make_context_current(window)
@@ -235,7 +239,7 @@ def replay_student(lane, student, spec, steps, viewer):
             sleep(DT)
             return True
 
-        return rollout(lane, command, steps, render=render)[0]
+        return rollout(lane, command, steps, render=render, pd=pd)
     finally:
         if context is not None:
             context.free()

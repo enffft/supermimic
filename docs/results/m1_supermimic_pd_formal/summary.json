@@ -1,0 +1,406 @@
+{
+  "run": "logs/m1_multiball/supermimic_pd_20261217_0600.WYi4Prxb",
+  "training_commit": "42d24d05466b4647422975fe13ba7650221331bf",
+  "start_local": "2026-12-17T06:00:00+08:00",
+  "exit_local": "2026-12-17T12:14:31+08:00",
+  "exit_code": 1,
+  "stop": "nonfinite_actor_gradient_norm",
+  "last_completed_iteration": 26523,
+  "last_completed_counts": {
+    "real": 54319104,
+    "cycles": 26523,
+    "wm_windows": 217219072,
+    "wm_predictions": 1737752576,
+    "wm_valid": 1554304825,
+    "wm_updates": 106064,
+    "actor_starts": 107409408,
+    "imagined": 3437101056,
+    "imagined_valid": 2864798167,
+    "actor_updates": 26223,
+    "critic_updates": 524460,
+    "target_updates": 26223
+  },
+  "elapsed_training_s": 22443.26650095603,
+  "train_layouts": 800,
+  "evaluation": "deterministic pure-PD MuJoCo full birth, 100 held-out layouts shared by both checkpoints",
+  "checkpoints": {
+    "best": {
+      "checkpoint": "best_00008790",
+      "steps": 18001920,
+      "scenes": 100,
+      "first_contact": 0,
+      "first_lift": 0,
+      "placements": 0,
+      "success": 0,
+      "falls": 0,
+      "drops": 0,
+      "end_reasons": {
+        "grasp_end_timeout": 100
+      },
+      "frame_range": [
+        548,
+        844
+      ],
+      "tracking_scene_mean": {
+        "base_xy_m": 0.08703784804434438,
+        "base_yaw_rad": 0.09578743368764749,
+        "base_height_m": 0.06212991644250152,
+        "base_tilt_rad": 0.08960128933169127,
+        "leg_rad": 2.37091415539128,
+        "arm_rad": 0.6153542421068144,
+        "tcp_m": 0.039028282450532296,
+        "wheel_center_body_m": 0.2811308982875922
+      },
+      "min_tcp_to_first_ball_m_median": 0.004922875203192234,
+      "by_ball_count": {
+        "1": {
+          "scenes": 25,
+          "first_contact": 0,
+          "first_lift": 0,
+          "placements": 0,
+          "success": 0,
+          "falls": 0,
+          "drops": 0,
+          "tcp_rmse_m_scene_mean": 0.04093176291996193
+        },
+        "2": {
+          "scenes": 25,
+          "first_contact": 0,
+          "first_lift": 0,
+          "placements": 0,
+          "success": 0,
+          "falls": 0,
+          "drops": 0,
+          "tcp_rmse_m_scene_mean": 0.03787464846619176
+        },
+        "3": {
+          "scenes": 25,
+          "first_contact": 0,
+          "first_lift": 0,
+          "placements": 0,
+          "success": 0,
+          "falls": 0,
+          "drops": 0,
+          "tcp_rmse_m_scene_mean": 0.03842484013916061
+        },
+        "4": {
+          "scenes": 25,
+          "first_contact": 0,
+          "first_lift": 0,
+          "placements": 0,
+          "success": 0,
+          "falls": 0,
+          "drops": 0,
+          "tcp_rmse_m_scene_mean": 0.038881878276814885
+        }
+      }
+    },
+    "latest": {
+      "checkpoint": "block_00025577",
+      "steps": 52381696,
+      "scenes": 100,
+      "first_contact": 0,
+      "first_lift": 0,
+      "placements": 0,
+      "success": 0,
+      "falls": 100,
+      "drops": 0,
+      "end_reasons": {
+        "fall": 100
+      },
+      "frame_range": [
+        5,
+        5
+      ],
+      "tracking_scene_mean": {
+        "base_xy_m": 0.04586720451974004,
+        "base_yaw_rad": 0.06896447798982352,
+        "base_height_m": 0.06257417495478189,
+        "base_tilt_rad": 0.3317370112384401,
+        "leg_rad": 0.7837264308822465,
+        "arm_rad": 0.9773663980443364,
+        "tcp_m": 0.1755979553350653,
+        "wheel_center_body_m": 0.29951011324054133
+      },
+      "min_tcp_to_first_ball_m_median": 1.710840880870819,
+      "by_ball_count": {
+        "1": {
+          "scenes": 25,
+          "first_contact": 0,
+          "first_lift": 0,
+          "placements": 0,
+          "success": 0,
+          "falls": 25,
+          "drops": 0,
+          "tcp_rmse_m_scene_mean": 0.1759970901539708
+        },
+        "2": {
+          "scenes": 25,
+          "first_contact": 0,
+          "first_lift": 0,
+          "placements": 0,
+          "success": 0,
+          "falls": 25,
+          "drops": 0,
+          "tcp_rmse_m_scene_mean": 0.17547944855393235
+        },
+        "3": {
+          "scenes": 25,
+          "first_contact": 0,
+          "first_lift": 0,
+          "placements": 0,
+          "success": 0,
+          "falls": 25,
+          "drops": 0,
+          "tcp_rmse_m_scene_mean": 0.1754100248381472
+        },
+        "4": {
+          "scenes": 25,
+          "first_contact": 0,
+          "first_lift": 0,
+          "placements": 0,
+          "success": 0,
+          "falls": 25,
+          "drops": 0,
+          "tcp_rmse_m_scene_mean": 0.1755052577942109
+        }
+      }
+    }
+  },
+  "selected_training_rows": [
+    {
+      "iteration": 8790,
+      "elapsed_s": 7294.457043692935,
+      "reward": 3.7147204875946045,
+      "counts": {
+        "real": 18001920,
+        "cycles": 8790,
+        "wm_windows": 71950336,
+        "wm_predictions": 575602688,
+        "wm_valid": 550570840,
+        "wm_updates": 35132,
+        "actor_starts": 34775040,
+        "imagined": 1112801280,
+        "imagined_valid": 1043245833,
+        "actor_updates": 8490,
+        "critic_updates": 169800,
+        "target_updates": 8490
+      },
+      "actor": {
+        "lr": 6e-05,
+        "process_return": 105.7994613647461,
+        "terminal_bootstrap": 262.9268798828125,
+        "gradient_norm": 763.6629638671875,
+        "mean_survival": 0.9741430878639221
+      }
+    },
+    {
+      "iteration": 21494,
+      "elapsed_s": 18000.005944960983,
+      "reward": -0.5442478060722351,
+      "counts": {
+        "real": 44019712,
+        "cycles": 21494,
+        "wm_windows": 176021504,
+        "wm_predictions": 1408172032,
+        "wm_valid": 1357009056,
+        "wm_updates": 85948,
+        "actor_starts": 86810624,
+        "imagined": 2777939968,
+        "imagined_valid": 2629537957,
+        "actor_updates": 21194,
+        "critic_updates": 423880,
+        "target_updates": 21194
+      },
+      "actor": {
+        "lr": 6e-05,
+        "process_return": 59.02715301513672,
+        "terminal_bootstrap": 158.66677856445312,
+        "gradient_norm": 1408.8270263671875,
+        "mean_survival": 0.7711842060089111
+      }
+    },
+    {
+      "iteration": 23079,
+      "elapsed_s": 19383.177010533982,
+      "reward": -42.53866195678711,
+      "counts": {
+        "real": 47265792,
+        "cycles": 23079,
+        "wm_windows": 189005824,
+        "wm_predictions": 1512046592,
+        "wm_valid": 1431758293,
+        "wm_updates": 92288,
+        "actor_starts": 93302784,
+        "imagined": 2985689088,
+        "imagined_valid": 2743113914,
+        "actor_updates": 22779,
+        "critic_updates": 455580,
+        "target_updates": 22779
+      },
+      "actor": {
+        "lr": 6e-05,
+        "process_return": -0.7789450883865356,
+        "terminal_bootstrap": -0.025288432836532593,
+        "gradient_norm": 149.3732452392578,
+        "mean_survival": 0.19074709713459015
+      }
+    },
+    {
+      "iteration": 23545,
+      "elapsed_s": 19799.97012033395,
+      "reward": -5.779167175292969,
+      "counts": {
+        "real": 48220160,
+        "cycles": 23545,
+        "wm_windows": 192823296,
+        "wm_predictions": 1542586368,
+        "wm_valid": 1449700619,
+        "wm_updates": 94152,
+        "actor_starts": 95211520,
+        "imagined": 3046768640,
+        "imagined_valid": 2761018711,
+        "actor_updates": 23245,
+        "critic_updates": 464900,
+        "target_updates": 23245
+      },
+      "actor": {
+        "lr": 6e-05,
+        "process_return": 0.3943256139755249,
+        "terminal_bootstrap": -0.0013548023998737335,
+        "gradient_norm": 137.5373992919922,
+        "mean_survival": 0.2494010031223297
+      }
+    },
+    {
+      "iteration": 25577,
+      "elapsed_s": 21600.11314583104,
+      "reward": -14.369458198547363,
+      "counts": {
+        "real": 52381696,
+        "cycles": 25577,
+        "wm_windows": 209469440,
+        "wm_predictions": 1675755520,
+        "wm_valid": 1530740077,
+        "wm_updates": 102280,
+        "actor_starts": 103534592,
+        "imagined": 3313106944,
+        "imagined_valid": 2818839227,
+        "actor_updates": 25277,
+        "critic_updates": 505540,
+        "target_updates": 25277
+      },
+      "actor": {
+        "lr": 6e-05,
+        "process_return": -3.639030694961548,
+        "terminal_bootstrap": -0.023281730711460114,
+        "gradient_norm": 278.9072265625,
+        "mean_survival": 0.12477654218673706
+      }
+    },
+    {
+      "iteration": 26520,
+      "elapsed_s": 22440.49306926399,
+      "reward": -9.75711727142334,
+      "counts": {
+        "real": 54312960,
+        "cycles": 26520,
+        "wm_windows": 217194496,
+        "wm_predictions": 1737555968,
+        "wm_valid": 1554216381,
+        "wm_updates": 106052,
+        "actor_starts": 107397120,
+        "imagined": 3436707840,
+        "imagined_valid": 2864781663,
+        "actor_updates": 26220,
+        "critic_updates": 524400,
+        "target_updates": 26220
+      },
+      "actor": {
+        "lr": 6e-05,
+        "process_return": -13817895.0,
+        "terminal_bootstrap": 0.0,
+        "gradient_norm": 2118558547968.0,
+        "mean_survival": 0.04078070819377899
+      }
+    },
+    {
+      "iteration": 26521,
+      "elapsed_s": 22441.356154676992,
+      "reward": -9.641072273254395,
+      "counts": {
+        "real": 54315008,
+        "cycles": 26521,
+        "wm_windows": 217202688,
+        "wm_predictions": 1737621504,
+        "wm_valid": 1554245750,
+        "wm_updates": 106056,
+        "actor_starts": 107401216,
+        "imagined": 3436838912,
+        "imagined_valid": 2864787378,
+        "actor_updates": 26221,
+        "critic_updates": 524420,
+        "target_updates": 26221
+      },
+      "actor": {
+        "lr": 6e-05,
+        "process_return": -30187928.0,
+        "terminal_bootstrap": 0.0,
+        "gradient_norm": 1369450348544.0,
+        "mean_survival": 0.04301059991121292
+      }
+    },
+    {
+      "iteration": 26522,
+      "elapsed_s": 22442.229838346946,
+      "reward": -9.772562980651855,
+      "counts": {
+        "real": 54317056,
+        "cycles": 26522,
+        "wm_windows": 217210880,
+        "wm_predictions": 1737687040,
+        "wm_valid": 1554275335,
+        "wm_updates": 106060,
+        "actor_starts": 107405312,
+        "imagined": 3436969984,
+        "imagined_valid": 2864792755,
+        "actor_updates": 26222,
+        "critic_updates": 524440,
+        "target_updates": 26222
+      },
+      "actor": {
+        "lr": 6e-05,
+        "process_return": -25770910.0,
+        "terminal_bootstrap": 0.0,
+        "gradient_norm": 461678772224.0,
+        "mean_survival": 0.04058659076690674
+      }
+    },
+    {
+      "iteration": 26523,
+      "elapsed_s": 22443.26650095603,
+      "reward": -176675.84375,
+      "counts": {
+        "real": 54319104,
+        "cycles": 26523,
+        "wm_windows": 217219072,
+        "wm_predictions": 1737752576,
+        "wm_valid": 1554304825,
+        "wm_updates": 106064,
+        "actor_starts": 107409408,
+        "imagined": 3437101056,
+        "imagined_valid": 2864798167,
+        "actor_updates": 26223,
+        "critic_updates": 524460,
+        "target_updates": 26223
+      },
+      "actor": {
+        "lr": 6e-05,
+        "process_return": -18969394.0,
+        "terminal_bootstrap": 0.0,
+        "gradient_norm": 140030738432.0,
+        "mean_survival": 0.04086028411984444
+      }
+    }
+  ]
+}

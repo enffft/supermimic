@@ -1,0 +1,409 @@
+diff --git a/go2w_supermimic/core/imagine.py b/go2w_supermimic/core/imagine.py
+index c3d6932..020aeea 100644
+--- a/go2w_supermimic/core/imagine.py
++++ b/go2w_supermimic/core/imagine.py
+@@ -121,6 +121,7 @@ def make_imagined_step(model, actor, constants, weights, env_action_order,
+                        dt=.02, noise=True, field=None):
+   """Pure single-step graph, shared by eager and compiled execution."""
+   teacher = bool(getattr(actor, "scan_dim", 0))
++  actor_wheel_vel = getattr(actor, "actor_wheel_vel", False)
+   def step(state, previous, history, pose, scan, ground_base, command, context, bias, motion_error,
+            course=None, noise_draws=None):
+     action = actor(torch.cat((history, scan), -1) if teacher else history)
+@@ -183,8 +184,9 @@ def make_imagined_step(model, actor, constants, weights, env_action_order,
+     if teacher:
+       cont = field.reward_terms(terms, course, nxt, pose, contacts, cont, command)
+     reward = dt * sum(weights[name] * value for name, value in terms.items())
+-    latest = frame(nxt, action[:, env_action_order], command, bias, noise=noise, noise_draws=noise_draws)
+-    history = push_history(history, latest, actor.history)
++    latest = frame(nxt, action[:, env_action_order], command, bias, noise=noise, noise_draws=noise_draws,
++                   actor_wheel_vel=actor_wheel_vel)
++    history = push_history(history, latest, actor.history, actor_wheel_vel=actor_wheel_vel)
+     return nxt, action, history, pose, next_scan, next_ground_base, reward, cont, next_motion_error
+   return step
+
+diff --git a/go2w_supermimic/core/policy.py b/go2w_supermimic/core/policy.py
+index 3483e94..f9371a3 100644
+--- a/go2w_supermimic/core/policy.py
++++ b/go2w_supermimic/core/policy.py
+@@ -4,30 +4,69 @@ import torch
+ from pathlib import Path
+ from torch import nn
+ from .training_acceleration import autocast_mlp
+-from .world_model import RunningNorm, ANG_VEL, GRAVITY, LEG_POS, LEG_VEL
+-
+-TERMS = (3, 3, 12, 12, 16, 3)
+-LEGACY_FRAME_DIM = 53
++from .world_model import RunningNorm, ANG_VEL, GRAVITY, LEG_POS, LEG_VEL, WHEEL_VEL
++
++ACTOR_TERMS = (
++  ("base_ang_vel", 3), ("projected_gravity", 3), ("joint_pos", 12),
++  ("joint_vel", 12), ("actions", 16), ("command", 3),
++)
++WHEEL_TERM = ("wheel_vel", 4)
++WHEEL_OBSERVATION_SCALE = .05
++TERMS = tuple(width for _, width in ACTOR_TERMS)
+ FRAME_DIM = sum(TERMS)
++WHEEL_FRAME_DIM = FRAME_DIM + WHEEL_TERM[1]
+ CRITIC_DIM = 38 + 3 + 7 + 16
+ POLICY_FORMAT = "go2w-flat-policy-v1"
+
+
+-def frame(state, last_env_action, command, bias, noise=False, noise_draws=None):
++def actor_terms(actor_wheel_vel):
++  return ACTOR_TERMS[:4] + (WHEEL_TERM,) + ACTOR_TERMS[4:] if actor_wheel_vel else ACTOR_TERMS
++
++
++def actor_observation_schema(history, actor_wheel_vel):
++  terms = actor_terms(actor_wheel_vel)
++  return {
++    "layout": "term_major_oldest_first",
++    "history": history,
++    "frame_dim": sum(width for _, width in terms),
++    "terms": [{"name": name, "width": width} for name, width in terms],
++    "wheel_velocity": {"joint_order": ["FL", "FR", "RL", "RR"], "units": "rad/s",
++                       "scale": WHEEL_OBSERVATION_SCALE, "deployment_validation": "pending"}
++    if actor_wheel_vel else None,
++  }
++
++
++def actor_feature_indices(history):
++  """Map each previous term's frames into the expanded term-major layout."""
++  previous, wheel = [], []
++  cursor = 0
++  for name, width in actor_terms(True):
++    end = cursor + width * history
++    target = wheel if name == WHEEL_TERM[0] else previous
++    target.extend(range(cursor, end))
++    cursor = end
++  return previous, wheel
++
++
++def frame(state, last_env_action, command, bias, noise=False, noise_draws=None, *, actor_wheel_vel=False):
+   """Exactly the term order/scaling in env.flat (noise before scaling)."""
+-  values = [state[:, ANG_VEL], state[:, GRAVITY], state[:, LEG_POS] + bias,
+-            state[:, LEG_VEL], last_env_action, command]
+-  widths = (0.2, 0.05, 0.01, 1.5, 0., 0.)
++  values = [state[:, ANG_VEL], state[:, GRAVITY], state[:, LEG_POS] + bias, state[:, LEG_VEL]]
+   if noise:
+-    draws = tuple(torch.rand_like(v) for v in values[:4]) if noise_draws is None else noise_draws
+-    values = [v + (draws[i] * 2 - 1) * w if w else v for i, (v, w) in enumerate(zip(values, widths))]
+-  return torch.cat([v * (0.05 if i == 3 else 1.) for i, v in enumerate(values)], -1)
++    draws = tuple(torch.rand_like(v) for v in values) if noise_draws is None else noise_draws
++    values = [v + (r * 2 - 1) * w for v, r, w in zip(values, draws, (.2, .05, .01, 1.5))]
++  values[3] = values[3] * .05
++  if actor_wheel_vel:
++    values.append(state[:, WHEEL_VEL] * WHEEL_OBSERVATION_SCALE)
++  return torch.cat((*values, last_env_action, command), -1)
+
+
+-def push_history(history, latest, length):
++def push_history(history, latest, length, *, actor_wheel_vel=False):
+   """Term-wise histories, oldest to newest, matching mjlab flattening."""
++  frame_dim = WHEEL_FRAME_DIM if actor_wheel_vel else FRAME_DIM
++  if latest.shape[-1] != frame_dim or history.shape[-1] != frame_dim * length:
++    raise ValueError("Actor history or latest frame disagrees with observation schema")
+   result, hidx, fidx = [], 0, 0
+-  for dim in TERMS:
++  for _, dim in actor_terms(actor_wheel_vel):
+     result.append(torch.cat((history[:, hidx + dim:hidx + dim * length],
+                              latest[:, fidx:fidx + dim]), -1))
+     hidx += dim * length
+@@ -59,7 +98,7 @@ class Network(nn.Module):
+
+ class Actor(Network):
+   def __init__(self, history=5, hidden=(256, 128, 64), actor_wheel_vel=False, *, scan_dim=0):
+-    super().__init__((LEGACY_FRAME_DIM if actor_wheel_vel else FRAME_DIM) * history + scan_dim, 16, hidden)
++    super().__init__((WHEEL_FRAME_DIM if actor_wheel_vel else FRAME_DIM) * history + scan_dim, 16, hidden)
+     self.scan_dim = scan_dim
+     self.actor_wheel_vel = actor_wheel_vel
+     self.history, self.hidden = history, tuple(hidden)
+@@ -74,16 +113,23 @@ class Actor(Network):
+ def checkpoint_wheel_vel(checkpoint):
+   """Infer legacy observation schema from weights; validate explicit metadata."""
+   flag = checkpoint.get("actor_wheel_vel")
++  history = checkpoint["history"]
+   if "actor" in checkpoint:
+     dim = checkpoint["actor"]["net.0.weight"].shape[1]
+-    history = checkpoint["history"]
+-    if dim not in (FRAME_DIM * history, LEGACY_FRAME_DIM * history):
++    if dim not in (FRAME_DIM * history, WHEEL_FRAME_DIM * history):
+       raise ValueError("Unsupported actor observation dimension")
+-    inferred = dim == LEGACY_FRAME_DIM * history
++    inferred = dim == WHEEL_FRAME_DIM * history
+     if flag is not None and flag != inferred:
+       raise ValueError("Actor observation metadata disagrees with weights")
+-    return inferred
+-  return bool(flag) if flag is not None else False
++    flag = inferred
++  flag = bool(flag)
++  schema = checkpoint.get("observation_schema")
++  if schema is not None and schema != actor_observation_schema(history, flag):
++    raise ValueError("Actor observation schema disagrees with its weights or supported terms")
++  configured = checkpoint.get("config", {}).get("actor_observe_wheel_velocity")
++  if configured is not None and configured != flag:
++    raise ValueError("Actor observation configuration disagrees with its weights")
++  return flag
+
+
+ def load_actor(checkpoint, device="cpu"):
+diff --git a/go2w_supermimic/core/precision_optimization.py b/go2w_supermimic/core/precision_optimization.py
+index d5cc7c9..88ed9b7 100644
+--- a/go2w_supermimic/core/precision_optimization.py
++++ b/go2w_supermimic/core/precision_optimization.py
+@@ -402,40 +402,34 @@ def mirror_action(action):
+
+ def mirror_observation(history, history_length=5):
+     """Mirror the raw term-major Actor history before its existing normalizer."""
+-    terms = (3, 3, 12, 12, 16, 3)
+-    if history.shape[-1] != sum(terms) * history_length:
+-        raise ValueError(f"Expected {sum(terms) * history_length} Actor inputs, got {history.shape[-1]}")
++    from .policy import FRAME_DIM, WHEEL_FRAME_DIM, actor_terms
++
++    features = history.shape[-1]
++    if features not in (FRAME_DIM * history_length, WHEEL_FRAME_DIM * history_length):
++        raise ValueError(f"Unsupported Actor history size {features} for {history_length} frames")
++    terms = actor_terms(features == WHEEL_FRAME_DIM * history_length)
+     result = history.clone()
+-    src = dst = 0
+-    for term_index, width in enumerate(terms):
+-        block = history[..., src:src + width * history_length].reshape(
+-            *history.shape[:-1], history_length, width)
+-        if term_index == 0:  # body angular velocity: (-wx, wy, -wz)
+-            signs = history.new_tensor((-1.0, 1.0, -1.0))
+-            mirrored = block * signs
+-        elif term_index == 1:  # projected gravity: (gx, -gy, gz)
+-            signs = history.new_tensor((1.0, -1.0, 1.0))
+-            mirrored = block * signs
+-        elif term_index in (2, 3):  # joint position/velocity: swap legs; hip axis changes sign
+-            shaped = block.reshape(*block.shape[:-1], 4, 3)
+-            order = torch.tensor((1, 0, 3, 2), device=history.device)
+-            mirrored = shaped.index_select(-2, order) * history.new_tensor((-1.0, 1.0, 1.0))
+-            mirrored = mirrored.reshape(*block.shape[:-1], width)
+-        elif term_index == 4:  # previous actions: 12 leg joints, then four wheels
+-            order = torch.tensor((1, 0, 3, 2), device=history.device)
+-            shaped_legs = block[..., :12].reshape(*block.shape[:-1], 4, 3)
+-            mirrored_legs = shaped_legs.index_select(-2, order) * history.new_tensor(
+-                (-1.0, 1.0, 1.0))
+-            shaped_wheels = block[..., 12:].reshape(*block.shape[:-1], 4)
+-            mirrored_wheels = shaped_wheels.index_select(-1, order)
+-            mirrored = torch.cat((mirrored_legs.reshape(*block.shape[:-1], 12),
+-                                  mirrored_wheels), -1)
+-        else:  # vx stays, vy and wz reverse
+-            mirrored = block * history.new_tensor((1.0, -1.0, -1.0))
+-        result[..., dst:dst + width * history_length] = mirrored.reshape(
+-            *history.shape[:-1], width * history_length)
+-        src += width * history_length
+-        dst += width * history_length
++    cursor = 0
++    order = torch.tensor((1, 0, 3, 2), device=history.device)
++    for name, width in terms:
++        end = cursor + width * history_length
++        block = history[..., cursor:end].reshape(*history.shape[:-1], history_length, width)
++        if name == "base_ang_vel":
++            mirrored = block * history.new_tensor((-1., 1., -1.))
++        elif name == "projected_gravity":
++            mirrored = block * history.new_tensor((1., -1., 1.))
++        elif name in ("joint_pos", "joint_vel"):
++            legs = block.reshape(*block.shape[:-1], 4, 3)
++            mirrored = (legs.index_select(-2, order) * history.new_tensor((-1., 1., 1.))).flatten(-2)
++        elif name == "wheel_vel":
++            # Each wheel axis points +Y. Axial Y is invariant under the sagittal reflection.
++            mirrored = block.index_select(-1, order)
++        elif name == "actions":
++            mirrored = mirror_action(block)
++        else:
++            mirrored = block * history.new_tensor((1., -1., -1.))
++        result[..., cursor:end] = mirrored.flatten(-2)
++        cursor = end
+     return result
+
+
+diff --git a/go2w_supermimic/core/train.py b/go2w_supermimic/core/train.py
+index f9a19a0..240da79 100644
+--- a/go2w_supermimic/core/train.py
++++ b/go2w_supermimic/core/train.py
+@@ -15,7 +15,10 @@ import torch
+
+ from .bridge import Go2WBridge, pose_delta
+ from .world_model import Go2WWorldModel
+-from .policy import Actor, Network, FRAME_DIM, CRITIC_DIM, POLICY_FORMAT, critic_input, checkpoint_wheel_vel
++from .policy import (
++  Actor, Network, CRITIC_DIM, POLICY_FORMAT, actor_feature_indices,
++  actor_observation_schema, critic_input, checkpoint_wheel_vel,
++)
+ from .replay import Replay
+ from .imagine import frozen, rollout, make_imagined_step
+ from .recovery import recover_invalid_envs
+@@ -115,7 +118,9 @@ class Learner:
+       {"contacts":args.terrain_revision >= 4, "collisions":args.terrain_revision >= 7 and not teacher,
+        **({"decimation":getattr(args,"physics_decimation",4), "dt":getattr(args,"control_dt",.02)}
+           if self.precision_config is not None and not teacher else {})} if field is not None else {})).to(args.device)
+-    self.actor = Actor(args.history, tuple(args.actor_hidden), scan_dim=extra if teacher else 0).to(args.device)
++    self.actor = Actor(args.history, tuple(args.actor_hidden),
++                       actor_wheel_vel=getattr(args, "actor_observe_wheel_velocity", False),
++                       scan_dim=extra if teacher else 0).to(args.device)
+     self.critic = Network(CRITIC_DIM + extra + (3 if self.precision_config is not None else 0),
+                           1, tuple(args.critic_hidden)).to(args.device)
+     self.target = copy.deepcopy(self.critic)
+@@ -242,7 +247,7 @@ class Learner:
+     checkpoint = {
+       "training_algorithm": "go2w-full-return-events-v1",
+       "format": self.format, "step": step, "history": self.actor.history,
+-      "actor_wheel_vel": False,
++      "actor_wheel_vel": self.actor.actor_wheel_vel,
+       "actor_hidden": self.actor.hidden, "actor": self.actor.state_dict(),
+       "world_model": self.model.checkpoint(), "critic": self.critic.state_dict(),
+       "target_critic": self.target.state_dict(), "config": vars(self.args),
+@@ -260,6 +265,7 @@ class Learner:
+       "adaptive_sampler": self.adaptive_sampler.state_dict(),
+     }
+     metadata = {
++      "observation_schema": actor_observation_schema(self.actor.history, self.actor.actor_wheel_vel),
+       "global_iteration": int(step),
+       "effective_joint_iteration": int(self.optimizer_steps["actor"]),
+       "actor_optimizer_updates": int(self.optimizer_steps["actor"]),
+@@ -295,6 +301,8 @@ class Learner:
+
+   def load(self, path, env_order, dt):
+     ckpt = torch.load(path, map_location=self.args.device, weights_only=True)
++    if ckpt.get("initialization", {}).get("kind") == "actor_warm_start":
++      raise ValueError("Actor warm starts require --init-actor and a new optimizer")
+     if ckpt.get("format") != self.format:
+       raise ValueError("Resume requires a Go2W policy checkpoint")
+     if ckpt["env_action_order"] != list(env_order) or abs(ckpt["dt"] - dt) > 1e-8:
+@@ -309,8 +317,8 @@ class Learner:
+     if (self.precision_config is None and
+         ckpt["config"].get("terrain_revision", 1) != getattr(self.args, "terrain_revision", 1)):
+       raise ValueError("Terrain revision/action scale differs; start a new run for a different revision")
+-    if checkpoint_wheel_vel(ckpt):
+-      raise ValueError("Legacy actor uses measured wheel speeds; start a new run for the 245D actor")
++    if checkpoint_wheel_vel(ckpt) != self.actor.actor_wheel_vel:
++      raise ValueError("Resume requires the same Actor observation schema and optimizer shape")
+     self.actor.load_state_dict(ckpt["actor"])
+     self.model.load_state_dict(self.model_class.from_checkpoint(ckpt["world_model"]).state_dict())
+     migration_from_v7 = False
+@@ -417,7 +425,9 @@ def parser():
+                  help="Revision 8 is the isolated precision post-training terrain profile")
+   p.add_argument("--command-curriculum", action="store_true", help="Progressively widen velocity ranges")
+   p.add_argument("--command-curriculum-start", type=int, default=0, help="Learner iteration where the velocity schedule starts; preserve on resume")
+-  p.add_argument("--init-actor", default="", help="Initialize only the actor from a flat policy; dynamics/critic start fresh")
++  p.add_argument("--actor-observe-wheel-velocity", action="store_true",
++                 help="Use four measured or predicted wheel velocities in the Blind Actor history")
++  p.add_argument("--init-actor", default="", help="Initialize Actor parameters; optimizers and dynamics/critic start fresh")
+   p.add_argument("--resume", default="")
+   p.add_argument("--precision-optimization-config", default="")
+   p.add_argument("--command-transition-trace", action="store_true",
+@@ -446,6 +456,8 @@ def main(argv=None):
+     p.error("Precision post-training requires the isolated terrain revision 8")
+   if precision_config is None and args.terrain_revision == 8:
+     p.error("Terrain revision 8 requires its explicit precision optimization config")
++  if args.teacher_task and args.actor_observe_wheel_velocity:
++    p.error("The wheel observation option is for the Blind Actor")
+   if args.teacher_task:
+     # Shared training settings recorded by go2w_vision_30000. Keep the
+     # requested Teacher concurrency and its separate obstacle curriculum.
+@@ -507,9 +519,10 @@ def main(argv=None):
+   elif args.terrain:
+     from go2w_supermimic.env.terrain import go2w_velocity_terrain_env_cfg
+     cfg = go2w_velocity_terrain_env_cfg(history=args.history, seed=args.seed, revision=args.terrain_revision,
++        actor_wheel_vel=args.actor_observe_wheel_velocity,
+         disable_front_sensor_collision=bool(precision_config and precision_config['collision'].get('disable_front_sensor_collision',False)))
+   else:
+-    cfg = go2w_velocity_flat_env_cfg(history=args.history)
++    cfg = go2w_velocity_flat_env_cfg(history=args.history, actor_wheel_vel=args.actor_observe_wheel_velocity)
+   if args.command_curriculum:
+     if not args.terrain or args.terrain_revision < 4:
+       p.error("command-curriculum requires terrain revision >=4")
+@@ -634,11 +647,11 @@ def main(argv=None):
+     if args.init_actor:
+       ckpt = torch.load(args.init_actor, map_location=args.device, weights_only=True)
+       if ckpt.get("format") not in (POLICY_FORMAT, "go2w-terrain-policy-v1") or ckpt["history"] != args.history:
+-        raise ValueError("init-actor requires a matching flat Go2W actor")
++        raise ValueError("init-actor requires a Go2W policy with matching history")
+       if ckpt["env_action_order"] != list(bridge.to_env) or abs(ckpt["dt"]-env.step_dt)>1e-8:
+         raise ValueError("Warm-start action contract differs")
+-      if checkpoint_wheel_vel(ckpt):
+-        raise ValueError("Cannot initialize a 245D actor from a legacy wheel-speed actor")
++      if checkpoint_wheel_vel(ckpt) != learner.actor.actor_wheel_vel:
++        raise ValueError("Warm-start Actor observation schema differs; use the explicit migration tool")
+       learner.actor.load_state_dict(ckpt["actor"])
+       # Reuse only the compatible terrain difficulty/type distribution. This is
+       # a parameter-level initialization, never an environment/checkpoint resume.
+@@ -695,7 +708,8 @@ def main(argv=None):
+       constants['obstacle_progress_command_tolerances'] = (.05, .10)
+     weights = {name: term.weight for name, term in cfg.rewards.items()}
+     contact_targets = args.terrain and args.terrain_revision >= 4
+-    replay = Replay(args.buffer_len, args.num_envs, args.device, FRAME_DIM * args.history,
++    history_dim = learner.actor.net[0].in_features - learner.actor.scan_dim
++    replay = Replay(args.buffer_len, args.num_envs, args.device, history_dim,
+                     terrain=args.terrain, contacts=contact_targets, courses=stair_training, collisions=collision_targets,
+                     motion_error=precision_config is not None)
+     replay.queued = queued
+@@ -745,7 +759,7 @@ def main(argv=None):
+       set_command_stage(env.command_manager.get_term('twist').cfg, 0, stage=command_stage)
+     if start >= args.iterations:
+       raise ValueError("iterations must exceed the resumed checkpoint step")
+-    if obs["actor"].shape[-1] != FRAME_DIM * args.history:
++    if obs["actor"].shape[-1] != history_dim:
+       raise ValueError("Go2W actor observation dimension mismatch")
+     run_root = Path("logs/teacher") / args.teacher_task if args.teacher_task else Path("logs/go2w")
+     output = Path(args.output) if args.output else run_root / datetime.now(
+@@ -1226,6 +1240,12 @@ def main(argv=None):
+                      target_critic_updates=learner.target_critic_updates,
+                      skipped_updates=learner.skipped_updates, invalid_env_resets=int(invalid_env_resets),
+                      elapsed_s=time.monotonic() - began)
++          first_gradient = learner.actor.net[0].weight.grad
++          if learner.actor.actor_wheel_vel and actor_loss is not None and first_gradient is not None:
++            _, wheel_columns = actor_feature_indices(args.history)
++            gradients = [parameter.grad for parameter in learner.actor.parameters() if parameter.grad is not None]
++            row["actor_gradient_l2"] = float(torch.linalg.vector_norm(torch.stack([g.norm() for g in gradients])))
++            row["wheel_input_gradient_l2"] = float(first_gradient[:, wheel_columns].norm())
+           if joint_budget:
+             stage_local_actor_steps=(learner.optimizer_steps["actor"]
+                                      - learner.actor_stage_origin_updates)
+diff --git a/go2w_supermimic/env/flat.py b/go2w_supermimic/env/flat.py
+index 1f4bd7c..a91a663 100644
+--- a/go2w_supermimic/env/flat.py
++++ b/go2w_supermimic/env/flat.py
+@@ -16,6 +16,7 @@ from mjlab.tasks.velocity import mdp as velocity_mdp
+ from mjlab.tasks.velocity.velocity_env_cfg import make_velocity_env_cfg
+ from mjlab.utils.noise import UniformNoiseCfg
+
++from go2w_supermimic.core.policy import WHEEL_OBSERVATION_SCALE
+ from go2w_supermimic.robot.config import (
+   LEG_JOINT_NAMES, WHEEL_JOINT_NAMES, WHEEL_GEOM_NAMES, get_go2w_robot_cfg,
+ )
+@@ -23,6 +24,10 @@ from go2w_supermimic.robot.config import (
+ ACTOR_HISTORY = 5
+
+
++def measured_wheel_velocity(env, asset_cfg: SceneEntityCfg) -> torch.Tensor:
++  return env.scene[asset_cfg.name].data.joint_vel[:, asset_cfg.joint_ids]
++
++
+ def leg_posture_cost(env, asset_cfg: SceneEntityCfg) -> torch.Tensor:
+   d = env.scene[asset_cfg.name].data
+   return (d.joint_pos[:, asset_cfg.joint_ids]
+@@ -72,8 +77,7 @@ def go2w_velocity_flat_env_cfg(play: bool = False, history: int = ACTOR_HISTORY,
+       scale=15.0, use_default_offset=False, clip={".*": (-35.0, 35.0)},
+     ),
+   }
+-  # 49 values/frame, 245 with five frames. No measured wheel speed or oracle
+-  # linear velocity in the actor; the critic may observe true linear velocity.
++  # The Actor uses 49 features per frame, plus four measured wheels when enabled.
+   terms = {
+     "base_ang_vel": ObservationTermCfg(
+       func=mdp.base_ang_vel, noise=UniformNoiseCfg(n_min=-0.2, n_max=0.2)),
+@@ -95,7 +99,10 @@ def go2w_velocity_flat_env_cfg(play: bool = False, history: int = ACTOR_HISTORY,
+   critic = deepcopy(terms)
+   critic["joint_pos"].params["biased"] = False
+   critic["base_lin_vel"] = ObservationTermCfg(func=mdp.base_lin_vel)
+-  if not actor_wheel_vel:
++  if actor_wheel_vel:
++    terms["wheel_vel"] = ObservationTermCfg(
++      func=measured_wheel_velocity, params={"asset_cfg": wheels}, scale=WHEEL_OBSERVATION_SCALE)
++  else:
+     terms.pop("wheel_vel")
+   cfg.observations = {
+     "actor": ObservationGroupCfg(terms=terms, concatenate_terms=True,

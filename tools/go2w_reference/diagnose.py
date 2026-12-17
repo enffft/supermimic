@@ -86,8 +86,9 @@ class Diagnostic:
     def next_history(self, history, state, action, command):
         from go2w_supermimic.core.policy import frame, push_history
 
-        latest = frame(state, action[:, self.plant.to_env], command, self.bias)
-        return push_history(history, latest, self.actor.history)
+        options = {"actor_wheel_vel": True} if self.actor.actor_wheel_vel else {}
+        latest = frame(state, action[:, self.plant.to_env], command, self.bias, **options)
+        return push_history(history, latest, self.actor.history, **options)
 
     def snapshots(self, controls, scenario, expanded=False):
         import torch
@@ -129,7 +130,7 @@ class Diagnostic:
         import torch
 
         self.plant.restore(start.physical)
-        history, previous = start.history, start.previous
+        history = start.history
         rows, actions = [], []
         with torch.no_grad():
             for i in range(32):
@@ -145,7 +146,6 @@ class Diagnostic:
                 if not alive:
                     return rows, actions, "termination"
                 history = self.next_history(history, state, action, start.command)
-                previous = action
         return rows, actions, None
 
     def imagined(self, start, direction, alpha, duration, horizon, fixed=None):

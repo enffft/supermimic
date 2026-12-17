@@ -75,8 +75,6 @@ def result(kind, level, seed, passed, fall, collision, step, dt, position):
 
 @torch.no_grad()
 def reference_trial(plant, actor, kind, level, seed):
-    from go2w_supermimic.core.policy import push_history
-
     plant.reset(seed=seed)
     qpos = plant.data.qpos
     pos_id = plant.root_qpos
@@ -86,21 +84,19 @@ def reference_trial(plant, actor, kind, level, seed):
     qpos[plant.qpos_ids] = np.concatenate((plant.nominal, np.zeros(4)))
     plant.data.qvel[:] = 0.
     mujoco.mj_forward(plant.model, plant.data)
-    frame = (np.zeros(3), (0., 0., -1.), np.zeros(12), np.zeros(12), np.zeros(16), GOAL)
-    history = torch.tensor([np.concatenate([np.tile(term, actor.history)
-                                           for term in frame]).tolist()], dtype=torch.float32)
+    history = plant.actor_initial_history(actor, GOAL)
     for step in range(round(16. / plant.step_dt)):
         action = actor(history)[0].numpy()
         peak, contacts = plant.step(action)
-        position, gravity, _, angular, q, qd = plant.state()
+        measured = plant.state()
+        position, gravity = measured[:2]
         passed = crossed(kind, level, position, np.linalg.norm(gravity[:2]), contacts)
         fall = -gravity[2] < plant.fall_cos
         collision = peak > plant.collision_threshold
         if passed or fall or collision or abs(position[1]) > 2.5 or position[0] < -.4:
             break
-        frame = np.concatenate((angular, gravity, q[:12] - plant.nominal, qd[:12] * .05,
-                                action[plant.to_env], GOAL))
-        history = push_history(history, history.new_tensor([frame.tolist()]), actor.history)
+        frame = plant.actor_frame(actor, action, GOAL, measured)
+        history = plant.actor_push_history(actor, history, frame)
     return result(kind, level, seed, passed, fall, collision, step, plant.step_dt, position)
 
 

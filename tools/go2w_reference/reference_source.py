@@ -38,5 +38,6 @@ def aligned_source(reference, *, accelerated=False, optimization_config=None):
         if optimization_config is not None:
             subprocess.run(["git", "apply", str(TOOL_DIR / "post_training.patch")],
                            cwd=root, check=True)
+            subprocess.run(["git", "apply", str(TOOL_DIR / "actor_observation.patch")], cwd=root, check=True)
             shutil.copyfile(optimization_config, root / "precision_optimization_config.json")
         yield root

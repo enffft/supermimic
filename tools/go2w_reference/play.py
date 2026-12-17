@@ -9,7 +9,7 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
-from evaluate import FixedCommand, HEIGHTS, configure
+from evaluate import HEIGHTS, FixedCommand, configure
 from reference_source import aligned_source
 
 TOOL_DIR = Path(__file__).resolve().parent
@@ -29,8 +29,16 @@ def show(args, source):
     from mjlab.envs import ManagerBasedRlEnv
 
     torch.set_num_threads(1)
-    checkpoint = torch.load(args.checkpoint, map_location="cpu", weights_only=True)
-    actor = load_actor(checkpoint, args.device)
+    if args.external_onnx:
+        from external_actor import ExternalActor
+
+        checkpoint = external_protocol(args)
+        actor = None
+        external_actor = ExternalActor(args.external_onnx)
+    else:
+        checkpoint = torch.load(args.checkpoint, map_location="cpu", weights_only=True)
+        actor = load_actor(checkpoint, args.device)
+        external_actor = None
     controls = FixedCommand()
     controls.value = (args.vx, args.vy, args.wz)
     cfg = configure(checkpoint, args.terrain_kind, args.terrain_level, controls)
@@ -47,7 +55,14 @@ def show(args, source):
                             render_mode="rgb_array" if args.snapshot else None)
     try:
         bridge = Go2WBridge(env)
-        if checkpoint["env_action_order"] != bridge.to_env or abs(checkpoint["dt"] - env.step_dt) > 1e-8:
+        external = external_actor.bind(bridge, slice(None)) if external_actor else None
+
+        def action_for(observation):
+            if external is not None:
+                return external(observation["actor"][:, -3:])
+            return bridge.env_action(actor(observation["actor"]))
+
+        if checkpoint.get("env_action_order", bridge.to_env) != bridge.to_env or abs(checkpoint["dt"] - env.step_dt) > 1e-8:
             raise ValueError("Checkpoint action order or control timestep differs from this scene")
         model = env.sim.mj_model
         visual_meshes = [model.mesh(int(model.geom_dataid[i])).name.rsplit("/", 1)[-1]
@@ -56,7 +71,7 @@ def show(args, source):
                          and not model.geom_contype[i] and not model.geom_conaffinity[i]]
         if visual_meshes.count("wheel") != 4 or visual_meshes.count("calf") + visual_meshes.count("calf_mirror") != 4:
             raise RuntimeError("The reference Go2W wheel and calf visual meshes did not load")
-        step = checkpoint["step"]
+        label = "External-Go2W" if external else f"Go2W Blind | {checkpoint['step']:,} iterations"
         revision = checkpoint.get("config", {}).get("terrain_revision", 1)
         del checkpoint
         terrain = f"{args.terrain_kind} L{args.terrain_level}"
@@ -65,7 +80,7 @@ def show(args, source):
             heights = HEIGHTS
         if heights is not None:
             terrain += f" ({heights[args.terrain_level] * 100:.0f} cm)"
-        title = f"Go2W Blind | {step:,} iterations | {terrain}"
+        title = f"{label} | {terrain}"
         print(f"{title} | {len(visual_meshes)} robot visual meshes | command {controls.value}", flush=True)
         obs, _ = env.reset(seed=args.seed)
         with torch.inference_mode():
@@ -73,12 +88,14 @@ def show(args, source):
                 from PIL import Image
 
                 for _ in range(args.steps):
-                    obs, *_ = env.step(bridge.env_action(actor(obs["actor"])))
+                    obs, _, done, timeout, _ = env.step(action_for(obs))
+                    if external is not None:
+                        external.reset(done | timeout)
                 with args.snapshot.open("xb") as output:
                     Image.fromarray(env.render()).save(output, format="PNG")
                 print(f"Saved {args.snapshot}", flush=True)
             else:
-                live_view(env, bridge, actor, obs, controls.value, title, args)
+                live_view(env, bridge, action_for, obs, controls.value, title, args, external)
     finally:
         env.close()
 
@@ -102,7 +119,7 @@ def passive_viewer(model, data, key_callback):
             thread.join()
 
 
-def live_view(env, bridge, actor, obs, command, title, args):
+def live_view(env, bridge, action_for, obs, command, title, args, external=None):
     from copy import copy
 
     import mujoco
@@ -150,17 +167,29 @@ def live_view(env, bridge, actor, obs, command, title, args):
             if reset.is_set():
                 reset.clear()
                 obs, _ = env.reset(seed=args.seed)
-            obs, *_ = env.step(bridge.env_action(actor(obs["actor"])))
+                if external is not None:
+                    external.reset()
+            obs, _, done, timeout, _ = env.step(action_for(obs))
+            if external is not None:
+                external.reset(done | timeout)
             render(viewer)
             step += 1
             time.sleep(max(0.0, env.step_dt - (time.perf_counter() - t0)))
     print(f"Played {step} control steps.", flush=True)
 
 
+def external_protocol(args):
+    return {"format": "go2w-terrain-policy-v1", "history": 5, "actor_wheel_vel": False, "dt": .02,
+            "config": {"seed": 0, "terrain_revision": 8,
+                       "precision_optimization_config": str(args.optimization_config.resolve())}}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reference", type=Path, required=True, help="Local reference repo containing the pinned commit")
-    parser.add_argument("--checkpoint", type=Path, required=True)
+    policy = parser.add_mutually_exclusive_group(required=True)
+    policy.add_argument("--checkpoint", type=Path)
+    policy.add_argument("--external-onnx", type=Path)
     parser.add_argument("--optimization-config", type=Path, default=TOOL_DIR / "precision_optimization_config.json",
                         help="V8 terrain and evaluation configuration")
     parser.add_argument("--device", default="cpu")
@@ -175,8 +204,9 @@ def main():
     parser.add_argument("--steps", type=int, default=0, help="Exit after N control steps (0 means until closed)")
     parser.add_argument("--snapshot", type=Path, help="Save a headless PNG after --steps without opening a window")
     args = parser.parse_args()
-    if not args.checkpoint.is_file():
-        parser.error(f"Checkpoint not found: {args.checkpoint}")
+    path = args.checkpoint or args.external_onnx
+    if not path.is_file():
+        parser.error(f"Policy not found: {path}")
     if not all(math.isfinite(v) for v in (args.vx, args.vy, args.wz)):
         parser.error("Velocity commands must be finite")
     if args.steps < 0 or args.snapshot and (not args.steps or args.snapshot.exists()):
@@ -184,7 +214,8 @@ def main():
     os.environ.setdefault("MUJOCO_GL", "egl" if args.snapshot else "glfw")
     import torch
 
-    checkpoint = torch.load(args.checkpoint, map_location="cpu", weights_only=True)
+    checkpoint = external_protocol(args) if args.external_onnx else torch.load(
+        args.checkpoint, map_location="cpu", weights_only=True)
     revision = checkpoint.get("config", {}).get("terrain_revision", 1)
     if revision >= 8:
         max_level = {"up": 7, "down": 7, "platform": 9}.get(args.terrain_kind, 5)

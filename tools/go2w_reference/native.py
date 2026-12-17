@@ -106,8 +106,34 @@ class NativeEnvironment:
         qd = data.qvel[self.dof_ids]
         return data.xpos[self.base] - self.origin, gravity, body_velocity, velocity[3:], q, qd
 
-    def native_rollout(self, obs, actor, controls, case, seed, video):
+    def actor_frame(self, actor, action, command, measured=None):
+        from go2w_supermimic.core.policy import frame
+
+        pos, gravity, linear, angular, q, qd = self.state() if measured is None else measured
+        state = torch.tensor(np.r_[pos[2], gravity, linear, angular, q[:12] - self.nominal, qd],
+                             dtype=torch.float64)[None]
+        previous = state.new_tensor(action[self.to_env])[None]
+        options = {"actor_wheel_vel": True} if actor.actor_wheel_vel else {}
+        return frame(state, previous, state.new_tensor([command]), state.new_zeros(1, 12), **options).float()
+
+    def actor_initial_history(self, actor, command):
+        from go2w_supermimic.core.policy import TERMS
+
+        widths = TERMS
+        if actor.actor_wheel_vel:
+            from go2w_supermimic.core.policy import actor_terms
+            widths = tuple(width for _, width in actor_terms(True))
+        first = self.actor_frame(actor, np.zeros(16), command)
+        return torch.cat([term.repeat(1, actor.history) for term in first.split(widths, dim=1)], dim=1)
+
+    @staticmethod
+    def actor_push_history(actor, history, latest):
         from go2w_supermimic.core.policy import push_history
+
+        options = {"actor_wheel_vel": True} if actor.actor_wheel_vel else {}
+        return push_history(history, latest, actor.history, **options)
+
+    def native_rollout(self, obs, actor, controls, case, seed, video):
         from go2w_supermimic.core.stair_curriculum import stair_pass
 
         start = self.data.xpos[self.base] - self.origin
@@ -123,10 +149,7 @@ class NativeEnvironment:
             self.data.qvel[:] = 0.
             mujoco.mj_forward(self.model, self.data)
             start = self.data.xpos[self.base] - self.origin
-            initial_frame = (np.zeros(3), [0., 0., -1.], np.zeros(12), np.zeros(12),
-                             np.zeros(16), case.commands[0])
-            history = history.new_tensor([np.concatenate([np.tile(term, actor.history)
-                                                          for term in initial_frame]).tolist()])
+            history = self.actor_initial_history(actor, case.commands[0])
         n_steps = round((FLAT_SECONDS if case.terrain == "flat" else TERRAIN_SECONDS) / self.step_dt)
         trace = []
         passed = reaches = leaves = fall = collision = timeout = False
@@ -139,12 +162,10 @@ class NativeEnvironment:
                 next_command = case.commands[next_phase]
                 action = actor(history)[0].numpy()
                 peak, wheels = self.step(action)
-                position, gravity, linear, angular, q, qd = self.state()
-                latest = history.new_tensor([np.concatenate(
-                    (angular, gravity, q[:12] - self.nominal, qd[:12] * .05,
-                     action[self.to_env], next_command)
-                ).tolist()])
-                history = push_history(history, latest, actor.history)
+                measured = self.state()
+                position, gravity, linear, angular, q, qd = measured
+                latest = self.actor_frame(actor, action, next_command, measured)
+                history = self.actor_push_history(actor, history, latest)
                 velocity = (*linear[:2], angular[2])
                 direction = -1. if case.terrain == "slope_down" else 1.
                 trace.append({

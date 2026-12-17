@@ -356,8 +356,9 @@ def main():
     parser.add_argument("--shared-flat", action="store_true",
                         help="Use common deterministic flat starts for the cross-project comparison")
     args = parser.parse_args()
-    if args.optimization_config is not None and (not args.aligned or args.execution != "queued"):
-        parser.error("--optimization-config requires --aligned and queued execution")
+    if args.optimization_config is not None and (not args.aligned or
+                                                (args.execution != "queued" and not args.native)):
+        parser.error("--optimization-config requires --aligned with queued or native execution")
     if args.optimization_config is not None and not args.optimization_config.is_file():
         parser.error("--optimization-config must name an existing JSON file")
     if args.shared_flat and not args.native:

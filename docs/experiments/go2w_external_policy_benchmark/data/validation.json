@@ -1,0 +1,216 @@
+{
+  "observation_contract": {
+    "device": "cpu",
+    "frames": 12,
+    "history_dimensions": [
+      245,
+      265
+    ],
+    "max_abs_action_difference": 2.8312206268310547e-07,
+    "mean_abs_action_difference": 5.7732297165102864e-08,
+    "leg_max_abs_difference": 2.8312206268310547e-07,
+    "wheel_max_abs_difference": 1.1920928955078125e-07,
+    "real_history_and_reset": true,
+    "mirror": true,
+    "schema_mismatch_rejected": true,
+    "imagined_steps": 32,
+    "wheel_history_gradient_to_actor": {
+      "1": 2.893894672393799,
+      "32": 3.6959245204925537
+    },
+    "next_actor_gradient_into_wm_wheels": 0.0057096281088888645
+  },
+  "warm_start": {
+    "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/external_policy_benchmark/wheel_observation/ours_145k_wheel_warm_start.pt",
+    "sha256": "0f4281d5b854473c1358e5a546468346fc7e218a3f2ea939e5e282c6d59ea48c",
+    "optimizer": "fresh on --init-actor",
+    "schema": {
+      "layout": "term_major_oldest_first",
+      "history": 5,
+      "frame_dim": 53,
+      "terms": [
+        {
+          "name": "base_ang_vel",
+          "width": 3
+        },
+        {
+          "name": "projected_gravity",
+          "width": 3
+        },
+        {
+          "name": "joint_pos",
+          "width": 12
+        },
+        {
+          "name": "joint_vel",
+          "width": 12
+        },
+        {
+          "name": "wheel_vel",
+          "width": 4
+        },
+        {
+          "name": "actions",
+          "width": 16
+        },
+        {
+          "name": "command",
+          "width": 3
+        }
+      ],
+      "wheel_velocity": {
+        "joint_order": [
+          "FL",
+          "FR",
+          "RL",
+          "RR"
+        ],
+        "units": "rad/s",
+        "scale": 0.05,
+        "deployment_validation": "pending"
+      }
+    }
+  },
+  "paired_physics": [
+    {
+      "case": "vx=+0.30",
+      "seconds": 10.0,
+      "xy_delta_max_m": 1.4307380784879774e-05,
+      "xy_delta_last_saved_m": 1.4060306178194475e-05,
+      "body_velocity_difference_rmse": [
+        2.4209282135232387e-05,
+        3.945019136744832e-05,
+        7.263436876833394e-05
+      ]
+    },
+    {
+      "case": "vy=+0.20",
+      "seconds": 10.0,
+      "xy_delta_max_m": 0.0047700449679044885,
+      "xy_delta_last_saved_m": 0.0040944706437175205,
+      "body_velocity_difference_rmse": [
+        0.0018692121348544979,
+        0.0032508700313023625,
+        0.010675920597777716
+      ]
+    },
+    {
+      "case": "wz=+0.20",
+      "seconds": 10.0,
+      "xy_delta_max_m": 0.0017331031826266297,
+      "xy_delta_last_saved_m": 0.0010861021653725646,
+      "body_velocity_difference_rmse": [
+        0.001481672366251415,
+        0.0014263126126716214,
+        0.005729642689824761
+      ]
+    }
+  ],
+  "onnx_cpu": {
+    "245": {
+      "max_abs_difference": 2.38e-07,
+      "sha256": "9c71a5b628eb0fa210fd1273c23aa6bf3c6ac818bbe9355129618a202c1bd4d0"
+    },
+    "265": {
+      "max_abs_difference": 1.74e-06,
+      "sha256": "0344a6fddb0884c01604017beeb05ceb8ae3b90c1578dd47258ceb5a3183910b"
+    }
+  },
+  "gpu_smoke": {
+    "num_envs": 16,
+    "horizon": 32,
+    "wm_batch": 8,
+    "imag_batch": 8,
+    "physics_steps": 9,
+    "real_transitions": 144,
+    "imagined_transitions": 1024,
+    "elapsed_from_first_step_s": 68.2612456880006,
+    "last_three_iteration_real_transitions_per_s": 121.49540369980822,
+    "last_three_iteration_imagined_transitions_per_s": 1943.9264591969315,
+    "torch_peak_allocated_mib": 124.24609375,
+    "torch_peak_reserved_mib": 134.0,
+    "warp_pool_high_water_mib": 185.18869972229004,
+    "sampled_gpu_peak_mib": 936,
+    "compile_guard_failures": 2,
+    "recompile_condition": "pose requires_grad startup specializations in WM and imagination",
+    "grad_steps": [
+      {
+        "step": 6,
+        "wm_loss": 74.66883850097656,
+        "actor_loss": 6.065659999847412,
+        "critic_loss": 24.34909439086914,
+        "actor_gradient_l2": 0.9999999403953552,
+        "wheel_input_gradient_l2": 0.025739286094903946
+      },
+      {
+        "step": 7,
+        "wm_loss": 57.0284538269043,
+        "actor_loss": 6.261348724365234,
+        "critic_loss": 20.415557861328125,
+        "actor_gradient_l2": 0.9564921259880066,
+        "wheel_input_gradient_l2": 0.017058126628398895
+      },
+      {
+        "step": 8,
+        "wm_loss": 66.53129577636719,
+        "actor_loss": 2.302103281021118,
+        "critic_loss": 3.709625244140625,
+        "actor_gradient_l2": 0.993291437625885,
+        "wheel_input_gradient_l2": 0.04192185774445534
+      },
+      {
+        "step": 9,
+        "wm_loss": 69.46231842041016,
+        "actor_loss": 4.366898536682129,
+        "critic_loss": 10.51443099975586,
+        "actor_gradient_l2": 0.9369602203369141,
+        "wheel_input_gradient_l2": 0.019483614712953568
+      }
+    ],
+    "execution_modes": {
+      "wm_execution": "fixed_shape_compiled",
+      "wm_fixed_shape_path_installed": true,
+      "wm_compiled": true,
+      "critic_loss_compiled": true,
+      "lambda_returns_compiled": true,
+      "imagination_requested_compiled": true,
+      "imagination_compiled": true,
+      "execution": "queued",
+      "precision": "fp32"
+    },
+    "execution_calls": {
+      "world_model_fit_calls": 6,
+      "wm_fixed_shape_fit_calls": 6,
+      "imagination_calls": 4,
+      "critic_loss_calls": 4,
+      "lambda_return_calls": 4
+    },
+    "optimizer_steps": {
+      "world_model": 6,
+      "actor": 4,
+      "critic": 4
+    },
+    "skipped_updates": 0,
+    "invalid_env_resets": 0,
+    "checkpoint_sha256": "27bd15ea86dfd66699fd78aeace0d0edfffe35b2717bb92e6ef05f674f7fbaab"
+  },
+  "full_resume": {
+    "step": 10,
+    "optimizer_tensors_unchanged": true,
+    "actor_network_tensors_unchanged": true,
+    "checkpoint_sha256": "de459114a389b3db19c38d62d24bb36b4f60d413d14e58322a845856a46bb536"
+  },
+  "terminal_nonwheel_records_at_or_above_threshold": 23,
+  "external_adapter_parity": {
+    "finite_inference_steps": 45,
+    "worlds": 2,
+    "maximum_observation_error": 3.814697265625e-06,
+    "partial_reset_step": 17,
+    "reversed_common_joint_order": true,
+    "physical_target_parity": true
+  },
+  "sdk_loopback": {
+    "samples": 0,
+    "synthetic_indices_and_tick_rollover_pass": true
+  }
+}

@@ -1,0 +1,270 @@
+{
+  "origin": {
+    "initialization": "random",
+    "seed": 2026,
+    "git_commit": "49931389c80f51e7577bdc8f13de0d75e8b00f6d"
+  },
+  "training_backend": "mjwarp",
+  "actor_contract": {
+    "robot": "3323fa03ba03b10207f4393c8551d8563bf2e8c3f673a0517be416b540edfdac",
+    "joints": [
+      "robot/FL_hip_joint",
+      "robot/FL_thigh_joint",
+      "robot/FL_calf_joint",
+      "robot/FR_hip_joint",
+      "robot/FR_thigh_joint",
+      "robot/FR_calf_joint",
+      "robot/RL_hip_joint",
+      "robot/RL_thigh_joint",
+      "robot/RL_calf_joint",
+      "robot/RR_hip_joint",
+      "robot/RR_thigh_joint",
+      "robot/RR_calf_joint"
+    ],
+    "obs": {
+      "proprio": 230,
+      "linear_velocity": 3,
+      "actual": 12,
+      "position": 12,
+      "normal": 12,
+      "privileged": 25
+    },
+    "default": [
+      0.10000000149011612,
+      0.800000011920929,
+      -1.5,
+      -0.10000000149011612,
+      0.800000011920929,
+      -1.5,
+      0.10000000149011612,
+      1.0,
+      -1.5,
+      -0.10000000149011612,
+      1.0,
+      -1.5
+    ],
+    "command_range": [
+      [
+        -1.017199993133545,
+        -1.5407999753952026,
+        -2.692700147628784,
+        -1.017199993133545,
+        -1.5407999753952026,
+        -2.692700147628784,
+        -1.017199993133545,
+        -0.4935999810695648,
+        -2.692700147628784,
+        -1.017199993133545,
+        -0.4935999810695648,
+        -2.692700147628784
+      ],
+      [
+        1.017199993133545,
+        3.460700035095215,
+        -0.8677599430084229,
+        1.017199993133545,
+        3.460700035095215,
+        -0.8677599430084229,
+        1.017199993133545,
+        4.507899761199951,
+        -0.8677599430084229,
+        1.017199993133545,
+        4.507899761199951,
+        -0.8677599430084229
+      ]
+    ],
+    "control_dt": 0.02,
+    "mapping": "default_pose_residual_joint_clamp",
+    "action_scale_rad": [
+      1.2999999523162842,
+      1.2999999523162842,
+      1.2999999523162842,
+      1.2999999523162842,
+      1.2999999523162842,
+      1.2999999523162842,
+      1.2999999523162842,
+      1.2999999523162842,
+      1.2999999523162842,
+      1.2999999523162842,
+      1.2999999523162842,
+      1.2999999523162842
+    ],
+    "history_shape": [
+      5,
+      46
+    ],
+    "feet": [
+      "FL",
+      "FR",
+      "RL",
+      "RR"
+    ],
+    "target_representation": "active foot sphere centers and surface normals in body frame",
+    "distribution": "state_dependent_log_std"
+  },
+  "run_config": {
+    "seed": 2026,
+    "num_envs": 4096,
+    "training_minutes": 360.0,
+    "data": "results/go2_mani_contact_tracker/natural_slope_goals.json",
+    "ground_sequences": "results/go2_mani_contact_tracker/ground_contact_sequences.json",
+    "control_dt": 0.02,
+    "physics_dt": 0.002,
+    "mjwarp_constraint_capacity": 256,
+    "episode_seconds": 20.0,
+    "joint_margin_rad": 0.03,
+    "action_scale_rad": 1.3,
+    "initial_std_rad": 0.04,
+    "minimum_std_rad": 0.001,
+    "maximum_std_rad": 0.08,
+    "position_tolerance_m": 0.08,
+    "front_load_n": 2.5,
+    "rear_load_n": 2.5,
+    "slip_mps": 0.08,
+    "base_speed_mps": 0.1,
+    "angular_speed_rad_s": 0.45,
+    "stand_distance_m": [
+      0.6,
+      0.85
+    ],
+    "sequence": {
+      "foot_tolerance_m": 0.055,
+      "base_lag_m": 0.065,
+      "nearest_ahead_m": 0.025,
+      "minimum_motion_m": 0.04
+    },
+    "promotion_hold_seconds": 3.0,
+    "promotion_success_rate": 0.5,
+    "promotion_eval_episodes": 64,
+    "promotion_eval_interval_updates": 50,
+    "pspi": {
+      "capacity_per_node": 128,
+      "min_snapshots": 8,
+      "min_age_steps": 5,
+      "minimum_standing_fraction": 0.5,
+      "uniform_fraction": 0.2,
+      "node_cap_fraction": 0.25,
+      "history_fraction": 0.2,
+      "preview_fraction": 0.1,
+      "allocation_interval": 8,
+      "zero_progress_minutes": 20
+    },
+    "rewards": {
+      "reach": 1.2,
+      "reach_sigma_m": 0.22,
+      "hold": 1.4,
+      "hold_alpha": 0.45,
+      "hold_sigma_m": 0.075,
+      "stable": 2.2,
+      "posture": 0.1,
+      "posture_sigma_rad": 0.35,
+      "local_success": 0.8,
+      "final_activation": 5.0,
+      "success": 25.0,
+      "action_rate": 0.2,
+      "power": 0.0015,
+      "limits": 2.0,
+      "slip": 0.25,
+      "safety": 3.0,
+      "timeout": 2.0
+    },
+    "ppo": {
+      "rollout_steps": 32,
+      "learning_epochs": 5,
+      "minibatch_size": 16384,
+      "learning_rate": 0.0001,
+      "schedule": "adaptive",
+      "desired_kl": 0.01,
+      "gamma": 0.997,
+      "gae_lambda": 0.95,
+      "clip_param": 0.2,
+      "entropy_coef": 0.0001,
+      "value_loss_coef": 1.0,
+      "max_grad_norm": 1.0,
+      "save_interval": 50
+    }
+  },
+  "contact_capacity": 64,
+  "constraint_capacity": 256,
+  "data_sha256": "c553b5f9a0f0459c99b707668b543f16c35b682e09b5fd13a642703d3cac39f2",
+  "sequence_sha256": "0342ca6f5d46fffb64c0fb34aac5fe01d2cd82cf72cc50588a59c092047dc176",
+  "files_sha256": {
+    "metrics.jsonl": "829f8abf237e257b7f9e2a8e7803898332e4813d33d33cc26453303aa6ef0c64",
+    "resolved.json": "10f8eca756bf3a3b7d8de441bee831ad9d95c50b4d7ef8eca70f7a65c07bd527",
+    "status.json": "32d9c8a9916cb7736a0b7d4b1a81cce837694d6ae776764503e86d805d9615a7",
+    "checkpoint_000000.pt": "f3dd62fc5576f031e32b27191e17f5805a887b787a6ac2a0f93ff10020203847",
+    "checkpoint_030min.pt": "afb6026189876a91b6d90a5f9d50a8056d67a7144634534196c96d77000acf04",
+    "checkpoint_180min.pt": "fbf2ad1f0c1d6b76a07b2d4f89488067314d70d544505c0e3c9703519bfed084",
+    "checkpoint_002030.pt": "e83b14128c697d967c1d9d3cb3ee1495deddfa600d7626c2ac30bf37333d9ee9"
+  },
+  "previous_interrupted_run_u98_103": [
+    {
+      "update": 98,
+      "elapsed_seconds": 1080.5244750105776,
+      "ppo/probe_kl": 0.006067783106118441,
+      "ppo/learning_rate": 0.0019461950683593758,
+      "ppo/value_loss": 0.0021244635281618685,
+      "20deg/standing/collision": 0.0,
+      "20deg/standing/joint_clip": 0.0
+    },
+    {
+      "update": 99,
+      "elapsed_seconds": 1090.9398778015748,
+      "ppo/probe_kl": 0.008085033856332302,
+      "ppo/learning_rate": 0.0019461950683593758,
+      "ppo/value_loss": 0.03847230786341242,
+      "20deg/standing/collision": 0.0,
+      "20deg/standing/joint_clip": 0.0
+    },
+    {
+      "update": 100,
+      "elapsed_seconds": 1146.233304090565,
+      "ppo/probe_kl": 0.023157794028520584,
+      "ppo/learning_rate": 0.004378938903808595,
+      "ppo/value_loss": 0.016321028480888344,
+      "20deg/standing/collision": 0.0,
+      "20deg/standing/joint_clip": 0.0
+    },
+    {
+      "update": 101,
+      "elapsed_seconds": 1156.5624684115173,
+      "ppo/probe_kl": 1072.5517578125,
+      "ppo/learning_rate": 1e-05,
+      "ppo/value_loss": 0.001985684855026193,
+      "20deg/standing/collision": 0.0,
+      "20deg/standing/joint_clip": 0.0
+    },
+    {
+      "update": 102,
+      "elapsed_seconds": 1167.2873200465692,
+      "ppo/probe_kl": 0.03588087111711502,
+      "ppo/learning_rate": 1e-05,
+      "ppo/value_loss": 385.5900489807129,
+      "20deg/standing/collision": 3691.0,
+      "20deg/standing/joint_clip": 0.04139452399731459
+    },
+    {
+      "update": 103,
+      "elapsed_seconds": 1178.1118119044695,
+      "ppo/probe_kl": 45.417938232421875,
+      "ppo/learning_rate": 1e-05,
+      "ppo/value_loss": 563.0692337036132,
+      "20deg/standing/collision": 4210.0,
+      "20deg/standing/joint_clip": 0.03847202708781962
+    }
+  ],
+  "replay_seed": 2027,
+  "replay_modes": 12,
+  "replay_episodes": 384,
+  "software": {
+    "rsl-rl-lib": "5.5.1",
+    "mujoco": "3.11.0",
+    "mujoco-warp": "3.11.0",
+    "warp-lang": "1.16.0"
+  },
+  "training_local_changes": [
+    "configs/push_elevator/ppo_contact_tracker.yaml: MJWarp constraint_capacity=256",
+    "contact_tracker/ppo.py and unilab/env.py: apply capacity override, detailed overflow error",
+    "ppo_climbing.py and contact_tracker/ppo.py: recovery checkpoint on first update and every five minutes, archive interrupted metrics on resume"
+  ]
+}

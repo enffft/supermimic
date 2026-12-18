@@ -1,4 +1,4 @@
-"""Pure torch optimizer guard tests; no simulator or RSL-RL required."""
+"""Optimizer guard and native PPO transaction regressions."""
 
 from copy import deepcopy
 from types import SimpleNamespace

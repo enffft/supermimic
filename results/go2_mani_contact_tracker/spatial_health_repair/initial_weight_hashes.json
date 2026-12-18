@@ -1,0 +1,49 @@
+{
+  "historical": {
+    "origin": {
+      "initialization": "random",
+      "seed": 2026,
+      "git_commit": "49931389c80f51e7577bdc8f13de0d75e8b00f6d"
+    },
+    "actor_state_dict": "90530efb48524bc4d1e247481af14449f2293b82d7e7a1240b27ec10c167f34e",
+    "critic_state_dict": "293729cd977b0776c0ed8c4ae0bb4ccf952e27781d1ef7d30c62a3b133645063"
+  },
+  "C": {
+    "origin": {
+      "initialization": "random",
+      "seed": 2026,
+      "git_commit": "a28df7224df82dba14fa1d181f9ca27ff621526b"
+    },
+    "actor_state_dict": "90530efb48524bc4d1e247481af14449f2293b82d7e7a1240b27ec10c167f34e",
+    "critic_state_dict": "293729cd977b0776c0ed8c4ae0bb4ccf952e27781d1ef7d30c62a3b133645063"
+  },
+  "A": {
+    "origin": {
+      "initialization": "random",
+      "seed": 2026,
+      "git_commit": "a28df7224df82dba14fa1d181f9ca27ff621526b"
+    },
+    "actor_state_dict": "90530efb48524bc4d1e247481af14449f2293b82d7e7a1240b27ec10c167f34e",
+    "critic_state_dict": "293729cd977b0776c0ed8c4ae0bb4ccf952e27781d1ef7d30c62a3b133645063"
+  },
+  "B": {
+    "origin": {
+      "initialization": "random",
+      "seed": 2026,
+      "git_commit": "d52e2703c21860b8d67e6df8918deafaf4513589"
+    },
+    "actor_state_dict": "90530efb48524bc4d1e247481af14449f2293b82d7e7a1240b27ec10c167f34e",
+    "critic_state_dict": "293729cd977b0776c0ed8c4ae0bb4ccf952e27781d1ef7d30c62a3b133645063"
+  },
+  "D": {
+    "origin": {
+      "initialization": "random",
+      "seed": 2026,
+      "git_commit": "c3eac65c8686c8f7ed0125afe0fa3ca096db98ca"
+    },
+    "different_actor_tensors": [
+      "log_std_head.bias"
+    ],
+    "critic_identical": true
+  }
+}

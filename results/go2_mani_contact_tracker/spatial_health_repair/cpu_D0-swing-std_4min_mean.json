@@ -1,0 +1,135 @@
+{
+  "checkpoint": "checkpoint_004min.pt",
+  "update": 82,
+  "slope": 20,
+  "mode": "mean",
+  "backend": "mujoco",
+  "envs": 32,
+  "diagnostic_fixed_std_rad": null,
+  "retained_pspi": 1053,
+  "initial_critic_value": {
+    "min": 6.13722038269043,
+    "p10": 6.166563844680786,
+    "median": 6.230370044708252,
+    "p90": 6.344747734069824,
+    "max": 6.358194351196289
+  },
+  "initial_mean_pd_residual_max_per_world_rad": {
+    "min": 0.07093620300292969,
+    "p10": 0.07098909616470336,
+    "median": 0.0711248517036438,
+    "p90": 0.07125272750854492,
+    "max": 0.07127737998962402
+  },
+  "initial_action_std_rad": {
+    "min": 0.05441931262612343,
+    "p10": 0.05483855009078979,
+    "median": 0.06621455028653145,
+    "p90": 0.07650307789444924,
+    "max": 0.08000000566244125
+  },
+  "initial_mean_abs_at_least_0p999_fraction": 0.0,
+  "initial_std_clamped_low_fraction": 0.0,
+  "initial_std_clamped_high_fraction": 0.0833333358168602,
+  "initial_executed_mean_residual_joint_median_rad": [
+    0.011172503232955933,
+    0.02260756492614746,
+    -0.05318892002105713,
+    -0.029175184667110443,
+    0.039084434509277344,
+    -0.01354825496673584,
+    0.023197948932647705,
+    0.017314434051513672,
+    -0.006681084632873535,
+    0.012378305196762085,
+    0.07112252712249756,
+    0.033208370208740234
+  ],
+  "first_joint_limit_fraction": 0.0,
+  "episode_seconds": {
+    "min": 20.0,
+    "p10": 20.0,
+    "median": 20.0,
+    "p90": 20.0,
+    "max": 20.0
+  },
+  "peak_forward_m": {
+    "min": 0.02762061357498169,
+    "p10": 0.02762543559074402,
+    "median": 0.027677476406097412,
+    "p90": 0.027769041061401368,
+    "max": 0.027785122394561768
+  },
+  "peak_base_height_loss_m": {
+    "min": 0.01075640320777893,
+    "p10": 0.010769513249397279,
+    "median": 0.010780870914459229,
+    "p90": 0.010790729522705078,
+    "max": 0.010792255401611328
+  },
+  "peak_foot_motion_m": {
+    "min": 0.021410323679447174,
+    "p10": 0.02142942138016224,
+    "median": 0.021447154693305492,
+    "p90": 0.0214609133079648,
+    "max": 0.02146313712000847
+  },
+  "peak_foot_lift_m": {
+    "min": 0.00022268295288085938,
+    "p10": 0.0002227306365966797,
+    "median": 0.00022327899932861328,
+    "p90": 0.00022333860397338867,
+    "max": 0.00022336840629577637
+  },
+  "episodes_with_lift_over_2cm": 0,
+  "airborne_control_steps_per_foot": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "airborne_forward_m_per_episode": {
+    "min": 0.0,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.0,
+    "max": 0.0
+  },
+  "first_physical_visits": [],
+  "discounted_return": {
+    "min": 6.782088279724121,
+    "p10": 7.2045835018157955,
+    "median": 8.110929489135742,
+    "p90": 9.323264503479004,
+    "max": 9.99189567565918
+  },
+  "outcomes": {
+    "episodes": 32.0,
+    "collision": 0.0,
+    "fall": 0.0,
+    "head": 0.0,
+    "calf": 0.0,
+    "timeout": 32.0,
+    "advance": 0.0,
+    "final_active": 0.0,
+    "first": 0.0,
+    "dual": 0.0,
+    "safe_stable3": 0.0,
+    "safe_stable5": 0.0
+  },
+  "rates": {
+    "safe_stable3_rate": 0.0,
+    "safe_stable5_rate": 0.0,
+    "terminal_stable_rate": 0.0,
+    "precise5_rate": 0.0,
+    "safe_precise5_rate": 0.0,
+    "collision_rate": 0.0,
+    "fall_rate": 0.0,
+    "ever_stable3_rate": 0.0,
+    "ever_stable5_rate": 0.0,
+    "correct_contact_rate": 0.0,
+    "success_rate": 0.0
+  },
+  "reintegrated_collision_worlds_with_pairs": 0,
+  "reintegrated_geom_pairs": {}
+}

@@ -1,0 +1,1184 @@
+{
+  "run": "logs/m1_multiball/supermimic_joint_grasp_20261217_1916.sB7S8J7t",
+  "training_commit": "cd1df27e30d078791926b3df4d32dc318f5938d9",
+  "start_local": "2026-12-17T19:16:57+08:00",
+  "exit_local": "2026-12-17T19:37:23+08:00",
+  "wall_s_including_preparation": 1226.0,
+  "exit_code": 1,
+  "training_budget_minutes": 360.0,
+  "checkpoint_interval_minutes": 30.0,
+  "gripper": "Assisted Grasping / Reference-controlled Gripper",
+  "physical_training_layouts": 800,
+  "stop": "nonfinite_world_model_gradient_norm_at_cycle_1550",
+  "last_logged_iteration": 1549,
+  "last_logged_counts": {
+    "real": 3172352,
+    "cycles": 1549,
+    "wm_windows": 12632064,
+    "wm_predictions": 101056512,
+    "wm_valid": 98742406,
+    "wm_updates": 6168,
+    "actor_starts": 5115904,
+    "imagined": 163708928,
+    "imagined_valid": 150119895,
+    "actor_updates": 1249,
+    "critic_updates": 24980,
+    "target_updates": 1249
+  },
+  "last_logged_training_elapsed_s": 1199.9119597990002,
+  "best_has_matching_learner_weights": true,
+  "final_exists": false,
+  "fault_batch_saved": false,
+  "benchmark": {
+    "steady_cycles": 1243,
+    "cycle_s_median": 0.8178220849995341,
+    "cycle_s_p95": 1.020322495200162,
+    "real_per_s": 2504.212147806166,
+    "actor_per_min": 73.36559026775876,
+    "wm_per_min": 293.46236107103505,
+    "imagined_per_s": 160269.5774595946,
+    "wm_predictions_per_s": 80134.7887297973,
+    "peak_cuda_mib": 2539.4033203125,
+    "peak_cuda_reserved_mib": 3046.0,
+    "peak_rss_mib": 9580.390625,
+    "gpu_utilization_pct_median_nvidia_smi": 47,
+    "collect_s_median": 0.13505522900049982,
+    "physics_s_median": 0.06325193199973,
+    "actor": {
+      "forward_s": 0.22598419189453126,
+      "backward_s": 0.23170863723754884,
+      "transfer_s": 0.0016716990003260435
+    },
+    "world_model": {
+      "replay_s": 0.011170209500050987,
+      "transfer_s": 0.0015139629999794124,
+      "update_s": 0.022842878000119526
+    },
+    "critic": {
+      "update_s": 0.041514643000482465
+    }
+  },
+  "mujoco_qacc_warnings": [
+    {
+      "message": "Nan, Inf or huge value in QACC at DOF 3. The simulation is unstable. Time = 0.7650.",
+      "before_completed_cycle_line": 1373
+    },
+    {
+      "message": "Nan, Inf or huge value in QACC at DOF 0. The simulation is unstable. Time = 0.6750.",
+      "before_completed_cycle_line": 1376
+    },
+    {
+      "message": "Nan, Inf or huge value in QACC at DOF 0. The simulation is unstable. Time = 0.7550.",
+      "before_completed_cycle_line": 1397
+    },
+    {
+      "message": "Nan, Inf or huge value in QACC at DOF 12. The simulation is unstable. Time = 0.7350.",
+      "before_completed_cycle_line": 1481
+    },
+    {
+      "message": "Nan, Inf or huge value in QACC at DOF 1. The simulation is unstable. Time = 0.7550.",
+      "before_completed_cycle_line": 1492
+    },
+    {
+      "message": "Nan, Inf or huge value in QACC at DOF 0. The simulation is unstable. Time = 0.7600.",
+      "before_completed_cycle_line": 1495
+    },
+    {
+      "message": "Nan, Inf or huge value in QACC at DOF 26. The simulation is unstable. Time = 0.8850.",
+      "before_completed_cycle_line": 1500
+    },
+    {
+      "message": "Nan, Inf or huge value in QACC at DOF 25. The simulation is unstable. Time = 0.8850.",
+      "before_completed_cycle_line": 1501
+    }
+  ],
+  "milestone_rows": [
+    {
+      "iteration": 301,
+      "real_steps": 616448,
+      "elapsed_s": 98.0380456110006,
+      "cycle_s": 6.127506050000193,
+      "real_reward_mean": 2.3966057300567627,
+      "actor_lr": 6.000000000000001e-08,
+      "actor_gradient_norm": 22.70707893371582,
+      "wm_gradient_norm_max": 6.357004642486572,
+      "actor_process_return": 80.59687042236328,
+      "actor_terminal_bootstrap": -0.046106256544589996,
+      "actor_mean_survival": 0.9879651069641113,
+      "critic_explained_variance": -0.0009915828704833984,
+      "wm_leg_rmse_at_max_gradient": 0.23074494302272797,
+      "wm_arm_rmse_at_max_gradient": 0.31571972370147705,
+      "wm_wheel_rmse_at_max_gradient": 0.8043561577796936,
+      "wm_jaw_rmse_at_max_gradient": 0.006690762937068939,
+      "wm_ball_rmse_at_max_gradient": 0.05290673300623894,
+      "wm_base_linear_rmse_at_max_gradient": 0.026057740673422813,
+      "wm_base_angular_rmse_at_max_gradient": 0.10999845713376999,
+      "mujoco_qacc_warning": 0,
+      "development_eval": 0
+    },
+    {
+      "iteration": 537,
+      "real_steps": 1099776,
+      "elapsed_s": 302.40046196500043,
+      "cycle_s": 0.8015291789997718,
+      "real_reward_mean": 2.309272050857544,
+      "actor_lr": 1.422e-05,
+      "actor_gradient_norm": 1176.59716796875,
+      "wm_gradient_norm_max": 7.144029140472412,
+      "actor_process_return": 70.89183044433594,
+      "actor_terminal_bootstrap": 60.58539581298828,
+      "actor_mean_survival": 0.9858365058898926,
+      "critic_explained_variance": 0.9356175065040588,
+      "wm_leg_rmse_at_max_gradient": 0.18750999867916107,
+      "wm_arm_rmse_at_max_gradient": 0.2642187178134918,
+      "wm_wheel_rmse_at_max_gradient": 0.6106590628623962,
+      "wm_jaw_rmse_at_max_gradient": 0.006296131294220686,
+      "wm_ball_rmse_at_max_gradient": 0.03238590434193611,
+      "wm_base_linear_rmse_at_max_gradient": 0.018572548404335976,
+      "wm_base_angular_rmse_at_max_gradient": 0.07853318750858307,
+      "mujoco_qacc_warning": 0,
+      "development_eval": 0
+    },
+    {
+      "iteration": 827,
+      "real_steps": 1693696,
+      "elapsed_s": 555.1026425280006,
+      "cycle_s": 0.8103926289995798,
+      "real_reward_mean": -0.8121085166931152,
+      "actor_lr": 3.1620000000000006e-05,
+      "actor_gradient_norm": 299151.9375,
+      "wm_gradient_norm_max": 7.411262035369873,
+      "actor_process_return": -2.3030738830566406,
+      "actor_terminal_bootstrap": 482.2541198730469,
+      "actor_mean_survival": 0.9647202491760254,
+      "critic_explained_variance": 0.8460693359375,
+      "wm_leg_rmse_at_max_gradient": 1.323952317237854,
+      "wm_arm_rmse_at_max_gradient": 2.302668809890747,
+      "wm_wheel_rmse_at_max_gradient": 3.3264224529266357,
+      "wm_jaw_rmse_at_max_gradient": 0.09005679190158844,
+      "wm_ball_rmse_at_max_gradient": 0.6390409469604492,
+      "wm_base_linear_rmse_at_max_gradient": 0.13020047545433044,
+      "wm_base_angular_rmse_at_max_gradient": 0.6800758838653564,
+      "mujoco_qacc_warning": 0,
+      "development_eval": 0
+    },
+    {
+      "iteration": 1373,
+      "real_steps": 2811904,
+      "elapsed_s": 1039.9713822880003,
+      "cycle_s": 0.8252456299996993,
+      "real_reward_mean": -0.7203667759895325,
+      "actor_lr": 6e-05,
+      "actor_gradient_norm": 8814.341796875,
+      "wm_gradient_norm_max": 17.23111343383789,
+      "actor_process_return": -53.68724060058594,
+      "actor_terminal_bootstrap": 553.6373291015625,
+      "actor_mean_survival": 0.8581278324127197,
+      "critic_explained_variance": 0.9031310677528381,
+      "wm_leg_rmse_at_max_gradient": 3.22599458694458,
+      "wm_arm_rmse_at_max_gradient": 6.916097164154053,
+      "wm_wheel_rmse_at_max_gradient": 5.811237335205078,
+      "wm_jaw_rmse_at_max_gradient": 0.549172043800354,
+      "wm_ball_rmse_at_max_gradient": 0.8024587631225586,
+      "wm_base_linear_rmse_at_max_gradient": 0.2497519701719284,
+      "wm_base_angular_rmse_at_max_gradient": 1.1881277561187744,
+      "mujoco_qacc_warning": 1,
+      "development_eval": 0
+    },
+    {
+      "iteration": 1409,
+      "real_steps": 2885632,
+      "elapsed_s": 1072.2338643140001,
+      "cycle_s": 0.8323324699995283,
+      "real_reward_mean": -1254.61474609375,
+      "actor_lr": 6e-05,
+      "actor_gradient_norm": 27873.05859375,
+      "wm_gradient_norm_max": 10.686639785766602,
+      "actor_process_return": -41.078033447265625,
+      "actor_terminal_bootstrap": 461.8779296875,
+      "actor_mean_survival": 0.8517441153526306,
+      "critic_explained_variance": 0.8891605734825134,
+      "wm_leg_rmse_at_max_gradient": 3.5190269947052,
+      "wm_arm_rmse_at_max_gradient": 4.648271083831787,
+      "wm_wheel_rmse_at_max_gradient": 5.933796405792236,
+      "wm_jaw_rmse_at_max_gradient": 0.4374130368232727,
+      "wm_ball_rmse_at_max_gradient": 0.8513691425323486,
+      "wm_base_linear_rmse_at_max_gradient": 0.2565345764160156,
+      "wm_base_angular_rmse_at_max_gradient": 1.257044792175293,
+      "mujoco_qacc_warning": 0,
+      "development_eval": 0
+    },
+    {
+      "iteration": 1465,
+      "real_steps": 3000320,
+      "elapsed_s": 1124.0492358150004,
+      "cycle_s": 2.4036011050002344,
+      "real_reward_mean": -0.5631300210952759,
+      "actor_lr": 6e-05,
+      "actor_gradient_norm": 9672.826171875,
+      "wm_gradient_norm_max": 6.804959297180176,
+      "actor_process_return": -29.360393524169922,
+      "actor_terminal_bootstrap": 455.9453430175781,
+      "actor_mean_survival": 0.8432596921920776,
+      "critic_explained_variance": 0.9219309091567993,
+      "wm_leg_rmse_at_max_gradient": 3.6618361473083496,
+      "wm_arm_rmse_at_max_gradient": 4.626124382019043,
+      "wm_wheel_rmse_at_max_gradient": 6.015415668487549,
+      "wm_jaw_rmse_at_max_gradient": 0.7328233122825623,
+      "wm_ball_rmse_at_max_gradient": 0.7723419070243835,
+      "wm_base_linear_rmse_at_max_gradient": 0.26225483417510986,
+      "wm_base_angular_rmse_at_max_gradient": 1.2935795783996582,
+      "mujoco_qacc_warning": 0,
+      "development_eval": 1
+    },
+    {
+      "iteration": 1484,
+      "real_steps": 3039232,
+      "elapsed_s": 1141.4934241730007,
+      "cycle_s": 0.8280833209992124,
+      "real_reward_mean": -0.370074063539505,
+      "actor_lr": 6e-05,
+      "actor_gradient_norm": 107103600.0,
+      "wm_gradient_norm_max": 3684.154541015625,
+      "actor_process_return": -1509.321044921875,
+      "actor_terminal_bootstrap": 0.0,
+      "actor_mean_survival": 0.19179685413837433,
+      "critic_explained_variance": -0.010903239250183105,
+      "wm_leg_rmse_at_max_gradient": 24.984983444213867,
+      "wm_arm_rmse_at_max_gradient": 102.66943359375,
+      "wm_wheel_rmse_at_max_gradient": 111.29779815673828,
+      "wm_jaw_rmse_at_max_gradient": 1.2920022010803223,
+      "wm_ball_rmse_at_max_gradient": 11.20008373260498,
+      "wm_base_linear_rmse_at_max_gradient": 2.496922254562378,
+      "wm_base_angular_rmse_at_max_gradient": 23.527637481689453,
+      "mujoco_qacc_warning": 0,
+      "development_eval": 0
+    },
+    {
+      "iteration": 1491,
+      "real_steps": 3053568,
+      "elapsed_s": 1147.75088762,
+      "cycle_s": 0.8267722069995216,
+      "real_reward_mean": -0.5312331914901733,
+      "actor_lr": 6e-05,
+      "actor_gradient_norm": 1810390.25,
+      "wm_gradient_norm_max": 1431427.25,
+      "actor_process_return": -13885.9736328125,
+      "actor_terminal_bootstrap": 0.0,
+      "actor_mean_survival": 0.04712783545255661,
+      "critic_explained_variance": 0.005581855773925781,
+      "wm_leg_rmse_at_max_gradient": 83.60511779785156,
+      "wm_arm_rmse_at_max_gradient": 97.07820129394531,
+      "wm_wheel_rmse_at_max_gradient": 109.01782989501953,
+      "wm_jaw_rmse_at_max_gradient": 1.1110422611236572,
+      "wm_ball_rmse_at_max_gradient": 59.99049377441406,
+      "wm_base_linear_rmse_at_max_gradient": 10.501045227050781,
+      "wm_base_angular_rmse_at_max_gradient": 165.2672119140625,
+      "mujoco_qacc_warning": 0,
+      "development_eval": 0
+    },
+    {
+      "iteration": 1510,
+      "real_steps": 3092480,
+      "elapsed_s": 1165.0508416130006,
+      "cycle_s": 1.0269531160001861,
+      "real_reward_mean": -15436.9814453125,
+      "actor_lr": 6e-05,
+      "actor_gradient_norm": 7713850880.0,
+      "wm_gradient_norm_max": 539904835584.0,
+      "actor_process_return": -18482974.0,
+      "actor_terminal_bootstrap": 0.0,
+      "actor_mean_survival": 0.03312946856021881,
+      "critic_explained_variance": 0.0015767216682434082,
+      "wm_leg_rmse_at_max_gradient": 96.11294555664062,
+      "wm_arm_rmse_at_max_gradient": 71.26287841796875,
+      "wm_wheel_rmse_at_max_gradient": 652.6112060546875,
+      "wm_jaw_rmse_at_max_gradient": 0.8587650060653687,
+      "wm_ball_rmse_at_max_gradient": 5774.0478515625,
+      "wm_base_linear_rmse_at_max_gradient": 200.52149963378906,
+      "wm_base_angular_rmse_at_max_gradient": 17614.009765625,
+      "mujoco_qacc_warning": 0,
+      "development_eval": 0
+    },
+    {
+      "iteration": 1538,
+      "real_steps": 3149824,
+      "elapsed_s": 1190.091228501,
+      "cycle_s": 0.8205583700000716,
+      "real_reward_mean": -1.4913254976272583,
+      "actor_lr": 6e-05,
+      "actor_gradient_norm": 14027887476736.0,
+      "wm_gradient_norm_max": 3.641861684068352e+16,
+      "actor_process_return": -46429828.0,
+      "actor_terminal_bootstrap": 0.0,
+      "actor_mean_survival": 0.03424930199980736,
+      "critic_explained_variance": 0.008335292339324951,
+      "wm_leg_rmse_at_max_gradient": 463.77740478515625,
+      "wm_arm_rmse_at_max_gradient": 3805.864990234375,
+      "wm_wheel_rmse_at_max_gradient": 1282.7889404296875,
+      "wm_jaw_rmse_at_max_gradient": 13203.4375,
+      "wm_ball_rmse_at_max_gradient": 8895.013671875,
+      "wm_base_linear_rmse_at_max_gradient": 289.2040100097656,
+      "wm_base_angular_rmse_at_max_gradient": 26071.544921875,
+      "mujoco_qacc_warning": 0,
+      "development_eval": 0
+    },
+    {
+      "iteration": 1548,
+      "real_steps": 3170304,
+      "elapsed_s": 1199.07235055,
+      "cycle_s": 0.8349833920001402,
+      "real_reward_mean": -1.1218467950820923,
+      "actor_lr": 6e-05,
+      "actor_gradient_norm": 7149627375616.0,
+      "wm_gradient_norm_max": 2.791047045190779e+18,
+      "actor_process_return": -112423856.0,
+      "actor_terminal_bootstrap": 0.0,
+      "actor_mean_survival": 0.033083584159612656,
+      "critic_explained_variance": 0.006783664226531982,
+      "wm_leg_rmse_at_max_gradient": 89.08769989013672,
+      "wm_arm_rmse_at_max_gradient": 44.69771194458008,
+      "wm_wheel_rmse_at_max_gradient": 2287.8857421875,
+      "wm_jaw_rmse_at_max_gradient": 1.9167778491973877,
+      "wm_ball_rmse_at_max_gradient": 14182.5947265625,
+      "wm_base_linear_rmse_at_max_gradient": 501.4355773925781,
+      "wm_base_angular_rmse_at_max_gradient": 46287.82421875,
+      "mujoco_qacc_warning": 0,
+      "development_eval": 0
+    },
+    {
+      "iteration": 1549,
+      "real_steps": 3172352,
+      "elapsed_s": 1199.9119597990002,
+      "cycle_s": 0.8257917170003566,
+      "real_reward_mean": -1.6103479862213135,
+      "actor_lr": 6e-05,
+      "actor_gradient_norm": 2489000394752.0,
+      "wm_gradient_norm_max": 6.108012492179374e+17,
+      "actor_process_return": -116956704.0,
+      "actor_terminal_bootstrap": 0.0,
+      "actor_mean_survival": 0.03306448459625244,
+      "critic_explained_variance": 0.0022740960121154785,
+      "wm_leg_rmse_at_max_gradient": 89.36663818359375,
+      "wm_arm_rmse_at_max_gradient": 46.63671112060547,
+      "wm_wheel_rmse_at_max_gradient": 2248.132080078125,
+      "wm_jaw_rmse_at_max_gradient": 1.806923747062683,
+      "wm_ball_rmse_at_max_gradient": 14078.015625,
+      "wm_base_linear_rmse_at_max_gradient": 495.56365966796875,
+      "wm_base_angular_rmse_at_max_gradient": 45564.42578125,
+      "mujoco_qacc_warning": 0,
+      "development_eval": 0
+    }
+  ],
+  "heldout": {
+    "best": {
+      "checkpoint": "logs/m1_multiball/supermimic_joint_grasp_20261217_1916.sB7S8J7t/train/best",
+      "teacher_sha256": "888a0187898f0a78ff298d26d7e1729527d11cbb51bc032655ff680654b04a8b",
+      "block": 1465,
+      "real_steps": 3000320,
+      "scenes": 100,
+      "end_reasons": {
+        "fall": 100
+      },
+      "events": {
+        "first_contact": 0,
+        "first_assisted_capture": 0,
+        "assisted_captures": 0,
+        "first_lift": 0,
+        "lifts": 0,
+        "legal_assisted_releases": 0,
+        "placements": 0,
+        "success": 0,
+        "falls": 100,
+        "drops": 0
+      },
+      "frames_min_median_max": [
+        31,
+        34.0,
+        89
+      ],
+      "closest_first_ball_median_m": 1.4986344575881958,
+      "tracking_scene_mean": {
+        "base_xy_m": 0.1175745681113099,
+        "base_yaw_rad": 0.17913678762511212,
+        "base_height_m": 0.10240714250106626,
+        "base_tilt_rad": 0.2889331727857232,
+        "leg_rad": 1.8827007377000045,
+        "arm_rad": 2.0253995261602036,
+        "tcp_m": 0.46505186102460483,
+        "wheel_center_body_m": 0.39301047986517645
+      },
+      "knee_rmse_scene_mean_rad": {
+        "FAR": 3.5933547830581665,
+        "FBL": 0.5832503587007523,
+        "RAR": 3.4388727617263792,
+        "RBL": 2.004385303258896
+      },
+      "by_ball_count": {
+        "1": {
+          "scenes": 25,
+          "end_reasons": {
+            "fall": 25
+          },
+          "events": {
+            "first_contact": 0,
+            "first_assisted_capture": 0,
+            "assisted_captures": 0,
+            "first_lift": 0,
+            "lifts": 0,
+            "legal_assisted_releases": 0,
+            "placements": 0,
+            "success": 0,
+            "falls": 25,
+            "drops": 0
+          },
+          "frames_min_median_max": [
+            32,
+            34,
+            77
+          ],
+          "closest_first_ball_median_m": 1.5881247520446777,
+          "tracking_scene_mean": {
+            "base_xy_m": 0.13948521568982966,
+            "base_yaw_rad": 0.17262925336606363,
+            "base_height_m": 0.10314679139165338,
+            "base_tilt_rad": 0.30204828884562296,
+            "leg_rad": 1.8839590205572112,
+            "arm_rad": 2.028356100157653,
+            "tcp_m": 0.49042384249775056,
+            "wheel_center_body_m": 0.39407895320459707
+          },
+          "knee_rmse_scene_mean_rad": {
+            "FAR": 3.5983353233337403,
+            "FBL": 0.5876573586463928,
+            "RAR": 3.444909782409668,
+            "RBL": 1.9935104990005492
+          }
+        },
+        "2": {
+          "scenes": 25,
+          "end_reasons": {
+            "fall": 25
+          },
+          "events": {
+            "first_contact": 0,
+            "first_assisted_capture": 0,
+            "assisted_captures": 0,
+            "first_lift": 0,
+            "lifts": 0,
+            "legal_assisted_releases": 0,
+            "placements": 0,
+            "success": 0,
+            "falls": 25,
+            "drops": 0
+          },
+          "frames_min_median_max": [
+            31,
+            34,
+            34
+          ],
+          "closest_first_ball_median_m": 1.4952163696289062,
+          "tracking_scene_mean": {
+            "base_xy_m": 0.09054852926128983,
+            "base_yaw_rad": 0.1546002566498085,
+            "base_height_m": 0.09951673825700638,
+            "base_tilt_rad": 0.26727196413817866,
+            "leg_rad": 1.9141644109686529,
+            "arm_rad": 2.056614768398333,
+            "tcp_m": 0.4391575495876998,
+            "wheel_center_body_m": 0.38715915838248227
+          },
+          "knee_rmse_scene_mean_rad": {
+            "FAR": 3.6893102073669435,
+            "FBL": 0.579819974899292,
+            "RAR": 3.515532445907593,
+            "RBL": 2.0531156873703003
+          }
+        },
+        "3": {
+          "scenes": 25,
+          "end_reasons": {
+            "fall": 25
+          },
+          "events": {
+            "first_contact": 0,
+            "first_assisted_capture": 0,
+            "assisted_captures": 0,
+            "first_lift": 0,
+            "lifts": 0,
+            "legal_assisted_releases": 0,
+            "placements": 0,
+            "success": 0,
+            "falls": 25,
+            "drops": 0
+          },
+          "frames_min_median_max": [
+            32,
+            34,
+            88
+          ],
+          "closest_first_ball_median_m": 1.4582710266113281,
+          "tracking_scene_mean": {
+            "base_xy_m": 0.12051756723925408,
+            "base_yaw_rad": 0.20283335892775511,
+            "base_height_m": 0.10344439414921727,
+            "base_tilt_rad": 0.2918746180172478,
+            "leg_rad": 1.8652654936200612,
+            "arm_rad": 1.9950266901638336,
+            "tcp_m": 0.4676256007297293,
+            "wheel_center_body_m": 0.3969225518784848
+          },
+          "knee_rmse_scene_mean_rad": {
+            "FAR": 3.5278598976135256,
+            "FBL": 0.5855232405662537,
+            "RAR": 3.390829620361328,
+            "RBL": 1.9988628101348878
+          }
+        },
+        "4": {
+          "scenes": 25,
+          "end_reasons": {
+            "fall": 25
+          },
+          "events": {
+            "first_contact": 0,
+            "first_assisted_capture": 0,
+            "assisted_captures": 0,
+            "first_lift": 0,
+            "lifts": 0,
+            "legal_assisted_releases": 0,
+            "placements": 0,
+            "success": 0,
+            "falls": 25,
+            "drops": 0
+          },
+          "frames_min_median_max": [
+            31,
+            34,
+            89
+          ],
+          "closest_first_ball_median_m": 1.5020525455474854,
+          "tracking_scene_mean": {
+            "base_xy_m": 0.11974696025486603,
+            "base_yaw_rad": 0.18648428155682123,
+            "base_height_m": 0.10352064620638801,
+            "base_tilt_rad": 0.29453782014184354,
+            "leg_rad": 1.8674140256540923,
+            "arm_rad": 2.021600545920994,
+            "tcp_m": 0.46300045128323963,
+            "wheel_center_body_m": 0.3938812559951417
+          },
+          "knee_rmse_scene_mean_rad": {
+            "FAR": 3.557913703918457,
+            "FBL": 0.5800008606910706,
+            "RAR": 3.4042191982269285,
+            "RBL": 1.9720522165298462
+          }
+        }
+      }
+    },
+    "latest_initialization": {
+      "checkpoint": "logs/m1_multiball/supermimic_joint_grasp_20261217_1916.sB7S8J7t/train/latest",
+      "teacher_sha256": "2f0a1dceb0ffa3f884c017eef037f6d8c578d84a4e9283441edb817ff24f0d3e",
+      "block": 0,
+      "real_steps": 0,
+      "scenes": 100,
+      "end_reasons": {
+        "grasp_end_timeout": 100
+      },
+      "events": {
+        "first_contact": 0,
+        "first_assisted_capture": 0,
+        "assisted_captures": 0,
+        "first_lift": 0,
+        "lifts": 0,
+        "legal_assisted_releases": 0,
+        "placements": 0,
+        "success": 0,
+        "falls": 0,
+        "drops": 0
+      },
+      "frames_min_median_max": [
+        548,
+        743.0,
+        844
+      ],
+      "closest_first_ball_median_m": 1.709823727607727,
+      "tracking_scene_mean": {
+        "base_xy_m": 0.8823766059910568,
+        "base_yaw_rad": 0.7565947824004626,
+        "base_height_m": 0.088248707675986,
+        "base_tilt_rad": 0.12539184392673505,
+        "leg_rad": 0.27354861055955765,
+        "arm_rad": 0.6887650788447199,
+        "tcp_m": 1.269069139868541,
+        "wheel_center_body_m": 0.11231929905748415
+      },
+      "knee_rmse_scene_mean_rad": {
+        "FAR": 0.5444661873579025,
+        "FBL": 0.5367232617735863,
+        "RAR": 0.22956158012151717,
+        "RBL": 0.2297459077835083
+      },
+      "by_ball_count": {
+        "1": {
+          "scenes": 25,
+          "end_reasons": {
+            "grasp_end_timeout": 25
+          },
+          "events": {
+            "first_contact": 0,
+            "first_assisted_capture": 0,
+            "assisted_captures": 0,
+            "first_lift": 0,
+            "lifts": 0,
+            "legal_assisted_releases": 0,
+            "placements": 0,
+            "success": 0,
+            "falls": 0,
+            "drops": 0
+          },
+          "frames_min_median_max": [
+            548,
+            624,
+            685
+          ],
+          "closest_first_ball_median_m": 1.6344172954559326,
+          "tracking_scene_mean": {
+            "base_xy_m": 1.0111481183583308,
+            "base_yaw_rad": 0.19498105268741478,
+            "base_height_m": 0.09474085523493068,
+            "base_tilt_rad": 0.13532030622278315,
+            "leg_rad": 0.29019472648181815,
+            "arm_rad": 0.7428017433228573,
+            "tcp_m": 1.2668314619720191,
+            "wheel_center_body_m": 0.11944929270932976
+          },
+          "knee_rmse_scene_mean_rad": {
+            "FAR": 0.5780816197395324,
+            "FBL": 0.5802758932113647,
+            "RAR": 0.2464739501476288,
+            "RBL": 0.2388953000307083
+          }
+        },
+        "2": {
+          "scenes": 25,
+          "end_reasons": {
+            "grasp_end_timeout": 25
+          },
+          "events": {
+            "first_contact": 0,
+            "first_assisted_capture": 0,
+            "assisted_captures": 0,
+            "first_lift": 0,
+            "lifts": 0,
+            "legal_assisted_releases": 0,
+            "placements": 0,
+            "success": 0,
+            "falls": 0,
+            "drops": 0
+          },
+          "frames_min_median_max": [
+            699,
+            753,
+            798
+          ],
+          "closest_first_ball_median_m": 1.718241572380066,
+          "tracking_scene_mean": {
+            "base_xy_m": 0.8521702259704348,
+            "base_yaw_rad": 0.9303169150017032,
+            "base_height_m": 0.08650372594854304,
+            "base_tilt_rad": 0.12274082320478268,
+            "leg_rad": 0.2684131718147604,
+            "arm_rad": 0.6742567080543379,
+            "tcp_m": 1.2778162918816052,
+            "wheel_center_body_m": 0.11055530554122456
+          },
+          "knee_rmse_scene_mean_rad": {
+            "FAR": 0.5351905596256256,
+            "FBL": 0.5212082028388977,
+            "RAR": 0.22180989265441894,
+            "RBL": 0.22759332835674287
+          }
+        },
+        "3": {
+          "scenes": 25,
+          "end_reasons": {
+            "grasp_end_timeout": 25
+          },
+          "events": {
+            "first_contact": 0,
+            "first_assisted_capture": 0,
+            "assisted_captures": 0,
+            "first_lift": 0,
+            "lifts": 0,
+            "legal_assisted_releases": 0,
+            "placements": 0,
+            "success": 0,
+            "falls": 0,
+            "drops": 0
+          },
+          "frames_min_median_max": [
+            709,
+            756,
+            836
+          ],
+          "closest_first_ball_median_m": 1.7246609926223755,
+          "tracking_scene_mean": {
+            "base_xy_m": 0.8425242081924044,
+            "base_yaw_rad": 0.9555211877816594,
+            "base_height_m": 0.08581972226316038,
+            "base_tilt_rad": 0.12167943324261611,
+            "leg_rad": 0.26626191007585875,
+            "arm_rad": 0.668539980426243,
+            "tcp_m": 1.2751842595934608,
+            "wheel_center_body_m": 0.10946611917663676
+          },
+          "knee_rmse_scene_mean_rad": {
+            "FAR": 0.5324873948097228,
+            "FBL": 0.5180271172523498,
+            "RAR": 0.2206949496269226,
+            "RBL": 0.22664187610149383
+          }
+        },
+        "4": {
+          "scenes": 25,
+          "end_reasons": {
+            "grasp_end_timeout": 25
+          },
+          "events": {
+            "first_contact": 0,
+            "first_assisted_capture": 0,
+            "assisted_captures": 0,
+            "first_lift": 0,
+            "lifts": 0,
+            "legal_assisted_releases": 0,
+            "placements": 0,
+            "success": 0,
+            "falls": 0,
+            "drops": 0
+          },
+          "frames_min_median_max": [
+            708,
+            758,
+            844
+          ],
+          "closest_first_ball_median_m": 1.7380646467208862,
+          "tracking_scene_mean": {
+            "base_xy_m": 0.8236638714430573,
+            "base_yaw_rad": 0.9455599741310733,
+            "base_height_m": 0.0859305272573099,
+            "base_tilt_rad": 0.1218268130367583,
+            "leg_rad": 0.2693246338657932,
+            "arm_rad": 0.6694618835754413,
+            "tcp_m": 1.2564445460270792,
+            "wheel_center_body_m": 0.10980647880274554
+          },
+          "knee_rmse_scene_mean_rad": {
+            "FAR": 0.5321051752567292,
+            "FBL": 0.5273818337917328,
+            "RAR": 0.22926752805709838,
+            "RBL": 0.2258531266450882
+          }
+        }
+      }
+    },
+    "historical_best_assisted": {
+      "checkpoint": "logs/m1_multiball/supermimic_pd_20261217_0600.WYi4Prxb/train/best",
+      "teacher_sha256": "e0f9e32946afa1f3725d5576ca37d6ee6cc074ad2fe5ede9191b5d20e7dd7d8a",
+      "block": 8790,
+      "real_steps": 18001920,
+      "scenes": 100,
+      "end_reasons": {
+        "safe_lift_timeout": 98,
+        "grasp_end_timeout": 2
+      },
+      "events": {
+        "first_contact": 0,
+        "first_assisted_capture": 98,
+        "assisted_captures": 98,
+        "first_lift": 0,
+        "lifts": 0,
+        "legal_assisted_releases": 0,
+        "placements": 0,
+        "success": 0,
+        "falls": 0,
+        "drops": 0
+      },
+      "frames_min_median_max": [
+        371,
+        566.0,
+        745
+      ],
+      "closest_first_ball_median_m": 0.006382416933774948,
+      "tracking_scene_mean": {
+        "base_xy_m": 0.08110978379512565,
+        "base_yaw_rad": 0.09640723031367136,
+        "base_height_m": 0.06796964902626189,
+        "base_tilt_rad": 0.07921538464571794,
+        "leg_rad": 2.3307973322464774,
+        "arm_rad": 0.6729260498245198,
+        "tcp_m": 0.059271360601896875,
+        "wheel_center_body_m": 0.2884827037280104
+      },
+      "knee_rmse_scene_mean_rad": {
+        "FAR": 4.685361919403076,
+        "FBL": 4.505118036270142,
+        "RAR": 0.646140541434288,
+        "RBL": 4.147035713195801
+      },
+      "by_ball_count": {
+        "1": {
+          "scenes": 25,
+          "end_reasons": {
+            "safe_lift_timeout": 24,
+            "grasp_end_timeout": 1
+          },
+          "events": {
+            "first_contact": 0,
+            "first_assisted_capture": 24,
+            "assisted_captures": 24,
+            "first_lift": 0,
+            "lifts": 0,
+            "legal_assisted_releases": 0,
+            "placements": 0,
+            "success": 0,
+            "falls": 0,
+            "drops": 0
+          },
+          "frames_min_median_max": [
+            371,
+            449,
+            605
+          ],
+          "closest_first_ball_median_m": 0.008120381273329258,
+          "tracking_scene_mean": {
+            "base_xy_m": 0.08715645803006662,
+            "base_yaw_rad": 0.10105736326522603,
+            "base_height_m": 0.06335670594980712,
+            "base_tilt_rad": 0.09199092186853725,
+            "leg_rad": 2.332430549664188,
+            "arm_rad": 0.6419727200118297,
+            "tcp_m": 0.06275424910000581,
+            "wheel_center_body_m": 0.2853616567766645
+          },
+          "knee_rmse_scene_mean_rad": {
+            "FAR": 4.7254719543457036,
+            "FBL": 4.5309305763244625,
+            "RAR": 0.5975825047492981,
+            "RBL": 4.086216983795166
+          }
+        },
+        "2": {
+          "scenes": 25,
+          "end_reasons": {
+            "safe_lift_timeout": 25
+          },
+          "events": {
+            "first_contact": 0,
+            "first_assisted_capture": 25,
+            "assisted_captures": 25,
+            "first_lift": 0,
+            "lifts": 0,
+            "legal_assisted_releases": 0,
+            "placements": 0,
+            "success": 0,
+            "falls": 0,
+            "drops": 0
+          },
+          "frames_min_median_max": [
+            522,
+            576,
+            621
+          ],
+          "closest_first_ball_median_m": 0.004401163663715124,
+          "tracking_scene_mean": {
+            "base_xy_m": 0.07793308740038128,
+            "base_yaw_rad": 0.09263506448560982,
+            "base_height_m": 0.0691473837387272,
+            "base_tilt_rad": 0.07378872111846504,
+            "leg_rad": 2.3296543119578974,
+            "arm_rad": 0.6827591799495981,
+            "tcp_m": 0.055913854225365774,
+            "wheel_center_body_m": 0.28914154064267633
+          },
+          "knee_rmse_scene_mean_rad": {
+            "FAR": 4.6716878128051755,
+            "FBL": 4.494134635925293,
+            "RAR": 0.6632459545135498,
+            "RBL": 4.164640045166015
+          }
+        },
+        "3": {
+          "scenes": 25,
+          "end_reasons": {
+            "safe_lift_timeout": 24,
+            "grasp_end_timeout": 1
+          },
+          "events": {
+            "first_contact": 0,
+            "first_assisted_capture": 24,
+            "assisted_captures": 24,
+            "first_lift": 0,
+            "lifts": 0,
+            "legal_assisted_releases": 0,
+            "placements": 0,
+            "success": 0,
+            "falls": 0,
+            "drops": 0
+          },
+          "frames_min_median_max": [
+            532,
+            594,
+            745
+          ],
+          "closest_first_ball_median_m": 0.005296599585562944,
+          "tracking_scene_mean": {
+            "base_xy_m": 0.07578832742217496,
+            "base_yaw_rad": 0.09482263048817773,
+            "base_height_m": 0.06946930529005087,
+            "base_tilt_rad": 0.075347633541553,
+            "leg_rad": 2.33073602361556,
+            "arm_rad": 0.6824105564200968,
+            "tcp_m": 0.05456864408998693,
+            "wheel_center_body_m": 0.2895093220580302
+          },
+          "knee_rmse_scene_mean_rad": {
+            "FAR": 4.674967823028564,
+            "FBL": 4.495058193206787,
+            "RAR": 0.6641911435127258,
+            "RBL": 4.169641208648682
+          }
+        },
+        "4": {
+          "scenes": 25,
+          "end_reasons": {
+            "safe_lift_timeout": 25
+          },
+          "events": {
+            "first_contact": 0,
+            "first_assisted_capture": 25,
+            "assisted_captures": 25,
+            "first_lift": 0,
+            "lifts": 0,
+            "legal_assisted_releases": 0,
+            "placements": 0,
+            "success": 0,
+            "falls": 0,
+            "drops": 0
+          },
+          "frames_min_median_max": [
+            531,
+            581,
+            667
+          ],
+          "closest_first_ball_median_m": 0.00636811600998044,
+          "tracking_scene_mean": {
+            "base_xy_m": 0.08356126232787973,
+            "base_yaw_rad": 0.09711386301567188,
+            "base_height_m": 0.06990520112646235,
+            "base_tilt_rad": 0.07573426205431648,
+            "leg_rad": 2.3303684437482635,
+            "arm_rad": 0.6845617429165544,
+            "tcp_m": 0.06384869499222899,
+            "wheel_center_body_m": 0.2899182954346705
+          },
+          "knee_rmse_scene_mean_rad": {
+            "FAR": 4.669320087432862,
+            "FBL": 4.500348739624023,
+            "RAR": 0.6595425629615783,
+            "RBL": 4.16764461517334
+          }
+        }
+      }
+    }
+  },
+  "scene16_single_lane": {
+    "best": {
+      "frames": 34,
+      "opposite_command_frames": {
+        "FAR": 28,
+        "FBL": 0,
+        "RAR": 25,
+        "RBL": 15
+      },
+      "largest_opposite_FAR_command": {
+        "step": 22,
+        "reference_rad": -1.8145620822906494,
+        "command_rad": 2.7505908012390137,
+        "actual_pre_rad": 2.577622652053833,
+        "actual_post_rad": 2.5566189289093018
+      }
+    },
+    "latest_initialization": {
+      "frames": 605,
+      "opposite_command_frames": {
+        "FAR": 0,
+        "FBL": 0,
+        "RAR": 0,
+        "RBL": 0
+      },
+      "largest_opposite_FAR_command": null
+    },
+    "historical_best_assisted": {
+      "frames": 428,
+      "opposite_command_frames": {
+        "FAR": 420,
+        "FBL": 421,
+        "RAR": 0,
+        "RBL": 424
+      },
+      "largest_opposite_FAR_command": {
+        "step": 383,
+        "reference_rad": -2.6762797832489014,
+        "command_rad": 2.647946834564209,
+        "actual_pre_rad": 2.6264851093292236,
+        "actual_post_rad": 2.632303476333618
+      }
+    }
+  },
+  "prior_actor_gripper_benchmarks": {
+    "best": {
+      "checkpoint": "best_00008790",
+      "steps": 18001920,
+      "scenes": 100,
+      "first_contact": 0,
+      "first_lift": 0,
+      "placements": 0,
+      "success": 0,
+      "falls": 0,
+      "drops": 0,
+      "end_reasons": {
+        "grasp_end_timeout": 100
+      },
+      "frame_range": [
+        548,
+        844
+      ],
+      "tracking_scene_mean": {
+        "base_xy_m": 0.08703784804434438,
+        "base_yaw_rad": 0.09578743368764749,
+        "base_height_m": 0.06212991644250152,
+        "base_tilt_rad": 0.08960128933169127,
+        "leg_rad": 2.37091415539128,
+        "arm_rad": 0.6153542421068144,
+        "tcp_m": 0.039028282450532296,
+        "wheel_center_body_m": 0.2811308982875922
+      },
+      "min_tcp_to_first_ball_m_median": 0.004922875203192234,
+      "by_ball_count": {
+        "1": {
+          "scenes": 25,
+          "first_contact": 0,
+          "first_lift": 0,
+          "placements": 0,
+          "success": 0,
+          "falls": 0,
+          "drops": 0,
+          "tcp_rmse_m_scene_mean": 0.04093176291996193
+        },
+        "2": {
+          "scenes": 25,
+          "first_contact": 0,
+          "first_lift": 0,
+          "placements": 0,
+          "success": 0,
+          "falls": 0,
+          "drops": 0,
+          "tcp_rmse_m_scene_mean": 0.03787464846619176
+        },
+        "3": {
+          "scenes": 25,
+          "first_contact": 0,
+          "first_lift": 0,
+          "placements": 0,
+          "success": 0,
+          "falls": 0,
+          "drops": 0,
+          "tcp_rmse_m_scene_mean": 0.03842484013916061
+        },
+        "4": {
+          "scenes": 25,
+          "first_contact": 0,
+          "first_lift": 0,
+          "placements": 0,
+          "success": 0,
+          "falls": 0,
+          "drops": 0,
+          "tcp_rmse_m_scene_mean": 0.038881878276814885
+        }
+      }
+    },
+    "latest": {
+      "checkpoint": "block_00025577",
+      "steps": 52381696,
+      "scenes": 100,
+      "first_contact": 0,
+      "first_lift": 0,
+      "placements": 0,
+      "success": 0,
+      "falls": 100,
+      "drops": 0,
+      "end_reasons": {
+        "fall": 100
+      },
+      "frame_range": [
+        5,
+        5
+      ],
+      "tracking_scene_mean": {
+        "base_xy_m": 0.04586720451974004,
+        "base_yaw_rad": 0.06896447798982352,
+        "base_height_m": 0.06257417495478189,
+        "base_tilt_rad": 0.3317370112384401,
+        "leg_rad": 0.7837264308822465,
+        "arm_rad": 0.9773663980443364,
+        "tcp_m": 0.1755979553350653,
+        "wheel_center_body_m": 0.29951011324054133
+      },
+      "min_tcp_to_first_ball_m_median": 1.710840880870819,
+      "by_ball_count": {
+        "1": {
+          "scenes": 25,
+          "first_contact": 0,
+          "first_lift": 0,
+          "placements": 0,
+          "success": 0,
+          "falls": 25,
+          "drops": 0,
+          "tcp_rmse_m_scene_mean": 0.1759970901539708
+        },
+        "2": {
+          "scenes": 25,
+          "first_contact": 0,
+          "first_lift": 0,
+          "placements": 0,
+          "success": 0,
+          "falls": 25,
+          "drops": 0,
+          "tcp_rmse_m_scene_mean": 0.17547944855393235
+        },
+        "3": {
+          "scenes": 25,
+          "first_contact": 0,
+          "first_lift": 0,
+          "placements": 0,
+          "success": 0,
+          "falls": 25,
+          "drops": 0,
+          "tcp_rmse_m_scene_mean": 0.1754100248381472
+        },
+        "4": {
+          "scenes": 25,
+          "first_contact": 0,
+          "first_lift": 0,
+          "placements": 0,
+          "success": 0,
+          "falls": 25,
+          "drops": 0,
+          "tcp_rmse_m_scene_mean": 0.1755052577942109
+        }
+      }
+    }
+  }
+}

@@ -559,7 +559,8 @@ def metrics_for(entry, trial, series, initial, dt, ended, crossing, contacts,
     return result
 
 
-def roll_batch(items, device, suite, preserve_traces, extended_telemetry=False):
+def roll_batch(items, device, suite, preserve_traces, extended_telemetry=False, *,
+               command_sequence=None, record_state=None):
     from go2w_supermimic.core.bridge import Go2WBridge
     from go2w_supermimic.core.policy import actor_feature_indices
     from go2w_supermimic.core.stair_curriculum import stair_pass
@@ -641,6 +642,14 @@ def roll_batch(items, device, suite, preserve_traces, extended_telemetry=False):
         command_error = torch.zeros((), device=device)
         levels = torch.full((n,), trial.level, device=device, dtype=torch.long)
         up = torch.full((n,), trial.terrain == "up", device=device, dtype=torch.bool)
+        if command_sequence is not None:
+            sequence = torch.as_tensor(command_sequence, device=device, dtype=controls.value.dtype)
+            if (sequence.shape != (limit + 1, 3) or not torch.isfinite(sequence).all()
+                    or not torch.allclose(sequence[0].expand_as(controls.value), controls.value)):
+                raise ValueError("Command sequence must match the step count and initial command")
+            command_table = sequence[:, None, :].expand(-1, n, -1)
+        if record_state is not None:
+            record_state(env, bridge, 0, None)
         for i in range(limit):
             tick = i + 1
             command_error = torch.maximum(command_error, (obs["actor"][:, -3:] - controls.value).abs().max())
@@ -678,9 +687,13 @@ def roll_batch(items, device, suite, preserve_traces, extended_telemetry=False):
                 else bridge.env_action(actor(obs["actor"][index] if columns is None else obs["actor"][index][:, columns]))
                 for index, actor, external, columns in groups
             ])
+            if record_state is not None:
+                recorded_command = current_command.clone()
             if command_table is not None:
                 controls.value = command_table[tick]
             obs, _, terminated, truncated, _ = env.step(actions)
+            if record_state is not None:
+                record_state(env, bridge, tick, recorded_command)
             pos = d.root_link_pos_w - env.scene.env_origins
             velocity = torch.cat((d.root_link_lin_vel_b[:, :2], d.root_link_ang_vel_b[:, 2:3]), -1)
             wheel_contact = bridge.contacts()[:, :4] > 0.

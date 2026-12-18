@@ -1,0 +1,23 @@
+\begin{table}[t]
+\centering
+\caption{Omnidirectional Tracking on Challenging Terrains}
+\begin{tabular}{llrr}
+\toprule
+Terrain & Command & External PPO RMSE $\downarrow$ & Ours RMSE $\downarrow$ \\
+\midrule
+7.8$^\circ$ Slope & $ v_y = 0.15 $ m/s & 0.110 & \textbf{0.016} \\
+\addlinespace[2pt]
+8 cm Rough Terrain & $ v_y = 0.15 $ m/s & 0.115 & \textbf{0.036} \\
+ & $ \omega_z = 0.30 $ rad/s & 0.280 & \textbf{0.090} \\
+\addlinespace[2pt]
+12 cm Stairs Up & $ v_y = 0.15 $ m/s & 0.149 & \textbf{0.029} \\
+ & $ \omega_z = 0.30 $ rad/s & 0.185 & \textbf{0.117} \\
+\addlinespace[2pt]
+16 cm Stairs Up & $ v_y = 0.15 $ m/s & 0.149 & \textbf{0.029} \\
+ & $ \omega_z = 0.30 $ rad/s & 0.163 & \textbf{0.137} \\
+\addlinespace[2pt]
+16 cm Stairs Down & $ v_y = 0.15 $ m/s & 0.129 & \textbf{0.055} \\
+ & $ \omega_z = 0.30 $ rad/s & 0.148 & \textbf{0.124} \\
+\bottomrule
+\end{tabular}
+\end{table}

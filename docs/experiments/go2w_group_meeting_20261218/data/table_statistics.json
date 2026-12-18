@@ -1,0 +1,127 @@
+{
+  "flat_suite": "precision_flat",
+  "case_names_by_axis": {
+    "vx": [
+      "vx=-0.01",
+      "vx=+0.01",
+      "vx=-0.05",
+      "vx=+0.05",
+      "vx=-0.30",
+      "vx=+0.30"
+    ],
+    "vy": [
+      "vy=-0.02",
+      "vy=+0.02",
+      "vy=-0.05",
+      "vy=+0.05",
+      "vy=-0.10",
+      "vy=+0.10",
+      "vy=-0.20",
+      "vy=+0.20"
+    ],
+    "wz": [
+      "wz=-0.02",
+      "wz=+0.02",
+      "wz=-0.10",
+      "wz=+0.10",
+      "wz=-0.20",
+      "wz=+0.20",
+      "wz=-0.40",
+      "wz=+0.40"
+    ]
+  },
+  "steady_window": "5.00 through 9.98 s, 250 samples at 50 Hz per 10 s trial",
+  "aggregation": "equal arithmetic mean of each nonzero single-axis trial's steady RMSE",
+  "flat_rmse": {
+    "External PPO": [
+      0.07293078986306985,
+      0.05826309719122946,
+      0.05818615388125181
+    ],
+    "Ours (130k)": [
+      0.00456390874266314,
+      0.015371212270110846,
+      0.03828360443003476
+    ],
+    "Ours (145k)": [
+      0.003292300874212136,
+      0.012082828034181148,
+      0.03359082853421569
+    ],
+    "Ours (150k)": [
+      0.0034824583174971244,
+      0.012333933846093714,
+      0.037322078133001924
+    ]
+  },
+  "error_reduction_percent": [
+    95.4857188844471,
+    79.2616104933055,
+    42.2700654819548
+  ],
+  "terrain_target_axis_rmse": [
+    {
+      "case": "slope_7p8_vy_pos015",
+      "axis": "vy",
+      "unit": "m/s",
+      "external": 0.10973391949832183,
+      "ours": 0.015957772074395832
+    },
+    {
+      "case": "rubble_8cm_vy015",
+      "axis": "vy",
+      "unit": "m/s",
+      "external": 0.11493911179163387,
+      "ours": 0.03631559847846497
+    },
+    {
+      "case": "rubble_8cm_wz030",
+      "axis": "wz",
+      "unit": "rad/s",
+      "external": 0.27983024112260985,
+      "ours": 0.09019785690637262
+    },
+    {
+      "case": "stair12_up_vy015",
+      "axis": "vy",
+      "unit": "m/s",
+      "external": 0.14879653437318308,
+      "ours": 0.029366850711919246
+    },
+    {
+      "case": "stair12_up_wz030",
+      "axis": "wz",
+      "unit": "rad/s",
+      "external": 0.1851812600208803,
+      "ours": 0.11726102472996862
+    },
+    {
+      "case": "stair16_up_vy015",
+      "axis": "vy",
+      "unit": "m/s",
+      "external": 0.14897799856912178,
+      "ours": 0.02893520942191712
+    },
+    {
+      "case": "stair16_up_wz030",
+      "axis": "wz",
+      "unit": "rad/s",
+      "external": 0.16318369865621912,
+      "ours": 0.13722104232434917
+    },
+    {
+      "case": "stair16_down_vy015",
+      "axis": "vy",
+      "unit": "m/s",
+      "external": 0.12858678195294604,
+      "ours": 0.054948936112581136
+    },
+    {
+      "case": "stair16_down_wz030",
+      "axis": "wz",
+      "unit": "rad/s",
+      "external": 0.14775655294817766,
+      "ours": 0.12418153240097163
+    }
+  ]
+}

@@ -1,0 +1,910 @@
+{
+  "root": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218",
+  "benchmark_commit": "52eb337e22ab1fb0472e064e852a278c226566c7",
+  "policy_sources": {
+    "ours": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/omni_precision_joint_20261216_seed0/model_46900.pt",
+      "sha256": "5f57101a6da654ad7afd9de046c4e4b35c83f453a08eeb9bc558e6f227be22a5"
+    },
+    "external": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/external_policy_benchmark/weights/from_git.onnx",
+      "sha256": "01d5d2220a2533c1f4acce0c80d5998e7d76ef56b75113ac6c6a17d41a15232d",
+      "source_commit": "94636af2718b60d6d4202e2655b4fd1533a6df8c"
+    }
+  },
+  "benchmark_csv": "/home/yifeiy/ws_go2_unilab/supermimic-go2w-reference-reproduction/docs/experiments/go2w_external_policy_benchmark/data/common_trials.csv",
+  "benchmark_csv_sha256": "c46c650093988b0bab9c9646a54bc584be04c075e37294f85246b3aab38ccb1f",
+  "benchmark_manifest": "/home/yifeiy/ws_go2_unilab/supermimic-go2w-reference-reproduction/docs/experiments/go2w_external_policy_benchmark/data/evaluation_manifest.json",
+  "benchmark_manifest_sha256": "277e8850673405df2000dd8c0e47e0e90f659a1516513ece817f4d5fec291732",
+  "backend": "MJLab/MuJoCo Warp (CUDA, same pinned scene and seed as the benchmark)",
+  "physics_dt_s": 0.005,
+  "control_dt_s": 0.02,
+  "seed": 2026,
+  "terrain_seed": 0,
+  "reference_integration": "SE(2) exponential of the observed body-frame commands; shared initial world pose",
+  "evaluations": {
+    "low_speed_lateral": {
+      "case": "low_speed_lateral",
+      "historical_case": "low_1_+1_0.05",
+      "protocol": {
+        "terrain": "flat",
+        "level": 0,
+        "terrain_seed": 0,
+        "seed": 2026,
+        "controller_dt_s": 0.02,
+        "physics_dt_s": 0.005,
+        "decimation": 4,
+        "reset_pose_offset": [
+          -0.01378430426120758,
+          0.04103892296552658,
+          0.02298985794186592,
+          0.0,
+          0.0,
+          -0.03250587359070778
+        ],
+        "wheel_friction": [
+          [
+            0.8,
+            0.02,
+            0.001
+          ],
+          [
+            0.8,
+            0.02,
+            0.001
+          ],
+          [
+            0.8,
+            0.02,
+            0.001
+          ],
+          [
+            0.8,
+            0.02,
+            0.001
+          ]
+        ],
+        "front_sensor_collision_masks": [
+          [
+            "robot/front_sensor_cylinder_collision",
+            0,
+            0
+          ],
+          [
+            "robot/front_sensor_sphere_collision",
+            0,
+            0
+          ]
+        ],
+        "collision_termination": {
+          "force_threshold": 60.0,
+          "light_force_threshold": 10.0,
+          "severe_force_threshold": 60.0,
+          "terminate_on_severe": true,
+          "terminate_on_light": false
+        },
+        "observation_noise": false,
+        "action_order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ],
+        "action_scales": {
+          "joint_pos": {
+            ".*_hip_joint": 0.25,
+            ".*_thigh_joint": 0.6,
+            ".*_calf_joint": 0.8
+          },
+          "wheel_vel": 35.0
+        },
+        "terrain_sizes_m": [
+          16.0,
+          16.0
+        ],
+        "platform_boxes": null
+      },
+      "initial_world_pose": [
+        -0.01378430426120758,
+        0.04103892296552658,
+        -0.03250599652528763
+      ],
+      "command_source": "precomputed body-frame sequence",
+      "results": [
+        {
+          "case": "low_speed_lateral",
+          "method": "ours",
+          "duration_s": 30.0,
+          "status": "completed",
+          "crossing_s": null,
+          "max_forward_progress_m": 0.059732645750045776,
+          "vx_rmse_m_s": 0.011917322874069214,
+          "vy_rmse_m_s": 0.008482576347887516,
+          "wz_rmse_rad_s": 0.018267927691340446,
+          "xy_rmse_m": 0.0899993101155117,
+          "final_position_error_m": 0.1500794959469635,
+          "max_position_error_m": 0.15008108939066483,
+          "yaw_rmse_rad": 0.060464708412237736,
+          "final_yaw_error_rad": 0.1159614846110344,
+          "expected_lateral_m": 1.5,
+          "net_lateral_m": 1.3504492825846153,
+          "net_longitudinal_m": 0.012586951131727551,
+          "yaw_drift_rad": 0.1159614846110344,
+          "last_5s_vy_m_s": 0.045066893100738525
+        },
+        {
+          "case": "low_speed_lateral",
+          "method": "external",
+          "duration_s": 30.0,
+          "status": "completed",
+          "crossing_s": null,
+          "max_forward_progress_m": 2.5747456550598145,
+          "vx_rmse_m_s": 0.08676385879516602,
+          "vy_rmse_m_s": 0.04967855289578438,
+          "wz_rmse_rad_s": 0.010789808817207813,
+          "xy_rmse_m": 1.6828695829478573,
+          "final_position_error_m": 2.8841535927053954,
+          "max_position_error_m": 2.8841535927053954,
+          "yaw_rmse_rad": 0.07606345467829151,
+          "final_yaw_error_rad": 0.11272336542606354,
+          "expected_lateral_m": 1.5,
+          "net_lateral_m": 0.1908213984283818,
+          "net_longitudinal_m": 2.5699014138634784,
+          "yaw_drift_rad": 0.11272336542606354,
+          "last_5s_vy_m_s": 0.00021315425692591816
+        }
+      ],
+      "historical_raw_trace": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/external_policy_benchmark/common/low_speed.traces.npz",
+      "historical_raw_trace_sha256": "e6e332a8bad6f3bc6dd6345e7f70b3216d8f053687ddde249e4d39f1bfeb64db"
+    },
+    "low_speed_stairs": {
+      "case": "low_speed_stairs",
+      "historical_case": "final_stair_up_20cm_vx010",
+      "protocol": {
+        "terrain": "up",
+        "level": 5,
+        "terrain_seed": 0,
+        "seed": 2026,
+        "controller_dt_s": 0.02,
+        "physics_dt_s": 0.005,
+        "decimation": 4,
+        "reset_pose_offset": [
+          -0.01378430426120758,
+          0.04103892296552658,
+          0.02298985794186592,
+          0.0,
+          0.0,
+          -0.03250587359070778
+        ],
+        "wheel_friction": [
+          [
+            0.8,
+            0.02,
+            0.001
+          ],
+          [
+            0.8,
+            0.02,
+            0.001
+          ],
+          [
+            0.8,
+            0.02,
+            0.001
+          ],
+          [
+            0.8,
+            0.02,
+            0.001
+          ]
+        ],
+        "front_sensor_collision_masks": [
+          [
+            "robot/front_sensor_cylinder_collision",
+            0,
+            0
+          ],
+          [
+            "robot/front_sensor_sphere_collision",
+            0,
+            0
+          ]
+        ],
+        "collision_termination": {
+          "force_threshold": 60.0,
+          "light_force_threshold": 10.0,
+          "severe_force_threshold": 60.0,
+          "terminate_on_severe": true,
+          "terminate_on_light": false
+        },
+        "observation_noise": false,
+        "action_order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ],
+        "action_scales": {
+          "joint_pos": {
+            ".*_hip_joint": 0.25,
+            ".*_thigh_joint": 0.6,
+            ".*_calf_joint": 0.8
+          },
+          "wheel_vel": 35.0
+        },
+        "terrain_sizes_m": [
+          16.0,
+          16.0
+        ],
+        "platform_boxes": null
+      },
+      "initial_world_pose": [
+        -0.01378430426120758,
+        0.04103892296552658,
+        -0.03250599652528763
+      ],
+      "command_source": "precomputed body-frame sequence",
+      "results": [
+        {
+          "case": "low_speed_stairs",
+          "method": "ours",
+          "duration_s": 32.44,
+          "status": "pass",
+          "crossing_s": 29.44,
+          "max_forward_progress_m": 3.1435916423797607,
+          "vx_rmse_m_s": 0.03998727351427078,
+          "vy_rmse_m_s": 0.015779344365000725,
+          "wz_rmse_rad_s": 0.046158332377672195,
+          "xy_rmse_m": 0.15096363040372357,
+          "final_position_error_m": 0.25327692121195544,
+          "max_position_error_m": 0.25327692121195544,
+          "yaw_rmse_rad": 0.08873243229581872,
+          "final_yaw_error_rad": 0.0911637544631958
+        },
+        {
+          "case": "low_speed_stairs",
+          "method": "external",
+          "duration_s": 61.0,
+          "status": "stuck",
+          "crossing_s": null,
+          "max_forward_progress_m": 0.741805911064148,
+          "vx_rmse_m_s": 0.10108182579278946,
+          "vy_rmse_m_s": 0.012607959099113941,
+          "wz_rmse_rad_s": 0.060620006173849106,
+          "xy_rmse_m": 2.904965815091554,
+          "final_position_error_m": 5.363234180806318,
+          "max_position_error_m": 5.363234180806318,
+          "yaw_rmse_rad": 0.03651341610577682,
+          "final_yaw_error_rad": 0.05460413917899132
+        }
+      ],
+      "historical_raw_trace": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/external_policy_benchmark/common/obstacle_final.traces.npz",
+      "historical_raw_trace_sha256": "55e299622129404f11700d8aaeb5d46ca7cf63bc19c0a885341b5df3fa4125fb"
+    },
+    "figure8": {
+      "case": "figure8",
+      "historical_case": null,
+      "protocol": {
+        "terrain": "flat",
+        "level": 0,
+        "terrain_seed": 0,
+        "seed": 2026,
+        "controller_dt_s": 0.02,
+        "physics_dt_s": 0.005,
+        "decimation": 4,
+        "reset_pose_offset": [
+          -0.01378430426120758,
+          0.04103892296552658,
+          0.02298985794186592,
+          0.0,
+          0.0,
+          -0.03250587359070778
+        ],
+        "wheel_friction": [
+          [
+            0.8,
+            0.02,
+            0.001
+          ],
+          [
+            0.8,
+            0.02,
+            0.001
+          ],
+          [
+            0.8,
+            0.02,
+            0.001
+          ],
+          [
+            0.8,
+            0.02,
+            0.001
+          ]
+        ],
+        "front_sensor_collision_masks": [
+          [
+            "robot/front_sensor_cylinder_collision",
+            0,
+            0
+          ],
+          [
+            "robot/front_sensor_sphere_collision",
+            0,
+            0
+          ]
+        ],
+        "collision_termination": {
+          "force_threshold": 60.0,
+          "light_force_threshold": 10.0,
+          "severe_force_threshold": 60.0,
+          "terminate_on_severe": true,
+          "terminate_on_light": false
+        },
+        "observation_noise": false,
+        "action_order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ],
+        "action_scales": {
+          "joint_pos": {
+            ".*_hip_joint": 0.25,
+            ".*_thigh_joint": 0.6,
+            ".*_calf_joint": 0.8
+          },
+          "wheel_vel": 35.0
+        },
+        "terrain_sizes_m": [
+          16.0,
+          16.0
+        ],
+        "platform_boxes": null
+      },
+      "initial_world_pose": [
+        -0.01378430426120758,
+        0.04103892296552658,
+        -0.03250599652528763
+      ],
+      "command_source": "precomputed body-frame sequence",
+      "results": [
+        {
+          "case": "figure8",
+          "method": "ours",
+          "duration_s": 40.0,
+          "status": "completed",
+          "crossing_s": null,
+          "max_forward_progress_m": 1.4234237670898438,
+          "vx_rmse_m_s": 0.015505199320614338,
+          "vy_rmse_m_s": 0.0168798565864563,
+          "wz_rmse_rad_s": 0.032571494579315186,
+          "xy_rmse_m": 0.12738848311115913,
+          "final_position_error_m": 0.12669292681595185,
+          "max_position_error_m": 0.2056904715294526,
+          "yaw_rmse_rad": 0.08878073804302672,
+          "final_yaw_error_rad": -0.1444274410605431
+        },
+        {
+          "case": "figure8",
+          "method": "external",
+          "duration_s": 40.0,
+          "status": "completed",
+          "crossing_s": null,
+          "max_forward_progress_m": 2.277095317840576,
+          "vx_rmse_m_s": 0.07261909544467926,
+          "vy_rmse_m_s": 0.07356651872396469,
+          "wz_rmse_rad_s": 0.03823842480778694,
+          "xy_rmse_m": 1.592366479754235,
+          "final_position_error_m": 2.4034308137500027,
+          "max_position_error_m": 2.4198684178477516,
+          "yaw_rmse_rad": 0.45375133201070567,
+          "final_yaw_error_rad": 0.7725647166371344
+        }
+      ]
+    },
+    "mixed": {
+      "case": "mixed",
+      "historical_case": null,
+      "protocol": {
+        "terrain": "flat",
+        "level": 0,
+        "terrain_seed": 0,
+        "seed": 2026,
+        "controller_dt_s": 0.02,
+        "physics_dt_s": 0.005,
+        "decimation": 4,
+        "reset_pose_offset": [
+          -0.01378430426120758,
+          0.04103892296552658,
+          0.02298985794186592,
+          0.0,
+          0.0,
+          -0.03250587359070778
+        ],
+        "wheel_friction": [
+          [
+            0.8,
+            0.02,
+            0.001
+          ],
+          [
+            0.8,
+            0.02,
+            0.001
+          ],
+          [
+            0.8,
+            0.02,
+            0.001
+          ],
+          [
+            0.8,
+            0.02,
+            0.001
+          ]
+        ],
+        "front_sensor_collision_masks": [
+          [
+            "robot/front_sensor_cylinder_collision",
+            0,
+            0
+          ],
+          [
+            "robot/front_sensor_sphere_collision",
+            0,
+            0
+          ]
+        ],
+        "collision_termination": {
+          "force_threshold": 60.0,
+          "light_force_threshold": 10.0,
+          "severe_force_threshold": 60.0,
+          "terminate_on_severe": true,
+          "terminate_on_light": false
+        },
+        "observation_noise": false,
+        "action_order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ],
+        "action_scales": {
+          "joint_pos": {
+            ".*_hip_joint": 0.25,
+            ".*_thigh_joint": 0.6,
+            ".*_calf_joint": 0.8
+          },
+          "wheel_vel": 35.0
+        },
+        "terrain_sizes_m": [
+          16.0,
+          16.0
+        ],
+        "platform_boxes": null
+      },
+      "initial_world_pose": [
+        -0.01378430426120758,
+        0.04103892296552658,
+        -0.03250599652528763
+      ],
+      "command_source": "precomputed body-frame sequence",
+      "results": [
+        {
+          "case": "mixed",
+          "method": "ours",
+          "duration_s": 32.0,
+          "status": "completed",
+          "crossing_s": null,
+          "max_forward_progress_m": 0.4053490161895752,
+          "vx_rmse_m_s": 0.01612420193850994,
+          "vy_rmse_m_s": 0.014248114079236984,
+          "wz_rmse_rad_s": 0.03596534579992294,
+          "xy_rmse_m": 0.19965795762305955,
+          "final_position_error_m": 0.30343779602806703,
+          "max_position_error_m": 0.30343779602806703,
+          "yaw_rmse_rad": 0.0555936506433152,
+          "final_yaw_error_rad": -0.1444780901074406
+        },
+        {
+          "case": "mixed",
+          "method": "external",
+          "duration_s": 32.0,
+          "status": "completed",
+          "crossing_s": null,
+          "max_forward_progress_m": 0.9847057461738586,
+          "vx_rmse_m_s": 0.07329967617988586,
+          "vy_rmse_m_s": 0.06637965887784958,
+          "wz_rmse_rad_s": 0.05047478526830673,
+          "xy_rmse_m": 0.508324180854659,
+          "final_position_error_m": 1.0113423318150412,
+          "max_position_error_m": 1.0113423318150412,
+          "yaw_rmse_rad": 0.3864128339936456,
+          "final_yaw_error_rad": 0.791907794773579
+        }
+      ]
+    }
+  },
+  "videos": {
+    "03_low_speed_lateral.mp4": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/videos/03_low_speed_lateral.mp4",
+      "sha256": "2c3e5c67c4c85f5b296e62dc698ef3fb7bc93c8201d747f923278e1c8b48f419",
+      "width": 1920,
+      "height": 1080,
+      "fps": 25,
+      "frames": 750,
+      "duration_s": 30.0,
+      "simulation_duration_s": 30.0,
+      "playback_speed": 1,
+      "codec": "H.264",
+      "pixel_format": "yuv420p",
+      "decoded_without_errors": true
+    },
+    "03_low_speed_lateral_2x.mp4": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/videos/03_low_speed_lateral_2x.mp4",
+      "sha256": "96fa737dae9c0726983e6f179044be5e4ddcd839d68591a5e9096e067f36cdf9",
+      "width": 1920,
+      "height": 1080,
+      "fps": 25,
+      "frames": 375,
+      "duration_s": 15.0,
+      "simulation_duration_s": 30.0,
+      "playback_speed": 2,
+      "codec": "H.264",
+      "pixel_format": "yuv420p",
+      "decoded_without_errors": true
+    },
+    "04_low_speed_stairs.mp4": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/videos/04_low_speed_stairs.mp4",
+      "sha256": "705356b3467ef037da7592a513858e45d3634ef76e5520df6b07f8bca3b1e3a5",
+      "width": 1920,
+      "height": 1080,
+      "fps": 25,
+      "frames": 1525,
+      "duration_s": 61.0,
+      "simulation_duration_s": 61.0,
+      "playback_speed": 1,
+      "codec": "H.264",
+      "pixel_format": "yuv420p",
+      "decoded_without_errors": true
+    },
+    "04_low_speed_stairs_2x.mp4": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/videos/04_low_speed_stairs_2x.mp4",
+      "sha256": "bd931d116be193b0ebc15030de6e69bc670038482bd0b121b768b8921c8113f8",
+      "width": 1920,
+      "height": 1080,
+      "fps": 25,
+      "frames": 763,
+      "duration_s": 30.52,
+      "simulation_duration_s": 61.0,
+      "playback_speed": 2,
+      "codec": "H.264",
+      "pixel_format": "yuv420p",
+      "decoded_without_errors": true
+    },
+    "01_figure8_comparison.mp4": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/videos/01_figure8_comparison.mp4",
+      "sha256": "bc67a54f5059cc5a6e77693f4274debabea7c2e7a2ce339b16ebd265cb20f4b0",
+      "width": 1920,
+      "height": 1080,
+      "fps": 25,
+      "frames": 1000,
+      "duration_s": 40.0,
+      "simulation_duration_s": 40.0,
+      "playback_speed": 1,
+      "codec": "H.264",
+      "pixel_format": "yuv420p",
+      "decoded_without_errors": true
+    },
+    "02_mixed_motion_comparison.mp4": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/videos/02_mixed_motion_comparison.mp4",
+      "sha256": "6fc1f285ee081828898f035ebabe93ea184510a7d92abc7fd24220298c50a632",
+      "width": 1920,
+      "height": 1080,
+      "fps": 25,
+      "frames": 800,
+      "duration_s": 32.0,
+      "simulation_duration_s": 32.0,
+      "playback_speed": 1,
+      "codec": "H.264",
+      "pixel_format": "yuv420p",
+      "decoded_without_errors": true
+    }
+  },
+  "files": {
+    "tables/flat_velocity_tracking.pdf": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/tables/flat_velocity_tracking.pdf",
+      "sha256": "18c63fdddc23fa9c956b26663bb79adcebf7e4d8c2bb7ec50349f212b5a81749",
+      "bytes": 89485
+    },
+    "tables/flat_velocity_tracking.png": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/tables/flat_velocity_tracking.png",
+      "sha256": "1ed1fb041fa122e1ef03a0fd535fbaa148f4acaf409a464eadd60f492f6383e9",
+      "bytes": 169690
+    },
+    "tables/flat_velocity_tracking.tex": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/tables/flat_velocity_tracking.tex",
+      "sha256": "79e4ec6845a2c9bf755ebde0c989c03638f45df4ac4466a76cb40e6bdbe1bedd",
+      "bytes": 525
+    },
+    "tables/terrain_velocity_tracking.pdf": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/tables/terrain_velocity_tracking.pdf",
+      "sha256": "b41c7d92b4b001b8c88f6e5c087693f11649fbcfe327b015939799d252a4bba6",
+      "bytes": 94797
+    },
+    "tables/terrain_velocity_tracking.png": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/tables/terrain_velocity_tracking.png",
+      "sha256": "5370a0bfb638c4d2db9fca9c34b113590d929a692738de9da36097c5b91675c6",
+      "bytes": 286805
+    },
+    "tables/terrain_velocity_tracking.tex": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/tables/terrain_velocity_tracking.tex",
+      "sha256": "bf6640405dc3fb101908adad2dd4d1ad2aa72f9f3de9f0ed708dabdc6c518ccb",
+      "bytes": 880
+    },
+    "figures/figure8_trajectory.pdf": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/figures/figure8_trajectory.pdf",
+      "sha256": "06bf352a96c82363679a28757e2708f7b26d12a269b0f63ab719a166f8d34a76",
+      "bytes": 18567
+    },
+    "figures/figure8_trajectory.png": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/figures/figure8_trajectory.png",
+      "sha256": "c3351868e140a7c32752ce7ff2011c259f3e1731c920eea11397971bff29a238",
+      "bytes": 326123
+    },
+    "figures/figure8_trajectory.svg": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/figures/figure8_trajectory.svg",
+      "sha256": "27dcb40e2d63571a8108fb9512b9df2850cb4a1981913c35e331f1488b1e0218",
+      "bytes": 27533
+    },
+    "figures/figure8_velocity.pdf": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/figures/figure8_velocity.pdf",
+      "sha256": "2f99892f7e607c4178a1841a8e46b2286c149e2b9368a8974683ff41e39ec67c",
+      "bytes": 86833
+    },
+    "figures/figure8_velocity.png": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/figures/figure8_velocity.png",
+      "sha256": "f645b916d932ced9101d7fae1a33ad7e8c56ad346bb25fc51f13cab6172a1f26",
+      "bytes": 1090774
+    },
+    "figures/mixed_trajectory.pdf": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/figures/mixed_trajectory.pdf",
+      "sha256": "9150a8ec6eb995f8f88c8f3aa719078f7d845a8fe1f53b89c849f96d2518e6f0",
+      "bytes": 14070
+    },
+    "figures/mixed_trajectory.png": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/figures/mixed_trajectory.png",
+      "sha256": "12fd3f9e854281734025da10b4c7858145682a384fd4ecbdf03ba904bc4ba83e",
+      "bytes": 223820
+    },
+    "figures/mixed_trajectory.svg": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/figures/mixed_trajectory.svg",
+      "sha256": "c619a700404550cd4e349e8d0b0365a82299335fcc34283b3b767858faa54154",
+      "bytes": 21177
+    },
+    "figures/mixed_velocity.pdf": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/figures/mixed_velocity.pdf",
+      "sha256": "11b03a7dcf8f888296436e4fcd7fdc5c8a971066d0322cd8fc3b5197c07e3ffe",
+      "bytes": 76519
+    },
+    "figures/mixed_velocity.png": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/figures/mixed_velocity.png",
+      "sha256": "43a8c31a860aa663cf32a0e28604b7391dcb11ea882c51450048243e0bbdc0c4",
+      "bytes": 961216
+    },
+    "data/figure8_commands.csv": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/data/figure8_commands.csv",
+      "sha256": "1eef24c383be1e4b198e16e957f1f3e3017c0e72ca63c4d3d806ba21388e47be",
+      "bytes": 227196
+    },
+    "data/figure8_evaluation.json": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/data/figure8_evaluation.json",
+      "sha256": "d6193aa9a3eb5aa10ba092baffb177a6a0cf16b3ba1f4473979a401d75c50795",
+      "bytes": 2848
+    },
+    "data/figure8_external.npz": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/data/figure8_external.npz",
+      "sha256": "7fbc4d564baf4e361dfa8b3a80705438b389533aa012f17b5261f25cef010a66",
+      "bytes": 431552
+    },
+    "data/figure8_ours.npz": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/data/figure8_ours.npz",
+      "sha256": "d62fba1c0eabe991d89315b8ab00a579d1fcdfc18c8f2ff6106a5f63113e6f0d",
+      "bytes": 432135
+    },
+    "data/figure8_scene.mjb": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/data/figure8_scene.mjb",
+      "sha256": "1c1db61a159e8d94fccea685b20a6cfec3b5dd1524f9e3f8219b46dc037f317d",
+      "bytes": 55731883
+    },
+    "data/figure8_video.json": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/data/figure8_video.json",
+      "sha256": "d3ced22007e691d45bab045b480ddf5bc40386262d946b0a879c931d0cfc1991",
+      "bytes": 294
+    },
+    "data/low_speed_lateral_commands.csv": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/data/low_speed_lateral_commands.csv",
+      "sha256": "7dc915b18489416bb59863264392d2e23286f49e7c75f34d928299d38adc8918",
+      "bytes": 146402
+    },
+    "data/low_speed_lateral_evaluation.json": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/data/low_speed_lateral_evaluation.json",
+      "sha256": "4ee3af29f68186d966dad48c185cd94a9ccebb8bf040782f3555dd7b74bb40c7",
+      "bytes": 3327
+    },
+    "data/low_speed_lateral_external.npz": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/data/low_speed_lateral_external.npz",
+      "sha256": "fa341d67e6f4de12677e02416aaa580ae74087d6e4294f89b94dcbc1f8900e03",
+      "bytes": 302376
+    },
+    "data/low_speed_lateral_ours.npz": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/data/low_speed_lateral_ours.npz",
+      "sha256": "09c07bc1869689e1c76b78dc74e9a51878008308bacf4f8daa77f077f930238c",
+      "bytes": 304056
+    },
+    "data/low_speed_lateral_scene.mjb": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/data/low_speed_lateral_scene.mjb",
+      "sha256": "1c1db61a159e8d94fccea685b20a6cfec3b5dd1524f9e3f8219b46dc037f317d",
+      "bytes": 55731883
+    },
+    "data/low_speed_lateral_video.json": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/data/low_speed_lateral_video.json",
+      "sha256": "2b955580dc0f9a8d3cb3cb5af8d4f0656ed1b21b94851436d9ffd37adb1b2cf7",
+      "bytes": 291
+    },
+    "data/low_speed_stairs_commands.csv": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/data/low_speed_stairs_commands.csv",
+      "sha256": "18c145aa12effda383feec39fa3c773218e21e760a59c95a64c27d6f91103e69",
+      "bytes": 295974
+    },
+    "data/low_speed_stairs_evaluation.json": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/data/low_speed_stairs_evaluation.json",
+      "sha256": "59415315da2a9133c49e1aa22ee4980488de3393c00e89be92a28b0df97c2a32",
+      "bytes": 2891
+    },
+    "data/low_speed_stairs_external.npz": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/data/low_speed_stairs_external.npz",
+      "sha256": "351c3f2b0759eab5469fba9a5fdd70fb554b29ef7e33754372b5bf08148bf59b",
+      "bytes": 635390
+    },
+    "data/low_speed_stairs_ours.npz": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/data/low_speed_stairs_ours.npz",
+      "sha256": "5a25dd6b5b33104fd91d789fedd5b6e9f03ad80f7afc33708816c89d820ff710",
+      "bytes": 336017
+    },
+    "data/low_speed_stairs_scene.mjb": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/data/low_speed_stairs_scene.mjb",
+      "sha256": "26835b5559977c93ab809cb19f9b9c4938c0123d06061e5712b0c8a96522b212",
+      "bytes": 55737875
+    },
+    "data/low_speed_stairs_video.json": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/data/low_speed_stairs_video.json",
+      "sha256": "cc8df2983ef88a7ef4fbddff1ba2bdc9643e9b438a02b52ac8a6b386da58a3bf",
+      "bytes": 292
+    },
+    "data/low_speed_summary.csv": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/data/low_speed_summary.csv",
+      "sha256": "9f923e1c16c2b762547e8fb7b53d113344ea376a246fd31e549cb2f6fcf4f4bd",
+      "bytes": 1618
+    },
+    "data/mixed_commands.csv": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/data/mixed_commands.csv",
+      "sha256": "249098b86b638e17cfa2ea51f6d449704a947578205ce6be7952b8a7c13d6ff0",
+      "bytes": 204717
+    },
+    "data/mixed_evaluation.json": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/data/mixed_evaluation.json",
+      "sha256": "9d52b174d2bc4acee29ef4cf4684c166ecccca04775b16382944694d550a4dff",
+      "bytes": 2841
+    },
+    "data/mixed_external.npz": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/data/mixed_external.npz",
+      "sha256": "173e23c267e7e42b62f5d54d51b08b733f83de3698d1fc25c89f385c1f18a5ae",
+      "bytes": 350916
+    },
+    "data/mixed_ours.npz": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/data/mixed_ours.npz",
+      "sha256": "566a628a68f210e2fc4fe3a0fbab0321851d0107b298c30a10f16a7d499acdb8",
+      "bytes": 351471
+    },
+    "data/mixed_scene.mjb": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/data/mixed_scene.mjb",
+      "sha256": "1c1db61a159e8d94fccea685b20a6cfec3b5dd1524f9e3f8219b46dc037f317d",
+      "bytes": 55731883
+    },
+    "data/mixed_video.json": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/data/mixed_video.json",
+      "sha256": "9efdcf0fd1c6adac9857868898c437e09068687df349fb8eb13ed4bae8145f71",
+      "bytes": 292
+    },
+    "data/table_statistics.json": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/data/table_statistics.json",
+      "sha256": "63923d00009e3601ec2d1c910c80969dad3add6b207bb1e99e9435d3925039e7",
+      "bytes": 2750
+    },
+    "data/trajectory_metrics.csv": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/data/trajectory_metrics.csv",
+      "sha256": "e102f5bbaec8845a42e767b84b0bb2032b772cdfdf87f7ea7a0c55ef5df67045",
+      "bytes": 1012
+    },
+    "videos/01_figure8_comparison.mp4": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/videos/01_figure8_comparison.mp4",
+      "sha256": "bc67a54f5059cc5a6e77693f4274debabea7c2e7a2ce339b16ebd265cb20f4b0",
+      "bytes": 2744491
+    },
+    "videos/02_mixed_motion_comparison.mp4": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/videos/02_mixed_motion_comparison.mp4",
+      "sha256": "6fc1f285ee081828898f035ebabe93ea184510a7d92abc7fd24220298c50a632",
+      "bytes": 2334000
+    },
+    "videos/03_low_speed_lateral.mp4": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/videos/03_low_speed_lateral.mp4",
+      "sha256": "2c3e5c67c4c85f5b296e62dc698ef3fb7bc93c8201d747f923278e1c8b48f419",
+      "bytes": 1851043
+    },
+    "videos/03_low_speed_lateral_2x.mp4": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/videos/03_low_speed_lateral_2x.mp4",
+      "sha256": "96fa737dae9c0726983e6f179044be5e4ddcd839d68591a5e9096e067f36cdf9",
+      "bytes": 883440
+    },
+    "videos/04_low_speed_stairs.mp4": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/videos/04_low_speed_stairs.mp4",
+      "sha256": "705356b3467ef037da7592a513858e45d3634ef76e5520df6b07f8bca3b1e3a5",
+      "bytes": 3503824
+    },
+    "videos/04_low_speed_stairs_2x.mp4": {
+      "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/group_meeting_20261218/videos/04_low_speed_stairs_2x.mp4",
+      "sha256": "bd931d116be193b0ebc15030de6e69bc670038482bd0b121b768b8921c8113f8",
+      "bytes": 1750403
+    }
+  }
+}

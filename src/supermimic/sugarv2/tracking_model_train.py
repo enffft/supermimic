@@ -196,6 +196,7 @@ class PhysicalTracking:
         self.starts.observe(clip, frame, (target[:, :2] - state[:, :2]).norm(dim=-1))
         obs, task, command, ref = conditions(bank, state, previous, clip, frame, gate)
         raw = self.actor(self.history.push(obs), task, command, ref)
+        raw_unfiltered = raw
         actor_valid = finite_rows(raw, obs, task, command, ref, self.history.window)
         raw = torch.where(actor_valid[:, None], raw, 0.0)
         # OU exploration is independent across lanes and reset with the episode.
@@ -216,6 +217,7 @@ class PhysicalTracking:
                                               & (target_motion[:, :-1] <= upper[:-1] + 2e-6)).all(-1)
         before = self.monitor.before()
         native = self.monitor.integration.clone() if not self.failure_path.exists() else None
+        anchors = lane.eq_data.clone() if native is not None else None
         started = perf_counter()
         following, reward_frame, done, switch, events, _ = lane.step(motor)
         physics_s = perf_counter() - started
@@ -250,10 +252,13 @@ class PhysicalTracking:
             torch.save({
                 "clock": replay.clock, "rows": bad, "before_native": native[bad],
                 "after_native": self.monitor.integration[bad].clone(),
+                "before_eq_data": anchors[bad], "after_eq_data": lane.eq_data[bad].clone(),
                 "warning_before": before[1][bad], "warning_after": self.monitor.warnings[bad].clone(),
                 "auto_reset": auto_reset[bad], "state": state[bad], "following": following[bad],
-                "motor": motor[bad], "previous": previous[bad], "raw": raw[bad],
+                "motor": motor[bad], "previous": previous[bad], "raw": raw_unfiltered[bad],
                 "clip": clip[bad], "frame": frame[bad], "gate": gate[bad],
+                "references": [str(bank.paths[int(index)]) for index in clip[bad]],
+                "noise": self.noise[bad], "lane_rng": lane.rng.get_state(), "exploration_rng": rng.get_state(),
                 "history": self.history.window[bad], "reward": reward[bad],
                 "terms": {name: value[bad] for name, value in terms.items()},
             }, self.failure_path)
@@ -539,7 +544,7 @@ def train_loop(args, original, lane, development, preparation_start):
             checkpoints.best(best_pair)
         return ranked
 
-    def save_failure(exc, indices=None, seed=None):
+    def save_failure(exc, indices=None, seed=None, *, kind="nonfinite", norm=None):
         context = learner.failure_context
         if indices is not None:
             context["replay_indices"] = indices
@@ -554,17 +559,18 @@ def train_loop(args, original, lane, development, preparation_start):
             }
         payload = diagnostic_pair() | {
             "iteration": iteration, "compile": args.compile, "error": str(exc),
+            "diagnostic_kind": kind, "preclip_norm": norm,
             "context": context, "gradients": gradients,
             "optimizers": {name: opt.state_dict() for name, opt in learner.optimizers.items()},
             "rng": capture_rng(lane, samplers, device), "physical_validity": physical.last_metrics,
         }
         stage = context["stage"]
-        torch.save(payload, args.output / f"nonfinite_{stage}.pt")
+        torch.save(payload, args.output / f"{kind}_{stage}.pt")
         if seed is not None:
             with torch.no_grad():
                 details = []
                 imagination.rollout(seed, learner.target, ACTOR_HORIZON, GAMMA, LAMBDA, details=details)
-                torch.save(details, args.output / f"nonfinite_{stage}_rollout.pt")
+                torch.save(details, args.output / f"{kind}_{stage}_rollout.pt")
         elif stage == "world_model":
             from supermimic.sugarv2.tracking_world_model import world_model_loss, world_model_step
 
@@ -578,7 +584,20 @@ def train_loop(args, original, lane, development, preparation_start):
                     return outcome
 
                 world_model_loss(model, batch, step)
-                torch.save(trace, args.output / "nonfinite_world_model_rollout.pt")
+                torch.save(trace, args.output / f"{kind}_world_model_rollout.pt")
+
+    def capture_large_gradient(norm):
+        stage = learner.failure_context["stage"]
+        # Diagnostic only. The old finite instability reached 1e6 and then
+        # 1e18; save the first comparable finite gradient before clipping.
+        if norm <= 1e6 or (args.output / f"large_gradient_{stage}.pt").exists():
+            return
+        if stage == "world_model":
+            save_failure("Large finite gradient", kind="large_gradient", norm=norm)
+        else:
+            save_failure("Large finite gradient", indices, seed, kind="large_gradient", norm=norm)
+
+    learner.anomaly_hook = capture_large_gradient
 
     if args.resume is None:
         initial_models = {}

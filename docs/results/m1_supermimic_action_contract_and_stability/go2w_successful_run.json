@@ -1,0 +1,121 @@
+{
+  "reference_sha": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+  "project_base_sha": "4e68f21ba275c4dd99d9330e7671e6b6e36f3c51",
+  "resolved_config": {
+    "num_envs": 2048,
+    "iterations": 80000,
+    "buffer_len": 512,
+    "history": 5,
+    "wm_window": 8,
+    "wm_batch": 2048,
+    "wm_updates": 4,
+    "imag_batch": 4096,
+    "horizon": 32,
+    "warmup": 300,
+    "critic_epochs": 5,
+    "save_interval": 5000,
+    "log_interval": 50,
+    "seed": 0,
+    "num_steps_per_env": 1,
+    "critic_minibatches": 4,
+    "archive_size": 100000,
+    "actor_ramp_iterations": 1000,
+    "lr_decay_iterations": 20000,
+    "actor_hold_iterations": 20000,
+    "actor_schedule_start": 0,
+    "lr": 0.0002,
+    "action_noise": 0.15,
+    "gamma": 0.99,
+    "lam": 0.95,
+    "execution": "queued",
+    "precision": "fp32",
+    "compile_learning": "all",
+    "imag_micro_batch": 1024,
+    "wm_micro_batch": 2048,
+    "compile_imagination": true,
+    "prioritized_replay": true,
+    "actor_lr_scale": 0.3,
+    "lr_final_frac": 0.2,
+    "actor_grad_clip_element": 0.1,
+    "wm_hidden": [
+      512,
+      512,
+      512
+    ],
+    "actor_hidden": [
+      256,
+      128,
+      64
+    ],
+    "critic_hidden": [
+      256,
+      128,
+      64
+    ],
+    "device": "cuda:0",
+    "teacher_task": null,
+    "level": null,
+    "terrain": true,
+    "terrain_revision": 7,
+    "command_curriculum": true,
+    "command_curriculum_start": 0,
+    "init_actor": "",
+    "resume": "",
+    "output": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/blind_locomotion_20261214-020000_seed0"
+  },
+  "input_file_sha256": {
+    "train.py": "f85ed2b292b849f2b2b28d7dd665ef280478612e38e66967518ad0184ed990b5",
+    "reference_source.py": "9a07373bd269e59c5ec7304bff0872873d09aea5b69f7af3d48b04bdaabfd31f",
+    "aligned_training.patch": "2eee54a9580b4cf963dbbd3c2e7bff65fb860893235805d31bc5b4de13f50bc7",
+    "training_accumulation.py": "c6cc9eef92bf1867fcd43499b38e40d0fbd67c68f32890669c6bf3548f1dec64",
+    "blind_training_config.json": "8a33409d9d52b7531b7da155f5cfc6b9edff9e22e4397a9b08029eb5afc0c6aa",
+    "accelerated_training.patch": "230a1196914c7465bac731e9ed32155ab9a84bc7a436f982b09522284ce26985",
+    "training_acceleration.py": "ec37ce59146daee14459c243912e03130603466bec0a81bd2a7961bca25c9d8f"
+  },
+  "dependency_versions": {
+    "torch": "2.11.0+cu126",
+    "mjlab": "1.6.1",
+    "mujoco": "3.11.0",
+    "mujoco-warp": "3.11.0",
+    "warp-lang": "1.16.0"
+  },
+  "audited_package_versions": {
+    "unilab": "1.5.9",
+    "unisim-core": "2.7.1",
+    "mjbatch-uni": "0.2.5"
+  },
+  "replay_resume": "Replay is rebuilt during warmup. Simulator state is reset.",
+  "performance": {
+    "environment_backend": "mjlab",
+    "execution": "queued",
+    "precision": "fp32",
+    "compile_learning": "all",
+    "profile_every": 0,
+    "profile_stages": false,
+    "debug_wm": false,
+    "capture_wm_batches": 0,
+    "sync_after": null
+  },
+  "precision": "fp32",
+  "target_critic_tau": 0.02,
+  "last_logged_metrics": {
+    "step": 60000,
+    "total_transitions": 122880000,
+    "policy_updates": 59700,
+    "skipped_updates": 0,
+    "invalid_env_resets": 55,
+    "elapsed_s": 29246.68038311001,
+    "actor_lr": 1.2e-05
+  },
+  "local_source_checkout": "/home/yifeiy/ws_go2_unilab/go2w-supermimic-reference",
+  "local_reproduction_checkout": "/home/yifeiy/ws_go2_unilab/supermimic-go2w-reference-reproduction",
+  "audited_paths": [
+    "go2w_supermimic/core/recovery.py",
+    "go2w_supermimic/core/train.py",
+    "go2w_supermimic/core/replay.py",
+    "go2w_supermimic/core/terrain_world_model.py",
+    "go2w_supermimic/core/policy.py",
+    "go2w_supermimic/core/imagine.py",
+    "tools/go2w_reference/accelerated_training.patch"
+  ]
+}

@@ -94,6 +94,11 @@ def parse_args(argv=None):
     evaluate.add_argument("--batch", type=int, default=20)
     play.add_argument("--episode-id", type=int, help="Play this episode ID from the selected split")
     diagnose.add_argument("--probes", type=int, default=12)
+    diagnose.add_argument("--amplitudes", type=float, nargs=4,
+                          metavar=("LEG_RAD", "WHEEL_RAD_S", "ARM_RAD", "JAW_M"),
+                          help="SI amplitudes for diagnostic positive/negative Motor23 pulses")
+    diagnose.add_argument("--unprojected-diagnostic", action="store_true",
+                          help="Audit learned response without hinge-stop projection, never used in training")
     args = parser.parse_args(argv)
     if args.per_count is not None and args.per_count < 1:
         parser.error("--per-count must be positive")
@@ -145,6 +150,10 @@ def parse_args(argv=None):
             parser.error("Critic requires at least four minibatches")
     elif args.mode == "diagnose" and args.probes < 1:
         parser.error("--probes must be positive")
+    elif args.mode == "diagnose" and args.amplitudes is not None and any(
+        not math.isfinite(x) or x <= 0 for x in args.amplitudes
+    ):
+        parser.error("Diagnostic amplitudes must be finite and positive")
     elif args.mode == "evaluate" and min(args.steps, args.batch) < 1:
         parser.error("--steps and --batch must be positive")
     elif args.mode == "play" and args.steps < 1:

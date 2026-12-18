@@ -54,16 +54,26 @@ def actor_rate(updates, base=6e-5, ramp=1000, hold=20000, decay=0):
     return base * ramp_factor * (0.2 + 0.8 * 0.5 * (1.0 + cos(pi * progress)))
 
 
-def optimizer_step(optimizer, parameters, element_clip=None):
+def optimizer_step(optimizer, parameters, element_clip=None, *, diagnostic=None):
     parameters = list(parameters)
-    norm = torch.nn.utils.clip_grad_norm_(parameters, 1.0, error_if_nonfinite=True)
+    if diagnostic is None:
+        norm = torch.nn.utils.clip_grad_norm_(parameters, 1.0, error_if_nonfinite=True)
+    else:
+        # Same operations and order as clip_grad_norm_. The callback can
+        # preserve the original finite, unusually large gradient before clipping.
+        norm = torch.nn.utils.get_total_norm(
+            [parameter.grad for parameter in parameters if parameter.grad is not None],
+            error_if_nonfinite=True,
+        )
+        diagnostic(float(norm))
+        torch.nn.utils.clip_grads_with_norm_(parameters, 1.0, norm)
     if element_clip is not None:
         torch.nn.utils.clip_grad_value_(parameters, element_clip)
     optimizer.step()
     return norm.detach()
 
 
-def fit_world_model(model, optimizer, batch, micro_batch, step=world_model_step):
+def fit_world_model(model, optimizer, batch, micro_batch, step=world_model_step, *, diagnostic=None):
     physical_count = batch["valid"].sum().clamp_min(1)
     event_count = batch["event_valid"].sum().clamp_min(1)
     optimizer.zero_grad(set_to_none=True)
@@ -77,7 +87,7 @@ def fit_world_model(model, optimizer, batch, micro_batch, step=world_model_step)
             (physical / physical_count, (si / physical_count), events / event_count)
         ).detach()
         totals = metrics if totals is None else totals + metrics
-    norm = optimizer_step(optimizer, model.parameters())
+    norm = optimizer_step(optimizer, model.parameters(), diagnostic=diagnostic)
     return totals, norm
 
 
@@ -102,6 +112,7 @@ class TrackingLearner:
         self.wm_step = world_model_step
         self.staging = {}
         self.failure_context = {}
+        self.anomaly_hook = None
 
     def synchronize(self):
         if self.device.type == "cuda":
@@ -140,6 +151,7 @@ class TrackingLearner:
             device_batch,
             self.args.wm_micro,
             self.wm_step,
+            diagnostic=self.anomaly_hook,
         )
         self.synchronize()
         self.clock.wm_windows += self.args.wm_batch
@@ -214,7 +226,7 @@ class TrackingLearner:
             del process, terminal
         if not torch.isfinite(process_mean + terminal_mean):
             raise FloatingPointError("Non-finite imagined Actor return")
-        norm = optimizer_step(optimizer, actor_parameters, 0.1)
+        norm = optimizer_step(optimizer, actor_parameters, 0.1, diagnostic=self.anomaly_hook)
         self.synchronize()
         timings = (
             [sum(mark[i].elapsed_time(mark[i + 1]) for mark in events) / 1000 for i in range(2)]
@@ -255,7 +267,7 @@ class TrackingLearner:
                 error = self.critic(x[idx]).squeeze(-1) - y[idx]
                 loss = (error.square() * weight[idx]).sum() / weight[idx].sum().clamp_min(1)
                 loss.backward()
-                norms.append(optimizer_step(optimizer, self.critic.parameters()))
+                norms.append(optimizer_step(optimizer, self.critic.parameters(), diagnostic=self.anomaly_hook))
                 self.clock.critic_updates += 1
                 losses.append(loss.detach())
         with torch.no_grad():

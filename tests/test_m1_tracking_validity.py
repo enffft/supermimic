@@ -10,6 +10,7 @@ import torch
 from supermimic.sugarv2.command_latent import motor_coordinates
 from supermimic.sugarv2.tracking_control import DEFAULT_MOTION, explored_motor, new_pd_actor
 from supermimic.sugarv2.tracking_model_replay import TrackingReplay
+from supermimic.sugarv2.tracking_model_learning import optimizer_step
 from supermimic.sugarv2.tracking_validity import PhysicsMonitor
 from supermimic.sugarv2.tracking_world_model import world_model_loss
 
@@ -74,7 +75,36 @@ def test_native_bad_velocity_warning_is_lane_local():
     pool.step(nstep=4)
     warning, reset = monitor.after(before)
     assert warning.tolist() == [True, False]
-    assert not reset[1]
+    assert reset.tolist() == [True, False]
+
+
+def test_finite_gradient_diagnostic_preserves_the_same_optimizer_update():
+    parameter = torch.nn.Parameter(torch.tensor([1., 2.]))
+    control = torch.nn.Parameter(parameter.detach().clone())
+    optimizer = torch.optim.Adam([parameter], lr=1e-3)
+    baseline = torch.optim.Adam([control], lr=1e-3)
+    parameter.grad = torch.tensor([2e6, -3e6])
+    control.grad = parameter.grad.clone()
+    captured = []
+    norm = optimizer_step(optimizer, [parameter], .1,
+                          diagnostic=lambda value: captured.append((value, parameter.grad.clone())))
+    expected = optimizer_step(baseline, [control], .1)
+    torch.testing.assert_close(parameter, control)
+    torch.testing.assert_close(norm, expected)
+    assert captured[0][0] > 1e6
+    torch.testing.assert_close(captured[0][1], torch.tensor([2e6, -3e6]))
+
+
+def test_nonfinite_norm_can_be_overflow_of_finite_gradients():
+    parameter = torch.nn.Parameter(torch.tensor([1., 2.]))
+    parameter.grad = torch.tensor([1e30, -1e30])
+    assert torch.isfinite(parameter.grad).all()
+    assert torch.isfinite(parameter.grad.double().norm())
+    optimizer = torch.optim.Adam([parameter], lr=1e-3)
+    with pytest.raises(RuntimeError, match="non-finite"):
+        optimizer_step(optimizer, [parameter])
+    assert not optimizer.state
+    torch.testing.assert_close(parameter.detach(), torch.tensor([1., 2.]))
 
 
 def test_invalid_window_break_and_history_recovery():

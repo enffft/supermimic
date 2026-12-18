@@ -1,0 +1,479 @@
+{
+  "chunks": {
+    "chunk_0000.pt": {
+      "last": 0,
+      "qpos": 0,
+      "qvel": 0,
+      "observation_history": 0,
+      "eq_data": 0,
+      "last_outside_motor_bounds": 0,
+      "history_motor_outside_bounds": 0
+    },
+    "chunk_0128.pt": {
+      "last": 0,
+      "qpos": 0,
+      "qvel": 0,
+      "observation_history": 0,
+      "eq_data": 0,
+      "last_outside_motor_bounds": 0,
+      "history_motor_outside_bounds": 0
+    },
+    "chunk_0256.pt": {
+      "last": 0,
+      "qpos": 0,
+      "qvel": 0,
+      "observation_history": 0,
+      "eq_data": 0,
+      "last_outside_motor_bounds": 0,
+      "history_motor_outside_bounds": 0
+    },
+    "chunk_0384.pt": {
+      "last": 0,
+      "qpos": 0,
+      "qvel": 0,
+      "observation_history": 0,
+      "eq_data": 0,
+      "last_outside_motor_bounds": 0,
+      "history_motor_outside_bounds": 0
+    },
+    "chunk_0512.pt": {
+      "last": 0,
+      "qpos": 0,
+      "qvel": 0,
+      "observation_history": 0,
+      "eq_data": 0,
+      "last_outside_motor_bounds": 0,
+      "history_motor_outside_bounds": 0
+    },
+    "chunk_0640.pt": {
+      "last": 0,
+      "qpos": 0,
+      "qvel": 0,
+      "observation_history": 0,
+      "eq_data": 0,
+      "last_outside_motor_bounds": 0,
+      "history_motor_outside_bounds": 0
+    },
+    "chunk_0768.pt": {
+      "last": 0,
+      "qpos": 0,
+      "qvel": 0,
+      "observation_history": 0,
+      "eq_data": 0,
+      "last_outside_motor_bounds": 0,
+      "history_motor_outside_bounds": 0
+    }
+  },
+  "snapshots": 87740,
+  "historical_history_samples": 86996,
+  "channels": [
+    {
+      "name": "gravity_x",
+      "legacy_center": 0.01378120668232441,
+      "legacy_scale": 0.05246627703309059,
+      "rsi_mean": 0.021878380328416824,
+      "rsi_std": 0.062260087579488754,
+      "rsi_clip_fraction": 0.0
+    },
+    {
+      "name": "gravity_y",
+      "legacy_center": -0.011830420233309269,
+      "legacy_scale": 0.022521847859025,
+      "rsi_mean": -0.011716020293533802,
+      "rsi_std": 0.022550787776708603,
+      "rsi_clip_fraction": 0.0
+    },
+    {
+      "name": "gravity_z",
+      "legacy_center": -0.9988071918487549,
+      "legacy_scale": 0.009999999776482582,
+      "rsi_mean": -0.9974837303161621,
+      "rsi_std": 0.005049532279372215,
+      "rsi_clip_fraction": 0.0
+    },
+    {
+      "name": "linear_m_s_x",
+      "legacy_center": 0.06958639621734619,
+      "legacy_scale": 0.1465735286474228,
+      "rsi_mean": 0.06259782612323761,
+      "rsi_std": 0.13733920454978943,
+      "rsi_clip_fraction": 0.0
+    },
+    {
+      "name": "linear_m_s_y",
+      "legacy_center": 0.0009118809248320758,
+      "legacy_scale": 0.03141830116510391,
+      "rsi_mean": 0.0007368623046204448,
+      "rsi_std": 0.030119741335511208,
+      "rsi_clip_fraction": 0.0
+    },
+    {
+      "name": "linear_m_s_z",
+      "legacy_center": 0.002360432641580701,
+      "legacy_scale": 0.02939695492386818,
+      "rsi_mean": 0.002752045402303338,
+      "rsi_std": 0.02924361824989319,
+      "rsi_clip_fraction": 0.0
+    },
+    {
+      "name": "angular_rad_s_x",
+      "legacy_center": 0.0006116144359111786,
+      "legacy_scale": 0.09240718185901642,
+      "rsi_mean": 0.0011918534291908145,
+      "rsi_std": 0.08772406727075577,
+      "rsi_clip_fraction": 1.1494781574583612e-05
+    },
+    {
+      "name": "angular_rad_s_y",
+      "legacy_center": 0.0002764466335065663,
+      "legacy_scale": 0.07275795191526413,
+      "rsi_mean": 0.0003747140581253916,
+      "rsi_std": 0.07110535353422165,
+      "rsi_clip_fraction": 5.747390605392866e-05
+    },
+    {
+      "name": "angular_rad_s_z",
+      "legacy_center": 0.0016868117963895202,
+      "legacy_scale": 0.19958356022834778,
+      "rsi_mean": 0.002378594595938921,
+      "rsi_std": 0.18522532284259796,
+      "rsi_clip_fraction": 0.0
+    },
+    {
+      "name": "position_rad/FAR_ABAD_JOINT",
+      "legacy_center": 0.01083802618086338,
+      "legacy_scale": 0.09595674276351929,
+      "rsi_mean": 0.012318670749664307,
+      "rsi_std": 0.09757602214813232,
+      "rsi_clip_fraction": 0.0
+    },
+    {
+      "name": "position_rad/FAR_HIP_JOINT",
+      "legacy_center": 0.9307630062103271,
+      "legacy_scale": 0.06209758669137955,
+      "rsi_mean": 0.9304443597793579,
+      "rsi_std": 0.06051967293024063,
+      "rsi_clip_fraction": 0.0
+    },
+    {
+      "name": "position_rad/FAR_KNEE_JOINT",
+      "legacy_center": -1.9404276609420776,
+      "legacy_scale": 0.24708595871925354,
+      "rsi_mean": -1.9755795001983643,
+      "rsi_std": 0.2904722988605499,
+      "rsi_clip_fraction": 0.0
+    },
+    {
+      "name": "position_rad/FBL_ABAD_JOINT",
+      "legacy_center": -0.02259969152510166,
+      "legacy_scale": 0.09188985824584961,
+      "rsi_mean": -0.019571462646126747,
+      "rsi_std": 0.09290498495101929,
+      "rsi_clip_fraction": 0.0
+    },
+    {
+      "name": "position_rad/FBL_HIP_JOINT",
+      "legacy_center": 0.9653851985931396,
+      "legacy_scale": 0.05364055559039116,
+      "rsi_mean": 0.9669420719146729,
+      "rsi_std": 0.0518108494579792,
+      "rsi_clip_fraction": 0.0
+    },
+    {
+      "name": "position_rad/FBL_KNEE_JOINT",
+      "legacy_center": -1.9270755052566528,
+      "legacy_scale": 0.24788416922092438,
+      "rsi_mean": -1.9603908061981201,
+      "rsi_std": 0.29123321175575256,
+      "rsi_clip_fraction": 0.0
+    },
+    {
+      "name": "position_rad/RAR_ABAD_JOINT",
+      "legacy_center": -0.004186420701444149,
+      "legacy_scale": 0.07658449560403824,
+      "rsi_mean": -0.0047846632078289986,
+      "rsi_std": 0.07710326462984085,
+      "rsi_clip_fraction": 0.0
+    },
+    {
+      "name": "position_rad/RAR_HIP_JOINT",
+      "legacy_center": -1.0634891986846924,
+      "legacy_scale": 0.11467558890581131,
+      "rsi_mean": -1.078729510307312,
+      "rsi_std": 0.13473033905029297,
+      "rsi_clip_fraction": 0.0
+    },
+    {
+      "name": "position_rad/RAR_KNEE_JOINT",
+      "legacy_center": 1.9040626287460327,
+      "legacy_scale": 0.11818133294582367,
+      "rsi_mean": 1.9181843996047974,
+      "rsi_std": 0.13446657359600067,
+      "rsi_clip_fraction": 0.0
+    },
+    {
+      "name": "position_rad/RBL_ABAD_JOINT",
+      "legacy_center": 0.0052099828608334064,
+      "legacy_scale": 0.07760220021009445,
+      "rsi_mean": 0.004081550519913435,
+      "rsi_std": 0.07914472371339798,
+      "rsi_clip_fraction": 0.0
+    },
+    {
+      "name": "position_rad/RBL_HIP_JOINT",
+      "legacy_center": -1.035595178604126,
+      "legacy_scale": 0.1153394803404808,
+      "rsi_mean": -1.0508060455322266,
+      "rsi_std": 0.1367127001285553,
+      "rsi_clip_fraction": 0.0
+    },
+    {
+      "name": "position_rad/RBL_KNEE_JOINT",
+      "legacy_center": 1.8798017501831055,
+      "legacy_scale": 0.125840425491333,
+      "rsi_mean": 1.8956403732299805,
+      "rsi_std": 0.14501574635505676,
+      "rsi_clip_fraction": 0.0
+    },
+    {
+      "name": "velocity_rad_s/FAR_ABAD_JOINT",
+      "legacy_center": 0.00028513988945633173,
+      "legacy_scale": 0.31940001249313354,
+      "rsi_mean": -0.0005218767910264432,
+      "rsi_std": 0.30005499720573425,
+      "rsi_clip_fraction": 0.0
+    },
+    {
+      "name": "velocity_rad_s/FAR_HIP_JOINT",
+      "legacy_center": -0.0005952431238256395,
+      "legacy_scale": 0.31235113739967346,
+      "rsi_mean": -0.007244614884257317,
+      "rsi_std": 0.29930588603019714,
+      "rsi_clip_fraction": 0.0
+    },
+    {
+      "name": "velocity_rad_s/FAR_KNEE_JOINT",
+      "legacy_center": -0.0012651009019464254,
+      "legacy_scale": 0.5075546503067017,
+      "rsi_mean": 0.007370993494987488,
+      "rsi_std": 0.4934585988521576,
+      "rsi_clip_fraction": 0.0
+    },
+    {
+      "name": "velocity_rad_s/FBL_ABAD_JOINT",
+      "legacy_center": -0.00043744861613959074,
+      "legacy_scale": 0.32034316658973694,
+      "rsi_mean": 0.0010722553124651313,
+      "rsi_std": 0.30742835998535156,
+      "rsi_clip_fraction": 0.0
+    },
+    {
+      "name": "velocity_rad_s/FBL_HIP_JOINT",
+      "legacy_center": -0.001322988886386156,
+      "legacy_scale": 0.30742424726486206,
+      "rsi_mean": -0.005877433344721794,
+      "rsi_std": 0.2977924644947052,
+      "rsi_clip_fraction": 0.0
+    },
+    {
+      "name": "velocity_rad_s/FBL_KNEE_JOINT",
+      "legacy_center": 0.0012277161004021764,
+      "legacy_scale": 0.4822039306163788,
+      "rsi_mean": 0.006140064913779497,
+      "rsi_std": 0.4732436537742615,
+      "rsi_clip_fraction": 0.0
+    },
+    {
+      "name": "velocity_rad_s/RAR_ABAD_JOINT",
+      "legacy_center": 0.0002654757699929178,
+      "legacy_scale": 0.22870446741580963,
+      "rsi_mean": -0.0023358105681836605,
+      "rsi_std": 0.22268566489219666,
+      "rsi_clip_fraction": 0.00017242171452380717
+    },
+    {
+      "name": "velocity_rad_s/RAR_HIP_JOINT",
+      "legacy_center": 0.00014198373537510633,
+      "legacy_scale": 0.27840569615364075,
+      "rsi_mean": 0.002687555504962802,
+      "rsi_std": 0.2668449282646179,
+      "rsi_clip_fraction": 0.0
+    },
+    {
+      "name": "velocity_rad_s/RAR_KNEE_JOINT",
+      "legacy_center": -2.4404836949543096e-05,
+      "legacy_scale": 0.45202985405921936,
+      "rsi_mean": -0.005532099865376949,
+      "rsi_std": 0.442094624042511,
+      "rsi_clip_fraction": 0.0
+    },
+    {
+      "name": "velocity_rad_s/RBL_ABAD_JOINT",
+      "legacy_center": -0.00010330498480470851,
+      "legacy_scale": 0.2269551157951355,
+      "rsi_mean": -6.985029904171824e-05,
+      "rsi_std": 0.2136845886707306,
+      "rsi_clip_fraction": 0.0
+    },
+    {
+      "name": "velocity_rad_s/RBL_HIP_JOINT",
+      "legacy_center": -0.0004506669065449387,
+      "legacy_scale": 0.2805173695087433,
+      "rsi_mean": 0.0037973052822053432,
+      "rsi_std": 0.26762184500694275,
+      "rsi_clip_fraction": 0.0
+    },
+    {
+      "name": "velocity_rad_s/RBL_KNEE_JOINT",
+      "legacy_center": 0.0006760699325241148,
+      "legacy_scale": 0.45827516913414,
+      "rsi_mean": -0.00778368441388011,
+      "rsi_std": 0.4415820240974426,
+      "rsi_clip_fraction": 0.0
+    },
+    {
+      "name": "velocity_rad_s/FAR_FOOT_JOINT",
+      "legacy_center": 0.845268964767456,
+      "legacy_scale": 1.5737489461898804,
+      "rsi_mean": 0.7699578404426575,
+      "rsi_std": 1.4802817106246948,
+      "rsi_clip_fraction": 0.0
+    },
+    {
+      "name": "velocity_rad_s/FBL_FOOT_JOINT",
+      "legacy_center": 0.6954807043075562,
+      "legacy_scale": 1.618261694908142,
+      "rsi_mean": 0.6442459225654602,
+      "rsi_std": 1.51347017288208,
+      "rsi_clip_fraction": 0.0
+    },
+    {
+      "name": "velocity_rad_s/RAR_FOOT_JOINT",
+      "legacy_center": 0.7572434544563293,
+      "legacy_scale": 1.537952184677124,
+      "rsi_mean": 0.6783178448677063,
+      "rsi_std": 1.4434047937393188,
+      "rsi_clip_fraction": 0.0
+    },
+    {
+      "name": "velocity_rad_s/RBL_FOOT_JOINT",
+      "legacy_center": 0.6387090682983398,
+      "legacy_scale": 1.600683569908142,
+      "rsi_mean": 0.5773583054542542,
+      "rsi_std": 1.4970711469650269,
+      "rsi_clip_fraction": 0.0
+    },
+    {
+      "name": "position_rad/piper_x_joint1",
+      "legacy_center": 0.035781580954790115,
+      "legacy_scale": 0.07435588538646698,
+      "rsi_mean": 0.030179981142282486,
+      "rsi_std": 0.08159060776233673,
+      "rsi_clip_fraction": 0.0
+    },
+    {
+      "name": "position_rad/piper_x_joint2",
+      "legacy_center": 1.2814253568649292,
+      "legacy_scale": 0.7324841022491455,
+      "rsi_mean": 1.397934079170227,
+      "rsi_std": 0.8143665790557861,
+      "rsi_clip_fraction": 0.0
+    },
+    {
+      "name": "position_rad/piper_x_joint3",
+      "legacy_center": -0.7416478395462036,
+      "legacy_scale": 0.5720577836036682,
+      "rsi_mean": -0.8266327381134033,
+      "rsi_std": 0.6261879801750183,
+      "rsi_clip_fraction": 0.0
+    },
+    {
+      "name": "position_rad/piper_x_joint4",
+      "legacy_center": 0.40543919801712036,
+      "legacy_scale": 0.20328132808208466,
+      "rsi_mean": 0.42464110255241394,
+      "rsi_std": 0.21628648042678833,
+      "rsi_clip_fraction": 0.0
+    },
+    {
+      "name": "position_rad/piper_x_joint5",
+      "legacy_center": -0.0173182375729084,
+      "legacy_scale": 0.010243956930935383,
+      "rsi_mean": -0.016437560319900513,
+      "rsi_std": 0.010013842023909092,
+      "rsi_clip_fraction": 0.0
+    },
+    {
+      "name": "position_rad/piper_x_joint6",
+      "legacy_center": 3.04726505279541,
+      "legacy_scale": 0.020991122350096703,
+      "rsi_mean": 3.054583787918091,
+      "rsi_std": 0.021861935034394264,
+      "rsi_clip_fraction": 0.0
+    },
+    {
+      "name": "velocity_rad_s/piper_x_joint1",
+      "legacy_center": 0.000702365068718791,
+      "legacy_scale": 0.16576333343982697,
+      "rsi_mean": 0.0007188648451119661,
+      "rsi_std": 0.15816375613212585,
+      "rsi_clip_fraction": 5.747390605392866e-05
+    },
+    {
+      "name": "velocity_rad_s/piper_x_joint2",
+      "legacy_center": 0.0009946627542376518,
+      "legacy_scale": 0.47086769342422485,
+      "rsi_mean": -0.028517065569758415,
+      "rsi_std": 0.4439297318458557,
+      "rsi_clip_fraction": 0.0
+    },
+    {
+      "name": "velocity_rad_s/piper_x_joint3",
+      "legacy_center": -0.0012138721067458391,
+      "legacy_scale": 0.41867345571517944,
+      "rsi_mean": 0.0475652702152729,
+      "rsi_std": 0.4232074022293091,
+      "rsi_clip_fraction": 0.0
+    },
+    {
+      "name": "velocity_rad_s/piper_x_joint4",
+      "legacy_center": 0.0007372883846983314,
+      "legacy_scale": 0.20267166197299957,
+      "rsi_mean": -0.015564847737550735,
+      "rsi_std": 0.19906911253929138,
+      "rsi_clip_fraction": 0.0
+    },
+    {
+      "name": "velocity_rad_s/piper_x_joint5",
+      "legacy_center": -0.00034739685361273587,
+      "legacy_scale": 0.0519210584461689,
+      "rsi_mean": -0.0015119886957108974,
+      "rsi_std": 0.050718147307634354,
+      "rsi_clip_fraction": 0.0015862798318266869
+    },
+    {
+      "name": "velocity_rad_s/piper_x_joint6",
+      "legacy_center": 0.00018136399739887565,
+      "legacy_scale": 0.026250656694173813,
+      "rsi_mean": 0.0007523123640567064,
+      "rsi_std": 0.02723829820752144,
+      "rsi_clip_fraction": 0.0008161294972524047
+    },
+    {
+      "name": "jaw_slide_m",
+      "legacy_center": 0.03582611307501793,
+      "legacy_scale": 0.011307654902338982,
+      "rsi_mean": 0.035976093262434006,
+      "rsi_std": 0.011232689954340458,
+      "rsi_clip_fraction": 0.0
+    },
+    {
+      "name": "jaw_slide_m_s",
+      "legacy_center": -0.00010895424202317372,
+      "legacy_scale": 0.009999999776482582,
+      "rsi_mean": 0.0005898383096791804,
+      "rsi_std": 0.007482807617634535,
+      "rsi_clip_fraction": 0.0008276242297142744
+    }
+  ]
+}

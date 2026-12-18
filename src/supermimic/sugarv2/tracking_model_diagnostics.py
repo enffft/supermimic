@@ -102,6 +102,9 @@ def response_metrics(real, predicted, valid, groups):
                 )
                 if keep.any()
                 else None,
+                "positive_direction_fraction": float(
+                    (torch.nn.functional.cosine_similarity(measured[keep], modeled[keep]) > 0).float().mean()
+                ) if keep.any() else None,
             }
         result[name] = group
     return result
@@ -130,35 +133,42 @@ def diagnose(args):
 
 def diagnose_lane(args, expert, lane, device):
     cpu_bank = lane.bank
-    cpu_bank.reference_gripper = not args.historical_protocol
-    bank = bank_on(cpu_bank, device)
     spec = cpu_bank.execution_spec
     control = cpu_bank.prior_identity["control"]
     identity = {"controller": digest(args.controller), "control": control, "execution": PD_CONTROL}
-    contract = MODEL_CONTRACT
-    if cpu_bank.reference_gripper:
-        identity["gripper"] = GRIPPER_CONTROL
-        identity["policy_action"] = POLICY_ACTION_CONTRACT
-    else:
-        contract = {key: value for key, value in MODEL_CONTRACT.items()
-                    if key in ("name", "revision", "rate_hz", "control")}
-        contract["revision"] = 2
-    reward = ReferenceTrackingReward(lane)
-    setup_probes(lane, reward, args, identity)
+    saved, contract_saved = None, None
     if args.checkpoint:
         path = args.checkpoint
         if path.is_dir():
             path = path / ("state.pt" if (path / "state.pt").exists() else "learner.pt")
         saved = torch.load(path, map_location="cpu", weights_only=True, mmap=True)
-        identity_saved = saved.get("identity", saved["contract"].get("assets"))
         contract_saved = saved["contract"].get("model_contract", saved["contract"])
+    contract = MODEL_CONTRACT
+    if args.historical_protocol:
+        revision = contract_saved["revision"] if contract_saved else 2
+        if revision not in (2, 3):
+            raise ValueError("Expected the recorded historical pure-PD control contract")
+        contract = {key: value for key, value in MODEL_CONTRACT.items()
+                    if key in ("name", "revision", "rate_hz", "control")}
+        contract["revision"] = revision
+        if revision == 3:
+            contract["gripper"] = GRIPPER_CONTROL
+    cpu_bank.reference_gripper = "gripper" in contract
+    bank = bank_on(cpu_bank, device)
+    if cpu_bank.reference_gripper:
+        identity["gripper"] = GRIPPER_CONTROL
+    if not args.historical_protocol:
+        identity["policy_action"] = POLICY_ACTION_CONTRACT
+    reward = ReferenceTrackingReward(lane)
+    setup_probes(lane, reward, args, identity)
+    if saved is not None:
+        identity_saved = saved.get("identity", saved["contract"].get("assets"))
         if contract_saved != contract or identity_saved != identity:
             raise ValueError("Incompatible M1 world model checkpoint")
-    else:
-        saved = None
+    projected = cpu_bank.reference_gripper and not getattr(args, "unprojected_diagnostic", False)
     model = TrackingWorldModel(
         bank.execution_spec, lane.floor, TcpKinematics(lane, device),
-        joint_limits=cpu_bank.reference_gripper,
+        joint_limits=projected,
     ).to(device)
     if saved is not None:
         model.load_state_dict(saved["models"]["world_model"])
@@ -273,9 +283,12 @@ def diagnose_lane(args, expert, lane, device):
         "integration_rmse": integrated,
         "response": {},
         "per_channel_response": {},
+        "per_channel_physical_response": {},
+        "joint_projection": projected,
+        "amplitudes_si": AMPLITUDES if getattr(args, "amplitudes", None) is None else dict(zip(ACTION_GROUPS, args.amplitudes, strict=True)),
     }
     restore(lane, lane.rows, seed)
-    replay, _ = physical_path(lane, commands)
+    replay, nominal_valid = physical_path(lane, commands)
     result["checks"]["fixed_tape_restore_max_state_error"] = float(
         (replay - nominal_states).abs().max()
     )
@@ -287,6 +300,33 @@ def diagnose_lane(args, expert, lane, device):
     result["checks"]["observation_width"] = physical_observation(
         initial, previous, lane.floor
     ).shape[-1]
+    nominal_prediction = model_path(
+        model, bank, initial.to(device), contacts.to(device),
+        previous.to(device), gate.to(device), commands.to(device),
+    ).cpu()
+    result["nominal_prediction_rmse"] = {}
+    groups = {
+        "base_position_m": slice(0, 3), "base_linear_m_s": slice(7, 10),
+        "base_angular_rad_s": slice(10, 13), "tcp_position_m": TCP,
+        "ball_position_m": BALL, "ball_velocity_m_s": BALL_VEL,
+        "leg_position_rad": [Q.start + i for i in ACTION_GROUPS["leg"]],
+        "arm_position_rad": [Q.start + i for i in ACTION_GROUPS["arm"]],
+        "wheel_speed_rad_s": [QD.start + i for i in ACTION_GROUPS["wheel"]],
+        "leg_speed_rad_s": [QD.start + i for i in ACTION_GROUPS["leg"]],
+        "arm_speed_rad_s": [QD.start + i for i in ACTION_GROUPS["arm"]],
+    }
+    for horizon in HORIZONS:
+        valid = nominal_valid[horizon - 1]
+        actual = replay[horizon - 1, valid]
+        predicted = nominal_prediction[horizon - 1, valid]
+        error = predicted - actual
+        attitude = 2 * (predicted[:, 3:7] * actual[:, 3:7]).sum(-1).abs().clamp(0, 1).acos()
+        result["nominal_prediction_rmse"][horizon] = {
+            "samples": len(actual),
+            "base_orientation_rad": float(attitude.square().mean().sqrt()) if len(actual) else None,
+            **{name: float(error[:, index].square().mean().sqrt()) if len(actual) else None
+               for name, index in groups.items()},
+        }
 
     def paired_response(channels, offset):
         physical, valid, predicted = [], [], []
@@ -313,7 +353,7 @@ def diagnose_lane(args, expert, lane, device):
 
     for name, channels in ACTION_GROUPS.items():
         channels = list(channels)
-        amplitude = AMPLITUDES[name]
+        amplitude = result["amplitudes_si"][name]
         direction = amplitude * (1 - 2 * (torch.arange(len(channels)) % 2)) / scale[channels]
         group_qd = (
             [QD.start + i for i in channels] if name != "jaw" else list(range(QD.stop - 2, QD.stop))
@@ -333,9 +373,15 @@ def diagnose_lane(args, expert, lane, device):
         result["response"][name] = response_metrics(*paired_response(channels, direction), fields)
         for channel in channels:
             qd = QD.start + channel if name != "jaw" else QD.stop - 2
-            result["per_channel_response"][channel] = response_metrics(
-                *paired_response([channel], amplitude / scale[channel]),
-                {"joint_speed": [qd]},
-            )["joint_speed"]
+            response_fields = {
+                "joint_speed": [qd], "base_velocity_m_s": list(range(7, 10)),
+                "base_orientation_quaternion": list(range(3, 7)),
+                "tcp_position_m": list(range(TCP.start, TCP.stop)),
+            }
+            if name != "wheel":
+                response_fields["joint_position"] = [Q.start + channel]
+            measured = response_metrics(*paired_response([channel], amplitude / scale[channel]), response_fields)
+            result["per_channel_response"][channel] = measured["joint_speed"]
+            result["per_channel_physical_response"][channel] = measured
     write_json(args.output / "results.json", result)
     print(result["checks"], flush=True)

@@ -128,6 +128,7 @@ def test_standing_history_and_coordinate_contract():
         assert (state[:, 0] <= -0.60).all() and (state[:, 0] >= -0.85).all()
         assert torch.equal(task.history, task.history[:, :1].expand(-1, 5, -1))
         assert task.history[..., 42:].eq(1).all()
+        assert task.contact_force.eq(0).all()
         assert task.history[..., 30:42].eq(0).all()
         assert task.reached_index.eq(-1).all()
         assert all(part.isfinite().all() for part in obs.values())
@@ -544,3 +545,48 @@ def test_stable_physical_snapshot_restores_as_dual_until_timer_rebuilds():
         assert task.exploration_stage().item() == 4
     finally:
         env.close()
+
+
+@pytest.mark.parametrize("backend", ["mujoco", "mjwarp"])
+@torch.inference_mode()
+def test_normal_reset_contact_history_is_backend_independent(backend):
+    if backend == "mjwarp" and not torch.cuda.is_available():
+        pytest.skip("MJWarp needs CUDA")
+    cfg = settings()
+    cfg["stand_distance_m"] = [0.725, 0.725]
+    env = ppo.build_env(cfg, num_envs=2, backend=backend, evaluation=(0, "standing"))
+    try:
+        task = env.task
+        vector = ClimbingVector(env)
+        assert task.history[..., 42:].eq(1).all()
+        assert task.contact_force.eq(0).all()
+        for _ in range(5):
+            _, _, done, _ = vector.step(torch.zeros(2, 12, device=env.device))
+            assert not done.any()
+            ground, _ = task.contact_status()
+            assert (ground > cfg["rear_load_n"]).all()
+            assert task.history[..., 42:].eq(1).all()
+        other_history = task.history[1].clone()
+        other_force = task.contact_force[1].clone()
+        env.reset(torch.tensor([0], device=env.device))
+        assert task.history[0, :, 42:].eq(1).all()
+        assert task.contact_force[0].eq(0).all()
+        torch.testing.assert_close(task.history[1], other_history)
+        torch.testing.assert_close(task.contact_force[1], other_force)
+    finally:
+        env.close()
+
+
+def test_guard_probe_does_not_sample_or_mutate_distribution():
+    cfg = settings()
+    obs = {name: torch.randn(3, width) for name, width in ppo.ContactTrackerTask.OBS_WIDTHS.items()}
+    task = SimpleNamespace(targets=SimpleNamespace(scale=torch.full((12,), 1.3)))
+    actor = make_actor(task, obs, cfg)
+    actor(obs, stochastic_output=True)
+    before = tuple(p.clone() for p in actor.output_distribution_params)
+    rng = torch.get_rng_state().clone()
+    actual = actor.distribution_parameters(obs)
+    assert torch.equal(rng, torch.get_rng_state())
+    for a, b, c in zip(actual, before, actor.output_distribution_params, strict=True):
+        torch.testing.assert_close(a, b)
+        torch.testing.assert_close(b, c)

@@ -21,6 +21,7 @@ from ..dual_head_ppo import intermediate_layers, observation_scale
 from ..scene import ROOT
 from ..unilab.env import make_env
 from .data import BANK, SETTINGS, SLOPES, scene_config
+from .health import guarded_update
 from .pspi import OUTCOMES, episode_rates
 from .task import ACTOR_GROUPS, AUDIT_GEOMS, EXPLORATION_STAGES, ContactTrackerTask
 
@@ -66,6 +67,13 @@ class ContactActor(MLPModel):
                 float((maximum_std_rad / scale).max()),
             ),
         )
+
+    def distribution_parameters(self, obs):
+        """Return exactly the native Gaussian parameters without sampling or mutation."""
+        features = self.mlp(torch.cat([obs[key] for key in ACTOR_GROUPS], -1))
+        mean = self.mean_head(features).tanh()
+        log_std = self.log_std_head(features).clamp(self.min_log_std, self.max_log_std)
+        return mean, log_std.exp()
 
     def forward(self, obs, masks=None, hidden_state=None, stochastic_output=False):
         features = self.mlp(torch.cat([obs[key] for key in ACTOR_GROUPS], -1))
@@ -270,18 +278,34 @@ def update(vector, runner, rollout_steps):
         accepted += 1
 
     hook = alg.optimizer.register_step_pre_hook(observe_step)
+    health = task.tracker["ppo"]
     try:
-        losses = alg.update()
+        losses, guard = guarded_update(
+            alg, probe, old,
+            max_lr=health["max_learning_rate"],
+            mean_limit=health["max_probe_kl"],
+            max_limit=health["max_probe_kl_per_row"],
+        )
     finally:
         hook.remove()
+    if losses is None:
+        # Rollout was produced by the restored policy. No further rollout or
+        # promotion is allowed; the training loop saves this healthy boundary.
+        return {
+            **guard,
+            "ppo/minibatches": 0,
+            "ppo/learning_rate": alg.learning_rate,
+            "ppo/probe_kl": guard["ppo/guard_peak_kl"],
+            "performance/rollout_seconds": collected - start,
+            "performance/optimize_seconds": time.monotonic() - collected,
+        }
     with torch.inference_mode():
         if accepted != expected_steps or covered_per_epoch != batch:
             raise RuntimeError(
                 f"Incomplete PPO optimization or coverage: {accepted}/{expected_steps}, "
                 f"{covered_per_epoch}/{batch}"
             )
-        alg.actor(probe, stochastic_output=True)
-        kl = alg.actor.get_kl_divergence(old, alg.actor.output_distribution_params).mean()
+        kl = alg.actor.get_kl_divergence(old, alg.actor.distribution_parameters(probe)).mean()
         if not all(
             p.isfinite().all() for model in (alg.actor, alg.critic) for p in model.parameters()
         ):
@@ -289,6 +313,7 @@ def update(vector, runner, rollout_steps):
         std = torch.cat([values for values, _ in exploration])
         stages = torch.cat([stage for _, stage in exploration])
         result = {
+            **guard,
             "ppo/value_loss": losses["value"],
             "ppo/policy_loss": losses["surrogate"],
             "ppo/entropy": losses["entropy"],
@@ -443,13 +468,34 @@ def train(args):
         if args.minutes is not None and args.minutes != cfg["training_minutes"]:
             raise ValueError("Resume requires the original time budget")
 
+    if not all(key in cfg["ppo"] for key in (
+        "max_learning_rate", "max_probe_kl", "max_probe_kl_per_row",
+    )):
+        raise ValueError("Legacy run config: start a new guarded training run, not Resume")
+    if not 0 < cfg["ppo"]["learning_rate"] <= cfg["ppo"]["max_learning_rate"]:
+        raise ValueError("Initial learning rate must not exceed its ceiling")
+
     warned = False
+    collision_windows = 0
 
     def monitor_progress(task, stats, elapsed):
-        nonlocal warned
-        if warned or elapsed < 60 * cfg["pspi"]["zero_progress_minutes"]:
+        nonlocal warned, collision_windows
+        if stats.get("ppo/rejected_update"):
+            return "PPO update rejected and rolled back by distribution health guard"
+        # Count actual completed normal-start episodes, not proposed allocations.
+        prefixes = [f"{slope}deg/standing" for slope in SLOPES]
+        episodes = sum(stats.get(f"{p}/episodes", 0) for p in prefixes)
+        collisions = sum(stats.get(f"{p}/collision", 0) for p in prefixes)
+        steps = sum(stats.get(f"{p}/steps", 0) for p in prefixes)
+        collapse = episodes >= 64 and collisions / max(episodes, 1) >= 0.90 and (
+            steps / max(episodes, 1) * task.dt < 0.20
+        )
+        collision_windows = collision_windows + 1 if collapse else 0
+        stats["diagnostic/collapse_windows"] = collision_windows
+        if collision_windows >= 3:
+            return "Persistent collision with sub-200ms normal-start episodes"
+        if elapsed < 60 * cfg["pspi"]["zero_progress_minutes"]:
             return
-        warned = True
         prefix = f"{SLOPES[task.pspi.frontier]}deg/standing"
         diagnostics = {
             key: stats.get(f"{prefix}/{key}", 0.0)
@@ -466,10 +512,14 @@ def train(args):
             and not task.pspi.totals[:, OUTCOMES.index("first")].any()
         ):
             stats["diagnostic/no_physical_progress"] = 1
-            print(
-                f"WARNING: no ground visits or front support in the initial training window. {diagnostics}",
-                flush=True,
-            )
+            if not warned:
+                warned = True
+                print(
+                    f"WARNING: no ground visits or front support in the initial training window. {diagnostics}",
+                    flush=True,
+                )
+            if elapsed >= 60 * cfg["pspi"]["zero_progress_stop_minutes"]:
+                return "No physical ground visit or front support by diagnostic time limit"
         return
 
     def train_update(vector, runner, rollout_steps):
@@ -477,7 +527,7 @@ def train(args):
         task = vector.unilab.task
         number = task.update + 1
         since = time.monotonic()
-        if args.backend == "mjwarp":
+        if args.backend == "mjwarp" and not stats.get("ppo/rejected_update"):
             promotion_evaluation(task, runner.alg.actor, cfg, args.backend, number)
         stats["performance/promotion_eval_seconds"] = time.monotonic() - since
         return stats

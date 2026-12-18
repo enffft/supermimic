@@ -511,11 +511,20 @@ class ContactTrackerTask(TaskState):
             self.start_x[rows] = state[rows, 0]
             self.start_feet[rows] = go2_feet_world(state[rows])[0]
             standing = rows[~self.restore_contacts[rows]]
-            ground, ramp = self.contact_status()
+            # Ordinary resets use the physically validated standing pose on
+            # horizontal ground. Dynamic sensor columns are not valid until a
+            # real substep (MJWarp clears them; CPU forward can spike).
+            # Derive only the binary contact history from FK, never invent force.
+            feet = self.start_feet[standing]
+            gap = feet[..., 2] - GO2_FOOT_RADIUS
+            actual = (gap >= -0.005) & (gap <= 0.003) & (feet[..., 0] < 0)
+            if not actual.all():
+                raise RuntimeError("Normal standing reset violates four-foot ground contact geometry")
+            self.contact_force[standing] = 0
             frame = self.proprio_contact_frame(
                 state[standing],
                 self.executed_action[standing],
-                (ground[standing] > 0.1) | (ramp[standing] > 0.1),
+                actual,
             )
             self.history[standing] = frame[:, None].expand(-1, 5, -1)
         else:

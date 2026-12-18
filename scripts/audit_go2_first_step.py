@@ -182,8 +182,9 @@ def evaluate_pd(cfg, commands, cut, *, initial_only=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--config", type=Path, default=ppo.SETTINGS)
     args = parser.parse_args()
-    cfg = yaml.safe_load(ppo.SETTINGS.read_text())
+    cfg = yaml.safe_load(args.config.read_text())
     bank = read(ppo.data_path(cfg))
     sequences = read(ppo.ROOT / cfg["ground_sequences"])
     result = {"starts": starts(cfg, bank, sequences)}

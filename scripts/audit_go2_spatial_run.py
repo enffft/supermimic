@@ -245,6 +245,8 @@ def summarize_guarded(run):
         }
     )
     groups = {}
+    total_steps = sum(row.get(f"{prefix}/steps", 0) for row in rows for prefix in prefixes)
+    recent_steps = sum(row.get(f"{prefix}/steps", 0) for row in rows[-10:] for prefix in prefixes)
     for prefix in prefixes:
         episodes = sum(row.get(f"{prefix}/episodes", 0) for row in rows)
         steps = sum(row.get(f"{prefix}/steps", 0) for row in rows)
@@ -257,6 +259,9 @@ def summarize_guarded(run):
         movement_keys.update(f"{prefix}/{key}" for key in METRICS)
         groups[prefix] = {
             "steps": steps,
+            "actual_step_share": steps / max(total_steps, 1),
+            "last10_step_share": sum(row.get(f"{prefix}/steps", 0) for row in rows[-10:])
+            / max(recent_steps, 1),
             "episodes": episodes,
             "outcomes": {
                 key: sum(row.get(f"{prefix}/{key}", 0) for row in rows)
@@ -269,6 +274,27 @@ def summarize_guarded(run):
             / max(episodes, 1),
             "max_pool_size": max(row.get(f"{prefix}/pool_size", 0) for row in rows),
             "physical_visits": max(row.get(f"{prefix}/physical_visits", 0) for row in rows),
+            "first_physical_visit_update": next(
+                (row["update"] for row in rows if row.get(f"{prefix}/physical_visits", 0)), None
+            ),
+            "first_pool_capture_update": next(
+                (row["update"] for row in rows if row.get(f"{prefix}/pool_size", 0)), None
+            ),
+            "latest_metrics": {
+                key: next(
+                    (row[f"{prefix}/{key}"] for row in reversed(rows) if f"{prefix}/{key}" in row),
+                    None,
+                )
+                for key in (
+                    "pool_size",
+                    "reset_count",
+                    "success_rate",
+                    "advance_rate",
+                    "recent_failure",
+                    "recent_advance",
+                    "allocated_worlds",
+                )
+            },
             "motion_reward_statistics": {
                 key.removeprefix(f"{prefix}/"): describe([row[key] for row in rows if key in row])
                 for key in sorted(movement_keys)
@@ -329,15 +355,32 @@ def native_pairs(model, state, command, feet, substeps):
     for i in range(substeps):
         mujoco.mj_step(model, data)
         invalid = []
+        details = []
         for contact in data.contact:
             a, b = map(int, contact.geom)
             if (a in terrain and b in feet) or (b in terrain and a in feet):
                 continue
             if contact.efc_address >= 0:
                 invalid.append(sorted((model.geom(a).name, model.geom(b).name)))
+                details.append(
+                    {
+                        "geoms": [model.geom(a).name, model.geom(b).name],
+                        "contact_position_m": contact.pos.tolist(),
+                        "contact_distance_m": float(contact.dist),
+                        "geom_centers_m": data.geom_xpos[[a, b]].tolist(),
+                    }
+                )
         if invalid:
-            return i + 1, sorted({tuple(pair) for pair in invalid})
-    return None, []
+            return (
+                i + 1,
+                sorted({tuple(pair) for pair in invalid}),
+                {
+                    "root_pose": data.qpos[:7].tolist(),
+                    "root_velocity": data.qvel[:6].tolist(),
+                    "contact_details": details,
+                },
+            )
+    return None, [], None
 
 
 @torch.inference_mode()
@@ -378,6 +421,7 @@ def rollout(run, filename, slope, backend, mode, envs, force_std_rad=None):
         initial_command = executed_residual.abs().amax(-1)
         first_std = (std * actor.action_scale).flatten().cpu().tolist()
         max_forward = torch.zeros_like(task.slip)
+        max_lateral = max_forward.clone()
         max_foot_motion = max_forward.clone()
         max_foot_lift = max_forward.clone()
         previous_feet = initial_feet.clone()
@@ -385,16 +429,24 @@ def rollout(run, filename, slope, backend, mode, envs, force_std_rad=None):
         airborne_steps = torch.zeros_like(initial_feet[..., 0], dtype=torch.long)
         airborne_forward = torch.zeros_like(initial_feet[..., 0])
         discounted = max_forward.clone()
+        discounted_terms = task.default.new_zeros((envs, len(task.reward_names)))
+        departed_hold = max_forward.clone()
+        departed_steps = torch.zeros_like(task.rows)
         peak_z_loss = max_forward.clone()
         steps = torch.zeros_like(task.rows)
         first_limit = None
         collision_pairs = Counter()
         collisions_reintegrated = 0
+        collision_examples = []
         first_visits = []
+        activation_examples = []
+        activated_before = torch.zeros_like(task.rows, dtype=torch.bool)
         visited_before = torch.zeros_like(task.rows, dtype=torch.bool)
         for tick in range(env.max_episode_length):
             live = task.episode_count == 0
             before = task.pose_state()
+            before_final = task.final_active().clone()
+            goal_y = task.positions[task.goal, :, 1].mean(-1)
             action = actor(obs, stochastic_output=mode == "sampled")
             if mode == "default_pd":
                 action = torch.zeros_like(action)
@@ -410,8 +462,19 @@ def rollout(run, filename, slope, backend, mode, envs, force_std_rad=None):
             feet = go2_feet_world(state)[0]
             steps += live
             discounted += live * reward * cfg["ppo"]["gamma"] ** tick
+            discounted_terms += live[:, None] * task.last_reward_terms * cfg["ppo"]["gamma"] ** tick
+            departed = live & before_final & ((state[:, 1] - goal_y).abs() > 0.5)
+            departed_steps += departed
+            departed_hold += (
+                departed
+                * task.last_reward_terms[:, task.reward_names.index("hold")]
+                * cfg["ppo"]["gamma"] ** tick
+            )
             max_forward[live] = torch.maximum(
                 max_forward[live], (state[:, 0] - initial_state[:, 0])[live]
+            )
+            max_lateral[live] = torch.maximum(
+                max_lateral[live], (state[:, 1] - initial_state[:, 1]).abs()[live]
             )
             peak_z_loss[live] = torch.maximum(
                 peak_z_loss[live], (initial_state[:, 2] - state[:, 2])[live]
@@ -449,10 +512,22 @@ def rollout(run, filename, slope, backend, mode, envs, force_std_rad=None):
                     }
                 )
             visited_before |= newly_visited
+            newly_activated = live & ~done & ~activated_before & task.final_active()
+            for row in newly_activated.nonzero().flatten().tolist():
+                activation_examples.append(
+                    {
+                        "row": row,
+                        "time_s": (tick + 1) * task.dt,
+                        "base_position_m": state[row, :3].cpu().tolist(),
+                        "feet_world_m": feet[row].cpu().tolist(),
+                        "final_goal_positions_m": task.positions[task.goal[row]].cpu().tolist(),
+                    }
+                )
+            activated_before |= newly_activated
             if backend == "mujoco":
                 hit = live & done & task.last_episode[:, OUTCOMES.index("collision")].bool()
                 for row in hit.nonzero().flatten().tolist():
-                    _, pairs = native_pairs(
+                    substep, pairs, detail = native_pairs(
                         env.render_model,
                         before[row].numpy(),
                         applied[row, task.actuator_order].numpy(),
@@ -461,6 +536,10 @@ def rollout(run, filename, slope, backend, mode, envs, force_std_rad=None):
                     )
                     collisions_reintegrated += bool(pairs)
                     collision_pairs.update(" + ".join(pair) for pair in pairs)
+                    if detail is not None and len(collision_examples) < 8:
+                        collision_examples.append(
+                            {"row": row, "time_s": tick * task.dt, "substep": substep, **detail}
+                        )
             if task.episode_count.all():
                 break
         totals = dict(zip(OUTCOMES, task.last_episode.sum(0).tolist(), strict=True))
@@ -491,6 +570,7 @@ def rollout(run, filename, slope, backend, mode, envs, force_std_rad=None):
             "first_joint_limit_fraction": first_limit,
             "episode_seconds": describe((steps * task.dt).cpu().tolist()),
             "peak_forward_m": describe(max_forward.cpu().tolist()),
+            "peak_lateral_m": describe(max_lateral.cpu().tolist()),
             "peak_base_height_loss_m": describe(peak_z_loss.cpu().tolist()),
             "peak_foot_motion_m": describe(max_foot_motion.cpu().tolist()),
             "peak_foot_lift_m": describe(max_foot_lift.cpu().tolist()),
@@ -498,10 +578,29 @@ def rollout(run, filename, slope, backend, mode, envs, force_std_rad=None):
             "airborne_control_steps_per_foot": airborne_steps.sum(0).cpu().tolist(),
             "airborne_forward_m_per_episode": describe(airborne_forward.sum(-1).cpu().tolist()),
             "first_physical_visits": first_visits,
+            "final_activation_examples": activation_examples,
             "discounted_return": describe(discounted.cpu().tolist()),
+            "discounted_return_without_final_activation": describe(
+                (discounted - discounted_terms[:, task.reward_names.index("final_activation")])
+                .cpu()
+                .tolist()
+            ),
+            "discounted_reward_components": {
+                name: describe(discounted_terms[:, i].cpu().tolist())
+                for i, name in enumerate(task.reward_names)
+            },
+            "discounted_component_sum_error_max": float(
+                (discounted - discounted_terms.sum(-1)).abs().max()
+            ),
+            "episodes_departed_laterally_over_0p5m_after_activation": int(
+                (departed_steps > 0).sum()
+            ),
+            "departure_seconds": describe((departed_steps * task.dt).cpu().tolist()),
+            "discounted_hold_after_lateral_departure": describe(departed_hold.cpu().tolist()),
             "outcomes": {key: totals[key] for key in EPISODES},
             "rates": episode_rates(totals, final_course=slope == SLOPES[-1]),
             "reintegrated_collision_worlds_with_pairs": collisions_reintegrated,
+            "reintegrated_collision_examples": collision_examples,
             "reintegrated_geom_pairs": dict(collision_pairs.most_common()),
         }
     finally:

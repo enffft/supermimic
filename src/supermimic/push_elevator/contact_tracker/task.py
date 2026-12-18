@@ -819,6 +819,8 @@ class ContactTrackerTask(TaskState):
                 -1,
             )
         self.stage_reward.copy_(terms.sum(-1))
+        if self.evaluation is not None:
+            self.last_reward_terms = terms
         self.reward_sums.index_add_(0, self.group, terms)
         self.window_steps_by_group.index_add_(0, self.group, torch.ones_like(self.group))
         forward = state[:, 0] - self.start_x

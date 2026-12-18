@@ -3,6 +3,7 @@
 from copy import deepcopy
 from types import SimpleNamespace
 
+import pytest
 import torch
 from torch import nn
 
@@ -118,23 +119,57 @@ def test_rewind_metrics_archives_newer_and_partial_records(tmp_path):
     assert next(tmp_path.glob("metrics.interrupted.*.jsonl")).read_bytes() == original
 
 
+def test_rollout_stops_after_first_overflow(monkeypatch):
+    import yaml
+
+    pytest.importorskip("unilab")
+    pytest.importorskip("rsl_rl")
+    from rsl_rl.runners import OnPolicyRunner
+
+    from supermimic.push_elevator.contact_tracker import ppo
+    from supermimic.push_elevator.ppo_climbing import ClimbingVector
+
+    cfg = yaml.safe_load(ppo.SETTINGS.read_text())
+    env = ppo.build_env(cfg, num_envs=4, backend="mujoco")
+    try:
+        vector = ClimbingVector(env)
+        runner = OnPolicyRunner(vector, deepcopy(ppo.runner_config(vector, cfg)), device="cpu")
+        original = vector.step
+        calls = 0
+
+        def overflow(actions):
+            nonlocal calls
+            calls += 1
+            result = original(actions)
+            env.overflow.fill_(1)
+            return result
+
+        monkeypatch.setattr(vector, "step", overflow)
+        with pytest.raises(RuntimeError, match="buffer overflow"):
+            ppo.update(vector, runner, 32)
+        assert calls == 1
+    finally:
+        env.close()
+
+
+@pytest.mark.parametrize("backend", ["mujoco", "mjwarp"])
 def test_native_rejected_update_preserves_checkpoint_count_and_blocks_promotion(
-    tmp_path, monkeypatch
+    tmp_path, monkeypatch, backend
 ):
     import json
     from pathlib import Path
 
-    import pytest
-
     pytest.importorskip("unilab")
     pytest.importorskip("rsl_rl")
+    if backend == "mjwarp" and not torch.cuda.is_available():
+        pytest.skip("MJWarp requires CUDA")
     from supermimic.push_elevator.contact_tracker import ppo
 
     args = SimpleNamespace(
         config=ppo.SETTINGS,
         envs=8,
         minutes=10,
-        backend="mujoco",
+        backend=backend,
         resume=None,
         checkpoint_interval_minutes=1,
         log_dir=tmp_path,

@@ -298,7 +298,7 @@ def test_state_dependent_gaussian_contract_and_gradients():
         mu, std = actor.output_distribution_params
         expected = torch.distributions.Normal(mu, std)
         torch.testing.assert_close(mean, mu)
-        torch.testing.assert_close(std * scale, torch.full_like(std, 0.04))
+        torch.testing.assert_close(std * scale, torch.full_like(std, cfg["initial_std_rad"]))
         log_prob = actor.distribution.log_prob(action)
         torch.testing.assert_close(log_prob, expected.log_prob(action).sum(-1))
         torch.testing.assert_close(actor.get_kl_divergence((mu, std), (mu, std)), torch.zeros(3))
@@ -325,6 +325,7 @@ def test_state_dependent_gaussian_contract_and_gradients():
 
 def test_reward_load_surface_and_stability_gates():
     cfg = settings()["rewards"]
+    cfg.pop("ground_hold", None)
     d = torch.tensor([[0.2, 0.2, 0.05, 0.05]] * 4)
     loaded = torch.tensor(
         [[0, 0, 1, 1], [1, 0, 1, 1], [1, 1, 1, 1], [1, 1, 1, 1]], dtype=torch.bool
@@ -475,6 +476,8 @@ def test_pspi_adjacent_foot_progress_under_four_cm_and_no_relabeling_credit():
         task.from_pool.fill_(True)
         _, new, _, _ = task.advance_sequence(before, x, ground, ramp, safe)
         assert not new.item()
+        # This synthetic pose pair represents a completed measured swing.
+        task.ground_landing.fill_(True)
         _, new, _, _ = task.advance_sequence(after, x, ground, ramp, safe)
         assert new.item() and task.reached_index.item() == 1
         _, new, _, _ = task.advance_sequence(after, x, ground, ramp, safe)
@@ -597,7 +600,9 @@ def test_course_records_metric_and_evaluated_slope_across_promotion():
 
 @torch.inference_mode()
 def test_reward_uses_pre_action_goal_at_final_switch():
-    env = ppo.build_env(settings(), num_envs=1, backend="mujoco")
+    cfg = settings()
+    cfg["rewards"]["final_activation"] = 5.0
+    env = ppo.build_env(cfg, num_envs=1, backend="mujoco")
     try:
         task = env.task
         idx = int(task.sequence_counts[0]) - 1

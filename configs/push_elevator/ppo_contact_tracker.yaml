@@ -10,7 +10,7 @@ reset_contact_geometry: true
 episode_seconds: 20.0
 joint_margin_rad: 0.03
 action_scale_rad: 1.30
-initial_std_rad: 0.04
+initial_std_rad: 0.075
 minimum_std_rad: 0.001
 maximum_std_rad: 0.08
 position_tolerance_m: 0.08
@@ -25,6 +25,7 @@ sequence:
   base_lag_m: 0.065
   nearest_ahead_m: 0.025
   minimum_motion_m: 0.04
+  minimum_airborne_transfer_m: 0.02
 promotion_hold_seconds: 3.0
 promotion_success_rate: 0.50
 promotion_eval_episodes: 64
@@ -49,13 +50,15 @@ rewards:
   reach: 1.2
   reach_sigma_m: 0.22
   hold: 1.4
+  ground_hold: 0.2
+  ground_progress: 12.0
   hold_alpha: 0.45
   hold_sigma_m: 0.075
   stable: 2.2
   posture: 0.10
   posture_sigma_rad: 0.35
   local_success: 0.80
-  final_activation: 5.0
+  final_activation: 0.0
   success: 25.0
   action_rate: 0.20
   power: 0.0015

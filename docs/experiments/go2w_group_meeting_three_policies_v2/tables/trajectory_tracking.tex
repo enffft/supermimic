@@ -1,0 +1,17 @@
+\begin{table}[t]
+\centering
+\caption{Continuous Trajectory Tracking}
+\begin{tabular}{llrrrr}
+\toprule
+Trajectory & Method & XY RMSE (m) $\downarrow$ & Final Position Error (m) $\downarrow$ & Yaw RMSE (rad) $\downarrow$ & Final Yaw Error (rad) $\downarrow$ \\
+\midrule
+Irregular Loop & uw\_rl\_mjlab & 2.032 & 3.445 & 0.287 & 0.404 \\
+ & go2w\_supermimic & 0.871 & 1.232 & 0.137 & 0.193 \\
+ & Ours & \textbf{0.155} & \textbf{0.254} & \textbf{0.064} & \textbf{0.061} \\
+\midrule
+Figure Eight & uw\_rl\_mjlab & 1.611 & 2.444 & 0.220 & 0.429 \\
+ & go2w\_supermimic & 0.784 & 1.075 & 0.218 & 0.408 \\
+ & Ours & \textbf{0.143} & \textbf{0.004} & \textbf{0.111} & \textbf{0.201} \\
+\bottomrule
+\end{tabular}
+\end{table}

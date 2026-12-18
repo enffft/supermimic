@@ -13,7 +13,7 @@ os.environ.setdefault("MUJOCO_GL", "egl")
 import mujoco
 
 PANEL = 960
-WIDTH, HEIGHT = 1920, 1080
+HEIGHT = 1080
 TOP = 60
 COLORS = {"external": (.88, .40, .10, 1.), "ours": (.00, .57, .53, 1.)}
 LABELS = {
@@ -24,17 +24,17 @@ LABELS = {
 }
 
 
-def camera_for(case, model, states):
+def camera_for(case, model, states, reference):
     camera = mujoco.MjvCamera()
     camera.type = mujoco.mjtCamera.mjCAMERA_FREE
     paths = [d["actual_pose"][:, :2] for d in states.values()]
     if case != "low_speed_stairs":
-        paths.append(states["ours"]["reference_pose"][:, :2])
+        paths.append(reference[:, :2])
     points = np.vstack(paths)
     bounds = np.array([points.min(0), points.max(0)])
     center = bounds.mean(0)
     span = max(np.ptp(bounds, axis=0))
-    z = float(states["ours"]["origin"][2])
+    z = float(next(iter(states.values()))["origin"][2])
     if case == "low_speed_stairs":
         # Keep the entire traversed stair flight, approach, and landing in frame.
         camera.azimuth, camera.elevation = 62., -35.
@@ -76,22 +76,39 @@ def sampled_path(pose, height, stride=10):
     return np.column_stack((pose[indices, :2], np.full(len(indices), height)))
 
 
-def template(case, condition):
-    image = Image.new("RGB", (WIDTH, HEIGHT), "white")
+def template(condition, labels):
+    width = PANEL * len(labels)
+    image = Image.new("RGB", (width, HEIGHT), "white")
     draw = ImageDraw.Draw(image)
     font = ImageFont.truetype("/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf", 34)
     small = ImageFont.truetype("/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf", 28)
-    for x, label in ((PANEL // 2, "External PPO"), (PANEL + PANEL // 2, "Ours")):
+    for j, label in enumerate(labels):
+        x = PANEL * (j + .5)
         draw.text((x, TOP/2), label, font=font, fill="#252525", anchor="mm")
-    draw.text((WIDTH/2, TOP+PANEL+(HEIGHT-TOP-PANEL)/2), condition, font=small,
+    draw.text((width/2, TOP+PANEL+(HEIGHT-TOP-PANEL)/2), condition, font=small,
               fill="#333333", anchor="mm")
     return np.asarray(image).copy()
 
 
+THREE_LABELS = {
+    "irregular_loop": ("01_irregular_loop_comparison", "Irregular closed loop"),
+    "figure8": ("02_figure8_comparison", "Figure-eight trajectory"),
+    "low_speed_lateral": LABELS["low_speed_lateral"],
+    "low_speed_stairs": LABELS["low_speed_stairs"],
+}
+THREE_COLORS = {"uw_rl_mjlab": COLORS["external"], "go2w_supermimic": (.16,.39,.77,1.), "Ours": COLORS["ours"]}
+
+
 class Playback:
-    def __init__(self, output, case):
+    def __init__(self, output, case, three_policies=False):
         self.case = case
-        self.states = {method: dict(np.load(output / "data" / f"{case}_{method}.npz")) for method in COLORS}
+        self.colors = THREE_COLORS if three_policies else COLORS
+        self.methods = tuple(self.colors)
+        self.width = PANEL * len(self.methods)
+        labels = THREE_LABELS if three_policies else LABELS
+        self.states = {method: dict(np.load(output / "data" / f"{case}_{method}.npz")) for method in self.methods}
+        commands = np.genfromtxt(output / "data" / f"{case}_commands.csv", delimiter=",", names=True)
+        self.reference = np.column_stack([commands[f"reference_{axis}"] for axis in ("x", "y", "yaw")])
         self.model = mujoco.MjModel.from_binary_path(str(output / "data" / f"{case}_scene.mjb"))
         self.model.vis.global_.offwidth = PANEL
         self.model.vis.global_.offheight = PANEL
@@ -100,12 +117,12 @@ class Playback:
         self.model.vis.headlight.diffuse[:] = (.55, .55, .55)
         self.model.vis.headlight.specular[:] = (.08, .08, .08)
         self.data = mujoco.MjData(self.model)
-        self.camera = camera_for(case, self.model, self.states)
+        self.camera = camera_for(case, self.model, self.states, self.reference)
         self.option = mujoco.MjvOption()
         self.option.geomgroup[:] = (1, 1, 1, 0, 0, 0)
         self.option.sitegroup[:] = 0
         self.renderer = mujoco.Renderer(self.model, height=PANEL, width=PANEL)
-        self.canvas = template(case, LABELS[case][1])
+        self.canvas = template(labels[case][1], self.methods if three_policies else ("External PPO", "Ours"))
         self.duration = max(float(s["time"][-1]) for s in self.states.values())
         self.metadata = {"lookat": self.camera.lookat.tolist(), "distance": self.camera.distance,
                          "azimuth": self.camera.azimuth, "elevation": self.camera.elevation,
@@ -121,19 +138,20 @@ class Playback:
         self.renderer.update_scene(self.data, self.camera, self.option)
         if self.case != "low_speed_stairs":
             z = float(s["origin"][2]) + .021
-            reference = self.states["ours"]["reference_pose"]
+            reference = self.reference
             add_polyline(self.renderer.scene, sampled_path(reference, z, stride=12),
                          (.20, .20, .20, 1.), .008, dashed=True)
             add_polyline(self.renderer.scene, sampled_path(s["actual_pose"][:i+1], z+.006),
-                         COLORS[method], .013)
+                         self.colors[method], .013)
         return self.renderer.render()
 
     def frame(self, time):
         frame = self.canvas.copy()
-        for j, method in enumerate(("external", "ours")):
+        for j, method in enumerate(self.methods):
             frame[TOP:TOP+PANEL, j*PANEL:(j+1)*PANEL] = self.panel(method, time)
-        # The two scenes meet at a narrow neutral seam.
-        frame[TOP:TOP+PANEL, PANEL-1:PANEL+1] = 248
+        # Adjacent scenes meet at a narrow neutral seam.
+        for j in range(1, len(self.methods)):
+            frame[TOP:TOP+PANEL, j*PANEL-1:j*PANEL+1] = 248
         return frame
 
     def close(self):
@@ -143,7 +161,7 @@ class Playback:
 def encode(playback, destination, fps):
     frames = int(np.ceil(playback.duration*fps - 1e-7))
     command = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-n",
-               "-f", "rawvideo", "-pixel_format", "rgb24", "-video_size", f"{WIDTH}x{HEIGHT}",
+               "-f", "rawvideo", "-pixel_format", "rgb24", "-video_size", f"{playback.width}x{HEIGHT}",
                "-framerate", str(fps), "-i", "-", "-an", "-c:v", "libx264",
                "-preset", "veryfast", "-crf", "19", "-threads", "4", "-pix_fmt", "yuv420p",
                "-movflags", "+faststart", str(destination)]
@@ -168,12 +186,16 @@ def encode(playback, destination, fps):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, type=Path)
-    parser.add_argument("--case", required=True, choices=LABELS)
+    parser.add_argument("--case", required=True, choices=sorted(set(LABELS) | set(THREE_LABELS)))
     parser.add_argument("--preview", action="store_true")
+    parser.add_argument("--three-policies", action="store_true")
     parser.add_argument("--fps", type=int, choices=(25, 50), default=25)
     args = parser.parse_args()
-    playback = Playback(args.output, args.case)
-    stem = LABELS[args.case][0]
+    labels = THREE_LABELS if args.three_policies else LABELS
+    if args.case not in labels:
+        parser.error("Case does not belong to selected playback protocol")
+    playback = Playback(args.output, args.case, args.three_policies)
+    stem = labels[args.case][0]
     try:
         if args.preview:
             # Inspect three synchronized moments, including the final recorded state.

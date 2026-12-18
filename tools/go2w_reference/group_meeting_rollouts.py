@@ -100,15 +100,18 @@ def metrics(pose, velocity, reference, command):
                 final_yaw_error_rad=float(yaw[-1]))
 
 
-def capture(name, entries, args, manifest):
-    sequence = None
+def capture(name, entries, args, manifest, *, methods=("ours", "external"), continuous_sequence=None):
+    sequence = continuous_sequence
     yaw = float(manifest["common"]["low_speed"]["protocols"][0]["reset_pose_offset"][-1])
     if name == "low_speed_lateral":
         suite, case = "low_speed", "low_1_+1_0.05"
     elif name == "low_speed_stairs":
         suite, case = "obstacle_final", "final_stair_up_20cm_vx010"
     else:
-        duration, sequence = schedule(name, yaw)
+        if sequence is None:
+            duration, sequence = schedule(name, yaw)
+        else:
+            duration = (len(sequence)-1)*DT
         suite, case = "continuous", name
     trial = Trial(case, seconds=duration) if sequence is not None else next(t for t in trial_sets()[suite] if t.name == case)
     target = args.output / "data"
@@ -117,20 +120,22 @@ def capture(name, entries, args, manifest):
                                       extended_telemetry=True, command_sequence=sequence, record_state=recorder)
     recorded = recorder.arrays()
     initial = recorded["pose"][0]
-    np.testing.assert_allclose(initial[0], initial[1], atol=1e-7, rtol=0)
-    np.testing.assert_allclose(recorded["qpos"][0, 0], recorded["qpos"][0, 1], atol=1e-7, rtol=0)
-    if name == "figure8":
+    np.testing.assert_allclose(initial, np.broadcast_to(initial[0], initial.shape), atol=1e-7, rtol=0)
+    for field in ("qpos", "qvel"):
+        state = recorded[field][0]
+        np.testing.assert_allclose(state, np.broadcast_to(state[0], state.shape), atol=1e-7, rtol=0)
+    if name in ("figure8", "irregular_loop"):
         np.testing.assert_allclose(initial[:, 2], yaw, atol=1e-6, rtol=0)
     historical = sequence is None
     if historical:
         sequence = np.tile(np.asarray(trial.command, np.float32), (round(trial.seconds/DT)+1, 1))
     reference = integrate_commands(initial[0], sequence[:-1])
     with (target / f"{name}_commands.csv").open("x") as stream:
-        writer = csv.writer(stream)
+        writer = csv.writer(stream, lineterminator="\n")
         writer.writerow(("time_s", "command_vx", "command_vy", "command_wz", "reference_x", "reference_y", "reference_yaw"))
         writer.writerows(np.column_stack((np.arange(len(sequence))*DT, sequence, reference)))
     stats = []
-    for i, (method, row) in enumerate(zip(("ours", "external"), results)):
+    for i, (method, row) in enumerate(zip(methods, results)):
         steps = round(row["duration_s"] / DT)
         pose = recorded["pose"][:steps+1, i].astype(np.float64)
         velocity = recorded["velocity"][:steps+1, i]
@@ -138,7 +143,8 @@ def capture(name, entries, args, manifest):
         if len(commands) <= len(sequence):
             np.testing.assert_allclose(commands, sequence[:steps], atol=1e-7, rtol=0)
         ref = integrate_commands(initial[0], commands)
-        end = row.get("outcome", "completed" if row.get("completed") else "terminated")
+        end = row.get("outcome", "completed" if row.get("completed") else
+                      "severe_collision" if row["nonwheel_collision"] else "fall" if row["fall"] else "terminated")
         states = np.full(steps+1, "active", dtype="U32")
         states[-1] = end
         np.savez_compressed(target / f"{name}_{method}.npz",
@@ -162,6 +168,8 @@ def capture(name, entries, args, manifest):
     metadata = {"case": name, "historical_case": case if historical else None, "protocol": protocol,
                 "initial_world_pose": initial[0].tolist(), "command_source": "precomputed body-frame sequence",
                 "results": stats}
+    if methods != ("ours", "external"):
+        metadata["common_results"] = results
     (target / f"{name}_evaluation.json").write_text(json.dumps(metadata, indent=2, allow_nan=False) + "\n")
 
 

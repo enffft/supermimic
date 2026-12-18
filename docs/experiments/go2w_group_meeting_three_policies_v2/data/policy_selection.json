@@ -1,0 +1,711 @@
+{
+  "rule": "Maximize stable completed cases with obstacle progress (all wheels beyond x=2.5m for stairs, base x>=3m for slope/rubble), then minimize mean normalized three-axis steady tracking RMSE over stand/flat cases, then prefer 40000. Stability requires upright gravity z<-0.5 and base height>0.16m throughout.",
+  "source_commit": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+  "candidates": [
+    {
+      "step": 20000,
+      "paths": {
+        "onnx": "/home/yifeiy/ws_go2_unilab/go2w-supermimic-reference/logs/go2w_terrain_v7_20000/model_20000.onnx",
+        "pt": "/home/yifeiy/ws_go2_unilab/go2w-supermimic-reference/logs/go2w_terrain_v7_20000/model_20000.pt",
+        "json": "/home/yifeiy/ws_go2_unilab/go2w-supermimic-reference/logs/go2w_terrain_v7_20000/model_20000.json"
+      },
+      "sha256": {
+        "onnx": "142b701063038290890cabd8280d5900f9108d6c0b81c214062b7684056744e8",
+        "pt": "7400b86b798732992c8b8939d98da41a603122962ddfd0362b7e481ea7d3c375",
+        "json": "3317fc631c71b1acad6a447ced85496f986dfa2eb53950e0371cd433cb452921"
+      },
+      "metadata": {
+        "format": "go2w-terrain-policy-v1",
+        "history": 5,
+        "dt": 0.02,
+        "step": 20000,
+        "env_action_order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ],
+        "config": {
+          "num_envs": 4096,
+          "iterations": 40000,
+          "buffer_len": 512,
+          "history": 5,
+          "wm_window": 8,
+          "wm_batch": 2048,
+          "wm_updates": 4,
+          "imag_batch": 8192,
+          "horizon": 32,
+          "warmup": 300,
+          "critic_epochs": 5,
+          "save_interval": 500,
+          "log_interval": 50,
+          "seed": 0,
+          "num_steps_per_env": 1,
+          "critic_minibatches": 4,
+          "archive_size": 100000,
+          "actor_ramp_iterations": 1000,
+          "lr_decay_iterations": 20000,
+          "actor_hold_iterations": 20000,
+          "actor_schedule_start": 0,
+          "lr": 0.0002,
+          "action_noise": 0.15,
+          "gamma": 0.99,
+          "lam": 0.95,
+          "compile_imagination": true,
+          "prioritized_replay": true,
+          "actor_lr_scale": 0.3,
+          "lr_final_frac": 0.2,
+          "actor_grad_clip_element": 0.1,
+          "wm_hidden": [
+            512,
+            512,
+            512
+          ],
+          "actor_hidden": [
+            256,
+            128,
+            64
+          ],
+          "critic_hidden": [
+            256,
+            128,
+            64
+          ],
+          "device": "cuda:0",
+          "terrain": true,
+          "terrain_revision": 7,
+          "command_curriculum": true,
+          "command_curriculum_start": 0,
+          "init_actor": "",
+          "resume": "",
+          "output": "/root/gpufree-data/go2w-supermimic/logs/2026-10-29_13-56-03_v7_collision_scratch_seed0"
+        },
+        "inputs": {
+          "proprioception": [
+            245
+          ]
+        },
+        "output_action_dim": 16,
+        "actor_wheel_vel": false
+      },
+      "command_stage": 1,
+      "rows": [
+        {
+          "case": "stand",
+          "terrain": "flat",
+          "command": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "duration_s": 8.0,
+          "stable": true,
+          "completed": true,
+          "final_xyz": [
+            0.02067708508564151,
+            -0.0017107717446648678,
+            0.37195435651380143
+          ],
+          "forward_progress_m": 0.02067708508564151,
+          "min_wheel_x_max_m": -0.14939793092882292,
+          "rmse": [
+            0.004233355832347672,
+            0.0001563379621322757,
+            0.0032109775042694134
+          ],
+          "last_5s_mean": [
+            0.004230497008228305,
+            -1.9770467813114278e-05,
+            0.0032057209747428797
+          ],
+          "pt_onnx_max_abs": 2.086162567138672e-07,
+          "pt_onnx_mean_abs": 3.2166148855594656e-08
+        },
+        {
+          "case": "forward",
+          "terrain": "flat",
+          "command": [
+            0.35,
+            0.0,
+            0.0
+          ],
+          "duration_s": 8.0,
+          "stable": true,
+          "completed": true,
+          "final_xyz": [
+            2.4588417744991924,
+            0.026356617740034994,
+            0.37557026040809777
+          ],
+          "forward_progress_m": 2.4588417744991924,
+          "min_wheel_x_max_m": 2.264807205128154,
+          "rmse": [
+            0.035994481244107424,
+            0.0003506841418074509,
+            0.001509115416821052
+          ],
+          "last_5s_mean": [
+            0.3140070630318765,
+            -0.00033801790428294337,
+            0.001504751114426911
+          ],
+          "pt_onnx_max_abs": 1.9371509552001953e-07,
+          "pt_onnx_mean_abs": 3.56002551882284e-08
+        },
+        {
+          "case": "backward",
+          "terrain": "flat",
+          "command": [
+            -0.25,
+            0.0,
+            0.0
+          ],
+          "duration_s": 8.0,
+          "stable": true,
+          "completed": true,
+          "final_xyz": [
+            -1.8187893839609792,
+            -0.02279908584712628,
+            0.38902838866684575
+          ],
+          "forward_progress_m": -0.0008482842298808131,
+          "min_wheel_x_max_m": -0.18126053759615418,
+          "rmse": [
+            0.017787714382183635,
+            0.00010324408768152708,
+            0.0015545732848527983
+          ],
+          "last_5s_mean": [
+            -0.23222083679963823,
+            -6.88627559759856e-05,
+            0.0015505506165254318
+          ],
+          "pt_onnx_max_abs": 2.980232238769531e-07,
+          "pt_onnx_mean_abs": 4.531560904297294e-08
+        },
+        {
+          "case": "lateral",
+          "terrain": "flat",
+          "command": [
+            0.0,
+            0.18,
+            0.0
+          ],
+          "duration_s": 8.0,
+          "stable": true,
+          "completed": true,
+          "final_xyz": [
+            -0.24633137972007427,
+            1.413276515852784,
+            0.3892048496515801
+          ],
+          "forward_progress_m": -0.00034962880401513056,
+          "min_wheel_x_max_m": -0.18359450616774162,
+          "rmse": [
+            0.06717421590488878,
+            0.055288283999574285,
+            0.12354453620924485
+          ],
+          "last_5s_mean": [
+            -0.02359371270699541,
+            0.18306578526983236,
+            0.011578914278872804
+          ],
+          "pt_onnx_max_abs": 3.5762786865234375e-07,
+          "pt_onnx_mean_abs": 4.6963194222371385e-08
+        },
+        {
+          "case": "yaw",
+          "terrain": "flat",
+          "command": [
+            0.0,
+            0.0,
+            0.45
+          ],
+          "duration_s": 8.0,
+          "stable": true,
+          "completed": true,
+          "final_xyz": [
+            0.024689578493435498,
+            -0.037142210416489976,
+            0.3768116572392451
+          ],
+          "forward_progress_m": 0.03061093454148101,
+          "min_wheel_x_max_m": -0.09677156602054515,
+          "rmse": [
+            0.026893078863572988,
+            0.013530707756281493,
+            0.04199856025778201
+          ],
+          "last_5s_mean": [
+            -0.0072420648186352025,
+            0.00284984994974412,
+            0.4476635101829846
+          ],
+          "pt_onnx_max_abs": 3.2782554626464844e-07,
+          "pt_onnx_mean_abs": 4.065061887104093e-08
+        },
+        {
+          "case": "stairs",
+          "terrain": "up",
+          "command": [
+            0.25,
+            0.0,
+            0.0
+          ],
+          "duration_s": 24.0,
+          "stable": true,
+          "completed": true,
+          "final_xyz": [
+            5.602373283358118,
+            0.19672294341557853,
+            1.368869597536611
+          ],
+          "forward_progress_m": 5.602373283358118,
+          "min_wheel_x_max_m": 5.405153732377721,
+          "rmse": [
+            0.016272721267767316,
+            0.0004967255421060394,
+            0.003108082593132387
+          ],
+          "last_5s_mean": [
+            0.2662706806326492,
+            -0.0004669296580121685,
+            0.0030453926969685125
+          ],
+          "pt_onnx_max_abs": 5.364418029785156e-07,
+          "pt_onnx_mean_abs": 4.886450000185505e-08
+        },
+        {
+          "case": "slope",
+          "terrain": "slope",
+          "command": [
+            0.35,
+            0.0,
+            0.0
+          ],
+          "duration_s": 16.0,
+          "stable": true,
+          "completed": true,
+          "final_xyz": [
+            5.820295343839576,
+            0.28081482346901687,
+            0.7795726479979309
+          ],
+          "forward_progress_m": 5.820295343839576,
+          "min_wheel_x_max_m": 5.610435335568369,
+          "rmse": [
+            0.03223438406291634,
+            0.0021422631633740883,
+            0.007062152845369936
+          ],
+          "last_5s_mean": [
+            0.3803182060444117,
+            -0.0009076369182764361,
+            -0.0038803020822969973
+          ],
+          "pt_onnx_max_abs": 3.2782554626464844e-07,
+          "pt_onnx_mean_abs": 3.979059215453162e-08
+        },
+        {
+          "case": "rubble",
+          "terrain": "rubble",
+          "command": [
+            0.35,
+            0.0,
+            0.0
+          ],
+          "duration_s": 16.0,
+          "stable": true,
+          "completed": true,
+          "final_xyz": [
+            5.102261695975833,
+            0.2156415809331131,
+            0.4060255933183544
+          ],
+          "forward_progress_m": 5.102261695975833,
+          "min_wheel_x_max_m": 4.893129974902455,
+          "rmse": [
+            0.04118649974834419,
+            0.012497966441328277,
+            0.042436400525742136
+          ],
+          "last_5s_mean": [
+            0.3386316225670311,
+            0.0003020061384736867,
+            -0.008440292065785924
+          ],
+          "pt_onnx_max_abs": 2.384185791015625e-07,
+          "pt_onnx_mean_abs": 3.8332981233679675e-08
+        }
+      ],
+      "completed_count": 8,
+      "normalized_flat_rmse": 0.08013718452561998
+    },
+    {
+      "step": 40000,
+      "paths": {
+        "onnx": "/home/yifeiy/ws_go2_unilab/go2w-supermimic-reference/logs/go2w_terrain_v7_40000/model_40000.onnx",
+        "pt": "/home/yifeiy/ws_go2_unilab/go2w-supermimic-reference/logs/go2w_terrain_v7_40000/model_40000.pt",
+        "json": "/home/yifeiy/ws_go2_unilab/go2w-supermimic-reference/logs/go2w_terrain_v7_40000/model_40000.json"
+      },
+      "sha256": {
+        "onnx": "262748750da3d306892cd621408cf96304b333133edacd3f219af4735c41c13d",
+        "pt": "a24535ad340b48f2d2732a003f08ec94b7c9ff8cf906b388efa4f717e672ad63",
+        "json": "265f5ace9882b5dc1792683ed9340f863ad44a64360244b188969af3c9eaf8b6"
+      },
+      "metadata": {
+        "format": "go2w-terrain-policy-v1",
+        "history": 5,
+        "dt": 0.02,
+        "step": 40000,
+        "env_action_order": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ],
+        "config": {
+          "num_envs": 4096,
+          "iterations": 40000,
+          "buffer_len": 512,
+          "history": 5,
+          "wm_window": 8,
+          "wm_batch": 2048,
+          "wm_updates": 4,
+          "imag_batch": 8192,
+          "horizon": 32,
+          "warmup": 300,
+          "critic_epochs": 5,
+          "save_interval": 500,
+          "log_interval": 50,
+          "seed": 0,
+          "num_steps_per_env": 1,
+          "critic_minibatches": 4,
+          "archive_size": 100000,
+          "actor_ramp_iterations": 1000,
+          "lr_decay_iterations": 20000,
+          "actor_hold_iterations": 20000,
+          "actor_schedule_start": 0,
+          "lr": 0.0002,
+          "action_noise": 0.15,
+          "gamma": 0.99,
+          "lam": 0.95,
+          "compile_imagination": true,
+          "prioritized_replay": true,
+          "actor_lr_scale": 0.3,
+          "lr_final_frac": 0.2,
+          "actor_grad_clip_element": 0.1,
+          "wm_hidden": [
+            512,
+            512,
+            512
+          ],
+          "actor_hidden": [
+            256,
+            128,
+            64
+          ],
+          "critic_hidden": [
+            256,
+            128,
+            64
+          ],
+          "device": "cuda:0",
+          "terrain": true,
+          "terrain_revision": 7,
+          "command_curriculum": true,
+          "command_curriculum_start": 0,
+          "init_actor": "",
+          "resume": "",
+          "output": "/root/gpufree-data/go2w-supermimic/logs/2026-10-29_13-56-03_v7_collision_scratch_seed0"
+        },
+        "inputs": {
+          "proprioception": [
+            245
+          ]
+        },
+        "output_action_dim": 16,
+        "actor_wheel_vel": false
+      },
+      "command_stage": 1,
+      "rows": [
+        {
+          "case": "stand",
+          "terrain": "flat",
+          "command": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "duration_s": 8.0,
+          "stable": true,
+          "completed": true,
+          "final_xyz": [
+            -0.059299526238301335,
+            -0.004414738107375741,
+            0.3731124624600336
+          ],
+          "forward_progress_m": -0.00020596724029269786,
+          "min_wheel_x_max_m": -0.1836213903815944,
+          "rmse": [
+            0.005790020243410233,
+            0.00018976908578996476,
+            0.0009051067897333499
+          ],
+          "last_5s_mean": [
+            -0.005788882857276246,
+            0.0001874009794308606,
+            0.000857873116331086
+          ],
+          "pt_onnx_max_abs": 2.384185791015625e-07,
+          "pt_onnx_mean_abs": 3.6638368783314945e-08
+        },
+        {
+          "case": "forward",
+          "terrain": "flat",
+          "command": [
+            0.35,
+            0.0,
+            0.0
+          ],
+          "duration_s": 8.0,
+          "stable": true,
+          "completed": true,
+          "final_xyz": [
+            2.371177834784371,
+            -0.0037747764565116497,
+            0.3779319132772142
+          ],
+          "forward_progress_m": 2.371177834784371,
+          "min_wheel_x_max_m": 2.1751367339256333,
+          "rmse": [
+            0.049546012992180304,
+            0.00023179437859715152,
+            0.0012372909285234693
+          ],
+          "last_5s_mean": [
+            0.3004557306296404,
+            0.00023123941172781975,
+            -0.0012354029227450128
+          ],
+          "pt_onnx_max_abs": 2.384185791015625e-07,
+          "pt_onnx_mean_abs": 4.007829090824089e-08
+        },
+        {
+          "case": "backward",
+          "terrain": "flat",
+          "command": [
+            -0.25,
+            0.0,
+            0.0
+          ],
+          "duration_s": 8.0,
+          "stable": true,
+          "completed": true,
+          "final_xyz": [
+            -1.9651328864051631,
+            -0.04220739203642826,
+            0.38874033386121737
+          ],
+          "forward_progress_m": -0.0007521948299993645,
+          "min_wheel_x_max_m": -0.18237790116482214,
+          "rmse": [
+            0.0014002150363377679,
+            0.0005319730425050266,
+            0.0023969156919374304
+          ],
+          "last_5s_mean": [
+            -0.25024827092161245,
+            -0.0005290234962126427,
+            0.0023967641328080354
+          ],
+          "pt_onnx_max_abs": 2.5331974029541016e-07,
+          "pt_onnx_mean_abs": 4.973593448198699e-08
+        },
+        {
+          "case": "lateral",
+          "terrain": "flat",
+          "command": [
+            0.0,
+            0.18,
+            0.0
+          ],
+          "duration_s": 8.0,
+          "stable": true,
+          "completed": true,
+          "final_xyz": [
+            0.0211365242622633,
+            1.3930500113557667,
+            0.3800696609404672
+          ],
+          "forward_progress_m": 0.0416762681752477,
+          "min_wheel_x_max_m": -0.1578554718564926,
+          "rmse": [
+            0.06568710839642405,
+            0.07323647937883,
+            0.1366793617533348
+          ],
+          "last_5s_mean": [
+            0.0031458219493932563,
+            0.19517825621071644,
+            0.0008775376701265045
+          ],
+          "pt_onnx_max_abs": 3.725290298461914e-07,
+          "pt_onnx_mean_abs": 5.083917287151962e-08
+        },
+        {
+          "case": "yaw",
+          "terrain": "flat",
+          "command": [
+            0.0,
+            0.0,
+            0.45
+          ],
+          "duration_s": 8.0,
+          "stable": true,
+          "completed": true,
+          "final_xyz": [
+            -0.027118345180808766,
+            -0.03983394434857857,
+            0.37660901301901134
+          ],
+          "forward_progress_m": 0.006288555381646282,
+          "min_wheel_x_max_m": -0.15829117816291086,
+          "rmse": [
+            0.02727832152055954,
+            0.020667700514254476,
+            0.046176017047853686
+          ],
+          "last_5s_mean": [
+            -0.011542393682222707,
+            0.012785572071350969,
+            0.4466969321249902
+          ],
+          "pt_onnx_max_abs": 3.948807716369629e-07,
+          "pt_onnx_mean_abs": 4.508956408244558e-08
+        },
+        {
+          "case": "stairs",
+          "terrain": "up",
+          "command": [
+            0.25,
+            0.0,
+            0.0
+          ],
+          "duration_s": 24.0,
+          "stable": true,
+          "completed": true,
+          "final_xyz": [
+            5.981335704334438,
+            -0.39277174499124223,
+            1.373519192604297
+          ],
+          "forward_progress_m": 5.981335704334438,
+          "min_wheel_x_max_m": 5.769128320746359,
+          "rmse": [
+            0.011694967291709192,
+            0.00012895992591095015,
+            0.0021482175091650946
+          ],
+          "last_5s_mean": [
+            0.2616667636482395,
+            0.0001107314673577979,
+            -0.0021211645331257896
+          ],
+          "pt_onnx_max_abs": 5.667097866535187e-07,
+          "pt_onnx_mean_abs": 4.898177863310593e-08
+        },
+        {
+          "case": "slope",
+          "terrain": "slope",
+          "command": [
+            0.35,
+            0.0,
+            0.0
+          ],
+          "duration_s": 16.0,
+          "stable": true,
+          "completed": true,
+          "final_xyz": [
+            5.820041008136837,
+            0.03047112802546403,
+            0.7862131066606116
+          ],
+          "forward_progress_m": 5.820041008136837,
+          "min_wheel_x_max_m": 5.607091506400275,
+          "rmse": [
+            0.04665082812816113,
+            0.0021774948972909775,
+            0.005642287736235807
+          ],
+          "last_5s_mean": [
+            0.3933039002343548,
+            -0.0015275133879319174,
+            -0.0051176766863215714
+          ],
+          "pt_onnx_max_abs": 3.2782554626464844e-07,
+          "pt_onnx_mean_abs": 4.471992554044846e-08
+        },
+        {
+          "case": "rubble",
+          "terrain": "rubble",
+          "command": [
+            0.35,
+            0.0,
+            0.0
+          ],
+          "duration_s": 16.0,
+          "stable": true,
+          "completed": true,
+          "final_xyz": [
+            5.081817262610147,
+            -0.23657045832997656,
+            0.4207872270367387
+          ],
+          "forward_progress_m": 5.081817262610147,
+          "min_wheel_x_max_m": 4.8615136419634535,
+          "rmse": [
+            0.028915029550066123,
+            0.018091384161265857,
+            0.047608384861540495
+          ],
+          "last_5s_mean": [
+            0.3324030253837891,
+            0.000878184822453062,
+            0.0003749073196125188
+          ],
+          "pt_onnx_max_abs": 2.9243528842926025e-07,
+          "pt_onnx_mean_abs": 4.290052402211586e-08
+        }
+      ],
+      "completed_count": 8,
+      "normalized_flat_rmse": 0.09140926954877202
+    }
+  ],
+  "selected_step": 20000
+}

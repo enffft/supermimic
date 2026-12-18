@@ -1,0 +1,13 @@
+\begin{table}[t]
+\centering
+\caption{Velocity Tracking on Flat Terrain}
+\begin{tabular}{lrrr}
+\toprule
+Method & $v_x$ RMSE (m/s) $\downarrow$ & $v_y$ RMSE (m/s) $\downarrow$ & $\omega_z$ RMSE (rad/s) $\downarrow$ \\
+\midrule
+uw\_rl\_mjlab & 0.0729 & 0.0569 & 0.0591 \\
+go2w\_supermimic & 0.0096 & 0.0342 & 0.0405 \\
+Ours & \textbf{0.0033} & \textbf{0.0121} & \textbf{0.0336} \\
+\bottomrule
+\end{tabular}
+\end{table}

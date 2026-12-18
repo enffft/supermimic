@@ -1,0 +1,1182 @@
+{
+  "precision_flat": [
+    {
+      "terrain": "flat",
+      "level": 0,
+      "terrain_seed": 0,
+      "seed": 2026,
+      "controller_dt_s": 0.02,
+      "physics_dt_s": 0.005,
+      "decimation": 4,
+      "reset_pose_offset": [
+        -0.01378430426120758,
+        0.04103892296552658,
+        0.02298985794186592,
+        0.0,
+        0.0,
+        -0.03250587359070778
+      ],
+      "wheel_friction": [
+        [
+          0.8,
+          0.02,
+          0.001
+        ],
+        [
+          0.8,
+          0.02,
+          0.001
+        ],
+        [
+          0.8,
+          0.02,
+          0.001
+        ],
+        [
+          0.8,
+          0.02,
+          0.001
+        ]
+      ],
+      "front_sensor_collision_masks": [
+        [
+          "robot/front_sensor_cylinder_collision",
+          0,
+          0
+        ],
+        [
+          "robot/front_sensor_sphere_collision",
+          0,
+          0
+        ]
+      ],
+      "collision_termination": {
+        "force_threshold": 60.0,
+        "light_force_threshold": 10.0,
+        "severe_force_threshold": 60.0,
+        "terminate_on_severe": true,
+        "terminate_on_light": false
+      },
+      "observation_noise": false,
+      "action_order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "action_scales": {
+        "joint_pos": {
+          ".*_hip_joint": 0.25,
+          ".*_thigh_joint": 0.6,
+          ".*_calf_joint": 0.8
+        },
+        "wheel_vel": 35.0
+      },
+      "terrain_sizes_m": [
+        16.0,
+        16.0
+      ],
+      "platform_boxes": null
+    }
+  ],
+  "complex_terrain": [
+    {
+      "terrain": "slope",
+      "level": 2,
+      "terrain_seed": 0,
+      "seed": 2026,
+      "controller_dt_s": 0.02,
+      "physics_dt_s": 0.005,
+      "decimation": 4,
+      "reset_pose_offset": [
+        -0.01378430426120758,
+        0.04103892296552658,
+        0.02298985794186592,
+        0.0,
+        0.0,
+        -0.03250587359070778
+      ],
+      "wheel_friction": [
+        [
+          0.8,
+          0.02,
+          0.001
+        ],
+        [
+          0.8,
+          0.02,
+          0.001
+        ],
+        [
+          0.8,
+          0.02,
+          0.001
+        ],
+        [
+          0.8,
+          0.02,
+          0.001
+        ]
+      ],
+      "front_sensor_collision_masks": [
+        [
+          "robot/front_sensor_cylinder_collision",
+          0,
+          0
+        ],
+        [
+          "robot/front_sensor_sphere_collision",
+          0,
+          0
+        ]
+      ],
+      "collision_termination": {
+        "force_threshold": 60.0,
+        "light_force_threshold": 10.0,
+        "severe_force_threshold": 60.0,
+        "terminate_on_severe": true,
+        "terminate_on_light": false
+      },
+      "observation_noise": false,
+      "action_order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "action_scales": {
+        "joint_pos": {
+          ".*_hip_joint": 0.25,
+          ".*_thigh_joint": 0.6,
+          ".*_calf_joint": 0.8
+        },
+        "wheel_vel": 35.0
+      },
+      "terrain_sizes_m": [
+        16.0,
+        16.0
+      ],
+      "platform_boxes": null
+    },
+    {
+      "terrain": "rubble",
+      "level": 2,
+      "terrain_seed": 0,
+      "seed": 2026,
+      "controller_dt_s": 0.02,
+      "physics_dt_s": 0.005,
+      "decimation": 4,
+      "reset_pose_offset": [
+        -0.01378430426120758,
+        0.04103892296552658,
+        0.02298985794186592,
+        0.0,
+        0.0,
+        -0.03250587359070778
+      ],
+      "wheel_friction": [
+        [
+          0.8,
+          0.02,
+          0.001
+        ],
+        [
+          0.8,
+          0.02,
+          0.001
+        ],
+        [
+          0.8,
+          0.02,
+          0.001
+        ],
+        [
+          0.8,
+          0.02,
+          0.001
+        ]
+      ],
+      "front_sensor_collision_masks": [
+        [
+          "robot/front_sensor_cylinder_collision",
+          0,
+          0
+        ],
+        [
+          "robot/front_sensor_sphere_collision",
+          0,
+          0
+        ]
+      ],
+      "collision_termination": {
+        "force_threshold": 60.0,
+        "light_force_threshold": 10.0,
+        "severe_force_threshold": 60.0,
+        "terminate_on_severe": true,
+        "terminate_on_light": false
+      },
+      "observation_noise": false,
+      "action_order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "action_scales": {
+        "joint_pos": {
+          ".*_hip_joint": 0.25,
+          ".*_thigh_joint": 0.6,
+          ".*_calf_joint": 0.8
+        },
+        "wheel_vel": 35.0
+      },
+      "terrain_sizes_m": [
+        16.0,
+        16.0
+      ],
+      "platform_boxes": null
+    },
+    {
+      "terrain": "rubble",
+      "level": 2,
+      "terrain_seed": 0,
+      "seed": 2026,
+      "controller_dt_s": 0.02,
+      "physics_dt_s": 0.005,
+      "decimation": 4,
+      "reset_pose_offset": [
+        2.930000066757202,
+        0.04103892296552658,
+        0.07999999821186066,
+        0.0,
+        0.0,
+        -0.03250587359070778
+      ],
+      "wheel_friction": [
+        [
+          0.8,
+          0.02,
+          0.001
+        ],
+        [
+          0.8,
+          0.02,
+          0.001
+        ],
+        [
+          0.8,
+          0.02,
+          0.001
+        ],
+        [
+          0.8,
+          0.02,
+          0.001
+        ]
+      ],
+      "front_sensor_collision_masks": [
+        [
+          "robot/front_sensor_cylinder_collision",
+          0,
+          0
+        ],
+        [
+          "robot/front_sensor_sphere_collision",
+          0,
+          0
+        ]
+      ],
+      "collision_termination": {
+        "force_threshold": 60.0,
+        "light_force_threshold": 10.0,
+        "severe_force_threshold": 60.0,
+        "terminate_on_severe": true,
+        "terminate_on_light": false
+      },
+      "observation_noise": false,
+      "action_order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "action_scales": {
+        "joint_pos": {
+          ".*_hip_joint": 0.25,
+          ".*_thigh_joint": 0.6,
+          ".*_calf_joint": 0.8
+        },
+        "wheel_vel": 35.0
+      },
+      "terrain_sizes_m": [
+        16.0,
+        16.0
+      ],
+      "platform_boxes": null
+    },
+    {
+      "terrain": "rubble",
+      "level": 2,
+      "terrain_seed": 0,
+      "seed": 2026,
+      "controller_dt_s": 0.02,
+      "physics_dt_s": 0.005,
+      "decimation": 4,
+      "reset_pose_offset": [
+        2.930000066757202,
+        0.04103892296552658,
+        0.07999999821186066,
+        0.0,
+        0.0,
+        -0.03250587359070778
+      ],
+      "wheel_friction": [
+        [
+          0.8,
+          0.02,
+          0.001
+        ],
+        [
+          0.8,
+          0.02,
+          0.001
+        ],
+        [
+          0.8,
+          0.02,
+          0.001
+        ],
+        [
+          0.8,
+          0.02,
+          0.001
+        ]
+      ],
+      "front_sensor_collision_masks": [
+        [
+          "robot/front_sensor_cylinder_collision",
+          0,
+          0
+        ],
+        [
+          "robot/front_sensor_sphere_collision",
+          0,
+          0
+        ]
+      ],
+      "collision_termination": {
+        "force_threshold": 60.0,
+        "light_force_threshold": 10.0,
+        "severe_force_threshold": 60.0,
+        "terminate_on_severe": true,
+        "terminate_on_light": false
+      },
+      "observation_noise": false,
+      "action_order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "action_scales": {
+        "joint_pos": {
+          ".*_hip_joint": 0.25,
+          ".*_thigh_joint": 0.6,
+          ".*_calf_joint": 0.8
+        },
+        "wheel_vel": 35.0
+      },
+      "terrain_sizes_m": [
+        16.0,
+        16.0
+      ],
+      "platform_boxes": null
+    },
+    {
+      "terrain": "up",
+      "level": 3,
+      "terrain_seed": 0,
+      "seed": 2026,
+      "controller_dt_s": 0.02,
+      "physics_dt_s": 0.005,
+      "decimation": 4,
+      "reset_pose_offset": [
+        -0.01378430426120758,
+        0.04103892296552658,
+        0.02298985794186592,
+        0.0,
+        0.0,
+        -0.03250587359070778
+      ],
+      "wheel_friction": [
+        [
+          0.8,
+          0.02,
+          0.001
+        ],
+        [
+          0.8,
+          0.02,
+          0.001
+        ],
+        [
+          0.8,
+          0.02,
+          0.001
+        ],
+        [
+          0.8,
+          0.02,
+          0.001
+        ]
+      ],
+      "front_sensor_collision_masks": [
+        [
+          "robot/front_sensor_cylinder_collision",
+          0,
+          0
+        ],
+        [
+          "robot/front_sensor_sphere_collision",
+          0,
+          0
+        ]
+      ],
+      "collision_termination": {
+        "force_threshold": 60.0,
+        "light_force_threshold": 10.0,
+        "severe_force_threshold": 60.0,
+        "terminate_on_severe": true,
+        "terminate_on_light": false
+      },
+      "observation_noise": false,
+      "action_order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "action_scales": {
+        "joint_pos": {
+          ".*_hip_joint": 0.25,
+          ".*_thigh_joint": 0.6,
+          ".*_calf_joint": 0.8
+        },
+        "wheel_vel": 35.0
+      },
+      "terrain_sizes_m": [
+        16.0,
+        16.0
+      ],
+      "platform_boxes": null
+    },
+    {
+      "terrain": "up",
+      "level": 4,
+      "terrain_seed": 0,
+      "seed": 2026,
+      "controller_dt_s": 0.02,
+      "physics_dt_s": 0.005,
+      "decimation": 4,
+      "reset_pose_offset": [
+        -0.01378430426120758,
+        0.04103892296552658,
+        0.02298985794186592,
+        0.0,
+        0.0,
+        -0.03250587359070778
+      ],
+      "wheel_friction": [
+        [
+          0.8,
+          0.02,
+          0.001
+        ],
+        [
+          0.8,
+          0.02,
+          0.001
+        ],
+        [
+          0.8,
+          0.02,
+          0.001
+        ],
+        [
+          0.8,
+          0.02,
+          0.001
+        ]
+      ],
+      "front_sensor_collision_masks": [
+        [
+          "robot/front_sensor_cylinder_collision",
+          0,
+          0
+        ],
+        [
+          "robot/front_sensor_sphere_collision",
+          0,
+          0
+        ]
+      ],
+      "collision_termination": {
+        "force_threshold": 60.0,
+        "light_force_threshold": 10.0,
+        "severe_force_threshold": 60.0,
+        "terminate_on_severe": true,
+        "terminate_on_light": false
+      },
+      "observation_noise": false,
+      "action_order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "action_scales": {
+        "joint_pos": {
+          ".*_hip_joint": 0.25,
+          ".*_thigh_joint": 0.6,
+          ".*_calf_joint": 0.8
+        },
+        "wheel_vel": 35.0
+      },
+      "terrain_sizes_m": [
+        16.0,
+        16.0
+      ],
+      "platform_boxes": null
+    },
+    {
+      "terrain": "down",
+      "level": 4,
+      "terrain_seed": 0,
+      "seed": 2026,
+      "controller_dt_s": 0.02,
+      "physics_dt_s": 0.005,
+      "decimation": 4,
+      "reset_pose_offset": [
+        -0.01378430426120758,
+        0.04103892296552658,
+        0.02298985794186592,
+        0.0,
+        0.0,
+        -0.03250587359070778
+      ],
+      "wheel_friction": [
+        [
+          0.8,
+          0.02,
+          0.001
+        ],
+        [
+          0.8,
+          0.02,
+          0.001
+        ],
+        [
+          0.8,
+          0.02,
+          0.001
+        ],
+        [
+          0.8,
+          0.02,
+          0.001
+        ]
+      ],
+      "front_sensor_collision_masks": [
+        [
+          "robot/front_sensor_cylinder_collision",
+          0,
+          0
+        ],
+        [
+          "robot/front_sensor_sphere_collision",
+          0,
+          0
+        ]
+      ],
+      "collision_termination": {
+        "force_threshold": 60.0,
+        "light_force_threshold": 10.0,
+        "severe_force_threshold": 60.0,
+        "terminate_on_severe": true,
+        "terminate_on_light": false
+      },
+      "observation_noise": false,
+      "action_order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "action_scales": {
+        "joint_pos": {
+          ".*_hip_joint": 0.25,
+          ".*_thigh_joint": 0.6,
+          ".*_calf_joint": 0.8
+        },
+        "wheel_vel": 35.0
+      },
+      "terrain_sizes_m": [
+        16.0,
+        16.0
+      ],
+      "platform_boxes": null
+    }
+  ],
+  "low_speed": [
+    {
+      "terrain": "flat",
+      "level": 0,
+      "terrain_seed": 0,
+      "seed": 2026,
+      "controller_dt_s": 0.02,
+      "physics_dt_s": 0.005,
+      "decimation": 4,
+      "reset_pose_offset": [
+        -0.01378430426120758,
+        0.04103892296552658,
+        0.02298985794186592,
+        0.0,
+        0.0,
+        -0.03250587359070778
+      ],
+      "wheel_friction": [
+        [
+          0.8,
+          0.02,
+          0.001
+        ],
+        [
+          0.8,
+          0.02,
+          0.001
+        ],
+        [
+          0.8,
+          0.02,
+          0.001
+        ],
+        [
+          0.8,
+          0.02,
+          0.001
+        ]
+      ],
+      "front_sensor_collision_masks": [
+        [
+          "robot/front_sensor_cylinder_collision",
+          0,
+          0
+        ],
+        [
+          "robot/front_sensor_sphere_collision",
+          0,
+          0
+        ]
+      ],
+      "collision_termination": {
+        "force_threshold": 60.0,
+        "light_force_threshold": 10.0,
+        "severe_force_threshold": 60.0,
+        "terminate_on_severe": true,
+        "terminate_on_light": false
+      },
+      "observation_noise": false,
+      "action_order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "action_scales": {
+        "joint_pos": {
+          ".*_hip_joint": 0.25,
+          ".*_thigh_joint": 0.6,
+          ".*_calf_joint": 0.8
+        },
+        "wheel_vel": 35.0
+      },
+      "terrain_sizes_m": [
+        16.0,
+        16.0
+      ],
+      "platform_boxes": null
+    }
+  ],
+  "range": [
+    {
+      "terrain": "flat",
+      "level": 0,
+      "terrain_seed": 0,
+      "seed": 2026,
+      "controller_dt_s": 0.02,
+      "physics_dt_s": 0.005,
+      "decimation": 4,
+      "reset_pose_offset": [
+        -0.01378430426120758,
+        0.04103892296552658,
+        0.02298985794186592,
+        0.0,
+        0.0,
+        -0.03250587359070778
+      ],
+      "wheel_friction": [
+        [
+          0.8,
+          0.02,
+          0.001
+        ],
+        [
+          0.8,
+          0.02,
+          0.001
+        ],
+        [
+          0.8,
+          0.02,
+          0.001
+        ],
+        [
+          0.8,
+          0.02,
+          0.001
+        ]
+      ],
+      "front_sensor_collision_masks": [
+        [
+          "robot/front_sensor_cylinder_collision",
+          0,
+          0
+        ],
+        [
+          "robot/front_sensor_sphere_collision",
+          0,
+          0
+        ]
+      ],
+      "collision_termination": {
+        "force_threshold": 60.0,
+        "light_force_threshold": 10.0,
+        "severe_force_threshold": 60.0,
+        "terminate_on_severe": true,
+        "terminate_on_light": false
+      },
+      "observation_noise": false,
+      "action_order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "action_scales": {
+        "joint_pos": {
+          ".*_hip_joint": 0.25,
+          ".*_thigh_joint": 0.6,
+          ".*_calf_joint": 0.8
+        },
+        "wheel_vel": 35.0
+      },
+      "terrain_sizes_m": [
+        16.0,
+        16.0
+      ],
+      "platform_boxes": null
+    }
+  ],
+  "fixed_stop": [
+    {
+      "terrain": "flat",
+      "level": 0,
+      "terrain_seed": 0,
+      "seed": 2026,
+      "controller_dt_s": 0.02,
+      "physics_dt_s": 0.005,
+      "decimation": 4,
+      "reset_pose_offset": [
+        -0.01378430426120758,
+        0.04103892296552658,
+        0.02298985794186592,
+        0.0,
+        0.0,
+        -0.03250587359070778
+      ],
+      "wheel_friction": [
+        [
+          0.8,
+          0.02,
+          0.001
+        ],
+        [
+          0.8,
+          0.02,
+          0.001
+        ],
+        [
+          0.8,
+          0.02,
+          0.001
+        ],
+        [
+          0.8,
+          0.02,
+          0.001
+        ]
+      ],
+      "front_sensor_collision_masks": [
+        [
+          "robot/front_sensor_cylinder_collision",
+          0,
+          0
+        ],
+        [
+          "robot/front_sensor_sphere_collision",
+          0,
+          0
+        ]
+      ],
+      "collision_termination": {
+        "force_threshold": 60.0,
+        "light_force_threshold": 10.0,
+        "severe_force_threshold": 60.0,
+        "terminate_on_severe": true,
+        "terminate_on_light": false
+      },
+      "observation_noise": false,
+      "action_order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "action_scales": {
+        "joint_pos": {
+          ".*_hip_joint": 0.25,
+          ".*_thigh_joint": 0.6,
+          ".*_calf_joint": 0.8
+        },
+        "wheel_vel": 35.0
+      },
+      "terrain_sizes_m": [
+        16.0,
+        16.0
+      ],
+      "platform_boxes": null
+    },
+    {
+      "terrain": "rubble",
+      "level": 2,
+      "terrain_seed": 0,
+      "seed": 2026,
+      "controller_dt_s": 0.02,
+      "physics_dt_s": 0.005,
+      "decimation": 4,
+      "reset_pose_offset": [
+        2.930000066757202,
+        0.04103892296552658,
+        0.07999999821186066,
+        0.0,
+        0.0,
+        -0.03250587359070778
+      ],
+      "wheel_friction": [
+        [
+          0.8,
+          0.02,
+          0.001
+        ],
+        [
+          0.8,
+          0.02,
+          0.001
+        ],
+        [
+          0.8,
+          0.02,
+          0.001
+        ],
+        [
+          0.8,
+          0.02,
+          0.001
+        ]
+      ],
+      "front_sensor_collision_masks": [
+        [
+          "robot/front_sensor_cylinder_collision",
+          0,
+          0
+        ],
+        [
+          "robot/front_sensor_sphere_collision",
+          0,
+          0
+        ]
+      ],
+      "collision_termination": {
+        "force_threshold": 60.0,
+        "light_force_threshold": 10.0,
+        "severe_force_threshold": 60.0,
+        "terminate_on_severe": true,
+        "terminate_on_light": false
+      },
+      "observation_noise": false,
+      "action_order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "action_scales": {
+        "joint_pos": {
+          ".*_hip_joint": 0.25,
+          ".*_thigh_joint": 0.6,
+          ".*_calf_joint": 0.8
+        },
+        "wheel_vel": 35.0
+      },
+      "terrain_sizes_m": [
+        16.0,
+        16.0
+      ],
+      "platform_boxes": null
+    },
+    {
+      "terrain": "slope",
+      "level": 2,
+      "terrain_seed": 0,
+      "seed": 2026,
+      "controller_dt_s": 0.02,
+      "physics_dt_s": 0.005,
+      "decimation": 4,
+      "reset_pose_offset": [
+        -0.01378430426120758,
+        0.04103892296552658,
+        0.02298985794186592,
+        0.0,
+        0.0,
+        -0.03250587359070778
+      ],
+      "wheel_friction": [
+        [
+          0.8,
+          0.02,
+          0.001
+        ],
+        [
+          0.8,
+          0.02,
+          0.001
+        ],
+        [
+          0.8,
+          0.02,
+          0.001
+        ],
+        [
+          0.8,
+          0.02,
+          0.001
+        ]
+      ],
+      "front_sensor_collision_masks": [
+        [
+          "robot/front_sensor_cylinder_collision",
+          0,
+          0
+        ],
+        [
+          "robot/front_sensor_sphere_collision",
+          0,
+          0
+        ]
+      ],
+      "collision_termination": {
+        "force_threshold": 60.0,
+        "light_force_threshold": 10.0,
+        "severe_force_threshold": 60.0,
+        "terminate_on_severe": true,
+        "terminate_on_light": false
+      },
+      "observation_noise": false,
+      "action_order": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "action_scales": {
+        "joint_pos": {
+          ".*_hip_joint": 0.25,
+          ".*_thigh_joint": 0.6,
+          ".*_calf_joint": 0.8
+        },
+        "wheel_vel": 35.0
+      },
+      "terrain_sizes_m": [
+        16.0,
+        16.0
+      ],
+      "platform_boxes": null
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 import json
+from copy import deepcopy
 from types import SimpleNamespace
 
 import numpy as np
@@ -128,6 +129,7 @@ def test_standing_history_and_coordinate_contract():
         assert (state[:, 0] <= -0.60).all() and (state[:, 0] >= -0.85).all()
         assert torch.equal(task.history, task.history[:, :1].expand(-1, 5, -1))
         assert task.history[..., 42:].eq(1).all()
+        assert task.contact_force.eq(0).all()
         assert task.history[..., 30:42].eq(0).all()
         assert task.reached_index.eq(-1).all()
         assert all(part.isfinite().all() for part in obs.values())
@@ -189,15 +191,18 @@ def test_commands_and_physically_visited_nodes_have_independent_monotone_progres
             env.close()
 
 
+@pytest.mark.parametrize("backend", ["mujoco", "mjwarp"])
 @torch.inference_mode()
-def test_live_snapshot_reproduces_actor_observation_action_and_selected_reset():
+def test_live_snapshot_reproduces_actor_observation_action_and_selected_reset(backend):
+    if backend == "mjwarp" and not torch.cuda.is_available():
+        pytest.skip("MJWarp requires CUDA")
     cfg = settings()
-    env = ppo.build_env(cfg, num_envs=2, backend="mujoco")
+    env = ppo.build_env(cfg, num_envs=2, backend=backend)
     try:
         vector = ClimbingVector(env)
         task = env.task
         obs = vector.get_observations()
-        actor = make_actor(task, obs, cfg)
+        actor = make_actor(task, obs, cfg).to(env.device)
         for _ in range(8):
             obs, _, done, _ = vector.step(actor(obs))
             assert not done.any()
@@ -211,13 +216,17 @@ def test_live_snapshot_reproduces_actor_observation_action_and_selected_reset():
         before = {key: value[0].clone() for key, value in before.items()}
         original_pose = task.pose_state()[0].clone()
         history = task.history.clone()
-        other_force = task.contact_force[1].clone()
+        original_force = task.contact_force.clone()
         prev_target = task.previous_target[0].clone()
         task.pspi.capture(
-            task.terrain_level, task.node, torch.tensor([True, False]), snapshot(task), 0
+            task.terrain_level,
+            task.node,
+            torch.tensor([True, False], device=env.device),
+            snapshot(task),
+            0,
         )
         task.pspi.proposed[0] = 3
-        env.reset(torch.tensor([0]))
+        env.reset(torch.tensor([0], device=env.device))
         after = vector.get_observations()
         torch.testing.assert_close(task.pose_state()[0], original_pose, atol=2e-6, rtol=1e-6)
         for key in ppo.ACTOR_GROUPS:
@@ -226,7 +235,7 @@ def test_live_snapshot_reproduces_actor_observation_action_and_selected_reset():
             actor(after)[0], actor({k: v[None] for k, v in before.items()})[0], atol=2e-6, rtol=1e-6
         )
         torch.testing.assert_close(task.history, history)
-        torch.testing.assert_close(task.contact_force[1], other_force)
+        torch.testing.assert_close(task.contact_force, original_force)
         torch.testing.assert_close(task.previous_target[0], prev_target)
         assert task.age[0] == task.hold[0] == 0
         assert task.reached_index[0] == 2 and task.active_index[0] == 3
@@ -235,7 +244,7 @@ def test_live_snapshot_reproduces_actor_observation_action_and_selected_reset():
         torch.testing.assert_close(task.previous_target, expected)
         task.pspi.pool["level"][3, 0] = 1
         with pytest.raises(RuntimeError, match="snapshot slope"):
-            env.reset(torch.tensor([0]))
+            env.reset(torch.tensor([0], device=env.device))
     finally:
         env.close()
 
@@ -332,6 +341,99 @@ def test_reward_load_surface_and_stability_gates():
     assert hold[0] < hold[1] < hold[2]
     assert stable.tolist() == [0, 0, pytest.approx(2.2), 0]
     assert posture.tolist() == [0, 0, pytest.approx(0.1), 0]
+    _, reduced_hold, _, _ = contact_rewards(
+        d,
+        loaded,
+        torch.tensor([True, True, True, False]),
+        torch.ones(4),
+        torch.zeros(4),
+        {**cfg, "ground_hold": 0.2},
+    )
+    torch.testing.assert_close(reduced_hold[:3], hold[:3])
+    torch.testing.assert_close(reduced_hold[3], hold[3] * (0.2 / cfg["hold"]))
+
+
+@torch.inference_mode()
+def test_ground_progress_uses_actual_displacement_and_resets_origin():
+    cfg = settings()
+    cfg["rewards"]["ground_progress"] = 12.0
+    env = ppo.build_env(cfg, num_envs=2, backend="mujoco")
+    try:
+        task = env.task
+        vector = ClimbingVector(env)
+        column = task.reward_names.index("ground_progress")
+        for _ in range(2):
+            before = task.pose_state()[:, 0].clone()
+            torch.testing.assert_close(
+                task.previous_ground_gap, task.near_x[task.terrain_level] - before
+            )
+            previous_reward = task.reward_sums[:, column].sum().clone()
+            _, _, done, _ = vector.step(torch.zeros(2, 12))
+            assert not done.any()
+            after = task.pose_state()[:, 0]
+            expected = 12.0 * (after - before).clamp(-0.65 * task.dt, 0.65 * task.dt).sum()
+            torch.testing.assert_close(
+                task.reward_sums[:, column].sum() - previous_reward, expected
+            )
+            env.reset(torch.tensor([0]))
+    finally:
+        env.close()
+
+
+@torch.inference_mode()
+def test_ground_visit_requires_measured_swing_and_landing_when_enabled():
+    cfg = settings()
+    cfg["stand_distance_m"] = [0.725, 0.725]
+    cfg["sequence"]["minimum_airborne_transfer_m"] = 0.02
+    env = ppo.build_env(cfg, num_envs=1, backend="mujoco")
+    try:
+        task = env.task
+        initial, target = task.ground_centers[0, :2]
+        base = task.sequence_base_x[0, 1:2]
+        load = torch.full((1, 4), 30.0)
+        ramp = torch.zeros_like(load)
+        safe = torch.ones(1, dtype=torch.bool)
+        # A dragged foot at precisely the requested point cannot create a ground visit.
+        visited, new, _, _ = task.advance_sequence(target[None], base, load, ramp, safe)
+        assert visited.item() == -1 and not new.item()
+        swing_load = load.clone()
+        swing_load[0, 3] = 0
+        swing = initial.clone()
+        swing[3, 2] += 0.035
+        task.advance_sequence(swing[None], base, swing_load, ramp, safe)
+        swing[3, 0] = target[3, 0]
+        task.advance_sequence(swing[None], base, swing_load, ramp, safe)
+        live = deepcopy(task.curriculum_state())
+        task.restore_curriculum(live)
+        env.reset()
+        for key in task._TRANSFER_FIELDS:
+            torch.testing.assert_close(getattr(task, key), live["live"][key])
+        visited, new, _, _ = task.advance_sequence(target[None], base, load, ramp, safe)
+        assert visited.item() == 1 and new.item()
+        visited, new, _, _ = task.advance_sequence(target[None], base, load, ramp, safe)
+        assert visited.item() == 1 and not new.item()
+    finally:
+        env.close()
+
+
+@torch.inference_mode()
+def test_ground_swing_progress_has_no_positive_loaded_motion_reward():
+    cfg = settings()
+    cfg["sequence"]["minimum_airborne_transfer_m"] = 0.02
+    cfg["rewards"]["ground_swing_progress"] = 12.0
+    env = ppo.build_env(cfg, num_envs=1, backend="mujoco")
+    try:
+        task = env.task
+        vector = ClimbingVector(env)
+        column = task.reward_names.index("ground_swing_progress")
+        for _ in range(5):
+            before = task.reward_sums[:, column].sum().clone()
+            _, _, done, _ = vector.step(torch.zeros(1, 12))
+            assert not done.any()
+            assert (task.contact_status()[0] > cfg["rear_load_n"]).all()
+            assert task.reward_sums[:, column].sum() <= before
+    finally:
+        env.close()
 
 
 @torch.inference_mode()
@@ -544,3 +646,56 @@ def test_stable_physical_snapshot_restores_as_dual_until_timer_rebuilds():
         assert task.exploration_stage().item() == 4
     finally:
         env.close()
+
+
+@pytest.mark.parametrize("backend", ["mujoco", "mjwarp"])
+@pytest.mark.parametrize("level", range(8))
+@torch.inference_mode()
+def test_normal_reset_contact_history_is_backend_independent(backend, level):
+    if backend == "mjwarp" and not torch.cuda.is_available():
+        pytest.skip("MJWarp needs CUDA")
+    cfg = settings()
+    cfg["stand_distance_m"] = [0.725, 0.725]
+    env = ppo.build_env(cfg, num_envs=2, backend=backend, evaluation=(level, "standing"))
+    try:
+        task = env.task
+        vector = ClimbingVector(env)
+        assert task.history[..., 42:].eq(1).all()
+        assert task.contact_force.eq(0).all()
+        for _ in range(5):
+            _, _, done, _ = vector.step(torch.zeros(2, 12, device=env.device))
+            assert not done.any()
+            ground, _ = task.contact_status()
+            assert (ground > cfg["rear_load_n"]).all()
+            assert task.history[..., 42:].eq(1).all()
+        other_history = task.history[1].clone()
+        other_force = task.contact_force[1].clone()
+        other_state = task.pose_state()[1].clone()
+        other_target = task.previous_target[1].clone()
+        other_obs = vector.get_observations()[1].clone()
+        env.reset(torch.tensor([0], device=env.device))
+        assert task.history[0, :, 42:].eq(1).all()
+        assert task.contact_force[0].eq(0).all()
+        torch.testing.assert_close(task.history[1], other_history)
+        torch.testing.assert_close(task.contact_force[1], other_force)
+        torch.testing.assert_close(task.pose_state()[1], other_state)
+        torch.testing.assert_close(task.previous_target[1], other_target)
+        for key, value in other_obs.items():
+            torch.testing.assert_close(vector.get_observations()[1][key], value)
+    finally:
+        env.close()
+
+
+def test_guard_probe_does_not_sample_or_mutate_distribution():
+    cfg = settings()
+    obs = {name: torch.randn(3, width) for name, width in ppo.ContactTrackerTask.OBS_WIDTHS.items()}
+    task = SimpleNamespace(targets=SimpleNamespace(scale=torch.full((12,), 1.3)))
+    actor = make_actor(task, obs, cfg)
+    actor(obs, stochastic_output=True)
+    before = tuple(p.clone() for p in actor.output_distribution_params)
+    rng = torch.get_rng_state().clone()
+    actual = actor.distribution_parameters(obs)
+    assert torch.equal(rng, torch.get_rng_state())
+    for a, b, c in zip(actual, before, actor.output_distribution_params, strict=True):
+        torch.testing.assert_close(a, b)
+        torch.testing.assert_close(b, c)

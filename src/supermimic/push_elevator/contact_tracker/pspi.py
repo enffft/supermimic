@@ -139,6 +139,7 @@ class PSPI:
     def capture(self, level, node, valid, snapshot, update):
         # Limit duplication from a single time slice. The ring also bounds memory.
         groups = level * len(self.nodes) + node
+        captured = torch.zeros_like(valid)
         for group in groups[valid].unique().tolist():
             rows = (valid & (groups == group)).nonzero().flatten()
             n = min(len(rows), 4, self.capacity)
@@ -157,6 +158,8 @@ class PSPI:
             for name, value in snapshot.items():
                 self.pool[name][group, slots] = value[rows]
             self.pool["update"][group, slots] = update
+            captured[rows] = True
+        return captured
 
     def assign(self):
         if self.fixed_level is not None:

@@ -346,6 +346,30 @@ def save_timed_checkpoint(
     pending.replace(latest)
 
 
+def rewind_metrics(directory, update):
+    path = directory / "metrics.jsonl"
+    if not path.exists():
+        return
+    lines = path.read_bytes().splitlines(keepends=True)
+    retained = []
+    for index, line in enumerate(lines):
+        try:
+            record = json.loads(line)
+        except json.JSONDecodeError:
+            if index != len(lines) - 1 or line.endswith(b"\n"):
+                raise
+            # A killed process can leave a partial final record. Archive it below.
+            break
+        if record["update"] <= update:
+            retained.append(line if line.endswith(b"\n") else line + b"\n")
+    if retained == lines:
+        return
+    pending = directory / "metrics.tmp"
+    pending.write_bytes(b"".join(retained))
+    os.link(path, directory / f"metrics.interrupted.{time.time_ns()}.jsonl")
+    pending.replace(path)
+
+
 def load_policy(env, cfg, payload):
     if payload["contract"]["actor"] != actor_contract(env.task) or payload["contract"][
         "bank"
@@ -464,6 +488,7 @@ class TrainingRecipe:
     update: Callable = ppo_update
     checkpoint_minutes: tuple[int, ...] = ()
     checkpoint_interval_minutes: int | None = None
+    recovery_interval_minutes: int | None = None
     retain_initial_checkpoint: bool = False
     flat_loco: bool = False
     validate: Callable | None = None
@@ -514,6 +539,7 @@ def train_in_directory(args, cfg, out, recipe):
     handlers = {sig: signal.signal(sig, request_stop) for sig in (signal.SIGINT, signal.SIGTERM)}
     env = None
     update, elapsed = 0, 0.0
+    attempted_updates = 0
     last_saved_update = saved["update"] if saved else None
     try:
         env = recipe.build(cfg, num_envs=cfg["num_envs"])
@@ -537,7 +563,9 @@ def train_in_directory(args, cfg, out, recipe):
                 and task.config["curriculum"]["nominal_surface_distance"] == 0.75
             ):
                 raise ValueError("Formal PPO requires the full 75 cm course and autonomous resets")
-            start_levels = cfg["climbing"].get("wall_brace", {}).get("initial_slopes", task.slopes[0])
+            start_levels = (
+                cfg["climbing"].get("wall_brace", {}).get("initial_slopes", task.slopes[0])
+            )
             if saved:
                 start_levels = "restored from checkpoint"
             print(
@@ -553,8 +581,11 @@ def train_in_directory(args, cfg, out, recipe):
         runner = OnPolicyRunner(vector, deepcopy(run_config), device=str(vector.device))
         if saved:
             update, elapsed, origin = saved["update"], saved["elapsed"], saved["origin"]
+            attempted_updates = saved.get("attempted_updates", update)
             task.set_training_update(update)
             restore_training(env, runner, saved, contract)
+            if recipe.recovery_interval_minutes is not None:
+                rewind_metrics(out, update)
         else:
             origin = recipe.initialize(args, runner, vector.device)
         write_json(out / "resolved.json", {**contract, "run_config": cfg, "origin": origin})
@@ -562,7 +593,7 @@ def train_in_directory(args, cfg, out, recipe):
         def payload():
             return checkpoint_payload(
                 env, runner, contract, cfg, update, elapsed, origin, schema=recipe.schema
-            )
+            ) | {"attempted_updates": attempted_updates}
 
         if (minutes or interval is not None) and not has_latest:
             save_timed_checkpoint(
@@ -588,7 +619,9 @@ def train_in_directory(args, cfg, out, recipe):
                 since = time.monotonic()
                 task.set_training_update(update)
                 stats = recipe.update(vector, runner, ppo["rollout_steps"])
-                update += 1
+                attempted_updates += 1
+                rejected = bool(stats.get("ppo/rejected_update"))
+                update += int(not rejected)
                 stats.update(task.climbing_metrics())
                 elapsed_update = time.monotonic() - since
                 previous_elapsed = elapsed
@@ -609,6 +642,22 @@ def train_in_directory(args, cfg, out, recipe):
                 if recipe.stop_reason is not None:
                     stop_reason = recipe.stop_reason(task, stats, elapsed)
                     stop = stop or stop_reason is not None
+                if rejected:
+                    stop = True
+                    stop_reason = "PPO update rejected and rolled back"
+                    # The saved robot state is post-rollout under the restored policy.
+                    # Keep the accepted-update index and record the consumed attempt separately.
+                    save_timed_checkpoint(out, payload(), previous_elapsed, (), numbered=False)
+                    last_saved_update = update
+                    record = {
+                        "accepted_update": update,
+                        "attempted_update": attempted_updates,
+                        "elapsed_seconds": elapsed,
+                        **stats,
+                    }
+                    write_json(out / f"rejected_attempt_{attempted_updates:06d}.json", record)
+                    print(json.dumps(record, allow_nan=False), flush=True)
+                    break
                 boundary = (
                     stop
                     or elapsed >= 60 * cfg["training_minutes"]
@@ -622,6 +671,12 @@ def train_in_directory(args, cfg, out, recipe):
                 if interval is not None:
                     period = 60 * interval
                     timed_save = boundary or previous_elapsed // period < elapsed // period
+                if recipe.recovery_interval_minutes is not None:
+                    recovery_period = 60 * recipe.recovery_interval_minutes
+                    timed_save |= (
+                        update == 1
+                        or previous_elapsed // recovery_period < elapsed // recovery_period
+                    )
                 if timed_save:
                     save_timed_checkpoint(
                         out,
@@ -658,6 +713,7 @@ def train_in_directory(args, cfg, out, recipe):
             out / "status.json",
             {
                 "state": "stopped" if stop else "finished",
+                "attempted_updates": attempted_updates,
                 **({"reason": stop_reason} if stop_reason else {}),
                 "update": update,
                 "elapsed_seconds": elapsed,

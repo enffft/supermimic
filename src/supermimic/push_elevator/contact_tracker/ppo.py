@@ -21,6 +21,7 @@ from ..dual_head_ppo import intermediate_layers, observation_scale
 from ..scene import ROOT
 from ..unilab.env import make_env
 from .data import BANK, SETTINGS, SLOPES, scene_config
+from .health import guarded_update
 from .pspi import OUTCOMES, episode_rates
 from .task import ACTOR_GROUPS, AUDIT_GEOMS, EXPLORATION_STAGES, ContactTrackerTask
 
@@ -66,6 +67,12 @@ class ContactActor(MLPModel):
                 float((maximum_std_rad / scale).max()),
             ),
         )
+
+    def distribution_parameters(self, obs):
+        features = self.mlp(torch.cat([obs[key] for key in ACTOR_GROUPS], -1))
+        mean = self.mean_head(features).tanh()
+        log_std = self.log_std_head(features).clamp(self.min_log_std, self.max_log_std)
+        return mean, log_std.exp()
 
     def forward(self, obs, masks=None, hidden_state=None, stochastic_output=False):
         features = self.mlp(torch.cat([obs[key] for key in ACTOR_GROUPS], -1))
@@ -123,6 +130,9 @@ def build_env(cfg, *, num_envs, backend, visual=False, evaluation=None):
             "evaluation": evaluation,
         },
         settings_overrides={"approach": {"enable_button_manipulation": False}},
+        mjwarp_constraint_capacity=cfg.get("mjwarp_constraint_capacity")
+        if backend == "mjwarp"
+        else None,
         nominal_fixtures=True,
     )
     try:
@@ -205,19 +215,23 @@ def update(vector, runner, rollout_steps):
     obs = vector.get_observations()
     task = vector.unilab.task
     exploration = []
+    probe_indices = []
+    first_residuals = []
+    sampled_clipping, sampled_target_jumps = [], []
     with torch.inference_mode():
-        probe = obs[: min(vector.num_envs, 1024)]
         for step in range(rollout_steps):
             action = alg.act(obs)
-            if step == 0:
-                old = tuple(
-                    param[: len(probe)].clone() for param in alg.actor.output_distribution_params
-                )
             std = alg.actor.output_distribution_params[1] * alg.actor.action_scale
-            # Use a rotating, deterministic subset of rollout worlds for distribution diagnostics.
             selection = slice(step % 8, None, 8)
             stage = task.exploration_stage()[selection]
             exploration.append((std[selection], stage))
+            probe_indices.append(task.rows[selection] + step * vector.num_envs)
+            starting = task.age == 0
+            target = task.targets.decode(action)
+            unclipped = task.default + action * task.targets.scale
+            sampled_clipping.append((target[selection] != unclipped[selection]).float())
+            sampled_target_jumps.append((target[selection] - task.previous_target[selection]).abs())
+            first_residuals.append((target - task.default)[starting].abs())
             obs, reward, done, extra = vector.step(action)
             if extra["terminal"] is not None:
                 raise RuntimeError("Mani uses a finite horizon, including its timeout penalty")
@@ -239,69 +253,120 @@ def update(vector, runner, rollout_steps):
         ).all():
             raise RuntimeError("Non-finite rollout or GAE")
         if int(vector.unilab.overflow):
-            raise RuntimeError("MJWarp contact or constraint buffer overflow")
+            raise RuntimeError(
+                "MJWarp contact or constraint buffer overflow "
+                f"(contact_capacity={task.cfg['contact_capacity']}, "
+                f"constraint_capacity={task.cfg['constraint_capacity']})"
+            )
+        flat = storage.observations.flatten(0, 1)
+        sample_rows = torch.cat(probe_indices)
+        stages = torch.cat([stage for _, stage in exploration])
+        indices = [sample_rows[:: max(1, len(sample_rows) // 1024)]]
+        for i in range(len(EXPLORATION_STAGES)):
+            rows = sample_rows[stages == i]
+            indices.append(rows[:: max(1, len(rows) // 64)][:64])
+        probe = flat[torch.cat(indices)].clone()
+        old = tuple(param.clone() for param in alg.actor.distribution_parameters(probe))
+        first = torch.cat(first_residuals).flatten()
+        rollout_metrics = {}
+        for name, values in (
+            ("returns", storage.returns),
+            ("value_prediction", storage.values),
+            ("advantage", storage.advantages),
+        ):
+            rollout_metrics.update(
+                {
+                    f"ppo/{name}_min": float(values.min()),
+                    f"ppo/{name}_max": float(values.max()),
+                    f"ppo/{name}_std": float(values.std()),
+                }
+            )
+        if first.numel():
+            rollout_metrics["actor/first_action_residual"] = float(first.mean())
+            rollout_metrics["actor/first_action_residual_max"] = float(first.max())
+            rollout_metrics["actor/first_action_residual_p90"] = float(first.quantile(0.9))
+        clipping = torch.cat(sampled_clipping)
+        jumps = torch.cat(sampled_target_jumps)
+        rollout_metrics["actor/physical_joint_clip_fraction"] = float(clipping.mean())
+        rollout_metrics["actor/target_jump_rad"] = float(jumps.mean())
+        rollout_metrics["actor/target_jump_rad_p90"] = float(jumps.flatten().quantile(0.9))
+        for joint, (clip, jump) in enumerate(zip(clipping.mean(0), jumps.mean(0), strict=True)):
+            rollout_metrics[f"actor/joint_clip_fraction_{joint}"] = float(clip)
+            rollout_metrics[f"actor/target_jump_rad_{joint}"] = float(jump)
+        features = alg.actor.mlp(torch.cat([probe[key] for key in ACTOR_GROUPS], -1))
+        raw_mean = alg.actor.mean_head(features)
+        raw_std = alg.actor.log_std_head(features)
+        physical_std = old[1] * alg.actor.action_scale
+        rollout_metrics.update(
+            {
+                "actor/mean_pre_tanh_p99": float(raw_mean.abs().flatten().quantile(0.99)),
+                "actor/mean_saturation_fraction": float((old[0].abs() >= 0.999).float().mean()),
+                "actor/log_std_raw_min": float(raw_std.min()),
+                "actor/log_std_raw_max": float(raw_std.max()),
+                "actor/log_std_lower_saturation": float(
+                    (raw_std < alg.actor.min_log_std).float().mean()
+                ),
+                "actor/log_std_upper_saturation": float(
+                    (raw_std > alg.actor.max_log_std).float().mean()
+                ),
+            }
+        )
+        for q, key in ((0.1, "p10"), (0.5, "p50"), (0.9, "p90")):
+            rollout_metrics[f"actor/physical_std_{key}"] = float(physical_std.flatten().quantile(q))
     collected = time.monotonic()
-    grad = torch.zeros(2, device=vector.device)
-    accepted = 0
-    # Native feed-forward storage uses a permutation of the first used rows.
     batch = vector.num_envs * rollout_steps
     covered_per_epoch = batch // alg.num_mini_batches * alg.num_mini_batches
     expected_steps = alg.num_learning_epochs * alg.num_mini_batches
-
-    def observe_step(optimizer, args, kwargs):
-        nonlocal accepted
-        norms = torch.stack(
-            [
-                torch.linalg.vector_norm(
-                    torch.stack(
-                        [
-                            parameter.grad.detach().norm()
-                            for parameter in model.parameters()
-                            if parameter.grad is not None
-                        ]
-                    )
-                )
-                for model in (alg.actor, alg.critic)
-            ]
-        )
-        if not norms.isfinite().all():
-            raise FloatingPointError("Non-finite PPO gradient")
-        grad.copy_(torch.maximum(grad, norms))
-        accepted += 1
-
-    hook = alg.optimizer.register_step_pre_hook(observe_step)
-    try:
-        losses = alg.update()
-    finally:
-        hook.remove()
+    health = task.tracker["ppo"]
+    losses, guard = guarded_update(
+        alg,
+        probe,
+        old,
+        max_lr=health["max_learning_rate"],
+        mean_limit=health["max_probe_kl"],
+        max_limit=health["max_probe_kl_per_row"],
+        critic_limit=health["max_probe_value"],
+    )
+    accepted = guard["ppo/accepted_minibatches"]
+    if losses is None:
+        return {
+            **rollout_metrics,
+            **guard,
+            "ppo/minibatches": 0,
+            "ppo/unique_coverage": 0.0,
+            "ppo/learning_rate": alg.learning_rate,
+            "performance/gpu_reserved_bytes": torch.cuda.memory_reserved(vector.device)
+            if vector.device.type == "cuda"
+            else 0,
+            "performance/rollout_seconds": collected - start,
+            "performance/optimize_seconds": time.monotonic() - collected,
+        }
     with torch.inference_mode():
         if accepted != expected_steps or covered_per_epoch != batch:
             raise RuntimeError(
                 f"Incomplete PPO optimization or coverage: {accepted}/{expected_steps}, "
                 f"{covered_per_epoch}/{batch}"
             )
-        alg.actor(probe, stochastic_output=True)
-        kl = alg.actor.get_kl_divergence(old, alg.actor.output_distribution_params).mean()
-        if not all(
-            p.isfinite().all() for model in (alg.actor, alg.critic) for p in model.parameters()
-        ):
-            raise FloatingPointError("Non-finite PPO parameters")
         std = torch.cat([values for values, _ in exploration])
         stages = torch.cat([stage for _, stage in exploration])
         result = {
+            **rollout_metrics,
+            **guard,
             "ppo/value_loss": losses["value"],
             "ppo/policy_loss": losses["surrogate"],
             "ppo/entropy": losses["entropy"],
-            "ppo/probe_kl": float(kl),
             "ppo/minibatches": accepted,
             "ppo/unique_coverage": covered_per_epoch / batch,
-            "ppo/actor_grad_clipped_peak": float(grad[0]),
-            "ppo/critic_grad_clipped_peak": float(grad[1]),
+            "ppo/actor_grad_clipped_peak": guard["ppo/actor_grad_after_clip"],
+            "ppo/critic_grad_clipped_peak": guard["ppo/critic_grad_after_clip"],
             "ppo/action_std": float((std / alg.actor.action_scale).mean()),
             "ppo/action_std_rad": float(std.mean()),
             "ppo/action_std_rad_min": float(std.min()),
             "ppo/action_std_rad_max": float(std.max()),
             "ppo/learning_rate": alg.learning_rate,
+            "performance/gpu_reserved_bytes": torch.cuda.memory_reserved(vector.device)
+            if vector.device.type == "cuda"
+            else 0,
             "performance/rollout_seconds": collected - start,
             "performance/optimize_seconds": time.monotonic() - collected,
         }
@@ -443,41 +508,64 @@ def train(args):
         if args.minutes is not None and args.minutes != cfg["training_minutes"]:
             raise ValueError("Resume requires the original time budget")
 
+    if not all(
+        key in cfg["ppo"]
+        for key in ("max_learning_rate", "max_probe_kl", "max_probe_kl_per_row", "max_probe_value")
+    ):
+        raise ValueError(
+            "Legacy training config: use the checkpoint for evaluation or start a guarded run"
+        )
+    if not 0 < cfg["ppo"]["learning_rate"] <= cfg["ppo"]["max_learning_rate"]:
+        raise ValueError("Initial learning rate must not exceed its ceiling")
     warned = False
+    collapse_windows = 0
 
     def monitor_progress(task, stats, elapsed):
-        nonlocal warned
-        if warned or elapsed < 60 * cfg["pspi"]["zero_progress_minutes"]:
-            return
-        warned = True
-        prefix = f"{SLOPES[task.pspi.frontier]}deg/standing"
-        diagnostics = {
-            key: stats.get(f"{prefix}/{key}", 0.0)
-            for key in (
-                "sequence/current_progress",
-                "sequence/physically_reached_progress",
-                "sequence/final_goal_activation_rate",
-                "forward_m",
-                "foot_error_m",
-            )
-        }
+        nonlocal warned, collapse_windows
+        if stats.get("ppo/rejected_update"):
+            return "PPO update rejected and rolled back"
+        prefixes = [f"{slope}deg/standing" for slope in SLOPES]
+        episodes = sum(stats.get(f"{p}/episodes", 0) for p in prefixes)
+        collisions = sum(stats.get(f"{p}/collision", 0) for p in prefixes)
+        duration = sum(
+            stats.get(f"{p}/episode/length_seconds", 0) * stats.get(f"{p}/episodes", 0)
+            for p in prefixes
+        ) / max(episodes, 1)
+        limit = cfg["pspi"]
+        collapse = (
+            episodes >= limit["collapse_min_episodes"]
+            and collisions / max(episodes, 1) >= limit["collapse_collision_rate"]
+            and duration < limit["collapse_episode_seconds"]
+        )
+        collapse_windows = collapse_windows + 1 if collapse else 0
+        stats["diagnostic/collapse_windows"] = collapse_windows
+        stats["episode/length_seconds"] = duration
+        stats["episode/collision_rate"] = collisions / max(episodes, 1)
+        stats["episode/fall_rate"] = sum(stats.get(f"{p}/fall", 0) for p in prefixes) / max(
+            episodes, 1
+        )
+        stats["episode/timeout_rate"] = sum(stats.get(f"{p}/timeout", 0) for p in prefixes) / max(
+            episodes, 1
+        )
+        if collapse_windows >= limit["collapse_windows"]:
+            return "Persistent collisions and short normal-start episodes"
         if (
             not task.node_visit_counts.any()
             and not task.pspi.totals[:, OUTCOMES.index("first")].any()
         ):
-            stats["diagnostic/no_physical_progress"] = 1
-            print(
-                f"WARNING: no ground visits or front support in the initial training window. {diagnostics}",
-                flush=True,
-            )
-        return
+            if not warned and elapsed >= 60 * limit["zero_progress_minutes"]:
+                warned = True
+                print("WARNING: no physical ground visit or front support", flush=True)
+            if elapsed >= 60 * limit["zero_progress_stop_minutes"]:
+                return "No physical ground visit or front support by diagnostic time limit"
+        return None
 
     def train_update(vector, runner, rollout_steps):
         stats = update(vector, runner, rollout_steps)
         task = vector.unilab.task
         number = task.update + 1
         since = time.monotonic()
-        if args.backend == "mjwarp":
+        if args.backend == "mjwarp" and not stats.get("ppo/rejected_update"):
             promotion_evaluation(task, runner.alg.actor, cfg, args.backend, number)
         stats["performance/promotion_eval_seconds"] = time.monotonic() - since
         return stats
@@ -492,6 +580,7 @@ def train(args):
         update=train_update,
         validate=validate,
         checkpoint_interval_minutes=interval,
+        recovery_interval_minutes=5,
         retain_initial_checkpoint=True,
         stop_reason=monitor_progress,
     )

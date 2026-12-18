@@ -270,6 +270,7 @@ def make_env(
     sim_dt=None,
     settings_path=None,
     settings_overrides=None,
+    mjwarp_constraint_capacity=None,
     episode_seconds=None,
     impulse_sensors=False,
     audit_geoms=(),
@@ -283,6 +284,8 @@ def make_env(
     settings = read_settings(settings_path)
     for section, values in (settings_overrides or {}).items():
         settings[section].update(values)
+    if mjwarp_constraint_capacity is not None:
+        settings["constraint_capacity"] = mjwarp_constraint_capacity
     slopes = config["curriculum"]["slopes"]
     slope = slopes[0] if slope is None else slope
     if backend_type not in ("mujoco", "mjwarp") or phase not in ("loco", "brace", "button", "approach_brace"):

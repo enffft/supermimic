@@ -55,9 +55,10 @@ class ResidualTargets(NamedTuple):
 def contact_rewards(distance, correct, final, stability, joint_error, cfg):
     proximity = (-distance / cfg["hold_sigma_m"]).exp()
     hold = torch.where(final[:, None], 1 + cfg["hold_alpha"] * proximity, proximity)
+    hold_weight = torch.where(final, cfg["hold"], cfg.get("ground_hold", cfg["hold"]))
     return (
         cfg["reach"] * (-distance / cfg["reach_sigma_m"]).exp().mean(-1),
-        cfg["hold"] * (correct * hold).mean(-1),
+        hold_weight * (correct * hold).mean(-1),
         cfg["stable"] * final * correct.all(-1) * stability,
         cfg["posture"]
         * final
@@ -76,6 +77,17 @@ class ContactTrackerTask(TaskState):
     ):
         super().__init__(env, model, *args, **kwargs)
         self.tracker = tracker
+        self.initial_single_foot_command = tracker["sequence"].get(
+            "initial_single_foot_command", False
+        )
+        self.minimum_airborne_transfer = tracker["sequence"].get("minimum_airborne_transfer_m", 0.0)
+        if self.initial_single_foot_command and tuple(tracker["stand_distance_m"]) != (
+            0.725,
+            0.725,
+        ):
+            raise ValueError(
+                "Single-foot initial-command diagnostic uses the validated nominal standing start"
+            )
         self.mode.fill_(True)
         limits = command_limits(model, self, tracker["joint_margin_rad"])
         self.targets = ResidualTargets(
@@ -151,7 +163,16 @@ class ContactTrackerTask(TaskState):
         self.from_pool = torch.zeros_like(self.mode)
         self.saved_force = torch.zeros_like(self.contact_force)
         self.start_x = torch.zeros_like(self.slip)
+        self.previous_ground_gap = torch.zeros_like(self.slip)
         self.start_feet = self.default.new_zeros((self.n, 4, 3))
+        self.previous_ground_feet = torch.zeros_like(self.start_feet)
+        self.ground_best_error = torch.zeros_like(self.start_feet[..., 0])
+        self.ground_best_command = torch.full_like(self.rows, -1)
+        self.swing_start = torch.zeros_like(self.start_feet)
+        self.swing_last = torch.zeros_like(self.start_feet)
+        self.swing_airborne = torch.zeros_like(self.start_feet[..., 0], dtype=torch.bool)
+        self.swing_touchdown_pending = torch.zeros_like(self.swing_airborne)
+        self.ground_landing = torch.zeros_like(self.mode)
         self.precise_hold = torch.zeros_like(self.rows)
         self.reached_precision = torch.zeros_like(self.mode)
         self.stage_reward = torch.zeros_like(self.slip)
@@ -178,6 +199,35 @@ class ContactTrackerTask(TaskState):
         self.resume_snapshot = None
         self.step_sums = self.default.new_zeros((self.pspi.groups, len(STEP_METRICS)))
         self.window_steps_by_group = torch.zeros_like(self.pspi.steps)
+        self.window_episode_age = torch.zeros_like(self.pspi.steps)
+        self.ground_diagnostic_names = (
+            "actual_motion_rate",
+            "first_foot_lift_rate",
+            "first_foot_displacement_m",
+            "target_foot_progress_m",
+            "all_feet_position_match_rate",
+            "all_feet_loaded_rate",
+            "base_lag_pass_rate",
+            "minimum_motion_pass_rate",
+            "physical_visit_rate",
+            "snapshot_capture_candidate_rate",
+            "snapshot_capture_rate",
+            "active_all_feet_position_match_rate",
+            "active_base_lag_pass_rate",
+            "landing_transfer_pass_rate",
+            "active_error_FL_m",
+            "active_error_FR_m",
+            "active_error_RL_m",
+            "active_error_RR_m",
+        )
+        self.ground_sums = self.default.new_zeros(
+            (self.pspi.groups, len(self.ground_diagnostic_names))
+        )
+        self.ground_steps = torch.zeros_like(self.pspi.steps)
+        self.ground_progress_weight = tracker["rewards"].get("ground_progress", 0.0)
+        self.ground_swing_progress_weight = tracker["rewards"].get("ground_swing_progress", 0.0)
+        if self.ground_swing_progress_weight and not self.minimum_airborne_transfer:
+            raise ValueError("Ground swing progress requires measured ground transfer tracking")
         self.reward_names = (
             *TASK_REWARDS,
             "local_success",
@@ -190,6 +240,10 @@ class ContactTrackerTask(TaskState):
             "safety",
             "timeout",
         )
+        if self.ground_progress_weight:
+            self.reward_names += ("ground_progress",)
+        if self.ground_swing_progress_weight:
+            self.reward_names += ("ground_swing_progress",)
         self.reward_sums = self.default.new_zeros((self.pspi.groups, len(self.reward_names)))
         self.terminal_goal = torch.zeros_like(self.rows)
         self.terminal_active = torch.zeros_like(self.rows)
@@ -224,6 +278,14 @@ class ContactTrackerTask(TaskState):
         "start_feet",
         "episode_count",
     )
+    _TRANSFER_FIELDS = (
+        "swing_start",
+        "swing_last",
+        "swing_airborne",
+        "swing_touchdown_pending",
+        "ground_landing",
+    )
+    _SWING_REWARD_FIELDS = ("ground_best_error", "ground_best_command")
 
     def curriculum_state(self):
         return {
@@ -232,6 +294,16 @@ class ContactTrackerTask(TaskState):
             "node_visit_counts": self.node_visit_counts,
             "live": {
                 **{key: getattr(self, key) for key in self._LIVE_FIELDS},
+                **(
+                    {key: getattr(self, key) for key in self._TRANSFER_FIELDS}
+                    if self.minimum_airborne_transfer
+                    else {}
+                ),
+                **(
+                    {key: getattr(self, key) for key in self._SWING_REWARD_FIELDS}
+                    if self.ground_swing_progress_weight
+                    else {}
+                ),
                 "state": self.pose_state(),
                 "history": self.history,
                 "target": self.previous_target,
@@ -297,6 +369,21 @@ class ContactTrackerTask(TaskState):
         near = self.near_wall(self.pose_state()[:, 0], loaded_ground, front)
         return self.classify_support(self.final_active(), near, loaded_ground, front, ~self.fall)
 
+    def track_ground_transfer(self, feet, ground, safe):
+        """Observe real airborne forward displacement followed by measured touchdown."""
+        airborne = (ground < 0.1) & (feet[..., 2] > GO2_FOOT_RADIUS + 0.001) & safe[:, None]
+        entering = airborne & ~self.swing_airborne
+        leaving = ~airborne & self.swing_airborne
+        self.swing_start.copy_(torch.where(entering[..., None], feet, self.swing_start))
+        self.swing_last.copy_(torch.where(airborne[..., None], feet, self.swing_last))
+        travelled = self.swing_last[..., 0] - self.swing_start[..., 0]
+        self.swing_touchdown_pending &= ~entering
+        self.swing_touchdown_pending |= leaving & (travelled >= self.minimum_airborne_transfer)
+        loaded = ground >= self.tracker["rear_load_n"]
+        self.ground_landing |= (self.swing_touchdown_pending & loaded).any(-1) & safe
+        self.swing_touchdown_pending &= ~loaded & safe[:, None]
+        self.swing_airborne.copy_(airborne)
+
     def advance_sequence(self, feet, base_x, ground, ramp, safe):
         """Return the physical match and one-shot events while advancing two independent indices."""
         final_before = self.final_active()
@@ -305,23 +392,48 @@ class ContactTrackerTask(TaskState):
         settings = self.tracker["sequence"]
         points = self.ground_centers[level]
         errors = (feet[:, None] - points).norm(dim=-1)
-        physically_matches = (
-            (errors <= settings["foot_tolerance_m"])
-            & (ground[:, None] >= self.tracker["rear_load_n"])
-        ).all(-1)
+        positions_match = (errors <= settings["foot_tolerance_m"]).all(-1)
+        loaded = (ground >= self.tracker["rear_load_n"]).all(-1)
+        physically_matches = positions_match & loaded[:, None]
         moved = (base_x - self.start_x > settings["minimum_motion_m"]) | (
             (feet[:, :, 0] - self.start_feet[:, :, 0]).amax(-1) > settings["minimum_motion_m"]
         )
+        base_pass = base_x[:, None] >= self.sequence_base_x[level] - settings["base_lag_m"]
+        transfer_pass = torch.ones_like(safe)
+        if self.minimum_airborne_transfer:
+            self.track_ground_transfer(feet, ground, safe & ~final_before)
+            transfer_pass = self.ground_landing.clone()
         reached = (
             self.sequence_valid[level]
             & physically_matches
             & (moved | self.from_pool)[:, None]
             & (safe & ~final_before)[:, None]
-            & (base_x[:, None] >= self.sequence_base_x[level] - settings["base_lag_m"])
+            & base_pass
+            & (transfer_pass[:, None] | (self.sequence_slots <= previous[:, None]))
         )
         visited = torch.where(reached, self.sequence_slots, -1).amax(-1)
+        valid = self.sequence_valid[level]
+        active = torch.minimum(self.active_index, self.sequence_counts[level] - 1)
+        self.ground_gates = torch.stack(
+            (
+                moved,
+                (positions_match & valid).any(-1),
+                loaded,
+                (base_pass & valid).any(-1),
+                moved | self.from_pool,
+                visited > previous,
+                positions_match[self.rows, active],
+                base_pass[self.rows, active],
+                transfer_pass,
+            ),
+            -1,
+        )
         self.reached_index.copy_(torch.maximum(self.reached_index, visited))
+        self.ground_landing &= ~(visited > previous)
         candidate = self.nearest_ground_command(level, base_x)
+        if self.initial_single_foot_command:
+            initial_pending = (self.active_index <= 1) & (self.reached_index < 1)
+            candidate = torch.where(initial_pending, 1, candidate)
         self.active_index.copy_(torch.maximum(self.active_index, candidate))
         loaded_ground, front = self.support(ground, ramp)
         near = self.near_wall(base_x, loaded_ground, front)
@@ -380,6 +492,12 @@ class ContactTrackerTask(TaskState):
             saved = {key: value.to(self.device) for key, value in self.resume_snapshot.items()}
             for key in self._LIVE_FIELDS:
                 getattr(self, key)[rows] = saved[key][rows]
+            if self.minimum_airborne_transfer:
+                for key in self._TRANSFER_FIELDS:
+                    getattr(self, key)[rows] = saved[key][rows]
+            if self.ground_swing_progress_weight:
+                for key in self._SWING_REWARD_FIELDS:
+                    getattr(self, key)[rows] = saved[key][rows]
             self.write_terrain(rows, self.terrain_level[rows])
             self.write_snapshot(
                 rows, saved["state"], saved["history"], saved["target"], saved["force"]
@@ -406,6 +524,8 @@ class ContactTrackerTask(TaskState):
         history = self.history.new_zeros((len(rows), 5, 46))
         force = self.contact_force.new_zeros((len(rows), 2, 4, 3))
         active = self.nearest_ground_command(level, state[:, 0])
+        if self.initial_single_foot_command:
+            active.fill_(1)
         reached = torch.full_like(active, -1)
         source = from_pool.nonzero().flatten()
         if len(source):
@@ -469,6 +589,10 @@ class ContactTrackerTask(TaskState):
             self.calf_hit,
         ):
             value[rows] = 0
+        for key in self._TRANSFER_FIELDS:
+            getattr(self, key)[rows] = 0
+        self.ground_best_command[rows] = -1
+        self.ground_best_error[rows] = 0
 
     def write_terrain(self, rows, level):
         if self.fixture_rows is not None:
@@ -507,15 +631,29 @@ class ContactTrackerTask(TaskState):
         restored = rows[self.restore_contacts[rows]]
         self.contact_force[restored] = self.saved_force[restored]
         state = self.pose_state()
+        self.previous_ground_gap[rows] = (
+            self.near_x[self.terrain_level[rows]] - state[rows, 0]
+        ).clamp_min(0)
+        reset_feet = go2_feet_world(state[rows])[0]
+        self.previous_ground_feet[rows] = reset_feet
         if self.resume_snapshot is None:
             self.start_x[rows] = state[rows, 0]
-            self.start_feet[rows] = go2_feet_world(state[rows])[0]
+            self.start_feet[rows] = reset_feet
             standing = rows[~self.restore_contacts[rows]]
-            ground, ramp = self.contact_status()
+            if self.tracker.get("reset_contact_geometry", False):
+                # The selected normal standing pose is on horizontal ground.
+                # Until a real physics step, contact forces are unavailable.
+                feet = self.start_feet[standing]
+                gap = feet[..., 2] - GO2_FOOT_RADIUS
+                actual = (gap >= -0.005) & (gap <= 0.003) & (feet[..., 0] < 0)
+                self.contact_force[standing] = 0
+            else:
+                ground, ramp = self.contact_status()
+                actual = (ground[standing] > 0.1) | (ramp[standing] > 0.1)
             frame = self.proprio_contact_frame(
                 state[standing],
                 self.executed_action[standing],
-                (ground[standing] > 0.1) | (ramp[standing] > 0.1),
+                actual,
             )
             self.history[standing] = frame[:, None].expand(-1, 5, -1)
         else:
@@ -622,6 +760,21 @@ class ContactTrackerTask(TaskState):
         limits = (self.soft[:, 0] - q).clamp_min(0) + (q - self.soft[:, 1]).clamp_min(0)
         w = self.tracker["rewards"]
         task_terms = contact_rewards(distance, correct, final, quality, joint_error, w)
+        if self.ground_swing_progress_weight:
+            old_error = (self.previous_ground_feet[..., :2] - goal[..., :2]).norm(dim=-1)
+            new_error = (feet[..., :2] - goal[..., :2]).norm(dim=-1)
+            changed = self.ground_best_command != self.active_index
+            best = torch.where(changed[:, None], old_error, self.ground_best_error)
+            best = torch.minimum(best, old_error)
+            foot_progress = (best - new_error).clamp(0, 0.65 * self.dt)
+            airborne = (ground < 0.1) & (feet[..., 2] > GO2_FOOT_RADIUS + 0.001)
+            # Count a new best approach to the same command only during measured swing.
+            # Loaded motion updates the best distance without receiving reward, and
+            # repeated back-and-forth motion cannot earn progress again.
+            swing_progress = foot_progress * (self.swing_airborne & airborne)
+            self.ground_best_error.copy_(torch.minimum(best, new_error))
+            self.ground_best_command.copy_(self.active_index)
+            self.previous_ground_feet.copy_(feet)
         commanded = self.active_index.clone()
         prev_reached = self.reached_index.clone()
         visited, new_visit, new_final, near = self.advance_sequence(
@@ -644,6 +797,25 @@ class ContactTrackerTask(TaskState):
             ),
             dim=-1,
         )
+        if self.ground_progress_weight:
+            ground_gap = (self.near_x[self.terrain_level] - state[:, 0]).clamp_min(0)
+            progress = (self.previous_ground_gap - ground_gap).clamp(
+                -0.65 * self.dt, 0.65 * self.dt
+            )
+            self.previous_ground_gap.copy_(ground_gap)
+            terms = torch.cat(
+                (terms, (self.ground_progress_weight * progress * ~final * safe)[:, None]), -1
+            )
+        if self.ground_swing_progress_weight:
+            terms = torch.cat(
+                (
+                    terms,
+                    (self.ground_swing_progress_weight * swing_progress.mean(-1) * ~final * safe)[
+                        :, None
+                    ],
+                ),
+                -1,
+            )
         self.stage_reward.copy_(terms.sum(-1))
         self.reward_sums.index_add_(0, self.group, terms)
         self.window_steps_by_group.index_add_(0, self.group, torch.ones_like(self.group))
@@ -677,7 +849,7 @@ class ContactTrackerTask(TaskState):
         frame = self.proprio_contact_frame(state, self.executed_action, actual)
         self.history.copy_(torch.cat((self.history[:, 1:], frame[:, None]), dim=1))
         self.control_step += 1
-        if self.evaluation is None and self.control_step % 8 == 0:
+        if self.evaluation is None:
             valid = (
                 ~done
                 & (self.node > 0)
@@ -687,23 +859,57 @@ class ContactTrackerTask(TaskState):
                 & (state[:, 19:22].norm(dim=-1) < 1.5)
                 & (state[:, 22:25].norm(dim=-1) < 4)
             )
-            self.pspi.capture(
-                self.terrain_level,
-                self.node,
-                valid,
-                {
-                    "state": state,
-                    "history": self.history,
-                    "target": self.previous_target,
-                    "force": self.contact_force,
-                    "goal": self.goal,
-                    "active_index": self.active_index,
-                    "reached_index": self.reached_index,
-                    "level": self.terrain_level,
-                    "node": self.node,
-                },
-                self.update,
+            capture = torch.zeros_like(valid)
+            if self.control_step % 8 == 0:
+                capture = self.pspi.capture(
+                    self.terrain_level,
+                    self.node,
+                    valid,
+                    {
+                        "state": state,
+                        "history": self.history,
+                        "target": self.previous_target,
+                        "force": self.contact_force,
+                        "goal": self.goal,
+                        "active_index": self.active_index,
+                        "reached_index": self.reached_index,
+                        "level": self.terrain_level,
+                        "node": self.node,
+                    },
+                    self.update,
+                )
+            ground_mask = ~final
+            moved_feet = (feet - self.start_feet).norm(dim=-1).amax(-1)
+            lifted = (feet[..., 2] - self.start_feet[..., 2]).amax(-1) > 0.02
+            progress = (self.start_feet - (goal + GO2_FOOT_RADIUS * normal)).norm(dim=-1) - distance
+            gates = self.ground_gates
+            diagnostic = torch.cat(
+                (
+                    torch.stack(
+                        (
+                            gates[:, 0],
+                            lifted,
+                            moved_feet,
+                            progress.amax(-1),
+                            gates[:, 1],
+                            gates[:, 2],
+                            gates[:, 3],
+                            gates[:, 4],
+                            gates[:, 5],
+                            valid & (self.node < self.near_node),
+                            capture,
+                            gates[:, 6],
+                            gates[:, 7],
+                            gates[:, 8],
+                        ),
+                        -1,
+                    ),
+                    distance,
+                ),
+                -1,
             )
+            self.ground_sums.index_add_(0, self.group, diagnostic * ground_mask[:, None])
+            self.ground_steps.index_add_(0, self.group, ground_mask.long())
         return done
 
     def compute_reward(self):
@@ -748,6 +954,7 @@ class ContactTrackerTask(TaskState):
             ),
             dim=-1,
         ).float()
+        self.window_episode_age.index_add_(0, self.group[rows], self.age[rows])
         self.last_episode[rows] = tallies
         self.episode_count[rows] += 1
         self.pspi.window.index_add_(0, self.group[rows], tallies)
@@ -767,6 +974,12 @@ class ContactTrackerTask(TaskState):
             ps.first_visit.tolist(),
             ps.resets.tolist(),
         )
+        ages = self.window_episode_age.tolist()
+        ground_sums = self.ground_sums.tolist()
+        ground_steps = self.ground_steps.tolist()
+        self.window_episode_age.zero_()
+        self.ground_sums.zero_()
+        self.ground_steps.zero_()
         self.window_steps_by_group.zero_()
         self.step_sums.zero_()
         self.reward_sums.zero_()
@@ -789,6 +1002,18 @@ class ContactTrackerTask(TaskState):
             result.update(
                 {f"{prefix}/{k}": float(v) for k, v in zip(OUTCOMES, window[i], strict=True)}
             )
+            result[f"{prefix}/episode/length_seconds"] = float(
+                ages[i] * self.dt / max(window[i, 0], 1)
+            )
+            if ground_steps[i]:
+                result.update(
+                    {
+                        f"{prefix}/ground/{name}": value / ground_steps[i]
+                        for name, value in zip(
+                            self.ground_diagnostic_names, ground_sums[i], strict=True
+                        )
+                    }
+                )
             result.update(
                 {
                     f"{prefix}/{k}": v / max(steps[i], 1)

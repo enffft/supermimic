@@ -5,6 +5,8 @@ data: results/go2_mani_contact_tracker/natural_slope_goals.json
 ground_sequences: results/go2_mani_contact_tracker/ground_contact_sequences.json
 control_dt: 0.02
 physics_dt: 0.002
+mjwarp_constraint_capacity: 256
+reset_contact_geometry: true
 episode_seconds: 20.0
 joint_margin_rad: 0.03
 action_scale_rad: 1.30
@@ -38,6 +40,11 @@ pspi:
   preview_fraction: 0.1
   allocation_interval: 8
   zero_progress_minutes: 20
+  zero_progress_stop_minutes: 30
+  collapse_windows: 3
+  collapse_collision_rate: 0.90
+  collapse_episode_seconds: 0.20
+  collapse_min_episodes: 64
 rewards:
   reach: 1.2
   reach_sigma_m: 0.22
@@ -61,6 +68,10 @@ ppo:
   learning_epochs: 5
   minibatch_size: 16384
   learning_rate: 0.0001
+  max_learning_rate: 0.0001
+  max_probe_kl: 0.5
+  max_probe_kl_per_row: 10.0
+  max_probe_value: 1000.0
   schedule: adaptive
   desired_kl: 0.01
   gamma: 0.997

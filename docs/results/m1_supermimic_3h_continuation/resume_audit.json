@@ -1,0 +1,137 @@
+{
+  "source": "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/supermimic_action_stability_short.nI6SrIQK/train/checkpoints/block_00002000/state.pt",
+  "source_counts": {
+    "real": 4096000,
+    "real_valid": 4096000,
+    "cycles": 2000,
+    "wm_windows": 16326656,
+    "wm_predictions": 130613248,
+    "wm_valid": 129361920,
+    "wm_updates": 7972,
+    "wm_empty_samples": 0,
+    "actor_starts": 6963200,
+    "imagined": 222822400,
+    "imagined_valid": 216957157,
+    "actor_updates": 1700,
+    "critic_updates": 34000,
+    "target_updates": 1700
+  },
+  "source_saved_elapsed_s": 2016.9279048559983,
+  "clock_json_elapsed_s": 2017.4462875470053,
+  "max_minutes": 213.62410479245008,
+  "source_models_sha256": {
+    "world_model": "223f681e1f524cbace8dcef36df3b62470ca2452de7b1c04a64537957268bdb0",
+    "actor": "866404c9d448dbc99d62fc1e0975d6fdc775df68bc43668bcbbebbcd142c4d11",
+    "critic": "a9b754309f7bb0baca84a37898603791225115aa1879b958783519a0aec6e05a",
+    "target": "ba5c5aa9d91b3a29fc9b79725764a5219a8c23e3d33d0ac3a45a770f4344b4cb"
+  },
+  "source_optimizer_steps": {
+    "world_model": [
+      7972.0
+    ],
+    "actor": [
+      1700.0
+    ],
+    "critic": [
+      34000.0
+    ]
+  },
+  "source_replay_clock": 2000,
+  "source_replay_fields": [
+    "state",
+    "next",
+    "contacts",
+    "next_contacts",
+    "motor",
+    "previous",
+    "connected",
+    "clip",
+    "frame",
+    "gate",
+    "cleared",
+    "touched",
+    "reward",
+    "done",
+    "timeout",
+    "switch",
+    "physics_valid",
+    "event_valid",
+    "history_depth"
+  ],
+  "source_normalization_counts": [
+    4096000.0,
+    4096000.0
+  ],
+  "source_noise_shape": [
+    2048,
+    23
+  ],
+  "source_physical_fields": [
+    "full_start",
+    "reference",
+    "frame",
+    "gate",
+    "elapsed",
+    "last",
+    "tool_velocity",
+    "completed_balls",
+    "stable_frames",
+    "held_2s",
+    "wait_released",
+    "seen_finger_contact",
+    "episode_assisted",
+    "episode_grasps",
+    "assist_step",
+    "eq_active",
+    "eq_data",
+    "qpos",
+    "qvel",
+    "observation_history",
+    "history_ready",
+    "rim_rewarded",
+    "basket_touched",
+    "controls"
+  ],
+  "source_rng_fields": [
+    "python",
+    "numpy",
+    "torch",
+    "cuda",
+    "lane",
+    "samplers"
+  ],
+  "source_model_contract": {
+    "name": "m1_tracking_supermimic",
+    "revision": 4,
+    "rate_hz": 50,
+    "control": "m1_motion23_pure_pd",
+    "gripper": "reference_jaw_early_connect",
+    "policy_action": "m1_generator_stance_joint_offsets",
+    "replay": "finite_native_continuous_physics",
+    "normalization": "valid_physical_pairs_only"
+  },
+  "first_iteration": 2001,
+  "first_counts": {
+    "real": 4098048,
+    "real_valid": 4098048,
+    "cycles": 2001,
+    "wm_windows": 16334848,
+    "wm_predictions": 130678784,
+    "wm_valid": 129426283,
+    "wm_updates": 7976,
+    "wm_empty_samples": 0,
+    "actor_starts": 6967296,
+    "imagined": 222953472,
+    "imagined_valid": 217081750,
+    "actor_updates": 1701,
+    "critic_updates": 34020,
+    "target_updates": 1701
+  },
+  "first_actor_lr": 6e-05,
+  "first_normalization_counts": [
+    4098048.0,
+    4098048.0
+  ],
+  "first_cycle_s": 12.229407327991794,
+  "contract_check_passed": true
+}

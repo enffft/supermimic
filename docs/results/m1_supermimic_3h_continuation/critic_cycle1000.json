@@ -1,0 +1,105 @@
+{
+  "cycle": 1000,
+  "checkpoint": "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/supermimic_action_stability_short.nI6SrIQK/train/checkpoints/block_00001000",
+  "sampled_starts": 2048,
+  "finite_completed_samples": 1247,
+  "sampled_value": {
+    "n": 2048,
+    "mean": 301.47716198535636,
+    "std": 93.03985478633234,
+    "min_p1_p50_p99_max": [
+      -85.2759780883789,
+      -5.990062136650087,
+      315.4126434326172,
+      445.2004364013672,
+      473.3717041015625
+    ]
+  },
+  "sampled_target_value": {
+    "n": 2048,
+    "mean": 295.5361044782767,
+    "std": 91.51161629003326,
+    "min_p1_p50_p99_max": [
+      -107.517578125,
+      -7.180697383880619,
+      309.67283630371094,
+      432.34577209472656,
+      467.204345703125
+    ]
+  },
+  "critic_value_above_global_return_upper_bound_fraction": 0.0,
+  "target_value_above_global_return_upper_bound_fraction": 0.0,
+  "completed_boundary_control_steps": {
+    "n": 1247,
+    "mean": 56.04410585404972,
+    "std": 36.2327477313274,
+    "min_p1_p50_p99_max": [
+      1.0,
+      2.0,
+      50.0,
+      126.53999999999996,
+      128.0
+    ]
+  },
+  "completed_actual_discounted_return": {
+    "n": 1247,
+    "mean": -17.77567658373233,
+    "std": 43.117086420896904,
+    "min_p1_p50_p99_max": [
+      -184.26768493652344,
+      -130.39885131835936,
+      -12.347801208496094,
+      94.64926498413084,
+      132.67160034179688
+    ]
+  },
+  "completed_critic_value": {
+    "n": 1247,
+    "mean": 282.26202094698294,
+    "std": 103.82829707120912,
+    "min_p1_p50_p99_max": [
+      -85.2759780883789,
+      -25.15576232910156,
+      302.13873291015625,
+      434.5348120117187,
+      468.90838623046875
+    ]
+  },
+  "completed_target_value": {
+    "n": 1247,
+    "mean": 275.7814447244789,
+    "std": 101.68674283710868,
+    "min_p1_p50_p99_max": [
+      -107.517578125,
+      -25.03548053741455,
+      294.13519287109375,
+      422.06049865722656,
+      466.3207702636719
+    ]
+  },
+  "completed_critic_minus_actual": {
+    "n": 1247,
+    "mean": 300.0376976459812,
+    "std": 107.7989706263041,
+    "min_p1_p50_p99_max": [
+      -77.92135620117188,
+      -19.736961326599122,
+      324.3429870605469,
+      490.2223944091797,
+      564.2941284179688
+    ]
+  },
+  "completed_target_minus_actual": {
+    "n": 1247,
+    "mean": 293.5571213036226,
+    "std": 105.77995135919517,
+    "min_p1_p50_p99_max": [
+      -100.16295623779297,
+      -17.00136098861694,
+      316.7606506347656,
+      479.8486279296873,
+      555.570068359375
+    ]
+  },
+  "note": "Real Replay behavior includes exploration and data from recent changing Actor versions. The comparison uses complete finite segments ending at the existing done/timeout/switch boundary; the critic is the checkpoint policy's estimate, not a paired counterfactual on-policy return. The global theoretical upper bound assumes continuous reward <= 5.70, gamma=.99, at most four +4 grasp and +15 placement events."
+}

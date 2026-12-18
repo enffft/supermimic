@@ -221,6 +221,8 @@ def update(vector, runner, rollout_steps):
     with torch.inference_mode():
         for step in range(rollout_steps):
             action = alg.act(obs)
+            if not action.isfinite().all():
+                raise RuntimeError("Non-finite action before physics step")
             std = alg.actor.output_distribution_params[1] * alg.actor.action_scale
             selection = slice(step % 8, None, 8)
             stage = task.exploration_stage()[selection]
@@ -233,6 +235,21 @@ def update(vector, runner, rollout_steps):
             sampled_target_jumps.append((target[selection] - task.previous_target[selection]).abs())
             first_residuals.append((target - task.default)[starting].abs())
             obs, reward, done, extra = vector.step(action)
+            if not torch.stack(
+                [
+                    reward.isfinite().all(),
+                    *(value.isfinite().all() for value in obs.values()),
+                    vector.unilab.overflow == 0,
+                ]
+            ).all():
+                if int(vector.unilab.overflow):
+                    raise RuntimeError(
+                        "MJWarp contact or constraint buffer overflow "
+                        f"(mask={int(vector.unilab.overflow):#x}, "
+                        f"contact_capacity={task.cfg['contact_capacity']}, "
+                        f"constraint_capacity={task.cfg['constraint_capacity']})"
+                    )
+                raise RuntimeError("Non-finite observation or reward after physics step")
             if extra["terminal"] is not None:
                 raise RuntimeError("Mani uses a finite horizon, including its timeout penalty")
             alg.process_env_step(obs, reward, done, {})
@@ -252,12 +269,6 @@ def update(vector, runner, rollout_steps):
             ]
         ).all():
             raise RuntimeError("Non-finite rollout or GAE")
-        if int(vector.unilab.overflow):
-            raise RuntimeError(
-                "MJWarp contact or constraint buffer overflow "
-                f"(contact_capacity={task.cfg['contact_capacity']}, "
-                f"constraint_capacity={task.cfg['constraint_capacity']})"
-            )
         flat = storage.observations.flatten(0, 1)
         sample_rows = torch.cat(probe_indices)
         stages = torch.cat([stage for _, stage in exploration])

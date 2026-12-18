@@ -369,9 +369,11 @@ class ContactTrackerTask(TaskState):
         near = self.near_wall(self.pose_state()[:, 0], loaded_ground, front)
         return self.classify_support(self.final_active(), near, loaded_ground, front, ~self.fall)
 
-    def track_ground_transfer(self, feet, ground, safe):
+    def track_ground_transfer(self, feet, ground, ramp, safe):
         """Observe real airborne forward displacement followed by measured touchdown."""
-        airborne = (ground < 0.1) & (feet[..., 2] > GO2_FOOT_RADIUS + 0.001) & safe[:, None]
+        airborne = (
+            (ground < 0.1) & (ramp < 0.1) & (feet[..., 2] > GO2_FOOT_RADIUS + 0.001) & safe[:, None]
+        )
         entering = airborne & ~self.swing_airborne
         leaving = ~airborne & self.swing_airborne
         self.swing_start.copy_(torch.where(entering[..., None], feet, self.swing_start))
@@ -401,7 +403,7 @@ class ContactTrackerTask(TaskState):
         base_pass = base_x[:, None] >= self.sequence_base_x[level] - settings["base_lag_m"]
         transfer_pass = torch.ones_like(safe)
         if self.minimum_airborne_transfer:
-            self.track_ground_transfer(feet, ground, safe & ~final_before)
+            self.track_ground_transfer(feet, ground, ramp, safe & ~final_before)
             transfer_pass = self.ground_landing.clone()
         reached = (
             self.sequence_valid[level]
@@ -767,7 +769,7 @@ class ContactTrackerTask(TaskState):
             best = torch.where(changed[:, None], old_error, self.ground_best_error)
             best = torch.minimum(best, old_error)
             foot_progress = (best - new_error).clamp(0, 0.65 * self.dt)
-            airborne = (ground < 0.1) & (feet[..., 2] > GO2_FOOT_RADIUS + 0.001)
+            airborne = (ground < 0.1) & (ramp < 0.1) & (feet[..., 2] > GO2_FOOT_RADIUS + 0.001)
             # Count a new best approach to the same command only during measured swing.
             # Loaded motion updates the best distance without receiving reward, and
             # repeated back-and-forth motion cannot earn progress again.

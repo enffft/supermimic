@@ -353,11 +353,14 @@ def test_reward_load_surface_and_stability_gates():
     torch.testing.assert_close(reduced_hold[3], hold[3] * (0.2 / cfg["hold"]))
 
 
+@pytest.mark.parametrize("backend", ["mujoco", "mjwarp"])
 @torch.inference_mode()
-def test_ground_progress_uses_actual_displacement_and_resets_origin():
+def test_ground_progress_uses_actual_displacement_and_resets_origin(backend):
+    if backend == "mjwarp" and not torch.cuda.is_available():
+        pytest.skip("MJWarp requires CUDA")
     cfg = settings()
     cfg["rewards"]["ground_progress"] = 12.0
-    env = ppo.build_env(cfg, num_envs=2, backend="mujoco")
+    env = ppo.build_env(cfg, num_envs=2, backend=backend)
     try:
         task = env.task
         vector = ClimbingVector(env)
@@ -368,31 +371,34 @@ def test_ground_progress_uses_actual_displacement_and_resets_origin():
                 task.previous_ground_gap, task.near_x[task.terrain_level] - before
             )
             previous_reward = task.reward_sums[:, column].sum().clone()
-            _, _, done, _ = vector.step(torch.zeros(2, 12))
+            _, _, done, _ = vector.step(torch.zeros(2, 12, device=env.device))
             assert not done.any()
             after = task.pose_state()[:, 0]
             expected = 12.0 * (after - before).clamp(-0.65 * task.dt, 0.65 * task.dt).sum()
             torch.testing.assert_close(
                 task.reward_sums[:, column].sum() - previous_reward, expected
             )
-            env.reset(torch.tensor([0]))
+            env.reset(torch.tensor([0], device=env.device))
     finally:
         env.close()
 
 
+@pytest.mark.parametrize("backend", ["mujoco", "mjwarp"])
 @torch.inference_mode()
-def test_ground_visit_requires_measured_swing_and_landing_when_enabled():
+def test_ground_visit_requires_measured_swing_and_landing_when_enabled(backend):
+    if backend == "mjwarp" and not torch.cuda.is_available():
+        pytest.skip("MJWarp requires CUDA")
     cfg = settings()
     cfg["stand_distance_m"] = [0.725, 0.725]
     cfg["sequence"]["minimum_airborne_transfer_m"] = 0.02
-    env = ppo.build_env(cfg, num_envs=1, backend="mujoco")
+    env = ppo.build_env(cfg, num_envs=1, backend=backend)
     try:
         task = env.task
         initial, target = task.ground_centers[0, :2]
         base = task.sequence_base_x[0, 1:2]
-        load = torch.full((1, 4), 30.0)
+        load = torch.full((1, 4), 30.0, device=env.device)
         ramp = torch.zeros_like(load)
-        safe = torch.ones(1, dtype=torch.bool)
+        safe = torch.ones(1, dtype=torch.bool, device=env.device)
         # A dragged foot at precisely the requested point cannot create a ground visit.
         visited, new, _, _ = task.advance_sequence(target[None], base, load, ramp, safe)
         assert visited.item() == -1 and not new.item()
@@ -400,6 +406,14 @@ def test_ground_visit_requires_measured_swing_and_landing_when_enabled():
         swing_load[0, 3] = 0
         swing = initial.clone()
         swing[3, 2] += 0.035
+        slope_load = ramp.clone()
+        slope_load[0, 3] = 10.0
+        task.advance_sequence(swing[None], base, swing_load, slope_load, safe)
+        on_slope = swing.clone()
+        on_slope[3, 0] = target[3, 0]
+        task.advance_sequence(on_slope[None], base, swing_load, slope_load, safe)
+        visited, new, _, _ = task.advance_sequence(target[None], base, load, ramp, safe)
+        assert visited.item() == -1 and not new.item()
         task.advance_sequence(swing[None], base, swing_load, ramp, safe)
         swing[3, 0] = target[3, 0]
         task.advance_sequence(swing[None], base, swing_load, ramp, safe)
@@ -416,19 +430,22 @@ def test_ground_visit_requires_measured_swing_and_landing_when_enabled():
         env.close()
 
 
+@pytest.mark.parametrize("backend", ["mujoco", "mjwarp"])
 @torch.inference_mode()
-def test_ground_swing_progress_has_no_positive_loaded_motion_reward():
+def test_ground_swing_progress_has_no_positive_loaded_motion_reward(backend):
+    if backend == "mjwarp" and not torch.cuda.is_available():
+        pytest.skip("MJWarp requires CUDA")
     cfg = settings()
     cfg["sequence"]["minimum_airborne_transfer_m"] = 0.02
     cfg["rewards"]["ground_swing_progress"] = 12.0
-    env = ppo.build_env(cfg, num_envs=1, backend="mujoco")
+    env = ppo.build_env(cfg, num_envs=1, backend=backend)
     try:
         task = env.task
         vector = ClimbingVector(env)
         column = task.reward_names.index("ground_swing_progress")
         for _ in range(5):
             before = task.reward_sums[:, column].sum().clone()
-            _, _, done, _ = vector.step(torch.zeros(1, 12))
+            _, _, done, _ = vector.step(torch.zeros(1, 12, device=env.device))
             assert not done.any()
             assert (task.contact_status()[0] > cfg["rear_load_n"]).all()
             assert task.reward_sums[:, column].sum() <= before

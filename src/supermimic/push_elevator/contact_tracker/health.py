@@ -1,6 +1,7 @@
 """Task-local instrumentation and transactional protection around native RSL-RL PPO."""
 
 import math
+import time
 from copy import deepcopy
 
 import torch
@@ -37,6 +38,7 @@ def guarded_update(algorithm, probe, old, *, max_lr, mean_limit, max_limit, crit
     """Reject an entire update before the changed policy can collect another rollout."""
     if not (0 < mean_limit <= max_limit and math.isfinite(max_limit)):
         raise ValueError("Invalid PPO probe KL limits")
+    since = time.monotonic()
     saved = deepcopy(algorithm.save())
     original_lr = float(algorithm.learning_rate)
     metrics = {
@@ -46,6 +48,7 @@ def guarded_update(algorithm, probe, old, *, max_lr, mean_limit, max_limit, crit
         "ppo/guard_peak_kl": 0.0,
         "ppo/guard_peak_max_kl": 0.0,
         "ppo/guard_nonfinite": 0,
+        "ppo/guard_snapshot_host_seconds": time.monotonic() - since,
     }
     rates, ratio_samples, clips, native_kls = [], [], [], []
     requested_rates = []
@@ -154,6 +157,7 @@ def guarded_update(algorithm, probe, old, *, max_lr, mean_limit, max_limit, crit
     handles.append(algorithm.optimizer.register_step_post_hook(after_step))
 
     def restore():
+        since = time.monotonic()
         algorithm.load(saved, None, strict=True)
         algorithm.learning_rate = original_lr
         algorithm.optimizer.zero_grad(set_to_none=True)
@@ -163,6 +167,7 @@ def guarded_update(algorithm, probe, old, *, max_lr, mean_limit, max_limit, crit
             with torch.no_grad():
                 mean, std = algorithm.actor.distribution_parameters(probe)
                 algorithm.actor.distribution.update(torch.stack((mean, std.log()), -2))
+        metrics["ppo/guard_restore_host_seconds"] = time.monotonic() - since
 
     try:
         losses = algorithm.update()

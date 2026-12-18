@@ -225,6 +225,9 @@ def summarize_guarded(run):
         "performance/gpu_peak_allocated_bytes",
         "performance/gpu_reserved_bytes",
         "performance/contact_overflow",
+        "ppo/guard_snapshot_host_seconds",
+        "ppo/guard_restore_host_seconds",
+        "ppo/scheduler_requested_lr_max",
         "ppo/unique_coverage",
         "ppo/accepted_minibatches",
     )
@@ -419,8 +422,8 @@ def rollout(run, filename, slope, backend, mode, envs, force_std_rad=None):
             max_foot_lift[live] = torch.maximum(
                 max_foot_lift[live], (feet[..., 2] - initial_feet[..., 2]).amax(-1)[live]
             )
-            loads = task.contact_status()[0]
-            airborne = (loads < 0.1) & (feet[..., 2] > 0.023)
+            loads, ramp_loads = task.contact_status()
+            airborne = (loads < 0.1) & (ramp_loads < 0.1) & (feet[..., 2] > 0.023)
             airborne_steps += live[:, None] * airborne
             airborne_forward += (
                 live[:, None]
@@ -440,6 +443,7 @@ def rollout(run, filename, slope, backend, mode, envs, force_std_rad=None):
                         "foot_displacement_m": (feet[row] - initial_feet[row]).cpu().tolist(),
                         "peak_foot_lift_m": float(max_foot_lift[row]),
                         "ground_load_n": loads[row].cpu().tolist(),
+                        "ramp_load_n": ramp_loads[row].cpu().tolist(),
                         "airborne_steps_per_foot": airborne_steps[row].cpu().tolist(),
                         "airborne_forward_m_per_foot": airborne_forward[row].cpu().tolist(),
                     }

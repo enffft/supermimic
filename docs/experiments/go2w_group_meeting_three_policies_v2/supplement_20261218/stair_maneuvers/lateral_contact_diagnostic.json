@@ -1,0 +1,302 @@
+{
+  "note": "Reconstruct contact point velocities and signed geom distances from original saved qpos/qvel with CPU mj_forward; reconstructions are kinematic estimates, not original contact forces. Contact flags on stairs use original Warp traces. 50Hz sampling.",
+  "cases": {
+    "low_speed_lateral": {
+      "phase_start_s": 5,
+      "phase_end_s": 30.0,
+      "samples": 1250,
+      "source": "MuJoCo CPU geometry reconstruction from recorded qpos/qvel",
+      "actual_reconstructed_agreement": null,
+      "mean_body_vy_m_s": 0.045106593519449234,
+      "mean_wheels_in_contact": 3.2232,
+      "all_four_contact_fraction": 0.556,
+      "body_lateral_integral_all_4_contact_m": 0.6114892959594727,
+      "body_lateral_integral_other_m": 0.5161754488945007,
+      "mean_abs_axial_slip_m_s": 0.020301514819693164,
+      "mean_abs_longitudinal_residual_m_s": 0.01726619730565386,
+      "leg_joint_rms_rad_s": [
+        0.2237457148871828,
+        0.45667557261068464,
+        0.33714813661089216
+      ],
+      "leg_joint_range_deg": [
+        [
+          0.6113915769489976,
+          1.1354164966770697,
+          0.7466148083632638
+        ],
+        [
+          1.0265479770621209,
+          1.1794370658778017,
+          1.4349612729171488
+        ],
+        [
+          0.8965664889490162,
+          2.743837253755862,
+          1.4229333097887564
+        ],
+        [
+          0.4471554094878098,
+          2.365871660560282,
+          1.5981481525670935
+        ]
+      ],
+      "wheels": [
+        {
+          "wheel": "FL",
+          "contact_fraction": 0.7784,
+          "off_events": 139,
+          "longest_off_s": 0.04,
+          "wheel_center_z_range_mm": 3.5061449966695415,
+          "gap_during_off_p95_mm": 0.8316674626234284,
+          "gap_during_off_max_mm": 0.8327630359472636,
+          "lateral_center_displacement_on_m": 0.3096073599850155,
+          "lateral_center_displacement_off_m": 0.8319434061276141,
+          "axial_slip_mean_abs_m_s": 0.005920673764203418,
+          "rolling_residual_mean_abs_m_s": 0.00859852236231803,
+          "body_side_slip_signed_integral_m": 0.10950821732412942
+        },
+        {
+          "wheel": "FR",
+          "contact_fraction": 0.7776,
+          "off_events": 139,
+          "longest_off_s": 0.04,
+          "wheel_center_z_range_mm": 2.5064678920099226,
+          "gap_during_off_p95_mm": 1.3786174902100266,
+          "gap_during_off_max_mm": 1.3806202466495225,
+          "lateral_center_displacement_on_m": 0.44102632238553763,
+          "lateral_center_displacement_off_m": 0.6455872249183419,
+          "axial_slip_mean_abs_m_s": 0.017129285895434294,
+          "rolling_residual_mean_abs_m_s": 0.014366322158235405,
+          "body_side_slip_signed_integral_m": 0.30073430031333204
+        },
+        {
+          "wheel": "RL",
+          "contact_fraction": 0.8888,
+          "off_events": 139,
+          "longest_off_s": 0.02,
+          "wheel_center_z_range_mm": 1.9998949249713516,
+          "gap_during_off_p95_mm": 0.5782179329265982,
+          "gap_during_off_max_mm": 0.6586812723855882,
+          "lateral_center_displacement_on_m": 0.8563689146070794,
+          "lateral_center_displacement_off_m": 0.34169639875612234,
+          "axial_slip_mean_abs_m_s": 0.03834850274355447,
+          "rolling_residual_mean_abs_m_s": 0.037971502347593056,
+          "body_side_slip_signed_integral_m": 0.8485031450375142
+        },
+        {
+          "wheel": "RR",
+          "contact_fraction": 0.7784,
+          "off_events": 139,
+          "longest_off_s": 0.04,
+          "wheel_center_z_range_mm": 2.596001883226673,
+          "gap_during_off_p95_mm": 1.28715169543499,
+          "gap_during_off_max_mm": 1.2895581610285654,
+          "lateral_center_displacement_on_m": 0.4252926477699873,
+          "lateral_center_displacement_off_m": 0.6232356974824013,
+          "axial_slip_mean_abs_m_s": 0.01724474326569648,
+          "rolling_residual_mean_abs_m_s": 0.005188841151041377,
+          "body_side_slip_signed_integral_m": 0.3083734489482812
+        }
+      ]
+    },
+    "stair12_up_vy015": {
+      "phase_start_s": 4,
+      "phase_end_s": 9.0,
+      "samples": 250,
+      "source": "original Warp contact flags",
+      "actual_reconstructed_agreement": 0.997,
+      "mean_body_vy_m_s": 0.15044787526130676,
+      "mean_wheels_in_contact": 2.556,
+      "all_four_contact_fraction": 0.144,
+      "body_lateral_integral_all_4_contact_m": 0.13071362674236298,
+      "body_lateral_integral_other_m": 0.6215256452560425,
+      "mean_abs_axial_slip_m_s": 0.027084730063531938,
+      "mean_abs_longitudinal_residual_m_s": 0.04790914941402784,
+      "leg_joint_rms_rad_s": [
+        0.5617027004506409,
+        1.1403103820216556,
+        1.2995073298969755
+      ],
+      "leg_joint_range_deg": [
+        [
+          10.27794187764872,
+          16.16739244468951,
+          14.519793722531526
+        ],
+        [
+          8.193243705451886,
+          37.291241434193005,
+          8.612615826386788
+        ],
+        [
+          10.046316502515246,
+          25.24676973857663,
+          24.930607112085912
+        ],
+        [
+          6.334842080175447,
+          18.321821939113708,
+          10.068416006461646
+        ]
+      ],
+      "wheels": [
+        {
+          "wheel": "FL",
+          "contact_fraction": 0.612,
+          "off_events": 22,
+          "longest_off_s": 0.12,
+          "wheel_center_z_range_mm": 31.06469241190063,
+          "gap_during_off_p95_mm": 7.95519767948014,
+          "gap_during_off_max_mm": 8.72772156585232,
+          "lateral_center_displacement_on_m": 0.16270543086356065,
+          "lateral_center_displacement_off_m": 0.5330123629185607,
+          "axial_slip_mean_abs_m_s": 0.017970789168198747,
+          "rolling_residual_mean_abs_m_s": 0.04110795678940443,
+          "body_side_slip_signed_integral_m": 0.01944872762044449
+        },
+        {
+          "wheel": "FR",
+          "contact_fraction": 0.7,
+          "off_events": 24,
+          "longest_off_s": 0.1,
+          "wheel_center_z_range_mm": 13.820670317228,
+          "gap_during_off_p95_mm": 4.673409759796616,
+          "gap_during_off_max_mm": 8.421353409296737,
+          "lateral_center_displacement_on_m": 0.21363992412946764,
+          "lateral_center_displacement_off_m": 0.48655347085987594,
+          "axial_slip_mean_abs_m_s": 0.03423257505814271,
+          "rolling_residual_mean_abs_m_s": 0.03631616000425356,
+          "body_side_slip_signed_integral_m": 0.10725140148285853
+        },
+        {
+          "wheel": "RL",
+          "contact_fraction": 0.58,
+          "off_events": 22,
+          "longest_off_s": 0.26,
+          "wheel_center_z_range_mm": 36.60881521737669,
+          "gap_during_off_p95_mm": 16.27404795727399,
+          "gap_during_off_max_mm": 22.104164923469813,
+          "lateral_center_displacement_on_m": 0.15952257974798506,
+          "lateral_center_displacement_off_m": 0.5807330746594906,
+          "axial_slip_mean_abs_m_s": 0.029266490350041276,
+          "rolling_residual_mean_abs_m_s": 0.07506672561004858,
+          "body_side_slip_signed_integral_m": 0.08710301841645428
+        },
+        {
+          "wheel": "RR",
+          "contact_fraction": 0.664,
+          "off_events": 22,
+          "longest_off_s": 0.1,
+          "wheel_center_z_range_mm": 20.285453362069326,
+          "gap_during_off_p95_mm": 9.871128496045436,
+          "gap_during_off_max_mm": 13.517941690499452,
+          "lateral_center_displacement_on_m": 0.18159440627722875,
+          "lateral_center_displacement_off_m": 0.5748188597225683,
+          "axial_slip_mean_abs_m_s": 0.02604379537308156,
+          "rolling_residual_mean_abs_m_s": 0.04267726429267164,
+          "body_side_slip_signed_integral_m": 0.08074479793190713
+        }
+      ]
+    },
+    "stair16_up_vy015": {
+      "phase_start_s": 4,
+      "phase_end_s": 9.0,
+      "samples": 250,
+      "source": "original Warp contact flags",
+      "actual_reconstructed_agreement": 0.997,
+      "mean_body_vy_m_s": 0.14556409418582916,
+      "mean_wheels_in_contact": 2.712,
+      "all_four_contact_fraction": 0.228,
+      "body_lateral_integral_all_4_contact_m": 0.1783161163330078,
+      "body_lateral_integral_other_m": 0.5495043396949768,
+      "mean_abs_axial_slip_m_s": 0.027015001095953933,
+      "mean_abs_longitudinal_residual_m_s": 0.046222498569380474,
+      "leg_joint_rms_rad_s": [
+        0.5862892093369673,
+        1.2007193763267556,
+        1.2137620922628576
+      ],
+      "leg_joint_range_deg": [
+        [
+          12.32744870076625,
+          23.05118835440311,
+          16.919567027037168
+        ],
+        [
+          7.168249543065091,
+          44.6936023811669,
+          16.898659817987756
+        ],
+        [
+          7.158474101619775,
+          25.44495792262831,
+          27.16896938612581
+        ],
+        [
+          8.559615265974783,
+          15.376446293518281,
+          12.262600616949902
+        ]
+      ],
+      "wheels": [
+        {
+          "wheel": "FL",
+          "contact_fraction": 0.668,
+          "off_events": 23,
+          "longest_off_s": 0.1,
+          "wheel_center_z_range_mm": 29.937723205478605,
+          "gap_during_off_p95_mm": 8.293017930337774,
+          "gap_during_off_max_mm": 9.277366194642312,
+          "lateral_center_displacement_on_m": 0.20086436238092414,
+          "lateral_center_displacement_off_m": 0.47691961618111095,
+          "axial_slip_mean_abs_m_s": 0.02280428071604601,
+          "rolling_residual_mean_abs_m_s": 0.03232954510247156,
+          "body_side_slip_signed_integral_m": 0.049880170521836166
+        },
+        {
+          "wheel": "FR",
+          "contact_fraction": 0.728,
+          "off_events": 27,
+          "longest_off_s": 0.06,
+          "wheel_center_z_range_mm": 26.12388066556548,
+          "gap_during_off_p95_mm": 3.654564333544014,
+          "gap_during_off_max_mm": 5.424648764211337,
+          "lateral_center_displacement_on_m": 0.2189773294160468,
+          "lateral_center_displacement_off_m": 0.45214408668286565,
+          "axial_slip_mean_abs_m_s": 0.02943207185210922,
+          "rolling_residual_mean_abs_m_s": 0.040441793462138484,
+          "body_side_slip_signed_integral_m": 0.09033343437280862
+        },
+        {
+          "wheel": "RL",
+          "contact_fraction": 0.636,
+          "off_events": 24,
+          "longest_off_s": 0.12,
+          "wheel_center_z_range_mm": 39.70763980789182,
+          "gap_during_off_p95_mm": 12.988278572478528,
+          "gap_during_off_max_mm": 25.223267707709503,
+          "lateral_center_displacement_on_m": 0.15070135307188623,
+          "lateral_center_displacement_off_m": 0.5309687898873113,
+          "axial_slip_mean_abs_m_s": 0.02488737086296038,
+          "rolling_residual_mean_abs_m_s": 0.06332251901709979,
+          "body_side_slip_signed_integral_m": 0.07416158790307625
+        },
+        {
+          "wheel": "RR",
+          "contact_fraction": 0.68,
+          "off_events": 21,
+          "longest_off_s": 0.1,
+          "wheel_center_z_range_mm": 20.089105953977782,
+          "gap_during_off_p95_mm": 9.816267229451729,
+          "gap_during_off_max_mm": 15.423874819004105,
+          "lateral_center_displacement_on_m": 0.185148789251411,
+          "lateral_center_displacement_off_m": 0.5451301769461611,
+          "axial_slip_mean_abs_m_s": 0.03055368717166181,
+          "rolling_residual_mean_abs_m_s": 0.050065488612347844,
+          "body_side_slip_signed_integral_m": 0.09762064823362156
+        }
+      ]
+    }
+  }
+}

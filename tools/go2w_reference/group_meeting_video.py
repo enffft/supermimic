@@ -102,6 +102,8 @@ THREE_LABELS = {
     "low_speed_stairs": LABELS["low_speed_stairs"],
     "stair12_up_vy015": ("05_stair12_lateral", "12 cm Stairs | vy = 0.15 m/s after 4 s approach"),
     "stair16_up_vy015": ("06_stair16_lateral", "16 cm Stairs | vy = 0.15 m/s after 4 s approach"),
+    "stair12_up_wz030": ("07_stair12_rotation", "12 cm Stairs | wz = 0.30 rad/s after 4 s approach"),
+    "stair16_up_wz030": ("08_stair16_rotation", "16 cm Stairs | wz = 0.30 rad/s after 4 s approach"),
 }
 THREE_COLORS = {"uw_rl_mjlab": COLORS["external"], "go2w_supermimic": (.16,.39,.77,1.), "Ours": COLORS["ours"]}
 

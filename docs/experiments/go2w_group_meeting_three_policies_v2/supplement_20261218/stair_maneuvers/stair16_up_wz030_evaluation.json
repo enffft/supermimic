@@ -1,0 +1,594 @@
+{
+  "case": "stair16_up_wz030",
+  "historical_case": "stair16_up_wz030",
+  "protocol": {
+    "terrain": "up",
+    "level": 4,
+    "terrain_seed": 0,
+    "seed": 2026,
+    "controller_dt_s": 0.02,
+    "physics_dt_s": 0.005,
+    "decimation": 4,
+    "reset_pose_offset": [
+      -0.01378430426120758,
+      0.04103892296552658,
+      0.02298985794186592,
+      0.0,
+      0.0,
+      -0.03250587359070778
+    ],
+    "wheel_friction": [
+      [
+        0.8,
+        0.02,
+        0.001
+      ],
+      [
+        0.8,
+        0.02,
+        0.001
+      ],
+      [
+        0.8,
+        0.02,
+        0.001
+      ],
+      [
+        0.8,
+        0.02,
+        0.001
+      ]
+    ],
+    "front_sensor_collision_masks": [
+      [
+        "robot/front_sensor_cylinder_collision",
+        0,
+        0
+      ],
+      [
+        "robot/front_sensor_sphere_collision",
+        0,
+        0
+      ]
+    ],
+    "collision_termination": {
+      "force_threshold": 60.0,
+      "light_force_threshold": 10.0,
+      "severe_force_threshold": 60.0,
+      "terminate_on_severe": true,
+      "terminate_on_light": false
+    },
+    "observation_noise": false,
+    "action_order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "action_scales": {
+      "joint_pos": {
+        ".*_hip_joint": 0.25,
+        ".*_thigh_joint": 0.6,
+        ".*_calf_joint": 0.8
+      },
+      "wheel_vel": 35.0
+    },
+    "terrain_sizes_m": [
+      16.0,
+      16.0
+    ],
+    "platform_boxes": null
+  },
+  "initial_world_pose": [
+    -0.01378430426120758,
+    0.04103892296552658,
+    -0.03250599652528763
+  ],
+  "command_source": "precomputed body-frame sequence",
+  "results": [
+    {
+      "case": "stair16_up_wz030",
+      "method": "uw_rl_mjlab",
+      "duration_s": 9.0,
+      "status": "pass",
+      "crossing_s": null,
+      "max_forward_progress_m": 2.0726075172424316,
+      "vx_rmse_m_s": 0.1520354002714157,
+      "vy_rmse_m_s": 0.08105027675628662,
+      "wz_rmse_rad_s": 0.23326797783374786,
+      "xy_rmse_m": 0.33632069170921863,
+      "final_position_error_m": 0.4685436189813586,
+      "max_position_error_m": 0.476362038424353,
+      "yaw_rmse_rad": 0.4283791578380354,
+      "final_yaw_error_rad": -1.1292441412806578
+    },
+    {
+      "case": "stair16_up_wz030",
+      "method": "go2w_supermimic",
+      "duration_s": 9.0,
+      "status": "pass",
+      "crossing_s": null,
+      "max_forward_progress_m": 1.4268523454666138,
+      "vx_rmse_m_s": 0.08981149643659592,
+      "vy_rmse_m_s": 0.02776193432509899,
+      "wz_rmse_rad_s": 0.19722451269626617,
+      "xy_rmse_m": 0.1914013151700768,
+      "final_position_error_m": 0.2187015257556313,
+      "max_position_error_m": 0.26069067155131675,
+      "yaw_rmse_rad": 0.4703281913524258,
+      "final_yaw_error_rad": -1.1950463280081816
+    },
+    {
+      "case": "stair16_up_wz030",
+      "method": "Ours",
+      "duration_s": 9.0,
+      "status": "pass",
+      "crossing_s": null,
+      "max_forward_progress_m": 1.5929676294326782,
+      "vx_rmse_m_s": 0.076742023229599,
+      "vy_rmse_m_s": 0.04572383314371109,
+      "wz_rmse_rad_s": 0.13218721747398376,
+      "xy_rmse_m": 0.05977240954176345,
+      "final_position_error_m": 0.16133816893496505,
+      "max_position_error_m": 0.16133816893496505,
+      "yaw_rmse_rad": 0.15638349499828486,
+      "final_yaw_error_rad": -0.3578100726008482
+    }
+  ],
+  "common_results": [
+    {
+      "iteration": "uw_rl_mjlab",
+      "case": "stair16_up_wz030",
+      "terrain": "up",
+      "level": 4,
+      "height_m": 0.16,
+      "seed": 2026,
+      "target_vx": 0.0,
+      "target_vy": 0.0,
+      "target_wz": 0.3,
+      "timeout_s": 9.0,
+      "duration_s": 9.0,
+      "fall": false,
+      "nonwheel_collision": false,
+      "nonfinite": false,
+      "max_forward_progress_m": 2.0726075172424316,
+      "wheel_contact_fraction": 0.9222222222222223,
+      "noncoplanar_support_fraction": 0.6888888888888889,
+      "obstacle_surface_support_fraction": 0.0,
+      "mean_loaded_wheels": 2.6866666666666665,
+      "leg_joint_velocity_rms_rad_s": 1.1964062452316284,
+      "wheel_velocity_rms_rad_s": 11.133234024047852,
+      "body_angular_velocity_rms_rad_s": 0.30229562520980835,
+      "max_abs_roll_deg": 6.551760673522949,
+      "max_abs_pitch_deg": 21.017332077026367,
+      "light_nonwheel_contact_fraction": 0.0,
+      "peak_nonwheel_force_n": 0.0,
+      "mean_vx": 0.24075573682785034,
+      "vx_rmse": 0.3546132743358612,
+      "mean_primary_speed": 0.04093422368168831,
+      "primary_rmse": 0.30561956763267517,
+      "passed": true,
+      "crossing_s": null,
+      "outcome": "pass",
+      "command_phase_times_s": [
+        0.0,
+        4.0,
+        9.0
+      ],
+      "phases": [
+        {
+          "target": [
+            0.4,
+            0.0,
+            0.0
+          ],
+          "last_second_mean": [
+            0.6246181726455688,
+            -0.042251106351614,
+            -0.048156656324863434
+          ],
+          "last_second_std": [
+            0.10479453951120377,
+            0.09549073874950409,
+            0.157809317111969
+          ]
+        },
+        {
+          "target": [
+            0.0,
+            0.0,
+            0.3
+          ],
+          "last_second_mean": [
+            -0.016228273510932922,
+            -0.009536972269415855,
+            -0.01949237287044525
+          ],
+          "last_second_std": [
+            0.0862104520201683,
+            0.06914796680212021,
+            0.12884661555290222
+          ]
+        }
+      ],
+      "entry_prefix_started": true,
+      "entry_prefix_completed": true,
+      "effective_complex_contact_fraction": 0.976,
+      "total_samples": 450,
+      "noncoplanar_support_samples": 310,
+      "obstacle_surface_support_samples": 0,
+      "two_or_more_wheel_contact_samples": 415,
+      "wheel_ground_height_difference_m": 0.33701908588409424,
+      "command_phase_mean_velocity": [
+        0.04242977127432823,
+        0.0006709009176120162,
+        0.07064971327781677
+      ],
+      "end_position_m": [
+        2.0514845848083496,
+        0.03669104352593422,
+        1.0145330429077148
+      ],
+      "end_pitch_deg": 19.79863166809082,
+      "end_wheel_heights_m": [
+        0.9068996906280518,
+        0.912440299987793,
+        0.5780051946640015,
+        0.7272210121154785
+      ],
+      "end_wheel_contact": [
+        true,
+        false,
+        true,
+        true
+      ],
+      "end_nonwheel_force_n": 0.0,
+      "peak_nonwheel_body": null,
+      "end_nonwheel_body": null,
+      "wheel_target_rmse_rad_s": [
+        1.1520535945892334,
+        1.377561092376709,
+        1.7955548763275146,
+        1.4505826234817505
+      ]
+    },
+    {
+      "iteration": "go2w_supermimic",
+      "case": "stair16_up_wz030",
+      "terrain": "up",
+      "level": 4,
+      "height_m": 0.16,
+      "seed": 2026,
+      "target_vx": 0.0,
+      "target_vy": 0.0,
+      "target_wz": 0.3,
+      "timeout_s": 9.0,
+      "duration_s": 9.0,
+      "fall": false,
+      "nonwheel_collision": false,
+      "nonfinite": false,
+      "max_forward_progress_m": 1.4268523454666138,
+      "wheel_contact_fraction": 0.9911111111111112,
+      "noncoplanar_support_fraction": 0.6733333333333333,
+      "obstacle_surface_support_fraction": 0.0,
+      "mean_loaded_wheels": 3.6555555555555554,
+      "leg_joint_velocity_rms_rad_s": 0.9628992080688477,
+      "wheel_velocity_rms_rad_s": 6.079418182373047,
+      "body_angular_velocity_rms_rad_s": 0.23614196479320526,
+      "max_abs_roll_deg": 5.386334419250488,
+      "max_abs_pitch_deg": 18.30632781982422,
+      "light_nonwheel_contact_fraction": 0.0,
+      "peak_nonwheel_force_n": 0.0,
+      "mean_vx": 0.15783895552158356,
+      "vx_rmse": 0.24263878166675568,
+      "mean_primary_speed": 0.03366300091147423,
+      "primary_rmse": 0.2879636585712433,
+      "passed": true,
+      "crossing_s": null,
+      "outcome": "pass",
+      "command_phase_times_s": [
+        0.0,
+        4.0,
+        9.0
+      ],
+      "phases": [
+        {
+          "target": [
+            0.4,
+            0.0,
+            0.0
+          ],
+          "last_second_mean": [
+            0.3540046811103821,
+            -0.006121375132352114,
+            -0.04838825389742851
+          ],
+          "last_second_std": [
+            0.10166513174772263,
+            0.04023590683937073,
+            0.12108557671308517
+          ]
+        },
+        {
+          "target": [
+            0.0,
+            0.0,
+            0.3
+          ],
+          "last_second_mean": [
+            -0.0005998291890136898,
+            0.0006620643544010818,
+            0.008253013715147972
+          ],
+          "last_second_std": [
+            0.0012688281713053584,
+            0.00115771044511348,
+            0.0028471658006310463
+          ]
+        }
+      ],
+      "entry_prefix_started": true,
+      "entry_prefix_completed": true,
+      "effective_complex_contact_fraction": 0.992,
+      "total_samples": 450,
+      "noncoplanar_support_samples": 303,
+      "obstacle_surface_support_samples": 0,
+      "two_or_more_wheel_contact_samples": 446,
+      "wheel_ground_height_difference_m": 0.3238452076911926,
+      "command_phase_mean_velocity": [
+        0.009793292731046677,
+        -0.011697230860590935,
+        0.07267004251480103
+      ],
+      "end_position_m": [
+        1.3773599863052368,
+        -0.07850402593612671,
+        0.6652167439460754
+      ],
+      "end_pitch_deg": 16.193761825561523,
+      "end_wheel_heights_m": [
+        0.5600210428237915,
+        0.5628859400749207,
+        0.24337787926197052,
+        0.26697006821632385
+      ],
+      "end_wheel_contact": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "end_nonwheel_force_n": 0.0,
+      "peak_nonwheel_body": null,
+      "end_nonwheel_body": null,
+      "wheel_target_rmse_rad_s": [
+        0.9245057702064514,
+        1.0768495798110962,
+        0.7491695284843445,
+        1.658666968345642
+      ]
+    },
+    {
+      "iteration": "Ours",
+      "case": "stair16_up_wz030",
+      "terrain": "up",
+      "level": 4,
+      "height_m": 0.16,
+      "seed": 2026,
+      "target_vx": 0.0,
+      "target_vy": 0.0,
+      "target_wz": 0.3,
+      "timeout_s": 9.0,
+      "duration_s": 9.0,
+      "fall": false,
+      "nonwheel_collision": false,
+      "nonfinite": false,
+      "max_forward_progress_m": 1.5929676294326782,
+      "wheel_contact_fraction": 0.9911111111111112,
+      "noncoplanar_support_fraction": 0.7555555555555555,
+      "obstacle_surface_support_fraction": 0.0,
+      "mean_loaded_wheels": 3.6844444444444444,
+      "leg_joint_velocity_rms_rad_s": 1.1728376150131226,
+      "wheel_velocity_rms_rad_s": 5.1418962478637695,
+      "body_angular_velocity_rms_rad_s": 0.3049030900001526,
+      "max_abs_roll_deg": 9.15313720703125,
+      "max_abs_pitch_deg": 13.225016593933105,
+      "light_nonwheel_contact_fraction": 0.0,
+      "peak_nonwheel_force_n": 0.0,
+      "mean_vx": 0.17821836471557617,
+      "vx_rmse": 0.27305087447166443,
+      "mean_primary_speed": 0.12626121938228607,
+      "primary_rmse": 0.23040281236171722,
+      "passed": true,
+      "crossing_s": null,
+      "outcome": "pass",
+      "command_phase_times_s": [
+        0.0,
+        4.0,
+        9.0
+      ],
+      "phases": [
+        {
+          "target": [
+            0.4,
+            0.0,
+            0.0
+          ],
+          "last_second_mean": [
+            0.4102565348148346,
+            0.004358214326202869,
+            0.012147591449320316
+          ],
+          "last_second_std": [
+            0.07714921236038208,
+            0.04588957875967026,
+            0.18434002995491028
+          ]
+        },
+        {
+          "target": [
+            0.0,
+            0.0,
+            0.3
+          ],
+          "last_second_mean": [
+            -0.005610203370451927,
+            0.09285920113325119,
+            0.2305476814508438
+          ],
+          "last_second_std": [
+            0.08848470449447632,
+            0.05551464110612869,
+            0.17114800214767456
+          ]
+        }
+      ],
+      "entry_prefix_started": true,
+      "entry_prefix_completed": true,
+      "effective_complex_contact_fraction": 0.988,
+      "total_samples": 450,
+      "noncoplanar_support_samples": 340,
+      "obstacle_surface_support_samples": 0,
+      "two_or_more_wheel_contact_samples": 446,
+      "wheel_ground_height_difference_m": 0.31114304065704346,
+      "command_phase_mean_velocity": [
+        0.006291331723332405,
+        0.02257843315601349,
+        0.21410615742206573
+      ],
+      "end_position_m": [
+        1.4681284427642822,
+        0.09987308830022812,
+        0.6699810028076172
+      ],
+      "end_pitch_deg": 9.930501937866211,
+      "end_wheel_heights_m": [
+        0.4404788017272949,
+        0.5497538447380066,
+        0.2473127245903015,
+        0.42808669805526733
+      ],
+      "end_wheel_contact": [
+        false,
+        true,
+        true,
+        false
+      ],
+      "end_nonwheel_force_n": 0.0,
+      "peak_nonwheel_body": null,
+      "end_nonwheel_body": null,
+      "wheel_target_rmse_rad_s": [
+        0.7384055256843567,
+        1.0085434913635254,
+        0.6986432075500488,
+        0.9370368719100952
+      ]
+    }
+  ],
+  "entry_prefix_s": 4.0,
+  "stair_support": {
+    "uw_rl_mjlab": {
+      "entry_base_xyz_m": [
+        1.846303939819336,
+        0.020651800557971,
+        0.9611698389053345
+      ],
+      "entry_wheel_heights_m": [
+        0.7622657418251038,
+        0.8382067084312439,
+        0.5744637250900269,
+        0.5776291489601135
+      ],
+      "entry_wheel_contact": [
+        1.0,
+        0.0,
+        1.0,
+        0.0
+      ],
+      "noncoplanar_support_fraction": 0.976,
+      "phase_mean_velocity": [
+        0.04242977652326226,
+        0.0006709015010856092,
+        0.07064967118110507
+      ],
+      "phase_rmse": [
+        0.1297519249717026,
+        0.08150255812838952,
+        0.2896913636075758
+      ]
+    },
+    "go2w_supermimic": {
+      "entry_base_xyz_m": [
+        1.3246800899505615,
+        -0.01057987380772829,
+        0.6511046290397644
+      ],
+      "entry_wheel_heights_m": [
+        0.4068380892276764,
+        0.41706371307373047,
+        0.25619223713874817,
+        0.2540555000305176
+      ],
+      "entry_wheel_contact": [
+        1.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "noncoplanar_support_fraction": 0.992,
+      "phase_mean_velocity": [
+        0.009793290317880746,
+        -0.011697234364804899,
+        0.07267004914395511
+      ],
+      "phase_rmse": [
+        0.07621102629319272,
+        0.023886217456131804,
+        0.24988306355333784
+      ]
+    },
+    "Ours": {
+      "entry_base_xyz_m": [
+        1.5317425727844238,
+        0.03303583711385727,
+        0.7493104338645935
+      ],
+      "entry_wheel_heights_m": [
+        0.563801646232605,
+        0.5582159161567688,
+        0.4095197319984436,
+        0.4143691658973694
+      ],
+      "entry_wheel_contact": [
+        1.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "noncoplanar_support_fraction": 0.988,
+      "phase_mean_velocity": [
+        0.006291328718187287,
+        0.02257842817797791,
+        0.21410614404454828
+      ],
+      "phase_rmse": [
+        0.07113819507984168,
+        0.05522796208793035,
+        0.14722926573736064
+      ]
+    }
+  },
+  "schedule": {}
+}

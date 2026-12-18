@@ -35,7 +35,7 @@ from training_acceleration import ordered_physics
 
 METHODS = ("uw_rl_mjlab", "go2w_supermimic", "Ours")
 CASES = ("irregular_loop", "figure8", "low_speed_lateral", "low_speed_stairs")
-STAIR_MANEUVERS = ("stair12_up_vy015", "stair16_up_vy015")
+STAIR_MANEUVERS = ("stair12_up_vy015", "stair16_up_vy015", "stair12_up_wz030", "stair16_up_wz030")
 # Actual stored V7 stage 1 and V8 command box, intersected with PPO final configuration.
 BOX = np.array([[-0.5, 1.0], [-0.4, 0.4], [-1.0, 1.0]])
 PPO_START = np.array([[-0.3, 0.8], [-0.2, 0.2], [-0.8, 0.8]])

@@ -29,11 +29,13 @@ class LearningClock:
     """Every complete 2048 real transfers pays for one reference cycle."""
 
     real: int = 0
+    real_valid: int = 0
     cycles: int = 0
     wm_windows: int = 0
     wm_predictions: int = 0
     wm_valid: int = 0
     wm_updates: int = 0
+    wm_empty_samples: int = 0
     actor_starts: int = 0
     imagined: int = 0
     imagined_valid: int = 0
@@ -99,6 +101,7 @@ class TrackingLearner:
         self.clock = LearningClock()
         self.wm_step = world_model_step
         self.staging = {}
+        self.failure_context = {}
 
     def synchronize(self):
         if self.device.type == "cuda":
@@ -121,8 +124,12 @@ class TrackingLearner:
     def fit(self, replay, rng):
         self.model.requires_grad_(True)
         started = perf_counter()
-        batch = replay.sample_world_model(self.args.wm_batch, WM_HORIZON, rng)
+        batch, indices = replay.sample_world_model(self.args.wm_batch, WM_HORIZON, rng, indices=True)
         valid = int(batch["valid"].sum())
+        if not (valid or batch["event_valid"].any()):
+            self.clock.wm_empty_samples += 1
+            return None
+        self.failure_context = {"stage": "world_model", "batch": batch, "replay_indices": indices}
         sampled = perf_counter()
         device_batch = self.transfer(batch)
         self.synchronize()
@@ -155,6 +162,7 @@ class TrackingLearner:
         }
 
     def actor_update(self, seed, *, gradient_diagnostics=False):
+        self.failure_context = {"stage": "actor", "seed": seed}
         self.model.requires_grad_(False)
         self.optimizers["world_model"].zero_grad(set_to_none=True)
         args, clock = self.args, self.clock
@@ -235,16 +243,19 @@ class TrackingLearner:
 
     def fit_critic(self, batch):
         x, y, weight = batch
+        self.failure_context |= {"stage": "critic", "critic_batch": batch}
         optimizer = self.optimizers["critic"]
         losses = []
+        norms = []
         for _ in range(CRITIC_EPOCHS):
             order = torch.randperm(len(x), device=x.device)
             for idx in order.tensor_split(CRITIC_MINIBATCHES):
+                self.failure_context["critic_indices"] = idx
                 optimizer.zero_grad(set_to_none=True)
                 error = self.critic(x[idx]).squeeze(-1) - y[idx]
                 loss = (error.square() * weight[idx]).sum() / weight[idx].sum().clamp_min(1)
                 loss.backward()
-                optimizer_step(optimizer, self.critic.parameters())
+                norms.append(optimizer_step(optimizer, self.critic.parameters()))
                 self.clock.critic_updates += 1
                 losses.append(loss.detach())
         with torch.no_grad():
@@ -264,8 +275,9 @@ class TrackingLearner:
                     (prediction * importance).sum(),
                     (y * importance).sum(),
                     1 - error / variance.clamp_min(1e-8),
+                    torch.stack(norms).max(),
                 )
             ).tolist()
         return dict(
-            zip(("loss", "value", "td_lambda_target", "explained_variance"), values, strict=True)
+            zip(("loss", "value", "td_lambda_target", "explained_variance", "gradient_norm"), values, strict=True)
         )

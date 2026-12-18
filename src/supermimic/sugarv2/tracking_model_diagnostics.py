@@ -21,7 +21,9 @@ from supermimic.sugarv2.dynamic_reference import ASSIST_ACTIVE, TCP_VEL, TOOL
 from supermimic.sugarv2.interaction_reference import DT
 from supermimic.sugarv2.learned_dynamics_data import write_json
 from supermimic.sugarv2.student_rollout import Demonstrations
-from supermimic.sugarv2.tracking_control import GRIPPER_CONTROL, PD_CONTROL
+from supermimic.sugarv2.tracking_control import (
+    GRIPPER_CONTROL, PD_CONTROL, POLICY_ACTION_CONTRACT, policy_action_bounds,
+)
 from supermimic.sugarv2.tracking_model_train import (
     MODEL_CONTRACT,
     bank_on,
@@ -136,8 +138,10 @@ def diagnose_lane(args, expert, lane, device):
     contract = MODEL_CONTRACT
     if cpu_bank.reference_gripper:
         identity["gripper"] = GRIPPER_CONTROL
+        identity["policy_action"] = POLICY_ACTION_CONTRACT
     else:
-        contract = {key: value for key, value in MODEL_CONTRACT.items() if key != "gripper"}
+        contract = {key: value for key, value in MODEL_CONTRACT.items()
+                    if key in ("name", "revision", "rate_hz", "control")}
         contract["revision"] = 2
     reward = ReferenceTrackingReward(lane)
     setup_probes(lane, reward, args, identity)
@@ -194,6 +198,11 @@ def diagnose_lane(args, expert, lane, device):
         moved[:, field] = -quat_mul(yaw, initial[:, field])
     equivariance = (model.local_state(moved.to(device), contacts.to(device)) - normed).abs().max()
     center, scale = motor_coordinates(spec)
+    if args.historical_protocol:
+        low, high = torch.full_like(center, -1), torch.ones_like(center)
+    else:
+        _, lower, upper = policy_action_bounds(spec)
+        low, high = ((lower - center) / scale).clamp(-1, 1), ((upper - center) / scale).clamp(-1, 1)
     commands, nominal_states, nominal_frames = [], [], []
     for _ in range(max(HORIZONS)):
         state = lane.state()
@@ -209,6 +218,7 @@ def diagnose_lane(args, expert, lane, device):
         if cpu_bank.reference_gripper:
             jaw = cpu_bank.reference_jaw(lane.reference, lane.frame, lane.gate)
             motor[:, -1:] = ((jaw - center[-1]) / scale[-1]).clamp(-1, 1)
+        motor = motor.clamp(low, high)
         commands.append(motor)
         following, ref_frame, _, _, _, _ = lane.step(motor)
         nominal_frames.append(ref_frame)
@@ -284,7 +294,7 @@ def diagnose_lane(args, expert, lane, device):
             restore(lane, lane.rows, seed)
             actions = commands.clone()
             actions[0, :, channels] += sign * offset
-            actions.clamp_(-1.0, 1.0)
+            actions.clamp_(low, high)
             real, mask = physical_path(lane, actions)
             physical.append(real)
             valid.append(mask)
@@ -311,9 +321,15 @@ def diagnose_lane(args, expert, lane, device):
         fields = {
             "joint_speed": group_qd,
             "base_velocity_m_s": list(range(7, 10)),
+            "base_orientation_quaternion": list(range(3, 7)),
             "tcp_position_m": list(range(TCP.start, TCP.stop)),
             "jaw_position_m": list(range(Q.stop - 2, Q.stop)),
         }
+        if name != "wheel":
+            fields["joint_position"] = (
+                list(range(Q.stop - 2, Q.stop)) if name == "jaw"
+                else [Q.start + i for i in channels]
+            )
         result["response"][name] = response_metrics(*paired_response(channels, direction), fields)
         for channel in channels:
             qd = QD.start + channel if name != "jaw" else QD.stop - 2

@@ -59,6 +59,8 @@ def parse_args(argv=None):
     train.add_argument("--max-minutes", type=float, required=True)
     train.add_argument("--iterations", type=int, default=80_000)
     train.add_argument("--checkpoint-every", type=int, default=1000)
+    train.add_argument("--checkpoint-at", nargs="+", type=int, default=[],
+                       help="Explicit cycles to save and evaluate (including cycle zero)")
     train.add_argument(
         "--checkpoint-every-minutes",
         type=float,
@@ -96,6 +98,10 @@ def parse_args(argv=None):
     if args.per_count is not None and args.per_count < 1:
         parser.error("--per-count must be positive")
     if args.mode == "train":
+        if args.initialize is not None:
+            parser.error("The stance action contract requires fresh model initialization")
+        if any(cycle < 0 for cycle in args.checkpoint_at):
+            parser.error("Checkpoint cycles must be nonnegative")
         if any(
             getattr(args, name) < 1
             for name in (

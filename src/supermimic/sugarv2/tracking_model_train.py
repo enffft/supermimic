@@ -1,6 +1,7 @@
 """Collect real M1 transitions and train the SuperMimic tracking learner."""
 
 import json
+import hashlib
 from copy import copy, deepcopy
 from dataclasses import asdict
 from pathlib import Path
@@ -16,7 +17,9 @@ from supermimic.sugarv2.command_latent import (
     NETWORK_CONTRACT,
     ObservationHistory,
     conditions,
+    motor_coordinates,
 )
+from supermimic.sugarv2.ball_teacher import QD
 from supermimic.sugarv2.command_latent_data import (
     assets,
     digest,
@@ -43,6 +46,7 @@ from supermimic.sugarv2.tracking_control import (
     NORMALIZATION_CONTROL,
     NORMALIZATION_SOURCE,
     PD_CONTROL,
+    POLICY_ACTION_CONTRACT,
     exploration_units,
     explored_motor,
     new_pd_actor,
@@ -61,13 +65,17 @@ from supermimic.sugarv2.tracking_reward import REWARD_CONFIG, ReferenceTrackingR
 from supermimic.sugarv2.tracking_rsi import DifficultStarts, snapshot
 from supermimic.sugarv2.tracking_train import load_snapshot_pool
 from supermimic.sugarv2.tracking_world_model import TrackingWorldModel
+from supermimic.sugarv2.tracking_validity import PhysicsMonitor, finite_rows, valid_state
 
 MODEL_CONTRACT = {
     "name": "m1_tracking_supermimic",
-    "revision": 3,
+    "revision": 4,
     "rate_hz": 50,
     "control": PD_CONTROL,
     "gripper": GRIPPER_CONTROL,
+    "policy_action": POLICY_ACTION_CONTRACT,
+    "replay": "finite_native_continuous_physics",
+    "normalization": "valid_physical_pairs_only",
 }
 MILESTONES = (10_000_000, 25_000_000, 50_000_000)
 
@@ -148,10 +156,34 @@ class PhysicalTracking:
             if self.noise_in_si
             else self.noise.new_full((23,), args.noise)
         )
+        self.monitor = PhysicsMonitor(lane)
+        self.motor_center, self.motor_scale = motor_coordinates(lane.bank.execution_spec)
+        self.failure_path = args.output / "first_invalid_physics.pt"
+        self.last_metrics = {}
+
+    def recover(self, rows):
+        lane = self.lane
+        lane.reset(rows, reference=lane.reference[rows].clone(), frame=torch.zeros_like(rows), jitter=False)
+        self.history.reset(rows)
+        self.reward.reset(rows)
+        self.noise[rows] = 0.0
+        self.starts.signature[rows] = -1
+        if not valid_state(lane.state()[rows], lane.qpos[rows], lane.qvel[rows]).all():
+            raise RuntimeError("Physical recovery failed to restore a finite lane")
 
     @torch.no_grad()
     def collect(self, replay, rng):
         lane, bank = self.lane, self.lane.bank
+        ready_history = finite_rows(self.history.window) | ~self.history.ready
+        pre_valid = valid_state(lane.state(), lane.qpos, lane.qvel) & ready_history
+        pre_valid &= finite_rows(lane.last, self.noise) & (lane.last.abs() <= 1.000001).all(-1)
+        first_bad = (~pre_valid).nonzero(as_tuple=True)[0]
+        if len(first_bad):
+            if not self.failure_path.exists():
+                torch.save({"clock": replay.clock, "reason": "invalid_input", "rows": first_bad,
+                            "physical": snapshot(lane, self.history, self.reward, first_bad),
+                            "native_state": self.monitor.integration[first_bad].clone()}, self.failure_path)
+            self.recover(first_bad)
         clip, frame, gate = lane.reference.clone(), lane.frame, lane.gate
         ball = bank.target(clip, gate)
         state, previous = lane.state(ball), lane.last.clone()
@@ -164,6 +196,8 @@ class PhysicalTracking:
         self.starts.observe(clip, frame, (target[:, :2] - state[:, :2]).norm(dim=-1))
         obs, task, command, ref = conditions(bank, state, previous, clip, frame, gate)
         raw = self.actor(self.history.push(obs), task, command, ref)
+        actor_valid = finite_rows(raw, obs, task, command, ref, self.history.window)
+        raw = torch.where(actor_valid[:, None], raw, 0.0)
         # OU exploration is independent across lanes and reset with the episode.
         innovation = torch.randn(raw.shape, generator=rng)
         innovation[:, -1] = 0.0
@@ -176,6 +210,12 @@ class PhysicalTracking:
         motor = explored_motor(
             self.actor, bank, raw, self.noise, clip, frame, gate, in_motion_units=self.noise_in_si
         )
+        target_motion = self.motor_center + motor * self.motor_scale
+        lower, upper = self.actor.decoder.action_lower, self.actor.decoder.action_upper
+        action_valid = finite_rows(motor) & ((target_motion[:, :-1] >= lower[:-1] - 2e-6)
+                                              & (target_motion[:, :-1] <= upper[:-1] + 2e-6)).all(-1)
+        before = self.monitor.before()
+        native = self.monitor.integration.clone() if not self.failure_path.exists() else None
         started = perf_counter()
         following, reward_frame, done, switch, events, _ = lane.step(motor)
         physics_s = perf_counter() - started
@@ -183,7 +223,7 @@ class PhysicalTracking:
         for wait in (lane.grasp_wait_step, lane.basket_wait_step):
             if wait is not None:
                 stationary = stationary | wait.frozen
-        reward, _ = self.reward(
+        reward, terms = self.reward(
             following,
             clip,
             reward_frame,
@@ -197,6 +237,26 @@ class PhysicalTracking:
         )
         timeout = ~done & (lane.elapsed >= self.args.episode_limit)
         next_contacts = contact_labels(lane, ball)
+        commanded = torch.cat((target_motion, target_motion[:, -1:]), -1)
+        action_valid &= torch.isclose(lane.controls[:, lane.motors], commanded, rtol=0., atol=3e-6).all(-1)
+        warning, auto_reset = self.monitor.after(before)
+        post_valid = valid_state(following, lane.qpos, lane.qvel)
+        reward_valid = torch.stack([value.isfinite() for value in (reward, *terms.values())]).all(0)
+        health = pre_valid & actor_valid & action_valid & post_valid & reward_valid
+        valid = health & ~warning & ~auto_reset & finite_rows(contacts, next_contacts)
+        invalid = ~valid
+        bad = invalid.nonzero(as_tuple=True)[0]
+        if len(bad) and not self.failure_path.exists():
+            torch.save({
+                "clock": replay.clock, "rows": bad, "before_native": native[bad],
+                "after_native": self.monitor.integration[bad].clone(),
+                "warning_before": before[1][bad], "warning_after": self.monitor.warnings[bad].clone(),
+                "auto_reset": auto_reset[bad], "state": state[bad], "following": following[bad],
+                "motor": motor[bad], "previous": previous[bad], "raw": raw[bad],
+                "clip": clip[bad], "frame": frame[bad], "gate": gate[bad],
+                "history": self.history.window[bad], "reward": reward[bad],
+                "terms": {name: value[bad] for name, value in terms.items()},
+            }, self.failure_path)
         replay.add(
             {
                 "state": state,
@@ -215,15 +275,41 @@ class PhysicalTracking:
                 "done": done,
                 "timeout": timeout,
                 "switch": switch,
+                "physics_valid": valid,
+                "event_valid": valid,
             }
         )
-        failures = done & ~events[-1]
+        failures = done & ~events[-1] & valid
         self.starts.fail(clip[failures], reward_frame[failures])
-        reset = (done | timeout).nonzero(as_tuple=True)[0]
+        reset = ((done | timeout) & valid).nonzero(as_tuple=True)[0]
         if len(reset):
             self.starts(reset)
             self.noise[reset] = 0.0
-        return (state, contacts, following), physics_s, float(reward.mean())
+        if len(bad):
+            self.recover(bad)
+        speed = following[valid]
+        groups = {"base_linear": speed[:, 7:10], "base_angular": speed[:, 10:13],
+                  "leg": speed[:, QD][:, bank.legs], "wheel": speed[:, QD][:, bank.wheels],
+                  "arm": speed[:, QD][:, bank.arms]}
+        self.last_metrics = {
+            "collected": len(valid), "valid": int(valid.sum()), "invalid": len(bad),
+            "normal_termination": int((done & valid).sum()), "timeout": int((timeout & valid).sum()),
+            "recovered": len(bad), "native_warning": int(warning.sum()), "automatic_reset": int(auto_reset.sum()),
+            "native_bad_warning_counts": (self.monitor.warnings[:, 3:, 1] != before[1][:, 3:, 1]).sum(0).tolist(),
+            "invalid_input": int((~pre_valid).sum()), "invalid_actor": int((~actor_valid).sum()),
+            "invalid_action": int((~action_valid).sum()), "invalid_output": int((~post_valid).sum()),
+            "invalid_reward": int((~reward_valid).sum()),
+            "speed_abs_max_p99_p999": {
+                name: torch.quantile(value.abs().flatten(), value.new_tensor([1., .99, .999])).tolist()
+                if len(value) else None for name, value in groups.items()
+            },
+            "reward_terms": {name: [float(value[valid].mean()), float(value[valid].min()), float(value[valid].max())]
+                             for name, value in terms.items()} if valid.any() else {},
+            "observation_clip_fraction": (((obs[valid] - self.actor.decoder.obs_center)
+                                            / self.actor.decoder.obs_scale).abs() > 10).float().mean(0).tolist()
+                                         if valid.any() else None,
+        }
+        return (state[valid], contacts[valid], following[valid]), physics_s, float(reward[valid].mean()) if valid.any() else 0.
 
 
 def train(args):
@@ -258,10 +344,11 @@ def train_loop(args, original, lane, development, preparation_start):
     identity = {
         "controller": digest(args.controller), "control": control, "execution": PD_CONTROL,
         "gripper": GRIPPER_CONTROL,
+        "policy_action": POLICY_ACTION_CONTRACT,
     }
     actor = new_pd_actor(bank.execution_spec, device)
     if args.initialize is not None:
-        read_teacher(args.initialize, actor, identity, allow_historical=True)
+        raise ValueError("New policy action contract requires fresh models")
     actor_cpu = deepcopy(actor).cpu()
     model = TrackingWorldModel(
         bank.execution_spec, lane.floor, TcpKinematics(lane, device), joint_limits=True
@@ -312,6 +399,7 @@ def train_loop(args, original, lane, development, preparation_start):
             "max_minutes",
             "checkpoint_every",
             "checkpoint_every_minutes",
+            "checkpoint_at",
             "eval_every_steps",
             "gradient_diagnostics",
             "compile",
@@ -367,7 +455,7 @@ def train_loop(args, original, lane, development, preparation_start):
         starts.refresh_distribution()
         starts(lane.rows)
 
-    checkpoints = TrackingCheckpoints(args.output)
+    checkpoints = TrackingCheckpoints(args.output, keep=max(3, len(args.checkpoint_at) + 1))
     if best_pair is not None:
         checkpoints.best(best_pair)
     preparation_s = perf_counter() - preparation_start
@@ -436,7 +524,87 @@ def train_loop(args, original, lane, development, preparation_start):
             elapsed,
         )
 
-    if checkpoint_interval and args.resume is None:
+    def evaluate_development():
+        nonlocal best_score, best_pair
+        directory = args.output / f"development_{clock.real:012d}"
+        directory.mkdir()
+        scenes = physical_evaluate(
+            original, actor, None, development, args.cpus, directory, args.eval_steps,
+            reference_gripper=True, traces=iteration in args.checkpoint_at,
+        )
+        ranked = development_rank(scenes)
+        write_json(directory / "results.json", {"score": ranked, "scenes": scenes})
+        if best_score is None or tuple(best_score) < ranked:
+            best_score, best_pair = ranked, diagnostic_pair()
+            checkpoints.best(best_pair)
+        return ranked
+
+    def save_failure(exc, indices=None, seed=None):
+        context = learner.failure_context
+        if indices is not None:
+            context["replay_indices"] = indices
+        if seed is not None:
+            context["seed"] = seed
+        gradients = {}
+        for name, module in learner.models.items():
+            gradients[name] = {
+                key: {"finite": bool(torch.isfinite(p.grad).all()),
+                      "norm_fp64": float(p.grad.detach().double().norm())}
+                for key, p in module.named_parameters() if p.grad is not None
+            }
+        payload = diagnostic_pair() | {
+            "iteration": iteration, "compile": args.compile, "error": str(exc),
+            "context": context, "gradients": gradients,
+            "optimizers": {name: opt.state_dict() for name, opt in learner.optimizers.items()},
+            "rng": capture_rng(lane, samplers, device), "physical_validity": physical.last_metrics,
+        }
+        stage = context["stage"]
+        torch.save(payload, args.output / f"nonfinite_{stage}.pt")
+        if seed is not None:
+            with torch.no_grad():
+                details = []
+                imagination.rollout(seed, learner.target, ACTOR_HORIZON, GAMMA, LAMBDA, details=details)
+                torch.save(details, args.output / f"nonfinite_{stage}_rollout.pt")
+        elif stage == "world_model":
+            from supermimic.sugarv2.tracking_world_model import world_model_loss, world_model_step
+
+            with torch.no_grad():
+                batch = {name: value.to(device) for name, value in context["batch"].items()}
+                trace = []
+
+                def step(*inputs):
+                    outcome = world_model_step(*inputs)
+                    trace.append((outcome[0].cpu(), outcome[1].cpu(), tuple(t.cpu() for t in outcome[2])))
+                    return outcome
+
+                world_model_loss(model, batch, step)
+                torch.save(trace, args.output / "nonfinite_world_model_rollout.pt")
+
+    if args.resume is None:
+        initial_models = {}
+        for name, module in learner.models.items():
+            digestor = hashlib.sha256()
+            layers = {}
+            for key, value in module.named_parameters():
+                cpu = value.detach().cpu()
+                digestor.update(cpu.numpy().tobytes())
+                layers[key] = {"mean": float(cpu.mean()), "std": float(cpu.std(unbiased=False))}
+            initial_models[name] = {"sha256": digestor.hexdigest(), "parameters": layers}
+        state = lane.state()
+        obs, task, command, ref = conditions(cpu_bank, state, lane.last, lane.reference, lane.frame, lane.gate)
+        with torch.no_grad():
+            logits = actor_cpu(obs[:, None].expand(-1, 10, -1), task, command, ref)
+            motion = actor_cpu.decoder.motion(logits)
+        write_json(args.output / "initialization.json", {
+            "metadata_only_controller": str(args.controller), "models": initial_models,
+            "optimizer_state_sizes": {name: len(opt.state) for name, opt in learner.optimizers.items()},
+            "counts": asdict(clock), "replay_size": replay.size,
+            "normalization_counts": [float(model.state_norm.count), float(model.delta_norm.count)],
+            "action_initial_min_mean_max": torch.stack((motion.amin(0), motion.mean(0), motion.amax(0))).tolist(),
+        })
+    if args.resume is None and 0 in args.checkpoint_at:
+        evaluate_development()
+    if (checkpoint_interval or 0 in args.checkpoint_at) and args.resume is None:
         last_saved = save()
 
     while iteration < args.iterations and elapsed() < 60 * args.max_minutes:
@@ -447,25 +615,44 @@ def train_loop(args, original, lane, development, preparation_start):
             actor_cpu.load_state_dict(actor.state_dict())
             sampled_actor_update = clock.actor_updates
         real_before = clock.real
-        real_physics, reward_mean, stats = 0.0, 0.0, []
+        real_physics, reward_mean, stats, health_rows = 0.0, 0.0, [], []
         for _ in range(args.steps_per_env):
             row, seconds, value = physical.collect(replay, exploration_rng)
             stats.append([tensor.to(device, non_blocking=True) for tensor in row])
+            health_rows.append(physical.last_metrics)
             real_physics += seconds
             reward_mean += value / args.steps_per_env
         learner.synchronize()
         collected = perf_counter()
-        model.update_stats(*(torch.cat(values) for values in zip(*stats, strict=True)))
+        if sum(row["valid"] for row in health_rows):
+            normalized_pairs = tuple(torch.cat(values) for values in zip(*stats, strict=True))
+            try:
+                model.update_stats(*normalized_pairs)
+            except FloatingPointError as exc:
+                learner.failure_context = {"stage": "normalization", "physical_pairs": normalized_pairs}
+                save_failure(exc)
+                raise
         clock.real += args.envs * args.steps_per_env
+        clock.real_valid += sum(row["valid"] for row in health_rows)
         wm_metrics, actor_metrics, critic_metrics = [], [], []
+        candidate_count = 0
         for _ in range(clock.owed):
             cycle = clock.cycles
             clock.cycles += 1
             if replay.size >= WM_HORIZON:
-                wm_metrics.extend(learner.fit(replay, sample_rng) for _ in range(4))
+                for _ in range(4):
+                    try:
+                        metrics = learner.fit(replay, sample_rng)
+                    except (RuntimeError, FloatingPointError) as exc:
+                        if "non-finite" in str(exc) or isinstance(exc, FloatingPointError):
+                            save_failure(exc)
+                        raise
+                    if metrics is not None:
+                        wm_metrics.append(metrics)
             if cycle < args.warmup:
                 continue
             candidates = replay.actor_candidates()
+            candidate_count = len(candidates)
             if not len(candidates):
                 continue
             sample_started = perf_counter()
@@ -480,19 +667,7 @@ def train_loop(args, original, lane, development, preparation_start):
                 )
             except (FloatingPointError, RuntimeError) as exc:
                 if isinstance(exc, FloatingPointError) or "non-finite" in str(exc):
-                    payload = diagnostic_pair() | {
-                        "iteration": iteration, "compile": args.compile, "error": str(exc),
-                        "seed": {name: value.cpu() for name, value in seed.items()},
-                        "replay_indices": indices, "rng": capture_rng(lane, samplers, device),
-                    }
-                    path = args.output / "nonfinite_actor.pt"
-                    torch.save(payload, path)
-                    with torch.no_grad():
-                        details = []
-                        imagination.rollout(
-                            seed, learner.target, ACTOR_HORIZON, GAMMA, LAMBDA, details=details
-                        )
-                        torch.save(details, args.output / "nonfinite_actor_rollout.pt")
+                    save_failure(exc, indices, seed)
                 raise
             fitted = perf_counter()
             actor_metrics.append(
@@ -503,28 +678,23 @@ def train_loop(args, original, lane, development, preparation_start):
                     "update_s": fitted - transferred,
                 }
             )
-            critic_metrics.append(
-                learner.fit_critic(critic_batch) | {"update_s": perf_counter() - fitted}
-            )
+            try:
+                critic_metrics.append(
+                    learner.fit_critic(critic_batch) | {"update_s": perf_counter() - fitted}
+                )
+            except (RuntimeError, FloatingPointError) as exc:
+                if "non-finite" in str(exc) or isinstance(exc, FloatingPointError):
+                    save_failure(exc, indices, seed)
+                raise
         iteration += 1
         if iteration % 25 == 0:
             starts.refresh_distribution()
         development_score = None
-        if (
+        if iteration in args.checkpoint_at or (
             args.eval_every_steps
             and real_before // args.eval_every_steps != clock.real // args.eval_every_steps
         ):
-            directory = args.output / f"development_{clock.real:012d}"
-            directory.mkdir()
-            scenes = physical_evaluate(
-                original, actor, None, development, args.cpus, directory, args.eval_steps,
-                reference_gripper=True,
-            )
-            development_score = development_rank(scenes)
-            write_json(directory / "results.json", {"score": development_score, "scenes": scenes})
-            if best_score is None or tuple(best_score) < development_score:
-                best_score, best_pair = development_score, diagnostic_pair()
-                checkpoints.best(best_pair)
+            development_score = evaluate_development()
         for mark in MILESTONES:
             if real_before < mark <= clock.real:
                 checkpoints.milestone(mark, diagnostic_pair())
@@ -532,6 +702,12 @@ def train_loop(args, original, lane, development, preparation_start):
             "iteration": iteration,
             "counts": asdict(clock),
             "reward": reward_mean,
+            "physical_validity": health_rows,
+            "actor_candidate_count": candidate_count,
+            "normalization": {
+                key: {"count": float(norm.count), "mean": norm.mean.tolist(), "scale": norm.scale.tolist()}
+                for key, norm in (("state", model.state_norm), ("delta", model.delta_norm))
+            },
             "elapsed_s": elapsed(),
             "collect_s": collected - tick,
             "physics_s": real_physics,
@@ -566,7 +742,9 @@ def train_loop(args, original, lane, development, preparation_start):
             ),
             flush=True,
         )
-        if checkpoint_interval:
+        if iteration in args.checkpoint_at:
+            last_saved = save()
+        elif checkpoint_interval:
             current_slot = int(elapsed() // checkpoint_interval)
             if current_slot > checkpoint_slot:
                 last_saved = save()
@@ -591,20 +769,23 @@ def train_loop(args, original, lane, development, preparation_start):
 
 
 def evaluation_actor(args, original, scene, output):
+    checkpoint = args.checkpoint / "teacher.pt" if args.checkpoint.is_dir() else args.checkpoint
+    header = torch.load(checkpoint, map_location="cpu", weights_only=True, mmap=True)
+    historical = "policy_action" not in header["identity"]
     lane = original.open(
         [Path(scene["path"])], output / "scene.xml", args.cpus, with_tables=False
     )
     try:
-        actor = new_pd_actor(lane.bank.execution_spec, args.device)
+        actor = new_pd_actor(lane.bank.execution_spec, args.device, historical=historical)
         identity = {
             "controller": digest(args.controller),
             "control": lane.bank.prior_identity["control"],
             "execution": PD_CONTROL,
             "gripper": GRIPPER_CONTROL,
+            "policy_action": POLICY_ACTION_CONTRACT,
         }
     finally:
         lane.close()
-    checkpoint = args.checkpoint / "teacher.pt" if args.checkpoint.is_dir() else args.checkpoint
     read_teacher(checkpoint, actor, identity, allow_historical=True)
     return actor.eval()
 

@@ -70,12 +70,16 @@ class PhysicalNormalization(nn.Module):
         total = self.count + len(samples)
         fraction = (len(samples) / total).to(samples.dtype)
         delta = mean - self.mean
-        self.variance.copy_(
+        updated_variance = (
             (1 - fraction) * self.variance
             + fraction * variance
             + fraction * (1 - fraction) * delta.square()
         )
-        self.mean.add_(fraction * delta)
+        updated_mean = self.mean + fraction * delta
+        if not (updated_mean.isfinite().all() & updated_variance.isfinite().all()):
+            raise FloatingPointError("Non-finite world model normalization statistics")
+        self.variance.copy_(updated_variance)
+        self.mean.copy_(updated_mean)
         self.count.copy_(total)
 
     def forward(self, values):
@@ -258,10 +262,15 @@ class TrackingWorldModel(nn.Module):
 def world_model_step(
     model, state, contacts, observed, motor, previous, connected, mask, labels, label_mask
 ):
+    evaluated = mask | label_mask
+    neutral = state.new_zeros(state.shape[-1])
+    neutral[3] = neutral[TOOL.start] = 1.0
+    state = torch.where(evaluated, state, neutral)
+    contacts = torch.where(evaluated, contacts, 0.0)
     target = torch.where(mask, observed, state.detach())
-    motor = torch.where(mask, motor, 0.0)
-    last = torch.where(mask, previous, 0.0)
-    prediction = model(state, motor, last, contacts, connected & mask[:, 0])
+    motor = torch.where(evaluated, motor, 0.0)
+    last = torch.where(evaluated, previous, 0.0)
+    prediction = model(state, motor, last, contacts, connected & evaluated[:, 0])
     speed = velocities(prediction.state, state[:, 3:7]) - velocities(target, state[:, 3:7])
     normalized = speed / model.delta_norm.scale
     position = prediction.state[:, :3] - target[:, :3]
@@ -303,8 +312,8 @@ def world_model_step(
     )
     groups = torch.stack([bce[:, sl].mean(-1) for sl in EVENT_GROUPS.values()], -1)
     events = torch.where(label_mask, groups, 0.0).sum(0)
-    state = torch.where(mask, prediction.state, state)
-    contacts = torch.where(mask, prediction.contacts, contacts)
+    state = torch.where(mask, prediction.state, neutral.detach())
+    contacts = torch.where(mask, prediction.contacts, 0.0)
     return state, contacts, (loss, squared, events)
 
 

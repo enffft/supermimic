@@ -172,6 +172,7 @@ class TrackingImagination:
             else:
                 result = self.step(current, clip, active, initial, details=details)
                 details[-1]["survival"] = alive
+                details[-1]["hard_active"] = active
                 details[-1]["value"] = target(result[3]).squeeze(-1)
             current, reward, cont, x, motor, active = result
             survival.append(alive.detach())

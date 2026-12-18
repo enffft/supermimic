@@ -273,7 +273,7 @@ def normalize_inputs(values, center, scale):
 class ActionDecoder(nn.Module):
     """Standalone physical observation, SI command and latent to complete motion target."""
 
-    def __init__(self, spec, proprio_center, proprio_scale):
+    def __init__(self, spec, proprio_center, proprio_scale, *, policy_bounds=None):
         super().__init__()
         if proprio_center.numel() != PROPRIO_DIM:
             raise ValueError("Expected the M1 proprioceptive contract")
@@ -283,6 +283,8 @@ class ActionDecoder(nn.Module):
         cmd_scale = spec.kp.new_tensor([0.6, 0.4, 1.2, 0.5, 0.5, 0.5])
         action_center, motor_scale = motor_coordinates(spec)
         low, high = motion_bounds(spec)
+        if policy_bounds is not None:
+            action_center, low, high = policy_bounds
         buffers = {
             "obs_center": torch.cat((proprio_center.to(spec.kp), tail_center)),
             "obs_scale": torch.cat((proprio_scale.to(spec.kp), tail_scale)),
@@ -298,6 +300,9 @@ class ActionDecoder(nn.Module):
         for name, value in buffers.items():
             self.register_buffer(name, value)
         self.network = MLP(DECODER_DIM, DECODER_HIDDEN, 23, last_gain=0.035)
+        if policy_bounds is not None:
+            nn.init.uniform_(self.network.net[-1].weight, -0.01, 0.01)
+            nn.init.zeros_(self.network.net[-1].bias)
 
     def logits(self, observation_history, task, command, latent):
         if observation_history.shape[-2:] != (HISTORY_FRAMES, OBSERVATION_DIM):
@@ -317,11 +322,11 @@ class ActionDecoder(nn.Module):
 
 
 class CommandLatentTeacher(nn.Module):
-    def __init__(self, decoder):
+    def __init__(self, decoder, *, reference_birth=None):
         super().__init__()
         self.encoder = MLP(REFERENCE_DIM, ENCODER_HIDDEN, LATENT_DIM)
         self.decoder = decoder
-        birth = decoder.action_center
+        birth = decoder.action_center if reference_birth is None else reference_birth
         # The calibrated motor center for position joints is the audited birth pose.
         center = birth.new_zeros(REFERENCE_FRAME_DIM)
         center[:12] = birth[list(LEGS)]

@@ -121,7 +121,7 @@ def fixture(rows=5):
     bank.execution_spec = spec
     bank.tread = torch.tensor([[0.06] * 4, [0.01] * 4, [0.0] * 4])
     bank.wheel_coefficients = tuple(tensor.to(packed) for tensor in wheel_geometry())
-    actor = new_pd_actor(spec, "cpu")
+    actor = new_pd_actor(spec, "cpu", historical=True)
     model = TrackingWorldModel(spec, 0.0, kinematics, hidden=(32, 32, 32))
     model.requires_grad_(False)
     reward = ReferenceTrackingReward(SimpleNamespace(count=rows, bank=bank))

@@ -2,11 +2,33 @@
 
 import torch
 
-from supermimic.sugarv2.command_latent import ACTION_GROUPS, ActionDecoder, CommandLatentTeacher
+from supermimic.sugarv2.command_latent import (
+    ACTION_GROUPS, ActionDecoder, CommandLatentTeacher, motor_coordinates, motion_bounds,
+)
 from supermimic.sugarv2.dynamic_execution import motion_to_motor23
 
 PD_CONTROL = "m1_motion23_pure_pd"
 GRIPPER_CONTROL = "reference_jaw_early_connect"
+POLICY_ACTION_CONTRACT = "m1_generator_stance_joint_offsets"
+# stand_pose(0.43, 0.0) in tools/ball_collection/kinematics.py and HOME_ARM
+# in scene.py, checked against the birth of all 800 training references.
+DEFAULT_MOTION = (
+    0., .9918836221701047, -1.814672152122678, 0.,
+    0., .9918836221701047, -1.814672152122678, 0.,
+    0., -.9918836221701047, 1.814672152122678, 0.,
+    0., -.9918836221701047, 1.814672152122678, 0.,
+    0., .8, -.4, .3, 0., 3.04, .05,
+)
+MOTION_LOWER = (
+    -.50, .45, -2.801, -9., -.50, .45, -2.801, -9.,
+    -.50, -2., .75, -9., -.50, -2., .75, -9.,
+    -.65, .25, -2.9671, -.35, -.35, 2.60, 0.,
+)
+MOTION_UPPER = (
+    .50, 1.65, -.70, 9., .50, 1.65, -.70, 9.,
+    .50, -.45, 2.75, 9., .50, -.45, 2.75, 9.,
+    .65, 3.14, -.08, 1.57, .35, 3.14, .05,
+)
 NORMALIZATION_SOURCE = "5629e87c2fc1ae84f23f7ba0966db4fd1cac0f30451400fa8c6eee4a21e3578a"
 NORMALIZATION_CONTROL = "12c25ec5f2d105783038bf76dbb981cbcaf0aee14344bffd3223c6c922e1d1be"
 PROPRIO_CENTER = (
@@ -117,10 +139,22 @@ PROPRIO_SCALE = (
 )
 
 
-def new_pd_actor(spec, device):
+def policy_action_bounds(spec):
+    lower, upper = motion_bounds(spec)
+    default = lower.new_tensor(DEFAULT_MOTION)
+    low = lower.new_tensor(MOTION_LOWER).maximum(lower)
+    high = upper.new_tensor(MOTION_UPPER).minimum(upper)
+    if not ((low <= default) & (default <= high)).all():
+        raise ValueError("M1 generator stance is outside the calibrated actuators")
+    return default, low, high
+
+
+def new_pd_actor(spec, device, *, historical=False):
     center = spec.motor_center.new_tensor(PROPRIO_CENTER)
     scale = spec.motor_center.new_tensor(PROPRIO_SCALE)
-    return CommandLatentTeacher(ActionDecoder(spec, center, scale)).to(device)
+    bounds = None if historical else policy_action_bounds(spec)
+    decoder = ActionDecoder(spec, center, scale, policy_bounds=bounds)
+    return CommandLatentTeacher(decoder, reference_birth=motor_coordinates(spec)[0]).to(device)
 
 
 def exploration_units(values, like):
@@ -140,5 +174,6 @@ def explored_motor(actor, bank, raw, noise, clip, frame, gate, *, in_motion_unit
         motion = actor.decoder.motion(raw) + noise
     else:
         motion = actor.decoder.motion(raw + noise)
+    motion = motion.clamp(actor.decoder.action_lower, actor.decoder.action_upper)
     motion = reference_gripper_motion(motion, bank, clip, frame, gate)
     return motion_to_motor23(motion, bank.execution_spec)

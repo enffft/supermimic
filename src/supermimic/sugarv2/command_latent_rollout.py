@@ -156,6 +156,8 @@ def physical_evaluate(
         if reference_gripper:
             knee = bank.legs[2::3]
             diagnostics["knee_error"] = (state[:, Q] - target[:, JOINTS])[:, knee]
+            diagnostics["knee_reference"] = target[:, JOINTS][:, knee]
+            diagnostics["knee_target"] = motion[:, knee]
         if video:
             pose, _ = lane.reference_state(lane.rows, lane.reference, lane.frame)
             pose[:, lane.ball_q] = lane.qpos[:, lane.ball_q]
@@ -170,6 +172,8 @@ def physical_evaluate(
                     "reference_errors",
                     "reference_velocity_error",
                     "knee_error",
+                    "knee_reference",
+                    "knee_target",
                 ) if k in diagnostics
             }
         records.append({key: item.numpy() for key, item in diagnostics.items()})
@@ -194,6 +198,10 @@ def physical_evaluate(
                 metrics["first_assisted_capture"] = bool(ep["assist"][ep["task"] == 0, 0].any())
                 metrics["assisted_captures"] = int(ep["assist"][:, 0].sum())
                 metrics["knee_rmse_rad"] = np.sqrt((ep["knee_error"] ** 2).mean(0)).tolist()
+                reference = ep["knee_reference"]
+                actual = reference + ep["knee_error"]
+                metrics["knee_opposite_target_fraction"] = (ep["knee_target"] * reference < 0).mean(0).tolist()
+                metrics["knee_opposite_actual_fraction"] = (actual * reference < 0).mean(0).tolist()
             metrics["early_tracking"] = {
                 str(seconds): np.sqrt(
                     (ep["reference_errors"][: round(seconds / DT)] ** 2).mean(0)

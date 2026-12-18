@@ -23,9 +23,12 @@ class TrackingReplay:
 
     def add(self, row):
         values = dict(row)
+        valid = row.get("physics_valid", torch.ones_like(row["done"]))
+        values["physics_valid"] = valid
+        values["event_valid"] = row.get("event_valid", valid)
         values["motor"] = self.center + self.scale * row["motor"]
         values["previous"] = self.center + self.scale * row["previous"]
-        values["history_depth"] = (self.depth + 1).clamp_max(HISTORY_FRAMES)
+        values["history_depth"] = (self.depth + 1).clamp_max(HISTORY_FRAMES).masked_fill(~valid, 0)
         if not self.data:
             self.data = {
                 key: value.new_zeros((self.frames, *value.shape)) for key, value in values.items()
@@ -33,13 +36,13 @@ class TrackingReplay:
         slot = self.clock % self.frames
         for key, value in values.items():
             self.data[key][slot].copy_(value)
-        self.depth = values["history_depth"].masked_fill(row["done"] | row["timeout"], 0)
+        self.depth = values["history_depth"].masked_fill(row["done"] | row["timeout"] | ~valid, 0)
         self.clock += 1
 
     def normalize_motor(self, value):
         return ((value - self.center) / self.scale).clamp(-1.0, 1.0)
 
-    def sample_world_model(self, count, horizon, rng):
+    def sample_world_model(self, count, horizon, rng, *, indices=False):
         if self.size < horizon:
             raise ValueError("Replay does not yet contain a complete chronological window")
         time = torch.randint(
@@ -58,17 +61,22 @@ class TrackingReplay:
             "done",
             "timeout",
             "switch",
+            "physics_valid",
+            "event_valid",
         )
         batch = {key: self.data[key][index] for key in keys}
-        boundary = batch.pop("done") | batch.pop("timeout") | batch.pop("switch")
+        physical = batch.pop("physics_valid")
+        event = batch.pop("event_valid")
+        boundary = batch.pop("done") | batch.pop("timeout") | batch.pop("switch") | ~physical
         # Include the transition that produced the event and the outgoing ball.
-        batch["valid"] = (
+        prefix = (
             torch.cat((torch.ones_like(boundary[:, :1]), ~boundary[:, :-1]), 1).cumprod(1).bool()
         )
-        batch["event_valid"] = batch["valid"]
+        batch["valid"] = prefix & physical
+        batch["event_valid"] = prefix & event
         batch["motor"] = self.normalize_motor(batch["motor"])
         batch["previous"] = self.normalize_motor(batch["previous"])
-        return batch
+        return (batch, torch.stack((time, lane), -1)) if indices else batch
 
     def actor_candidates(self):
         if self.size < HISTORY_FRAMES:

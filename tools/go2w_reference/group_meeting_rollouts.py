@@ -100,10 +100,12 @@ def metrics(pose, velocity, reference, command):
                 final_yaw_error_rad=float(yaw[-1]))
 
 
-def capture(name, entries, args, manifest, *, methods=("ours", "external"), continuous_sequence=None):
+def capture(name, entries, args, manifest, *, methods=("ours", "external"), continuous_sequence=None, trial_override=None):
     sequence = continuous_sequence
     yaw = float(manifest["common"]["low_speed"]["protocols"][0]["reset_pose_offset"][-1])
-    if name == "low_speed_lateral":
+    if trial_override is not None:
+        suite, case = "complex_terrain", trial_override.name
+    elif name == "low_speed_lateral":
         suite, case = "low_speed", "low_1_+1_0.05"
     elif name == "low_speed_stairs":
         suite, case = "obstacle_final", "final_stair_up_20cm_vx010"
@@ -113,10 +115,10 @@ def capture(name, entries, args, manifest, *, methods=("ours", "external"), cont
         else:
             duration = (len(sequence)-1)*DT
         suite, case = "continuous", name
-    trial = Trial(case, seconds=duration) if sequence is not None else next(t for t in trial_sets()[suite] if t.name == case)
+    trial = trial_override if trial_override is not None else (Trial(case, seconds=duration) if sequence is not None else next(t for t in trial_sets()[suite] if t.name == case))
     target = args.output / "data"
     recorder = StateRecorder(target / f"{name}_scene.mjb")
-    results, _, protocol = roll_batch([(entry, trial) for entry in entries], args.device, suite, False,
+    results, traces, protocol = roll_batch([(entry, trial) for entry in entries], args.device, suite, trial_override is not None,
                                       extended_telemetry=True, command_sequence=sequence, record_state=recorder)
     recorded = recorder.arrays()
     initial = recorded["pose"][0]
@@ -128,7 +130,7 @@ def capture(name, entries, args, manifest, *, methods=("ours", "external"), cont
         np.testing.assert_allclose(initial[:, 2], yaw, atol=1e-6, rtol=0)
     historical = sequence is None
     if historical:
-        sequence = np.tile(np.asarray(trial.command, np.float32), (round(trial.seconds/DT)+1, 1))
+        sequence = np.asarray([trial.command_at(i, DT) for i in range(round(trial.seconds/DT)+1)], dtype=np.float32)
     reference = integrate_commands(initial[0], sequence[:-1])
     with (target / f"{name}_commands.csv").open("x") as stream:
         writer = csv.writer(stream, lineterminator="\n")
@@ -170,6 +172,26 @@ def capture(name, entries, args, manifest, *, methods=("ours", "external"), cont
                 "results": stats}
     if methods != ("ours", "external"):
         metadata["common_results"] = results
+    if trial_override is not None:
+        np.savez_compressed(target / f"{name}_traces.npz", **traces)
+        metadata["entry_prefix_s"] = trial.entry_prefix_s
+        support = {}
+        for method, entry in zip(methods, entries):
+            trace = traces[f"{entry['iteration']}_{trial.name}"]
+            before = trace[trace[:, 0] <= trial.entry_prefix_s][-1]
+            phase = trace[trace[:, 0] > trial.entry_prefix_s]
+            supported = phase[:, 24:28] > .5
+            heights = phase[:, 28:32]
+            noncoplanar = ((supported.sum(1) >= 2) &
+                          (np.max(np.where(supported, heights, -np.inf), axis=1) -
+                           np.min(np.where(supported, heights, np.inf), axis=1) > .02))
+            support[method] = dict(entry_base_xyz_m=before[1:4].tolist(),
+                                   entry_wheel_heights_m=before[28:32].tolist(),
+                                   entry_wheel_contact=before[24:28].tolist(),
+                                   noncoplanar_support_fraction=float(noncoplanar.mean()) if len(phase) else None,
+                                   phase_mean_velocity=phase[:, 4:7].mean(0).tolist() if len(phase) else None,
+                                   phase_rmse=np.sqrt(np.mean((phase[:, 4:7]-phase[:, 41:44])**2, axis=0)).tolist() if len(phase) else None)
+        metadata["stair_support"] = support
     (target / f"{name}_evaluation.json").write_text(json.dumps(metadata, indent=2, allow_nan=False) + "\n")
 
 

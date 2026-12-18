@@ -38,6 +38,7 @@ class Trial:
     phase_durations: tuple = ()
     entry_prefix_s: float = 0.
     stop_trigger: str | None = None
+    flat_start_x_offset: float = 0.
 
     def command_at(self, step, dt):
         if not self.phases:
@@ -249,6 +250,10 @@ def make_scene(trial, controls, reset, n, device, max_seconds, *, wheel_observat
     intervals = torch.tensor([ranges.get(key, (0., 0.)) for key in keys], device=device)
     u = torch.rand(6, generator=torch.Generator(device=device).manual_seed(SEED), device=device)
     draw = intervals[:, 0] + u * (intervals[:, 1] - intervals[:, 0])
+    if trial.flat_start_x_offset:
+        if trial.terrain != "flat":
+            raise ValueError("Flat start offset is supported only on flat terrain")
+        draw[0] += trial.flat_start_x_offset
     # Use identical root pose and the unchanged nominal joint reset on every world.
     reset.pose = draw.expand(n, -1).contiguous()
     cfg.events["reset_base"].func = reset.apply
@@ -318,7 +323,7 @@ def cartesian_groups(entries, trials, suite):
             if suite == "flat" and entry["iteration"] == 65000 and trial.command[0] == 0.:
                 continue
             spawn = trial.name if starts_on_rubble(trial) else ""
-            groups[(trial.terrain, trial.level, spawn)].append((entry, trial))
+            groups[(trial.terrain, trial.level, spawn, trial.flat_start_x_offset)].append((entry, trial))
     return groups.values()
 
 

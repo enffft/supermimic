@@ -28,18 +28,23 @@ def camera_for(case, model, states, reference):
     camera = mujoco.MjvCamera()
     camera.type = mujoco.mjtCamera.mjCAMERA_FREE
     paths = [d["actual_pose"][:, :2] for d in states.values()]
-    if case != "low_speed_stairs":
+    stairs = case == "low_speed_stairs" or case.startswith("stair")
+    if not stairs:
         paths.append(reference[:, :2])
     points = np.vstack(paths)
     bounds = np.array([points.min(0), points.max(0)])
     center = bounds.mean(0)
     span = max(np.ptp(bounds, axis=0))
     z = float(next(iter(states.values()))["origin"][2])
-    if case == "low_speed_stairs":
+    if stairs:
         # Keep the entire traversed stair flight, approach, and landing in frame.
         camera.azimuth, camera.elevation = 62., -35.
         camera.lookat[:] = (*center, z + .70)
         camera.distance = max(5.1, (span + 1.4) * 1.16)
+        if case.startswith("stair"):
+            camera.elevation = -42.
+            camera.lookat[2] = z + .45
+            camera.distance = max(3.8, (span + 1.2) * 1.35)
     else:
         camera.azimuth = 90.
         camera.elevation = -58. if case == "low_speed_lateral" else -89.0
@@ -95,6 +100,8 @@ THREE_LABELS = {
     "figure8": ("02_figure8_comparison", "Figure-eight trajectory"),
     "low_speed_lateral": LABELS["low_speed_lateral"],
     "low_speed_stairs": LABELS["low_speed_stairs"],
+    "stair12_up_vy015": ("05_stair12_lateral", "12 cm Stairs | vy = 0.15 m/s after 4 s approach"),
+    "stair16_up_vy015": ("06_stair16_lateral", "16 cm Stairs | vy = 0.15 m/s after 4 s approach"),
 }
 THREE_COLORS = {"uw_rl_mjlab": COLORS["external"], "go2w_supermimic": (.16,.39,.77,1.), "Ours": COLORS["ours"]}
 
@@ -136,7 +143,7 @@ class Playback:
         self.data.time = float(s["time"][i])
         mujoco.mj_forward(self.model, self.data)
         self.renderer.update_scene(self.data, self.camera, self.option)
-        if self.case != "low_speed_stairs":
+        if self.case != "low_speed_stairs" and not self.case.startswith("stair"):
             z = float(s["origin"][2]) + .021
             reference = self.reference
             add_polyline(self.renderer.scene, sampled_path(reference, z, stride=12),

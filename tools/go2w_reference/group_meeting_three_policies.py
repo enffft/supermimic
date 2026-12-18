@@ -35,6 +35,7 @@ from training_acceleration import ordered_physics
 
 METHODS = ("uw_rl_mjlab", "go2w_supermimic", "Ours")
 CASES = ("irregular_loop", "figure8", "low_speed_lateral", "low_speed_stairs")
+STAIR_MANEUVERS = ("stair12_up_vy015", "stair16_up_vy015")
 # Actual stored V7 stage 1 and V8 command box, intersected with PPO final configuration.
 BOX = np.array([[-0.5, 1.0], [-0.4, 0.4], [-1.0, 1.0]])
 PPO_START = np.array([[-0.3, 0.8], [-0.2, 0.2], [-0.8, 0.8]])
@@ -337,6 +338,7 @@ def capture(args, entries, name, yaw):
     # Reuse the original evaluator's paired reset, actuator mapping and termination.
     from group_meeting_rollouts import capture as capture_shared
 
+    trial_override = next((t for t in trial_sets()["complex_terrain"] if t.name == name), None)
     if name in ("irregular_loop", "figure8"):
         duration, sequence, length = trajectory_schedule(name, yaw)
         meta = dict(
@@ -359,6 +361,7 @@ def capture(args, entries, name, yaw):
         {"common": {"low_speed": {"protocols": [{"reset_pose_offset": [yaw]}]}}},
         methods=METHODS,
         continuous_sequence=sequence,
+        trial_override=trial_override,
     )
     path = args.output / "data" / f"{name}_evaluation.json"
     report = json.loads(path.read_text())
@@ -375,7 +378,7 @@ def main():
     p.add_argument("--benchmark-manifest", type=Path, required=True)
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--device", default="cuda:0")
-    p.add_argument("--cases", nargs="+", choices=CASES, default=CASES)
+    p.add_argument("--cases", nargs="+", choices=CASES + STAIR_MANEUVERS, default=CASES)
     args = p.parse_args()
     if args.operation == "benchmark" and (args.output / "data" / "common_trials.csv").exists():
         p.error("Choose a new benchmark output directory")

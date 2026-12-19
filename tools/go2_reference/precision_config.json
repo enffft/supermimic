@@ -1,0 +1,275 @@
+{
+  "world_model": {
+    "scan_resolution": [
+      21,
+      13
+    ],
+    "scan_x_range_m": [
+      -0.42,
+      0.78
+    ],
+    "scan_y_range_m": [
+      -0.36,
+      0.36
+    ],
+    "foot_local_features": true
+  },
+  "rewards": {
+    "linear_velocity": {
+      "fine_scale": 0.05,
+      "coarse_scale": 0.5,
+      "fine_weight": 0.3,
+      "coarse_weight": 2.0
+    },
+    "angular_velocity": {
+      "fine_scale": 0.1,
+      "coarse_scale": 0.7,
+      "fine_weight": 0.3,
+      "coarse_weight": 2.0
+    },
+    "accumulated_motion_tracking": {
+      "enabled": true,
+      "weight": 0.3,
+      "position_time_constants_s": {
+        "flat": 1.0,
+        "rubble": 3.0,
+        "slope": 5.0,
+        "stairs": null,
+        "platform": null
+      },
+      "yaw_time_constants_s": {
+        "flat": 1.0,
+        "rubble": 3.0,
+        "slope": 5.0,
+        "stairs": null,
+        "platform": null
+      },
+      "low_speed_min_time_constant_s": 10.0,
+      "low_speed_lateral_max_m_s": 0.05,
+      "low_speed_yaw_max_rad_s": 0.1,
+      "command_zero_tolerance": 1e-06,
+      "axis_zero_tolerance": 0.001,
+      "max_position_error_m": 0.1,
+      "max_yaw_error_rad": 0.2,
+      "position_error_sigma_m": 0.05,
+      "yaw_error_sigma_rad": 0.1,
+      "reset_on_zero_command": true,
+      "reset_on_direction_reversal": true
+    }
+  },
+  "terrain_motion": {
+    "tracking_scale": {
+      "flat": 1.0,
+      "up": 0.3,
+      "down": 0.3,
+      "platform": 0.3,
+      "slope": 0.7,
+      "rubble": 0.8
+    },
+    "hip_posture_scale": {
+      "flat": 1.0,
+      "up": 0.25,
+      "down": 0.25,
+      "platform": 0.25,
+      "slope": 0.4,
+      "rubble": 0.5
+    },
+    "upright_scale": {
+      "flat": 1.0,
+      "up": 0.3,
+      "down": 0.3,
+      "platform": 0.3,
+      "slope": 0.5,
+      "rubble": 0.7
+    },
+    "flat_omni_hip_scale": 0.3,
+    "flat_omni_leg_scale": 0.7
+  },
+  "commands": {
+    "stage": 1,
+    "automatic_stage_promotion": false,
+    "low_speed_sampling_enabled": true,
+    "obstacle_low_speed_sampling_enabled": true,
+    "ranges": {
+      "vx": [
+        -0.5,
+        1.0
+      ],
+      "vy": [
+        -0.4,
+        0.4
+      ],
+      "wz": [
+        -1.0,
+        1.0
+      ]
+    },
+    "low_speed_probability": 0.3,
+    "longitudinal_magnitude": [
+      0.05,
+      0.15
+    ],
+    "lateral_magnitude": [
+      0.05,
+      0.15
+    ],
+    "yaw_magnitude": [
+      0.02,
+      0.2
+    ],
+    "easy_terrain_commands": {
+      "lateral_magnitude": [
+        0.1,
+        0.25
+      ],
+      "yaw_magnitude": [
+        0.2,
+        0.6
+      ],
+      "mixed_longitudinal_magnitude": [
+        0.15,
+        0.4
+      ],
+      "high_level_lateral_correction": 0.05,
+      "high_level_yaw_correction": 0.1
+    },
+    "slope_low_high_angle_deg": 8.0,
+    "low_complex_height_m": 0.08,
+    "mid_complex_height_m": 0.16,
+    "omnidirectional_obstacle_max_height_m": 0.16,
+    "dynamic_start_stop_obstacle_max_height_m": 0.16,
+    "obstacle_entry": {
+      "forward_speed_m_s": 0.4,
+      "duration_s": 4.0,
+      "max_height_m": 0.16,
+      "platform_16cm_min_height_m": 0.16,
+      "platform_16cm_duration_s": 8.0
+    },
+    "dynamic_start_stop_probability": 0.2,
+    "moving_duration_s": [
+      2.0,
+      5.0
+    ],
+    "stop_duration_s": [
+      2.0,
+      5.0
+    ],
+    "obstacle_low_speed_probability": 0.4,
+    "obstacle_low_speed_magnitude": [
+      0.05,
+      0.2
+    ],
+    "obstacle_low_speed_anchor_probability": 0.5,
+    "obstacle_low_speed_anchors": [
+      0.05,
+      0.1,
+      0.15,
+      0.2
+    ],
+    "obstacle_normal_speed_magnitude": [
+      0.2,
+      0.6
+    ],
+    "min_linear_command_magnitude": 0.05
+  },
+  "course": {
+    "extended_stairs_enabled": true,
+    "extended_platforms_enabled": true,
+    "low_speed_timeout_enabled": true,
+    "low_speed_progress_enabled": true,
+    "stair_heights_m": [
+      0.02,
+      0.04,
+      0.08,
+      0.12,
+      0.16,
+      0.2
+    ],
+    "platform_heights_m": [
+      0.02,
+      0.04,
+      0.08,
+      0.12,
+      0.16,
+      0.2
+    ],
+    "rough_heights_m": [
+      0.02,
+      0.03,
+      0.04,
+      0.06,
+      0.08,
+      0.12
+    ],
+    "retain_low_level_fraction": 0.1,
+    "retain_low_level_max_level": 2,
+    "low_speed_timeout_min_s": 35.0,
+    "timeout_distance_m": 5.4,
+    "timeout_multiplier": 2.0,
+    "timeout_margin_s": 5.0,
+    "retain_mid_level_share": 0.5,
+    "retain_mid_level_min_level": 3,
+    "retain_mid_level_max_level": 4
+  },
+  "exploration": {
+    "ou_rho": 0.95,
+    "hip_noise": 0.15,
+    "thigh_noise": 0.15,
+    "calf_noise": 0.15
+  },
+  "collision": {
+    "disable_front_sensor_collision": false,
+    "light_force_threshold_n": 10.0,
+    "severe_force_threshold_n": 60.0,
+    "terminate_on_severe": true,
+    "terminate_on_light": false
+  },
+  "adaptive_sampling": {
+    "enabled": true,
+    "uniform_fraction": 0.5,
+    "adaptive_fraction": 0.5,
+    "update_interval_iterations": 500,
+    "ema_alpha": 0.1,
+    "min_valid_samples": 128,
+    "max_adaptive_skill_share": 0.3,
+    "priority_min": 0.1,
+    "priority_max": 1.5,
+    "linear_floor_m_s": 0.05,
+    "yaw_floor_rad_s": 0.05,
+    "min_sampling_candidates": 16
+  },
+  "symmetry": {
+    "enabled": true,
+    "weight": 0.15,
+    "flat_only": true,
+    "pure_lateral": true,
+    "pure_yaw": true,
+    "mixed_motion": true,
+    "longitudinal": true,
+    "gradient_diagnostics": true
+  },
+  "gait": {
+    "clearance_m": 0.05,
+    "clearance_sigma": 0.025
+  },
+  "reward_weights": {
+    "track_linear_velocity": 1.0,
+    "track_angular_velocity": 1.0,
+    "upright": 1.0,
+    "leg_posture": -0.08,
+    "standstill": -2.0,
+    "action_rate_l2": -0.03,
+    "joint_torques_l2": -2e-05,
+    "dof_pos_limits": -1.0,
+    "terminated": -20.0,
+    "obstacle_progress": 0.5,
+    "accumulated_motion_tracking": -0.3,
+    "feet_clearance": 0.25,
+    "diagonal_gait": -0.15,
+    "feet_slip": -0.1,
+    "excessive_lift": -0.05,
+    "lateral_precision": -0.15,
+    "vertical_stability": -0.25,
+    "roll_pitch_rate": -0.05
+  }
+}

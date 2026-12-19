@@ -1,0 +1,403 @@
+--- a/go2w_supermimic/core/world_model.py
++++ b/go2w_supermimic/core/world_model.py
+@@ -9,13 +9,13 @@
+ import torch
+ from torch import nn
+ 
+-STATE_DIM = 38
+-ACTION_DIM = 16
+-CONTEXT_DIM = 7  # four wheel sliding frictions, base COM xyz offset (metres)
++STATE_DIM = 34
++ACTION_DIM = 12
++CONTEXT_DIM = 7  # four foot sliding frictions, base COM xyz offset (metres)
+ POSE_DIM = 3
+ Z, GRAVITY, LIN_VEL, ANG_VEL = slice(0, 1), slice(1, 4), slice(4, 7), slice(7, 10)
+-LEG_POS, LEG_VEL, WHEEL_VEL = slice(10, 22), slice(22, 34), slice(34, 38)
+-FORMAT = "go2w-flat-dynamics-v1"
++LEG_POS, LEG_VEL, WHEEL_VEL = slice(10, 22), slice(22, 34), slice(34, 34)
++FORMAT = "go2-flat-structured-adapter-v1"
+ 
+ 
+ class RunningNorm(nn.Module):
+--- a/go2w_supermimic/core/policy.py
++++ b/go2w_supermimic/core/policy.py
+@@ -8,15 +8,15 @@
+ 
+ ACTOR_TERMS = (
+   ("base_ang_vel", 3), ("projected_gravity", 3), ("joint_pos", 12),
+-  ("joint_vel", 12), ("actions", 16), ("command", 3),
++  ("joint_vel", 12), ("actions", 12), ("command", 3),
+ )
+ WHEEL_TERM = ("wheel_vel", 4)
+ WHEEL_OBSERVATION_SCALE = .05
+ TERMS = tuple(width for _, width in ACTOR_TERMS)
+ FRAME_DIM = sum(TERMS)
+ WHEEL_FRAME_DIM = FRAME_DIM + WHEEL_TERM[1]
+-CRITIC_DIM = 38 + 3 + 7 + 16
+-POLICY_FORMAT = "go2w-flat-policy-v1"
++CRITIC_DIM = 34 + 3 + 7 + 12
++POLICY_FORMAT = "go2-flat-adapter-policy-v1"
+ 
+ 
+ def actor_terms(actor_wheel_vel):
+@@ -98,7 +98,9 @@
+ 
+ class Actor(Network):
+   def __init__(self, history=5, hidden=(256, 128, 64), actor_wheel_vel=False, *, scan_dim=0):
+-    super().__init__((WHEEL_FRAME_DIM if actor_wheel_vel else FRAME_DIM) * history + scan_dim, 16, hidden)
++    super().__init__((WHEEL_FRAME_DIM if actor_wheel_vel else FRAME_DIM) * history + scan_dim, 12, hidden)
++    if actor_wheel_vel or scan_dim:
++      raise ValueError("Go2 Blind Actor uses 225D proprioception only")
+     self.scan_dim = scan_dim
+     self.actor_wheel_vel = actor_wheel_vel
+     self.history, self.hidden = history, tuple(hidden)
+@@ -133,7 +135,7 @@
+ 
+ 
+ def load_actor(checkpoint, device="cpu"):
+-  if checkpoint.get("format") not in (POLICY_FORMAT, "go2w-terrain-policy-v1"):
++  if checkpoint.get("format") not in (POLICY_FORMAT, "go2-structured-terrain-policy-v1"):
+     raise ValueError("Expected a Go2W policy checkpoint, not Go2 or dynamics-only weights")
+   actor = Actor(checkpoint["history"], checkpoint["actor_hidden"], checkpoint_wheel_vel(checkpoint)).to(device)
+   actor.load_state_dict(checkpoint["actor"])
+@@ -142,7 +144,7 @@
+ 
+ def evaluation_env_cfg(checkpoint, level=0, kind=None, disable_front_sensor_collision=None):
+   """Select the matching task; terrain remains privileged at deployment."""
+-  if checkpoint.get("format") == "go2w-terrain-policy-v1":
++  if checkpoint.get("format") == "go2-structured-terrain-policy-v1":
+     from go2w_supermimic.env.terrain import go2w_velocity_terrain_env_cfg
+     precision_path=checkpoint["config"].get("precision_optimization_config","")
+     if not precision_path or not Path(precision_path).is_file():
+--- a/go2w_supermimic/core/terrain.py
++++ b/go2w_supermimic/core/terrain.py
+@@ -7,24 +7,23 @@
+ SCAN_X_RANGE = (-0.42, 0.78)
+ SCAN_Y_RANGE = (-0.36, 0.36)
+ SCAN_DIM = 21 * 13
+-WHEEL_FEATURE_DIM = 8
+-TERRAIN_FEATURE_DIM = SCAN_DIM + WHEEL_FEATURE_DIM
++FOOT_FEATURE_DIM = 8
++TERRAIN_FEATURE_DIM = SCAN_DIM + FOOT_FEATURE_DIM
+ 
+ class TerrainField:
+   relative_state_height = True
+ 
+   def __init__(self, heights, origin, resolution=.04):
+     self.h, self.origin, self.res = heights, origin, resolution
+-    self.default_q = torch.tensor((-.1,.9,-1.8,.1,.9,-1.8,
+-                                   -.1,.9,-1.8,.1,.9,-1.8),
++    self.default_q = torch.tensor((.1,.9,-1.8,-.1,.9,-1.8,
++                                   .1,.9,-1.8,-.1,.9,-1.8),
+                                   dtype=heights.dtype,device=heights.device).reshape(4,3)
+     self.anchor_y = torch.tensor((.0955,-.0955,.0955,-.0955),
+                                  dtype=heights.dtype,device=heights.device)
+     self.leg_anchors = torch.tensor(((.1934,.0465,0),(.1934,-.0465,0),
+                                      (-.1934,.0465,0),(-.1934,-.0465,0)),
+                                     dtype=heights.dtype,device=heights.device)
+-    self.wheel_side = torch.tensor((1.,-1.,1.,-1.),dtype=heights.dtype,device=heights.device)
+-    self.tread_offsets = torch.tensor((-.026,0.,.026),dtype=heights.dtype,device=heights.device)
++    self.foot_offsets = heights.new_tensor(((0.,0.),(.022,0.),(-.022,0.),(0.,.022),(0.,-.022)))
+     x,y = torch.meshgrid(torch.linspace(*SCAN_X_RANGE,SCAN_RESOLUTION[0],device=heights.device),
+                          torch.linspace(*SCAN_Y_RANGE,SCAN_RESOLUTION[1],device=heights.device), indexing="ij")
+     self.offsets = torch.stack((x.flatten(),y.flatten()),-1)
+@@ -79,50 +78,45 @@
+       torch.stack((sy*cp, sy*sp*sr+cy*cr, sy*sp*cr-cy*sr),-1),
+       torch.stack((-sp, cp*sr, cp*cr),-1)), -2)
+ 
+-  def wheel_geometry(self, state, pose, ground_base=None):
+-    """Four cylinder-bottom clearances and terrain relief from MJCF FK.
+-
+-    MJCF geometry: 0.086 m radius, 0.026 m half-width, collision-center
+-    offset 0.0508 m along the hip-rotated wheel axle. Leg anchors and link
+-    lengths are read from the pinned Go2W MJCF (0.1934, +/-0.0465,
+-    +/-0.0955, 0.213, 0.2264 m).
+-    """
++  def feet(self, state, pose, ground_base=None):
++    """Go2 foot sphere centers and world velocities from pinned MJCF FK."""
+     q = state[..., 10:22].reshape(*state.shape[:-1],4,3) + self.default_q
++    qd = state[..., 22:34].reshape(*state.shape[:-1],4,3)
+     hip, thigh, calf = q.unbind(-1)
+-    x = -0.213*thigh.sin()-0.2264*(thigh+calf).sin()
+-    z = -0.213*thigh.cos()-0.2264*(thigh+calf).cos()
+-    anchor_y = self.anchor_y.expand_as(z)
+-    local = torch.stack((x,hip.cos()*anchor_y-hip.sin()*z,
+-                         hip.sin()*anchor_y+hip.cos()*z),-1)
+-    local = local + self.leg_anchors
++    hd, td, cd = qd.unbind(-1)
++    sh,ch = hip.sin(),hip.cos()
++    st,ct = thigh.sin(),thigh.cos()
++    sk,ck = (thigh+calf).sin(),(thigh+calf).cos()
++    x = -.213*(st+sk)-.002*ck
++    y = self.anchor_y.expand_as(x)
++    z = -.213*(ct+ck)+.002*sk
++    yr,zr = ch*y-sh*z,sh*y+ch*z
++    local = torch.stack((x,yr,zr),-1)+self.leg_anchors
++    xd = -.213*(ct*td+ck*(td+cd))+.002*sk*(td+cd)
++    zd = .213*(st*td+sk*(td+cd))+.002*ck*(td+cd)
++    local_vel = torch.stack((xd,-sh*zd-hd*zr,ch*zd+hd*yr),-1)
+     rotation = self.rotation(state,pose)
+     if ground_base is None:
+       ground_base = self.sample(pose[..., :2])
+-    base_z = ground_base + state[..., 0]
+-    base = torch.cat((pose[..., :2],base_z[...,None]),-1)
+-    centers = base[...,None,:] + torch.einsum('...ij,...kj->...ki',rotation,local)
+-    axis_local = torch.stack((torch.zeros_like(hip),hip.cos(),hip.sin()),-1)
+-    axis = torch.einsum('...ij,...kj->...ki',rotation,axis_local)
+-    side = self.wheel_side[...,None]
+-    centers = centers + axis * side * .0508
+-    tread = self.tread_offsets
+-    tread_shape=(*([1]*(centers.ndim-2)),1,3,1)
+-    edges = centers[...,None,:] + axis[...,None,:] * tread.reshape(tread_shape)
+-    az = axis[...,2].clamp(-.999999,.999999)
+-    radial = (1-az.square()).clamp_min(1e-8).sqrt()
+-    radial_xy = .086 * (az/radial)[...,None] * axis[...,:2]
+-    bottom_xy = edges[...,:2] + radial_xy[...,None,:]
+-    bottom_z = edges[...,2] - .086*radial[...,None]
+-    ground = self.sample(bottom_xy)
+-    clearance = (bottom_z-ground).amin(-1)
++    base = torch.cat((pose[..., :2],(ground_base+state[...,0])[...,None]),-1)
++    centers = base[...,None,:]+torch.einsum('...ij,...kj->...ki',rotation,local)
++    vel_b = state[...,None,4:7]+local_vel+torch.cross(state[...,None,7:10].expand_as(local),local,dim=-1)
++    vel_w = torch.einsum('...ij,...kj->...ki',rotation,vel_b)
++    return centers,vel_w
++
++  def foot_geometry(self, state, pose, ground_base=None):
++    centers,_ = self.feet(state,pose,ground_base)
++    points = centers[...,None,:2]+self.foot_offsets
++    ground = self.sample(points)
++    clearance = centers[...,2]-.022-ground[...,0]
+     relief = ground.amax(-1)-ground.amin(-1)
+-    valid = self.contains(bottom_xy).all(dim=(-1,-2))
+-    return clearance, relief, valid
++    valid = self.contains(points).all(dim=(-1,-2))
++    return clearance,relief,valid
+ 
+   def features(self,state,pose,ground_base=None,scan=None):
+     if ground_base is None:
+       ground_base = self.sample(pose[..., :2])
+-    clearance,relief,_ = self.wheel_geometry(state,pose,ground_base)
++    clearance,relief,_ = self.foot_geometry(state,pose,ground_base)
+     if scan is None:
+       scan = self.scan(state,pose,ground_base)
+     result = torch.cat((scan,clearance,relief),-1)
+--- a/go2w_supermimic/core/terrain_world_model.py
++++ b/go2w_supermimic/core/terrain_world_model.py
+@@ -5,9 +5,9 @@
+ from .world_model import Go2WWorldModel, RunningNorm
+ from .terrain import SCAN_DIM, TERRAIN_FEATURE_DIM, advance_pose
+ 
+-FORMAT = "go2w-terrain-structured-dynamics-v2"
+-POLICY_FORMAT = "go2w-terrain-policy-v1"
+-STRUCTURED_OUTPUT_DIM = 38  # height residual, dv3, domega3, dqres12, dqd12, dwheel4, pose-residual3
++FORMAT = "go2-terrain-structured-dynamics-v1"
++POLICY_FORMAT = "go2-structured-terrain-policy-v1"
++STRUCTURED_OUTPUT_DIM = 34  # height residual, dv3, domega3, dqres12, dqd12, pose-residual3
+ 
+ 
+ def integration_coefficient(decimation):
+@@ -62,9 +62,9 @@
+     self.structured_dynamics = True
+     if self.decimation < 1 or self.dt <= 0:
+       raise ValueError("invalid integration timestep/decimation")
+-    self.net[0] = nn.Linear(77+TERRAIN_FEATURE_DIM,hidden[0])
++    self.net[0] = nn.Linear(65+TERRAIN_FEATURE_DIM,hidden[0])
+     self.net[-1] = nn.Linear(hidden[-1],STRUCTURED_OUTPUT_DIM)
+-    self.input_norm = RunningNorm(77+TERRAIN_FEATURE_DIM)
++    self.input_norm = RunningNorm(65+TERRAIN_FEATURE_DIM)
+     self.output_norm = RunningNorm(STRUCTURED_OUTPUT_DIM)
+     self.predict_contacts = contacts
+     if contacts:
+@@ -110,8 +110,7 @@
+     dw=raw[:,4:7]
+     dq_res=raw[:,7:19]
+     dqd=raw[:,19:31]
+-    dwheel=raw[:,31:35]
+-    pose_res=raw[:,35:38]
++    pose_res=raw[:,31:34]
+     omega_mid=state[:,7:10]+c*dw
+     next_gravity=_rotate_gravity(state[:,1:4],omega_mid,dt)
+     yaw_delta=dt*_yaw_rate(state[:,1:4],omega_mid)
+@@ -139,8 +138,7 @@
+     next_z=next_world_z-field.sample(next_pose[:,:2])
+     qnext=state[:,10:22]+dt*(state[:,22:34]+c*dqd)+dq_res
+     next_state=torch.cat((next_z[:,None],next_gravity,state[:,4:7]+dv,
+-                          state[:,7:10]+dw,qnext,state[:,22:34]+dqd,
+-                          state[:,34:38]+dwheel),-1)
++                          state[:,7:10]+dw,qnext,state[:,22:34]+dqd),-1)
+     return next_state,delta,next_pose
+ 
+   def encode_targets(self,state,next_state,pose,pose_delta,field,dt=None,decimation=None,
+@@ -171,8 +169,7 @@
+     measured_world_z=field.sample(measured_next_pose[:,:2])+next_state[:,0]
+     dz_res=measured_world_z-old_world_z-dt*velocity_world[:,2]
+     q_res=next_state[:,10:22]-(state[:,10:22]+dt*(state[:,22:34]+c*dqd))
+-    return torch.cat((dz_res[:,None],dv,dw,q_res,dqd,
+-                      next_state[:,34:38]-state[:,34:38],pose_res),-1)
++    return torch.cat((dz_res[:,None],dv,dw,q_res,dqd,pose_res),-1)
+ 
+   @torch.no_grad()
+   def update_stats(self,state,action,previous,context,next_state,pose_delta,pose,field,valid=None,dt=None,
+--- a/go2w_supermimic/core/precision_optimization.py
++++ b/go2w_supermimic/core/precision_optimization.py
+@@ -17,19 +17,12 @@
+ 
+ DEFAULTS = {
+     "world_model": {"scan_resolution": [21, 13], "scan_x_range_m": [-0.42, 0.78],
+-                    "scan_y_range_m": [-0.36, 0.36], "wheel_local_features": True},
++                    "scan_y_range_m": [-0.36, 0.36], "foot_local_features": True},
+     "rewards": {
+         "linear_velocity": {"fine_scale": 0.05, "coarse_scale": 0.50,
+                             "fine_weight": 0.30, "coarse_weight": 2.00},
+         "angular_velocity": {"fine_scale": 0.10, "coarse_scale": 0.70,
+                              "fine_weight": 0.30, "coarse_weight": 2.00},
+-        "wheel_velocity_tracking": {
+-            "enabled": True, "loss": "huber", "scale_m_s": 0.05,
+-            "weight": 0.10, "radius_m": 0.086,
+-            "joint_velocity_signs": [1.0, 1.0, 1.0, 1.0],
+-            "lateral_pure_tolerance_m_s": 0.001,
+-            "yaw_pure_tolerance_rad_s": 0.001,
+-        },
+         "accumulated_motion_tracking": {
+             "enabled": True, "weight": 0.30,
+             "position_time_constants_s": {"flat": 1.0, "rubble": 3.0, "slope": 5.0,
+@@ -135,7 +128,7 @@
+     if (tuple(scan["scan_resolution"]) != SCAN_RESOLUTION
+             or tuple(scan["scan_x_range_m"]) != SCAN_X_RANGE
+             or tuple(scan["scan_y_range_m"]) != SCAN_Y_RANGE
+-            or not scan["wheel_local_features"]):
++            or not scan["foot_local_features"]):
+         raise ValueError("World Model terrain scan/feature contract differs from the v2 input protocol")
+     adaptive = result["adaptive_sampling"]
+     if abs(adaptive["uniform_fraction"] + adaptive["adaptive_fraction"] - 1.0) > 1e-6:
+@@ -396,8 +389,7 @@
+     order = torch.tensor((1, 0, 3, 2), device=action.device)
+     legs = action[..., :12].reshape(*action.shape[:-1], 4, 3)
+     legs = legs.index_select(-2, order) * action.new_tensor((-1.0, 1.0, 1.0))
+-    wheels = action[..., 12:].index_select(-1, order)
+-    return torch.cat((legs.reshape(*action.shape[:-1], 12), wheels), -1)
++    return legs.reshape(*action.shape[:-1], 12)
+ 
+ 
+ def mirror_observation(history, history_length=5):
+@@ -445,6 +437,11 @@
+         eligible |= pure_lateral
+     if settings.get("pure_yaw", True):
+         eligible |= pure_yaw
++    active = command.abs() > tolerance
++    if settings.get("longitudinal", False):
++        eligible |= active[:,0] & ~active[:,1] & ~active[:,2]
++    if settings.get("mixed_motion", False):
++        eligible |= active.sum(-1) >= 2
+     if settings.get("flat_only", True) and course is not None:
+         eligible &= course[:, 0].long() == 0
+     return eligible
+--- a/go2w_supermimic/core/imagine.py
++++ b/go2w_supermimic/core/imagine.py
+@@ -30,13 +30,12 @@
+                  rolling_input=None, contact_fraction=None, terrain_type=None,
+                  traversal_marker=None):
+   v, w = state[:, LIN_VEL], state[:, ANG_VEL]
+-  q, qd, wd = state[:, LEG_POS], state[:, LEG_VEL], state[:, WHEEL_VEL]
++  q, qd = state[:, LEG_POS], state[:, LEG_VEL]
+   standing = (command.square().sum(-1) < 1e-6).float()
+   # Endpoint PD torque surrogate: actual MuJoCo forces also reflect implicit
+   # integration over substeps. The low-weight effort term is approximate.
+   leg_torque = (constants["kp"] * (constants.get("leg_action_scale", 0.25) * action[:, :12] - q)
+                 - constants["kd"] * qd).clamp(-constants["effort"], constants["effort"])
+-  wheel_torque = (2. * ((constants.get("wheel_action_scale", 15.) * action[:, 12:]).clamp(-35., 35.) - wd)).clamp(-45., 45.)
+   absolute_q = q + constants["default_q"]
+   limits = ((constants["limits"][..., 0] - absolute_q).clamp_min(0)
+             + (absolute_q - constants["limits"][..., 1]).clamp_min(0)).sum(-1)
+@@ -67,33 +66,19 @@
+         -state[:, GRAVITY][:, :2].square().sum(-1) / constants.get("upright_std", 0.45)**2),
+     "leg_posture": posture,
+     "standstill": standing * (v.square().sum(-1) + w.square().sum(-1)
+-                              + 0.01 * wd.square().sum(-1)),
++                              + 0.01 * qd.square().mean(-1)),
+     "action_rate_l2": (action - previous).square().sum(-1),
+-    "joint_torques_l2": leg_torque.square().sum(-1) + wheel_torque.square().sum(-1),
++    "joint_torques_l2": leg_torque.square().sum(-1),
+     "dof_pos_limits": limits,
+     "terminated": 1. - survival_prob,
+   }
+ 
+-  if constants.get("rolling_rewards", False) and not constants.get("wheel_local_rewards", False):
+-    if scan is None:
+-      raise ValueError("Rolling rewards require a terrain scan")
+-    from .rolling_rewards import rolling_costs
+-    terms.update(rolling_costs(state if rolling_input is None else rolling_input,
+-                               command, scan, constants["default_q"],
+-                               constants.get("rolling_gate_settings")))
+   if constants.get("obstacle_progress", False):
+     from .obstacle_rewards import obstacle_progress
+     terms["obstacle_progress"] = obstacle_progress(
+         state, command, scan, constants.get("obstacle_progress_min_speed", 1e-6),
+         constants.get("obstacle_progress_command_tolerances"), terrain_type,
+         traversal_marker)
+-  if constants.get("wheel_local_rewards", False):
+-    from .wheel_terrain_rewards import wheel_terms
+-    terms.update(wheel_terms(state, command, scan, constants["default_q"]))
+-  if optimization is not None and scan is not None:
+-    from .precision_optimization import wheel_velocity_term
+-    terms['wheel_velocity_tracking'] = wheel_velocity_term(
+-        state, command, scan, optimization, contact_fraction, terrain_type)
+   return terms
+ 
+ 
+@@ -174,6 +159,9 @@
+                          scan=next_scan, rolling_input=rolling_input,
+                          contact_fraction=contact_fraction, terrain_type=terrain_type,
+                          traversal_marker=None if course is None else course[:, 4])
++    from .go2_gait import gait_terms
++    terms.update(gait_terms(nxt, pose, command, field, contacts[:, :4].sigmoid(),
++                            terrain_type, constants["gait"]))
+     next_motion_error = motion_error
+     if constants.get('precision_optimization') is not None:
+       from .precision_optimization import motion_error_step
+--- a/go2w_supermimic/core/stair_curriculum.py
++++ b/go2w_supermimic/core/stair_curriculum.py
+@@ -64,7 +64,7 @@
+   success = (offset[:, 0].abs() > 5.4) & (offset[:, 1].abs() < 6.5)
+   top = stair_pass(offset, d.projected_gravity_b[env_ids], levels, types == 1)
+   # Landing contacts rule out simply jumping through the clearance test.
+-  contact = env.scene['wheel_ground_contact'].data.found[env_ids].reshape(len(env_ids), -1).gt(0).sum(-1) >= 2
++  contact = env.scene['foot_ground_contact'].data.found[env_ids].reshape(len(env_ids), -1).gt(0).sum(-1) >= 2
+   success = torch.where(stairs, top & contact, success) & active & ~fallen
+   if getattr(env, '_precision_optimization_config', None) is not None:
+     platform_complete = env._platform_seen_top[env_ids]
+--- a/go2w_supermimic/core/mixed_commands.py
++++ b/go2w_supermimic/core/mixed_commands.py
+@@ -138,10 +138,11 @@
+     return result, torch.where(general, torch.full_like(profile, -1), torch.zeros_like(profile))
+ 
+   commands = settings["ranges"]
++  linear_floor = float(settings.get("min_linear_command_magnitude",0.))
+   modes = _profile_mode(profile, len(values), values.device)
+   result = torch.zeros_like(values)
+-  longitudinal = _sample_axis(commands["vx"], len(values), values.device)
+-  lateral = _sample_axis(commands["vy"], len(values), values.device)
++  longitudinal = _sample_axis(commands["vx"], len(values), values.device, minimum=linear_floor)
++  lateral = _sample_axis(commands["vy"], len(values), values.device, minimum=linear_floor)
+   yaw = _sample_axis(commands["wz"], len(values), values.device)
+   result[:, 0] = torch.where(modes == 0, longitudinal, result[:, 0])
+   result[:, 1] = torch.where(modes == 1, lateral, result[:, 1])
+@@ -183,7 +184,7 @@
+   mixed_yaw = _signed_magnitude(easy["yaw_magnitude"], len(values), values.device,
+                                 min(abs(commands["wz"][0]), commands["wz"][1]))
+   ordinary_mixed = torch.stack(tuple(
+-      _sample_axis(commands[name], len(values), values.device)
++      _sample_axis(commands[name], len(values), values.device, minimum=linear_floor if name in ("vx","vy") else 0.)
+       for name in ("vx", "vy", "wz")), -1)
+   ordinary = profile == 0
+   result = torch.where((modes == 3)[:, None] & ordinary[:, None], ordinary_mixed, result)
+@@ -191,6 +192,9 @@
+   high = profile == 3
+   side_correction = (torch.rand(len(values), device=values.device) * 2.0 - 1.0) * easy[
+       "high_level_lateral_correction"]
++  if linear_floor > 0.:
++    magnitude = side_correction.abs()
++    side_correction = side_correction.sign()*torch.where(magnitude<linear_floor/2,0.,magnitude.clamp_min(linear_floor))
+   yaw_correction = (torch.rand(len(values), device=values.device) * 2.0 - 1.0) * easy[
+       "high_level_yaw_correction"]
+   result[:, 1] = torch.where((modes == 3) & (profile > 0) & ~high, mixed_side, result[:, 1])

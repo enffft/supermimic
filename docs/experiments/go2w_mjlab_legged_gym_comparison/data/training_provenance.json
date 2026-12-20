@@ -1,0 +1,878 @@
+{
+  "run_manifest": {
+    "created_utc": "2026-12-19T03:03:22.939284+00:00",
+    "target_repo": "/home/yifeiy/rl_quadruped_perceptive_locomotion",
+    "target_head": "3bfa7903e61e2d140c7b1c9e6af4f9cc873d484d",
+    "source_supermimic_commit": "969a6918c0553ee47d05f8b30bcdcc70ce7a3c76",
+    "files_sha256": {
+      "source/go2w_supermimic_isaac/train.py": "de90c05644c4d2f04273376f1a66306297903be67e87c2995fe90345e8f7563c",
+      "source/go2w_supermimic_isaac/play.py": "7dcee689e2dad649114e338f3f4e0a4391a8531aca1c60decb455cb39bbd05b6",
+      "source/go2w_supermimic_isaac/run.sh": "35b1384ad105979dfbdd2ab8a0b003dc905545ac8d41e3b1bb1fadb43fc81263",
+      "source/go2w_supermimic_isaac/courses.py": "dff69ea177669f35c4ddd849c6bd502307f55e9afe26853c3ad0983f89e71710",
+      "source/go2w_supermimic_isaac/__init__.py": "f94ed7726a972ea7af14a9d292794a8c2d9a2e10f6e95723f4e4d63a5ff95d93",
+      "source/go2w_supermimic_isaac/verify.py": "0ce33cf52b6559c543a21db8cd1829adbcf4ee5c42984c1ca63e05864eeff148",
+      "source/go2w_supermimic_isaac/README.md": "e32599f0cb512c842ee772491ee25e86b71ae065d768434df4cabc557d8e57f5",
+      "source/go2w_supermimic_isaac/compare_backends.py": "e8c6c6b98256e7bfa4eccef33876e0a9963d6881f1d2c85a28488523aee6003b",
+      "source/go2w_supermimic_isaac/export.py": "aee8dcc71b56a3edf79ec476b4dc2673b8170f729bf6eece6cf359ce019f9f0b",
+      "source/go2w_supermimic_isaac/LICENSE": "74bf77852bebd2733a186f3fb25cd6cff7f22820d1be6ff5c3510b4cad6a35b8",
+      "source/go2w_supermimic_isaac/environment.py": "a557c3c462419b2915d501db68e6b94a8794fccfc539e4d5c5f763055ca449bd",
+      "source/go2w_supermimic_isaac/configs/physx_adaptation_precision.json": "f7d1e54d94956cac767446fbdb296d5d9e2837239e2b663e66a831f4267e9f6a",
+      "source/go2w_supermimic_isaac/configs/physx_adaptation_train.json": "aefcf80827bfb5bfe1481efeae750a59c069091aeabbaa348170e34ccaea52d3",
+      "source/go2w_supermimic_isaac/configs/precision_optimization.json": "547ac6d7f6683636fb673b07ad1e2359fcea794e94fff69cd48f0a2f9ef3a78b",
+      "source/go2w_supermimic_isaac/configs/train.json": "5825458495d1ca1dd731ccea8553327cceca70c54e36b7fbb4f742642180f783",
+      "source/go2w_supermimic_isaac/assets/go2w.urdf": "03a54c161ee1b9cb5db9872a5e965dc5032bd400aae33016e6a46d6879c8da66",
+      "source/go2w_supermimic_isaac/assets/convert_mjcf.py": "8a6218257c2d73ebe0f18ee58bf2ae333095941f023e76a28826a3d4c69c50ef",
+      "source/go2w_supermimic_isaac/core/training_accumulation.py": "ece2b40003574e29289cf94984134ddc1c4d9e0192d2dde91e6f2e069e8bbe40",
+      "source/go2w_supermimic_isaac/core/rolling_rewards.py": "6d603a0b6fbac2c05532096bf4751d5c729f2739156b91ee4fbd921f20efd844",
+      "source/go2w_supermimic_isaac/core/terrain_posture.py": "a1c4f374c246721b3d9dbec00a2c024383b442fe437796202f3268446caf87cb",
+      "source/go2w_supermimic_isaac/core/terrain.py": "180ba8d9842c8f8ca8fee840f375ab9aab895989ed52d0b6c643de3aa1aad8cd",
+      "source/go2w_supermimic_isaac/core/__init__.py": "6678895b79a7053b795785707de1ed5ffc3665a4aaae047db867bad33c7155d3",
+      "source/go2w_supermimic_isaac/core/obstacle_rewards.py": "60407a74cbacdb28b14b2399e331983d76507adbee5040dfd26210faa66e1b58",
+      "source/go2w_supermimic_isaac/core/command_curriculum.py": "8b226b2dc064d909b6b4d188904d960f25937fd16ee9b2758d1383683a0a2987",
+      "source/go2w_supermimic_isaac/core/mixed_commands.py": "1b3fcb98bc908c4d07cbb00149d110026a1d3c948b39a0c810a19336ed32dbc3",
+      "source/go2w_supermimic_isaac/core/stair_curriculum.py": "7a8e42238ce42d834674599c70c8798945f1100fee769bb0d43af8c6157d5271",
+      "source/go2w_supermimic_isaac/core/wheel_terrain_rewards.py": "f44290dbe68065c09d9ec1f9806126da60ce223a52d2784030263fb25092a439",
+      "source/go2w_supermimic_isaac/core/precision_optimization.py": "9d86c489799aed67ce6ba27b36e4e8300f8f8bdbfe438b7342b757a9347f9920",
+      "source/go2w_supermimic_isaac/core/collision.py": "79b0902ef9a373a2d37ca6e16f6eb611ef4e274643225d8ee375ec2d4fadcbd2",
+      "source/go2w_supermimic_isaac/core/world_model.py": "eb759aaec686d8e46798263033f9d806da285977d44d449926708cf93d50caaa",
+      "source/go2w_supermimic_isaac/core/replay.py": "732d54e0a7f57b71e171433dd32e5a98107bec76a3126743d9370d3e6f4dfe4b",
+      "source/go2w_supermimic_isaac/core/learner.py": "f68354eca5d71eee49e83e4786aceff785ffc58408afb623b777f101811ecdba",
+      "source/go2w_supermimic_isaac/core/policy.py": "9a375828af34d88e179cd134f6b33a3475648b5e4e29b82fab704bd7b211b789",
+      "source/go2w_supermimic_isaac/core/training_acceleration.py": "f4741c141e94221136a56c69fb495ed961ff90dbee42852837615b13d557a00e",
+      "source/go2w_supermimic_isaac/core/terrain_world_model.py": "1ca2934cffecb250e9952821e507e4b5feab8cb2cfc7cc5fdea50c5547805572",
+      "source/go2w_supermimic_isaac/core/imagine.py": "8ea9b295dd0c2387c5b50bd19346fcc4edef3ce0caed9167fd0a8b86df6bbefe",
+      "initial_145k.pt": "5f57101a6da654ad7afd9de046c4e4b35c83f453a08eeb9bc558e6f227be22a5"
+    },
+    "initial_checkpoint": "/home/yifeiy/rl_quadruped_perceptive_locomotion/logs/go2w_physx_adaptation_20261219_nPb93r/initial_145k.pt",
+    "joint_duration_seconds": 14400,
+    "warmup_iterations": 512,
+    "critic_warmup_iterations": 32,
+    "initial_terrain_distribution": "copy from 145k checkpoint; new PhysX curriculum statistics",
+    "output": "/home/yifeiy/rl_quadruped_perceptive_locomotion/logs/go2w_physx_adaptation_20261219_nPb93r/train",
+    "prior_low_terrain_warmup": "/home/yifeiy/rl_quadruped_perceptive_locomotion/logs/go2w_physx_adaptation_20261219_qB1M1K"
+  },
+  "physx_status": {
+    "phase": "joint",
+    "step": 6533,
+    "optimizer_steps": {
+      "world_model": 26104,
+      "actor": 5989,
+      "critic": 120420
+    },
+    "joint_started_utc": "2026-12-19T03:07:22.131827+00:00",
+    "joint_elapsed_s": 14400.800090111996,
+    "joint_budget_s": 14400,
+    "finished": true,
+    "reason": "joint_time_budget",
+    "updated_utc": "2026-12-19T07:07:22.931919+00:00",
+    "actor_update_confirmed": true
+  },
+  "warmup_validation": {
+    "frozen_actor_bitwise": true,
+    "optimizer_steps": {
+      "world_model": 2020,
+      "actor": 0,
+      "critic": 0
+    },
+    "checkpoint": "train/model_512.pt"
+  },
+  "phase_validation": {
+    "actor_pretraining_bitwise_equal": true,
+    "wm_and_critic_pretraining_steps": {
+      "world_model": 2148,
+      "actor": 0,
+      "critic": 640
+    },
+    "first_joint_checkpoint": {
+      "world_model": 2152,
+      "actor": 1,
+      "critic": 660
+    }
+  },
+  "physx_config": {
+    "num_envs": 2048,
+    "iterations": 150300,
+    "buffer_len": 512,
+    "history": 5,
+    "wm_window": 8,
+    "wm_batch": 2048,
+    "wm_updates": 4,
+    "imag_batch": 4096,
+    "horizon": 32,
+    "warmup": 512,
+    "critic_epochs": 5,
+    "save_interval": 200,
+    "log_interval": 25,
+    "seed": 0,
+    "num_steps_per_env": 1,
+    "critic_minibatches": 4,
+    "archive_size": 100000,
+    "actor_ramp_iterations": 1000,
+    "lr_decay_iterations": 20000,
+    "actor_hold_iterations": 0,
+    "actor_schedule_start": 0,
+    "lr": 0.0001,
+    "action_noise": 0.15,
+    "gamma": 0.99,
+    "lam": 0.95,
+    "wm_warm_start_only": false,
+    "critic_warm_start_only": false,
+    "value_diagnostics": false,
+    "execution": "reference",
+    "precision": "fp32",
+    "compile_learning": "imagination",
+    "wm_execution": "fixed_shape_eager",
+    "compile_critic_loss": false,
+    "compile_lambda_returns": false,
+    "effective_joint_iterations": null,
+    "logical_actor_start": 0,
+    "imag_micro_batch": 1024,
+    "wm_micro_batch": 2048,
+    "compile_imagination": false,
+    "prioritized_replay": true,
+    "actor_lr_scale": 0.3,
+    "lr_final_frac": 0.2,
+    "actor_grad_clip_element": 0.1,
+    "wm_hidden": [
+      512,
+      512,
+      512
+    ],
+    "actor_hidden": [
+      256,
+      128,
+      64
+    ],
+    "critic_hidden": [
+      256,
+      128,
+      64
+    ],
+    "device": "cuda:0",
+    "teacher_task": null,
+    "level": null,
+    "terrain": true,
+    "terrain_revision": 8,
+    "command_curriculum": true,
+    "command_curriculum_start": 0,
+    "actor_observe_wheel_velocity": false,
+    "init_actor": "/home/yifeiy/rl_quadruped_perceptive_locomotion/logs/go2w_physx_adaptation_20261219_nPb93r/initial_145k.pt",
+    "resume": "",
+    "precision_optimization_config": "/home/yifeiy/rl_quadruped_perceptive_locomotion/logs/go2w_physx_adaptation_20261219_nPb93r/source/go2w_supermimic_isaac/configs/physx_adaptation_precision.json",
+    "command_transition_trace": false,
+    "physics_validation_only": false,
+    "output": "/home/yifeiy/rl_quadruped_perceptive_locomotion/logs/go2w_physx_adaptation_20261219_nPb93r/train",
+    "config": "/home/yifeiy/rl_quadruped_perceptive_locomotion/logs/go2w_physx_adaptation_20261219_nPb93r/source/go2w_supermimic_isaac/configs/physx_adaptation_train.json",
+    "joint_seconds": 14400,
+    "critic_warmup_iterations": 32,
+    "freeze_actor_normalizer_during_warmup": true,
+    "init_actor_terrain": true,
+    "physics_decimation": 4,
+    "control_dt": 0.02
+  },
+  "mjlab_training_config": {
+    "reference_sha": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+    "project_base_sha": "6572f489085a6dfdfb1c65acc29efc4aaede7112",
+    "resolved_config": {
+      "num_envs": 2048,
+      "iterations": 51900,
+      "buffer_len": 512,
+      "history": 5,
+      "wm_window": 8,
+      "wm_batch": 2048,
+      "wm_updates": 4,
+      "imag_batch": 4096,
+      "horizon": 32,
+      "warmup": 300,
+      "critic_epochs": 5,
+      "save_interval": 5000,
+      "log_interval": 50,
+      "seed": 0,
+      "num_steps_per_env": 1,
+      "critic_minibatches": 4,
+      "archive_size": 100000,
+      "actor_ramp_iterations": 1000,
+      "lr_decay_iterations": 20000,
+      "actor_hold_iterations": 0,
+      "actor_schedule_start": -1,
+      "lr": 0.0001,
+      "action_noise": 0.15,
+      "gamma": 0.99,
+      "lam": 0.95,
+      "wm_warm_start_only": false,
+      "critic_warm_start_only": false,
+      "value_diagnostics": false,
+      "execution": "queued",
+      "precision": "fp32",
+      "compile_learning": "imagination",
+      "wm_execution": "fixed_shape_compiled",
+      "compile_critic_loss": true,
+      "compile_lambda_returns": true,
+      "effective_joint_iterations": 45000,
+      "logical_actor_start": 105000,
+      "imag_micro_batch": 1024,
+      "wm_micro_batch": 2048,
+      "compile_imagination": true,
+      "prioritized_replay": true,
+      "actor_lr_scale": 0.3,
+      "lr_final_frac": 0.2,
+      "actor_grad_clip_element": 0.1,
+      "wm_hidden": [
+        512,
+        512,
+        512
+      ],
+      "actor_hidden": [
+        256,
+        128,
+        64
+      ],
+      "critic_hidden": [
+        256,
+        128,
+        64
+      ],
+      "device": "cuda:0",
+      "teacher_task": null,
+      "level": null,
+      "terrain": true,
+      "terrain_revision": 8,
+      "command_curriculum": true,
+      "command_curriculum_start": 60000,
+      "init_actor": "",
+      "resume": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/structured_precision_joint_20261216T053000_seed0/model_31600.pt",
+      "precision_optimization_config": "/home/yifeiy/ws_go2_unilab/supermimic-go2w-reference-reproduction/tools/go2w_reference/precision_optimization_config.json",
+      "command_transition_trace": false,
+      "physics_validation_only": false,
+      "output": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/omni_precision_joint_20261216_seed0"
+    },
+    "input_file_sha256": {
+      "train.py": "8c281a45af9d6031085b771f8fac077e6ff0b5887d8301a48f01af8fcedd7cad",
+      "reference_source.py": "3ce55b513d8b3124132b7de388d36d60be4837843e7d8cd89094245b56536e8a",
+      "aligned_training.patch": "2eee54a9580b4cf963dbbd3c2e7bff65fb860893235805d31bc5b4de13f50bc7",
+      "training_accumulation.py": "19d6f453c13fd0b6ad2dd24e21d04e3146573d382e5960ca4c996a402b192928",
+      "blind_training_config.json": "8a33409d9d52b7531b7da155f5cfc6b9edff9e22e4397a9b08029eb5afc0c6aa",
+      "accelerated_training.patch": "230a1196914c7465bac731e9ed32155ab9a84bc7a436f982b09522284ce26985",
+      "training_acceleration.py": "f8fd0f780240742aaf452a9219c8926e0a1e6285fbb9fe5a02b6da652d1dafd4",
+      "post_training.patch": "9613f12c57587f222a97bfd2f7be89fc8eaf8cb3629cb283598ad15e1235441c",
+      "precision_post_training_config.json": "871521f907b3c011098f1757923617cb1ded4f6fbe970fad1478bcf5a634375b"
+    },
+    "training_config_sha256": "b1bd84f0afb8a1a434962ecfb8722bf931a18666a324bc0e6ea0efd1558d57c1",
+    "dependency_versions": {
+      "torch": "2.11.0+cu126",
+      "mjlab": "1.6.1",
+      "mujoco": "3.11.0",
+      "mujoco-warp": "3.11.0",
+      "warp-lang": "1.16.0"
+    },
+    "audited_package_versions": {
+      "unilab": "1.5.9",
+      "unisim-core": "2.7.1",
+      "mjbatch-uni": "0.2.5"
+    },
+    "replay_resume": "Replay is rebuilt during warmup. Simulator state is reset.",
+    "performance": {
+      "environment_backend": "mjlab",
+      "execution": "queued",
+      "precision": "fp32",
+      "compile_learning": "imagination",
+      "wm_execution": "fixed_shape_compiled",
+      "compile_critic_loss": true,
+      "compile_lambda_returns": true,
+      "compile_imagination": true,
+      "compiled_geometry_preserves_eager_rounding": true,
+      "profile_every": 0,
+      "profile_stages": false,
+      "debug_wm": false,
+      "capture_wm_batches": 0,
+      "sync_after": null,
+      "precision_optimization": true
+    },
+    "precision_optimization_config_sha256": "547ac6d7f6683636fb673b07ad1e2359fcea794e94fff69cd48f0a2f9ef3a78b",
+    "precision": "fp32",
+    "target_critic_tau": 0.02,
+    "joint_training": {
+      "resume_global_iteration": 31600,
+      "actor_schedule_start": 31900,
+      "actor_optimizer_origin": 0,
+      "nominal_global_end": 51900,
+      "effective_actor_target": 45000,
+      "logical_actor_start": 105000,
+      "logical_actor_target": 150000
+    }
+  },
+  "evaluated_checkpoints": {
+    "model_3600": {
+      "checkpoint": "/home/yifeiy/rl_quadruped_perceptive_locomotion/logs/go2w_physx_adaptation_20261219_nPb93r/train/model_3600.pt",
+      "sha256": "89b6e395908114f7c4e8aba5024439333ff10cafc4213bd43744559ad096ce08",
+      "manifest_sha256": "486e9da9e0c41f938d10d54fe540c27c32e465597c0ad3bd7a6c7885bead9998"
+    },
+    "model_4400": {
+      "checkpoint": "/home/yifeiy/rl_quadruped_perceptive_locomotion/logs/go2w_physx_adaptation_20261219_nPb93r/train/model_4400.pt",
+      "sha256": "85364ac3049396b302b848973bdc37d4126a61828770843bccc64491e67750be",
+      "manifest_sha256": "a32514a8e5228f8fcbad239710dc83dbb64d31ec17f9483347fde7ddc18991ef"
+    },
+    "model_2000": {
+      "checkpoint": "/home/yifeiy/rl_quadruped_perceptive_locomotion/logs/go2w_physx_adaptation_20261219_nPb93r/train/model_2000.pt",
+      "sha256": "8e329707c75052010763adf9fd6a21cf60b8e9566c04d7fceb433d63bb0c4088",
+      "manifest_sha256": "5289b0ea9373116626a70ee55e2a8f006829897ee00fa1362281bfeeb39c4045"
+    },
+    "model_5800": {
+      "checkpoint": "/home/yifeiy/rl_quadruped_perceptive_locomotion/logs/go2w_physx_adaptation_20261219_nPb93r/train/model_5800.pt",
+      "sha256": "6b708f2f263e29c670dab580d5e581610c474da75ff5cfe1d0a3e99e5447f3a6",
+      "manifest_sha256": "c40fd2ee90631fbd3bb25079682832544f22417bb9f3536fbce234da968df428"
+    },
+    "model_6533": {
+      "checkpoint": "/home/yifeiy/rl_quadruped_perceptive_locomotion/logs/go2w_physx_adaptation_20261219_nPb93r/train/model_6533.pt",
+      "sha256": "e03f509f6be5943963c82dea0ff83bc6e10b8b96d76dbdf0958271698fba3094",
+      "manifest_sha256": "5af0e38dbb18514594ab7ccdbf384fe8200868fa525a03cb9e12b7144f20d175"
+    },
+    "model_2800": {
+      "checkpoint": "/home/yifeiy/rl_quadruped_perceptive_locomotion/logs/go2w_physx_adaptation_20261219_nPb93r/train/model_2800.pt",
+      "sha256": "98225698f326a8a7b5247cc5eda76a8bae64e68fbef15c7451a7a66e6b39bc66",
+      "manifest_sha256": "7608738e0d5a9e5b81e91e76a512575f8cb78f147fc243058928024458d11aba"
+    },
+    "model_5000": {
+      "checkpoint": "/home/yifeiy/rl_quadruped_perceptive_locomotion/logs/go2w_physx_adaptation_20261219_nPb93r/train/model_5000.pt",
+      "sha256": "40c67304ba1d4e070a8ac912185de58f82b7e6c392d15e66fe2c7f69ac70d345",
+      "manifest_sha256": "e66ed713392992396a54050b7c96d41f7878849257bb8720b38b9da0c181db9a"
+    },
+    "model_1400": {
+      "checkpoint": "/home/yifeiy/rl_quadruped_perceptive_locomotion/logs/go2w_physx_adaptation_20261219_nPb93r/train/model_1400.pt",
+      "sha256": "f1f1aee7694af68908a9d00b465d765a93ea5133801397c976d6e96b0e7245e7",
+      "manifest_sha256": "85dfd9ab16b153a0b9c6558570ac2ec326806de7ec60917174eef87c28f09684"
+    }
+  },
+  "initial_terrain_distribution": {
+    "flat": [
+      205,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "up": [
+      0,
+      0,
+      38,
+      111,
+      271,
+      115,
+      101,
+      80,
+      0,
+      0
+    ],
+    "down": [
+      0,
+      0,
+      15,
+      4,
+      29,
+      16,
+      77,
+      166,
+      0,
+      0
+    ],
+    "platform": [
+      0,
+      0,
+      12,
+      25,
+      112,
+      37,
+      16,
+      3,
+      0,
+      0
+    ],
+    "slope": [
+      0,
+      0,
+      20,
+      0,
+      2,
+      183,
+      0,
+      0,
+      0,
+      0
+    ],
+    "rubble": [
+      0,
+      1,
+      83,
+      166,
+      128,
+      32,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "terrain_summary": {
+    "flat": {
+      "level_counts": [
+        205,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "episodes_by_level": [
+        [
+          688.0,
+          66.0,
+          43.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "up": {
+      "level_counts": [
+        1,
+        7,
+        129,
+        227,
+        213,
+        81,
+        39,
+        19,
+        0,
+        0
+      ],
+      "episodes_by_level": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          6.0,
+          3.0,
+          1.0,
+          0.0
+        ],
+        [
+          67.0,
+          34.0,
+          11.0,
+          0.0
+        ],
+        [
+          272.0,
+          110.0,
+          126.0,
+          1.0
+        ],
+        [
+          565.0,
+          194.0,
+          325.0,
+          0.0
+        ],
+        [
+          484.0,
+          97.0,
+          335.0,
+          1.0
+        ],
+        [
+          297.0,
+          54.0,
+          220.0,
+          3.0
+        ],
+        [
+          159.0,
+          21.0,
+          115.0,
+          5.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "down": {
+      "level_counts": [
+        0,
+        0,
+        15,
+        13,
+        70,
+        65,
+        65,
+        79,
+        0,
+        0
+      ],
+      "episodes_by_level": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          27.0,
+          21.0,
+          0.0,
+          0.0
+        ],
+        [
+          13.0,
+          12.0,
+          0.0,
+          0.0
+        ],
+        [
+          114.0,
+          83.0,
+          21.0,
+          0.0
+        ],
+        [
+          253.0,
+          122.0,
+          115.0,
+          0.0
+        ],
+        [
+          453.0,
+          211.0,
+          221.0,
+          0.0
+        ],
+        [
+          604.0,
+          274.0,
+          298.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "platform": {
+      "level_counts": [
+        0,
+        0,
+        35,
+        66,
+        87,
+        14,
+        3,
+        0,
+        0,
+        0
+      ],
+      "episodes_by_level": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          2.0,
+          2.0,
+          0.0,
+          0.0
+        ],
+        [
+          17.0,
+          13.0,
+          2.0,
+          0.0
+        ],
+        [
+          87.0,
+          39.0,
+          34.0,
+          0.0
+        ],
+        [
+          187.0,
+          76.0,
+          103.0,
+          0.0
+        ],
+        [
+          144.0,
+          22.0,
+          110.0,
+          0.0
+        ],
+        [
+          41.0,
+          2.0,
+          38.0,
+          0.0
+        ],
+        [
+          5.0,
+          0.0,
+          5.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "slope": {
+      "level_counts": [
+        1,
+        2,
+        17,
+        6,
+        42,
+        137,
+        0,
+        0,
+        0,
+        0
+      ],
+      "episodes_by_level": [
+        [
+          2.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          8.0,
+          2.0,
+          2.0,
+          0.0
+        ],
+        [
+          62.0,
+          11.0,
+          5.0,
+          0.0
+        ],
+        [
+          12.0,
+          4.0,
+          0.0,
+          0.0
+        ],
+        [
+          134.0,
+          22.0,
+          10.0,
+          1.0
+        ],
+        [
+          517.0,
+          87.0,
+          68.0,
+          4.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "rubble": {
+      "level_counts": [
+        5,
+        39,
+        145,
+        158,
+        51,
+        12,
+        0,
+        0,
+        0,
+        0
+      ],
+      "episodes_by_level": [
+        [
+          15.0,
+          5.0,
+          1.0,
+          0.0
+        ],
+        [
+          98.0,
+          11.0,
+          10.0,
+          0.0
+        ],
+        [
+          461.0,
+          66.0,
+          54.0,
+          0.0
+        ],
+        [
+          620.0,
+          74.0,
+          151.0,
+          0.0
+        ],
+        [
+          364.0,
+          41.0,
+          171.0,
+          0.0
+        ],
+        [
+          80.0,
+          1.0,
+          61.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    }
+  }
+}

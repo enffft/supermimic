@@ -1,0 +1,47 @@
+{
+  "initial_checkpoint_sha256": "5f57101a6da654ad7afd9de046c4e4b35c83f453a08eeb9bc558e6f227be22a5",
+  "adapted_checkpoint_sha256": "e03f509f6be5943963c82dea0ff83bc6e10b8b96d76dbdf0958271698fba3094",
+  "mujoco_csv_sha256": "c46c650093988b0bab9c9646a54bc584be04c075e37294f85246b3aab38ccb1f",
+  "mujoco_manifest_sha256": "277e8850673405df2000dd8c0e47e0e90f659a1516513ece817f4d5fec291732",
+  "direct_manifest_sha256": "a65e4e64310591c8b9a28b25f62711b1eca66dfccdf4179ea4ee81e159bf2630",
+  "adapted_manifest_sha256": "5af0e38dbb18514594ab7ccdbf384fe8200868fa525a03cb9e12b7144f20d175",
+  "source_files": {
+    "/home/yifeiy/rl_quadruped_perceptive_locomotion/logs/go2w_supermimic_adaptation_20261219_XlLTRK/backend_comparison/comparison.json": "63fb74ed99ba758f050416588176f6f3769d6174d8084aff0b8681de124fdeee",
+    "/home/yifeiy/rl_quadruped_perceptive_locomotion/logs/go2w_supermimic_adaptation_20261219_XlLTRK/backend_comparison/physx_traces.npz": "e4361255bd89c268b6233130d3e89fdb2d07feb10f13096c1ac2258830d63410",
+    "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/external_policy_benchmark/common/low_speed.traces.npz": "e6e332a8bad6f3bc6dd6345e7f70b3216d8f053687ddde249e4d39f1bfeb64db",
+    "/home/yifeiy/rl_quadruped_perceptive_locomotion/logs/go2w_physx_adaptation_20261219_nPb93r/evaluation_58cases_rcVuqZ/model_6533/comparison.json": "c0a984ba004296b1de558cfb8ed8d392aea980e46ed546cb888fe3d89a70cca8",
+    "/home/yifeiy/rl_quadruped_perceptive_locomotion/logs/go2w_physx_adaptation_20261219_nPb93r/evaluation_58cases_rcVuqZ/model_6533/physx_traces.npz": "652f487fc8a2656eae28dbde155cb5218e914fb74504a388ee85c72f2f05b641",
+    "/home/yifeiy/rl_quadruped_perceptive_locomotion/logs/go2w_physx_adaptation_20261219_nPb93r/evaluation_58cases_rcVuqZ/all_cases.csv": "258d4e0161a6a9c7d3e67278a97944952757c35262ee795334b4f99449c8f939",
+    "/home/yifeiy/rl_quadruped_perceptive_locomotion/logs/go2w_physx_adaptation_20261219_nPb93r/evaluation_58cases_rcVuqZ/checkpoint_summary.csv": "96a19716f6e845eed4fb0366ad4670cdb050e88b73176fa9d0479cf6d6f06605"
+  },
+  "protocol": {
+    "checkpoint_sha256": "5f57101a6da654ad7afd9de046c4e4b35c83f453a08eeb9bc558e6f227be22a5",
+    "source_csv": "/home/yifeiy/ws_go2_unilab/supermimic-go2w-reference-reproduction/docs/experiments/go2w_external_policy_benchmark/data/common_trials.csv",
+    "source_csv_sha256": "c46c650093988b0bab9c9646a54bc584be04c075e37294f85246b3aab38ccb1f",
+    "source_manifest_sha256": "277e8850673405df2000dd8c0e47e0e90f659a1516513ece817f4d5fec291732",
+    "source_commit": "969a6918c0553ee47d05f8b30bcdcc70ce7a3c76",
+    "terrain_seed": 0,
+    "reset_seed": 2026,
+    "physics": "Isaac Gym Preview 4 / GPU PhysX",
+    "observation_noise": false,
+    "exploration_noise": false,
+    "control_dt": 0.02,
+    "physics_dt": 0.005,
+    "trace_columns": [
+      "relative_x",
+      "relative_y",
+      "relative_z",
+      "yaw",
+      "vx",
+      "vy",
+      "wz",
+      "command_vx",
+      "command_vy",
+      "command_wz",
+      "loaded_wheels",
+      "peak_nonwheel_force_n",
+      "gravity_z"
+    ],
+    "trace_time": "row i corresponds to (i+1)*0.02 s; use length per trial"
+  }
+}

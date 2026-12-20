@@ -153,7 +153,7 @@ def test_invalid_h8_nan_rows_produce_same_finite_gradient_as_removed_rows():
 def test_actual_collector_recovers_native_reset_and_excludes_statistics(tmp_path):
     from pathlib import Path
     from unittest.mock import patch
-    from supermimic.sugarv2.command_latent import ObservationHistory
+    from supermimic.sugarv2.command_latent import INPUT_CLIP, ObservationHistory, conditions
     from supermimic.sugarv2.command_latent_data import assets
     from supermimic.sugarv2.command_latent_rollout import balanced_layouts
     from supermimic.sugarv2.dynamic_kinematics import TcpKinematics
@@ -186,8 +186,17 @@ def test_actual_collector_recovers_native_reset_and_excludes_statistics(tmp_path
             lane.backend._qvel_view[0, 0] = 1e20
             return original(*args, **kwargs)
 
-        with patch.object(lane.io, "step", inject):
+        def observations_at_clip_boundary(*args, **kwargs):
+            obs, *remaining = conditions(*args, **kwargs)
+            obs[:, 0] = actor.decoder.obs_center[0] + 12 * actor.decoder.obs_scale[0]
+            obs[:, 1] = actor.decoder.obs_center[1] + 16 * actor.decoder.obs_scale[1]
+            return obs, *remaining
+
+        with (patch.object(lane.io, "step", inject),
+              patch("supermimic.sugarv2.tracking_model_train.conditions", observations_at_clip_boundary)):
             pairs, _, _ = physical.collect(replay, torch.Generator().manual_seed(7))
+        assert physical.last_metrics["observation_clip_threshold"] == INPUT_CLIP
+        assert physical.last_metrics["observation_clip_fraction"][:2] == [0., 1.]
         assert replay.data["physics_valid"][0].tolist() == [False, True, True, True]
         assert physical.last_metrics["native_warning"] == 1
         assert lane.elapsed[0] == 0 and (lane.elapsed[1:] == 1).all()

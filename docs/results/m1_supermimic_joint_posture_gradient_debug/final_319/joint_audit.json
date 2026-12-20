@@ -1,0 +1,1250 @@
+[
+  {
+    "joint": "FAR_ABAD_JOINT",
+    "kind": "position",
+    "qpos_addr": 7,
+    "qvel_addr": 6,
+    "actuator": "robot/FAR_ABAD_JOINT",
+    "axis": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "mechanical_range": [
+      -0.697,
+      0.523
+    ],
+    "limited": true,
+    "ctrlrange": [
+      -1.417,
+      1.243
+    ],
+    "gain": [
+      250.0,
+      0.0,
+      0.0
+    ],
+    "bias": [
+      0.0,
+      -250.0,
+      -9.0
+    ],
+    "force_range": [
+      -180.0,
+      180.0
+    ],
+    "policy_min": -0.5,
+    "policy_max": 0.5,
+    "reference_min": -0.20036892592906952,
+    "reference_median": 0.0037446818314492702,
+    "reference_max": 0.164017453789711,
+    "target_min": 0.054144471883773804,
+    "target_median": 0.4963400959968567,
+    "target_max": 0.4999620318412781,
+    "actual_min": -0.04179302975535393,
+    "actual_median": 0.4931640028953552,
+    "actual_max": 0.5709431171417236,
+    "target_ref_rmse": 0.5001473426818848,
+    "actual_ref_rmse": 0.5050172805786133,
+    "actual_target_rmse": 0.05214957520365715,
+    "target_at_1pct_bound": 0.6282051282051282,
+    "raw_abs_gt3": 0.44871794871794873,
+    "raw_median": 2.8033244609832764
+  },
+  {
+    "joint": "FAR_HIP_JOINT",
+    "kind": "position",
+    "qpos_addr": 8,
+    "qvel_addr": 7,
+    "actuator": "robot/FAR_HIP_JOINT",
+    "axis": [
+      0.0,
+      1.0,
+      0.0
+    ],
+    "mechanical_range": [
+      -2.443,
+      2.443
+    ],
+    "limited": true,
+    "ctrlrange": [
+      -3.163,
+      3.163
+    ],
+    "gain": [
+      250.0,
+      0.0,
+      0.0
+    ],
+    "bias": [
+      0.0,
+      -250.0,
+      -9.0
+    ],
+    "force_range": [
+      -180.0,
+      180.0
+    ],
+    "policy_min": 0.44999998807907104,
+    "policy_max": 1.649999976158142,
+    "reference_min": 0.9062479138374329,
+    "reference_median": 0.9999760389328003,
+    "reference_max": 1.1524735689163208,
+    "target_min": 0.44999998807907104,
+    "target_median": 0.47118809819221497,
+    "target_max": 1.4005788564682007,
+    "actual_min": 0.25186818838119507,
+    "actual_median": 0.6120331287384033,
+    "actual_max": 1.184970498085022,
+    "target_ref_rmse": 0.47238796949386597,
+    "actual_ref_rmse": 0.4246121346950531,
+    "actual_target_rmse": 0.1349027007818222,
+    "target_at_1pct_bound": 0.4326923076923077,
+    "raw_abs_gt3": 0.28525641025641024,
+    "raw_median": -1.9575239419937134
+  },
+  {
+    "joint": "FAR_KNEE_JOINT",
+    "kind": "position",
+    "qpos_addr": 9,
+    "qvel_addr": 8,
+    "actuator": "robot/FAR_KNEE_JOINT",
+    "axis": [
+      0.0,
+      1.0,
+      0.0
+    ],
+    "mechanical_range": [
+      -2.801,
+      2.801
+    ],
+    "limited": true,
+    "ctrlrange": [
+      -3.521,
+      3.521
+    ],
+    "gain": [
+      250.0,
+      0.0,
+      0.0
+    ],
+    "bias": [
+      0.0,
+      -250.0,
+      -9.0
+    ],
+    "force_range": [
+      -180.0,
+      180.0
+    ],
+    "policy_min": -2.8010001182556152,
+    "policy_max": -0.699999988079071,
+    "reference_min": -2.074626922607422,
+    "reference_median": -1.828862190246582,
+    "reference_max": -1.6629481315612793,
+    "target_min": -2.8009963035583496,
+    "target_median": -2.7837071418762207,
+    "target_max": -0.8559508323669434,
+    "actual_min": -2.8301966190338135,
+    "actual_median": -2.7651023864746094,
+    "actual_max": -1.442425012588501,
+    "target_ref_rmse": 0.9048900604248047,
+    "actual_ref_rmse": 0.8793265223503113,
+    "actual_target_rmse": 0.24302183091640472,
+    "target_at_1pct_bound": 0.5801282051282052,
+    "raw_abs_gt3": 0.14423076923076922,
+    "raw_median": -2.3640623092651367
+  },
+  {
+    "joint": "FAR_FOOT_JOINT",
+    "kind": "velocity",
+    "qpos_addr": 10,
+    "qvel_addr": 9,
+    "actuator": "robot/FAR_FOOT_JOINT",
+    "axis": [
+      0.0,
+      1.0,
+      0.0
+    ],
+    "mechanical_range": [
+      -99999.0,
+      99999.0
+    ],
+    "limited": true,
+    "ctrlrange": [
+      0.0,
+      0.0
+    ],
+    "gain": [
+      0.5,
+      0.0,
+      0.0
+    ],
+    "bias": [
+      0.0,
+      0.0,
+      -0.5
+    ],
+    "force_range": [
+      -28.68,
+      28.68
+    ],
+    "policy_min": -9.0,
+    "policy_max": 9.0,
+    "reference_min": -0.10308894757783671,
+    "reference_median": 0.44186319444437555,
+    "reference_max": 0.7115014680837615,
+    "target_min": -8.316122055053711,
+    "target_median": 3.6163511276245117,
+    "target_max": 8.998455047607422,
+    "actual_min": -8.70119857788086,
+    "actual_median": 3.0752806663513184,
+    "actual_max": 12.040820121765137,
+    "target_ref_rmse": 5.410356606468268,
+    "actual_ref_rmse": 5.204804607150159,
+    "actual_target_rmse": 2.057424783706665,
+    "target_at_1pct_bound": 0.1282051282051282,
+    "raw_abs_gt3": 0.038461538461538464,
+    "raw_median": 0.42582258582115173
+  },
+  {
+    "joint": "FBL_ABAD_JOINT",
+    "kind": "position",
+    "qpos_addr": 11,
+    "qvel_addr": 10,
+    "actuator": "robot/FBL_ABAD_JOINT",
+    "axis": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "mechanical_range": [
+      -0.523,
+      0.697
+    ],
+    "limited": true,
+    "ctrlrange": [
+      -1.243,
+      1.417
+    ],
+    "gain": [
+      250.0,
+      0.0,
+      0.0
+    ],
+    "bias": [
+      0.0,
+      -250.0,
+      -9.0
+    ],
+    "force_range": [
+      -180.0,
+      180.0
+    ],
+    "policy_min": -0.5,
+    "policy_max": 0.5,
+    "reference_min": -0.231027290225029,
+    "reference_median": -0.011734217405319214,
+    "reference_max": 0.06198098137974739,
+    "target_min": -0.5,
+    "target_median": -0.5,
+    "target_max": -0.3397406339645386,
+    "actual_min": -0.6090489625930786,
+    "actual_median": -0.5061336755752563,
+    "actual_max": 0.0,
+    "target_ref_rmse": 0.46084973216056824,
+    "actual_ref_rmse": 0.44833874702453613,
+    "actual_target_rmse": 0.0772232934832573,
+    "target_at_1pct_bound": 0.9935897435897436,
+    "raw_abs_gt3": 0.9935897435897436,
+    "raw_median": -13.506133079528809
+  },
+  {
+    "joint": "FBL_HIP_JOINT",
+    "kind": "position",
+    "qpos_addr": 12,
+    "qvel_addr": 11,
+    "actuator": "robot/FBL_HIP_JOINT",
+    "axis": [
+      0.0,
+      1.0,
+      0.0
+    ],
+    "mechanical_range": [
+      -2.443,
+      2.443
+    ],
+    "limited": true,
+    "ctrlrange": [
+      -3.163,
+      3.163
+    ],
+    "gain": [
+      250.0,
+      0.0,
+      0.0
+    ],
+    "bias": [
+      0.0,
+      -250.0,
+      -9.0
+    ],
+    "force_range": [
+      -180.0,
+      180.0
+    ],
+    "policy_min": 0.44999998807907104,
+    "policy_max": 1.649999976158142,
+    "reference_min": 0.9749758839607239,
+    "reference_median": 1.0061755180358887,
+    "reference_max": 1.1945407390594482,
+    "target_min": 0.4508972764015198,
+    "target_median": 1.5779215097427368,
+    "target_max": 1.6491596698760986,
+    "actual_min": 0.01584540493786335,
+    "actual_median": 1.4412219524383545,
+    "actual_max": 1.645448923110962,
+    "target_ref_rmse": 0.5389491319656372,
+    "actual_ref_rmse": 0.49703484773635864,
+    "actual_target_rmse": 0.27364906668663025,
+    "target_at_1pct_bound": 0.16025641025641027,
+    "raw_abs_gt3": 0.038461538461538464,
+    "raw_median": 1.4243080615997314
+  },
+  {
+    "joint": "FBL_KNEE_JOINT",
+    "kind": "position",
+    "qpos_addr": 13,
+    "qvel_addr": 12,
+    "actuator": "robot/FBL_KNEE_JOINT",
+    "axis": [
+      0.0,
+      1.0,
+      0.0
+    ],
+    "mechanical_range": [
+      -2.801,
+      2.801
+    ],
+    "limited": true,
+    "ctrlrange": [
+      -3.521,
+      3.521
+    ],
+    "gain": [
+      250.0,
+      0.0,
+      0.0
+    ],
+    "bias": [
+      0.0,
+      -250.0,
+      -9.0
+    ],
+    "force_range": [
+      -180.0,
+      180.0
+    ],
+    "policy_min": -2.8010001182556152,
+    "policy_max": -0.699999988079071,
+    "reference_min": -2.1407783031463623,
+    "reference_median": -1.8398405313491821,
+    "reference_max": -1.7852349281311035,
+    "target_min": -2.800503730773926,
+    "target_median": -2.684995174407959,
+    "target_max": -0.7037614583969116,
+    "actual_min": -2.8489327430725098,
+    "actual_median": -2.711822032928467,
+    "actual_max": -0.9932805299758911,
+    "target_ref_rmse": 0.8375470042228699,
+    "actual_ref_rmse": 0.8132708668708801,
+    "actual_target_rmse": 0.28319984674453735,
+    "target_at_1pct_bound": 0.21474358974358973,
+    "raw_abs_gt3": 0.08012820512820513,
+    "raw_median": -1.3864494562149048
+  },
+  {
+    "joint": "FBL_FOOT_JOINT",
+    "kind": "velocity",
+    "qpos_addr": 14,
+    "qvel_addr": 13,
+    "actuator": "robot/FBL_FOOT_JOINT",
+    "axis": [
+      0.0,
+      1.0,
+      0.0
+    ],
+    "mechanical_range": [
+      -99999.0,
+      99999.0
+    ],
+    "limited": true,
+    "ctrlrange": [
+      0.0,
+      0.0
+    ],
+    "gain": [
+      0.5,
+      0.0,
+      0.0
+    ],
+    "bias": [
+      0.0,
+      0.0,
+      -0.5
+    ],
+    "force_range": [
+      -28.68,
+      28.68
+    ],
+    "policy_min": -9.0,
+    "policy_max": 9.0,
+    "reference_min": 0.0,
+    "reference_median": 1.1102864832533146,
+    "reference_max": 1.8399986049995178,
+    "target_min": -8.969161987304688,
+    "target_median": 2.734030246734619,
+    "target_max": 8.996623992919922,
+    "actual_min": -9.634407997131348,
+    "actual_median": 2.7515153884887695,
+    "actual_max": 26.618913650512695,
+    "target_ref_rmse": 6.330416545321981,
+    "actual_ref_rmse": 6.19027170602623,
+    "actual_target_rmse": 4.000356197357178,
+    "target_at_1pct_bound": 0.14102564102564102,
+    "raw_abs_gt3": 0.05128205128205128,
+    "raw_median": 0.31379973888397217
+  },
+  {
+    "joint": "RAR_ABAD_JOINT",
+    "kind": "position",
+    "qpos_addr": 15,
+    "qvel_addr": 14,
+    "actuator": "robot/RAR_ABAD_JOINT",
+    "axis": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "mechanical_range": [
+      -0.697,
+      0.523
+    ],
+    "limited": true,
+    "ctrlrange": [
+      -1.417,
+      1.243
+    ],
+    "gain": [
+      250.0,
+      0.0,
+      0.0
+    ],
+    "bias": [
+      0.0,
+      -250.0,
+      -9.0
+    ],
+    "force_range": [
+      -180.0,
+      180.0
+    ],
+    "policy_min": -0.5,
+    "policy_max": 0.5,
+    "reference_min": -0.03287234902381897,
+    "reference_median": 0.0015536434948444366,
+    "reference_max": 0.0622829869389534,
+    "target_min": -0.4982602894306183,
+    "target_median": -0.36180347204208374,
+    "target_max": 0.43007346987724304,
+    "actual_min": -0.685673177242279,
+    "actual_median": -0.40968799591064453,
+    "actual_max": 0.08742286264896393,
+    "target_ref_rmse": 0.36801251769065857,
+    "actual_ref_rmse": 0.42637577652931213,
+    "actual_target_rmse": 0.15784157812595367,
+    "target_at_1pct_bound": 0.05448717948717949,
+    "raw_abs_gt3": 0.00641025641025641,
+    "raw_median": -0.9151788353919983
+  },
+  {
+    "joint": "RAR_HIP_JOINT",
+    "kind": "position",
+    "qpos_addr": 16,
+    "qvel_addr": 15,
+    "actuator": "robot/RAR_HIP_JOINT",
+    "axis": [
+      0.0,
+      1.0,
+      0.0
+    ],
+    "mechanical_range": [
+      -2.443,
+      2.443
+    ],
+    "limited": true,
+    "ctrlrange": [
+      -3.163,
+      3.163
+    ],
+    "gain": [
+      250.0,
+      0.0,
+      0.0
+    ],
+    "bias": [
+      0.0,
+      -250.0,
+      -9.0
+    ],
+    "force_range": [
+      -180.0,
+      180.0
+    ],
+    "policy_min": -2.0,
+    "policy_max": -0.44999998807907104,
+    "reference_min": -1.153786063194275,
+    "reference_median": -0.9956408143043518,
+    "reference_max": -0.9832552671432495,
+    "target_min": -0.9836745262145996,
+    "target_median": -0.45001330971717834,
+    "target_max": -0.44999998807907104,
+    "actual_min": -0.9989864826202393,
+    "actual_median": -0.4140614867210388,
+    "actual_max": -0.19528096914291382,
+    "target_ref_rmse": 0.5657011270523071,
+    "actual_ref_rmse": 0.6104361414909363,
+    "actual_target_rmse": 0.0855741947889328,
+    "target_at_1pct_bound": 0.9871794871794872,
+    "raw_abs_gt3": 0.9807692307692307,
+    "raw_median": 5.652875900268555
+  },
+  {
+    "joint": "RAR_KNEE_JOINT",
+    "kind": "position",
+    "qpos_addr": 17,
+    "qvel_addr": 16,
+    "actuator": "robot/RAR_KNEE_JOINT",
+    "axis": [
+      0.0,
+      1.0,
+      0.0
+    ],
+    "mechanical_range": [
+      -2.801,
+      2.801
+    ],
+    "limited": true,
+    "ctrlrange": [
+      -3.521,
+      3.521
+    ],
+    "gain": [
+      250.0,
+      0.0,
+      0.0
+    ],
+    "bias": [
+      0.0,
+      -250.0,
+      -9.0
+    ],
+    "force_range": [
+      -180.0,
+      180.0
+    ],
+    "policy_min": 0.75,
+    "policy_max": 2.75,
+    "reference_min": 1.7996505498886108,
+    "reference_median": 1.8212811946868896,
+    "reference_max": 2.0856854915618896,
+    "target_min": 0.9393795132637024,
+    "target_median": 1.5217573642730713,
+    "target_max": 2.7067222595214844,
+    "actual_min": 0.9999942779541016,
+    "actual_median": 1.6638774871826172,
+    "actual_max": 2.670314073562622,
+    "target_ref_rmse": 0.5540122389793396,
+    "actual_ref_rmse": 0.5096096992492676,
+    "actual_target_rmse": 0.299107164144516,
+    "target_at_1pct_bound": 0.0,
+    "raw_abs_gt3": 0.0,
+    "raw_median": -0.28239843249320984
+  },
+  {
+    "joint": "RAR_FOOT_JOINT",
+    "kind": "velocity",
+    "qpos_addr": 18,
+    "qvel_addr": 17,
+    "actuator": "robot/RAR_FOOT_JOINT",
+    "axis": [
+      0.0,
+      1.0,
+      0.0
+    ],
+    "mechanical_range": [
+      -99999.0,
+      99999.0
+    ],
+    "limited": true,
+    "ctrlrange": [
+      0.0,
+      0.0
+    ],
+    "gain": [
+      0.5,
+      0.0,
+      0.0
+    ],
+    "bias": [
+      0.0,
+      0.0,
+      -0.5
+    ],
+    "force_range": [
+      -28.68,
+      28.68
+    ],
+    "policy_min": -9.0,
+    "policy_max": 9.0,
+    "reference_min": -0.22271225316673146,
+    "reference_median": 0.4269216280370043,
+    "reference_max": 0.6614387123739205,
+    "target_min": -8.987350463867188,
+    "target_median": 0.7552012205123901,
+    "target_max": 8.99983024597168,
+    "actual_min": -13.583410263061523,
+    "actual_median": 0.7398543357849121,
+    "actual_max": 10.232356071472168,
+    "target_ref_rmse": 7.2075782123371654,
+    "actual_ref_rmse": 5.206428044174941,
+    "actual_target_rmse": 4.977445602416992,
+    "target_at_1pct_bound": 0.1955128205128205,
+    "raw_abs_gt3": 0.09294871794871795,
+    "raw_median": 0.08410902321338654
+  },
+  {
+    "joint": "RBL_ABAD_JOINT",
+    "kind": "position",
+    "qpos_addr": 19,
+    "qvel_addr": 18,
+    "actuator": "robot/RBL_ABAD_JOINT",
+    "axis": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "mechanical_range": [
+      -0.523,
+      0.697
+    ],
+    "limited": true,
+    "ctrlrange": [
+      -1.243,
+      1.417
+    ],
+    "gain": [
+      250.0,
+      0.0,
+      0.0
+    ],
+    "bias": [
+      0.0,
+      -250.0,
+      -9.0
+    ],
+    "force_range": [
+      -180.0,
+      180.0
+    ],
+    "policy_min": -0.5,
+    "policy_max": 0.5,
+    "reference_min": -0.07509492337703705,
+    "reference_median": -0.0007306283805519342,
+    "reference_max": 0.07443515956401825,
+    "target_min": -0.4966524541378021,
+    "target_median": 0.27027279138565063,
+    "target_max": 0.4823831021785736,
+    "actual_min": -0.5085217356681824,
+    "actual_median": 0.30205050110816956,
+    "actual_max": 0.6882965564727783,
+    "target_ref_rmse": 0.3354128897190094,
+    "actual_ref_rmse": 0.3762836158275604,
+    "actual_target_rmse": 0.18943646550178528,
+    "target_at_1pct_bound": 0.009615384615384616,
+    "raw_abs_gt3": 0.0,
+    "raw_median": 0.6049331426620483
+  },
+  {
+    "joint": "RBL_HIP_JOINT",
+    "kind": "position",
+    "qpos_addr": 20,
+    "qvel_addr": 19,
+    "actuator": "robot/RBL_HIP_JOINT",
+    "axis": [
+      0.0,
+      1.0,
+      0.0
+    ],
+    "mechanical_range": [
+      -2.443,
+      2.443
+    ],
+    "limited": true,
+    "ctrlrange": [
+      -3.163,
+      3.163
+    ],
+    "gain": [
+      250.0,
+      0.0,
+      0.0
+    ],
+    "bias": [
+      0.0,
+      -250.0,
+      -9.0
+    ],
+    "force_range": [
+      -180.0,
+      180.0
+    ],
+    "policy_min": -2.0,
+    "policy_max": -0.44999998807907104,
+    "reference_min": -1.138232707977295,
+    "reference_median": -0.9954162836074829,
+    "reference_max": -0.9671581983566284,
+    "target_min": -1.9999620914459229,
+    "target_median": -1.3254749774932861,
+    "target_max": -0.45220327377319336,
+    "actual_min": -2.0959055423736572,
+    "actual_median": -1.4619486331939697,
+    "actual_max": -0.9918836355209351,
+    "target_ref_rmse": 0.5601234436035156,
+    "actual_ref_rmse": 0.5738935470581055,
+    "actual_target_rmse": 0.46470907330513,
+    "target_at_1pct_bound": 0.12179487179487179,
+    "raw_abs_gt3": 0.0673076923076923,
+    "raw_median": -0.3438465893268585
+  },
+  {
+    "joint": "RBL_KNEE_JOINT",
+    "kind": "position",
+    "qpos_addr": 21,
+    "qvel_addr": 20,
+    "actuator": "robot/RBL_KNEE_JOINT",
+    "axis": [
+      0.0,
+      1.0,
+      0.0
+    ],
+    "mechanical_range": [
+      -2.801,
+      2.801
+    ],
+    "limited": true,
+    "ctrlrange": [
+      -3.521,
+      3.521
+    ],
+    "gain": [
+      250.0,
+      0.0,
+      0.0
+    ],
+    "bias": [
+      0.0,
+      -250.0,
+      -9.0
+    ],
+    "force_range": [
+      -180.0,
+      180.0
+    ],
+    "policy_min": 0.75,
+    "policy_max": 2.75,
+    "reference_min": 1.771282434463501,
+    "reference_median": 1.8208932876586914,
+    "reference_max": 2.0617220401763916,
+    "target_min": 0.75,
+    "target_median": 0.75,
+    "target_max": 1.2251745462417603,
+    "actual_min": 0.35241708159446716,
+    "actual_median": 0.6926016807556152,
+    "actual_max": 1.8146721124649048,
+    "target_ref_rmse": 1.0982037782669067,
+    "actual_ref_rmse": 1.194097638130188,
+    "actual_target_rmse": 0.17576923966407776,
+    "target_at_1pct_bound": 0.9935897435897436,
+    "raw_abs_gt3": 0.9935897435897436,
+    "raw_median": -15.597433090209961
+  },
+  {
+    "joint": "RBL_FOOT_JOINT",
+    "kind": "velocity",
+    "qpos_addr": 22,
+    "qvel_addr": 21,
+    "actuator": "robot/RBL_FOOT_JOINT",
+    "axis": [
+      0.0,
+      1.0,
+      0.0
+    ],
+    "mechanical_range": [
+      -99999.0,
+      99999.0
+    ],
+    "limited": true,
+    "ctrlrange": [
+      0.0,
+      0.0
+    ],
+    "gain": [
+      0.5,
+      0.0,
+      0.0
+    ],
+    "bias": [
+      0.0,
+      0.0,
+      -0.5
+    ],
+    "force_range": [
+      -28.68,
+      28.68
+    ],
+    "policy_min": -9.0,
+    "policy_max": 9.0,
+    "reference_min": -8.651666653362011e-14,
+    "reference_median": 1.1625197088447772,
+    "reference_max": 1.9420558453285597,
+    "target_min": -8.999517440795898,
+    "target_median": 3.179734706878662,
+    "target_max": 8.991415023803711,
+    "actual_min": -9.859909057617188,
+    "actual_median": 2.019710063934326,
+    "actual_max": 29.35917854309082,
+    "target_ref_rmse": 6.374890031618538,
+    "actual_ref_rmse": 5.88601770962156,
+    "actual_target_rmse": 5.336273193359375,
+    "target_at_1pct_bound": 0.19230769230769232,
+    "raw_abs_gt3": 0.08653846153846154,
+    "raw_median": 0.3692138195037842
+  },
+  {
+    "joint": "piper_x_joint1",
+    "kind": "position",
+    "qpos_addr": 23,
+    "qvel_addr": 22,
+    "actuator": "robot/piper_x_joint1",
+    "axis": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "mechanical_range": [
+      -2.618,
+      2.618
+    ],
+    "limited": true,
+    "ctrlrange": [
+      -5.743,
+      5.743
+    ],
+    "gain": [
+      32.0,
+      0.0,
+      0.0
+    ],
+    "bias": [
+      0.0,
+      -32.0,
+      -1.0
+    ],
+    "force_range": [
+      -100.0,
+      100.0
+    ],
+    "policy_min": -0.6499999761581421,
+    "policy_max": 0.6499999761581421,
+    "reference_min": 0.0,
+    "reference_median": 0.0,
+    "reference_max": 0.00035802359343506396,
+    "target_min": -0.6499999761581421,
+    "target_median": -0.6299512982368469,
+    "target_max": 0.4341561198234558,
+    "actual_min": -1.6825833320617676,
+    "actual_median": -0.5437070727348328,
+    "actual_max": 0.14215201139450073,
+    "target_ref_rmse": 0.5643752217292786,
+    "actual_ref_rmse": 0.747349202632904,
+    "actual_target_rmse": 0.36824995279312134,
+    "target_at_1pct_bound": 0.4583333333333333,
+    "raw_abs_gt3": 0.34615384615384615,
+    "raw_median": -2.07822847366333
+  },
+  {
+    "joint": "piper_x_joint2",
+    "kind": "position",
+    "qpos_addr": 24,
+    "qvel_addr": 23,
+    "actuator": "robot/piper_x_joint2",
+    "axis": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "mechanical_range": [
+      0.0,
+      3.14
+    ],
+    "limited": true,
+    "ctrlrange": [
+      -3.125,
+      6.265
+    ],
+    "gain": [
+      32.0,
+      0.0,
+      0.0
+    ],
+    "bias": [
+      0.0,
+      -32.0,
+      -1.0
+    ],
+    "force_range": [
+      -100.0,
+      100.0
+    ],
+    "policy_min": 0.25,
+    "policy_max": 3.1399998664855957,
+    "reference_min": 0.800000011920929,
+    "reference_median": 0.800000011920929,
+    "reference_max": 0.8376500606536865,
+    "target_min": 0.25009793043136597,
+    "target_median": 0.428210586309433,
+    "target_max": 3.121565103530884,
+    "actual_min": -0.08724111318588257,
+    "actual_median": 0.5394452810287476,
+    "actual_max": 3.2117698192596436,
+    "target_ref_rmse": 0.8736922740936279,
+    "actual_ref_rmse": 0.9113627076148987,
+    "actual_target_rmse": 0.9434845447540283,
+    "target_at_1pct_bound": 0.2564102564102564,
+    "raw_abs_gt3": 0.10256410256410256,
+    "raw_median": -0.8219536542892456
+  },
+  {
+    "joint": "piper_x_joint3",
+    "kind": "position",
+    "qpos_addr": 25,
+    "qvel_addr": 24,
+    "actuator": "robot/piper_x_joint3",
+    "axis": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "mechanical_range": [
+      -2.9671,
+      0.0
+    ],
+    "limited": true,
+    "ctrlrange": [
+      -6.0921,
+      3.125
+    ],
+    "gain": [
+      32.0,
+      0.0,
+      0.0
+    ],
+    "bias": [
+      0.0,
+      -32.0,
+      -1.0
+    ],
+    "force_range": [
+      -100.0,
+      100.0
+    ],
+    "policy_min": -2.967099905014038,
+    "policy_max": -0.07999999821186066,
+    "reference_min": -0.4064202904701233,
+    "reference_median": -0.4000000059604645,
+    "reference_max": -0.4000000059604645,
+    "target_min": -2.9073822498321533,
+    "target_median": -0.24262091517448425,
+    "target_max": -0.09735700488090515,
+    "actual_min": -2.3058269023895264,
+    "actual_median": -0.19502615928649902,
+    "actual_max": 0.03617693483829498,
+    "target_ref_rmse": 0.5771427750587463,
+    "actual_ref_rmse": 0.5400809049606323,
+    "actual_target_rmse": 0.44442304968833923,
+    "target_at_1pct_bound": 0.022435897435897436,
+    "raw_abs_gt3": 0.0,
+    "raw_median": 0.5384575128555298
+  },
+  {
+    "joint": "piper_x_joint4",
+    "kind": "position",
+    "qpos_addr": 26,
+    "qvel_addr": 25,
+    "actuator": "robot/piper_x_joint4",
+    "axis": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "mechanical_range": [
+      -1.57,
+      1.57
+    ],
+    "limited": true,
+    "ctrlrange": [
+      -4.695,
+      4.695
+    ],
+    "gain": [
+      32.0,
+      0.0,
+      0.0
+    ],
+    "bias": [
+      0.0,
+      -32.0,
+      -1.0
+    ],
+    "force_range": [
+      -100.0,
+      100.0
+    ],
+    "policy_min": -0.3499999940395355,
+    "policy_max": 1.5700000524520874,
+    "reference_min": 0.282513290643692,
+    "reference_median": 0.30000001192092896,
+    "reference_max": 0.30000001192092896,
+    "target_min": -0.34999996423721313,
+    "target_median": -0.34651222825050354,
+    "target_max": 0.4243346154689789,
+    "actual_min": -0.5788193345069885,
+    "actual_median": -0.31839507818222046,
+    "actual_max": 0.3447696268558502,
+    "target_ref_rmse": 0.6416434645652771,
+    "actual_ref_rmse": 0.6289599537849426,
+    "actual_target_rmse": 0.0930512472987175,
+    "target_at_1pct_bound": 0.9647435897435898,
+    "raw_abs_gt3": 0.4775641025641026,
+    "raw_median": -2.959089756011963
+  },
+  {
+    "joint": "piper_x_joint5",
+    "kind": "position",
+    "qpos_addr": 27,
+    "qvel_addr": 26,
+    "actuator": "robot/piper_x_joint5",
+    "axis": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "mechanical_range": [
+      -1.57,
+      1.57
+    ],
+    "limited": true,
+    "ctrlrange": [
+      -4.695,
+      4.695
+    ],
+    "gain": [
+      32.0,
+      0.0,
+      0.0
+    ],
+    "bias": [
+      0.0,
+      -32.0,
+      -1.0
+    ],
+    "force_range": [
+      -100.0,
+      100.0
+    ],
+    "policy_min": -0.3499999940395355,
+    "policy_max": 0.3499999940395355,
+    "reference_min": 0.0,
+    "reference_median": 0.0,
+    "reference_max": 0.0006411793292500079,
+    "target_min": -0.34998705983161926,
+    "target_median": 0.3468776047229767,
+    "target_max": 0.34999117255210876,
+    "actual_min": -0.3066643178462982,
+    "actual_median": 0.3358871638774872,
+    "actual_max": 0.3944395184516907,
+    "target_ref_rmse": 0.3349069356918335,
+    "actual_ref_rmse": 0.3201754093170166,
+    "actual_target_rmse": 0.10585124045610428,
+    "target_at_1pct_bound": 0.7051282051282052,
+    "raw_abs_gt3": 0.4198717948717949,
+    "raw_median": 2.704005241394043
+  },
+  {
+    "joint": "piper_x_joint6",
+    "kind": "position",
+    "qpos_addr": 28,
+    "qvel_addr": 27,
+    "actuator": "robot/piper_x_joint6",
+    "axis": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "mechanical_range": [
+      -3.14,
+      3.14
+    ],
+    "limited": true,
+    "ctrlrange": [
+      -6.265,
+      6.265
+    ],
+    "gain": [
+      32.0,
+      0.0,
+      0.0
+    ],
+    "bias": [
+      0.0,
+      -32.0,
+      -1.0
+    ],
+    "force_range": [
+      -100.0,
+      100.0
+    ],
+    "policy_min": 2.5999999046325684,
+    "policy_max": 3.140000104904175,
+    "reference_min": 3.0399999618530273,
+    "reference_median": 3.0399999618530273,
+    "reference_max": 3.040888786315918,
+    "target_min": 3.041400194168091,
+    "target_median": 3.139685869216919,
+    "target_max": 3.140000104904175,
+    "actual_min": 3.0399999618530273,
+    "actual_median": 3.1395058631896973,
+    "actual_max": 3.1442718505859375,
+    "target_ref_rmse": 0.09888393431901932,
+    "actual_ref_rmse": 0.09849140793085098,
+    "actual_target_rmse": 0.004833352752029896,
+    "target_at_1pct_bound": 0.9839743589743589,
+    "raw_abs_gt3": 0.6185897435897436,
+    "raw_median": 3.227010726928711
+  },
+  {
+    "joint": "piper_x_joint7",
+    "kind": "position",
+    "qpos_addr": 29,
+    "qvel_addr": 28,
+    "actuator": "robot/piper_x_joint7",
+    "axis": [
+      3.6732099999504398e-06,
+      -3.6732099999504398e-06,
+      -0.9999999999865077
+    ],
+    "mechanical_range": [
+      0.0,
+      0.05
+    ],
+    "limited": true,
+    "ctrlrange": [
+      -0.0176471,
+      0.0676471
+    ],
+    "gain": [
+      850.0,
+      0.0,
+      0.0
+    ],
+    "bias": [
+      0.0,
+      -850.0,
+      -4.0
+    ],
+    "force_range": [
+      -15.0,
+      15.0
+    ],
+    "policy_min": 0.0,
+    "policy_max": 0.05000000074505806,
+    "reference_min": 0.05000000074505806,
+    "reference_median": 0.05000000074505806,
+    "reference_max": 0.05000000074505806,
+    "target_min": 0.05000000074505806,
+    "target_median": 0.05000000074505806,
+    "target_max": 0.05000000074505806,
+    "actual_min": 0.04734335094690323,
+    "actual_median": 0.049956753849983215,
+    "actual_max": 0.05184214934706688,
+    "target_ref_rmse": 0.0,
+    "actual_ref_rmse": 0.0006934027769602835,
+    "actual_target_rmse": 0.0006934027769602835,
+    "target_at_1pct_bound": 1.0,
+    "raw_abs_gt3": 0.0,
+    "raw_median": -0.4478198289871216
+  },
+  {
+    "joint": "piper_x_joint8",
+    "kind": "position",
+    "qpos_addr": 30,
+    "qvel_addr": 29,
+    "actuator": "robot/piper_x_joint8",
+    "axis": [
+      -3.6732099999504398e-06,
+      3.6732099999504398e-06,
+      -0.9999999999865077
+    ],
+    "mechanical_range": [
+      0.0,
+      0.05
+    ],
+    "limited": true,
+    "ctrlrange": [
+      -0.0176471,
+      0.0676471
+    ],
+    "gain": [
+      850.0,
+      0.0,
+      0.0
+    ],
+    "bias": [
+      0.0,
+      -850.0,
+      -4.0
+    ],
+    "force_range": [
+      -15.0,
+      15.0
+    ],
+    "policy_min": 0.0,
+    "policy_max": 0.05000000074505806,
+    "reference_min": 0.05000000074505806,
+    "reference_median": 0.05000000074505806,
+    "reference_max": 0.05000000074505806,
+    "target_min": 0.05000000074505806,
+    "target_median": 0.05000000074505806,
+    "target_max": 0.05000000074505806,
+    "actual_min": 0.046195872128009796,
+    "actual_median": 0.049994759261608124,
+    "actual_max": 0.05212850868701935,
+    "target_ref_rmse": 0.0,
+    "actual_ref_rmse": 0.0006949104717932642,
+    "actual_target_rmse": 0.0006949104717932642,
+    "target_at_1pct_bound": 1.0,
+    "raw_abs_gt3": 0.0,
+    "raw_median": -0.4478198289871216
+  }
+]

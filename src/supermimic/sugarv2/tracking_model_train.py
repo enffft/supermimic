@@ -14,6 +14,7 @@ import torch
 from supermimic.sugarv2.command_latent import (
     CONTRACT,
     INPUT_CONTRACT,
+    INPUT_CLIP,
     NETWORK_CONTRACT,
     ObservationHistory,
     conditions,
@@ -310,8 +311,9 @@ class PhysicalTracking:
             },
             "reward_terms": {name: [float(value[valid].mean()), float(value[valid].min()), float(value[valid].max())]
                              for name, value in terms.items()} if valid.any() else {},
+            "observation_clip_threshold": INPUT_CLIP,
             "observation_clip_fraction": (((obs[valid] - self.actor.decoder.obs_center)
-                                            / self.actor.decoder.obs_scale).abs() > 10).float().mean(0).tolist()
+                                            / self.actor.decoder.obs_scale).abs() > INPUT_CLIP).float().mean(0).tolist()
                                          if valid.any() else None,
         }
         return (state[valid], contacts[valid], following[valid]), physics_s, float(reward[valid].mean()) if valid.any() else 0.

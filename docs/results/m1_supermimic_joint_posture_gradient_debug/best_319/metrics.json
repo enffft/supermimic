@@ -1,0 +1,151 @@
+{
+  "episode_id": 319,
+  "path": "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/ppo_b120.QMkruPLP/train/references/e7eaee7d9066-4eb5ec88097a-2-00000000000642d1",
+  "reference": "e7eaee7d9066-4eb5ec88097a-2-00000000000642d1",
+  "split": "test",
+  "layout": "76972e051f6f62f82e72dfb88afb73dcf6ab449f1ee2c1a58bc509064deec0c2",
+  "ball_count": 2,
+  "frames": 1945,
+  "phases": [
+    400,
+    71,
+    67,
+    0,
+    1149,
+    56,
+    202
+  ],
+  "first_contact": false,
+  "first_lift": true,
+  "lifts": 1,
+  "placements": 0,
+  "success": false,
+  "falls": 0,
+  "drops": 0,
+  "basket_collision_frames": 0,
+  "switches": 0,
+  "end_reason": "placement_timeout",
+  "min_tcp_to_ball_m": 0.011686153709888458,
+  "grasp_tcp_to_ball_m": [
+    0.023429637774825096
+  ],
+  "joint_target_rate_rms_rad_s": 3.892290736349974,
+  "joint_acceleration_rms_rad_s2": 43.90267187626341,
+  "wheel_target_acceleration_rms_rad_s2": 64.63730959579625,
+  "lateral_slip_rms_m_s": 0.032309883068045504,
+  "placement_error_m": [],
+  "release_error_m": [
+    0.1514512151479721
+  ],
+  "stable_hold_s": 23.64,
+  "longest_stable_hold_s": 23.64,
+  "balls_held_2s": 1,
+  "legal_assisted_releases": 1,
+  "assist_seconds": 24.1,
+  "tracking": {
+    "base_xy_m": 0.051097455981849345,
+    "base_yaw_rad": 0.08761621582975371,
+    "base_height_m": 0.05301191446446831,
+    "base_tilt_rad": 0.10961908683440638,
+    "leg_rad": 0.5927988842181444,
+    "arm_rad": 0.2060395221989294,
+    "tcp_m": 0.02609377551610669,
+    "wheel_center_body_m": 0.25984788490890876
+  },
+  "actuator_projection_rate": 0.0,
+  "recovery_s": [],
+  "gripper_control": "reference_jaw_early_connect",
+  "first_assisted_capture": true,
+  "assisted_captures": 1,
+  "knee_rmse_rad": [
+    0.6462822556495667,
+    0.5127166509628296,
+    0.5001159310340881,
+    1.2079747915267944
+  ],
+  "knee_opposite_target_fraction": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "knee_opposite_actual_fraction": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "early_tracking": {
+    "1": [
+      0.023922981694340706,
+      0.1342117339372635,
+      0.0529155433177948,
+      0.09976226836442947,
+      0.5939418077468872,
+      0.12481856346130371,
+      0.04391536861658096,
+      0.2619369626045227
+    ],
+    "3": [
+      0.028470812365412712,
+      0.09521114826202393,
+      0.05577109009027481,
+      0.06816045939922333,
+      0.655328631401062,
+      0.13219542801380157,
+      0.0299283005297184,
+      0.2745298743247986
+    ],
+    "5": [
+      0.041518472135066986,
+      0.11280000954866409,
+      0.05992281436920166,
+      0.07745873183012009,
+      0.6771422624588013,
+      0.14754816889762878,
+      0.029595255851745605,
+      0.270161509513855
+    ]
+  },
+  "early_velocity_tracking": {
+    "1": [
+      0.038379840552806854,
+      0.06786385178565979,
+      0.6411615014076233
+    ],
+    "3": [
+      0.028033073991537094,
+      0.047857336699962616,
+      0.38247910141944885
+    ],
+    "5": [
+      0.028421541675925255,
+      0.04938362166285515,
+      0.31108298897743225
+    ]
+  },
+  "per_target": [
+    {
+      "task": 0,
+      "contact": false,
+      "assisted_capture": true,
+      "lift": true,
+      "held": true,
+      "release": true,
+      "placed": false,
+      "switched": false
+    }
+  ],
+  "phase_steps": {
+    "0": 400,
+    "1": 71,
+    "2": 67,
+    "3": 0,
+    "4": 1149,
+    "5": 56,
+    "6": 202
+  },
+  "last_phase": 6,
+  "min_tcp_to_first_ball_m": 0.011686153709888458,
+  "motor_reconstruction": 0.0
+}

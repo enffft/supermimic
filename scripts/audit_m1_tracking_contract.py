@@ -11,7 +11,7 @@ import torch
 
 from supermimic.robots.spec import M1_JOINTS
 from supermimic.sugarv2.ball_task import JAW_NAMES, reference_joints
-from supermimic.sugarv2.command_latent import motor_coordinates
+from supermimic.sugarv2.command_latent import INPUT_CLIP, motor_coordinates
 from supermimic.sugarv2.command_latent_data import assets
 from supermimic.sugarv2.command_latent_rollout import balanced_layouts
 from supermimic.sugarv2.learned_dynamics import OBSERVATION_NAMES, proprioception
@@ -103,9 +103,9 @@ def main():
             result[name] = {"frames": len(data), "channels": statistics}
         obs = torch.cat(proprio)
         nc, ns = obs.new_tensor(PROPRIO_CENTER), obs.new_tensor(PROPRIO_SCALE)
-        clipped = ((obs - nc).abs() / ns > 10).float().mean(0)
+        clipped = ((obs - nc).abs() / ns > INPUT_CLIP).float().mean(0)
         result["reference_proprioception_every_20_frames"] = {
-            "samples": len(obs), "channels": [
+            "samples": len(obs), "clip_threshold": INPUT_CLIP, "channels": [
                 {"name": name, "mean": float(obs[:, i].mean()), "std": float(obs[:, i].std()),
                  "legacy_center": float(nc[i]), "legacy_scale": float(ns[i]), "clip_fraction": float(clipped[i])}
                 for i, name in enumerate(OBSERVATION_NAMES)

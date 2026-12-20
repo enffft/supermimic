@@ -13,7 +13,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import torch
 
-from supermimic.sugarv2.command_latent import physical_observation
+from supermimic.sugarv2.command_latent import INPUT_CLIP, physical_observation
 from supermimic.sugarv2.command_latent_data import assets
 from supermimic.sugarv2.command_latent_rollout import balanced_layouts, physical_evaluate
 from supermimic.sugarv2.learned_dynamics import OBSERVATION_NAMES
@@ -156,10 +156,10 @@ def summarize(run, output):
         observation_values = physical_observation(state,motor,0.)
         actor = saved["models"]["actor"]
         center, scale = actor["decoder.obs_center"], actor["decoder.obs_scale"]
-        clipped = ((observation_values-center).abs()/scale>10.).float().mean(0)
+        clipped = ((observation_values-center).abs()/scale>INPUT_CLIP).float().mean(0)
         for i, name in enumerate(obs_names):
             observation.append({"cycle":cycle,"name":name,"samples":len(state),"mean":float(observation_values[:,i].mean()),
-                                "std":float(observation_values[:,i].std()),"clip_fraction":float(clipped[i])})
+                                "std":float(observation_values[:,i].std()),"clip_threshold":INPUT_CLIP,"clip_fraction":float(clipped[i])})
     csv_table(output / "development.csv", dev_rows)
     if observation:
         csv_table(output / "observation_distribution.csv", observation)
@@ -181,11 +181,16 @@ def summarize(run, output):
             "valid_fraction": sum(b["valid"] for b in batches) /
                               sum(b["collected"] for r in stage for b in r["physical_validity"]),
         })
-        count = sum(b["valid"] for b in batches)
-        fractions = sum(np.asarray(b["observation_clip_fraction"]) * b["valid"] for b in batches) / count
-        exact_clipping.extend({"cycle_start_exclusive": start, "cycle_end_inclusive": min(end, rows[-1]["iteration"]),
-                               "channel": name, "valid_observations": count, "clip_fraction": float(value)}
-                              for name, value in zip(obs_names, fractions, strict=True))
+        # Old log entries counted exceedances of 10, while the Actor clips
+        # at INPUT_CLIP. Keep different measurement thresholds separate.
+        for threshold in sorted({b.get("observation_clip_threshold", 10.) for b in batches}):
+            matching = [b for b in batches if b.get("observation_clip_threshold", 10.) == threshold]
+            count = sum(b["valid"] for b in matching)
+            fractions = sum(np.asarray(b["observation_clip_fraction"]) * b["valid"] for b in matching) / count
+            exact_clipping.extend({"cycle_start_exclusive": start, "cycle_end_inclusive": min(end, rows[-1]["iteration"]),
+                                   "channel": name, "valid_observations": count, "clip_threshold": threshold,
+                                   "clip_fraction": float(value)}
+                                  for name, value in zip(obs_names, fractions, strict=True))
     if exact_clipping:
         csv_table(output / "observation_clipping_by_stage.csv", exact_clipping)
     if summary["first_invalid_physics_exists"]:

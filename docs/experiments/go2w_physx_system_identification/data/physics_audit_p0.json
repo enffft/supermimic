@@ -1,0 +1,828 @@
+{
+  "physics_profile": {
+    "friction": 0.8,
+    "position_iterations": 4,
+    "velocity_iterations": 1,
+    "contact_offset": 0.005,
+    "rest_offset": 0.0,
+    "physics_dt": 0.005,
+    "coulomb_mode": "sign",
+    "coulomb_epsilon": 0.05
+  },
+  "sim_readback": {
+    "dt": 0.004999999888241291,
+    "substeps": 1,
+    "solver_type": 1,
+    "position_iterations": 4,
+    "velocity_iterations": 1,
+    "contact_offset": 0.004999999888241291,
+    "rest_offset": 0.0
+  },
+  "body_properties": [
+    {
+      "name": "base_link",
+      "mass": 6.9210004806518555,
+      "com": [
+        0.021112000569701195,
+        0.0,
+        -0.005365999881178141
+      ],
+      "inertia": [
+        [
+          0.10702700167894363,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.09807711094617844,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.024453099817037582
+        ]
+      ],
+      "shapes": [
+        {
+          "index": 0,
+          "friction": 0.0,
+          "contact_offset": 0.004999999888241291,
+          "rest_offset": 0.0,
+          "restitution": 0.0
+        }
+      ]
+    },
+    {
+      "name": "FL_hip",
+      "mass": 0.6779999732971191,
+      "com": [
+        -0.005400000140070915,
+        0.0019399999873712659,
+        -0.0001049999991664663
+      ],
+      "inertia": [
+        [
+          0.0008840300142765045,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0005960030248388648,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0004799670132342726
+        ]
+      ],
+      "shapes": [
+        {
+          "index": 1,
+          "friction": 0.0,
+          "contact_offset": 0.004999999888241291,
+          "rest_offset": 0.0,
+          "restitution": 0.0
+        }
+      ]
+    },
+    {
+      "name": "FL_thigh",
+      "mass": 1.1519999504089355,
+      "com": [
+        -0.0037400000728666782,
+        -0.022299999371170998,
+        -0.03269999846816063
+      ],
+      "inertia": [
+        [
+          0.005949729587882757,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.005841489881277084,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0008787870174273849
+        ]
+      ],
+      "shapes": [
+        {
+          "index": 2,
+          "friction": 0.0,
+          "contact_offset": 0.004999999888241291,
+          "rest_offset": 0.0,
+          "restitution": 0.0
+        }
+      ]
+    },
+    {
+      "name": "FL_calf",
+      "mass": 0.24135200679302216,
+      "com": [
+        0.006295950151979923,
+        -0.0006221209769137204,
+        -0.141416996717453
+      ],
+      "inertia": [
+        [
+          0.0014901000540703535,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0014635600382462144,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          5.3139701776672155e-05
+        ]
+      ],
+      "shapes": [
+        {
+          "index": 3,
+          "friction": 0.0,
+          "contact_offset": 0.004999999888241291,
+          "rest_offset": 0.0,
+          "restitution": 0.0
+        },
+        {
+          "index": 4,
+          "friction": 0.0,
+          "contact_offset": 0.004999999888241291,
+          "rest_offset": 0.0,
+          "restitution": 0.0
+        }
+      ]
+    },
+    {
+      "name": "FL_wheel_link",
+      "mass": 0.9800000190734863,
+      "com": [
+        -0.0,
+        0.03999999910593033,
+        -0.0
+      ],
+      "inertia": [
+        [
+          0.0029999997932463884,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0015999999595806003,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0015999999595806003
+        ]
+      ],
+      "shapes": [
+        {
+          "index": 5,
+          "friction": 1.600000023841858,
+          "contact_offset": 0.004999999888241291,
+          "rest_offset": 0.0,
+          "restitution": 0.0
+        }
+      ]
+    },
+    {
+      "name": "FR_hip",
+      "mass": 0.6779999732971191,
+      "com": [
+        -0.005400000140070915,
+        -0.0019399999873712659,
+        -0.0001049999991664663
+      ],
+      "inertia": [
+        [
+          0.0008840300142765045,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0005960030248388648,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0004799670132342726
+        ]
+      ],
+      "shapes": [
+        {
+          "index": 6,
+          "friction": 0.0,
+          "contact_offset": 0.004999999888241291,
+          "rest_offset": 0.0,
+          "restitution": 0.0
+        }
+      ]
+    },
+    {
+      "name": "FR_thigh",
+      "mass": 1.1519999504089355,
+      "com": [
+        -0.0037400000728666782,
+        0.022299999371170998,
+        -0.03269999846816063
+      ],
+      "inertia": [
+        [
+          0.005949729587882757,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.005841489881277084,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0008787870174273849
+        ]
+      ],
+      "shapes": [
+        {
+          "index": 7,
+          "friction": 0.0,
+          "contact_offset": 0.004999999888241291,
+          "rest_offset": 0.0,
+          "restitution": 0.0
+        }
+      ]
+    },
+    {
+      "name": "FR_calf",
+      "mass": 0.24135200679302216,
+      "com": [
+        0.006295950151979923,
+        0.0006221209769137204,
+        -0.141416996717453
+      ],
+      "inertia": [
+        [
+          0.0014901000540703535,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0014635600382462144,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          5.3139701776672155e-05
+        ]
+      ],
+      "shapes": [
+        {
+          "index": 8,
+          "friction": 0.0,
+          "contact_offset": 0.004999999888241291,
+          "rest_offset": 0.0,
+          "restitution": 0.0
+        },
+        {
+          "index": 9,
+          "friction": 0.0,
+          "contact_offset": 0.004999999888241291,
+          "rest_offset": 0.0,
+          "restitution": 0.0
+        }
+      ]
+    },
+    {
+      "name": "FR_wheel_link",
+      "mass": 0.9800000190734863,
+      "com": [
+        -0.0,
+        -0.03999999910593033,
+        -0.0
+      ],
+      "inertia": [
+        [
+          0.0029999997932463884,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0015999999595806003,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0015999999595806003
+        ]
+      ],
+      "shapes": [
+        {
+          "index": 10,
+          "friction": 1.600000023841858,
+          "contact_offset": 0.004999999888241291,
+          "rest_offset": 0.0,
+          "restitution": 0.0
+        }
+      ]
+    },
+    {
+      "name": "RL_hip",
+      "mass": 0.6779999732971191,
+      "com": [
+        0.005400000140070915,
+        0.0019399999873712659,
+        -0.0001049999991664663
+      ],
+      "inertia": [
+        [
+          0.0008840300142765045,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0005960030248388648,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0004799670132342726
+        ]
+      ],
+      "shapes": [
+        {
+          "index": 11,
+          "friction": 0.0,
+          "contact_offset": 0.004999999888241291,
+          "rest_offset": 0.0,
+          "restitution": 0.0
+        }
+      ]
+    },
+    {
+      "name": "RL_thigh",
+      "mass": 1.1519999504089355,
+      "com": [
+        -0.0037400000728666782,
+        -0.022299999371170998,
+        -0.03269999846816063
+      ],
+      "inertia": [
+        [
+          0.005949729587882757,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.005841489881277084,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0008787870174273849
+        ]
+      ],
+      "shapes": [
+        {
+          "index": 12,
+          "friction": 0.0,
+          "contact_offset": 0.004999999888241291,
+          "rest_offset": 0.0,
+          "restitution": 0.0
+        }
+      ]
+    },
+    {
+      "name": "RL_calf",
+      "mass": 0.24135200679302216,
+      "com": [
+        0.006295950151979923,
+        -0.0006221209769137204,
+        -0.141416996717453
+      ],
+      "inertia": [
+        [
+          0.0014901000540703535,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0014635600382462144,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          5.3139701776672155e-05
+        ]
+      ],
+      "shapes": [
+        {
+          "index": 13,
+          "friction": 0.0,
+          "contact_offset": 0.004999999888241291,
+          "rest_offset": 0.0,
+          "restitution": 0.0
+        },
+        {
+          "index": 14,
+          "friction": 0.0,
+          "contact_offset": 0.004999999888241291,
+          "rest_offset": 0.0,
+          "restitution": 0.0
+        }
+      ]
+    },
+    {
+      "name": "RL_wheel_link",
+      "mass": 0.9800000190734863,
+      "com": [
+        -0.0,
+        0.03999999910593033,
+        -0.0
+      ],
+      "inertia": [
+        [
+          0.0029999997932463884,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0015999999595806003,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0015999999595806003
+        ]
+      ],
+      "shapes": [
+        {
+          "index": 15,
+          "friction": 1.600000023841858,
+          "contact_offset": 0.004999999888241291,
+          "rest_offset": 0.0,
+          "restitution": 0.0
+        }
+      ]
+    },
+    {
+      "name": "RR_hip",
+      "mass": 0.6779999732971191,
+      "com": [
+        0.005400000140070915,
+        -0.0019399999873712659,
+        -0.0001049999991664663
+      ],
+      "inertia": [
+        [
+          0.0008840300142765045,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0005960030248388648,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0004799670132342726
+        ]
+      ],
+      "shapes": [
+        {
+          "index": 16,
+          "friction": 0.0,
+          "contact_offset": 0.004999999888241291,
+          "rest_offset": 0.0,
+          "restitution": 0.0
+        }
+      ]
+    },
+    {
+      "name": "RR_thigh",
+      "mass": 1.1519999504089355,
+      "com": [
+        -0.0037400000728666782,
+        0.022299999371170998,
+        -0.03269999846816063
+      ],
+      "inertia": [
+        [
+          0.005949729587882757,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.005841489881277084,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0008787870174273849
+        ]
+      ],
+      "shapes": [
+        {
+          "index": 17,
+          "friction": 0.0,
+          "contact_offset": 0.004999999888241291,
+          "rest_offset": 0.0,
+          "restitution": 0.0
+        }
+      ]
+    },
+    {
+      "name": "RR_calf",
+      "mass": 0.24135200679302216,
+      "com": [
+        0.006295950151979923,
+        0.0006221209769137204,
+        -0.141416996717453
+      ],
+      "inertia": [
+        [
+          0.0014901000540703535,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0014635600382462144,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          5.3139701776672155e-05
+        ]
+      ],
+      "shapes": [
+        {
+          "index": 18,
+          "friction": 0.0,
+          "contact_offset": 0.004999999888241291,
+          "rest_offset": 0.0,
+          "restitution": 0.0
+        },
+        {
+          "index": 19,
+          "friction": 0.0,
+          "contact_offset": 0.004999999888241291,
+          "rest_offset": 0.0,
+          "restitution": 0.0
+        }
+      ]
+    },
+    {
+      "name": "RR_wheel_link",
+      "mass": 0.9800000190734863,
+      "com": [
+        -0.0,
+        -0.03999999910593033,
+        -0.0
+      ],
+      "inertia": [
+        [
+          0.0029999997932463884,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0015999999595806003,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0015999999595806003
+        ]
+      ],
+      "shapes": [
+        {
+          "index": 20,
+          "friction": 1.600000023841858,
+          "contact_offset": 0.004999999888241291,
+          "rest_offset": 0.0,
+          "restitution": 0.0
+        }
+      ]
+    }
+  ],
+  "joint_properties": {
+    "FL_hip_joint": {
+      "lower": -1.0471999645233154,
+      "upper": 1.0471999645233154,
+      "velocity": 1000.0,
+      "effort": 23.5,
+      "stiffness": 0.0,
+      "damping": 0.10000000149011612,
+      "friction": 0.0,
+      "armature": 0.009999999776482582
+    },
+    "FL_thigh_joint": {
+      "lower": -1.5707999467849731,
+      "upper": 3.4907000064849854,
+      "velocity": 1000.0,
+      "effort": 23.5,
+      "stiffness": 0.0,
+      "damping": 0.10000000149011612,
+      "friction": 0.0,
+      "armature": 0.009999999776482582
+    },
+    "FL_calf_joint": {
+      "lower": -2.7227001190185547,
+      "upper": -0.8377599716186523,
+      "velocity": 1000.0,
+      "effort": 45.0,
+      "stiffness": 0.0,
+      "damping": 0.10000000149011612,
+      "friction": 0.0,
+      "armature": 0.019999999552965164
+    },
+    "FL_wheel_joint": {
+      "lower": 0.0,
+      "upper": 0.0,
+      "velocity": 1000.0,
+      "effort": 45.0,
+      "stiffness": 0.0,
+      "damping": 0.10000000149011612,
+      "friction": 0.0,
+      "armature": 0.019999999552965164
+    },
+    "FR_hip_joint": {
+      "lower": -1.0471999645233154,
+      "upper": 1.0471999645233154,
+      "velocity": 1000.0,
+      "effort": 23.5,
+      "stiffness": 0.0,
+      "damping": 0.10000000149011612,
+      "friction": 0.0,
+      "armature": 0.009999999776482582
+    },
+    "FR_thigh_joint": {
+      "lower": -1.5707999467849731,
+      "upper": 3.4907000064849854,
+      "velocity": 1000.0,
+      "effort": 23.5,
+      "stiffness": 0.0,
+      "damping": 0.10000000149011612,
+      "friction": 0.0,
+      "armature": 0.009999999776482582
+    },
+    "FR_calf_joint": {
+      "lower": -2.7227001190185547,
+      "upper": -0.8377599716186523,
+      "velocity": 1000.0,
+      "effort": 45.0,
+      "stiffness": 0.0,
+      "damping": 0.10000000149011612,
+      "friction": 0.0,
+      "armature": 0.019999999552965164
+    },
+    "FR_wheel_joint": {
+      "lower": 0.0,
+      "upper": 0.0,
+      "velocity": 1000.0,
+      "effort": 45.0,
+      "stiffness": 0.0,
+      "damping": 0.10000000149011612,
+      "friction": 0.0,
+      "armature": 0.019999999552965164
+    },
+    "RL_hip_joint": {
+      "lower": -1.0471999645233154,
+      "upper": 1.0471999645233154,
+      "velocity": 1000.0,
+      "effort": 23.5,
+      "stiffness": 0.0,
+      "damping": 0.10000000149011612,
+      "friction": 0.0,
+      "armature": 0.009999999776482582
+    },
+    "RL_thigh_joint": {
+      "lower": -0.5235999822616577,
+      "upper": 4.537899971008301,
+      "velocity": 1000.0,
+      "effort": 23.5,
+      "stiffness": 0.0,
+      "damping": 0.10000000149011612,
+      "friction": 0.0,
+      "armature": 0.009999999776482582
+    },
+    "RL_calf_joint": {
+      "lower": -2.7227001190185547,
+      "upper": -0.8377599716186523,
+      "velocity": 1000.0,
+      "effort": 45.0,
+      "stiffness": 0.0,
+      "damping": 0.10000000149011612,
+      "friction": 0.0,
+      "armature": 0.019999999552965164
+    },
+    "RL_wheel_joint": {
+      "lower": 0.0,
+      "upper": 0.0,
+      "velocity": 1000.0,
+      "effort": 45.0,
+      "stiffness": 0.0,
+      "damping": 0.10000000149011612,
+      "friction": 0.0,
+      "armature": 0.019999999552965164
+    },
+    "RR_hip_joint": {
+      "lower": -1.0471999645233154,
+      "upper": 1.0471999645233154,
+      "velocity": 1000.0,
+      "effort": 23.5,
+      "stiffness": 0.0,
+      "damping": 0.10000000149011612,
+      "friction": 0.0,
+      "armature": 0.009999999776482582
+    },
+    "RR_thigh_joint": {
+      "lower": -0.5235999822616577,
+      "upper": 4.537899971008301,
+      "velocity": 1000.0,
+      "effort": 23.5,
+      "stiffness": 0.0,
+      "damping": 0.10000000149011612,
+      "friction": 0.0,
+      "armature": 0.009999999776482582
+    },
+    "RR_calf_joint": {
+      "lower": -2.7227001190185547,
+      "upper": -0.8377599716186523,
+      "velocity": 1000.0,
+      "effort": 45.0,
+      "stiffness": 0.0,
+      "damping": 0.10000000149011612,
+      "friction": 0.0,
+      "armature": 0.019999999552965164
+    },
+    "RR_wheel_joint": {
+      "lower": 0.0,
+      "upper": 0.0,
+      "velocity": 1000.0,
+      "effort": 45.0,
+      "stiffness": 0.0,
+      "damping": 0.10000000149011612,
+      "friction": 0.0,
+      "armature": 0.019999999552965164
+    }
+  },
+  "wheel_urdf": {
+    "FL_wheel_link": "<link name=\"FL_wheel_link\">\n    <inertial>\n      <origin xyz=\"-0 0.04 -0\" rpy=\"0.720121896811 0.00208139437114 1.57262107201\" />\n      <mass value=\"0.98\" />\n      <inertia ixx=\"0.003\" iyy=\"0.0016\" izz=\"0.0016\" ixy=\"0\" ixz=\"0\" iyz=\"0\" />\n    </inertial>\n    <visual>\n      <origin xyz=\"0 0.0508 0\" rpy=\"1.57079632679 0 0\" />\n      <geometry>\n        <cylinder radius=\"0.086\" length=\"0.052\" />\n      </geometry>\n    </visual>\n    <collision>\n      <origin xyz=\"0 0.0508 0\" rpy=\"1.57079632679 0 0\" />\n      <geometry>\n        <cylinder radius=\"0.086\" length=\"0.052\" />\n      </geometry>\n    </collision>\n  </link>\n  ",
+    "FR_wheel_link": "<link name=\"FR_wheel_link\">\n    <inertial>\n      <origin xyz=\"-0 -0.04 -0\" rpy=\"0.720121896811 0.00208139437114 1.57262107201\" />\n      <mass value=\"0.98\" />\n      <inertia ixx=\"0.003\" iyy=\"0.0016\" izz=\"0.0016\" ixy=\"0\" ixz=\"0\" iyz=\"0\" />\n    </inertial>\n    <visual>\n      <origin xyz=\"0 -0.0508 0\" rpy=\"1.57079632679 0 0\" />\n      <geometry>\n        <cylinder radius=\"0.086\" length=\"0.052\" />\n      </geometry>\n    </visual>\n    <collision>\n      <origin xyz=\"0 -0.0508 0\" rpy=\"1.57079632679 0 0\" />\n      <geometry>\n        <cylinder radius=\"0.086\" length=\"0.052\" />\n      </geometry>\n    </collision>\n  </link>\n  ",
+    "RL_wheel_link": "<link name=\"RL_wheel_link\">\n    <inertial>\n      <origin xyz=\"-0 0.04 -0\" rpy=\"0.720121896811 0.00208139437114 1.57262107201\" />\n      <mass value=\"0.98\" />\n      <inertia ixx=\"0.003\" iyy=\"0.0016\" izz=\"0.0016\" ixy=\"0\" ixz=\"0\" iyz=\"0\" />\n    </inertial>\n    <visual>\n      <origin xyz=\"0 0.0508 0\" rpy=\"1.57079632679 0 0\" />\n      <geometry>\n        <cylinder radius=\"0.086\" length=\"0.052\" />\n      </geometry>\n    </visual>\n    <collision>\n      <origin xyz=\"0 0.0508 0\" rpy=\"1.57079632679 0 0\" />\n      <geometry>\n        <cylinder radius=\"0.086\" length=\"0.052\" />\n      </geometry>\n    </collision>\n  </link>\n  ",
+    "RR_wheel_link": "<link name=\"RR_wheel_link\">\n    <inertial>\n      <origin xyz=\"-0 -0.04 -0\" rpy=\"0.720121896811 0.00208139437114 1.57262107201\" />\n      <mass value=\"0.98\" />\n      <inertia ixx=\"0.003\" iyy=\"0.0016\" izz=\"0.0016\" ixy=\"0\" ixz=\"0\" iyz=\"0\" />\n    </inertial>\n    <visual>\n      <origin xyz=\"0 -0.0508 0\" rpy=\"1.57079632679 0 0\" />\n      <geometry>\n        <cylinder radius=\"0.086\" length=\"0.052\" />\n      </geometry>\n    </visual>\n    <collision>\n      <origin xyz=\"0 -0.0508 0\" rpy=\"1.57079632679 0 0\" />\n      <geometry>\n        <cylinder radius=\"0.086\" length=\"0.052\" />\n      </geometry>\n    </collision>\n  </link>\n  "
+  },
+  "wheel_joint_axes": {
+    "FL_wheel_joint": "0 1 0",
+    "FR_wheel_joint": "0 1 0",
+    "RL_wheel_joint": "0 1 0",
+    "RR_wheel_joint": "0 1 0"
+  },
+  "ground_material": {
+    "static_friction_set": 0.0,
+    "dynamic_friction_set": 0.0,
+    "restitution_set": 0.0,
+    "readback_available": false,
+    "combination_rule": "Preview 4 release notes: average for triangle meshes and other shapes"
+  },
+  "measurement_note": "DOF force sensor reports net DOF force, not isolated motor torque. Applied effort is the submitted actuator force tensor. No raw contact point or contact normal is exposed by this GPU tensor path."
+}

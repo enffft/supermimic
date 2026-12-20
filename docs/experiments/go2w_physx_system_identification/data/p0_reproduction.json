@@ -1,0 +1,3043 @@
+{
+  "checkpoint": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/omni_precision_joint_20261216_seed0/model_46900.pt",
+  "checkpoint_sha256": "5f57101a6da654ad7afd9de046c4e4b35c83f453a08eeb9bc558e6f227be22a5",
+  "adapted": false,
+  "historical_data": "/home/yifeiy/ws_go2_unilab/supermimic-go2w-reference-reproduction/docs/experiments/go2w_external_policy_benchmark/data",
+  "seed": 2026,
+  "terrain_seed": 0,
+  "flat_target_axis_rmse": {
+    "vx": {
+      "paired_cases": 6,
+      "mujoco_rmse": 0.003292300874212136,
+      "physx_rmse": 0.011189777171239257
+    },
+    "vy": {
+      "paired_cases": 8,
+      "mujoco_rmse": 0.012082828034181148,
+      "physx_rmse": 0.015194568375591189
+    },
+    "wz": {
+      "paired_cases": 8,
+      "mujoco_rmse": 0.03359082853421569,
+      "physx_rmse": 0.13824901962652802
+    }
+  },
+  "cases": [
+    {
+      "suite": "precision_flat",
+      "case": "vx=-0.01",
+      "terrain": "flat",
+      "command": [
+        -0.01,
+        0.0,
+        0.0
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 10.0,
+      "mujoco_duration_s": 10.0,
+      "physx_rmse": [
+        0.01024645660072565,
+        0.001120837521739304,
+        0.01172608882188797
+      ],
+      "mujoco_rmse": [
+        0.0013673835201188922,
+        0.0003036211128346622,
+        0.0001771221577655524
+      ],
+      "target_axis": "vx",
+      "physx_mean_velocity": [
+        0.0002176254492951557,
+        -3.117155210929923e-05,
+        0.011202435940504074
+      ],
+      "mujoco_steady_mean": [
+        -0.011353999376296997,
+        -0.0003016593982465565,
+        -9.545177454128861e-05
+      ],
+      "physx_net_xy_body_m": [
+        -0.010060034692287445,
+        -0.0033117954153567553
+      ],
+      "physx_net_yaw_rad": -0.010731843300163746,
+      "mujoco_net_xy_m": 0.12333418428897858,
+      "mujoco_net_yaw_rad": 0.0004030689597129822,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 0.00096893310546875,
+      "mujoco_progress_m": 0.0009690634906291962,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "precision_flat",
+      "case": "vx=+0.01",
+      "terrain": "flat",
+      "command": [
+        0.01,
+        0.0,
+        0.0
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 10.0,
+      "mujoco_duration_s": 10.0,
+      "physx_rmse": [
+        0.011172346770763397,
+        0.0010742670856416225,
+        0.004609988071024418
+      ],
+      "mujoco_rmse": [
+        0.001911506406031549,
+        0.00030221129418350756,
+        0.0001685929746599868
+      ],
+      "target_axis": "vx",
+      "physx_mean_velocity": [
+        -0.0011078696697950363,
+        -0.000403763260692358,
+        0.0015243839006870985
+      ],
+      "mujoco_steady_mean": [
+        0.008097738027572632,
+        -0.0003002265584655106,
+        -0.00012125905050197616
+      ],
+      "physx_net_xy_body_m": [
+        -0.014264842495322227,
+        -0.006635480094701052
+      ],
+      "physx_net_yaw_rad": -0.015970874577760696,
+      "mujoco_net_xy_m": 0.07067745178937912,
+      "mujoco_net_yaw_rad": -0.0009125955984927714,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 0.00124359130859375,
+      "mujoco_progress_m": 0.07017843425273895,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "precision_flat",
+      "case": "vx=-0.05",
+      "terrain": "flat",
+      "command": [
+        -0.05,
+        0.0,
+        0.0
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 10.0,
+      "mujoco_duration_s": 10.0,
+      "physx_rmse": [
+        0.017503730952739716,
+        0.003031488973647356,
+        0.020653709769248962
+      ],
+      "mujoco_rmse": [
+        0.00022574199829250574,
+        0.0002888890157919377,
+        0.00022130642901174724
+      ],
+      "target_axis": "vx",
+      "physx_mean_velocity": [
+        -0.04172609746456146,
+        -0.0010197460651397705,
+        -0.0037417232524603605
+      ],
+      "mujoco_steady_mean": [
+        -0.05015764385461807,
+        -0.0002873932244256139,
+        -0.00010871693666558713
+      ],
+      "physx_net_xy_body_m": [
+        -0.396075963973999,
+        0.014330019243061543
+      ],
+      "physx_net_yaw_rad": -0.09238173812627792,
+      "mujoco_net_xy_m": 0.506924033164978,
+      "mujoco_net_yaw_rad": 0.0002507753961253911,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 0.0003814697265625,
+      "mujoco_progress_m": 0.00044088345021009445,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "precision_flat",
+      "case": "vx=+0.05",
+      "terrain": "flat",
+      "command": [
+        0.05,
+        0.0,
+        0.0
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 10.0,
+      "mujoco_duration_s": 10.0,
+      "physx_rmse": [
+        0.014885526150465012,
+        0.0023670545779168606,
+        0.020581012591719627
+      ],
+      "mujoco_rmse": [
+        0.0027769794687628746,
+        0.00030375647475011647,
+        0.00027344320551492274
+      ],
+      "target_axis": "vx",
+      "physx_mean_velocity": [
+        0.040494900196790695,
+        -0.0004385188512969762,
+        -0.00791957601904869
+      ],
+      "mujoco_steady_mean": [
+        0.04722725227475166,
+        -0.00030250693089328706,
+        -0.0002707610256038606
+      ],
+      "physx_net_xy_body_m": [
+        0.39805862307548523,
+        -0.026944667100906372
+      ],
+      "physx_net_yaw_rad": -0.08674373477697372,
+      "mujoco_net_xy_m": 0.4609312415122986,
+      "mujoco_net_yaw_rad": -0.006070844829082489,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 0.39697265625,
+      "mujoco_progress_m": 0.4603865146636963,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "precision_flat",
+      "case": "vx=-0.30",
+      "terrain": "flat",
+      "command": [
+        -0.3,
+        0.0,
+        0.0
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 10.0,
+      "mujoco_duration_s": 10.0,
+      "physx_rmse": [
+        0.004511053208261728,
+        0.004786207806318998,
+        0.026665950194001198
+      ],
+      "mujoco_rmse": [
+        0.0052535925060510635,
+        0.0016226420411840081,
+        0.004496503621339798
+      ],
+      "target_axis": "vx",
+      "physx_mean_velocity": [
+        -0.2959063947200775,
+        -0.0016824170015752316,
+        -0.005465990863740444
+      ],
+      "mujoco_steady_mean": [
+        -0.29838842153549194,
+        0.0015248381532728672,
+        0.00126494315918535
+      ],
+      "physx_net_xy_body_m": [
+        -2.92932391166687,
+        0.0970742255449295
+      ],
+      "physx_net_yaw_rad": -0.05753568187355995,
+      "mujoco_net_xy_m": 2.98581862449646,
+      "mujoco_net_yaw_rad": 0.02212216518819332,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 0.0,
+      "mujoco_progress_m": 0.0,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "precision_flat",
+      "case": "vx=+0.30",
+      "terrain": "flat",
+      "command": [
+        0.3,
+        0.0,
+        0.0
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 10.0,
+      "mujoco_duration_s": 10.0,
+      "physx_rmse": [
+        0.008819549344480038,
+        0.004007935989648104,
+        0.028814714401960373
+      ],
+      "mujoco_rmse": [
+        0.00821860134601593,
+        0.0002258895110571757,
+        0.00022157806961331517
+      ],
+      "target_axis": "vx",
+      "physx_mean_velocity": [
+        0.3071814775466919,
+        0.0016074946615844965,
+        0.006634613033384085
+      ],
+      "mujoco_steady_mean": [
+        0.30819404125213623,
+        -0.00021818351524416357,
+        0.00013585608394350857
+      ],
+      "physx_net_xy_body_m": [
+        3.0570645332336426,
+        -0.020162433385849
+      ],
+      "physx_net_yaw_rad": 0.0015744604170322418,
+      "mujoco_net_xy_m": 3.057370901107788,
+      "mujoco_net_yaw_rad": 0.00037300586700439453,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 3.0547943115234375,
+      "mujoco_progress_m": 3.055758476257324,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "precision_flat",
+      "case": "vy=-0.02",
+      "terrain": "flat",
+      "command": [
+        0.0,
+        -0.02,
+        0.0
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 10.0,
+      "mujoco_duration_s": 10.0,
+      "physx_rmse": [
+        0.004406283143907785,
+        0.019304459914565086,
+        0.007376072928309441
+      ],
+      "mujoco_rmse": [
+        0.0057717603631317616,
+        0.019767317920923233,
+        0.004239782225340605
+      ],
+      "target_axis": "vy",
+      "physx_mean_velocity": [
+        -0.0012672976590692997,
+        -0.0007290187641046941,
+        -0.005066809244453907
+      ],
+      "mujoco_steady_mean": [
+        -0.0057715438306331635,
+        -0.00024271146685350686,
+        0.0038578060921281576
+      ],
+      "physx_net_xy_body_m": [
+        -0.03027169592678547,
+        -0.03904462233185768
+      ],
+      "physx_net_yaw_rad": -0.027469489723443985,
+      "mujoco_net_xy_m": 0.08304853737354279,
+      "mujoco_net_yaw_rad": 0.014076221734285355,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 0.00110626220703125,
+      "mujoco_progress_m": 0.0011128140613436699,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "precision_flat",
+      "case": "vy=+0.02",
+      "terrain": "flat",
+      "command": [
+        0.0,
+        0.02,
+        0.0
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 10.0,
+      "mujoco_duration_s": 10.0,
+      "physx_rmse": [
+        0.002628587419167161,
+        0.019009193405508995,
+        0.006828887388110161
+      ],
+      "mujoco_rmse": [
+        0.0004973135073669255,
+        0.017899692058563232,
+        0.0004693740629591048
+      ],
+      "target_axis": "vy",
+      "physx_mean_velocity": [
+        -0.001997889718040824,
+        0.001093639642931521,
+        0.004594565834850073
+      ],
+      "mujoco_steady_mean": [
+        -0.0004904780653305352,
+        0.0021019414998590946,
+        -0.0004057669430039823
+      ],
+      "physx_net_xy_body_m": [
+        -0.03900051489472389,
+        0.040417954325675964
+      ],
+      "physx_net_yaw_rad": -0.004274386912584305,
+      "mujoco_net_xy_m": 0.03689264878630638,
+      "mujoco_net_yaw_rad": -0.012985609471797943,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 0.00107574462890625,
+      "mujoco_progress_m": 0.0011165961623191833,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "precision_flat",
+      "case": "vy=-0.05",
+      "terrain": "flat",
+      "command": [
+        0.0,
+        -0.05,
+        0.0
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 10.0,
+      "mujoco_duration_s": 10.0,
+      "physx_rmse": [
+        0.017483817413449287,
+        0.011566981673240662,
+        0.10208117216825485
+      ],
+      "mujoco_rmse": [
+        0.007133812643587589,
+        0.00911305844783783,
+        0.02389967069029808
+      ],
+      "target_axis": "vy",
+      "physx_mean_velocity": [
+        -0.003582006087526679,
+        -0.05910111963748932,
+        -0.018416380509734154
+      ],
+      "mujoco_steady_mean": [
+        -0.0035664041060954332,
+        -0.05572201684117317,
+        -0.013837816193699837
+      ],
+      "physx_net_xy_body_m": [
+        -0.0751076489686966,
+        -0.5755332708358765
+      ],
+      "physx_net_yaw_rad": -0.15501420199871063,
+      "mujoco_net_xy_m": 0.561044454574585,
+      "mujoco_net_yaw_rad": -0.125360369682312,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 0.00113677978515625,
+      "mujoco_progress_m": 0.0011424878612160683,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "precision_flat",
+      "case": "vy=+0.05",
+      "terrain": "flat",
+      "command": [
+        0.0,
+        0.05,
+        0.0
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 10.0,
+      "mujoco_duration_s": 10.0,
+      "physx_rmse": [
+        0.019362132996320724,
+        0.006594378035515547,
+        0.07664349675178528
+      ],
+      "mujoco_rmse": [
+        0.011032628826797009,
+        0.007276252377778292,
+        0.016895759850740433
+      ],
+      "target_axis": "vy",
+      "physx_mean_velocity": [
+        -0.011167163029313087,
+        0.048477765172719955,
+        0.013680740259587765
+      ],
+      "mujoco_steady_mean": [
+        0.0024102688767015934,
+        0.04511274769902229,
+        0.003717235755175352
+      ],
+      "physx_net_xy_body_m": [
+        -0.10542864352464676,
+        0.4761761426925659
+      ],
+      "physx_net_yaw_rad": 0.12533468008041382,
+      "mujoco_net_xy_m": 0.4478217661380768,
+      "mujoco_net_yaw_rad": 0.020511876791715622,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 0.0169677734375,
+      "mujoco_progress_m": 0.036821167916059494,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "precision_flat",
+      "case": "vy=-0.10",
+      "terrain": "flat",
+      "command": [
+        0.0,
+        -0.1,
+        0.0
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 10.0,
+      "mujoco_duration_s": 10.0,
+      "physx_rmse": [
+        0.012561794370412827,
+        0.018869567662477493,
+        0.1197701022028923
+      ],
+      "mujoco_rmse": [
+        0.012835873290896416,
+        0.014032861217856407,
+        0.03354979306459427
+      ],
+      "target_axis": "vy",
+      "physx_mean_velocity": [
+        0.004373779520392418,
+        -0.11558635532855988,
+        -0.009466899558901787
+      ],
+      "mujoco_steady_mean": [
+        -0.012474254705011845,
+        -0.10881150513887405,
+        -0.02693055011332035
+      ],
+      "physx_net_xy_body_m": [
+        -0.02555133029818535,
+        -1.1525509357452393
+      ],
+      "physx_net_yaw_rad": -0.09370021522045135,
+      "mujoco_net_xy_m": 1.0880018472671509,
+      "mujoco_net_yaw_rad": -0.22083169221878052,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 0.00122833251953125,
+      "mujoco_progress_m": 0.0012201257050037384,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "precision_flat",
+      "case": "vy=+0.10",
+      "terrain": "flat",
+      "command": [
+        0.0,
+        0.1,
+        0.0
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 10.0,
+      "mujoco_duration_s": 10.0,
+      "physx_rmse": [
+        0.022413427010178566,
+        0.013406210578978062,
+        0.10349540412425995
+      ],
+      "mujoco_rmse": [
+        0.01190046314150095,
+        0.0074343811720609665,
+        0.025052735581994057
+      ],
+      "target_axis": "vy",
+      "physx_mean_velocity": [
+        -0.01529840100556612,
+        0.1093674898147583,
+        0.007113117258995771
+      ],
+      "mujoco_steady_mean": [
+        -0.008274818770587444,
+        0.10268908739089966,
+        -0.0012136187870055437
+      ],
+      "physx_net_xy_body_m": [
+        -0.18090569972991943,
+        1.085750937461853
+      ],
+      "physx_net_yaw_rad": 0.0745832771062851,
+      "mujoco_net_xy_m": 1.025985836982727,
+      "mujoco_net_yaw_rad": -0.003204725682735443,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 0.00125885009765625,
+      "mujoco_progress_m": 0.001280677504837513,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "precision_flat",
+      "case": "vy=-0.20",
+      "terrain": "flat",
+      "command": [
+        0.0,
+        -0.2,
+        0.0
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 10.0,
+      "mujoco_duration_s": 10.0,
+      "physx_rmse": [
+        0.015162767842411995,
+        0.014441097155213356,
+        0.10791569203138351
+      ],
+      "mujoco_rmse": [
+        0.006414960604161024,
+        0.010099791921675205,
+        0.0336177758872509
+      ],
+      "target_axis": "vy",
+      "physx_mean_velocity": [
+        -0.0009786165319383144,
+        -0.20296303927898407,
+        -0.008469020016491413
+      ],
+      "mujoco_steady_mean": [
+        -0.003335561603307724,
+        -0.19880814850330353,
+        -0.018601711839437485
+      ],
+      "physx_net_xy_body_m": [
+        -0.0644812062382698,
+        -2.0136306285858154
+      ],
+      "physx_net_yaw_rad": -0.08044757694005966,
+      "mujoco_net_xy_m": 1.9800763130187988,
+      "mujoco_net_yaw_rad": -0.166000097990036,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 0.00150299072265625,
+      "mujoco_progress_m": 0.0014624614268541336,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "precision_flat",
+      "case": "vy=+0.20",
+      "terrain": "flat",
+      "command": [
+        0.0,
+        0.2,
+        0.0
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 10.0,
+      "mujoco_duration_s": 10.0,
+      "physx_rmse": [
+        0.025249628350138664,
+        0.01836465857923031,
+        0.1361086666584015
+      ],
+      "mujoco_rmse": [
+        0.007660150062292814,
+        0.011039269156754017,
+        0.037047598510980606
+      ],
+      "target_axis": "vy",
+      "physx_mean_velocity": [
+        -0.017932811751961708,
+        0.20907889306545258,
+        0.011529989540576935
+      ],
+      "mujoco_steady_mean": [
+        -0.0021817421074956656,
+        0.19972167909145355,
+        -0.0013832926051691175
+      ],
+      "physx_net_xy_body_m": [
+        -0.2163889855146408,
+        2.0609962940216064
+      ],
+      "physx_net_yaw_rad": 0.07635091990232468,
+      "mujoco_net_xy_m": 1.9795429706573486,
+      "mujoco_net_yaw_rad": -0.012128844857215881,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 0.0181427001953125,
+      "mujoco_progress_m": 0.03909725323319435,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "precision_flat",
+      "case": "wz=-0.02",
+      "terrain": "flat",
+      "command": [
+        0.0,
+        0.0,
+        -0.02
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 10.0,
+      "mujoco_duration_s": 10.0,
+      "physx_rmse": [
+        0.0006867002812214196,
+        0.0011573894880712032,
+        0.029013589024543762
+      ],
+      "mujoco_rmse": [
+        0.0021713552996516228,
+        0.0003948740486521274,
+        0.01783684827387333
+      ],
+      "target_axis": "wz",
+      "physx_mean_velocity": [
+        4.876881939708255e-05,
+        7.077621557982638e-05,
+        0.008780810050666332
+      ],
+      "mujoco_steady_mean": [
+        -0.002167776692658663,
+        -0.00039462005952373147,
+        -0.002163877012208104
+      ],
+      "physx_net_xy_body_m": [
+        -0.0207535233348608,
+        -0.0040450068190693855
+      ],
+      "physx_net_yaw_rad": -0.01659569889307022,
+      "mujoco_net_xy_m": 0.030978543683886528,
+      "mujoco_net_yaw_rad": -0.03171578794717789,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 0.0010986328125,
+      "mujoco_progress_m": 0.0011133691295981407,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "precision_flat",
+      "case": "wz=+0.02",
+      "terrain": "flat",
+      "command": [
+        0.0,
+        0.0,
+        0.02
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 10.0,
+      "mujoco_duration_s": 10.0,
+      "physx_rmse": [
+        0.0017733711283653975,
+        0.0013402920449152589,
+        0.019507315009832382
+      ],
+      "mujoco_rmse": [
+        0.00043680984526872635,
+        0.00015859282575547695,
+        0.018514733761548996
+      ],
+      "target_axis": "wz",
+      "physx_mean_velocity": [
+        0.0009721631649881601,
+        -0.0008164101745933294,
+        0.0016902480274438858
+      ],
+      "mujoco_steady_mean": [
+        -0.000378188124159351,
+        -0.0001460050407331437,
+        0.0014885392738506198
+      ],
+      "physx_net_xy_body_m": [
+        -0.012116293422877789,
+        -0.008153367787599564
+      ],
+      "physx_net_yaw_rad": -0.02760665863752365,
+      "mujoco_net_xy_m": 0.016397923231124878,
+      "mujoco_net_yaw_rad": 0.026277799159288406,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 0.0010833740234375,
+      "mujoco_progress_m": 0.001096668653190136,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "precision_flat",
+      "case": "wz=-0.10",
+      "terrain": "flat",
+      "command": [
+        0.0,
+        0.0,
+        -0.1
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 10.0,
+      "mujoco_duration_s": 10.0,
+      "physx_rmse": [
+        0.0009052750538103282,
+        0.0012517651775851846,
+        0.11449272185564041
+      ],
+      "mujoco_rmse": [
+        0.0039622485637664795,
+        0.011612938717007637,
+        0.04211069270968437
+      ],
+      "target_axis": "wz",
+      "physx_mean_velocity": [
+        -0.00011932148481719196,
+        -0.0008859031368046999,
+        0.01436694711446762
+      ],
+      "mujoco_steady_mean": [
+        0.00025267235469073057,
+        -0.008778180927038193,
+        -0.0731559619307518
+      ],
+      "physx_net_xy_body_m": [
+        -0.01014900952577591,
+        -0.007852761074900627
+      ],
+      "physx_net_yaw_rad": -0.024468030780553818,
+      "mujoco_net_xy_m": 0.06417948007583618,
+      "mujoco_net_yaw_rad": -0.7168874144554138,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 0.00113677978515625,
+      "mujoco_progress_m": 0.0011759083718061447,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "precision_flat",
+      "case": "wz=+0.10",
+      "terrain": "flat",
+      "command": [
+        0.0,
+        0.0,
+        0.1
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 10.0,
+      "mujoco_duration_s": 10.0,
+      "physx_rmse": [
+        0.0012507473584264517,
+        0.0015610556583851576,
+        0.10139352083206177
+      ],
+      "mujoco_rmse": [
+        0.00021216414461378008,
+        0.0007538538193330169,
+        0.09167622029781342
+      ],
+      "target_axis": "wz",
+      "physx_mean_velocity": [
+        -0.0009944858029484749,
+        -0.0012522701872512698,
+        -0.0013508889824151993
+      ],
+      "mujoco_steady_mean": [
+        0.00016163299733307213,
+        0.0007505732937715948,
+        0.008324705064296722
+      ],
+      "physx_net_xy_body_m": [
+        0.0008147587650455534,
+        -0.01308391708880663
+      ],
+      "physx_net_yaw_rad": -0.001774374395608902,
+      "mujoco_net_xy_m": 0.005360123235732317,
+      "mujoco_net_yaw_rad": 0.1873842477798462,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 0.00485992431640625,
+      "mujoco_progress_m": 0.002237302251160145,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "precision_flat",
+      "case": "wz=-0.20",
+      "terrain": "flat",
+      "command": [
+        0.0,
+        0.0,
+        -0.2
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 10.0,
+      "mujoco_duration_s": 10.0,
+      "physx_rmse": [
+        0.016613826155662537,
+        0.009637624025344849,
+        0.17970465123653412
+      ],
+      "mujoco_rmse": [
+        0.005784801207482815,
+        0.012436947785317898,
+        0.026960574090480804
+      ],
+      "target_axis": "wz",
+      "physx_mean_velocity": [
+        0.00959041528403759,
+        0.0006857513799332082,
+        -0.030393099412322044
+      ],
+      "mujoco_steady_mean": [
+        -0.003340067807585001,
+        -0.010294119827449322,
+        -0.1904132217168808
+      ],
+      "physx_net_xy_body_m": [
+        0.076246477663517,
+        -0.028756652027368546
+      ],
+      "physx_net_yaw_rad": -0.3992443084716797,
+      "mujoco_net_xy_m": 0.09241697192192078,
+      "mujoco_net_yaw_rad": -1.9216479063034058,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 0.0787200927734375,
+      "mujoco_progress_m": 0.001283588819205761,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "precision_flat",
+      "case": "wz=+0.20",
+      "terrain": "flat",
+      "command": [
+        0.0,
+        0.0,
+        0.2
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 10.0,
+      "mujoco_duration_s": 10.0,
+      "physx_rmse": [
+        0.013904104009270668,
+        0.006751425098627806,
+        0.17805150151252747
+      ],
+      "mujoco_rmse": [
+        0.005666125565767288,
+        0.012436970137059689,
+        0.017916368320584297
+      ],
+      "target_axis": "wz",
+      "physx_mean_velocity": [
+        0.0028529332485049963,
+        0.0017562179127708077,
+        0.039470333606004715
+      ],
+      "mujoco_steady_mean": [
+        -0.0029025806579738855,
+        0.01177620142698288,
+        0.1945013552904129
+      ],
+      "physx_net_xy_body_m": [
+        0.03673192113637924,
+        -0.0037520364858210087
+      ],
+      "physx_net_yaw_rad": 0.4215424656867981,
+      "mujoco_net_xy_m": 0.09274834394454956,
+      "mujoco_net_yaw_rad": 1.936630368232727,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 0.03824615478515625,
+      "mujoco_progress_m": 0.00165461003780365,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "precision_flat",
+      "case": "wz=-0.40",
+      "terrain": "flat",
+      "command": [
+        0.0,
+        0.0,
+        -0.4
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 10.0,
+      "mujoco_duration_s": 10.0,
+      "physx_rmse": [
+        0.017893346026539803,
+        0.012663242407143116,
+        0.2586713433265686
+      ],
+      "mujoco_rmse": [
+        0.009327494539320469,
+        0.015062966383993626,
+        0.02912755496799946
+      ],
+      "target_axis": "wz",
+      "physx_mean_velocity": [
+        -0.010757596231997013,
+        -0.004281417466700077,
+        -0.16217505931854248
+      ],
+      "mujoco_steady_mean": [
+        -0.007984946481883526,
+        -0.013700360432267189,
+        -0.4089699983596802
+      ],
+      "physx_net_xy_body_m": [
+        -0.0731583833694458,
+        0.05468476936221123
+      ],
+      "physx_net_yaw_rad": -1.7998090982437134,
+      "mujoco_net_xy_m": 0.07215052843093872,
+      "mujoco_net_yaw_rad": 2.2018208503723145,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 0.009002685546875,
+      "mujoco_progress_m": 0.0015392154455184937,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "precision_flat",
+      "case": "wz=+0.40",
+      "terrain": "flat",
+      "command": [
+        0.0,
+        0.0,
+        0.4
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 10.0,
+      "mujoco_duration_s": 10.0,
+      "physx_rmse": [
+        0.01786450296640396,
+        0.006701410282403231,
+        0.22515751421451569
+      ],
+      "mujoco_rmse": [
+        0.007746076676994562,
+        0.010867982171475887,
+        0.024583635851740837
+      ],
+      "target_axis": "wz",
+      "physx_mean_velocity": [
+        -0.0106515446677804,
+        -0.002728933235630393,
+        0.18777349591255188
+      ],
+      "mujoco_steady_mean": [
+        -0.005507640074938536,
+        0.009264576248824596,
+        0.4059755802154541
+      ],
+      "physx_net_xy_body_m": [
+        -0.004071470350027084,
+        -0.09029079973697662
+      ],
+      "physx_net_yaw_rad": 2.0639662742614746,
+      "mujoco_net_xy_m": 0.05048342049121857,
+      "mujoco_net_yaw_rad": -2.2155847549438477,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 0.00368499755859375,
+      "mujoco_progress_m": 0.001451234333217144,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "precision_flat",
+      "case": "stop",
+      "terrain": "flat",
+      "command": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 10.0,
+      "mujoco_duration_s": 10.0,
+      "physx_rmse": [
+        0.0007041848148219287,
+        0.0011134374653920531,
+        0.01121209841221571
+      ],
+      "mujoco_rmse": [
+        0.0016913481522351503,
+        0.0003091811668127775,
+        0.00018149317475035787
+      ],
+      "target_axis": "vx",
+      "physx_mean_velocity": [
+        3.508922236505896e-05,
+        9.15255441213958e-06,
+        0.010675753466784954
+      ],
+      "mujoco_steady_mean": [
+        -0.001680881017819047,
+        -0.0003071122628170997,
+        -0.0001275199028896168
+      ],
+      "physx_net_xy_body_m": [
+        -0.02115221507847309,
+        -0.004695362411439419
+      ],
+      "physx_net_yaw_rad": -0.015003226697444916,
+      "mujoco_net_xy_m": 0.027722829952836037,
+      "mujoco_net_yaw_rad": -0.0003134049766231328,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 0.0010986328125,
+      "mujoco_progress_m": 0.001102527603507042,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "low_speed",
+      "case": "low_0_-1_0.01",
+      "terrain": "flat",
+      "command": [
+        -0.01,
+        0.0,
+        0.0
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 30.0,
+      "mujoco_duration_s": 30.0,
+      "physx_rmse": [
+        0.010345770977437496,
+        0.0010816926369443536,
+        0.011666974984109402
+      ],
+      "mujoco_rmse": [
+        8.043349225772545e-05,
+        1.6066309399320744e-05,
+        0.00014037244545761496
+      ],
+      "target_axis": "vx",
+      "physx_mean_velocity": [
+        0.0003218726778868586,
+        0.00029481295496225357,
+        0.011146689765155315
+      ],
+      "mujoco_steady_mean": [
+        -0.01006643008440733,
+        1.4344446753966622e-05,
+        -0.0001373660925310105
+      ],
+      "physx_net_xy_body_m": [
+        -0.010145774111151695,
+        -0.0037267885636538267
+      ],
+      "physx_net_yaw_rad": -0.01059553399682045,
+      "mujoco_net_xy_m": 0.33084502816200256,
+      "mujoco_net_yaw_rad": -0.005211237818002701,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 0.00096893310546875,
+      "mujoco_progress_m": 0.0009690625593066216,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "low_speed",
+      "case": "low_0_+1_0.01",
+      "terrain": "flat",
+      "command": [
+        0.01,
+        0.0,
+        0.0
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 30.0,
+      "mujoco_duration_s": 30.0,
+      "physx_rmse": [
+        0.010235143825411797,
+        0.001304255798459053,
+        0.004915453027933836
+      ],
+      "mujoco_rmse": [
+        0.0006133739952929318,
+        0.00010370761447120458,
+        0.0003321676340419799
+      ],
+      "target_axis": "vx",
+      "physx_mean_velocity": [
+        -0.00021922467567492276,
+        -3.6038036341778934e-05,
+        0.0035940236411988735
+      ],
+      "mujoco_steady_mean": [
+        0.009402482770383358,
+        6.900326843606308e-05,
+        -0.00012748260633088648
+      ],
+      "physx_net_xy_body_m": [
+        -0.014331620186567307,
+        -0.00951163750141859
+      ],
+      "physx_net_yaw_rad": -0.016266362741589546,
+      "mujoco_net_xy_m": 0.2503741979598999,
+      "mujoco_net_yaw_rad": -0.006397109478712082,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 0.00124359130859375,
+      "mujoco_progress_m": 0.24989476799964905,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "low_speed",
+      "case": "low_0_-1_0.05",
+      "terrain": "flat",
+      "command": [
+        -0.05,
+        0.0,
+        0.0
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 30.0,
+      "mujoco_duration_s": 30.0,
+      "physx_rmse": [
+        0.012650483287870884,
+        0.0024265183601528406,
+        0.01625349558889866
+      ],
+      "mujoco_rmse": [
+        0.0008380171493627131,
+        9.051398956216872e-05,
+        0.00010676722013158724
+      ],
+      "target_axis": "vx",
+      "physx_mean_velocity": [
+        -0.045390330255031586,
+        0.000170948522281833,
+        0.006272489670664072
+      ],
+      "mujoco_steady_mean": [
+        -0.04916255921125412,
+        -9.036125265993178e-05,
+        -9.968642552848905e-05
+      ],
+      "physx_net_xy_body_m": [
+        -1.2729567289352417,
+        0.09902755171060562
+      ],
+      "physx_net_yaw_rad": -0.1015816181898117,
+      "mujoco_net_xy_m": 1.4953275918960571,
+      "mujoco_net_yaw_rad": -0.0052495780400931835,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 0.0003814697265625,
+      "mujoco_progress_m": 0.00044088345021009445,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "low_speed",
+      "case": "low_0_+1_0.05",
+      "terrain": "flat",
+      "command": [
+        0.05,
+        0.0,
+        0.0
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 30.0,
+      "mujoco_duration_s": 30.0,
+      "physx_rmse": [
+        0.01055845245718956,
+        0.0023923597764223814,
+        0.016960449516773224
+      ],
+      "mujoco_rmse": [
+        0.0013175907079130411,
+        0.0001599577663000673,
+        8.216294372687116e-05
+      ],
+      "target_axis": "vx",
+      "physx_mean_velocity": [
+        0.04217231273651123,
+        0.00023117706587072462,
+        -0.001862630364485085
+      ],
+      "mujoco_steady_mean": [
+        0.04868480935692787,
+        0.0001590440224390477,
+        -7.639440445927903e-05
+      ],
+      "physx_net_xy_body_m": [
+        1.2253429889678955,
+        -0.11932733654975891
+      ],
+      "physx_net_yaw_rad": -0.13233686983585358,
+      "mujoco_net_xy_m": 1.4251304864883423,
+      "mujoco_net_yaw_rad": -0.00906854122877121,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 1.2208175659179688,
+      "mujoco_progress_m": 1.4238263368606567,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "low_speed",
+      "case": "low_1_-1_0.02",
+      "terrain": "flat",
+      "command": [
+        0.0,
+        -0.02,
+        0.0
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 30.0,
+      "mujoco_duration_s": 30.0,
+      "physx_rmse": [
+        0.0011124215088784695,
+        0.019436700269579887,
+        0.007046558894217014
+      ],
+      "mujoco_rmse": [
+        0.0064390916377305984,
+        0.020058942958712578,
+        0.0018995271530002356
+      ],
+      "target_axis": "vy",
+      "physx_mean_velocity": [
+        0.0007716057589277625,
+        -0.0005936272791586816,
+        -0.0064041768200695515
+      ],
+      "mujoco_steady_mean": [
+        -0.0063772620633244514,
+        4.2111834773095325e-05,
+        0.0010742077138274908
+      ],
+      "physx_net_xy_body_m": [
+        -0.029782244935631752,
+        -0.03930732607841492
+      ],
+      "physx_net_yaw_rad": -0.026447992771863937,
+      "mujoco_net_xy_m": 0.19745998084545135,
+      "mujoco_net_yaw_rad": 0.04062721133232117,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 0.00110626220703125,
+      "mujoco_progress_m": 0.0011128168553113937,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "low_speed",
+      "case": "low_1_+1_0.02",
+      "terrain": "flat",
+      "command": [
+        0.0,
+        0.02,
+        0.0
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 30.0,
+      "mujoco_duration_s": 30.0,
+      "physx_rmse": [
+        0.0014920529210940003,
+        0.01985779032111168,
+        0.006421369966119528
+      ],
+      "mujoco_rmse": [
+        0.002429699758067727,
+        0.020229363813996315,
+        0.000943323306273669
+      ],
+      "target_axis": "vy",
+      "physx_mean_velocity": [
+        -0.0009052500827237964,
+        0.0001703465386526659,
+        0.0056954058818519115
+      ],
+      "mujoco_steady_mean": [
+        0.002429160987958312,
+        -0.00022205800632946193,
+        -0.00010718574048951268
+      ],
+      "physx_net_xy_body_m": [
+        -0.038859471678733826,
+        0.04054085537791252
+      ],
+      "physx_net_yaw_rad": -0.004954379051923752,
+      "mujoco_net_xy_m": 0.046821657568216324,
+      "mujoco_net_yaw_rad": -0.035185594111680984,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 0.00107574462890625,
+      "mujoco_progress_m": 0.027178630232810974,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "low_speed",
+      "case": "low_1_-1_0.05",
+      "terrain": "flat",
+      "command": [
+        0.0,
+        -0.05,
+        0.0
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 30.0,
+      "mujoco_duration_s": 30.0,
+      "physx_rmse": [
+        0.016901304945349693,
+        0.01125857513397932,
+        0.10312017798423767
+      ],
+      "mujoco_rmse": [
+        0.007090750150382519,
+        0.009177650325000286,
+        0.023942582309246063
+      ],
+      "target_axis": "vy",
+      "physx_mean_velocity": [
+        -0.004525976721197367,
+        -0.058907296508550644,
+        -0.01765706017613411
+      ],
+      "mujoco_steady_mean": [
+        -0.0033197731245309114,
+        -0.05572524666786194,
+        -0.013754304498434067
+      ],
+      "physx_net_xy_body_m": [
+        -0.5291223526000977,
+        -1.652991771697998
+      ],
+      "physx_net_yaw_rad": -0.514992356300354,
+      "mujoco_net_xy_m": 1.6678974628448486,
+      "mujoco_net_yaw_rad": -0.40545108914375305,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 0.00113677978515625,
+      "mujoco_progress_m": 0.0011424878612160683,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "low_speed",
+      "case": "low_1_+1_0.05",
+      "terrain": "flat",
+      "command": [
+        0.0,
+        0.05,
+        0.0
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 30.0,
+      "mujoco_duration_s": 30.0,
+      "physx_rmse": [
+        0.019321538507938385,
+        0.006438421551138163,
+        0.07656626403331757
+      ],
+      "mujoco_rmse": [
+        0.011012544855475426,
+        0.007307075895369053,
+        0.016940075904130936
+      ],
+      "target_axis": "vy",
+      "physx_mean_velocity": [
+        -0.011931254528462887,
+        0.04851462319493294,
+        0.012291972525417805
+      ],
+      "mujoco_steady_mean": [
+        0.0024441038258373737,
+        0.04506191238760948,
+        0.0037256611976772547
+      ],
+      "physx_net_xy_body_m": [
+        -0.5686047673225403,
+        1.350935935974121
+      ],
+      "physx_net_yaw_rad": 0.3713501989841461,
+      "mujoco_net_xy_m": 1.350592851638794,
+      "mujoco_net_yaw_rad": 0.11542455106973648,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 0.0169677734375,
+      "mujoco_progress_m": 0.061227455735206604,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "low_speed",
+      "case": "low_2_-1_0.02",
+      "terrain": "flat",
+      "command": [
+        0.0,
+        0.0,
+        -0.02
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 30.0,
+      "mujoco_duration_s": 30.0,
+      "physx_rmse": [
+        0.0007058817427605391,
+        0.00114236690569669,
+        0.028917020186781883
+      ],
+      "mujoco_rmse": [
+        0.0015932738315314054,
+        2.1006066162954085e-05,
+        0.018803514540195465
+      ],
+      "target_axis": "wz",
+      "physx_mean_velocity": [
+        -1.4599861515307566e-06,
+        0.00015253073070198298,
+        0.008705251850187778
+      ],
+      "mujoco_steady_mean": [
+        -0.0015931916423141956,
+        1.4660489796369802e-05,
+        -0.0011965243611484766
+      ],
+      "physx_net_xy_body_m": [
+        -0.02109585702419281,
+        -0.00337676377967
+      ],
+      "physx_net_yaw_rad": -0.01631889119744301,
+      "mujoco_net_xy_m": 0.06507168710231781,
+      "mujoco_net_yaw_rad": -0.060368265956640244,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 0.0010986328125,
+      "mujoco_progress_m": 0.001113368198275566,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "low_speed",
+      "case": "low_2_+1_0.02",
+      "terrain": "flat",
+      "command": [
+        0.0,
+        0.0,
+        0.02
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 30.0,
+      "mujoco_duration_s": 30.0,
+      "physx_rmse": [
+        0.0006675419281236827,
+        0.0012922119349241257,
+        0.01704508811235428
+      ],
+      "mujoco_rmse": [
+        0.0009794916259124875,
+        0.00011091203487012535,
+        0.01934949867427349
+      ],
+      "target_axis": "wz",
+      "physx_mean_velocity": [
+        0.00019861928012687713,
+        0.000272208359092474,
+        0.003291250905022025
+      ],
+      "mujoco_steady_mean": [
+        0.0009784589055925608,
+        0.0001108989745262079,
+        0.0006505055353045464
+      ],
+      "physx_net_xy_body_m": [
+        -0.011069386266171932,
+        -0.008188026025891304
+      ],
+      "physx_net_yaw_rad": -0.027507681399583817,
+      "mujoco_net_xy_m": 0.004842405207455158,
+      "mujoco_net_yaw_rad": 0.03993568196892738,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 0.0010833740234375,
+      "mujoco_progress_m": 0.001096668653190136,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "low_speed",
+      "case": "low_2_-1_0.05",
+      "terrain": "flat",
+      "command": [
+        0.0,
+        0.0,
+        -0.05
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 30.0,
+      "mujoco_duration_s": 30.0,
+      "physx_rmse": [
+        0.0007127331919036806,
+        0.0009568765526637435,
+        0.06128545105457306
+      ],
+      "mujoco_rmse": [
+        0.0035028099082410336,
+        0.0021337345242500305,
+        0.0530257448554039
+      ],
+      "target_axis": "wz",
+      "physx_mean_velocity": [
+        -3.971242222178262e-06,
+        9.734135528560728e-05,
+        0.01116794254630804
+      ],
+      "mujoco_steady_mean": [
+        -0.003358266083523631,
+        0.0002505395095795393,
+        -0.00043891966925002635
+      ],
+      "physx_net_xy_body_m": [
+        -0.02101273462176323,
+        -0.00804571807384491
+      ],
+      "physx_net_yaw_rad": -0.019709521904587746,
+      "mujoco_net_xy_m": 0.05956543609499931,
+      "mujoco_net_yaw_rad": -0.20897874236106873,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 0.00115966796875,
+      "mujoco_progress_m": 0.0011409437283873558,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "low_speed",
+      "case": "low_2_+1_0.05",
+      "terrain": "flat",
+      "command": [
+        0.0,
+        0.0,
+        0.05
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 30.0,
+      "mujoco_duration_s": 30.0,
+      "physx_rmse": [
+        0.0007765641785226762,
+        0.0012134559219703078,
+        0.04706957936286926
+      ],
+      "mujoco_rmse": [
+        0.0021049517672508955,
+        0.0002158195129595697,
+        0.04832586646080017
+      ],
+      "target_axis": "wz",
+      "physx_mean_velocity": [
+        -0.0002088875771733001,
+        0.0001884817029349506,
+        0.0030422918498516083
+      ],
+      "mujoco_steady_mean": [
+        0.0021047210320830345,
+        0.00021564605413004756,
+        0.0016741418512538075
+      ],
+      "physx_net_xy_body_m": [
+        -0.007103880867362022,
+        -0.005956069566309452
+      ],
+      "physx_net_yaw_rad": -0.008603069931268692,
+      "mujoco_net_xy_m": 0.042809583246707916,
+      "mujoco_net_yaw_rad": 0.10684920847415924,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 0.0010986328125,
+      "mujoco_progress_m": 0.04266009479761124,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "low_speed",
+      "case": "low_2_-1_0.10",
+      "terrain": "flat",
+      "command": [
+        0.0,
+        0.0,
+        -0.1
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 30.0,
+      "mujoco_duration_s": 30.0,
+      "physx_rmse": [
+        0.0009703153045848012,
+        0.0010322586167603731,
+        0.11400973796844482
+      ],
+      "mujoco_rmse": [
+        0.003952267579734325,
+        0.01146212499588728,
+        0.04169294610619545
+      ],
+      "target_axis": "wz",
+      "physx_mean_velocity": [
+        0.0004029721603728831,
+        -0.0003432869561947882,
+        0.013886814005672932
+      ],
+      "mujoco_steady_mean": [
+        0.00031159495119936764,
+        -0.008650142699480057,
+        -0.07419566810131073
+      ],
+      "physx_net_xy_body_m": [
+        -0.009446877986192703,
+        -0.014890849590301514
+      ],
+      "physx_net_yaw_rad": -0.04336480423808098,
+      "mujoco_net_xy_m": 0.20192092657089233,
+      "mujoco_net_yaw_rad": -2.182788848876953,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 0.00113677978515625,
+      "mujoco_progress_m": 0.001175910234451294,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "low_speed",
+      "case": "low_2_+1_0.10",
+      "terrain": "flat",
+      "command": [
+        0.0,
+        0.0,
+        0.1
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 30.0,
+      "mujoco_duration_s": 30.0,
+      "physx_rmse": [
+        0.0012472716625779867,
+        0.0015276289777830243,
+        0.09953729063272476
+      ],
+      "mujoco_rmse": [
+        0.0002465092984493822,
+        0.00012780932593159378,
+        0.09864375740289688
+      ],
+      "target_axis": "wz",
+      "physx_mean_velocity": [
+        -0.0009845459135249257,
+        0.00014634945546276867,
+        0.0005075967055745423
+      ],
+      "mujoco_steady_mean": [
+        -0.00023652712116017938,
+        -1.1913237358385231e-05,
+        0.0013582776300609112
+      ],
+      "physx_net_xy_body_m": [
+        0.002210569567978382,
+        -0.013988890685141087
+      ],
+      "physx_net_yaw_rad": -0.0017047300934791565,
+      "mujoco_net_xy_m": 0.004909721203148365,
+      "mujoco_net_yaw_rad": 0.22680994868278503,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 0.00485992431640625,
+      "mujoco_progress_m": 0.0022332575172185898,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "low_speed",
+      "case": "flat_stop_30s",
+      "terrain": "flat",
+      "command": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 30.0,
+      "mujoco_duration_s": 30.0,
+      "physx_rmse": [
+        0.000802804424893111,
+        0.0010423201601952314,
+        0.011176051571965218
+      ],
+      "mujoco_rmse": [
+        0.00035867589758709073,
+        4.132972753723152e-05,
+        0.00015921247540973127
+      ],
+      "target_axis": "vx",
+      "physx_mean_velocity": [
+        5.327071266947314e-05,
+        0.00021283930982463062,
+        0.0106769734993577
+      ],
+      "mujoco_steady_mean": [
+        -0.00035533131449483335,
+        4.059646380483173e-05,
+        -0.0001560653035994619
+      ],
+      "physx_net_xy_body_m": [
+        -0.021273721009492874,
+        -0.0042451247572898865
+      ],
+      "physx_net_yaw_rad": -0.015121391974389553,
+      "mujoco_net_xy_m": 0.04192078858613968,
+      "mujoco_net_yaw_rad": -0.005692970007658005,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 0.0010986328125,
+      "mujoco_progress_m": 0.0011025285348296165,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "obstacle_final",
+      "case": "final_stair_up_20cm_vx010",
+      "terrain": "up",
+      "command": [
+        0.1,
+        0.0,
+        0.0
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 33.78,
+      "mujoco_duration_s": 32.46,
+      "physx_rmse": [
+        0.04117772355675697,
+        0.01607915200293064,
+        0.038750097155570984
+      ],
+      "mujoco_rmse": [
+        0.04000897874343494,
+        0.01559935577907943,
+        0.04532262929904262
+      ],
+      "target_axis": "vx",
+      "physx_mean_velocity": [
+        0.09721868485212326,
+        0.0008114590891636908,
+        -0.004357825964689255
+      ],
+      "mujoco_steady_mean": [
+        null,
+        null,
+        null
+      ],
+      "physx_net_xy_body_m": [
+        3.1330978870391846,
+        0.08756538480520248
+      ],
+      "physx_net_yaw_rad": -0.011288069188594818,
+      "mujoco_net_xy_m": null,
+      "mujoco_net_yaw_rad": null,
+      "physx_crossing_s": 30.78,
+      "mujoco_crossing_s": 29.46,
+      "physx_progress_m": 3.134288787841797,
+      "mujoco_progress_m": 3.142385721206665,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "obstacle_final",
+      "case": "final_stair_up_25cm_vx010",
+      "terrain": "up",
+      "command": [
+        0.1,
+        0.0,
+        0.0
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 35.42,
+      "mujoco_duration_s": 34.18,
+      "physx_rmse": [
+        0.04016196355223656,
+        0.021853217855095863,
+        0.04599495232105255
+      ],
+      "mujoco_rmse": [
+        0.03965569929958719,
+        0.01969978349315852,
+        0.05616197584233273
+      ],
+      "target_axis": "vx",
+      "physx_mean_velocity": [
+        0.09660961478948593,
+        0.0015932160895317793,
+        -0.003480446059256792
+      ],
+      "mujoco_steady_mean": [
+        null,
+        null,
+        null
+      ],
+      "physx_net_xy_body_m": [
+        3.165386438369751,
+        0.14112183451652527
+      ],
+      "physx_net_yaw_rad": 0.05211053788661957,
+      "mujoco_net_xy_m": null,
+      "mujoco_net_yaw_rad": null,
+      "physx_crossing_s": 32.42,
+      "mujoco_crossing_s": 31.18,
+      "physx_progress_m": 3.1683006286621094,
+      "mujoco_progress_m": 3.1638174057006836,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "obstacle_final",
+      "case": "final_stair_up_25cm_vx030",
+      "terrain": "up",
+      "command": [
+        0.3,
+        0.0,
+        0.0
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 14.1,
+      "mujoco_duration_s": 13.94,
+      "physx_rmse": [
+        0.08033726364374161,
+        0.045210644602775574,
+        0.0872383862733841
+      ],
+      "mujoco_rmse": [
+        0.07745232110291536,
+        0.038889861288650865,
+        0.10073905591857804
+      ],
+      "target_axis": "vx",
+      "physx_mean_velocity": [
+        0.2889234125614166,
+        0.004560304339975119,
+        -0.001862982171587646
+      ],
+      "mujoco_steady_mean": [
+        null,
+        null,
+        null
+      ],
+      "physx_net_xy_body_m": [
+        3.8534750938415527,
+        0.04099350422620773
+      ],
+      "physx_net_yaw_rad": 0.0394318513572216,
+      "mujoco_net_xy_m": null,
+      "mujoco_net_yaw_rad": null,
+      "physx_crossing_s": 11.1,
+      "mujoco_crossing_s": 10.94,
+      "physx_progress_m": 3.852771759033203,
+      "mujoco_progress_m": 3.7788093090057373,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "obstacle_final",
+      "case": "final_stair_down_25cm_vx030",
+      "terrain": "down",
+      "command": [
+        0.3,
+        0.0,
+        0.0
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 12.58,
+      "mujoco_duration_s": 12.3,
+      "physx_rmse": [
+        0.16093043982982635,
+        0.04564443603157997,
+        0.09740842878818512
+      ],
+      "mujoco_rmse": [
+        0.16505632746889742,
+        0.044420567100407066,
+        0.0846076237618467
+      ],
+      "target_axis": "vx",
+      "physx_mean_velocity": [
+        0.3143140971660614,
+        -0.002602563938125968,
+        0.013826483860611916
+      ],
+      "mujoco_steady_mean": [
+        null,
+        null,
+        null
+      ],
+      "physx_net_xy_body_m": [
+        3.639073610305786,
+        0.33412039279937744
+      ],
+      "physx_net_yaw_rad": 0.1579749584197998,
+      "mujoco_net_xy_m": null,
+      "mujoco_net_yaw_rad": null,
+      "physx_crossing_s": 9.58,
+      "mujoco_crossing_s": 9.3,
+      "physx_progress_m": 3.64801025390625,
+      "mujoco_progress_m": 3.6825313568115234,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "complex_terrain",
+      "case": "slope_7p8_vx030",
+      "terrain": "slope",
+      "command": [
+        0.3,
+        0.0,
+        0.0
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 10.0,
+      "mujoco_duration_s": 10.0,
+      "physx_rmse": [
+        0.031973518431186676,
+        0.005557559430599213,
+        0.03717128559947014
+      ],
+      "mujoco_rmse": [
+        0.030753703487260434,
+        0.00452654698213174,
+        0.014539144853453975
+      ],
+      "target_axis": "vx",
+      "physx_mean_velocity": [
+        0.28829628229141235,
+        -2.235879765066784e-05,
+        0.007628405466675758
+      ],
+      "mujoco_steady_mean": [
+        null,
+        null,
+        null
+      ],
+      "physx_net_xy_body_m": [
+        2.8682632446289062,
+        0.057891130447387695
+      ],
+      "physx_net_yaw_rad": 0.06354176998138428,
+      "mujoco_net_xy_m": null,
+      "mujoco_net_yaw_rad": null,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 2.8686294555664062,
+      "mujoco_progress_m": 2.91807222366333,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "complex_terrain",
+      "case": "slope_7p8_vy_pos015",
+      "terrain": "slope",
+      "command": [
+        0.0,
+        0.15,
+        0.0
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 14.0,
+      "mujoco_duration_s": 14.0,
+      "physx_rmse": [
+        0.07248765975236893,
+        0.020969394594430923,
+        0.1099717989563942
+      ],
+      "mujoco_rmse": [
+        0.059867519318654264,
+        0.015957772074395832,
+        0.03979452901218466
+      ],
+      "target_axis": "vy",
+      "physx_mean_velocity": [
+        -0.06248563155531883,
+        0.1610390841960907,
+        -0.021086880937218666
+      ],
+      "mujoco_steady_mean": [
+        null,
+        null,
+        null
+      ],
+      "physx_net_xy_body_m": [
+        0.9608962535858154,
+        1.6419427394866943
+      ],
+      "physx_net_yaw_rad": -0.15401816368103027,
+      "mujoco_net_xy_m": null,
+      "mujoco_net_yaw_rad": null,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 1.5378494262695312,
+      "mujoco_progress_m": 1.5775420665740967,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "complex_terrain",
+      "case": "slope_7p8_vy_neg015",
+      "terrain": "slope",
+      "command": [
+        0.0,
+        -0.15,
+        0.0
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 14.0,
+      "mujoco_duration_s": 14.0,
+      "physx_rmse": [
+        0.0555044561624527,
+        0.025666840374469757,
+        0.1260305643081665
+      ],
+      "mujoco_rmse": [
+        0.051950768083330545,
+        0.0235467685946011,
+        0.04546461007929647
+      ],
+      "target_axis": "vy",
+      "physx_mean_velocity": [
+        -0.044697608798742294,
+        -0.15890072286128998,
+        0.008487495593726635
+      ],
+      "mujoco_steady_mean": [
+        null,
+        null,
+        null
+      ],
+      "physx_net_xy_body_m": [
+        1.2271037101745605,
+        -1.6012197732925415
+      ],
+      "physx_net_yaw_rad": 0.10623779892921448,
+      "mujoco_net_xy_m": null,
+      "mujoco_net_yaw_rad": null,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 1.5364570617675781,
+      "mujoco_progress_m": 1.5745773315429688,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "complex_terrain",
+      "case": "slope_7p8_wz_pos030",
+      "terrain": "slope",
+      "command": [
+        0.0,
+        0.0,
+        0.3
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 14.0,
+      "mujoco_duration_s": 14.0,
+      "physx_rmse": [
+        0.03563913702964783,
+        0.014010367915034294,
+        0.1671966314315796
+      ],
+      "mujoco_rmse": [
+        0.031449577643416736,
+        0.017200824318733505,
+        0.038011323215812944
+      ],
+      "target_axis": "wz",
+      "physx_mean_velocity": [
+        -0.015553798526525497,
+        0.0012510968372225761,
+        0.15043537318706512
+      ],
+      "mujoco_steady_mean": [
+        null,
+        null,
+        null
+      ],
+      "physx_net_xy_body_m": [
+        1.3802865743637085,
+        -0.08236408233642578
+      ],
+      "physx_net_yaw_rad": 1.7481682300567627,
+      "mujoco_net_xy_m": null,
+      "mujoco_net_yaw_rad": null,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 1.5391616821289062,
+      "mujoco_progress_m": 1.5773390531539917,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "complex_terrain",
+      "case": "slope_7p8_wz_neg030",
+      "terrain": "slope",
+      "command": [
+        0.0,
+        0.0,
+        -0.3
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 14.0,
+      "mujoco_duration_s": 14.0,
+      "physx_rmse": [
+        0.03385065123438835,
+        0.018799321725964546,
+        0.17843247950077057
+      ],
+      "mujoco_rmse": [
+        0.03544649584201388,
+        0.01747797722909068,
+        0.05228317467701614
+      ],
+      "target_axis": "wz",
+      "physx_mean_velocity": [
+        -0.0150495870038867,
+        0.004725584760308266,
+        -0.15569362044334412
+      ],
+      "mujoco_steady_mean": [
+        null,
+        null,
+        null
+      ],
+      "physx_net_xy_body_m": [
+        1.4341015815734863,
+        0.1377342939376831
+      ],
+      "physx_net_yaw_rad": -1.6185497045516968,
+      "mujoco_net_xy_m": null,
+      "mujoco_net_yaw_rad": null,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 1.5367469787597656,
+      "mujoco_progress_m": 1.5756069421768188,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "complex_terrain",
+      "case": "rubble_8cm_vx030",
+      "terrain": "rubble",
+      "command": [
+        0.3,
+        0.0,
+        0.0
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 10.0,
+      "mujoco_duration_s": 10.0,
+      "physx_rmse": [
+        0.06338953971862793,
+        0.023882152512669563,
+        0.08516251295804977
+      ],
+      "mujoco_rmse": [
+        0.05454443439353043,
+        0.023103757538430355,
+        0.08378148194298031
+      ],
+      "target_axis": "vx",
+      "physx_mean_velocity": [
+        0.28418150544166565,
+        0.0013121675001457334,
+        -0.009377915412187576
+      ],
+      "mujoco_steady_mean": [
+        null,
+        null,
+        null
+      ],
+      "physx_net_xy_body_m": [
+        2.844696283340454,
+        -0.05576976388692856
+      ],
+      "physx_net_yaw_rad": -0.08083420991897583,
+      "mujoco_net_xy_m": null,
+      "mujoco_net_yaw_rad": null,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 2.841381072998047,
+      "mujoco_progress_m": 2.9258341789245605,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "complex_terrain",
+      "case": "rubble_8cm_vy015",
+      "terrain": "rubble",
+      "command": [
+        0.0,
+        0.15,
+        0.0
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 10.0,
+      "mujoco_duration_s": 10.0,
+      "physx_rmse": [
+        0.04968053847551346,
+        0.032733555883169174,
+        0.14247964322566986
+      ],
+      "mujoco_rmse": [
+        0.04117874574263866,
+        0.03631559847846497,
+        0.10903011991666693
+      ],
+      "target_axis": "vy",
+      "physx_mean_velocity": [
+        -0.025992747396230698,
+        0.1432057023048401,
+        -0.0007405676878988743
+      ],
+      "mujoco_steady_mean": [
+        null,
+        null,
+        null
+      ],
+      "physx_net_xy_body_m": [
+        -0.22854092717170715,
+        1.440656304359436
+      ],
+      "physx_net_yaw_rad": 0.005291923880577087,
+      "mujoco_net_xy_m": null,
+      "mujoco_net_yaw_rad": null,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 0.001346588134765625,
+      "mujoco_progress_m": 0.07538795471191406,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "complex_terrain",
+      "case": "rubble_8cm_wz030",
+      "terrain": "rubble",
+      "command": [
+        0.0,
+        0.0,
+        0.3
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 10.0,
+      "mujoco_duration_s": 10.0,
+      "physx_rmse": [
+        0.037068285048007965,
+        0.019774701446294785,
+        0.17016011476516724
+      ],
+      "mujoco_rmse": [
+        0.04017510755480419,
+        0.02782087463977419,
+        0.09019785690637262
+      ],
+      "target_axis": "wz",
+      "physx_mean_velocity": [
+        -0.006751363165676594,
+        -0.006446493323892355,
+        0.14747768640518188
+      ],
+      "mujoco_steady_mean": [
+        null,
+        null,
+        null
+      ],
+      "physx_net_xy_body_m": [
+        -0.09286046028137207,
+        -0.06092293560504913
+      ],
+      "physx_net_yaw_rad": 1.6006748676300049,
+      "mujoco_net_xy_m": null,
+      "mujoco_net_yaw_rad": null,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 0.00125885009765625,
+      "mujoco_progress_m": 0.0012679100036621094,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "complex_terrain",
+      "case": "stair12_up_vy015",
+      "terrain": "up",
+      "command": [
+        0.0,
+        0.15,
+        0.0
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 9.0,
+      "mujoco_duration_s": 9.0,
+      "physx_rmse": [
+        0.05513972043991089,
+        0.030291108414530754,
+        0.10631515085697174
+      ],
+      "mujoco_rmse": [
+        0.06050903225725397,
+        0.029366850711919246,
+        0.08212682227356342
+      ],
+      "target_axis": "vy",
+      "physx_mean_velocity": [
+        0.011422764509916306,
+        0.16390009224414825,
+        -0.019705118611454964
+      ],
+      "mujoco_steady_mean": [
+        null,
+        null,
+        null
+      ],
+      "physx_net_xy_body_m": [
+        1.581534504890442,
+        0.854164183139801
+      ],
+      "physx_net_yaw_rad": -0.04978518560528755,
+      "mujoco_net_xy_m": null,
+      "mujoco_net_yaw_rad": null,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 1.6190834045410156,
+      "mujoco_progress_m": 1.6173104047775269,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "complex_terrain",
+      "case": "stair12_up_wz030",
+      "terrain": "up",
+      "command": [
+        0.0,
+        0.0,
+        0.3
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 9.0,
+      "mujoco_duration_s": 9.0,
+      "physx_rmse": [
+        0.04934389144182205,
+        0.016247572377324104,
+        0.18160024285316467
+      ],
+      "mujoco_rmse": [
+        0.06301464437814258,
+        0.03905908710642311,
+        0.11726102472996862
+      ],
+      "target_axis": "wz",
+      "physx_mean_velocity": [
+        0.006929210387170315,
+        -0.008189424872398376,
+        0.1409958451986313
+      ],
+      "mujoco_steady_mean": [
+        null,
+        null,
+        null
+      ],
+      "physx_net_xy_body_m": [
+        1.5648307800292969,
+        -0.009544000029563904
+      ],
+      "physx_net_yaw_rad": 0.8326771259307861,
+      "mujoco_net_xy_m": null,
+      "mujoco_net_yaw_rad": null,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 1.5773067474365234,
+      "mujoco_progress_m": 1.5958645343780518,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "complex_terrain",
+      "case": "stair16_up_vy015",
+      "terrain": "up",
+      "command": [
+        0.0,
+        0.15,
+        0.0
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 9.0,
+      "mujoco_duration_s": 9.0,
+      "physx_rmse": [
+        0.07042524218559265,
+        0.0416448712348938,
+        0.14081013202667236
+      ],
+      "mujoco_rmse": [
+        0.06001730725619399,
+        0.02893520942191712,
+        0.1280368813012995
+      ],
+      "target_axis": "vy",
+      "physx_mean_velocity": [
+        0.024598993360996246,
+        0.14124228060245514,
+        -0.011322593316435814
+      ],
+      "mujoco_steady_mean": [
+        null,
+        null,
+        null
+      ],
+      "physx_net_xy_body_m": [
+        1.5999940633773804,
+        0.7375207543373108
+      ],
+      "physx_net_yaw_rad": 0.02446383610367775,
+      "mujoco_net_xy_m": null,
+      "mujoco_net_yaw_rad": null,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 1.6336593627929688,
+      "mujoco_progress_m": 1.625165581703186,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "complex_terrain",
+      "case": "stair16_up_wz030",
+      "terrain": "up",
+      "command": [
+        0.0,
+        0.0,
+        0.3
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 9.0,
+      "mujoco_duration_s": 9.0,
+      "physx_rmse": [
+        0.05433019623160362,
+        0.01893612928688526,
+        0.1837969273328781
+      ],
+      "mujoco_rmse": [
+        0.05619939937021488,
+        0.04791427118995368,
+        0.13722104232434917
+      ],
+      "target_axis": "wz",
+      "physx_mean_velocity": [
+        0.02194485440850258,
+        0.003548581385985017,
+        0.12706105411052704
+      ],
+      "mujoco_steady_mean": [
+        null,
+        null,
+        null
+      ],
+      "physx_net_xy_body_m": [
+        1.5818489789962769,
+        0.06550399959087372
+      ],
+      "physx_net_yaw_rad": 0.7124592065811157,
+      "mujoco_net_xy_m": null,
+      "mujoco_net_yaw_rad": null,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 1.5831422805786133,
+      "mujoco_progress_m": 1.584595799446106,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "complex_terrain",
+      "case": "stair16_down_vy015",
+      "terrain": "down",
+      "command": [
+        0.0,
+        0.15,
+        0.0
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 9.0,
+      "mujoco_duration_s": 9.0,
+      "physx_rmse": [
+        0.053535096347332,
+        0.0630689486861229,
+        0.12399770319461823
+      ],
+      "mujoco_rmse": [
+        0.05639032338932438,
+        0.054948936112581136,
+        0.11137970929281746
+      ],
+      "target_axis": "vy",
+      "physx_mean_velocity": [
+        -0.0075293234549462795,
+        0.0989212617278099,
+        -0.035030730068683624
+      ],
+      "mujoco_steady_mean": [
+        null,
+        null,
+        null
+      ],
+      "physx_net_xy_body_m": [
+        1.7142163515090942,
+        0.523666501045227
+      ],
+      "physx_net_yaw_rad": -0.11986750364303589,
+      "mujoco_net_xy_m": null,
+      "mujoco_net_yaw_rad": null,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 1.7533073425292969,
+      "mujoco_progress_m": 1.7811739444732666,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "complex_terrain",
+      "case": "stair16_down_wz030",
+      "terrain": "down",
+      "command": [
+        0.0,
+        0.0,
+        0.3
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 9.0,
+      "mujoco_duration_s": 9.0,
+      "physx_rmse": [
+        0.04532664641737938,
+        0.019549092277884483,
+        0.188929483294487
+      ],
+      "mujoco_rmse": [
+        0.06616283595203983,
+        0.041342911425662605,
+        0.12418153240097163
+      ],
+      "target_axis": "wz",
+      "physx_mean_velocity": [
+        -0.006508799269795418,
+        -0.003318577306345105,
+        0.12596505880355835
+      ],
+      "mujoco_steady_mean": [
+        null,
+        null,
+        null
+      ],
+      "physx_net_xy_body_m": [
+        1.7116191387176514,
+        0.008580498397350311
+      ],
+      "physx_net_yaw_rad": 0.7806684374809265,
+      "mujoco_net_xy_m": null,
+      "mujoco_net_yaw_rad": null,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 1.7553987503051758,
+      "mujoco_progress_m": 1.772336483001709,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "complex_terrain",
+      "case": "platform16_vy015",
+      "terrain": "platform",
+      "command": [
+        0.0,
+        0.15,
+        0.0
+      ],
+      "mujoco_passed": true,
+      "physx_passed": true,
+      "physx_duration_s": 13.0,
+      "mujoco_duration_s": 13.0,
+      "physx_rmse": [
+        0.051983632147312164,
+        0.03136753663420677,
+        0.1611437201499939
+      ],
+      "mujoco_rmse": [
+        0.08491759114141775,
+        0.03583704379370803,
+        0.19613424057130113
+      ],
+      "target_axis": "vy",
+      "physx_mean_velocity": [
+        0.02313082665205002,
+        0.15532849729061127,
+        -0.002598691266030073
+      ],
+      "mujoco_steady_mean": [
+        null,
+        null,
+        null
+      ],
+      "physx_net_xy_body_m": [
+        3.237075090408325,
+        0.9091687202453613
+      ],
+      "physx_net_yaw_rad": 0.028980134055018425,
+      "mujoco_net_xy_m": null,
+      "mujoco_net_yaw_rad": null,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 3.2656097412109375,
+      "mujoco_progress_m": 3.3069357872009277,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "suite": "complex_terrain",
+      "case": "platform16_wz030",
+      "terrain": "platform",
+      "command": [
+        0.0,
+        0.0,
+        0.3
+      ],
+      "mujoco_passed": false,
+      "physx_passed": true,
+      "physx_duration_s": 13.0,
+      "mujoco_duration_s": 12.92,
+      "physx_rmse": [
+        0.05732483044266701,
+        0.024877028539776802,
+        0.18906669318675995
+      ],
+      "mujoco_rmse": [
+        0.0820342232228167,
+        0.06297179945506427,
+        0.17328789757415242
+      ],
+      "target_axis": "wz",
+      "physx_mean_velocity": [
+        -0.019298655912280083,
+        -0.012419436126947403,
+        0.1415492743253708
+      ],
+      "mujoco_steady_mean": [
+        null,
+        null,
+        null
+      ],
+      "physx_net_xy_body_m": [
+        3.115224599838257,
+        -0.0015153810381889343
+      ],
+      "physx_net_yaw_rad": 0.8837990760803223,
+      "mujoco_net_xy_m": null,
+      "mujoco_net_yaw_rad": null,
+      "physx_crossing_s": null,
+      "mujoco_crossing_s": null,
+      "physx_progress_m": 3.1775307655334473,
+      "mujoco_progress_m": 3.303210973739624,
+      "physx_failure_flags": [
+        false,
+        false,
+        false,
+        false
+      ]
+    }
+  ]
+}

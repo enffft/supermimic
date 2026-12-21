@@ -106,6 +106,8 @@ def run(args, training_args):
             fingerprint_files += ("wm_diagnostics.py",)
         if args.optimization_config is not None:
             fingerprint_files += ("post_training.patch", "actor_observation.patch", "precision_post_training_config.json")
+        if args.motion_estimation_config is not None:
+            fingerprint_files += ("motion_estimation.patch",)
         audit_versions = {}
         for name in ("unilab", "unisim-core", "mjbatch-uni"):
             try:
@@ -139,6 +141,9 @@ def run(args, training_args):
             "precision_optimization_config_sha256": (
                 hashlib.sha256(args.optimization_config.read_bytes()).hexdigest()
                 if args.optimization_config is not None else None),
+            "motion_estimation_config_sha256": (hashlib.sha256(args.motion_estimation_config.read_bytes()).hexdigest()
+                                                if args.motion_estimation_config is not None else None),
+            "training_config_sha256": hashlib.sha256(args.config.read_bytes()).hexdigest() if args.config else None,
             "precision": args.precision, "target_critic_tau": 0.02,
         }
         if getattr(sizes, "effective_joint_iterations", None):
@@ -603,6 +608,7 @@ def main():
     parser.add_argument("--compile-learning", choices=("imagination", "wm", "all"), default="imagination")
     parser.add_argument("--optimization-config", type=Path,
                         help="Opt into the isolated V7-to-V8 precision post-training patch")
+    parser.add_argument("--motion-estimation-config", type=Path)
     parser.add_argument("--imagination", choices=("config", "eager", "compiled"), default="config")
     parser.add_argument("--debug-wm", action="store_true", help="Record early WM loss and normalizer diagnostics")
     parser.add_argument("--value-diagnostics", action="store_true",
@@ -656,6 +662,11 @@ def main():
                 "Precision post-training requires --aligned, queued FP32 execution and "
                 "compile-learning=imagination (eager WM/Critic) or all"
             )
+    if options.motion_estimation_config is not None:
+        options.motion_estimation_config = options.motion_estimation_config.resolve()
+        if not options.motion_estimation_config.is_file() or options.optimization_config is None:
+            parser.error("V9 requires an existing motion configuration and V8 optimization configuration")
+        training_args.extend(("--motion-estimation-config", str(options.motion_estimation_config)))
     if options.accelerated:
         if not options.aligned:
             parser.error("Acceleration options require --aligned")
@@ -665,7 +676,8 @@ def main():
         if options.lateral_cap is not None:
             parser.error("The aligned baseline uses the reference command distribution")
         with aligned_source(options.reference, accelerated=options.accelerated,
-                            optimization_config=options.optimization_config) as source:
+                            optimization_config=options.optimization_config,
+                            motion_estimation_config=options.motion_estimation_config) as source:
             options.reference = source
             if options.optimization_config is not None:
                 training_args.extend(("--precision-optimization-config",

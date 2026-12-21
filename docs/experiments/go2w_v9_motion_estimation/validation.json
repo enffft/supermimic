@@ -1,0 +1,25 @@
+{
+  "constant_bias_steady_error_m": 0.060197439044713974,
+  "se2_and_time_alignment": "pass",
+  "symmetry_gradient_norm": 0.0034718208480626345,
+  "blind_observation_mirror_reset": "pass",
+  "synthetic_sequence_fit": {
+    "initial_loss": 0.22660885751247406,
+    "final_loss": 0.002021467313170433,
+    "head_gradient_norms": {
+      "gru": 0.20246826112270355,
+      "velocity": 0.8860085010528564,
+      "residual": 0.015905700623989105
+    }
+  },
+  "h32": {
+    "loss": 0.7457689046859741,
+    "actor_loss": 0.7457672357559204,
+    "critic_loss": 0.4650908410549164,
+    "action_to_estimator_gradient_norm": 0.04869280755519867,
+    "microbatch_gradient_equivalence": true,
+    "estimator_weights_unchanged": true
+  },
+  "checkpoint_recurrent_reload": "pass",
+  "legacy_145k_actor_and_normalizer_frozen": "pass"
+}

@@ -181,6 +181,8 @@ def run_episode(env, bridge, actor, controls, case, seed, video):
 
     controls.value = case.commands[0]
     observations, _ = env.reset(seed=seed)
+    if hasattr(actor, "reset"):
+        actor.reset()
     if hasattr(env, "native_rollout"):
         return env.native_rollout(observations, actor, controls, case, seed, video)
     start = (bridge.robot.data.root_link_pos_w - env.scene.env_origins)[0].tolist()
@@ -276,7 +278,11 @@ def run(args):
     checkpoint = torch.load(args.checkpoint, map_location="cpu", weights_only=True)
     if checkpoint["format"] != "go2w-terrain-policy-v1":
         raise ValueError("Expected the Blind terrain policy format")
-    actor = load_actor(checkpoint, args.device)
+    if checkpoint.get("actor_input_schema") == "v9_motion_270":
+        from go2w_supermimic.core.policy import StatefulActor
+        actor = StatefulActor(checkpoint, args.device)
+    else:
+        actor = load_actor(checkpoint, args.device)
     selected = [case for case in cases(args.compact)
                 if not args.select or case.name in args.select]
     if not selected or args.select and set(args.select) != {case.name for case in selected}:
@@ -374,8 +380,12 @@ def main():
             from reference_source import aligned_source
 
             accelerated = args.execution == "queued" or args.optimization_config is not None
+            import torch
+            header = torch.load(args.checkpoint, map_location="cpu", weights_only=True)
+            motion_config = Path(__file__).with_name("motion_estimation_config.json") if header.get("actor_input_schema") == "v9_motion_270" else None
+            del header
             with aligned_source(args.reference, accelerated=accelerated,
-                                optimization_config=args.optimization_config) as source:
+                                optimization_config=args.optimization_config, motion_estimation_config=motion_config) as source:
                 args.reference = source
                 run(args)
         else:

@@ -37,7 +37,11 @@ def show(args, source):
         external_actor = ExternalActor(args.external_onnx)
     else:
         checkpoint = torch.load(args.checkpoint, map_location="cpu", weights_only=True)
-        actor = load_actor(checkpoint, args.device)
+        if checkpoint.get("actor_input_schema") == "v9_motion_270":
+            from go2w_supermimic.core.policy import StatefulActor
+            actor = StatefulActor(checkpoint, args.device)
+        else:
+            actor = load_actor(checkpoint, args.device)
         external_actor = None
     controls = FixedCommand()
     controls.value = (args.vx, args.vy, args.wz)
@@ -56,6 +60,8 @@ def show(args, source):
     try:
         bridge = Go2WBridge(env)
         external = external_actor.bind(bridge, slice(None)) if external_actor else None
+
+        resettable = external if external is not None else actor if hasattr(actor, "reset") else None
 
         def action_for(observation):
             if external is not None:
@@ -89,13 +95,13 @@ def show(args, source):
 
                 for _ in range(args.steps):
                     obs, _, done, timeout, _ = env.step(action_for(obs))
-                    if external is not None:
-                        external.reset(done | timeout)
+                    if resettable is not None:
+                        resettable.reset(done | timeout)
                 with args.snapshot.open("xb") as output:
                     Image.fromarray(env.render()).save(output, format="PNG")
                 print(f"Saved {args.snapshot}", flush=True)
             else:
-                live_view(env, bridge, action_for, obs, controls.value, title, args, external)
+                live_view(env, bridge, action_for, obs, controls.value, title, args, resettable)
     finally:
         env.close()
 
@@ -223,13 +229,14 @@ def main():
         max_level = 5
     if args.terrain_level > max_level:
         parser.error(f"{args.terrain_kind} terrain level for revision {revision} must be 0..{max_level}")
+    motion_config = TOOL_DIR / "motion_estimation_config.json" if checkpoint.get("actor_input_schema") == "v9_motion_270" else None
     del checkpoint
     if revision >= 8:
         from training_acceleration import ordered_physics
 
         with ordered_physics("queued", args.device):
             with aligned_source(args.reference, accelerated=True,
-                                optimization_config=args.optimization_config) as source:
+                                optimization_config=args.optimization_config, motion_estimation_config=motion_config) as source:
                 show(args, source)
     else:
         with aligned_source(args.reference) as source:

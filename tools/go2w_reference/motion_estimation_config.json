@@ -1,0 +1,24 @@
+{
+  "dt": 0.02,
+  "burn_in": 50,
+  "sequence_length": 100,
+  "batch": 128,
+  "lr": 0.0001,
+  "residual_linear_m_s": 0.05,
+  "residual_yaw_rad_s": 0.1,
+  "loss_weights": [
+    1,
+    1,
+    1,
+    0.01
+  ],
+  "motion_error": {
+    "position_decay_tau_s": 3.0,
+    "yaw_decay_tau_s": 3.0,
+    "max_position_error_m": 0.1,
+    "max_yaw_error_rad": 0.2,
+    "zero_command_tolerance": 1e-06,
+    "reset_on_zero_command": true,
+    "reset_on_restart": true
+  }
+}

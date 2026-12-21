@@ -13,10 +13,12 @@ TOOL_DIR = Path(__file__).resolve().parent
 
 
 @contextlib.contextmanager
-def aligned_source(reference, *, accelerated=False, optimization_config=None):
+def aligned_source(reference, *, accelerated=False, optimization_config=None, motion_estimation_config=None):
     """Use committed upstream files even if the supplied clone has local edits."""
     if optimization_config is not None and not accelerated:
         raise ValueError("Precision post-training requires the accelerated training stack")
+    if motion_estimation_config is not None and optimization_config is None:
+        raise ValueError("V9 requires the V8 precision task")
     archive = subprocess.check_output(
         ["git", "-C", str(reference.resolve()), "archive", REFERENCE_SHA, "LICENSE", "go2w_supermimic", "scripts/play_keyboard.py"]
     )
@@ -40,4 +42,6 @@ def aligned_source(reference, *, accelerated=False, optimization_config=None):
                            cwd=root, check=True)
             subprocess.run(["git", "apply", str(TOOL_DIR / "actor_observation.patch")], cwd=root, check=True)
             shutil.copyfile(optimization_config, root / "precision_optimization_config.json")
+        if motion_estimation_config is not None:
+            subprocess.run(["git", "apply", str(TOOL_DIR / "motion_estimation.patch")], cwd=root, check=True)
         yield root

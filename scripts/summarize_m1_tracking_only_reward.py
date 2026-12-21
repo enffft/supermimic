@@ -16,7 +16,7 @@ TRACKING = ("leg_rad", "arm_rad", "base_xy_m", "base_height_m", "tcp_m")
 def table(path, rows):
     if rows:
         with path.open("w", newline="") as stream:
-            writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
+            writer = csv.DictWriter(stream, fieldnames=list(rows[0]), lineterminator="\n")
             writer.writeheader()
             writer.writerows(rows)
 

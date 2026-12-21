@@ -1,14 +1,16 @@
 # Go2W V9 Structured Motion Estimation and Error Feedback
 
-V9 introduces a causal proprioceptive motion estimator and a bounded SE(2) feedback state to the MJLab V8 SuperMimic learner. The Actor architecture is **270 → 512 → 256 → 64 → 16**, with ELU hidden layers and Tanh output. The pinned upstream Blind Actor uses 256/128/64. The larger first and second layers are the requested V9 architecture.
+V9 introduces a causal proprioceptive motion estimator and a bounded SE(2) feedback state to the MJLab V8 SuperMimic learner. The Actor architecture is **270 → 512 → 256 → 128 → 16**, with ELU hidden layers and Tanh output. The pinned upstream Blind Actor uses 256/128/64. V9 uses configurable Actor widths.
 
 The implementation is opt-in through `--motion-estimation-config`. The original V8 source generation, reward configuration, terrain revision and control model are preserved. The initial V9 Actor is random. The estimator can be initialized independently using real rollouts from the original 145k policy.
 
 - [Architecture and temporal contract](architecture.md)
 - [Implementation audit](implementation_audit.md)
 - [Validation report](validation_report.md)
-- [Recorded CPU validation](validation.json)
-- [Physical smoke results](smoke_results.json)
+- [Current numerical and physical validation data](optimization_validation.json)
+- [Current GPU benchmark and update counts](optimization_benchmark.json)
+- [Original CPU validation](validation.json)
+- [Original CPU smoke results](smoke_results.json)
 
 ## Reproduction
 
@@ -27,7 +29,7 @@ common=(--reference "$REF" --aligned --execution queued
   --config "$T/v9_training_config.json" --profile-every 0)
 ```
 
-The following commands are for future training. No formal training was launched during this development task. Use new output directories. The estimator pretraining budget below is an adjustable example.
+The following commands are for future training. The completed runs are bounded engineering tests. Use new output directories. The estimator pretraining budget below is an adjustable example.
 
 ### 1. Pretrain the motion estimator using the frozen 145k Actor
 
@@ -50,7 +52,7 @@ OUT="$A/training/v9_fresh"
 
 To initialize the estimator from the previous pretraining example, append `--init-estimator "$A/training/v9_estimator_pretrain/model_1000.pt"` after the separator. An optional `--init-world-model PATH` loads compatible World Model parameters with a fresh optimizer. A full V9 resume uses `--resume PATH` with matching architecture/configuration and a new output directory. The new simulator starts with clean recurrent states and Replay.
 
-The shipping configuration uses 2048 environments, WM batch 2048, imagination batch 4096, micro-batch 1024, H32, history 5 and a 512-step ring. It explicitly selects eager recurrent imagination, fixed-shape eager WM, and eager Critic/lambda returns. GPU validation must precede a resource-intensive run.
+The shipping configuration uses 2048 environments, WM batch 2048, imagination batch 4096, micro-batch 1024, H32, history 5 and a 512-step ring. It enables compiled recurrent imagination, fixed-shape compiled WM, compiled Critic and lambda returns, and a compiled estimator step. The 2048-environment engineering pressure test passed with the full effective batch and horizon.
 
 ### 3. Evaluate, visualize and export a V9 checkpoint
 
@@ -68,8 +70,14 @@ CKPT="$A/training/v9_fresh/model_5000.pt"
   --checkpoint "$CKPT" --output "$A/v9_actor_5000.onnx"
 ```
 
-The evaluator and exporter were exercised on the CPU smoke checkpoint. The play adapter uses the same stateful policy, including episode and manual resets. Its interactive window was not exercised during this task.
+The evaluator (clean and noisy) and exporter were exercised on the GPU pressure-test checkpoint. The play adapter uses the same stateful policy, including episode and manual resets. Its interactive window was not exercised during this task.
 
 ## Current status
 
-CPU mathematical, synthetic sequence, H32, recursive ONNX and real MJLab training-chain tests passed. CUDA validation, compiled recurrent imagination and full-scale memory/throughput remain open. The existing M1 job continued on the GPU. The smoke weights are randomly initialized engineering test artifacts and have no validated locomotion performance.
+The GPU training chain and compiled numerical checks passed, including the 2048-environment pressure test. New Replay anchors and adaptive penalties are enabled by default. Evaluation supports clean observations and `--training-wheel-noise` for a wheel-sensor robustness test.
+
+- [Acceleration benchmark](acceleration_benchmark.md)
+- [Adaptive reward design](adaptive_reward_design.md)
+- [Reusable training acceleration guide](../../engineering/go2w_training_acceleration.md)
+
+The engineering checkpoints have no validated locomotion performance. Formal learning quality remains to be measured.

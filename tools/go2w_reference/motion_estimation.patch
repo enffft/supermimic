@@ -1,6 +1,68 @@
+diff --git a/go2w_supermimic/core/adaptive_leg_motion.py b/go2w_supermimic/core/adaptive_leg_motion.py
+new file mode 100644
+--- /dev/null
++++ b/go2w_supermimic/core/adaptive_leg_motion.py
+@@ -0,0 +1,39 @@
++"""Shared adaptive leg and wheel penalties for real and imagined endpoints."""
++import torch
++
++
++def settings(config):
++    return (config or {}).get("adaptive_leg_motion", {})
++
++
++def contact_fraction(env):
++    found = env.scene["wheel_ground_contact"].data.found
++    return (found > 0).float().reshape(env.num_envs, -1).mean(-1)
++
++
++def scales(gravity, contact, command, scan, terrain_type, config):
++    cfg = settings(config)
++    floor = cfg["min_penalty_scale"]
++    tilt = ((gravity[:, :2].norm(dim=-1) - cfg["tilt_relax_start"])
++            / (cfg["tilt_relax_end"]-cfg["tilt_relax_start"])).clamp(0., 1.)
++    if contact is None:
++        contact = torch.ones_like(tilt)
++    support = ((cfg["contact_target"]-contact)/cfg["contact_target"]).clamp(0., 1.)
++    omni = torch.maximum(command[:, 1].abs()/cfg["lateral_release_scale"],
++                         command[:, 2].abs()/cfg["yaw_release_scale"]).clamp(0., 1.)
++    command_scale = 1.-cfg["omni_release"]*omni
++    recovery = 1.-(1.-floor)*torch.maximum(tilt, support)
++    # The lift penalty cannot be reduced by the loss of contact itself.
++    tilt_scale = 1.-(1.-floor)*tilt
++    from .precision_optimization import TERRAIN_TYPES
++    table = command.new_tensor([config["terrain_motion"]["hip_posture_scale"][k] for k in TERRAIN_TYPES])
++    terrain = torch.ones_like(tilt) if terrain_type is None else table[terrain_type.long()]
++    local = scan.reshape(-1, 21, 13)[:, 5:16, 3:10].flatten(1)
++    relief = ((local.amax(-1)-local.amin(-1)-.02)/.04).clamp(0., 1.)
++    terrain = torch.minimum(terrain, 1.-(1.-floor)*relief)
++    leg = torch.minimum(torch.minimum(terrain, recovery), command_scale).clamp(floor, 1.)
++    lift = torch.minimum(torch.minimum(terrain, tilt_scale), command_scale).clamp(floor, 1.)
++    stop = command.abs().amax(-1) <= 1e-6
++    leg = torch.where(stop, tilt_scale.clamp_min(.5), leg)
++    lift = torch.where(stop, terrain.clamp(floor, 1.), lift)
++    return leg, lift
 diff --git a/go2w_supermimic/core/imagine.py b/go2w_supermimic/core/imagine.py
 --- a/go2w_supermimic/core/imagine.py
 +++ b/go2w_supermimic/core/imagine.py
+@@ -46,7 +46,7 @@
+     if scan is None:
+       raise ValueError("Terrain v2 posture reward requires the privileged scan")
+     from .terrain_posture import posture_cost
+-    posture = posture_cost(q, scan, command, terrain_type, optimization)
++    posture = posture_cost(q, scan, command, terrain_type, optimization, state[:, GRAVITY], contact_fraction)
+   terrain = constants.get("terrain_rewards", False)
+   if optimization is not None:
+     from .precision_optimization import velocity_tracking_rewards, upright_scale
+@@ -80,7 +80,7 @@
+     from .rolling_rewards import rolling_costs
+     terms.update(rolling_costs(state if rolling_input is None else rolling_input,
+                                command, scan, constants["default_q"],
+-                               constants.get("rolling_gate_settings")))
++                               constants.get("rolling_gate_settings"), optimization, terrain_type, contact_fraction))
+   if constants.get("obstacle_progress", False):
+     from .obstacle_rewards import obstacle_progress
+     terms["obstacle_progress"] = obstacle_progress(
 @@ -118,13 +118,17 @@
  
  
@@ -22,9 +84,13 @@ diff --git a/go2w_supermimic/core/imagine.py b/go2w_supermimic/core/imagine.py
      contacts = None
      terrain_features = (field.features(state, pose, ground_base, scan)
                          if field is not None and constants.get('precision_optimization') is not None
-@@ -187,13 +191,17 @@
+@@ -185,15 +189,20 @@
+       cont = field.reward_terms(terms, course, nxt, pose, contacts, cont, command)
+     reward = dt * sum(weights[name] * value for name, value in terms.items())
      latest = frame(nxt, action[:, env_action_order], command, bias, noise=noise, noise_draws=noise_draws,
-                    actor_wheel_vel=actor_wheel_vel)
+-                   actor_wheel_vel=actor_wheel_vel)
++                   actor_wheel_vel=actor_wheel_vel, wheel_velocity_noise_amplitude=
++                   estimator.cfg.get("wheel_velocity_noise_amplitude", 0.) if estimator is not None else 0.)
      history = push_history(history, latest, actor.history, actor_wheel_vel=actor_wheel_vel)
 -    return nxt, action, history, pose, next_scan, next_ground_base, reward, cont, next_motion_error
 +    result = (nxt, action, history, pose, next_scan, next_ground_base, reward, cont, next_motion_error)
@@ -42,7 +108,7 @@ diff --git a/go2w_supermimic/core/imagine.py b/go2w_supermimic/core/imagine.py
    """Actor: full discounted return + terminal value. Critic: detached TD(lambda).
  
    Caller freezes dynamics and target critic weights, preserving state gradients.
-@@ -215,7 +223,7 @@
+@@ -215,7 +224,7 @@
      return torch.cat(parts, -1)
    if step_fn is None:
      step_fn = make_imagined_step(model, actor, constants, weights, env_action_order,
@@ -51,7 +117,7 @@ diff --git a/go2w_supermimic/core/imagine.py b/go2w_supermimic/core/imagine.py
    shared_inputs = getattr(target_critic, "_share_rollout_inputs", False)
    returns = getattr(target_critic, "_lambda_returns", lambda_returns)
    rewards, continuations, inputs, next_inputs = [], [], [], []
-@@ -229,13 +237,19 @@
+@@ -229,13 +238,19 @@
      course_args = (seed['course'],)
    else:
      course_args = ()
@@ -76,7 +142,7 @@ diff --git a/go2w_supermimic/core/motion_estimator.py b/go2w_supermimic/core/mot
 new file mode 100644
 --- /dev/null
 +++ b/go2w_supermimic/core/motion_estimator.py
-@@ -0,0 +1,214 @@
+@@ -0,0 +1,236 @@
 +"""Causal blind motion estimation. SE(2) poses store translation and wrapped yaw."""
 +import math
 +import json
@@ -177,6 +243,11 @@ new file mode 100644
 +    for k in ("position_decay_tau_s", "yaw_decay_tau_s", "max_position_error_m", "max_yaw_error_rad"):
 +        if cfg["motion_error"][k] <= 0:
 +            raise ValueError(f"Invalid motion error parameter {k}")
++    cfg.setdefault("wheel_velocity_noise_amplitude", 0.)
++    cfg.setdefault("estimator_gradient_diagnostics_interval", 100)
++    cfg.setdefault("compile_estimator", False)
++    if cfg["wheel_velocity_noise_amplitude"] < 0 or cfg["estimator_gradient_diagnostics_interval"] < 1:
++        raise ValueError("Invalid estimator noise or diagnostic interval")
 +    return cfg
 +
 +
@@ -235,13 +306,18 @@ new file mode 100644
 +        self.labels = ref.new_zeros((*ref.shape[:2], 8))  # velocity, completed delta, GT error
 +        self.episode = torch.zeros(ref.shape[:2], dtype=torch.long, device=ref.device)
 +        self.reset = torch.zeros(ref.shape[:2], dtype=torch.bool, device=ref.device)
++        self.recurrent_before_frame = ref.new_zeros((*ref.shape[:2], STATE_SIZE))
++        self.estimator_version = torch.zeros(ref.shape[:2], dtype=torch.long, device=ref.device)
++        self.seed_age = None
 +
-+    def add(self, frame, velocity, delta, error, episode, reset):
++    def add(self, frame, velocity, delta, error, episode, reset, recurrent_before_frame, estimator_version):
 +        i = self.replay.cursor
 +        self.frames[i].copy_(frame)
 +        self.labels[i].copy_(torch.cat((velocity, delta, error), -1))
 +        self.episode[i].copy_(episode)
 +        self.reset[i].copy_(reset)
++        self.recurrent_before_frame[i].copy_(recurrent_before_frame.detach().masked_fill(reset[:, None], 0.))
++        self.estimator_version[i].fill_(estimator_version)
 +
 +    def indices(self, times, envs, count):
 +        r = self.replay
@@ -254,16 +330,20 @@ new file mode 100644
 +        return indices, valid & same_episode
 +
 +    @torch.no_grad()
-+    def seed(self, estimator, times, envs):
++    def seed(self, estimator, times, envs, estimator_version=0, step_fn=None):
 +        indices, valid = self.indices(times, envs, self.cfg["burn_in"]+1)
-+        frames = self.frames[indices, envs[:, None]]
-+        state = estimator.initial(frames[:, 0])
-+        for t in range(frames.shape[1]):
-+            state, _, _ = estimator(frames[:, t], state, ~valid[:, t])
-+            state = torch.where(valid[:, t, None], state, torch.zeros_like(state))
++        frames = self.frames[indices, envs[:, None]].transpose(0, 1).contiguous()
++        first = indices.gather(1, valid.long().argmax(1, keepdim=True)).squeeze(1)
++        state = self.recurrent_before_frame[first, envs].detach()
++        self.seed_age = (estimator_version-self.estimator_version[first, envs]).detach()
++        resets = self.reset[indices, envs[:, None]]
++        step = estimator if step_fn is None else step_fn
++        for t in range(frames.shape[0]):
++            candidate, _, _ = step(frames[t], state, resets[:, t].contiguous())
++            state = torch.where(valid[:, t, None], candidate, state)
 +        return state
 +
-+    def loss(self, estimator):
++    def loss(self, estimator, step_fn=None):
 +        r, cfg = self.replay, self.cfg
 +        count = cfg["burn_in"]+cfg["sequence_length"]
 +        oldest = r.cursor if r.size == r.length else 0
@@ -273,28 +353,58 @@ new file mode 100644
 +        frames, labels = self.frames[indices, envs], self.labels[indices, envs]
 +        episodes = self.episode[indices, envs]
 +        resets = self.reset[indices, envs].clone()
-+        resets[:, 0] = True
 +        resets[:, 1:] |= episodes[:, 1:] != episodes[:, :-1]
-+        state = estimator.initial(frames[:, 0])
-+        losses = []
++        state = self.recurrent_before_frame[indices[:, 0], envs[:, 0]].detach()
++        step = estimator if step_fn is None else step_fn
++        frames = frames.transpose(0, 1).contiguous()
++        resets = resets.transpose(0, 1).contiguous()
++        predictions, deltas, residuals = [], [], []
 +        for t in range(count):
 +            with torch.set_grad_enabled(t >= cfg["burn_in"]):
-+                state, delta, residual = estimator(frames[:, t], state, resets[:, t])
++                state, delta, residual = step(frames[t], state, resets[t])
 +                if t >= cfg["burn_in"]:
-+                    label = labels[:, t]
-+                    active = (~resets[:, t]).float()
-+                    vel = torch.nn.functional.smooth_l1_loss(state[:, 64:66]/.3, label[:, :2]/.3)
-+                    difference = compose(inverse(label[:, 2:5]), delta)
-+                    inc = (torch.nn.functional.smooth_l1_loss(difference/.006, torch.zeros_like(difference),
-+                           reduction="none").mean(-1)*active).sum()/active.sum().clamp_min(1)
-+                    err = torch.nn.functional.smooth_l1_loss(state[:, 67:70]/.1, label[:, 5:8]/.1)
-+                    reg = (residual/.001).square().mean()
-+                    losses.append(torch.stack((vel, inc, err, reg)))
-+        return torch.stack(losses).mean(0)
++                    predictions.append(state[:, 64:70])
++                    deltas.append(delta)
++                    residuals.append(residual)
++        # Batch the four supervised reductions, retaining the original
++        # per-time valid-count normalization for increments.
++        pred, delta, residual = map(torch.stack, (predictions, deltas, residuals))
++        label = labels[:, cfg["burn_in"]:].transpose(0, 1)
++        active = (~resets[cfg["burn_in"]:]).float()
++        vel = torch.nn.functional.smooth_l1_loss(pred[..., :2]/.3, label[..., :2]/.3)
++        difference = compose(inverse(label[..., 2:5]), delta)
++        per_row = torch.nn.functional.smooth_l1_loss(difference/.006, torch.zeros_like(difference),
++                                                     reduction="none").mean(-1)
++        inc = ((per_row*active).sum(-1)/active.sum(-1).clamp_min(1)).mean()
++        err = torch.nn.functional.smooth_l1_loss(pred[..., 3:6]/.1, label[..., 5:8]/.1)
++        reg = (residual/.001).square().mean()
++        return torch.stack((vel, inc, err, reg))
 diff --git a/go2w_supermimic/core/policy.py b/go2w_supermimic/core/policy.py
 --- a/go2w_supermimic/core/policy.py
 +++ b/go2w_supermimic/core/policy.py
-@@ -97,8 +97,9 @@
+@@ -48,7 +48,7 @@
+   return previous, wheel
+ 
+ 
+-def frame(state, last_env_action, command, bias, noise=False, noise_draws=None, *, actor_wheel_vel=False):
++def frame(state, last_env_action, command, bias, noise=False, noise_draws=None, *, actor_wheel_vel=False, wheel_velocity_noise_amplitude=0.):
+   """Exactly the term order/scaling in env.flat (noise before scaling)."""
+   values = [state[:, ANG_VEL], state[:, GRAVITY], state[:, LEG_POS] + bias, state[:, LEG_VEL]]
+   if noise:
+@@ -56,7 +56,11 @@
+     values = [v + (r * 2 - 1) * w for v, r, w in zip(values, draws, (.2, .05, .01, 1.5))]
+   values[3] = values[3] * .05
+   if actor_wheel_vel:
+-    values.append(state[:, WHEEL_VEL] * WHEEL_OBSERVATION_SCALE)
++    wheel = state[:, WHEEL_VEL]
++    if noise and wheel_velocity_noise_amplitude:
++      draw = torch.rand_like(wheel) if noise_draws is None else noise_draws[4]
++      wheel = wheel + (2*draw-1)*wheel_velocity_noise_amplitude
++    values.append(wheel * WHEEL_OBSERVATION_SCALE)
+   return torch.cat((*values, last_env_action, command), -1)
+ 
+ 
+@@ -97,8 +101,9 @@
  
  
  class Actor(Network):
@@ -306,7 +416,7 @@ diff --git a/go2w_supermimic/core/policy.py b/go2w_supermimic/core/policy.py
      self.scan_dim = scan_dim
      self.actor_wheel_vel = actor_wheel_vel
      self.history, self.hidden = history, tuple(hidden)
-@@ -116,6 +117,10 @@
+@@ -116,6 +121,10 @@
    history = checkpoint["history"]
    if "actor" in checkpoint:
      dim = checkpoint["actor"]["net.0.weight"].shape[1]
@@ -317,7 +427,7 @@ diff --git a/go2w_supermimic/core/policy.py b/go2w_supermimic/core/policy.py
      if dim not in (FRAME_DIM * history, WHEEL_FRAME_DIM * history):
        raise ValueError("Unsupported actor observation dimension")
      inferred = dim == WHEEL_FRAME_DIM * history
-@@ -135,9 +140,36 @@
+@@ -135,9 +144,36 @@
  def load_actor(checkpoint, device="cpu"):
    if checkpoint.get("format") not in (POLICY_FORMAT, "go2w-terrain-policy-v1"):
      raise ValueError("Expected a Go2W policy checkpoint, not Go2 or dynamics-only weights")
@@ -410,10 +520,82 @@ diff --git a/go2w_supermimic/core/replay.py b/go2w_supermimic/core/replay.py
        metrics=actor_sample_metrics(selected_data['command'],selected_data.get('course'),1.,0.)
        fallback_counts=torch.bincount(
            skill_ids(selected_data['command'],selected_data.get('course')).clamp_min(0),minlength=12)
+diff --git a/go2w_supermimic/core/rolling_rewards.py b/go2w_supermimic/core/rolling_rewards.py
+--- a/go2w_supermimic/core/rolling_rewards.py
++++ b/go2w_supermimic/core/rolling_rewards.py
+@@ -49,10 +49,15 @@
+   return state[:,:1] + (point*up[:,None,:]).sum(-1) - radius_z
+ 
+ 
+-def rolling_costs(state, command, scan, default_q, settings=None):
++def rolling_costs(state, command, scan, default_q, settings=None, config=None, terrain_type=None, contact_fraction=None):
+   gate = rolling_gate(scan, command, settings)
+   # Tolerate 5 mm of clearance; no positive reward for lifting anywhere.
+   lift = ((wheel_bottom_height(state,default_q)-.005).clamp_min(0)/.05).square().sum(-1)
++  from .adaptive_leg_motion import settings as adaptive_settings, scales
++  if adaptive_settings(config).get("enabled", False):
++    leg_scale, lift_scale = scales(state[:, GRAVITY], contact_fraction, command, scan, terrain_type, config)
++    return {'unnecessary_wheel_lift': lift_scale*lift,
++            'rolling_leg_motion': leg_scale*state[:, LEG_VEL].square().mean(-1)}
+   # Reference mjlab task uses mean squared speed and relaxes during recovery.
+   tilt = (state[:,GRAVITY][:,:2].norm(dim=-1)-.08).div(.22).clamp(0.,1.)
+   motion = state[:,LEG_VEL].square().mean(-1) * (1.-.8*tilt)
+@@ -77,6 +82,10 @@
+   settings = getattr(env, '_precision_optimization_config', {}).get('rolling_gate')
+   if settings is not None and not settings.get('enabled', True):
+     settings = None
++  config = getattr(env, "_precision_optimization_config", None)
++  from .adaptive_leg_motion import settings as adaptive_settings, contact_fraction
++  contact = contact_fraction(env) if adaptive_settings(config).get("enabled", False) else None
++  terrain_type = env.scene.terrain.terrain_types
+   return rolling_costs(rolling_state(state, bridge.field, pose), env.command_manager.get_command('twist'),
+                        bridge.field.scan(state, pose),
+-                       bridge.robot.data.default_joint_pos[0,bridge.legs], settings)[term]
++                       bridge.robot.data.default_joint_pos[0,bridge.legs], settings, config, terrain_type, contact)[term]
+diff --git a/go2w_supermimic/core/terrain_posture.py b/go2w_supermimic/core/terrain_posture.py
+--- a/go2w_supermimic/core/terrain_posture.py
++++ b/go2w_supermimic/core/terrain_posture.py
+@@ -4,7 +4,7 @@
+ LEG_SCALES = (0.25, 0.6, 0.8) * 4
+ 
+ 
+-def posture_cost(q, scan, command=None, terrain_type=None, config=None):
++def posture_cost(q, scan, command=None, terrain_type=None, config=None, gravity=None, contact_fraction=None):
+   # Only supporting/approaching ground near the body relaxes thigh/calf posture.
+   local = scan.reshape(-1, 21, 13)[:, 5:16, 3:10].flatten(1)
+   relief = ((local.amax(-1) - local.amin(-1)) / 0.12).clamp(0., 1.)
+@@ -16,6 +16,18 @@
+   else:
+     from .precision_optimization import terrain_posture_scales
+     hip_scale, leg_scale = terrain_posture_scales(command, terrain_type, config)
++  from .adaptive_leg_motion import settings, scales
++  if settings(config).get("enabled", False):
++    # Retain the terrain-specific hip offset preference and use a continuous
++    # omni release for both posture and motion. Combine by minimum, once.
++    from .precision_optimization import TERRAIN_TYPES
++    table = command.new_tensor([config["terrain_motion"]["hip_posture_scale"][k] for k in TERRAIN_TYPES])
++    hip_scale = torch.ones_like(multiplier) if terrain_type is None else table[terrain_type.long()]
++    leg_gate, _ = scales(gravity, contact_fraction, command, scan, terrain_type, config)
++    floor = settings(config)["min_penalty_scale"]
++    hip_scale = torch.minimum(hip_scale, leg_gate).clamp_min(floor)
++    leg_scale = torch.minimum(multiplier, leg_gate).clamp_min(floor)
++    multiplier = 1.
+   hip = 2.0 * hip_scale * legs[:, :, 0].sum(-1)
+   leg = multiplier * leg_scale * legs[:, :, 1:].sum((1, 2))
+   return hip + leg
+@@ -32,5 +44,7 @@
+   command = env.command_manager.get_command("twist")
+   config = getattr(env, "_precision_optimization_config", None)
+   terrain_type = env.scene.terrain.terrain_types if hasattr(env.scene, "terrain") else None
++  from .adaptive_leg_motion import settings, contact_fraction
++  contact = contact_fraction(env) if settings(config).get("enabled", False) else None
+   return posture_cost(q, bridge.field.scan(bridge.state(), bridge.pose()),
+-                      command, terrain_type, config)
++                      command, terrain_type, config, d.projected_gravity_b, contact)
 diff --git a/go2w_supermimic/core/train.py b/go2w_supermimic/core/train.py
 --- a/go2w_supermimic/core/train.py
 +++ b/go2w_supermimic/core/train.py
-@@ -118,9 +118,27 @@
+@@ -118,9 +118,31 @@
        {"contacts":args.terrain_revision >= 4, "collisions":args.terrain_revision >= 7 and not teacher,
         **({"decimation":getattr(args,"physics_decimation",4), "dt":getattr(args,"control_dt",.02)}
            if self.precision_config is not None and not teacher else {})} if field is not None else {})).to(args.device)
@@ -428,6 +610,10 @@ diff --git a/go2w_supermimic/core/train.py b/go2w_supermimic/core/train.py
 +      from .motion_estimator import MotionEstimator, load_config as load_motion_config
 +      self.motion_cfg = load_motion_config(args.motion_estimation_config)
 +      self.estimator = MotionEstimator(self.motion_cfg).to(args.device)
++      self.estimator_step = self.estimator
++      if self.motion_cfg["compile_estimator"]:
++        from .training_acceleration import compile_kernel
++        self.estimator_step = compile_kernel(self.estimator.forward, preserve_eager_rounding=True)
 +      self.estimator_optimizer = torch.optim.Adam(self.estimator.parameters(), lr=self.motion_cfg["lr"])
 +      if args.init_estimator:
 +        source = torch.load(args.init_estimator, map_location=args.device, weights_only=True)
@@ -442,28 +628,53 @@ diff --git a/go2w_supermimic/core/train.py b/go2w_supermimic/core/train.py
      self.critic = Network(CRITIC_DIM + extra + (3 if self.precision_config is not None else 0),
                            1, tuple(args.critic_hidden)).to(args.device)
      self.target = copy.deepcopy(self.critic)
-@@ -181,6 +199,20 @@
+@@ -141,6 +163,8 @@
+     from .replay import AdaptiveSkillSampler
+     self.adaptive_sampler=AdaptiveSkillSampler(args.device)
+     initialize_learner(self)
++    if self.estimator is not None:
++      self.execution_modes["estimator_step_compiled"] = self.motion_cfg["compile_estimator"]
+ 
+   def critic_input(self, state, command, context, previous, pose, motion_error=None):
+     x = critic_input(state, command, context, previous)
+@@ -181,6 +205,27 @@
      self.optimizer_steps["world_model"] += 1
      return self.metric(loss)
  
 +  def fit_estimator(self, motion):
-+    losses = motion.loss(self.estimator)
++    losses = motion.loss(self.estimator, self.estimator_step)
 +    weights = losses.new_tensor(self.motion_cfg["loss_weights"])
 +    loss = (losses * weights).sum()
 +    parameters = list(self.estimator.parameters())
-+    gradients = [torch.autograd.grad(term, parameters, retain_graph=True, allow_unused=True)
-+                 for term in losses.unbind()]
-+    norms = [sum(g.detach().square().sum() for g in group if g is not None).sqrt().item()
-+             for group in gradients]
++    interval = self.motion_cfg["estimator_gradient_diagnostics_interval"]
++    norms = self.estimator_metrics.get("gradient_norms")
++    diagnostic = (self.estimator_updates+1) % interval == 0
++    if diagnostic:
++      gradients = [torch.autograd.grad(term, parameters, retain_graph=True, allow_unused=True)
++                   for term in losses.unbind()]
++      norms = torch.stack([sum(g.detach().square().sum() for g in group if g is not None).sqrt()
++                           for group in gradients])
 +    if update(self.estimator_optimizer, loss, parameters):
 +      self.estimator_updates += 1
-+    self.estimator_metrics = dict(losses=losses.detach().tolist(), gradient_norms=norms,
-+                                  updates=self.estimator_updates)
++    last_diagnostic = self.estimator_metrics.get("diagnostic_update")
++    self.estimator_metrics = dict(losses=losses.detach(), gradient_norms=norms,
++                                  updates=self.estimator_updates, diagnostic_update=last_diagnostic)
++    if diagnostic:
++      self.estimator_metrics["diagnostic_update"] = self.estimator_updates
 +
    def metric(self, loss):
      return loss.detach() if self.args.execution == "queued" else loss.item()
  
-@@ -197,7 +229,7 @@
+@@ -188,7 +233,7 @@
+     args = self.args
+     if args.compile_imagination and self.imagined_step is None:
+       step = make_imagined_step(self.model,self.actor,constants,weights,env_order,
+-                                dt=dt,field=self.field)
++                                dt=dt,field=self.field,estimator=self.actor_estimator)
+       from .training_acceleration import compile_kernel
+       self.imagined_step = compile_kernel(
+           step, preserve_eager_rounding=getattr(self.model, "structured_dynamics", False))
+@@ -197,7 +242,7 @@
      self.execution_counts["imagination_calls"] += 1
      if getattr(self.target, "_lambda_returns", None) is not None:
        self.execution_counts["lambda_return_calls"] += 1
@@ -472,7 +683,7 @@ diff --git a/go2w_supermimic/core/train.py b/go2w_supermimic/core/train.py
        if args.imag_micro_batch:
          result = accumulated_actor(rollout, self, seed, constants, weights, env_order, dt,
                                     finish_update, update_actor=update_actor)
-@@ -212,7 +244,7 @@
+@@ -212,7 +257,7 @@
            actor_loss, inputs, targets = rollout(
              self.model, self.actor, self.target, seed, constants, weights, env_order,
              horizon=args.horizon, dt=dt, gamma=args.gamma, lam=args.lam, field=self.field,
@@ -481,7 +692,7 @@ diff --git a/go2w_supermimic/core/train.py b/go2w_supermimic/core/train.py
          if not torch.isfinite(actor_loss):
            self.skipped_updates += 1
            return None, None
-@@ -284,6 +316,21 @@
+@@ -284,6 +329,21 @@
          effective_joint_iteration=self.optimizer_steps["actor"] - self.joint_actor_origin_updates,
          logical_actor_iteration=self.args.logical_actor_start + self.optimizer_steps["actor"] - self.joint_actor_origin_updates,
        )
@@ -503,7 +714,7 @@ diff --git a/go2w_supermimic/core/train.py b/go2w_supermimic/core/train.py
      checkpoint.update(metadata)
      path = Path(path)
      path.parent.mkdir(parents=True, exist_ok=True)
-@@ -319,6 +366,14 @@
+@@ -319,6 +379,16 @@
        raise ValueError("Terrain revision/action scale differs; start a new run for a different revision")
      if checkpoint_wheel_vel(ckpt) != self.actor.actor_wheel_vel:
        raise ValueError("Resume requires the same Actor observation schema and optimizer shape")
@@ -515,10 +726,12 @@ diff --git a/go2w_supermimic/core/train.py b/go2w_supermimic/core/train.py
 +      self.estimator.load_state_dict(ckpt["motion_estimator_state_dict"])
 +      self.estimator_optimizer.load_state_dict(ckpt["motion_estimator_optimizer"])
 +      self.estimator_updates = ckpt["motion_estimator_updates"]
++    if tuple(ckpt["actor_hidden"]) != self.actor.hidden:
++      raise ValueError("Resume requires matching Actor hidden widths")
      self.actor.load_state_dict(ckpt["actor"])
      self.model.load_state_dict(self.model_class.from_checkpoint(ckpt["world_model"]).state_dict())
      migration_from_v7 = False
-@@ -425,11 +480,15 @@
+@@ -425,11 +495,16 @@
                   help="Revision 8 is the isolated precision post-training terrain profile")
    p.add_argument("--command-curriculum", action="store_true", help="Progressively widen velocity ranges")
    p.add_argument("--command-curriculum-start", type=int, default=0, help="Learner iteration where the velocity schedule starts; preserve on resume")
@@ -531,37 +744,52 @@ diff --git a/go2w_supermimic/core/train.py b/go2w_supermimic/core/train.py
 +  p.add_argument("--motion-estimation-config", default="")
 +  p.add_argument("--estimator-pretrain-only", action="store_true")
 +  p.add_argument("--init-estimator", default="")
++  p.add_argument("--replay-prefill-steps", type=int, default=0, help="Extra physical collection at the first iteration for bounded engineering benchmarks")
 +  p.add_argument("--init-world-model", default="")
    p.add_argument("--command-transition-trace", action="store_true",
                   help="Trace actual reward inputs and command/motion-error transitions")
    p.add_argument("--physics-validation-only", action="store_true",
-@@ -441,6 +500,25 @@
+@@ -441,6 +516,25 @@
  def main(argv=None):
    p = parser()
    args = p.parse_args(argv)
 +  if args.motion_estimation_config:
 +    from .motion_estimator import load_config as load_motion_config
 +    motion_cfg = load_motion_config(args.motion_estimation_config)
++    if not 0 <= args.replay_prefill_steps <= args.buffer_len-args.num_steps_per_env:
++      p.error("Replay prefill must fit the configured ring")
 +    if args.resume and (args.init_estimator or args.init_world_model):
 +      p.error("Resume cannot also initialize estimator or World Model")
 +    if args.history != 5 or args.buffer_len < motion_cfg["burn_in"]+motion_cfg["sequence_length"]:
 +      p.error("V9 requires 5 history frames and sufficient Replay for estimator sequences")
 +    if not args.estimator_pretrain_only and not args.imag_micro_batch:
 +      p.error("V9 uses the micro-batch Actor path to preserve the symmetry objective")
-+    if args.compile_imagination:
-+      p.error("V9 recurrent imagination currently requires explicit eager execution")
 +    if args.estimator_pretrain_only:
 +      if not args.init_actor or args.resume or args.actor_observe_wheel_velocity:
 +        p.error("Estimator pretraining requires --init-actor with the legacy 245D Actor")
 +      args.actor_hidden = [256, 128, 64]
-+    elif not args.actor_observe_wheel_velocity or args.actor_hidden != [512, 256, 64] or args.init_actor:
-+      p.error("V9 requires wheel observations and a fresh 512/256/64 Actor (or V9 resume)")
++    elif not args.actor_observe_wheel_velocity or args.init_actor:
++      p.error("V9 requires wheel observations and a fresh Actor (or matching V9 resume)")
 +  elif args.estimator_pretrain_only or args.init_estimator:
 +    p.error("Estimator options require --motion-estimation-config")
    if args.wm_warm_start_only and args.critic_warm_start_only:
      p.error("Choose WM warm-start or Critic warm-start, not both")
    precision_config = (load_config(args.precision_optimization_config)
-@@ -644,6 +722,8 @@
+@@ -572,6 +666,13 @@
+         severe_force_threshold=collision['severe_force_threshold_n'],
+         terminate_on_severe=collision['terminate_on_severe'],
+         terminate_on_light=collision['terminate_on_light'])
++  if args.motion_estimation_config:
++    if args.actor_observe_wheel_velocity:
++      from mjlab.utils.noise import UniformNoiseCfg
++      amplitude = motion_cfg["wheel_velocity_noise_amplitude"]
++      cfg.observations["actor"].terms["wheel_vel"].noise = UniformNoiseCfg(n_min=-amplitude, n_max=amplitude)
++    if motion_cfg.get("adaptive_leg_motion") is not None:
++      precision_config["adaptive_leg_motion"] = motion_cfg["adaptive_leg_motion"]
+   cfg.seed = args.seed
+   cfg.scene.num_envs = args.num_envs
+   args.physics_decimation = int(cfg.decimation)
+@@ -644,6 +745,8 @@
        bridge = Go2WBridge(env)
      learner = Learner(args, field)
      terrain_warmstart = None
@@ -570,7 +798,16 @@ diff --git a/go2w_supermimic/core/train.py b/go2w_supermimic/core/train.py
      if args.init_actor:
        ckpt = torch.load(args.init_actor, map_location=args.device, weights_only=True)
        if ckpt.get("format") not in (POLICY_FORMAT, "go2w-terrain-policy-v1") or ckpt["history"] != args.history:
-@@ -708,10 +788,18 @@
+@@ -697,6 +800,8 @@
+                 "method": "compatible actor checkpoint terrain_state distribution only; Replay and optimizer resume disabled",
+             }
+             print("Terrain distribution warm-start: " + json.dumps(terrain_warmstart), flush=True)
++    if learner.motion_cfg is not None and learner.motion_cfg.get("adaptive_leg_motion") is not None:
++      learner.precision_config["adaptive_leg_motion"] = learner.motion_cfg["adaptive_leg_motion"]
+     constants = constants_from_bridge(bridge)
+     if precision_config is not None:
+       constants['precision_optimization'] = precision_config
+@@ -708,12 +813,23 @@
        constants['obstacle_progress_command_tolerances'] = (.05, .10)
      weights = {name: term.weight for name, term in cfg.rewards.items()}
      contact_targets = args.terrain and args.terrain_revision >= 4
@@ -582,6 +819,8 @@ diff --git a/go2w_supermimic/core/train.py b/go2w_supermimic/core/train.py
 +    if learner.estimator is not None:
 +      from .motion_estimator import MotionReplay, latest_frame, actor_features, horizontal_velocity, error_step
 +      replay.motion = MotionReplay(replay, learner.motion_cfg)
++      motion_storage = sum(t.numel()*t.element_size() for t in vars(replay.motion).values() if isinstance(t, torch.Tensor))
++      print(f"V9 motion Replay storage: {motion_storage/2**20:.2f} MiB", flush=True)
 +      recurrent = learner.estimator.initial(replay.data["state"][0])
 +      motion_reset = torch.ones(args.num_envs, dtype=torch.bool, device=args.device)
 +      completed_delta = recurrent.new_zeros((args.num_envs, 3))
@@ -589,8 +828,20 @@ diff --git a/go2w_supermimic/core/train.py b/go2w_supermimic/core/train.py
 +      motion_episode = torch.zeros(args.num_envs, dtype=torch.long, device=args.device)
      replay.queued = queued
      start = learner.load(args.resume, bridge.to_env, env.step_dt) if args.resume else 0
++    recurrent_version = learner.estimator_updates
      if precision_config is not None and args.actor_schedule_start < 0:
-@@ -885,10 +973,21 @@
+       args.actor_schedule_start=start+(0 if (args.wm_warm_start_only or args.critic_warm_start_only) else args.warmup)
+     if args.command_curriculum:
+@@ -844,7 +960,7 @@
+         if args.command_curriculum and args.terrain_revision < 5:
+           command_stage = set_command_stage(env.command_manager.get_term("twist").cfg,
+                                              step - args.command_curriculum_start)
+-        for _ in range(args.num_steps_per_env):
++        for _ in range(args.num_steps_per_env + (args.replay_prefill_steps if step == start else 0)):
+           with torch.no_grad():
+             history = obs["actor"].clone()
+             state, pose, context = bridge.state(), bridge.pose(), bridge.context()
+@@ -885,10 +1001,24 @@
                obstacle_entry_prefix_finishes += (entry_event == 2).sum()
                env._precision_entry_event.zero_()
              actor_obs = torch.cat((history, scan), -1) if learner.actor.scan_dim else history
@@ -598,12 +849,15 @@ diff --git a/go2w_supermimic/core/train.py b/go2w_supermimic/core/train.py
 +            if learner.estimator is not None:
 +              motion_frame = latest_frame(history, learner.actor.actor_wheel_vel, args.history)
 +              if args.estimator_pretrain_only:
-+                motion_frame = torch.cat((motion_frame[:, :30], state[:, 34:38]*.05, motion_frame[:, 30:]), -1)
++                wheel = state[:, 34:38]
++                wheel = wheel + (2*torch.rand_like(wheel)-1)*learner.motion_cfg["wheel_velocity_noise_amplitude"]
++                motion_frame = torch.cat((motion_frame[:, :30], wheel*.05, motion_frame[:, 30:]), -1)
 +              gt_error = error_step(gt_error, completed_delta, recurrent[:, 70:73], motion_frame[:, 50:],
 +                                    ~motion_reset[:, None], env.step_dt, learner.motion_cfg["motion_error"])
-+              recurrent, _, _ = learner.estimator(motion_frame, recurrent, motion_reset)
 +              replay.motion.add(motion_frame, horizontal_velocity(state), completed_delta,
-+                                gt_error, motion_episode, motion_reset)
++                                gt_error, motion_episode, motion_reset, recurrent, recurrent_version)
++              recurrent, _, _ = learner.estimator(motion_frame, recurrent, motion_reset)
++              recurrent_version = learner.estimator_updates
 +              if learner.actor_estimator is not None:
 +                actor_obs = actor_features(history, recurrent)
 +            if not (args.estimator_pretrain_only or args.wm_warm_start_only or args.critic_warm_start_only
@@ -614,7 +868,7 @@ diff --git a/go2w_supermimic/core/train.py b/go2w_supermimic/core/train.py
                learner.critic.norm.update(learner.critic_input(
                    state, command, context, previous, pose,
                    env._precision_motion_error if precision_config is not None else None))
-@@ -941,6 +1040,11 @@
+@@ -941,6 +1071,11 @@
              real_reward = torch.where(bad, torch.zeros_like(real_reward), real_reward)
              nxt, new_pose = bridge.state(), bridge.pose()
              delta = pose_delta(pose, new_pose)
@@ -626,7 +880,7 @@ diff --git a/go2w_supermimic/core/train.py b/go2w_supermimic/core/train.py
              step_contacts=bridge.contacts() if contact_targets else None
              if precision_config is not None:
                error_after_reward=env._precision_motion_error.clone()
-@@ -1140,11 +1244,11 @@
+@@ -1140,11 +1275,11 @@
                  model_context=torch.cat((context,field.features(state,pose,ground_base)),-1)
                else:
                  model_context=torch.cat((context,scan),-1)
@@ -640,7 +894,7 @@ diff --git a/go2w_supermimic/core/train.py b/go2w_supermimic/core/train.py
                  learner.model.update_stats(state[rows],action[rows],previous[rows],model_context[rows],
                      nxt[rows],delta[rows])
              if queued:
-@@ -1156,13 +1260,15 @@
+@@ -1156,13 +1291,15 @@
                previous[~valid], ou[~valid] = 0., 0.
            learner.env_steps += 1
          wm_loss = actor_loss = critic_loss = None
@@ -658,7 +912,7 @@ diff --git a/go2w_supermimic/core/train.py b/go2w_supermimic/core/train.py
              keys = ("state", "previous", "history", "command", "context", "bias", "world_pose",
                      *(('motion_error', 'course') if precision_config is not None else ())) if queued else None
              if (precision_config is not None
-@@ -1183,13 +1289,15 @@
+@@ -1183,13 +1320,16 @@
                adaptive_replacement_fallbacks += adaptive_metrics.get(
                    'adaptive_replacement_fallback',torch.zeros((),device=args.device)).long()
              else:
@@ -671,23 +925,54 @@ diff --git a/go2w_supermimic/core/train.py b/go2w_supermimic/core/train.py
                replay_low_speed_counts += seed_counts
                replay_zero_count += (seed['command'].abs().amax(-1) <= 1e-6).sum()
 +            if learner.actor_estimator is not None:
-+              seed["recurrent"] = replay.motion.seed(learner.estimator, seed.pop("_time"), seed.pop("_env"))
++              seed["recurrent"] = replay.motion.seed(learner.estimator, seed.pop("_time"), seed.pop("_env"),
++                                                     learner.estimator_updates, learner.estimator_step)
              actor_loss, critic_loss = learner.improve(
                  seed, constants, weights, bridge.to_env, env.step_dt,
                  update_actor=not args.critic_warm_start_only)
-@@ -1253,6 +1361,8 @@
+@@ -1253,6 +1393,12 @@
                         stage_local_actor_steps=stage_local_actor_steps,
                         logical_actor_iteration=args.logical_actor_start + joint_actor_steps,
                         rejected_actor_updates=actor_rejections)
 +          if learner.estimator is not None:
-+            row["motion_estimator"] = learner.estimator_metrics
++            row["motion_estimator"] = {k: v.detach().tolist() if isinstance(v, torch.Tensor) else v
++                                       for k, v in learner.estimator_metrics.items()}
++            if replay.motion.seed_age is not None:
++              row["motion_estimator"]["anchor_age_mean"] = replay.motion.seed_age.float().mean().item()
++              row["motion_estimator"]["anchor_age_max"] = replay.motion.seed_age.max().item()
            row['execution_modes'] = dict(getattr(learner, 'execution_modes', {}))
            row['execution_calls'] = dict(learner.execution_counts)
            if terrain_warmstart is not None and step + 1 == args.log_interval:
 diff --git a/go2w_supermimic/core/training_accumulation.py b/go2w_supermimic/core/training_accumulation.py
 --- a/go2w_supermimic/core/training_accumulation.py
 +++ b/go2w_supermimic/core/training_accumulation.py
-@@ -63,6 +63,7 @@
+@@ -6,12 +6,12 @@
+ import torch
+ 
+ 
+-def observation_noise(state, horizon):
++def observation_noise(state, horizon, wheel_noise=False):
+     """Draw once in the reference eager order (time, observation term, trajectory)."""
+     return tuple(
+         torch.stack(term) for term in zip(*(
+             tuple(torch.rand((len(state), width), dtype=state.dtype, device=state.device)
+-                  for width in (3, 3, 12, 12))
++                  for width in ((3, 3, 12, 12, 4) if wheel_noise else (3, 3, 12, 12)))
+             for _ in range(horizon)
+         ))
+     )
+@@ -32,7 +32,9 @@
+     optimizer = learner.optimizers[1]
+     optimizer.zero_grad(set_to_none=True)
+     size = len(seed["state"])
+-    noise = observation_noise(seed["state"], args.horizon)
++    estimator = getattr(learner, "actor_estimator", None)
++    wheel_noise = estimator is not None and estimator.cfg.get("wheel_velocity_noise_amplitude", 0.) > 0
++    noise = observation_noise(seed["state"], args.horizon, wheel_noise)
+     total_base_loss = seed["state"].new_zeros(())
+     total_symmetry_loss = seed["state"].new_zeros(())
+     symmetry_config = getattr(learner, "precision_config", None)
+@@ -63,6 +65,7 @@
                  constants, weights, order, horizon=args.horizon, dt=dt, gamma=args.gamma, lam=args.lam,
                  field=learner.field, step_fn=learner.imagined_step,
                  noise_draws=tuple(draw[:, part] for draw in noise),
@@ -695,7 +980,7 @@ diff --git a/go2w_supermimic/core/training_accumulation.py b/go2w_supermimic/cor
              )
          if not torch.isfinite(loss):
              optimizer.zero_grad(set_to_none=True)
-@@ -78,8 +79,12 @@
+@@ -78,8 +81,12 @@
          symmetry_contribution = loss.new_zeros(())
          if symmetry_enabled:
              from .precision_optimization import symmetry_samples

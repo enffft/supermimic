@@ -1,82 +1,67 @@
-# V9 validation report
+# V9 architecture correction and GPU validation
 
-All validation was performed on CPU in the existing Go2W Python environment. An M1 training process occupied the GPU during the experiment. CPU tests used single-thread BLAS and low process priority. The full-scale V9 training configuration was prepared for future use.
+The previous CPU-only implementation is recorded in Git commit b866a6c and its original validation JSON. This revision adds recurrent anchors, adaptive rewards, wheel observation noise and the compiled GPU training path.
 
-## Mathematical and network verification
+## Acceptance
 
-| Check | Result |
-|---|---|
-| Zero and perfect tracking | Pass |
-| Constant 0.02 m/s velocity deficit, tau=3 s | 0.0601974 m after 30 s, consistent with the discrete decay formula |
-| Euclidean translation and wrapped yaw limits | Pass |
-| Pure rotation of previous error and mixed SE(2) composition | Pass |
-| SE(2) exp/log/inverse and finite zero-angle gradient | Pass |
-| Tilted-frame horizontal velocity and yaw rate | Pass |
-| Zero residual equals midpoint integration | Pass |
-| Immediate stop, GRU continuation, restart and isolated reset | Pass |
-| Previous-command time alignment | Pass |
-| Term-major history extraction and Actor input shape | Pass |
-| Sagittal mirror round-trip and eligible symmetry gradient | Pass |
-| Privileged velocity/height perturbation | Pass |
-| Replay ring wrap and episode-aware burn-in | Pass |
+- [x] Actor default widths 512/256/128, configurable widths and checkpoint validation.
+- [x] Pre-frame Replay anchors, episode/reset masks and estimator version stamps.
+- [x] Anchored supervised sequence initialization and online GT label scope.
+- [x] Fixed-weight online versus imagination seed equivalence.
+- [x] Fixed-shape compiled WM, Critic loss and lambda returns.
+- [x] Compiled recurrent imagination and estimator step.
+- [x] Low-frequency loss-gradient diagnostics and batched sequence reductions.
+- [x] Adaptive leg velocity, posture and wheel-lift penalties.
+- [x] Real/shared imagined reward endpoint parity.
+- [x] Wheel observation noise of ±0.25 rad/s before 0.05 scaling.
+- [x] GPU end-to-end training, saved checkpoint resume and frozen 145k pretraining.
+- [x] 64, 512, 1024 and 2048 environment populated-Replay pressure tests.
+- [x] V8 opt-off compatibility.
+- [x] Reusable acceleration defaults and engineering guide.
 
-Synthetic sequence fitting reduced normalized total loss from 0.22661 to 0.00202 in 25 updates. GRU, velocity and residual head gradients were finite and nonzero. The H32 synthetic model test produced a nonzero action-to-estimator gradient norm of 0.04869 and matching full-batch/micro-batch gradients with identical noise. During Actor/Critic optimization every estimator parameter remained exactly equal to its saved value.
+## Recurrent initialization
 
-## Real MJLab physical training smoke
+A 560-step native MuJoCo physical observation trace used a zero-output velocity head to expose a sustained commanded motion deficit, then a frozen 145k policy for movement. The first segment used a 0.02 m/s command and held actuator action at zero, the next segment used a zero command, and the final segment used a mixed command. Two recurrent streams used independent artificial episode resets to exercise the ring and reset masks. The ring held 160 rows, so multiple wraparounds occurred. These are engineered consistency cases.
 
-The formal wrapper materialized the actual pinned V8+V9 source and launched the terrain revision 8 environment on CPU using MuJoCo Warp CPU kernels. Each run used 16 environments, 20 ms control, FP32, WM window 8, WM batch 4/micro-batch 2, imagination batch 4/micro-batch 2, H32, one Critic epoch and minibatch. For a short test the estimator used burn-in 3, supervised length 5 and batch 4.
+At fixed weights, anchored reconstruction matched every online recurrent state in the sampled rows. The old 50-frame zero-start reconstruction produced up to 0.01994 m position-component RMSE and 2.46e-5 Actor action RMSE with the random test Actor. Stop and restart cleared errors. The new anchors preserved the historical error and GRU state without injecting labels.
 
-| Run | Physical control steps per env | WM updates | Estimator updates | Actor updates | Critic updates | Rejected updates |
+For the staleness diagnostic, actual estimator optimizer updates used the recorded physical frames and synthetic targets. The short anchor versus the longest available anchored history error RMSE after 10 updates was 0.000386 in mixed position/yaw units. This measures sensitivity to stale anchors, with the longest available reconstruction as a finite reference. Online states accumulated over a long training run can have greater version age. The seed diagnostic logs mean and maximum age using estimator update counts.
+
+## GPU numerical parity
+
+Identical inputs, model weights, real captured WM windows, recurrent states and five observation noise draws were used. The H32 comparison included the adaptive reward configuration and the new estimator. All compared gradients were finite.
+
+| Kernel | Relative L2 gradient error, eager vs compiled |
+|---|---:|
+| Fixed-shape WM | 1.32e-7 |
+| H32 Actor | 3.47e-7 |
+| Critic | 8.66e-8 |
+| Lambda returns | 5.83e-8 |
+| Estimator | 2.82e-8 |
+| H32 micro-batch accumulation vs full batch | 2.42e-7 |
+
+The maximum single-step recurrent-state difference was 1.49e-8. H32 objective absolute difference was 1.19e-7. Critic optimizer delta relative difference was 3.01e-6. Actual Actor optimizer update preserved estimator parameters bit-for-bit. Actual estimator update preserved Actor parameters bit-for-bit.
+
+## Physical GPU tests
+
+| Test | Environments | WM updates | Estimator updates | Actor updates | Critic updates | Rejected |
 |---|---:|---:|---:|---:|---:|---:|
-| Fresh V9 | 9 | 2 | 2 | 2 | 2 | 0 |
-| V9 resume | 9 additional | 2 additional | 2 additional | 2 additional | 2 additional | 0 |
-| Frozen 145k estimator pretraining | 9 | 0 | 2 | 0 | 0 | 0 |
+| Fresh eager smoke | 32 | 5 | 5 | 5 | 5 | 0 |
+| Fresh compiled smoke | 32 | 5 | 5 | 5 | 5 | 0 |
+| Compiled resume | 32 | 3 additional | 3 additional | 3 additional | 3 additional | 0 |
+| Frozen 145k pretrain | 32 | 0 | 3 | 0 | 0 | 0 |
+| Full-size compiled pressure | 2048 | 32 | 8 | 8 | 160 | 0 |
 
-Final fresh-run losses were WM 85.2163, Actor 1.21981 and Critic 0.95707. Actor gradient L2 was 0.85310. The four estimator losses were 0.145782, 0.104663, 0.007952 and 4.91e-7 after the second update. These values establish execution and numerical finiteness. The extremely short run does not establish learning quality.
+The resume ended with 8 total updates for each learner component. The frozen pretrain verification compared every Actor parameter and RunningNorm tensor to the original 145k checkpoint exactly. The small smoke used a 3/5/4 estimator burn/sequence/batch, and pressure tests used the production 50/100/128 configuration. The CPU mathematical and recurrent reload checks passed.
 
-Resume restored all model/optimizer counters and the estimator optimizer, rebuilt Replay, and completed two further updates. The separate 145k pretraining smoke verified exact equality of every resulting legacy Actor parameter and RunningNorm tensor against the original 145k checkpoint. Only its estimator optimizer advanced.
+Real MJLab observations had maximum measured scaled wheel-noise deviation 0.0124142, within the expected ±0.0125. Explicit noise draws matched the imagined frame builder and left physical state unchanged. Actual reward wrappers matched the shared endpoint formula exactly. The controlled nine-case imagined reward test also matched the shared math. See [reward design](adaptive_reward_design.md).
 
-## Inference and compatibility
+## Inference
 
-Two independently loaded recursive PyTorch policies returned identical actions over eight frames including partial reset. The checkpoint export tested 12 recurrent ONNX Runtime steps with changing commands and reset masks. Maximum absolute action mismatch was 2.98e-8. The native MuJoCo CPU evaluation completed the forward +0.10 m/s case entry and produced CSV/JSON/telemetry. The randomly initialized smoke policy terminated after 1.04 s and failed the task.
+The recursive ONNX export matched 12 consecutive PyTorch steps including reset and command transitions, with maximum action difference 2.05e-8. Standard clean and noisy native MuJoCo evaluation completed the entry path. The randomly initialized engineering policy failed the forward test after 3.26 s (clean) and 10 s (noisy). Interactive play uses the same stateful inference path. The GUI window was not exercised.
 
-The V8 opt-off source generation comparison passed across 74 files. The interactive play window was not opened. The GPU, CUDA stream behavior, compiled recurrent imagination, default 2048-environment throughput and peak device memory remain unverified.
+## Remaining uncertainty
 
-## Reproduce the engineering smoke
+Formal locomotion performance remains unknown. The physical smoke tests are short, and no extended run has assessed allocator stability after the WM event archive fills. Native consistency testing uses deliberately engineered resets and a zero-action deficit segment. An actual sustained obstacle blockage and injected non-finite physics fault were not separately exercised. The ground-truth contact predictions may affect learned recovery gates during imagination. These are follow-up empirical checks for a trained policy.
 
-Use the environment variables and common arguments from [README](README.md). Create a new local directory and a shortened motion configuration.
-
-```bash
-DEV=$(mktemp -d "$A/v9_smoke_XXXXXX")
-"$PY" - "$T/motion_estimation_config.json" "$DEV/motion.json" <<'PY'
-import json, sys
-from pathlib import Path
-cfg = json.loads(Path(sys.argv[1]).read_text())
-cfg.update(burn_in=3, sequence_length=5, batch=4)
-Path(sys.argv[2]).write_text(json.dumps(cfg))
-PY
-export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
-export CUDA_VISIBLE_DEVICES=""
-small=(--device cpu --num-envs 16 --iterations 9 --buffer-len 16
-  --wm-batch 4 --wm-micro-batch 2 --wm-updates 1
-  --imag-batch 4 --imag-micro-batch 2 --warmup 7
-  --critic-epochs 1 --critic-minibatches 1 --archive-size 16
-  --save-interval 9 --log-interval 1)
-nice -n 15 "$PY" "$T/train.py" "${common[@]}" \
-  --motion-estimation-config "$DEV/motion.json" --profile "$DEV/profile.json" -- \
-  "${small[@]}" --output "$DEV/fresh"
-"$PY" "$T/validate_motion_estimation.py" --reference "$REF" \
-  --checkpoint "$DEV/fresh/model_9.pt" --output "$DEV/validation.json"
-```
-
-For resume add `--iterations 18 --resume "$DEV/fresh/model_9.pt"` and change output/profile to new paths. For the independent pretraining run add `--estimator-pretrain-only --no-actor-observe-wheel-velocity --init-actor "$LEGACY"` to the small configuration and use new paths. The validator accepts `--pretrain` and `--original` to check Actor equality. The exporter and evaluator commands in README can use the resulting smoke checkpoint.
-
-## Local evidence
-
-The full original smoke logs, profiles, checkpoint files, ORT model and physical telemetry are retained under
-
-```text
-/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/v9_development_QEzMgC/
-```
-
-The CPU chain is ready for further controlled smoke testing. Formal V9 training remains pending the GPU availability and a CUDA smoke run.
+The [README](README.md) contains pretraining, fresh training, evaluation and export commands. [Acceleration benchmark](acceleration_benchmark.md) and [engineering guide](../../engineering/go2w_training_acceleration.md) contain the exact GPU performance reproduction entry point.

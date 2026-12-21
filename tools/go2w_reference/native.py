@@ -32,6 +32,8 @@ class NativeEnvironment:
         self.root_qpos = self.model.jnt_qposadr[root_joint]
         self.nominal = bridge.robot.data.default_joint_pos[0, bridge.legs].numpy().copy()
         self.shared_flat = shared_flat
+        self.wheel_noise_amplitude = 0.
+        self.wheel_noise_rng = np.random.default_rng(0)
         scales = env.cfg.actions["joint_pos"].scale
         self.leg_scale = np.tile([scales[f".*_{name}_joint"] for name in ("hip", "thigh", "calf")], 4)
         self.wheel_scale = env.cfg.actions["wheel_vel"].scale
@@ -44,6 +46,7 @@ class NativeEnvironment:
 
     def reset(self, **kwargs):
         output = self.env.reset(**kwargs)
+        self.wheel_noise_rng = np.random.default_rng(kwargs.get("seed", 0))
         mujoco.mj_resetData(self.model, self.data)
         self.data.qpos[:] = self.env.sim.data.qpos[0].numpy()
         self.data.qvel[:] = self.env.sim.data.qvel[0].numpy()
@@ -112,6 +115,8 @@ class NativeEnvironment:
         pos, gravity, linear, angular, q, qd = self.state() if measured is None else measured
         state = torch.tensor(np.r_[pos[2], gravity, linear, angular, q[:12] - self.nominal, qd],
                              dtype=torch.float64)[None]
+        if actor.actor_wheel_vel and self.wheel_noise_amplitude:
+            state[:, 34:38] += state.new_tensor(self.wheel_noise_rng.uniform(-self.wheel_noise_amplitude, self.wheel_noise_amplitude, 4))
         previous = state.new_tensor(action[self.to_env])[None]
         options = {"actor_wheel_vel": True} if actor.actor_wheel_vel else {}
         return frame(state, previous, state.new_tensor([command]), state.new_zeros(1, 12), **options).float()
@@ -150,6 +155,13 @@ class NativeEnvironment:
             mujoco.mj_forward(self.model, self.data)
             start = self.data.xpos[self.base] - self.origin
             history = self.actor_initial_history(actor, case.commands[0])
+        if self.wheel_noise_amplitude and not (self.shared_flat and case.terrain == "flat"):
+            from go2w_supermimic.core.policy import actor_terms
+            # Keep the initial observed history and perturb the measured wheel block.
+            offset = sum(width * actor.history for name, width in actor_terms(True) if name in ("base_ang_vel", "projected_gravity", "joint_pos", "joint_vel"))
+            perturbation = self.wheel_noise_rng.uniform(-self.wheel_noise_amplitude, self.wheel_noise_amplitude, 4) * .05
+            history = history.clone()
+            history[:, offset:offset+4*actor.history] += history.new_tensor(perturbation).repeat(actor.history)
         n_steps = round((FLAT_SECONDS if case.terrain == "flat" else TERRAIN_SECONDS) / self.step_dt)
         trace = []
         passed = reaches = leaves = fall = collision = timeout = False

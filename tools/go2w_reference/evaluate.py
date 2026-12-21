@@ -116,11 +116,20 @@ def flat_metrics(velocity, commands, phases, dt):
     return results
 
 
-def configure(checkpoint, kind, level, control):
+def configure(checkpoint, kind, level, control, wheel_noise=0.):
     from go2w_supermimic.core.policy import evaluation_env_cfg
     from play_keyboard import keyboard_command_cfg
 
     cfg = evaluation_env_cfg(checkpoint, level, "slope" if kind == "slope_down" else kind)
+    if wheel_noise:
+        from mjlab.utils.noise import UniformNoiseCfg
+        actor = cfg.observations["actor"]
+        if "wheel_vel" not in actor.terms:
+            raise ValueError("Wheel observation noise requires measured wheel observations")
+        actor.enable_corruption = True
+        for term in actor.terms.values():
+            term.noise = None
+        actor.terms["wheel_vel"].noise = UniformNoiseCfg(n_min=-wheel_noise, n_max=wheel_noise)
     cfg.scene.num_envs = 1
     cfg.auto_reset = False
     cfg.commands["twist"] = keyboard_command_cfg(control)
@@ -283,6 +292,7 @@ def run(args):
         actor = StatefulActor(checkpoint, args.device)
     else:
         actor = load_actor(checkpoint, args.device)
+    wheel_noise = checkpoint.get("motion_estimator_config", {}).get("wheel_velocity_noise_amplitude", 0.) if args.training_wheel_noise else 0.
     selected = [case for case in cases(args.compact)
                 if not args.select or case.name in args.select]
     if not selected or args.select and set(args.select) != {case.name for case in selected}:
@@ -299,7 +309,7 @@ def run(args):
         for (kind, level), group in groupby(selected, key=lambda case: (case.terrain, case.level)):
             group = list(group)
             render = any(case.name == args.video_case for case in group)
-            env = ManagerBasedRlEnv(cfg=configure(checkpoint, kind, level, controls), device=args.device,
+            env = ManagerBasedRlEnv(cfg=configure(checkpoint, kind, level, controls, 0. if args.native else wheel_noise), device=args.device,
                                     render_mode="rgb_array" if render and not args.native else None)
             try:
                 bridge = Go2WBridge(env)
@@ -309,6 +319,7 @@ def run(args):
                     from native import NativeEnvironment
 
                     env = NativeEnvironment(env, bridge, render, args.shared_flat)
+                    env.wheel_noise_amplitude = wheel_noise
                 for case in group:
                     for seed in args.seeds:
                         if render and case.name == args.video_case and seed == args.seeds[0]:
@@ -329,7 +340,7 @@ def run(args):
             finally:
                 env.close()
     output = {"checkpoint": str(args.checkpoint.resolve()), "step": checkpoint["step"],
-              "configuration": checkpoint["config"],
+              "configuration": checkpoint["config"], "wheel_velocity_noise_amplitude": wheel_noise,
               "backend": "native MuJoCo from MJLab scene" if args.native else "MJLab/Warp play config",
               "device": args.device, "execution": args.execution,
               "shared_flat_reset": args.shared_flat,
@@ -359,6 +370,7 @@ def main():
     parser.add_argument("--video-case")
     parser.add_argument("--native", action="store_true",
                         help="Use native MuJoCo against the compiled MJLab model")
+    parser.add_argument("--training-wheel-noise", action="store_true", help="Apply checkpoint wheel sensor noise during evaluation")
     parser.add_argument("--shared-flat", action="store_true",
                         help="Use common deterministic flat starts for the cross-project comparison")
     args = parser.parse_args()

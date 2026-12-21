@@ -23,6 +23,7 @@ def validate(config_path, checkpoint=None, pretrain=None, original=None):
 
     torch.manual_seed(2026)
     cfg = load_config(config_path)
+    cfg["compile_estimator"] = False
     settings = cfg["motion_error"]
     dt = cfg["dt"]
     checks = {}
@@ -101,7 +102,7 @@ def validate(config_path, checkpoint=None, pretrain=None, original=None):
     close(latest_frame(hist), current)
     features = actor_features(hist, rec)
     close(mirror_observation(mirror_observation(features)), features)
-    actor = Actor(5, (512, 256, 64), True, motion_estimation=True)
+    actor = Actor(5, (512, 256, 128), True, motion_estimation=True)
     assert actor(features).shape == (2, 16)
     lateral_command = torch.tensor([[0., .2, 0.], [0., 0., -.4]])
     symmetry, eligible = symmetry_samples(actor, features.detach(), lateral_command,
@@ -127,6 +128,7 @@ def validate(config_path, checkpoint=None, pretrain=None, original=None):
     replay = Replay(10, 2, "cpu")
     motion = MotionReplay(replay, small)
     replay.motion = motion
+    online = estimator.initial(current)
     for t in range(17):
         episode = torch.tensor([int(t >= 13), 0])
         ended = torch.tensor([t in (0, 13), t == 0])
@@ -134,7 +136,9 @@ def validate(config_path, checkpoint=None, pretrain=None, original=None):
         obs[:, 30:34] = .2
         label_v = torch.tensor([[.15, -.03], [.15, -.03]])
         label_delta = exp(torch.cat((label_v*dt, torch.zeros(2, 1)), -1))
-        motion.add(obs, label_v, label_delta, zero.expand(2, 3), episode, ended)
+        motion.add(obs, label_v, label_delta, zero.expand(2, 3), episode, ended, online, 0)
+        with torch.no_grad():
+            online, _, _ = estimator(obs, online, ended)
         replay.add(**{k: torch.zeros_like(v[0]) for k, v in replay.data.items()})
     indices, valid = motion.indices(torch.tensor([4, 4]), torch.tensor([0, 1]), 5)
     assert valid[0].tolist() == [False, False, False, True, True]
@@ -164,11 +168,12 @@ def validate(config_path, checkpoint=None, pretrain=None, original=None):
 
     # Full H32 graph and micro-batch equivalence with the same noise draws.
     args = parser().parse_args(["--device", "cpu", "--motion-estimation-config", str(config_path),
-                                "--actor-observe-wheel-velocity", "--actor-hidden", "512", "256", "64",
+                                "--actor-observe-wheel-velocity", "--actor-hidden", "512", "256", "128",
                                 "--wm-hidden", "32", "32", "--critic-hidden", "32", "16",
                                 "--horizon", "32", "--imag-micro-batch", "1",
                                 "--critic-epochs", "1", "--critic-minibatches", "1"])
     learner = Learner(args)
+    learner.estimator_step = learner.estimator
     hist = hist.clone()
     seed = dict(state=physical, previous=torch.zeros(2, 16), history=hist,
                 command=cmd.expand(2, 3), context=torch.zeros(2, 7),
@@ -178,7 +183,7 @@ def validate(config_path, checkpoint=None, pretrain=None, original=None):
     weights = dict(track_linear_velocity=1., track_angular_velocity=1., upright=.5,
                    leg_posture=-.01, standstill=-.01, action_rate_l2=-.01,
                    joint_torques_l2=-.0001, dof_pos_limits=-.1, terminated=-1.)
-    draws = observation_noise(physical, 32)
+    draws = observation_noise(physical, 32, wheel_noise=True)
     def compute(part, noise):
         return rollout(learner.model, learner.actor, learner.target, part, constants, weights,
                        list(range(16)), horizon=32, noise_draws=noise, estimator=learner.estimator)[0]

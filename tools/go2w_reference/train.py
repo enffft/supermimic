@@ -485,6 +485,10 @@ def run(args, training_args):
         finally:
             active_backward_phase = None
 
+    if args.motion_estimation_config is not None:
+        from go2w_supermimic.core.motion_estimator import MotionReplay
+        train.Learner.fit_estimator = wrap("estimator_update", train.Learner.fit_estimator)
+        MotionReplay.seed = wrap("estimator_seed", MotionReplay.seed)
     train.Learner.fit = fit
     train.Learner.improve = improve
     train.Learner.save = save

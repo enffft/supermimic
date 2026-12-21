@@ -20,5 +20,18 @@
     "zero_command_tolerance": 1e-06,
     "reset_on_zero_command": true,
     "reset_on_restart": true
+  },
+  "wheel_velocity_noise_amplitude": 0.25,
+  "estimator_gradient_diagnostics_interval": 100,
+  "compile_estimator": true,
+  "adaptive_leg_motion": {
+    "enabled": true,
+    "tilt_relax_start": 0.08,
+    "tilt_relax_end": 0.3,
+    "contact_target": 0.85,
+    "min_penalty_scale": 0.2,
+    "lateral_release_scale": 0.05,
+    "yaw_release_scale": 0.1,
+    "omni_release": 0.4
   }
 }

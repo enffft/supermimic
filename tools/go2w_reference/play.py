@@ -45,7 +45,8 @@ def show(args, source):
         external_actor = None
     controls = FixedCommand()
     controls.value = (args.vx, args.vy, args.wz)
-    cfg = configure(checkpoint, args.terrain_kind, args.terrain_level, controls)
+    wheel_noise = checkpoint.get("motion_estimator_config", {}).get("wheel_velocity_noise_amplitude", 0.) if args.training_wheel_noise else 0.
+    cfg = configure(checkpoint, args.terrain_kind, args.terrain_level, controls, wheel_noise)
     cfg.auto_reset = True
     cfg.commands["twist"].debug_vis = False
     cfg.viewer.entity_name = "robot"
@@ -206,6 +207,7 @@ def main():
     parser.add_argument("--vy", type=float, default=0.0)
     parser.add_argument("--wz", type=float, default=0.0)
     parser.add_argument("--seed", type=int, default=2026)
+    parser.add_argument("--training-wheel-noise", action="store_true")
     parser.add_argument("--collisions", action="store_true", help="Also draw the robot collision geoms")
     parser.add_argument("--steps", type=int, default=0, help="Exit after N control steps (0 means until closed)")
     parser.add_argument("--snapshot", type=Path, help="Save a headless PNG after --steps without opening a window")

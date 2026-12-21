@@ -57,6 +57,12 @@ def run(args, source):
     if args.estimator:
         # Held-out time-varying commands and distinct reset seed.
         commands += [(0.,0.,0.),(-.15,.08,-.2)]
+        for axis, values in ((0,(.01,-.01,.02,-.02,.03,-.03,.05,-.05)),
+                             (1,(.01,-.01,.03,-.03)), (2,(.02,-.02,.05,-.05))):
+            for value in values:
+                cmd = [0.,0.,0.]
+                cmd[axis] = value
+                commands.append(tuple(cmd))
     summaries = []
     fixtures = []
     args.output.mkdir(parents=True, exist_ok=False)
@@ -78,6 +84,9 @@ def run(args, source):
                 previous_pose = None
                 flags, slips, actuals, costs, track, positions, velocities, gradients = [],[],[],[],[],[],[],[]
                 estimator_errors = []
+                low_actual_errors = []
+                stop_errors = []
+                restart_errors = []
                 measured_velocities = []
                 contact_point_errors = []
                 for t in range(round(args.seconds/native.step_dt)):
@@ -137,8 +146,19 @@ def run(args, source):
                             gt_delta = compose(inverse(previous_pose),pose)
                             gt_error = error_step(gt_error,gt_delta,old_command,blind[:,-3:],
                                                   torch.ones(1,1,dtype=torch.bool),.02,estimator.cfg["motion_error"])
-                            estimator_errors.append(torch.cat((recurrent[:,64:66]-horizontal_velocity(state.float()),
-                                compose(inverse(gt_delta),delta),recurrent[:,67:70]-gt_error),-1).numpy()[0])
+                            velocity_gt = horizontal_velocity(state.float())
+                            error = torch.cat((recurrent[:,64:66]-velocity_gt,
+                                compose(inverse(gt_delta),delta),recurrent[:,67:70]-gt_error),-1).numpy()[0]
+                            if t >= round(args.discard/native.step_dt):
+                                estimator_errors.append(error)
+                                speed = float(velocity_gt.norm())
+                                if .01 <= speed <= .05:
+                                    low_actual_errors.append(error)
+                            is_zero = max(abs(v) for v in command) <= 1e-6
+                            if is_zero:
+                                stop_errors.append(recurrent[:,67:70].abs().max().item())
+                            elif old_command.abs().max() <= 1e-6:
+                                restart_errors.append(recurrent[:,67:70].abs().max().item())
                         previous_pose = pose
                     if t >= round(args.discard/native.step_dt):
                         if t % 50 == 0:
@@ -183,7 +203,17 @@ def run(args, source):
                          centre_velocity_max_error_m_s=float(np.max(np.asarray(gradients)[:,1])))
                 row["distance_m"]=[v*native.step_dt for v in row["distance_m"]]
                 if estimator_errors:
-                    row["estimator_rmse"]=np.sqrt(np.mean(np.asarray(estimator_errors)**2,axis=0)).tolist()
+                    errors = np.asarray(estimator_errors)
+                    row["estimator_rmse"] = np.sqrt(np.mean(errors**2,axis=0)).tolist()
+                    row["estimator_bias"] = errors.mean(axis=0).tolist()
+                    row["estimator_samples"] = len(errors)
+                    row["actual_low_speed_samples"] = len(low_actual_errors)
+                    row["actual_low_speed_rmse"] = (np.sqrt(np.mean(np.asarray(low_actual_errors)**2,axis=0)).tolist()
+                                                     if low_actual_errors else None)
+                    row["actual_low_speed_bias"] = (np.asarray(low_actual_errors).mean(axis=0).tolist()
+                                                     if low_actual_errors else None)
+                    row["zero_command_max_error"] = max(stop_errors,default=0.)
+                    row["restart_max_error"] = max(restart_errors,default=0.)
                 summaries.append(row)
                 print(json.dumps(row),flush=True)
     finally:

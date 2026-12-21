@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""Generate physical RSI, train online DAgger, and evaluate/play M1 Student."""
+
+import argparse
+import math
+import random
+from pathlib import Path
+
+import numpy as np
+import torch
+
+from supermimic.sugarv2.student_dagger_train import evaluate_student, generate_pool, train
+
+
+def parse_args(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="mode", required=True)
+    pool, training, evaluate, play = (
+        sub.add_parser(name) for name in ("pool", "train", "evaluate", "play")
+    )
+    for command in (pool, training, evaluate, play):
+        command.add_argument("--controller", type=Path, required=True)
+        command.add_argument("--clean", type=Path, required=True)
+        command.add_argument("--device", default="cpu" if command in (evaluate, play) else "cuda")
+        command.add_argument("--cpus", nargs="+", type=int, default=list(range(0, 20, 2)))
+        command.add_argument("--seed", type=int, default=731)
+        command.add_argument("--per-count", type=int)
+        if command is not play:
+            command.add_argument("--output", type=Path, required=True)
+    for command in (pool, training):
+        command.add_argument("--teacher", type=Path, required=True)
+    pool.add_argument("--envs", type=int, default=128)
+    pool.add_argument("--steps", type=int, default=11100)
+    training.add_argument("--pool", type=Path, required=True)
+    training.add_argument("--resume", type=Path)
+    training.add_argument(
+        "--max-minutes",
+        type=float,
+        required=True,
+        help="Cumulative training time, including checkpoint evaluations",
+    )
+    training.add_argument("--envs", type=int, default=1024)
+    training.add_argument("--collect-steps", type=int, default=8)
+    training.add_argument("--updates", type=int, default=4)
+    training.add_argument("--batch", type=int, default=2048)
+    training.add_argument("--replay-capacity", type=int, default=131072)
+    training.add_argument("--recent-fraction", type=float, default=0.5)
+    training.add_argument("--lr", type=float, default=3e-4)
+    training.add_argument("--teacher-probability", type=float, default=0.0)
+    training.add_argument("--teacher-decay-steps", type=int, default=2_000_000)
+    training.add_argument("--episode-limit", type=int, default=11100)
+    training.add_argument("--severe-steps", type=int, default=20)
+    training.add_argument("--severe-xy", type=float, default=0.35)
+    training.add_argument("--severe-orientation", type=float, default=0.75)
+    training.add_argument("--severe-tcp", type=float, default=0.30)
+    training.add_argument("--online-pool", action=argparse.BooleanOptionalAction, default=True)
+    training.add_argument("--eval-every-minutes", type=float, default=5.0)
+    training.add_argument("--eval-steps", type=int, default=11100)
+    for command in (evaluate, play):
+        command.add_argument("--checkpoint", type=Path, required=True)
+        command.add_argument("--split", choices=("validation", "test"), default="test")
+        command.add_argument("--episode-id", type=int, required=command is play)
+        command.add_argument("--steps", type=int, default=11100)
+        command.add_argument("--batch", type=int, default=20 if command is evaluate else 1)
+        command.add_argument("--oracle-gripper", action="store_true")
+        command.add_argument("--traces", action="store_true")
+    evaluate.add_argument(
+        "--rsi-pool",
+        type=Path,
+        help="Diagnostic only: one physical training snapshot per available phase",
+    )
+    play.set_defaults(rsi_pool=None)
+    args = parser.parse_args(argv)
+    if args.mode == "evaluate" and args.rsi_pool and args.episode_id is not None:
+        parser.error("RSI phase diagnostics select snapshots from the verified pool automatically")
+    for name in (
+        "envs",
+        "steps",
+        "collect_steps",
+        "updates",
+        "batch",
+        "replay_capacity",
+        "teacher_decay_steps",
+        "episode_limit",
+        "severe_steps",
+        "eval_steps",
+        "per_count",
+    ):
+        value = getattr(args, name, None)
+        if value is not None and value < 1:
+            parser.error(f"--{name.replace('_', '-')} must be positive")
+    if args.mode == "train":
+        for name in (
+            "max_minutes",
+            "lr",
+            "severe_xy",
+            "severe_orientation",
+            "severe_tcp",
+            "eval_every_minutes",
+        ):
+            if not math.isfinite(getattr(args, name)) or getattr(args, name) <= 0:
+                parser.error(f"Invalid {name}")
+        if not 0 <= args.recent_fraction <= 1 or not 0 <= args.teacher_probability <= 1:
+            parser.error("Invalid sampling/mixing probability")
+    return args
+
+
+def main():
+    args = parse_args()
+    torch.set_num_threads(1)
+    torch.set_float32_matmul_precision("highest")
+    random.seed(args.seed)
+    np.random.seed(args.seed)
+    torch.manual_seed(args.seed)
+    if args.mode == "pool":
+        generate_pool(args)
+    elif args.mode == "train":
+        train(args)
+    else:
+        evaluate_student(args)
+
+
+if __name__ == "__main__":
+    main()

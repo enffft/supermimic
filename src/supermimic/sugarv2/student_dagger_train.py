@@ -1,0 +1,906 @@
+"""Physical online latent distillation using the successful pure-PD Teacher."""
+
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from time import perf_counter, process_time
+
+import torch
+
+from supermimic.sugarv2.ball_teacher import CONTACT, TCP
+from supermimic.sugarv2.command_latent import (
+    ACTION_GROUPS,
+    ObservationHistory,
+    conditions,
+    motor_coordinates,
+)
+from supermimic.sugarv2.command_latent_data import assets, digest
+from supermimic.sugarv2.command_latent_rollout import (
+    balanced_layouts,
+    physical_evaluate,
+    restore,
+    restore_reward,
+)
+from supermimic.sugarv2.dynamic_execution import motion_to_motor23
+from supermimic.sugarv2.dynamic_ppo import gpu_utilization
+from supermimic.sugarv2.dynamic_reference import (
+    ASSIST_ACTIVE,
+    PLACE,
+    REF_TCP,
+    RELEASED,
+)
+from supermimic.sugarv2.dynamic_train import process_resources
+from supermimic.sugarv2.learned_dynamics_data import write_json
+from supermimic.sugarv2.student_dagger import (
+    SCHEMA,
+    STUDENT_CONTRACT,
+    DaggerReplay,
+    LatentStudent,
+    imitation_loss,
+    load_teacher,
+    select_motor,
+    teacher_labels,
+)
+from supermimic.sugarv2.tracking_checkpoint import capture_rng, restore_rng
+from supermimic.sugarv2.tracking_model_train import development_rank
+from supermimic.sugarv2.tracking_reward import ReferenceTrackingReward, rotation_error_squared
+from supermimic.sugarv2.tracking_rsi import (
+    PHASES,
+    DifficultStarts,
+    Recoverability,
+    RecoveryConfig,
+    Workspace,
+    phases,
+    snapshot,
+)
+from supermimic.sugarv2.tracking_validity import PhysicsMonitor, finite_rows, valid_state
+
+POOL_SCHEMA = "m1_dagger_physical_rsi"
+RESET_REASONS = ("native_failure", "severe_tracking", "episode_limit", "invalid_physics", "success")
+
+
+def paths_contract(bank):
+    return [
+        (str(p.resolve()), digest(p / "record.json"), digest(p / "episode.npz")) for p in bank.paths
+    ]
+
+
+def open_lane(args, original, catalog, output, envs=None):
+    lane = original.open(
+        [Path(row["path"]) for row in catalog],
+        output,
+        args.cpus,
+        replicas=envs,
+        with_tables=False,
+        evaluation=True,
+        seed=args.seed,
+    )
+    # This flag selects the C-group physical capture/release protocol. The
+    # Student execution path deliberately does not apply the reference jaw.
+    lane.bank.reference_gripper = True
+    return lane
+
+
+def healthy(lane, state):
+    return valid_state(state, lane.qpos, lane.qvel)
+
+
+def physical_snapshot(lane, history, reward, rows):
+    return snapshot(lane, history, reward, rows) | {"controls": lane.controls[rows].clone()}
+
+
+def safe_snapshot_rows(lane, state, valid):
+    ref = lane.bank.at(lane.reference, lane.frame)
+    held = lane.gate[:, ASSIST_ACTIVE].bool() | (state[:, CONTACT] > 0.5).all(-1)
+    return (
+        valid
+        & (state[:, 2] - lane.floor > 0.24)
+        & ((state[:, :2] - ref[:, :2]).norm(dim=-1) < 0.18)
+        & (rotation_error_squared(state[:, 3:7], ref[:, 3:7]) < 0.30**2)
+        & ((state[:, TCP] - ref[:, REF_TCP][:, :3]).norm(dim=-1) < 0.12)
+        & (~lane.gate[:, PLACE].bool() | lane.gate[:, RELEASED].bool() | held)
+    )
+
+
+class SevereTracking:
+    """Sustained tracking deviation plus the existing workspace recovery test."""
+
+    def __init__(self, lane, *, steps=20, xy=0.35, orientation=0.75, tcp=0.30):
+        self.steps, self.xy, self.orientation, self.tcp = steps, xy, orientation, tcp
+        self.age = torch.zeros(lane.count, dtype=torch.long)
+        self.recovery = Recoverability(
+            lane.count, Workspace(lane.model, lane.tcp_offset.numpy()), RecoveryConfig(steps=steps)
+        )
+
+    def reset(self, rows):
+        self.age[rows] = 0
+        self.recovery.reset(rows)
+
+    def observe(self, lane, before, following, clip, frame, gate, done, switch, valid):
+        bank = lane.bank
+        ref = bank.at(clip, frame)
+        xy = (following[:, :2] - ref[:, :2]).norm(dim=-1)
+        orientation = rotation_error_squared(following[:, 3:7], ref[:, 3:7]).sqrt()
+        tcp = (following[:, TCP] - ref[:, REF_TCP][:, :3]).norm(dim=-1)
+        stage = phases(bank, clip, frame, gate)
+        # TCP is most meaningful in manipulation. Keep mild tracking errors
+        # and ordinary waits available for online correction.
+        bad = (xy > self.xy) | (orientation > self.orientation) | ((stage >= 2) & (tcp > self.tcp))
+        active = valid & ~done & ~switch
+        self.age = torch.where(active & bad, self.age + 1, 0)
+        waiting = torch.zeros_like(done)
+        for wait in (lane.grasp_wait_step, lane.basket_wait_step):
+            if wait is not None:
+                waiting |= wait.frozen
+        # The existing reachability diagnostic expects finite geometry.
+        safe_before = torch.where(valid[:, None], before, before.new_zeros(before.shape))
+        safe_after = torch.where(valid[:, None], following, safe_before)
+        safe_before[:, 3] = torch.where(valid, safe_before[:, 3], 1.0)
+        safe_after[:, 3] = torch.where(valid, safe_after[:, 3], 1.0)
+        unrecoverable = self.recovery.observe(
+            bank, safe_before, safe_after, clip, frame, gate, waiting, ~active
+        )
+        return active & ((self.age >= self.steps) | unrecoverable)
+
+    def state_dict(self):
+        return {
+            "age": self.age,
+            "recovery_age": self.recovery.age,
+            "first": self.recovery.first,
+            "initial_distance": self.recovery.initial_distance,
+        }
+
+    def load_state_dict(self, state):
+        self.age.copy_(state["age"])
+        self.recovery.age.copy_(state["recovery_age"])
+        self.recovery.first.copy_(state["first"])
+        self.recovery.initial_distance.copy_(state["initial_distance"])
+
+
+def packed_inputs(lane, history, device, *, host=False):
+    state = lane.state().clone()
+    clip, frame, gate = lane.reference.clone(), lane.frame.clone(), lane.gate.clone()
+    obs, task, command, future = conditions(lane.bank, state, lane.last, clip, frame, gate)
+    window = history.push(obs)
+    host_inputs = (window, task, command, future)
+    inputs = host_inputs if host else tuple(value.to(device) for value in host_inputs)
+    return (
+        state,
+        clip,
+        frame,
+        gate,
+        inputs,
+    )
+
+
+@torch.no_grad()
+def query_teacher(teacher, bank, inputs, clip, frame, gate):
+    latent, motion = teacher_labels(teacher, bank, *inputs, clip, frame, gate)
+    return latent.cpu(), motion.cpu()
+
+
+def generate_pool(args):
+    original = assets(args.controller)
+    catalog = balanced_layouts(args.clean, "train", args.per_count, args.seed)
+    args.output.mkdir(parents=True, exist_ok=False)
+    lane = open_lane(
+        args, original, catalog, args.output / "scene.xml", min(args.envs, len(catalog))
+    )
+    try:
+        teacher, identity, _ = load_teacher(args.controller, args.teacher, lane, args.device)
+        history = ObservationHistory(lane.count)
+        reward = ReferenceTrackingReward(lane)
+        starts = DifficultStarts(lane, history, reward, (0.3, 0.3, 0.4))
+        monitor = PhysicsMonitor(lane)
+        phase_counts = torch.zeros(8, dtype=torch.long)
+        outcomes = []
+        started = perf_counter()
+        for start in range(0, len(catalog), lane.count):
+            size = min(lane.count, len(catalog) - start)
+            refs = start + torch.arange(lane.count).clamp_max(size - 1)
+            lane.reset(lane.rows, reference=refs, frame=torch.zeros_like(refs), jitter=False)
+            history.reset(lane.rows)
+            reward.reset(lane.rows)
+            alive = lane.rows < size
+            stamp = torch.full_like(lane.rows, -1)
+            result = torch.zeros(lane.count, dtype=torch.long)
+            for _ in range(args.steps):
+                state, clip, frame, gate, host_inputs = packed_inputs(
+                    lane, history, args.device, host=True
+                )
+                inputs = tuple(v.to(args.device) for v in host_inputs)
+                _, motion = query_teacher(teacher, lane.bank, inputs, clip, frame, gate)
+                finite = healthy(lane, state) & finite_rows(motion, *host_inputs)
+                motor = motion_to_motor23(
+                    torch.where(finite[:, None], motion, teacher.decoder.action_center.cpu()),
+                    lane.bank.execution_spec,
+                )
+                before = monitor.before()
+                following, _, done, _switch, events, _ = lane.step(motor)
+                warning, reset = monitor.after(before)
+                valid = finite & healthy(lane, following) & ~warning & ~reset
+                result += (alive & valid & events[-1]).long()
+                alive &= valid & ~done
+                current = lane.state()
+                stage = phases(lane.bank, lane.reference, lane.frame, lane.gate)
+                key = starts.key(lane.reference, lane.frame) * 8 + stage
+                keep = safe_snapshot_rows(lane, current, alive) & (key != stamp)
+                ids = keep.nonzero(as_tuple=True)[0]
+                if len(ids):
+                    starts.add(physical_snapshot(lane, history, reward, ids), stage[ids])
+                    stamp[ids] = key[ids]
+                    phase_counts += stage[ids].bincount(minlength=8)
+                if not alive.any():
+                    break
+            outcomes.extend(result[:size].tolist())
+            print(
+                json.dumps(
+                    {
+                        "references": start + size,
+                        "pool_rows": starts.online_length,
+                        "success": sum(outcomes),
+                    }
+                ),
+                flush=True,
+            )
+        starts.refresh_distribution()
+        torch.save(
+            {
+                "schema": POOL_SCHEMA,
+                "identity": identity,
+                "contract": STUDENT_CONTRACT,
+                "references": paths_contract(lane.bank),
+                "starts": starts.state_dict(),
+            },
+            args.output / "pool.pt",
+        )
+        write_json(
+            args.output / "manifest.json",
+            {
+                "identity": identity,
+                "references": len(catalog),
+                "pool_rows": starts.online_length,
+                "covered_bins": len(starts.pool),
+                "phase_admissions": phase_counts.tolist(),
+                "teacher_complete_success": sum(outcomes),
+                "seconds": perf_counter() - started,
+            },
+        )
+    finally:
+        lane.close()
+
+
+def load_pool(path, starts, identity, references):
+    if path.is_dir():
+        path /= "pool.pt"
+    saved = torch.load(path, map_location="cpu", weights_only=True, mmap=True)
+    if (saved["schema"], saved["identity"], saved["contract"], saved["references"]) != (
+        POOL_SCHEMA,
+        identity,
+        STUDENT_CONTRACT,
+        references,
+    ):
+        raise ValueError("Physical RSI pool must match this Teacher and ordered training catalogue")
+    source = saved["starts"]
+    starts.seed_shards = source["online_shards"]
+    for key, bucket in source["online_pool"].items():
+        starts.pool[key] = [(phase, True, handle) for phase, _, handle in bucket]
+    for count, (keys, _) in source["distribution"].items():
+        starts.groups[count].update(keys.tolist())
+    if not starts.pool:
+        raise ValueError("Empty physical RSI pool")
+    starts.refresh_distribution()
+    return digest(path)
+
+
+class PhysicalDagger:
+    def __init__(self, args, lane, teacher, student, starts, replay, rng):
+        self.args, self.lane, self.teacher, self.student = args, lane, teacher, student
+        self.starts, self.replay, self.rng = starts, replay, rng
+        self.history = starts.history
+        self.monitor = PhysicsMonitor(lane)
+        self.termination = SevereTracking(
+            lane,
+            steps=args.severe_steps,
+            xy=args.severe_xy,
+            orientation=args.severe_orientation,
+            tcp=args.severe_tcp,
+        )
+        self.steps = 0
+        self.last_snapshot = torch.full_like(lane.rows, -1)
+        self.length = torch.zeros_like(lane.rows)
+        self.episode_placements = torch.zeros_like(lane.rows)
+
+    def reset(self, ids):
+        self.starts(ids)
+        self.lane.apply_action(self.lane.last)
+        self.lane.io.write_control(self.lane.controls)
+        self.termination.reset(ids)
+        self.last_snapshot[ids] = -1
+        self.length[ids] = 0
+        self.episode_placements[ids] = 0
+        if not healthy(self.lane, self.lane.state())[ids].all():
+            raise RuntimeError("RSI restoration produced invalid physical state")
+
+    @torch.no_grad()
+    def collect(self):
+        local_start = perf_counter()
+        lane, bank, args = self.lane, self.lane.bank, self.args
+        pre_valid = healthy(lane, lane.state()) & finite_rows(lane.last)
+        pre_valid &= finite_rows(self.history.window) | ~self.history.ready
+        bad = (~pre_valid).nonzero(as_tuple=True)[0]
+        if len(bad):
+            self.reset(bad)
+        state, clip, frame, gate, host_inputs = packed_inputs(
+            lane, self.history, args.device, host=True
+        )
+        inputs = tuple(v.to(args.device) for v in host_inputs)
+        history, task, command, _ = inputs
+        teacher_z, teacher_motion = query_teacher(self.teacher, bank, inputs, clip, frame, gate)
+        _, student_motion, _ = self.student(history, task, command)
+        student_motion = student_motion.cpu()
+        valid = (
+            finite_rows(
+                *host_inputs,
+                teacher_z,
+                teacher_motion,
+                student_motion,
+            )
+            & pre_valid
+        )
+        probability = args.teacher_probability * max(
+            0.0, 1 - self.steps / max(1, args.teacher_decay_steps)
+        )
+        teacher_rows = torch.rand(lane.count, generator=self.rng) < probability
+        safe = self.teacher.decoder.action_center.cpu().expand_as(student_motion)
+        motor = select_motor(
+            torch.where(valid[:, None], teacher_motion, safe),
+            torch.where(valid[:, None], student_motion, safe),
+            teacher_rows,
+            bank.execution_spec,
+        )
+        tracking_error = (bank.at(clip, frame)[:, :2] - state[:, :2]).norm(dim=-1)
+        self.starts.observe(clip, frame, tracking_error, valid=valid)
+        before = self.monitor.before()
+        start = perf_counter()
+        following, reward_frame, done, switch, events, _ = lane.step(motor)
+        physics_s = perf_counter() - start
+        warning, auto_reset = self.monitor.after(before)
+        center, scale = motor_coordinates(bank.execution_spec)
+        actual_motion = center + motor * scale
+        expected = torch.cat((actual_motion, actual_motion[:, -1:]), -1)
+        executed = torch.isclose(lane.controls[:, lane.motors], expected, rtol=0.0, atol=3e-6).all(
+            -1
+        )
+        valid &= healthy(lane, following) & ~warning & ~auto_reset & executed
+        # Use the outgoing task's state and frame together, before switch.
+        severe = self.termination.observe(
+            lane, state, following, clip, reward_frame, gate, done, switch, valid
+        )
+        self.length += 1
+        self.episode_placements += (events[3] & valid).long()
+        timeout = self.length >= args.episode_limit
+        ending = done | severe | timeout | ~valid
+        # Finite terminal/near-failure transitions retain their corrective label.
+        # The physically invalid rows are excluded from both replay and RSI.
+        batch = {
+            "history": self.history.window,
+            "task": host_inputs[1],
+            "command": host_inputs[2],
+            "teacher_latent": teacher_z,
+            "teacher_motion": teacher_motion,
+            "executed_motor": motor,
+            "teacher_executed": teacher_rows,
+            "clip": clip,
+            "frame": frame,
+            "source": self.starts.source.clone(),
+        }
+        self.replay.add({k: v[valid] for k, v in batch.items()})
+        failures = valid & ending & ~events[-1]
+        self.starts.fail(clip[failures], frame[failures])
+        stage = phases(bank, lane.reference, lane.frame, lane.gate)
+        stamp = self.starts.key(lane.reference, lane.frame) * 8 + stage
+        eligible = safe_snapshot_rows(
+            lane, lane.state(), valid & ~ending & (self.termination.age == 0)
+        )
+        ids = (eligible & (stamp != self.last_snapshot)).nonzero(as_tuple=True)[0]
+        if args.online_pool and len(ids):
+            # Limit admission per step. Preserve coverage by random sampling.
+            ids = ids[torch.randperm(len(ids), generator=self.rng)[:12]]
+            self.starts.add(
+                physical_snapshot(lane, self.history, self.starts.reward, ids), stage[ids]
+            )
+            self.last_snapshot[ids] = stamp[ids]
+        self.steps += lane.count
+        terminal = ending.nonzero(as_tuple=True)[0]
+        reasons = [
+            done & ~events[-1] & valid,
+            severe,
+            timeout & ~done & ~severe & valid,
+            ~valid,
+            events[-1] & valid,
+        ]
+        result = {
+            "collected": lane.count,
+            "valid": int(valid.sum()),
+            "invalid": int((~valid).sum()),
+            "teacher_executed": int((teacher_rows & valid).sum()),
+            "physics_s": physics_s,
+            "warning": int(warning.sum()),
+            "automatic_reset": int(auto_reset.sum()),
+            "termination": dict(zip(RESET_REASONS, [int(x.sum()) for x in reasons], strict=True)),
+            "episode_lengths": self.length[terminal].tolist(),
+            "episode_sources": self.starts.source[terminal].tolist(),
+            "native_end_reasons": lane.end_reason[terminal].tolist(),
+            "episode_placements": self.episode_placements[terminal].tolist(),
+            "falls": int((events[0] & valid).sum()),
+            "drops": int(((lane.assist_step[:, 3] | (lane.end_reason == 4)) & valid).sum()),
+            "captures": int((lane.assist_step[:, 0] & valid).sum()),
+            "lifts": int((events[1] & valid).sum()),
+            "placements": int((events[3] & valid).sum()),
+            "pre_invalid": len(bad),
+            "student_motion_rmse": float(
+                ((student_motion[valid] - teacher_motion[valid]) ** 2).mean().sqrt()
+            )
+            if valid.any()
+            else None,
+        }
+        result["motion_rmse_by_group_si"] = (
+            {
+                name: float(
+                    (
+                        student_motion[valid][:, list(indices)]
+                        - teacher_motion[valid][:, list(indices)]
+                    )
+                    .square()
+                    .mean()
+                    .sqrt()
+                )
+                for name, indices in ACTION_GROUPS.items()
+            }
+            if valid.any()
+            else {}
+        )
+        if (~valid).any() and not (args.output / "first_invalid.pt").exists():
+            ids = (~valid).nonzero(as_tuple=True)[0]
+            torch.save(
+                {
+                    "state": state[ids],
+                    "following": following[ids],
+                    "motion": student_motion[ids],
+                    "teacher_motion": teacher_motion[ids],
+                    "motor": motor[ids],
+                    "clip": clip[ids],
+                    "frame": frame[ids],
+                    "warning": warning[ids],
+                    "auto_reset": auto_reset[ids],
+                },
+                args.output / "first_invalid.pt",
+            )
+        if len(terminal):
+            self.reset(terminal)
+        result["collect_s"] = perf_counter() - local_start
+        return result
+
+    def state_dict(self):
+        return {
+            "steps": self.steps,
+            "last_snapshot": self.last_snapshot,
+            "length": self.length,
+            "episode_placements": self.episode_placements,
+            "termination": self.termination.state_dict(),
+        }
+
+    def load_state_dict(self, state):
+        self.steps = state["steps"]
+        for k in ("last_snapshot", "length", "episode_placements"):
+            getattr(self, k).copy_(state[k])
+        self.termination.load_state_dict(state["termination"])
+
+
+def save_atomic(path, payload):
+    temporary = path.with_suffix(".tmp")
+    torch.save(payload, temporary)
+    temporary.replace(path)
+
+
+def train(args):
+    original = assets(args.controller)
+    catalog = balanced_layouts(args.clean, "train", args.per_count, args.seed)
+    development = balanced_layouts(args.clean, "validation", 1, args.seed)
+    args.output.mkdir(parents=True, exist_ok=False)
+    lane = open_lane(args, original, catalog, args.output / "scene.xml", args.envs)
+    try:
+        train_lane(args, original, lane, development)
+    finally:
+        lane.close()
+
+
+def train_lane(args, original, lane, development):
+    teacher, identity, _ = load_teacher(args.controller, args.teacher, lane, args.device)
+    student = LatentStudent(teacher).to(args.device)
+    trainable = [p for p in student.parameters() if p.requires_grad]
+    optimizer = torch.optim.AdamW(trainable, lr=args.lr)
+    history = ObservationHistory(lane.count)
+    reward = ReferenceTrackingReward(lane)
+    starts = DifficultStarts(lane, history, reward, (0.3, 0.3, 0.4), decay=0.995)
+    references = paths_contract(lane.bank)
+    pool_hash = load_pool(args.pool, starts, identity, references)
+    replay = DaggerReplay(args.replay_capacity)
+    sampler, behavior = (torch.Generator().manual_seed(args.seed + i) for i in (1, 2))
+    collector = PhysicalDagger(args, lane, teacher, student, starts, replay, behavior)
+    contract = {
+        "schema": SCHEMA,
+        "student": STUDENT_CONTRACT,
+        "identity": identity,
+        "references": references,
+        "pool": pool_hash,
+        "training": {
+            k: v
+            for k, v in vars(args).items()
+            if k
+            in (
+                "envs",
+                "device",
+                "cpus",
+                "replay_capacity",
+                "collect_steps",
+                "updates",
+                "batch",
+                "lr",
+                "seed",
+                "recent_fraction",
+                "teacher_probability",
+                "teacher_decay_steps",
+                "episode_limit",
+                "severe_steps",
+                "severe_xy",
+                "severe_orientation",
+                "severe_tcp",
+                "online_pool",
+            )
+        },
+    }
+    iteration, spent, best, best_policy = 0, 0.0, None, None
+    if args.resume:
+        path = args.resume / "state.pt" if args.resume.is_dir() else args.resume
+        saved = torch.load(path, map_location="cpu", weights_only=True, mmap=True)
+        if saved["contract"] != contract:
+            raise ValueError("Student resume requires the same Teacher, RSI and training contract")
+        student.load_learned_state(saved["student"])
+        optimizer.load_state_dict(saved["optimizer"])
+        starts.load_state_dict(saved["starts"])
+        replay.load_state_dict(saved["replay"])
+        restore(lane, lane.rows, saved["physical"], history=history)
+        restore_reward(reward, lane.rows, saved["physical"])
+        lane.controls.copy_(saved["physical"]["controls"])
+        lane.io.write_control(lane.controls)
+        collector.load_state_dict(saved["collector"])
+        restore_rng(saved["rng"], lane, (sampler, behavior), torch.device(args.device))
+        iteration, spent, best = saved["iteration"], saved["elapsed_s"], saved["best_score"]
+        best_policy = saved["best_policy"]
+        if best_policy is not None:
+            save_atomic(args.output / "best.pt", best_policy)
+        del saved
+    else:
+        collector.reset(lane.rows)
+    # Decoder and expert are read-only. Exported Student policy includes the
+    # frozen decoder, so evaluation needs only assets and Student checkpoint.
+    teacher_weights = {k: v.detach().cpu().clone() for k, v in teacher.state_dict().items()}
+    started = perf_counter()
+
+    def elapsed():
+        return spent + perf_counter() - started
+
+    recovery_options = {
+        "steps": args.severe_steps,
+        "xy": args.severe_xy,
+        "orientation": args.severe_orientation,
+        "tcp": args.severe_tcp,
+    }
+
+    def export(path):
+        save_atomic(
+            path,
+            {
+                "contract": STUDENT_CONTRACT,
+                "identity": identity,
+                "schema": SCHEMA,
+                "student": student.state_dict(),
+                "iteration": iteration,
+                "steps": collector.steps,
+                "recovery": recovery_options,
+            },
+        )
+
+    def evaluate():
+        nonlocal best, best_policy
+        folder = args.output / f"development_{iteration:08d}"
+        folder.mkdir()
+        student.eval()
+        rows = physical_evaluate(
+            original,
+            student,
+            None,
+            development,
+            args.cpus,
+            folder,
+            args.eval_steps,
+            reference_gripper=True,
+            student_policy=True,
+            student_recovery=recovery_options,
+        )
+        ranked = development_rank(rows, "tracking")
+        write_json(folder / "results.json", {"scenes": rows, "score": ranked})
+        if best is None or tuple(best) < ranked:
+            best = ranked
+            export(args.output / "best.pt")
+            best_policy = torch.load(args.output / "best.pt", map_location="cpu", weights_only=True)
+        student.train()
+
+    def checkpoint():
+        folder = args.output / f"checkpoint_{iteration:08d}"
+        folder.mkdir()
+        if not all(
+            torch.equal(v.cpu(), teacher_weights[k]) for k, v in teacher.state_dict().items()
+        ):
+            raise RuntimeError("Frozen Teacher parameters changed")
+        if not all(
+            torch.equal(v.cpu(), teacher_weights["decoder." + k])
+            for k, v in student.decoder.state_dict().items()
+        ):
+            raise RuntimeError("Frozen Student Decoder changed")
+        export(folder / "student.pt")
+        save_atomic(
+            folder / "state.pt",
+            {
+                "contract": contract,
+                "student": student.learned_state(),
+                "optimizer": optimizer.state_dict(),
+                "starts": starts.state_dict(),
+                "replay": replay.state_dict(),
+                "physical": physical_snapshot(lane, history, reward, lane.rows),
+                "collector": collector.state_dict(),
+                "rng": capture_rng(lane, (sampler, behavior), torch.device(args.device)),
+                "iteration": iteration,
+                "elapsed_s": elapsed(),
+                "best_score": best,
+                "best_policy": best_policy,
+            },
+        )
+        link = args.output / "latest.tmp"
+        link.symlink_to(folder.name)
+        link.replace(args.output / "latest")
+
+    evaluate()
+    checkpoint()
+    next_eval = elapsed() + 60 * args.eval_every_minutes
+    while elapsed() < 60 * args.max_minutes and not (args.output / "stop_requested").exists():
+        tick = perf_counter()
+        cpu_tick = process_time()
+        size_before = replay.clock
+        collection = [collector.collect() for _ in range(args.collect_steps)]
+        recent = replay.clock - size_before
+        if not recent:
+            raise RuntimeError("No valid online DAgger supervision in collection block")
+        losses = []
+        update_start = perf_counter()
+        for _ in range(args.updates):
+            batch = {
+                k: v.to(args.device)
+                for k, v in replay.sample(args.batch, recent, sampler, args.recent_fraction).items()
+            }
+            optimizer.zero_grad(set_to_none=True)
+            loss, terms = imitation_loss(student, batch)
+            loss.backward()
+            norm = torch.nn.utils.clip_grad_norm_(trainable, 1.0, error_if_nonfinite=True)
+            optimizer.step()
+            losses.append(
+                {k: float(v.detach()) for k, v in terms.items()}
+                | {"total": float(loss.detach()), "grad": float(norm)}
+            )
+        iteration += 1
+        starts.decay_statistics()
+        if iteration % 25 == 0:
+            starts.refresh_distribution()
+        seconds = perf_counter() - tick
+        row = {
+            "iteration": iteration,
+            "steps": collector.steps,
+            "elapsed_s": elapsed(),
+            "collection": collection,
+            "losses": losses,
+            "replay_bytes": replay.bytes,
+            "physics_steps_s": args.envs
+            * args.collect_steps
+            / sum(x["physics_s"] for x in collection),
+            "valid_samples_s": recent / seconds,
+            "end_to_end_steps_s": args.envs * args.collect_steps / seconds,
+            "reset_seconds": starts.reset_seconds,
+            "cpu_core_equivalents": (process_time() - cpu_tick) / max(1e-9, seconds),
+            "updates_per_s": args.updates / max(1e-9, perf_counter() - update_start),
+            "peak_cuda_mib": torch.cuda.max_memory_allocated() / 2**20
+            if torch.device(args.device).type == "cuda"
+            else 0.0,
+            **(gpu_utilization(torch.device(args.device)) if iteration % 25 == 0 else {}),
+            "rsi_rows": sum(map(len, starts.pool.values())),
+            **process_resources(),
+        }
+        with (args.output / "training.jsonl").open("a") as log:
+            log.write(json.dumps(row, allow_nan=False) + "\n")
+        print(
+            json.dumps(
+                {
+                    k: row[k]
+                    for k in (
+                        "iteration",
+                        "steps",
+                        "elapsed_s",
+                        "valid_samples_s",
+                        "physics_steps_s",
+                    )
+                }
+            ),
+            flush=True,
+        )
+        if elapsed() >= next_eval:
+            evaluate()
+            checkpoint()
+            write_json(args.output / "sampling.json", starts.report())
+            next_eval = elapsed() + 60 * args.eval_every_minutes
+    if not (args.output / f"checkpoint_{iteration:08d}").exists():
+        evaluate()
+        checkpoint()
+    export(args.output / "final.pt")
+    write_json(args.output / "sampling.json", starts.report())
+    write_json(
+        args.output / "summary.json",
+        {
+            "iteration": iteration,
+            "steps": collector.steps,
+            "valid_labels": replay.clock,
+            "elapsed_s": elapsed(),
+            "best_score": best,
+        },
+    )
+
+
+def load_student(args, original, scene, output):
+    path = args.checkpoint / "student.pt" if args.checkpoint.is_dir() else args.checkpoint
+    saved = torch.load(path, map_location="cpu", weights_only=True)
+    if saved["schema"] != SCHEMA or saved["contract"] != STUDENT_CONTRACT:
+        raise ValueError("Incompatible Student checkpoint")
+    lane = open_lane(args, original, [scene], output / "scene.xml")
+    try:
+        from supermimic.sugarv2.tracking_control import new_pd_actor
+
+        expected = lane.bank.prior_identity["control"]
+        if (
+            saved["identity"]["controller"] != digest(args.controller)
+            or saved["identity"]["control"] != expected
+        ):
+            raise ValueError("Student physical control contract changed")
+        student = LatentStudent(new_pd_actor(lane.bank.execution_spec, "cpu"))
+        for name, value in student.decoder.named_buffers():
+            torch.testing.assert_close(value, saved["student"]["decoder." + name], rtol=0, atol=0)
+        student.load_state_dict(saved["student"])
+        student.recovery_options = saved.get("recovery", {})
+        student.teacher_identity = saved["identity"]
+        return student.to(args.device).eval()
+    finally:
+        lane.close()
+
+
+def evaluate_rsi(args, original, student, output):
+    path = args.rsi_pool / "pool.pt" if args.rsi_pool.is_dir() else args.rsi_pool
+    saved = torch.load(path, map_location="cpu", weights_only=True, mmap=True)
+    if (saved["schema"], saved["contract"], saved["identity"]) != (
+        POOL_SCHEMA,
+        STUDENT_CONTRACT,
+        student.teacher_identity,
+    ):
+        raise ValueError("RSI diagnostic pool provenance differs from Student")
+    catalogue = balanced_layouts(args.clean, "train", None, args.seed)
+    by_path = {str(Path(row["path"]).resolve()): row for row in catalogue}
+    frozen = saved["starts"]
+    candidates = {}
+    for bucket in frozen["online_pool"].values():
+        for phase, _, (shard, index) in bucket:
+            candidates.setdefault(phase, []).append((shard, index))
+    generator = torch.Generator().manual_seed(args.seed)
+    results = []
+    for phase, entries in sorted(candidates.items()):
+        shard, index = entries[int(torch.randint(len(entries), (), generator=generator))]
+        snapshot = {
+            key: value[index : index + 1].clone()
+            for key, value in frozen["online_shards"][shard].items()
+        }
+        ref, record_hash, motion_hash = saved["references"][int(snapshot["reference"][0])]
+        case = by_path[ref]
+        if (
+            digest(Path(ref) / "record.json") != record_hash
+            or digest(Path(ref) / "episode.npz") != motion_hash
+        ):
+            raise ValueError("RSI diagnostic reference asset changed")
+        snapshot["reference"].zero_()
+        folder = output / PHASES[phase]
+        folder.mkdir()
+        result = physical_evaluate(
+            original,
+            student,
+            None,
+            [case],
+            args.cpus,
+            folder,
+            args.steps,
+            reference_gripper=True,
+            student_policy=True,
+            oracle_gripper=args.oracle_gripper,
+            student_recovery=student.recovery_options,
+            initial_snapshot=snapshot,
+            traces=args.traces,
+        )[0]
+        result["rsi_phase"] = PHASES[phase]
+        result["rsi_reference_frame"] = int(snapshot["frame"][0])
+        results.append(result)
+    return results
+
+
+def evaluate_student(args):
+    original = assets(args.controller)
+    rows = balanced_layouts(
+        args.clean, "train" if args.rsi_pool else args.split, args.per_count, args.seed
+    )
+    if args.episode_id is not None:
+        rows = [r for r in rows if r["episode_id"] == args.episode_id]
+    if not rows:
+        raise ValueError("No selected evaluation scenes")
+    if args.mode == "play" and len(rows) != 1:
+        raise ValueError("Play requires one episode-id")
+    with TemporaryDirectory(prefix="m1-dagger-play-") as temporary:
+        output = Path(temporary) if args.mode == "play" else args.output
+        if args.mode != "play":
+            output.mkdir(parents=True, exist_ok=False)
+        student = load_student(args, original, rows[0], output)
+        results = []
+        if args.rsi_pool:
+            results = evaluate_rsi(args, original, student, output)
+        for start in () if args.rsi_pool else range(0, len(rows), args.batch):
+            results.extend(
+                physical_evaluate(
+                    original,
+                    student,
+                    None,
+                    rows[start : start + args.batch],
+                    args.cpus,
+                    output,
+                    args.steps,
+                    reference_gripper=True,
+                    student_policy=True,
+                    oracle_gripper=args.oracle_gripper,
+                    student_recovery=student.recovery_options,
+                    traces=args.traces,
+                    video=args.traces,
+                    viewer=args.mode == "play",
+                )
+            )
+        summary = {
+            "assistance": True,
+            "oracle_command": True,
+            "oracle_gripper": args.oracle_gripper,
+            "rsi_diagnostic": args.rsi_pool is not None,
+            "scenes": results,
+        }
+        if args.mode != "play":
+            write_json(output / "results.json", summary)
+        print(
+            json.dumps(
+                {
+                    "scenes": len(results),
+                    "success": sum(r["success"] for r in results),
+                    "placements": sum(r["placements"] for r in results),
+                    "falls": sum(r["falls"] for r in results),
+                }
+            ),
+            flush=True,
+        )

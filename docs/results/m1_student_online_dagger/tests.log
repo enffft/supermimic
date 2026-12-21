@@ -1,0 +1,25 @@
+action gradient norm 0.006619213614612818 teacher jaw 0.05000000074505806 student jaw 0.024927346035838127
+.held snapshot at 354 max one step error 4.231929779052734e-06
+valid online labels 3 loss 0.3285273015499115
+...{"references": 2, "pool_rows": 2, "success": 0}
+{"references": 4, "pool_rows": 4, "success": 0}
+{"iteration": 1, "steps": 2, "elapsed_s": 0.9393543939804658, "valid_samples_s": 179.29967304226057, "physics_steps_s": 1050.6645998954036}
+{"iteration": 2, "steps": 4, "elapsed_s": 2.8435789209906943, "valid_samples_s": 173.0724531736219, "physics_steps_s": 990.80043351021}
+.............................WARNING: Nan, Inf or huge value in QVEL at DOF 0. The simulation is unstable. Time = 0.0200.
+
+.....WARNING: Nan, Inf or huge value in QVEL at DOF 0. The simulation is unstable. Time = 0.0000.
+
+......usage: __main__.py [-h] {seed,train} ...
+__main__.py: error: Explicit pilot mode supports at most 2,000,000 transitions
+....
+=============================== warnings summary ===============================
+../miniconda3/envs/go2_unilab/lib/python3.12/site-packages/torch/jit/_script.py:1488: 36 warnings
+  /home/yifeiy/miniconda3/envs/go2_unilab/lib/python3.12/site-packages/torch/jit/_script.py:1488: DeprecationWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+    warnings.warn(
+
+tests/test_m1_tracking_validity.py: 14 warnings
+  /home/yifeiy/miniconda3/envs/go2_unilab/lib/python3.12/site-packages/torch/jit/_script.py:365: DeprecationWarning: `torch.jit.script_method` is deprecated. Please switch to `torch.compile` or `torch.export`.
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+48 passed, 50 warnings in 22.79s

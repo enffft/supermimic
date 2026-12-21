@@ -280,13 +280,13 @@ def summarize(trace):
         "basket_collision_frames": int(trace["basket_contact"].sum()),
         "switches": int(trace["switch"].sum()),
         "end_reason": END_REASONS[trace["reason"][-1]],
-        "min_tcp_to_ball_m": float(distance[task == 0].min()),
+        "min_tcp_to_ball_m": float(distance[task == 0].min()) if (task == 0).any() else None,
         "grasp_tcp_to_ball_m": distance[event[:, 1].astype(bool)].tolist(),
     }
 
 
 @torch.inference_mode()
-def rollout(lane, command, steps, render=None, disturbance=None, *, pd=False):
+def rollout(lane, command, steps, render=None, disturbance=None, *, pd=False, post_step=None):
     alive = torch.ones(lane.count, dtype=torch.bool)
     trace = RolloutTrace(steps, lane.count, disturbed=disturbance is not None, pd=pd)
     reconstruction_max = execution_max = 0.0
@@ -301,6 +301,8 @@ def rollout(lane, command, steps, render=None, disturbance=None, *, pd=False):
             actual, details = disturbance(t, phase, motor)
             details.update(executed_motor23=actual, tracking_errors=tracking_errors(lane, state))
         following, _, done, switch, events, _ = lane.step(actual)
+        if post_step is not None:
+            done = post_step(state, following, done, switch, events)
         execution_max = max(execution_max, float((actual - lane.last).abs().max()))
         trace.append(
             t,

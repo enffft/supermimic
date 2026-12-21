@@ -13,7 +13,10 @@ from supermimic.sugarv2.command_latent import (
     INPUT_CONTRACT,
     ObservationHistory,
     TeacherControl,
+    explicit_command,
+    future_reference,
     physical_observation,
+    unified_task,
 )
 from supermimic.sugarv2.command_latent_data import (
     DATA_FIELDS,
@@ -142,7 +145,8 @@ def reference_coverage_metrics(ep, row):
 @torch.inference_mode()
 def physical_evaluate(
     scenes, actor, dynamics, rows, cpus, output, steps, *, video=False, traces=False, viewer=False,
-    reference_gripper=False,
+    reference_gripper=False, student_policy=False, oracle_gripper=False,
+    initial_snapshot=None, student_recovery=None,
 ):
     path = output / "scene.xml"
     lane = scenes.open([Path(row["path"]) for row in rows], path, cpus, with_tables=False)
@@ -151,20 +155,49 @@ def physical_evaluate(
     device = next(actor.parameters()).device
     control = TeacherControl(actor, dynamics, bank.execution_spec, lane.count)
     records = []
+    if initial_snapshot is not None:
+        restore(lane, lane.rows, initial_snapshot, restart=True, history=control.history)
+        if "controls" in initial_snapshot:
+            lane.controls.copy_(initial_snapshot["controls"])
+            lane.io.write_control(lane.controls)
+    if student_policy:
+        from supermimic.sugarv2.student_dagger_train import SevereTracking
+        from supermimic.sugarv2.tracking_validity import PhysicsMonitor, valid_state
+        termination = SevereTracking(lane, **(student_recovery or {}))
+        monitor = PhysicsMonitor(lane)
+        previous = {}
+
+        def post_step(state, following, done, switch, events):
+            warning, reset = monitor.after(previous["native"])
+            valid = valid_state(following, lane.qpos, lane.qvel) & ~warning & ~reset
+            severe = termination.observe(lane, state, following, previous["clip"], lane.frame,
+                                         previous["gate"], done, switch, valid)
+            lane.end_reason[severe] = 10
+            lane.end_reason[~valid] = 11
+            return done | severe | ~valid
+    else:
+        post_step = None
 
     def command(lane, state, _):
-        history, task, command_si, ref = control.condition(
-            bank, state, lane.last, lane.reference, lane.frame, lane.gate
-        )
-        host_inputs = (history, task, command_si, ref)
-        history_device, task_device, command_device, ref = (
-            value.to(device) for value in host_inputs
-        )
-        _, latent = actor.encode(command_device, ref)
-        raw = actor.decoder.logits(history_device, task_device, command_device, latent)
-        motion = actor.decoder.motion(raw).cpu()
+        if student_policy:
+            history = control.history.push(physical_observation(state, lane.last, bank.signature[1]))
+            task = unified_task(bank, state, lane.reference, lane.gate)
+            command_si = explicit_command(future_reference(bank, state, lane.reference, lane.frame, lane.gate)[:, 0])
+            latent, motion, raw = actor(history.to(device), task.to(device), command_si.to(device))
+            motion = motion.cpu()
+            previous.update(native=monitor.before(), clip=lane.reference.clone(), gate=lane.gate.clone())
+        else:
+            history, task, command_si, ref = control.condition(
+                bank, state, lane.last, lane.reference, lane.frame, lane.gate
+            )
+            history_device, task_device, command_device, ref = (
+                value.to(device) for value in (history, task, command_si, ref)
+            )
+            _, latent = actor.encode(command_device, ref)
+            raw = actor.decoder.logits(history_device, task_device, command_device, latent)
+            motion = actor.decoder.motion(raw).cpu()
         if dynamics is None:
-            if reference_gripper:
+            if reference_gripper and (not student_policy or oracle_gripper):
                 motion = reference_gripper_motion(motion, bank, lane.reference, lane.frame, lane.gate)
             motor, execution = motion_to_motor23(motion, control.spec), motion
             servo = {"projected": (motion < actor.decoder.action_lower.cpu()) |
@@ -234,19 +267,36 @@ def physical_evaluate(
     try:
         if viewer:
             trace, reconstruction = view_rollout(
-                lane, command, steps, title="M1 SuperMimic Pure PD", pd=dynamics is None
+                lane, command, steps, title="M1 SuperMimic Pure PD", pd=dynamics is None, post_step=post_step
             )
         else:
-            trace, reconstruction = rollout(lane, command, steps, pd=dynamics is None)
+            trace, reconstruction = rollout(lane, command, steps, pd=dynamics is None, post_step=post_step)
         values = {k: np.stack([record[k] for record in records]) for k in records[0]}
         results = []
         for i, row in enumerate(rows):
             ep = trace.episode(i)
             n = len(ep["event"])
             ep.update({key: data[:n, i] for key, data in values.items()})
+            if student_policy and ep["reason"][-1] == 11:
+                # Preserve the original trace for fault investigation. Metrics
+                # from an invalid transition cannot be credited as success.
+                np.savez(output / f"{row['episode_id']:04d}_invalid.npz", **ep)
+                if n == 1:
+                    raise RuntimeError(f"Invalid physics on first Student control step: {row['episode_id']}")
+                ep = {key: value[:-1] for key, value in ep.items()}
+                ep["reason"][-1] = 11
+                ep["event"][-1, 4] = False
+                n -= 1
             metrics = episode_metrics(ep, bank)
             if reference_gripper:
-                metrics["gripper_control"] = GRIPPER_CONTROL
+                metrics["gripper_control"] = ("student_position" if student_policy and not oracle_gripper
+                                               else GRIPPER_CONTROL)
+                if student_policy:
+                    metrics["first_severe_deviation_s"] = (n * DT if metrics["end_reason"] in ("severe_tracking", "fall") else None)
+                    metrics["effective_execution_s"] = n * DT
+                    metrics["assist_hold"] = True
+                    metrics["oracle_command"] = True
+                    metrics["rsi_start"] = initial_snapshot is not None
                 metrics["first_assisted_capture"] = bool(ep["assist"][ep["task"] == 0, 0].any())
                 metrics["assisted_captures"] = int(ep["assist"][:, 0].sum())
                 metrics["knee_rmse_rad"] = np.sqrt((ep["knee_error"] ** 2).mean(0)).tolist()
@@ -290,7 +340,7 @@ def physical_evaluate(
                 np.linalg.norm(
                     ep["state"][ep["task"] == 0, BALL] - ep["state"][ep["task"] == 0, TCP], axis=-1
                 ).min()
-            )
+            ) if (ep["task"] == 0).any() else None
             results.append({**row, **metrics, "motor_reconstruction": reconstruction})
             if traces or video:
                 np.savez(output / f"{row['episode_id']:04d}.npz", **ep)

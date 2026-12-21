@@ -1,0 +1,337 @@
+"""Small correctness probes for the pure-PD online Student, no training run."""
+
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+import torch
+
+from supermimic.sugarv2.command_latent import ObservationHistory
+from supermimic.sugarv2.command_latent_data import assets
+from supermimic.sugarv2.command_latent_rollout import balanced_layouts, physical_evaluate, restore
+from supermimic.sugarv2.dynamic_execution import motion_to_motor23
+from supermimic.sugarv2.dynamic_reference import ASSIST_ACTIVE, PLACE
+from supermimic.sugarv2.student_dagger import (
+    STUDENT_CONTRACT,
+    DaggerReplay,
+    LatentStudent,
+    imitation_loss,
+    load_teacher,
+)
+from supermimic.sugarv2.student_dagger_train import (
+    POOL_SCHEMA,
+    PhysicalDagger,
+    load_pool,
+    open_lane,
+    packed_inputs,
+    paths_contract,
+    physical_snapshot,
+    query_teacher,
+    safe_snapshot_rows,
+)
+from supermimic.sugarv2.tracking_reward import ReferenceTrackingReward
+from supermimic.sugarv2.tracking_rsi import DifficultStarts, phases
+from supermimic.sugarv2.tracking_validity import PhysicsMonitor, valid_state
+
+LOGS = Path("logs/m1_multiball")
+CONTROLLER = LOGS / "ppo_b120.QMkruPLP/train/teacher_1300.pt"
+CLEAN = LOGS / "student_bc.VE5O70DU/demos"
+TEACHER = LOGS / "tracking_only_reward.yhbSXyol/C/final"
+
+
+@pytest.fixture
+def native(tmp_path):
+    if not (CONTROLLER.exists() and CLEAN.exists() and (TEACHER / "teacher.pt").exists()):
+        pytest.skip("Requires audited local C Teacher and M1 motion assets")
+    torch.set_num_threads(1)
+    torch.manual_seed(731)
+    args = SimpleNamespace(
+        controller=CONTROLLER,
+        clean=CLEAN,
+        teacher=TEACHER,
+        device="cpu",
+        cpus=[0, 2],
+        seed=731,
+        output=tmp_path,
+        severe_steps=20,
+        severe_xy=0.35,
+        severe_orientation=0.75,
+        severe_tcp=0.30,
+        teacher_probability=0.0,
+        teacher_decay_steps=2000000,
+        episode_limit=11100,
+        online_pool=True,
+    )
+    original = assets(CONTROLLER)
+    rows = balanced_layouts(CLEAN, "train", 1, 731)
+    case = rows[0]
+    lane = open_lane(args, original, [case], tmp_path / "scene.xml", 1)
+    try:
+        teacher, identity, saved = load_teacher(CONTROLLER, TEACHER, lane, "cpu")
+        yield args, original, case, lane, teacher, identity, saved
+    finally:
+        lane.close()
+
+
+def test_reference_free_and_action_gradient(native):
+    _args, _original, _case, lane, teacher, _identity, saved = native
+    student = LatentStudent(teacher)
+    history = ObservationHistory(1)
+    _state, clip, frame, gate, inputs = packed_inputs(lane, history, "cpu")
+    h, t, c, f = inputs
+    z, m = query_teacher(teacher, lane.bank, inputs, clip, frame, gate)
+    raw = teacher(h, t, c, f)
+    torch.testing.assert_close(
+        student.decoder(h, t, c, z)[:, :22], teacher.decoder.motion(raw)[:, :22], rtol=0, atol=0
+    )
+    torch.testing.assert_close(m[:, -1:], lane.bank.reference_jaw(clip, frame, gate))
+    first = student(h, t, c)
+    f.zero_()
+    frame.add_(20)
+    second = student(h, t, c)
+    for a, b in zip(first, second, strict=True):
+        torch.testing.assert_close(a, b, rtol=0, atol=0)
+    batch = {"history": h, "task": t, "command": c, "teacher_latent": z, "teacher_motion": m}
+    total, terms = imitation_loss(student, batch)
+    action_grad = torch.autograd.grad(
+        terms["action"], tuple(student.encoder.parameters()), retain_graph=True
+    )
+    assert sum(float(g.norm()) for g in action_grad) > 0
+    total.backward()
+    assert all(p.grad is None for p in teacher.parameters())
+    assert all(p.grad is None for p in student.decoder.parameters())
+    assert all(p.grad is not None and p.grad.isfinite().all() for p in student.gripper.parameters())
+    assert (first[1] >= student.decoder.action_lower).all()
+    assert (first[1] <= student.decoder.action_upper).all()
+    for name, value in teacher.state_dict().items():
+        torch.testing.assert_close(value, saved["actor"][name], rtol=0, atol=0)
+    print(
+        "action gradient norm",
+        float(torch.stack([g.norm() for g in action_grad]).norm()),
+        "teacher jaw",
+        float(m[0, -1]),
+        "student jaw",
+        float(first[1][0, -1].detach()),
+    )
+
+
+def test_native_online_collection_and_holding_restore(native):
+    args, _original, _case, lane, teacher, identity, _saved = native
+    history = ObservationHistory(1)
+    reward = ReferenceTrackingReward(lane)
+    starts = DifficultStarts(lane, history, reward, (0.3, 0.3, 0.4), decay=0.995)
+    monitor = PhysicsMonitor(lane)
+    # Frozen Teacher physical rollout until a valid lifted, connected state.
+    for step in range(2200):
+        _state, clip, frame, gate, inputs = packed_inputs(lane, history, "cpu")
+        _, motion = query_teacher(teacher, lane.bank, inputs, clip, frame, gate)
+        before = monitor.before()
+        following, _, done, _, _events, _ = lane.step(
+            motion_to_motor23(motion, lane.bank.execution_spec)
+        )
+        warning, reset = monitor.after(before)
+        assert not (warning | reset | ~valid_state(following, lane.qpos, lane.qvel)).any()
+        assert not done.any()
+        if lane.gate[0, ASSIST_ACTIVE] and lane.gate[0, PLACE]:
+            break
+    else:
+        pytest.fail("Teacher did not produce a lifted CONNECT state")
+    snap = physical_snapshot(lane, history, reward, lane.rows)
+    assert safe_snapshot_rows(lane, lane.state(), torch.ones(1, dtype=torch.bool)).all()
+    starts.add(snap, phases(lane.bank, lane.reference, lane.frame, lane.gate))
+    starts.refresh_distribution()
+    expected = lane.state().clone()
+
+    # Advance a deterministic expert step then restore exactly and repeat.
+    def next_step():
+        _state, clip, frame, gate, inputs = packed_inputs(lane, history, "cpu")
+        _, motion = query_teacher(teacher, lane.bank, inputs, clip, frame, gate)
+        return lane.step(motion_to_motor23(motion, lane.bank.execution_spec))[0]
+
+    a = next_step().clone()
+    restore(lane, lane.rows, snap, history=history)
+    lane.controls.copy_(snap["controls"])
+    lane.io.write_control(lane.controls)
+    torch.testing.assert_close(lane.qpos, snap["qpos"], rtol=0, atol=1e-6)
+    torch.testing.assert_close(lane.eq_data, snap["eq_data"], rtol=0, atol=0)
+    torch.testing.assert_close(lane.eq_active, snap["eq_active"])
+    torch.testing.assert_close(lane.state(), expected, rtol=0, atol=0.02)
+    b = next_step()
+    assert lane.gate[0, ASSIST_ACTIVE]
+    torch.testing.assert_close(a, b, rtol=0, atol=0.08)
+    print("held snapshot at", step, "max one step error", float((a - b).abs().max()))
+    path = args.output / "pool.pt"
+    torch.save(
+        {
+            "schema": POOL_SCHEMA,
+            "contract": STUDENT_CONTRACT,
+            "identity": identity,
+            "references": paths_contract(lane.bank),
+            "starts": starts.state_dict(),
+        },
+        path,
+    )
+    # Seed pool generation cardinality must not overwrite training lane arrays.
+    new = DifficultStarts(
+        SimpleNamespace(count=3, bank=lane.bank), None, None, (0.3, 0.3, 0.4), decay=0.995
+    )
+    load_pool(path, new, identity, paths_contract(lane.bank))
+    assert new.signature.shape == (3,)
+    assert len(new.pool) == 1
+    replay = DaggerReplay(16)
+    student = LatentStudent(teacher)
+    collector = PhysicalDagger(
+        args, lane, teacher, student, starts, replay, torch.Generator().manual_seed(7)
+    )
+    lane.reset(
+        lane.rows,
+        reference=torch.zeros(1, dtype=torch.long),
+        frame=torch.zeros(1, dtype=torch.long),
+        jitter=False,
+    )
+    history.reset(lane.rows)
+    for _ in range(3):
+        previous = lane.last.clone()
+        result = collector.collect()
+        assert result["valid"] == 1 and result["teacher_executed"] == 0
+        slot = (replay.clock - 1) % replay.capacity
+        stored = {k: v[slot : slot + 1] for k, v in replay.data.items()}
+        with torch.no_grad():
+            _, motion, _ = student(stored["history"], stored["task"], stored["command"])
+            torch.testing.assert_close(
+                stored["executed_motor"], motion_to_motor23(motion, lane.bank.execution_spec)
+            )
+        torch.testing.assert_close(stored["history"][:, -1, 51:74], previous)
+        torch.testing.assert_close(lane.last, stored["executed_motor"])
+    # Single optimizer-equivalence unit check, no sustained training.
+    batch = replay.sample(4, 3, torch.Generator().manual_seed(4))
+    loss, _ = imitation_loss(student, batch)
+    loss.backward()
+    assert all(p.grad is None for p in student.decoder.parameters())
+    print("valid online labels", replay.clock, "loss", float(loss.detach()))
+
+
+def test_ring_and_difficulty_decay():
+    replay = DaggerReplay(3)
+    replay.add({"history": torch.arange(5).float()[:, None]})
+    assert replay.clock == 5 and replay.size == 3
+    sampled = replay.sample(30, 1, torch.Generator().manual_seed(3), recent_fraction=1.0)
+    assert sampled["history"].eq(4).all()
+    restored = DaggerReplay(3)
+    restored.load_state_dict(replay.state_dict())
+    torch.testing.assert_close(restored.data["history"], replay.data["history"])
+    lane = SimpleNamespace(
+        count=2,
+        bank=SimpleNamespace(length=torch.tensor([150, 150]), ball_count=torch.tensor([1, 2])),
+    )
+    starts = DifficultStarts(lane, None, None, (0.3, 0.3, 0.4), decay=0.5)
+    starts.observe(torch.tensor([0, 1]), torch.tensor([110, 0]), torch.zeros(2))
+    starts.fail(torch.tensor([0]), torch.tensor([110]))
+    difficulty, weights = starts.weights()
+    assert weights[0] > difficulty[0] and weights[1] > difficulty[1]
+    torch.testing.assert_close(
+        weights[3], difficulty[3] + 0.8 * difficulty[4] + 0.64 * difficulty[5]
+    )
+    old = starts.recent_failures.clone()
+    starts.decay_statistics()
+    torch.testing.assert_close(starts.recent_failures, old * 0.5)
+
+
+def test_self_gripper_and_oracle_closed_loop_evaluation(native):
+    args, original, case, _lane, teacher, _identity, _saved = native
+    student = LatentStudent(teacher).eval()
+    for oracle in (False, True):
+        folder = args.output / str(oracle)
+        folder.mkdir()
+        result = physical_evaluate(
+            original,
+            student,
+            None,
+            [case],
+            args.cpus,
+            folder,
+            8,
+            reference_gripper=True,
+            student_policy=True,
+            oracle_gripper=oracle,
+            traces=True,
+        )[0]
+        import numpy as np
+
+        trace = np.load(folder / f"{case['episode_id']:04d}.npz")
+        assert result["assist_hold"] and result["oracle_command"]
+        assert result["gripper_control"] == (
+            "reference_jaw_early_connect" if oracle else "student_position"
+        )
+        if oracle:
+            assert trace["motion"][0, -1] == pytest.approx(0.05)
+        else:
+            assert 0.02 < trace["motion"][0, -1] < 0.03
+        assert result["frames"] == 8
+        assert result["rsi_start"] is False
+
+
+def test_pool_and_checkpoint_entrypoints(native, monkeypatch):
+    from supermimic.sugarv2 import student_dagger_train as runner
+
+    args, _, _, _, _, _, _ = native
+    args.per_count = 1
+    args.envs = 2
+    args.steps = 4
+    args.output = args.output / "seed"
+    runner.generate_pool(args)
+    args.pool = args.output
+    args.output = args.output.parent / "unit_run"
+    args.resume = None
+    args.lr = 3e-4
+    args.replay_capacity = 16
+    args.collect_steps = args.updates = 1
+    args.batch = 2
+    args.recent_fraction = 0.5
+    args.max_minutes = 1.0
+    args.eval_steps = 2
+    args.eval_every_minutes = 5.0
+    original_loss = runner.imitation_loss
+
+    def one_update(student, batch):
+        (args.output / "stop_requested").touch()
+        return original_loss(student, batch)
+
+    monkeypatch.setattr(runner, "imitation_loss", one_update)
+    runner.train(args)
+    saved = torch.load(args.output / "latest/state.pt", weights_only=True)
+    assert saved["iteration"] == 1 and saved["replay"]["clock"] == 2
+    assert len(saved["optimizer"]["state"]) > 0
+    assert (args.output / "final.pt").is_file()
+    args.resume = args.output / "latest"
+    args.output = args.output.parent / "unit_resume"
+    runner.train(args)
+    resumed = torch.load(args.output / "latest/state.pt", weights_only=True)
+    assert resumed["iteration"] == 2
+    assert resumed["collector"]["steps"] == 4
+    assert resumed["replay"]["clock"] == 4
+
+
+def test_sustained_severe_tracking_and_reset(native):
+    from supermimic.sugarv2.student_dagger_train import SevereTracking
+
+    _, _, _, lane, _, _, _ = native
+    tracking = SevereTracking(lane, steps=3)
+    state = lane.state()
+    following = state.clone()
+    following[:, 0] += 0.5
+    no = torch.zeros(1, dtype=torch.bool)
+    yes = ~no
+    for expected in (False, False, True):
+        stopped = tracking.observe(
+            lane, state, following, lane.reference, lane.frame, lane.gate, no, no, yes
+        )
+        assert bool(stopped[0]) == expected
+    tracking.reset(lane.rows)
+    assert not tracking.observe(
+        lane, state, following, lane.reference, lane.frame, lane.gate, no, no, yes
+    ).any()
+    assert not tracking.observe(
+        lane, state, state, lane.reference, lane.frame, lane.gate, no, no, yes
+    ).any()
+    assert tracking.age.eq(0).all()

@@ -144,7 +144,7 @@ def snapshot(lane, history, reward, rows):
 class DifficultStarts:
     storage_rows = 1024
 
-    def __init__(self, lane, history, reward, probabilities, capacity=3):
+    def __init__(self, lane, history, reward, probabilities, capacity=3, *, decay=None):
         self.lane, self.history, self.reward = lane, history, reward
         self.probabilities = torch.tensor(probabilities)
         self.capacity = capacity
@@ -165,29 +165,41 @@ class DifficultStarts:
         self.recovery = None
         self.reset_seconds = 0.0
         self.distribution = {}
+        self.decay = decay
+        self.recent_visits = torch.zeros_like(self.error)
+        self.recent_failures = torch.zeros_like(self.error)
+        self.initializations = torch.zeros_like(self.visits)
 
     def key(self, clip, frame):
         return self.bin_offsets[clip] + frame // BIN_SIZE
 
-    def observe(self, clip, frame, error):
+    def observe(self, clip, frame, error, *, valid=None):
         key = self.key(clip, frame)
         fresh = self.signature != key
+        if valid is not None:
+            fresh &= valid
         ids = key[fresh]
         self.visits.index_add_(0, ids, torch.ones_like(ids))
+        if self.decay is not None:
+            self.recent_visits.index_add_(0, ids, torch.ones_like(ids, dtype=torch.float32))
         current = error[fresh]
         if len(ids):
             sums = torch.zeros_like(self.error).index_add_(0, ids, current)
             counts = torch.bincount(ids, minlength=len(self.error))
             self.error = torch.where(counts > 0, .9*self.error + .1*sums/counts.clamp_min(1), self.error)
-        self.signature.copy_(key)
+        self.signature.copy_(key if valid is None else torch.where(valid, key, -1))
 
     def fail(self, clip, frame):
         ids = self.key(clip, frame)
         self.failures.index_add_(0, ids, torch.ones_like(ids))
+        if self.decay is not None:
+            self.recent_failures.index_add_(0, ids, torch.ones_like(ids, dtype=torch.float32))
 
     def weights(self):
         prior = .03
-        difficulty = (self.failures + 4*prior) / (self.visits + 4)
+        visits, failures = ((self.visits, self.failures) if self.decay is None else
+                            (self.recent_visits, self.recent_failures))
+        difficulty = (failures + 4*prior) / (visits + 4)
         # Advancing into the terminal bin is itself an opportunity.
         difficulty = difficulty.clamp_max(1)
         weights = difficulty.clone()
@@ -234,6 +246,8 @@ class DifficultStarts:
 
     def state_dict(self):
         names = ("visits", "failures", "error", "signature", "source", "start_counts", "stage_counts", "distribution")
+        if self.decay is not None:
+            names += ("recent_visits", "recent_failures", "initializations")
         return {name: getattr(self, name) for name in names} | {
             "online_shards": self.online_shards, "online_length": self.online_length,
             "online_pool": {key: [item for item in bucket if not item[1]] for key, bucket in self.pool.items()
@@ -244,10 +258,17 @@ class DifficultStarts:
         for name in ("visits", "failures", "error", "signature", "source", "start_counts", "stage_counts",
                      "distribution", "online_shards", "online_length"):
             setattr(self, name, saved[name])
+        for name in ("recent_visits", "recent_failures", "initializations"):
+            if name in saved:
+                setattr(self, name, saved[name])
         for key, bucket in saved["online_pool"].items():
             self.pool[key].extend(bucket)
         for count, (keys, _) in self.distribution.items():
             self.groups[count].update(keys.tolist())
+        if self.decay is not None:
+            for key in saved["online_pool"]:
+                clip = int(torch.searchsorted(self.bin_offsets[1:], key, right=True))
+                self.groups[int(self.lane.bank.ball_count[clip])].add(key)
 
     def probabilities_by_group(self):
         difficulty, weighted = self.weights()
@@ -260,6 +281,11 @@ class DifficultStarts:
 
     def refresh_distribution(self):
         _, self.distribution = self.probabilities_by_group()
+
+    def decay_statistics(self):
+        if self.decay is not None:
+            self.recent_visits.mul_(self.decay)
+            self.recent_failures.mul_(self.decay)
 
     def __call__(self, rows):
         start = perf_counter()
@@ -300,8 +326,14 @@ class DifficultStarts:
             target = rows[torch.tensor([index for _, index in keys_and_row])]
             restore(lane, target, batch, restart=True, history=self.history)
             restore_reward(self.reward, target, batch)
+            if "controls" in batch:
+                lane.controls[target] = batch["controls"]
+                lane.io.write_control(lane.controls)
             self.stage_counts += torch.bincount(torch.tensor([p for p, _, _ in restored]), minlength=len(PHASES))
         self.source[rows] = mode
+        if self.decay is not None:
+            keys = self.key(lane.reference[rows], lane.frame[rows])
+            self.initializations.index_add_(0, keys, torch.ones_like(keys))
         self.signature[rows] = -1
         self.start_counts += mode.bincount(minlength=len(STARTS))
         if self.recovery is not None:
@@ -318,7 +350,8 @@ class DifficultStarts:
              "end": min((i+1)*BIN_SIZE, int(length)), "balls": int(balls),
              "visits": int(self.visits[key]), "failures": int(self.failures[key]),
              "difficulty": float(difficulty[key]), "difficult_probability": float(weights[key]),
-             "tracking_error": float(self.error[key]), "pool": len(self.pool.get(key, ())),
+             "tracking_error": float(self.error[key]), "initializations": int(self.initializations[key]),
+             "failure_rate": float(self.failures[key] / self.visits[key].clamp_min(1)), "pool": len(self.pool.get(key, ())),
              "phases": sorted({PHASES[p] for p, _, _ in self.pool.get(key, ())})}
             for record, length, balls, start, end in zip(self.lane.bank.records, self.lane.bank.length,
                 self.lane.bank.ball_count, self.bin_offsets[:-1].tolist(), self.bin_offsets[1:].tolist(), strict=True)

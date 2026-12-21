@@ -61,7 +61,7 @@ class BasketWaitStep(NamedTuple):
 
 
 END_REASONS = ("step_budget", "safe_lift_timeout", "placement_timeout", "grasp_end_timeout", "dropped_ball",
-               "assist_drop", "task_completed", "completion_unretained", "fall", "basket_heading_timeout")
+               "assist_drop", "task_completed", "completion_unretained", "fall", "basket_heading_timeout", "severe_tracking", "invalid_physics")
 
 
 class BallCollectionLane(Lane):

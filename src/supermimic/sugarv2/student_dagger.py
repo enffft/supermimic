@@ -1,0 +1,201 @@
+"""Reference-free latent policy and bounded online DAgger supervision."""
+
+from copy import deepcopy
+from pathlib import Path
+
+import torch
+from torch import nn
+
+from supermimic.sugarv2.command_latent import (
+    ACTION_GROUPS,
+    INPUT_CONTRACT,
+    NETWORK_CONTRACT,
+    normalize_inputs,
+)
+from supermimic.sugarv2.command_latent_data import digest
+from supermimic.sugarv2.dynamic_execution import motion_to_motor23
+from supermimic.sugarv2.tracking_control import (
+    GRIPPER_CONTROL,
+    PD_CONTROL,
+    POLICY_ACTION_CONTRACT,
+    new_pd_actor,
+)
+from supermimic.sugarv2.tracking_model_train import read_teacher
+from supermimic.world_model.dynamics import MLP
+
+SCHEMA = "m1_online_latent_dagger"
+STUDENT_HIDDEN = (512, 256, 128)
+STUDENT_CONTRACT = {
+    "input": {
+        key: INPUT_CONTRACT[key]
+        for key in (
+            "observation_fields",
+            "history_frames",
+            "history_order",
+            "task_fields",
+            "command_fields",
+            "latent_dim",
+        )
+    },
+    "encoder_hidden": list(STUDENT_HIDDEN),
+    "latent_activation": "tanh",
+    "gripper_hidden": 128,
+    "gripper": "student_position",
+    "assistance": GRIPPER_CONTROL,
+    "control": PD_CONTROL,
+    "policy_action": POLICY_ACTION_CONTRACT,
+    "decoder_contract": NETWORK_CONTRACT,
+}
+
+
+def load_teacher(controller, checkpoint, lane, device):
+    """Require the audited stance/PD/reference-gripper Teacher contract."""
+    path = Path(checkpoint)
+    if path.is_dir():
+        path /= "teacher.pt"
+    identity = {
+        "controller": digest(controller),
+        "control": lane.bank.prior_identity["control"],
+        "execution": PD_CONTROL,
+        "gripper": GRIPPER_CONTROL,
+        "policy_action": POLICY_ACTION_CONTRACT,
+    }
+    teacher = new_pd_actor(lane.bank.execution_spec, device)
+    saved = read_teacher(path, teacher, identity)
+    return teacher.eval().requires_grad_(False), identity | {"teacher_sha256": digest(path)}, saved
+
+
+class LatentStudent(nn.Module):
+    """Only deployable tensors can enter this module."""
+
+    def __init__(self, teacher):
+        super().__init__()
+        self.decoder = deepcopy(teacher.decoder).requires_grad_(False).eval()
+        contract = STUDENT_CONTRACT["input"]
+        width = contract["history_frames"] * len(contract["observation_fields"])
+        width += len(contract["task_fields"]) + len(contract["command_fields"])
+        latent_dim = contract["latent_dim"]
+        self.encoder = MLP(width, STUDENT_HIDDEN, latent_dim, last_gain=0.035)
+        self.gripper = MLP(width + latent_dim, (128,), 1, last_gain=0.035)
+
+    def train(self, mode=True):
+        super().train(mode)
+        self.decoder.eval()
+        return self
+
+    def forward(self, history, task, command):
+        decoder = self.decoder
+        features = torch.cat(
+            (
+                normalize_inputs(history, decoder.obs_center, decoder.obs_scale).flatten(-2),
+                normalize_inputs(task, 0.0, decoder.task_scale),
+                normalize_inputs(command, 0.0, decoder.command_scale),
+            ),
+            -1,
+        )
+        latent = self.encoder(features).tanh()
+        raw = decoder.logits(history, task, command, latent)
+        jaw = self.gripper(torch.cat((features, latent), -1)).sigmoid()
+        jaw = decoder.action_lower[-1:] + jaw * (
+            decoder.action_upper[-1:] - decoder.action_lower[-1:]
+        )
+        motion = torch.cat((decoder.motion(raw)[..., :-1], jaw), -1)
+        return latent, motion, raw
+
+    def learned_state(self):
+        return {"encoder": self.encoder.state_dict(), "gripper": self.gripper.state_dict()}
+
+    def load_learned_state(self, state):
+        self.encoder.load_state_dict(state["encoder"])
+        self.gripper.load_state_dict(state["gripper"])
+
+
+@torch.no_grad()
+def teacher_labels(teacher, bank, history, task, command, future, clip, frame, gate):
+    _, latent = teacher.encode(command, future)
+    motion = teacher.decoder(history, task, command, latent)
+    return latent, torch.cat(
+        (motion[..., :-1], bank.reference_jaw(clip, frame, gate).to(motion)), -1
+    )
+
+
+def imitation_loss(student, batch):
+    latent, motion, _ = student(batch["history"], batch["task"], batch["command"])
+    width = student.decoder.action_upper - student.decoder.action_lower
+    error = (motion - batch["teacher_motion"]) / width
+    terms = {
+        group: error[:, list(indices)].square().mean() for group, indices in ACTION_GROUPS.items()
+    }
+    terms["action"] = torch.stack([terms[k] for k in ("leg", "wheel", "arm")]).mean()
+    terms["latent"] = (latent - batch["teacher_latent"]).square().mean()
+    total = terms["action"] + 0.1 * terms["latent"] + terms["jaw"]
+    return total, terms
+
+
+def select_motor(teacher_motion, student_motion, teacher_rows, spec):
+    # Discrete selection per environment. Labels remain the queried expert targets.
+    motion = torch.where(teacher_rows[:, None], teacher_motion, student_motion)
+    return motion_to_motor23(motion, spec)
+
+
+class DaggerReplay:
+    """CPU ring of valid online labels and their actual behavior commands."""
+
+    def __init__(self, capacity):
+        self.capacity = capacity
+        self.clock = 0
+        self.data = {}
+
+    @property
+    def size(self):
+        return min(self.clock, self.capacity)
+
+    @property
+    def bytes(self):
+        return sum(t.numel() * t.element_size() for t in self.data.values())
+
+    def add(self, batch):
+        count = len(batch["history"])
+        if not count:
+            return
+        if count > self.capacity:
+            self.clock += count - self.capacity
+            batch = {k: v[-self.capacity :] for k, v in batch.items()}
+            count = self.capacity
+        if not self.data:
+            self.data = {k: v.new_empty((self.capacity, *v.shape[1:])) for k, v in batch.items()}
+        rows = torch.arange(self.clock, self.clock + count) % self.capacity
+        for k, v in batch.items():
+            self.data[k][rows] = v
+        self.clock += count
+
+    def sample(self, count, recent, rng, recent_fraction=0.5):
+        if not self.size:
+            raise ValueError("Online replay is empty")
+        recent = max(1, min(recent, self.size))
+        fresh = round(count * recent_fraction)
+        index = (
+            torch.cat(
+                (
+                    torch.randint(self.clock - recent, self.clock, (fresh,), generator=rng),
+                    torch.randint(
+                        self.clock - self.size, self.clock, (count - fresh,), generator=rng
+                    ),
+                )
+            )
+            % self.capacity
+        )
+        return {k: v[index] for k, v in self.data.items()}
+
+    def state_dict(self):
+        return {"clock": self.clock, "data": {k: v[: self.size] for k, v in self.data.items()}}
+
+    def load_state_dict(self, state):
+        self.clock = state["clock"]
+        if any(len(v) != self.size for v in state["data"].values()):
+            raise ValueError("Replay capacity/state differs")
+        self.data = {
+            k: v.new_empty((self.capacity, *v.shape[1:])) for k, v in state["data"].items()
+        }
+        for k, v in state["data"].items():
+            self.data[k][: self.size].copy_(v)

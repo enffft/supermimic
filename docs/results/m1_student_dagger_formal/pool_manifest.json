@@ -1,0 +1,42 @@
+{
+  "identity": {
+    "controller": "a47b4c02b6531186281984d95ebcee2bed5e357a6a1e48e2785b86802c81d4b7",
+    "control": "12c25ec5f2d105783038bf76dbb981cbcaf0aee14344bffd3223c6c922e1d1be",
+    "execution": "m1_motion23_pure_pd",
+    "gripper": "reference_jaw_early_connect",
+    "policy_action": "m1_generator_stance_joint_offsets",
+    "teacher_sha256": "bb883aec855d073188b04d56907ccac6561a671304811249e9fc95b7d9439bfa"
+  },
+  "references": 800,
+  "pool_rows": 93208,
+  "covered_bins": 77762,
+  "phase_admissions": {
+    "approach": 17436,
+    "turn": 12176,
+    "grasp": 2654,
+    "lift": 2234,
+    "transport": 17176,
+    "align": 32871,
+    "deposit": 2129,
+    "retreat": 8506
+  },
+  "phase_snapshots": {
+    "approach": 16631,
+    "turn": 12176,
+    "grasp": 2072,
+    "lift": 2234,
+    "transport": 16589,
+    "align": 32871,
+    "deposit": 2129,
+    "retreat": 8506
+  },
+  "total_bins": 81071,
+  "bin_coverage": 0.9591839252013667,
+  "references_covered": 800,
+  "collected_transitions": 3880463,
+  "invalid_transitions": 0,
+  "unsafe_snapshot_candidates": 0,
+  "pool_bytes": 408783945,
+  "teacher_complete_success": 741,
+  "seconds": 488.9619302409701
+}

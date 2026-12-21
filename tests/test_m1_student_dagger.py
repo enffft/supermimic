@@ -335,3 +335,68 @@ def test_sustained_severe_tracking_and_reset(native):
         lane, state, state, lane.reference, lane.frame, lane.gate, no, no, yes
     ).any()
     assert tracking.age.eq(0).all()
+
+
+def test_student_checkpoint_task_rank():
+    from supermimic.sugarv2.student_dagger_train import student_rank
+
+    poor_tracking = dict(success=True, placements=2, per_target=[{"lift": True}] * 2,
+                         coverage_tracking_score=0.1, falls=0, drops=0)
+    good_tracking = poor_tracking | dict(success=False, placements=1, coverage_tracking_score=0.99)
+    assert student_rank([poor_tracking]) > student_rank([good_tracking])
+    assert student_rank([poor_tracking | {"coverage_tracking_score": 0.2}]) > student_rank([poor_tracking])
+
+
+def test_recovered_lane_and_final_valid_statistics(native):
+    args, original, case, _, teacher, _, _ = native
+    lane = open_lane(args, original, [case], args.output / "mixed.xml", 3)
+    try:
+        history = ObservationHistory(3)
+        reward = ReferenceTrackingReward(lane)
+        starts = DifficultStarts(lane, history, reward, (1., 0., 0.), decay=.995)
+        replay = DaggerReplay(32)
+        collector = PhysicalDagger(args, lane, teacher, LatentStudent(teacher), starts,
+                                   replay, torch.Generator().manual_seed(17))
+        collector.reset(lane.rows)
+        collector.collect()
+        history.window[0, -1, 0] = float("nan")
+        lane.last[0, 0] = float("nan")
+        before = lane.qpos[1:].clone()
+        # Check the unaffected lanes at the actual recovery boundary.
+        original_reset = collector.reset
+
+        def checked_reset(ids):
+            assert ids.tolist() == [0]
+            original_reset(ids)
+            torch.testing.assert_close(lane.qpos[1:], before, rtol=0, atol=0)
+
+        collector.reset = checked_reset
+        result = collector.collect()
+        assert result["pre_invalid"] == 1
+        assert result["valid_transitions"] == 3
+        assert replay.clock == 6
+        assert collector.length.tolist() == [1, 2, 2]
+        assert (args.output / "first_pre_invalid.pt").exists()
+        # Inject a native warning after the step. It must not enter either
+        # the visit denominator or the task failure numerator.
+        collector.reset = original_reset
+        starts.signature.fill_(-1)
+        visits, failures = starts.visits.sum().item(), starts.failures.sum().item()
+        original_after = collector.monitor.after
+
+        def invalid_after(before):
+            warning, reset = original_after(before)
+            warning[1] = True
+            return warning, reset
+
+        collector.monitor.after = invalid_after
+        args.episode_limit = 1  # artificial truncation is not a task failure
+        result = collector.collect()
+        assert result["valid_transitions"] == 2
+        assert result["numerical_failures"] == 1
+        assert result["normal_task_failures"] == 0
+        assert starts.visits.sum().item() == visits + 2
+        assert starts.failures.sum().item() == failures
+        assert replay.clock == 8
+    finally:
+        lane.close()

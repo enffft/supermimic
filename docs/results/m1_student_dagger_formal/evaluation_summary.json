@@ -1,0 +1,129 @@
+{
+  "best_test": {
+    "scenes": 100,
+    "success": 69,
+    "placements": 167,
+    "first_lift": 78,
+    "first_assisted_capture": 79,
+    "falls": 0,
+    "drops": 4,
+    "coverage": 0.7696409406675249,
+    "execution_s": 71.92660000000001,
+    "tracking": {
+      "base_xy_m": 0.03430959608655492,
+      "base_yaw_rad": 0.03408897699207379,
+      "base_height_m": 0.005675047318138674,
+      "base_tilt_rad": 0.007533451936459932,
+      "leg_rad": 0.056028507963969625,
+      "arm_rad": 0.016307759478810854,
+      "tcp_m": 0.039365209039257235,
+      "wheel_center_body_m": 0.022390314811938254
+    },
+    "end_reasons": {
+      "task_completed": 69,
+      "grasp_end_timeout": 25,
+      "assist_drop": 4,
+      "placement_timeout": 2
+    }
+  },
+  "final_test": {
+    "scenes": 100,
+    "success": 22,
+    "placements": 88,
+    "first_lift": 58,
+    "first_assisted_capture": 68,
+    "falls": 0,
+    "drops": 0,
+    "coverage": 0.4878130474935779,
+    "execution_s": 46.7444,
+    "tracking": {
+      "base_xy_m": 0.03648999882741024,
+      "base_yaw_rad": 0.038201586587486035,
+      "base_height_m": 0.006961582583793675,
+      "base_tilt_rad": 0.00973522573712989,
+      "leg_rad": 0.05565480194747071,
+      "arm_rad": 0.02383704877781218,
+      "tcp_m": 0.04722690000645237,
+      "wheel_center_body_m": 0.022018439103230043
+    },
+    "end_reasons": {
+      "grasp_end_timeout": 65,
+      "safe_lift_timeout": 13,
+      "task_completed": 22
+    }
+  },
+  "best_oracle": {
+    "scenes": 4,
+    "success": 3,
+    "placements": 7,
+    "first_lift": 4,
+    "first_assisted_capture": 4,
+    "falls": 0,
+    "drops": 0,
+    "coverage": 0.8276259965947604,
+    "execution_s": 71.86500000000001,
+    "tracking": {
+      "base_xy_m": 0.043026698493077276,
+      "base_yaw_rad": 0.036555376610175765,
+      "base_height_m": 0.00540706514788741,
+      "base_tilt_rad": 0.007238888513150677,
+      "leg_rad": 0.05382355351339076,
+      "arm_rad": 0.015511961172338891,
+      "tcp_m": 0.044197214097531176,
+      "wheel_center_body_m": 0.022064466947573885
+    },
+    "end_reasons": {
+      "task_completed": 3,
+      "grasp_end_timeout": 1
+    }
+  },
+  "final_oracle": {
+    "scenes": 4,
+    "success": 0,
+    "placements": 2,
+    "first_lift": 2,
+    "first_assisted_capture": 2,
+    "falls": 0,
+    "drops": 0,
+    "coverage": 0.3275241413542881,
+    "execution_s": 35.61,
+    "tracking": {
+      "base_xy_m": 0.04240858287357699,
+      "base_yaw_rad": 0.039548851828350905,
+      "base_height_m": 0.00749480359256541,
+      "base_tilt_rad": 0.00996533587164343,
+      "leg_rad": 0.05372230664678046,
+      "arm_rad": 0.021885097619206872,
+      "tcp_m": 0.0562560355018743,
+      "wheel_center_body_m": 0.021439985341500045
+    },
+    "end_reasons": {
+      "grasp_end_timeout": 4
+    }
+  },
+  "best_rsi": {
+    "scenes": 8,
+    "success": 1,
+    "placements": 3,
+    "first_lift": 3,
+    "first_assisted_capture": 3,
+    "falls": 0,
+    "drops": 0,
+    "coverage": 0.11109812324263019,
+    "execution_s": 9.265,
+    "tracking": {
+      "base_xy_m": 0.01932535739687515,
+      "base_yaw_rad": 0.018187184712268416,
+      "base_height_m": 0.004627407747265263,
+      "base_tilt_rad": 0.005506404643958471,
+      "leg_rad": 0.0430366750586371,
+      "arm_rad": 0.01901974953485701,
+      "tcp_m": 0.023176776446407078,
+      "wheel_center_body_m": 0.018214352004316727
+    },
+    "end_reasons": {
+      "step_budget": 7,
+      "task_completed": 1
+    }
+  }
+}

@@ -42,7 +42,6 @@ from supermimic.sugarv2.student_dagger import (
     teacher_labels,
 )
 from supermimic.sugarv2.tracking_checkpoint import capture_rng, restore_rng
-from supermimic.sugarv2.tracking_model_train import development_rank
 from supermimic.sugarv2.tracking_reward import ReferenceTrackingReward, rotation_error_squared
 from supermimic.sugarv2.tracking_rsi import (
     PHASES,
@@ -57,6 +56,17 @@ from supermimic.sugarv2.tracking_validity import PhysicsMonitor, finite_rows, va
 
 POOL_SCHEMA = "m1_dagger_physical_rsi"
 RESET_REASONS = ("native_failure", "severe_tracking", "episode_limit", "invalid_physics", "success")
+
+
+def student_rank(rows):
+    return (
+        sum(int(row["success"]) for row in rows),
+        sum(row["placements"] for row in rows),
+        sum(sum(int(target["lift"]) for target in row["per_target"]) for row in rows),
+        sum(row["coverage_tracking_score"] for row in rows) / len(rows),
+        -sum(row["falls"] for row in rows),
+        -sum(row["drops"] for row in rows),
+    )
 
 
 def paths_contract(bank):
@@ -194,6 +204,7 @@ def generate_pool(args):
         monitor = PhysicsMonitor(lane)
         phase_counts = torch.zeros(8, dtype=torch.long)
         outcomes = []
+        invalid_count = rejected_count = transitions = 0
         started = perf_counter()
         for start in range(0, len(catalog), lane.count):
             size = min(lane.count, len(catalog) - start)
@@ -220,11 +231,15 @@ def generate_pool(args):
                 warning, reset = monitor.after(before)
                 valid = finite & healthy(lane, following) & ~warning & ~reset
                 result += (alive & valid & events[-1]).long()
+                transitions += int(alive.sum())
+                invalid_count += int((alive & ~valid).sum())
                 alive &= valid & ~done
                 current = lane.state()
                 stage = phases(lane.bank, lane.reference, lane.frame, lane.gate)
                 key = starts.key(lane.reference, lane.frame) * 8 + stage
-                keep = safe_snapshot_rows(lane, current, alive) & (key != stamp)
+                safe = safe_snapshot_rows(lane, current, alive)
+                rejected_count += int((alive & ~safe).sum())
+                keep = safe & (key != stamp)
                 ids = keep.nonzero(as_tuple=True)[0]
                 if len(ids):
                     starts.add(physical_snapshot(lane, history, reward, ids), stage[ids])
@@ -254,6 +269,7 @@ def generate_pool(args):
             },
             args.output / "pool.pt",
         )
+        actual_phases = torch.tensor([phase for bucket in starts.pool.values() for phase, _, _ in bucket])
         write_json(
             args.output / "manifest.json",
             {
@@ -261,7 +277,17 @@ def generate_pool(args):
                 "references": len(catalog),
                 "pool_rows": starts.online_length,
                 "covered_bins": len(starts.pool),
-                "phase_admissions": phase_counts.tolist(),
+                "phase_admissions": dict(zip(PHASES, phase_counts.tolist(), strict=True)),
+                "phase_snapshots": dict(zip(PHASES, actual_phases.bincount(minlength=8).tolist(), strict=True)),
+                "total_bins": sum(starts.sizes),
+                "bin_coverage": len(starts.pool) / sum(starts.sizes),
+                "references_covered": len({int(shard["reference"][i]) for bucket in starts.pool.values()
+                                           for _, _, (chunk, i) in bucket
+                                           for shard in [starts.online_shards[chunk]]}),
+                "collected_transitions": transitions,
+                "invalid_transitions": invalid_count,
+                "unsafe_snapshot_candidates": rejected_count,
+                "pool_bytes": (args.output / "pool.pt").stat().st_size,
                 "teacher_complete_success": sum(outcomes),
                 "seconds": perf_counter() - started,
             },
@@ -319,26 +345,38 @@ class PhysicalDagger:
         self.last_snapshot[ids] = -1
         self.length[ids] = 0
         self.episode_placements[ids] = 0
-        if not healthy(self.lane, self.lane.state())[ids].all():
+        valid = self.pre_valid()
+        if not valid[ids].all():
+            torch.save(physical_snapshot(self.lane, self.history, self.starts.reward,
+                                         ids[~valid[ids]]), self.args.output / "invalid_restore.pt")
             raise RuntimeError("RSI restoration produced invalid physical state")
+
+    def pre_valid(self):
+        return (healthy(self.lane, self.lane.state()) & finite_rows(self.lane.last)
+                & (finite_rows(self.history.window) | ~self.history.ready))
 
     @torch.no_grad()
     def collect(self):
         local_start = perf_counter()
         lane, bank, args = self.lane, self.lane.bank, self.args
-        pre_valid = healthy(lane, lane.state()) & finite_rows(lane.last)
-        pre_valid &= finite_rows(self.history.window) | ~self.history.ready
+        pre_valid = self.pre_valid()
         bad = (~pre_valid).nonzero(as_tuple=True)[0]
         if len(bad):
+            path = args.output / "first_pre_invalid.pt"
+            if not path.exists():
+                torch.save(physical_snapshot(lane, self.history, self.starts.reward, bad), path)
             self.reset(bad)
+            pre_valid = self.pre_valid()
         state, clip, frame, gate, host_inputs = packed_inputs(
             lane, self.history, args.device, host=True
         )
+        inference_start = perf_counter()
         inputs = tuple(v.to(args.device) for v in host_inputs)
         history, task, command, _ = inputs
         teacher_z, teacher_motion = query_teacher(self.teacher, bank, inputs, clip, frame, gate)
         _, student_motion, _ = self.student(history, task, command)
         student_motion = student_motion.cpu()
+        inference_s = perf_counter() - inference_start
         valid = (
             finite_rows(
                 *host_inputs,
@@ -360,7 +398,6 @@ class PhysicalDagger:
             bank.execution_spec,
         )
         tracking_error = (bank.at(clip, frame)[:, :2] - state[:, :2]).norm(dim=-1)
-        self.starts.observe(clip, frame, tracking_error, valid=valid)
         before = self.monitor.before()
         start = perf_counter()
         following, reward_frame, done, switch, events, _ = lane.step(motor)
@@ -373,6 +410,7 @@ class PhysicalDagger:
             -1
         )
         valid &= healthy(lane, following) & ~warning & ~auto_reset & executed
+        self.starts.observe(clip, frame, tracking_error, valid=valid)
         # Use the outgoing task's state and frame together, before switch.
         severe = self.termination.observe(
             lane, state, following, clip, reward_frame, gate, done, switch, valid
@@ -395,8 +433,10 @@ class PhysicalDagger:
             "frame": frame,
             "source": self.starts.source.clone(),
         }
+        replay_start = perf_counter()
         self.replay.add({k: v[valid] for k, v in batch.items()})
-        failures = valid & ending & ~events[-1]
+        replay_s = perf_counter() - replay_start
+        failures = valid & (done | severe) & ~events[-1]
         self.starts.fail(clip[failures], frame[failures])
         stage = phases(bank, lane.reference, lane.frame, lane.gate)
         stamp = self.starts.key(lane.reference, lane.frame) * 8 + stage
@@ -420,12 +460,25 @@ class PhysicalDagger:
             ~valid,
             events[-1] & valid,
         ]
+        pre_stage = phases(bank, clip, frame, gate)
         result = {
+            "collected_transitions": lane.count,
+            "valid_transitions": int(valid.sum()),
+            "invalid_transitions": int((~valid).sum()),
+            "valid_transition_ratio": float(valid.float().mean()),
+            "normal_task_failures": int(failures.sum()),
+            "numerical_failures": int((~valid).sum()),
+            "phase_visits": pre_stage[valid].bincount(minlength=8).tolist(),
+            "phase_failures": pre_stage[failures].bincount(minlength=8).tolist(),
+            "failure_reference_progress_sum": float(((frame[failures] + 1) /
+                                                     bank.length[clip[failures]]).sum()),
             "collected": lane.count,
             "valid": int(valid.sum()),
             "invalid": int((~valid).sum()),
             "teacher_executed": int((teacher_rows & valid).sum()),
             "physics_s": physics_s,
+            "inference_s": inference_s,
+            "replay_s": replay_s,
             "warning": int(warning.sum()),
             "automatic_reset": int(auto_reset.sum()),
             "termination": dict(zip(RESET_REASONS, [int(x.sum()) for x in reasons], strict=True)),
@@ -531,6 +584,7 @@ def train_lane(args, original, lane, development):
     collector = PhysicalDagger(args, lane, teacher, student, starts, replay, behavior)
     contract = {
         "schema": SCHEMA,
+        "collection_contract": 2,
         "student": STUDENT_CONTRACT,
         "identity": identity,
         "references": references,
@@ -613,8 +667,14 @@ def train_lane(args, original, lane, development):
             },
         )
 
+    def log_overhead(name, started_at):
+        with (args.output / "overhead.jsonl").open("a") as log:
+            log.write(json.dumps({"iteration": iteration, "phase": name,
+                                  "seconds": perf_counter() - started_at}) + "\n")
+
     def evaluate():
         nonlocal best, best_policy
+        started_at = perf_counter()
         folder = args.output / f"development_{iteration:08d}"
         folder.mkdir()
         student.eval()
@@ -630,15 +690,18 @@ def train_lane(args, original, lane, development):
             student_policy=True,
             student_recovery=recovery_options,
         )
-        ranked = development_rank(rows, "tracking")
-        write_json(folder / "results.json", {"scenes": rows, "score": ranked})
+        ranked = student_rank(rows)
+        write_json(folder / "results.json", {"scenes": rows, "score": ranked, "elapsed_s": elapsed(),
+                                            "steps": collector.steps, "iteration": iteration})
         if best is None or tuple(best) < ranked:
             best = ranked
             export(args.output / "best.pt")
             best_policy = torch.load(args.output / "best.pt", map_location="cpu", weights_only=True)
         student.train()
+        log_overhead("evaluation", started_at)
 
     def checkpoint():
+        started_at = perf_counter()
         folder = args.output / f"checkpoint_{iteration:08d}"
         folder.mkdir()
         if not all(
@@ -671,6 +734,7 @@ def train_lane(args, original, lane, development):
         link = args.output / "latest.tmp"
         link.symlink_to(folder.name)
         link.replace(args.output / "latest")
+        log_overhead("checkpoint", started_at)
 
     evaluate()
     checkpoint()
@@ -704,7 +768,12 @@ def train_lane(args, original, lane, development):
         if iteration % 25 == 0:
             starts.refresh_distribution()
         seconds = perf_counter() - tick
+        totals = {key: sum(item[key] for item in collection) for key in (
+            "collected_transitions", "valid_transitions", "invalid_transitions",
+            "normal_task_failures", "numerical_failures")}
         row = {
+            **totals,
+            "valid_transition_ratio": totals["valid_transitions"] / totals["collected_transitions"],
             "iteration": iteration,
             "steps": collector.steps,
             "elapsed_s": elapsed(),
@@ -746,7 +815,9 @@ def train_lane(args, original, lane, development):
         if elapsed() >= next_eval:
             evaluate()
             checkpoint()
-            write_json(args.output / "sampling.json", starts.report())
+            sampling = starts.report()
+            write_json(args.output / "sampling.json", sampling)
+            write_json(args.output / f"development_{iteration:08d}" / "sampling.json", sampling)
             next_eval = elapsed() + 60 * args.eval_every_minutes
     if not (args.output / f"checkpoint_{iteration:08d}").exists():
         evaluate()

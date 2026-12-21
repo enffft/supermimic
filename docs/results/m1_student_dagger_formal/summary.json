@@ -1,0 +1,230 @@
+{
+  "best": {
+    "iteration": 5220,
+    "minutes": 48.83537192528408,
+    "steps": 42762240,
+    "scenes": 4,
+    "success": 2,
+    "placements": 4,
+    "first_lifts": 3,
+    "first_captures": 3,
+    "falls": 0,
+    "drops": 0,
+    "effective_seconds": 45.495,
+    "coverage": 0.6218816951139685,
+    "progress": 0.6219854335356355,
+    "coverage_tracking_score": 0.6087849510323429,
+    "leg_rad": 0.051579767958035296,
+    "arm_rad": 0.016357249632478456,
+    "tcp_m": 0.04561571503866553,
+    "base_xy_m": 0.03981991562370456
+  },
+  "final": {
+    "iteration": 5351,
+    "minutes": 50.29299455085032,
+    "steps": 43835392,
+    "scenes": 4,
+    "success": 0,
+    "placements": 1,
+    "first_lifts": 1,
+    "first_captures": 1,
+    "falls": 0,
+    "drops": 0,
+    "effective_seconds": 25.015,
+    "coverage": 0.19587652704017283,
+    "progress": 0.19590647433293756,
+    "coverage_tracking_score": 0.19042320196146229,
+    "leg_rad": 0.05081447088148566,
+    "arm_rad": 0.021328017130158944,
+    "tcp_m": 0.05452175330170143,
+    "base_xy_m": 0.03995314119075863
+  },
+  "initial": {
+    "iteration": 0,
+    "minutes": 0.049783687583597684,
+    "steps": 0,
+    "scenes": 4,
+    "success": 0,
+    "placements": 0,
+    "first_lifts": 0,
+    "first_captures": 0,
+    "falls": 0,
+    "drops": 0,
+    "effective_seconds": 3.4250000000000003,
+    "coverage": 0.04510861915497641,
+    "progress": 0.04510861915497641,
+    "coverage_tracking_score": 0.03498724043553552,
+    "leg_rad": 0.06834389564415472,
+    "arm_rad": 0.19714483284810175,
+    "tcp_m": 0.2751670854684726,
+    "base_xy_m": 0.13062151732883934
+  },
+  "pool": {
+    "identity": {
+      "controller": "a47b4c02b6531186281984d95ebcee2bed5e357a6a1e48e2785b86802c81d4b7",
+      "control": "12c25ec5f2d105783038bf76dbb981cbcaf0aee14344bffd3223c6c922e1d1be",
+      "execution": "m1_motion23_pure_pd",
+      "gripper": "reference_jaw_early_connect",
+      "policy_action": "m1_generator_stance_joint_offsets",
+      "teacher_sha256": "bb883aec855d073188b04d56907ccac6561a671304811249e9fc95b7d9439bfa"
+    },
+    "references": 800,
+    "pool_rows": 93208,
+    "covered_bins": 77762,
+    "phase_admissions": {
+      "approach": 17436,
+      "turn": 12176,
+      "grasp": 2654,
+      "lift": 2234,
+      "transport": 17176,
+      "align": 32871,
+      "deposit": 2129,
+      "retreat": 8506
+    },
+    "phase_snapshots": {
+      "approach": 16631,
+      "turn": 12176,
+      "grasp": 2072,
+      "lift": 2234,
+      "transport": 16589,
+      "align": 32871,
+      "deposit": 2129,
+      "retreat": 8506
+    },
+    "total_bins": 81071,
+    "bin_coverage": 0.9591839252013667,
+    "references_covered": 800,
+    "collected_transitions": 3880463,
+    "invalid_transitions": 0,
+    "unsafe_snapshot_candidates": 0,
+    "pool_bytes": 408783945,
+    "teacher_complete_success": 741,
+    "seconds": 488.9619302409701
+  },
+  "training": {
+    "iteration": 5351,
+    "steps": 43835392,
+    "valid_labels": 43835392,
+    "elapsed_s": 3020.0690638209926,
+    "best_score": [
+      2,
+      4,
+      4,
+      0.6087849510323429,
+      0,
+      0
+    ]
+  },
+  "overhead": [
+    {
+      "iteration": 0,
+      "phase": "evaluation",
+      "seconds": 2.9996509199845605
+    },
+    {
+      "iteration": 0,
+      "phase": "checkpoint",
+      "seconds": 0.03234162298031151
+    },
+    {
+      "iteration": 548,
+      "phase": "evaluation",
+      "seconds": 5.0968510520178825
+    },
+    {
+      "iteration": 548,
+      "phase": "checkpoint",
+      "seconds": 0.3175042769871652
+    },
+    {
+      "iteration": 1168,
+      "phase": "evaluation",
+      "seconds": 14.162843570986297
+    },
+    {
+      "iteration": 1168,
+      "phase": "checkpoint",
+      "seconds": 0.42650842102011666
+    },
+    {
+      "iteration": 1754,
+      "phase": "evaluation",
+      "seconds": 17.402734603965655
+    },
+    {
+      "iteration": 1754,
+      "phase": "checkpoint",
+      "seconds": 0.6455560069880448
+    },
+    {
+      "iteration": 2332,
+      "phase": "evaluation",
+      "seconds": 17.163925067987293
+    },
+    {
+      "iteration": 2332,
+      "phase": "checkpoint",
+      "seconds": 0.5413803390110843
+    },
+    {
+      "iteration": 2893,
+      "phase": "evaluation",
+      "seconds": 11.12931301194476
+    },
+    {
+      "iteration": 2893,
+      "phase": "checkpoint",
+      "seconds": 0.664581463963259
+    },
+    {
+      "iteration": 3471,
+      "phase": "evaluation",
+      "seconds": 41.0551097500138
+    },
+    {
+      "iteration": 3471,
+      "phase": "checkpoint",
+      "seconds": 0.67501305002952
+    },
+    {
+      "iteration": 4053,
+      "phase": "evaluation",
+      "seconds": 29.17019385297317
+    },
+    {
+      "iteration": 4053,
+      "phase": "checkpoint",
+      "seconds": 0.6924932719557546
+    },
+    {
+      "iteration": 4635,
+      "phase": "evaluation",
+      "seconds": 41.665444111975376
+    },
+    {
+      "iteration": 4635,
+      "phase": "checkpoint",
+      "seconds": 0.5681295079994015
+    },
+    {
+      "iteration": 5220,
+      "phase": "evaluation",
+      "seconds": 23.910955180996098
+    },
+    {
+      "iteration": 5220,
+      "phase": "checkpoint",
+      "seconds": 0.6039173920289613
+    },
+    {
+      "iteration": 5351,
+      "phase": "evaluation",
+      "seconds": 17.148526287986897
+    },
+    {
+      "iteration": 5351,
+      "phase": "checkpoint",
+      "seconds": 0.7507864059880376
+    }
+  ]
+}

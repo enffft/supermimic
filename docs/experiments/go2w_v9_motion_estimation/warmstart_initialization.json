@@ -1,0 +1,2050 @@
+{
+  "wm_audit": {
+    "mode": "v9",
+    "checkpoint": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/omni_precision_joint_20261216_seed0/model_46900.pt",
+    "sha256": "5f57101a6da654ad7afd9de046c4e4b35c83f453a08eeb9bc558e6f227be22a5",
+    "parameter_and_buffer_shapes": {
+      "net.0.weight": [
+        512,
+        358
+      ],
+      "net.0.bias": [
+        512
+      ],
+      "net.2.weight": [
+        512,
+        512
+      ],
+      "net.2.bias": [
+        512
+      ],
+      "net.4.weight": [
+        512,
+        512
+      ],
+      "net.4.bias": [
+        512
+      ],
+      "net.6.weight": [
+        38,
+        512
+      ],
+      "net.6.bias": [
+        38
+      ],
+      "input_norm.mean": [
+        358
+      ],
+      "input_norm.var": [
+        358
+      ],
+      "input_norm.count": [],
+      "output_norm.mean": [
+        38
+      ],
+      "output_norm.var": [
+        38
+      ],
+      "output_norm.count": [],
+      "contact_head.weight": [
+        16,
+        512
+      ],
+      "contact_head.bias": [
+        16
+      ],
+      "collision_head.weight": [
+        2,
+        512
+      ],
+      "collision_head.bias": [
+        2
+      ]
+    },
+    "strict_load": true,
+    "all_parameters_and_buffers_bitwise_equal": true,
+    "running_norm_keys": [
+      "input_norm.mean",
+      "input_norm.var",
+      "input_norm.count",
+      "output_norm.mean",
+      "output_norm.var",
+      "output_norm.count"
+    ],
+    "input_order": [
+      "physical_state38",
+      "action16",
+      "previous_action16",
+      "context7",
+      "terrain_scan273",
+      "wheel_features8"
+    ],
+    "decimation": 4,
+    "dt": 0.02,
+    "contacts": true,
+    "collisions": true,
+    "env_action_order": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "sample_count": 64,
+    "input_max_abs_difference": 0.0,
+    "prediction_max_abs_difference": {
+      "state": 0.0,
+      "pose_delta": 0.0,
+      "contact_logits": 0.0,
+      "collision_logits": 0.0
+    },
+    "new_actor_input": 270,
+    "critic_target_exact": true,
+    "all_optimizers_empty": true,
+    "optimizer_updates": {
+      "world_model": 0,
+      "actor": 0,
+      "critic": 0
+    },
+    "estimator_updates": 0,
+    "identical_source_files": {
+      "core/world_model.py": true,
+      "core/terrain_world_model.py": true,
+      "core/bridge.py": true,
+      "core/terrain.py": true,
+      "robot/config.py": true,
+      "robot/model/go2w.xml": true
+    }
+  },
+  "estimator_selection": {
+    "selected_step": 1300,
+    "seed": 2028,
+    "cases": 30,
+    "metric_order": [
+      "vx",
+      "vy",
+      "dx",
+      "dy",
+      "dyaw",
+      "ex",
+      "ey",
+      "eyaw"
+    ],
+    "results": {
+      "800": {
+        "sha256": "c50c5d47e4c2d78a9fa70cc64b1288d37cae1bdda74d91a045962318d293cd3a",
+        "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/v9_estimator_pretrain_20261221-105117/model_800.pt",
+        "actor_and_norm_exact": true,
+        "estimator_updates": 651,
+        "overall_rmse": [
+          0.03650546360235932,
+          0.03983689060720507,
+          0.0007338837059564685,
+          0.0007982457084567274,
+          0.00019664891981839827,
+          0.028486258769452197,
+          0.03360583366250851,
+          0.001230392279890378
+        ],
+        "velocity_bias": [
+          0.01982625603171376,
+          -0.00492564762244001
+        ],
+        "actual_low_speed_count": 3100,
+        "actual_low_speed_rmse": [
+          0.022000636014559666,
+          0.020091364740058747,
+          0.00044020303307918714,
+          0.00041138089057171233,
+          0.00016367121748699643,
+          0.028204802900262074,
+          0.023128855650664658,
+          0.0012491989073182615
+        ],
+        "stop_error_max": 0.0,
+        "restart_error_max": 0.0
+      },
+      "1300": {
+        "sha256": "f9b1f6b0b34fb4d179c267f70b73c0d30c097aa2aeda9871d1fe12e13db8f665",
+        "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/v9_estimator_pretrain_20261221-105117/model_1300.pt",
+        "actor_and_norm_exact": true,
+        "estimator_updates": 1151,
+        "overall_rmse": [
+          0.030675149086110187,
+          0.02462164611005022,
+          0.0006161644982394465,
+          0.0004909180101384972,
+          0.0001966542150759648,
+          0.02090024424606669,
+          0.01579224530370404,
+          0.001218380926986106
+        ],
+        "velocity_bias": [
+          0.01220256813103333,
+          -0.0061557910948370894
+        ],
+        "actual_low_speed_count": 3100,
+        "actual_low_speed_rmse": [
+          0.01669685172362113,
+          0.015108794131390395,
+          0.00033291980939455224,
+          0.0003099714868238409,
+          0.00016363170057801934,
+          0.018854245760239318,
+          0.016481495716273865,
+          0.0012335178273723576
+        ],
+        "stop_error_max": 0.0,
+        "restart_error_max": 0.0
+      },
+      "1500": {
+        "sha256": "d20814adbba87fcf788d2ee86411938648a72f8b61152b12f3acbbc6425b994e",
+        "path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/v9_estimator_pretrain_20261221-105117/model_1500.pt",
+        "actor_and_norm_exact": true,
+        "estimator_updates": 1351,
+        "overall_rmse": [
+          0.03679155271947549,
+          0.024976464885010742,
+          0.0007391991040678876,
+          0.0004965358928482294,
+          0.00019697938845148754,
+          0.03376752447704629,
+          0.017220904232378015,
+          0.0013495138907132485
+        ],
+        "velocity_bias": [
+          0.02385118044912815,
+          -0.0063624959947446765
+        ],
+        "actual_low_speed_count": 3100,
+        "actual_low_speed_rmse": [
+          0.025426515079406294,
+          0.014504631664916742,
+          0.0005072961171789745,
+          0.0002945474974796377,
+          0.00016392597922966636,
+          0.03578242498170911,
+          0.018267240422199356,
+          0.0013439448123195054
+        ],
+        "stop_error_max": 0.0,
+        "restart_error_max": 0.0
+      }
+    }
+  },
+  "stage1_metrics": [
+    {
+      "step": 50,
+      "elapsed_s": 11.612122446007561,
+      "total_transitions": 102400,
+      "wm_loss": null,
+      "actor_loss": null,
+      "critic_loss": null,
+      "wm_optimizer_steps": 0,
+      "actor_optimizer_steps": 0,
+      "critic_optimizer_steps": 0,
+      "motion_estimator": {},
+      "skipped_updates": 0,
+      "invalid_env_resets": 1,
+      "archive_windows": 0,
+      "optimizer_learning_rates": {
+        "world_model": 0.0002,
+        "actor": 0.0002,
+        "critic": 0.0002,
+        "estimator": 0.0001
+      },
+      "execution_modes": {
+        "wm_execution": "fixed_shape_compiled",
+        "wm_fixed_shape_path_installed": true,
+        "wm_compiled": true,
+        "critic_loss_compiled": true,
+        "lambda_returns_compiled": true,
+        "imagination_requested_compiled": true,
+        "imagination_compiled": false,
+        "execution": "queued",
+        "precision": "fp32",
+        "estimator_step_compiled": true
+      }
+    },
+    {
+      "step": 100,
+      "elapsed_s": 23.70850717299618,
+      "total_transitions": 204800,
+      "wm_loss": null,
+      "actor_loss": null,
+      "critic_loss": null,
+      "wm_optimizer_steps": 0,
+      "actor_optimizer_steps": 0,
+      "critic_optimizer_steps": 0,
+      "motion_estimator": {},
+      "skipped_updates": 0,
+      "invalid_env_resets": 1,
+      "archive_windows": 0,
+      "optimizer_learning_rates": {
+        "world_model": 0.0002,
+        "actor": 0.0002,
+        "critic": 0.0002,
+        "estimator": 0.0001
+      },
+      "execution_modes": {
+        "wm_execution": "fixed_shape_compiled",
+        "wm_fixed_shape_path_installed": true,
+        "wm_compiled": true,
+        "critic_loss_compiled": true,
+        "lambda_returns_compiled": true,
+        "imagination_requested_compiled": true,
+        "imagination_compiled": false,
+        "execution": "queued",
+        "precision": "fp32",
+        "estimator_step_compiled": true
+      }
+    },
+    {
+      "step": 150,
+      "elapsed_s": 37.00591348897433,
+      "total_transitions": 307200,
+      "wm_loss": null,
+      "actor_loss": null,
+      "critic_loss": null,
+      "wm_optimizer_steps": 0,
+      "actor_optimizer_steps": 0,
+      "critic_optimizer_steps": 0,
+      "motion_estimator": {
+        "losses": [
+          0.25644826889038086,
+          0.1847003847360611,
+          0.16930407285690308,
+          0.0
+        ],
+        "gradient_norms": null,
+        "updates": 1,
+        "diagnostic_update": null
+      },
+      "skipped_updates": 0,
+      "invalid_env_resets": 1,
+      "archive_windows": 0,
+      "optimizer_learning_rates": {
+        "world_model": 0.0002,
+        "actor": 0.0002,
+        "critic": 0.0002,
+        "estimator": 0.0001
+      },
+      "execution_modes": {
+        "wm_execution": "fixed_shape_compiled",
+        "wm_fixed_shape_path_installed": true,
+        "wm_compiled": true,
+        "critic_loss_compiled": true,
+        "lambda_returns_compiled": true,
+        "imagination_requested_compiled": true,
+        "imagination_compiled": false,
+        "execution": "queued",
+        "precision": "fp32",
+        "estimator_step_compiled": true
+      }
+    },
+    {
+      "step": 200,
+      "elapsed_s": 53.352827697002795,
+      "total_transitions": 409600,
+      "wm_loss": null,
+      "actor_loss": null,
+      "critic_loss": null,
+      "wm_optimizer_steps": 0,
+      "actor_optimizer_steps": 0,
+      "critic_optimizer_steps": 0,
+      "motion_estimator": {
+        "losses": [
+          0.15608060359954834,
+          0.1180410236120224,
+          0.13980716466903687,
+          7.763797475490719e-05
+        ],
+        "gradient_norms": null,
+        "updates": 51,
+        "diagnostic_update": null
+      },
+      "skipped_updates": 0,
+      "invalid_env_resets": 1,
+      "archive_windows": 0,
+      "optimizer_learning_rates": {
+        "world_model": 0.0002,
+        "actor": 0.0002,
+        "critic": 0.0002,
+        "estimator": 0.0001
+      },
+      "execution_modes": {
+        "wm_execution": "fixed_shape_compiled",
+        "wm_fixed_shape_path_installed": true,
+        "wm_compiled": true,
+        "critic_loss_compiled": true,
+        "lambda_returns_compiled": true,
+        "imagination_requested_compiled": true,
+        "imagination_compiled": false,
+        "execution": "queued",
+        "precision": "fp32",
+        "estimator_step_compiled": true
+      }
+    },
+    {
+      "step": 250,
+      "elapsed_s": 71.13326357997721,
+      "total_transitions": 512000,
+      "wm_loss": null,
+      "actor_loss": null,
+      "critic_loss": null,
+      "wm_optimizer_steps": 0,
+      "actor_optimizer_steps": 0,
+      "critic_optimizer_steps": 0,
+      "motion_estimator": {
+        "losses": [
+          0.08477947115898132,
+          0.07046148926019669,
+          0.10046321898698807,
+          0.0005355086177587509
+        ],
+        "gradient_norms": [
+          0.1443597376346588,
+          0.0975126102566719,
+          0.21061599254608154,
+          0.02517745830118656
+        ],
+        "updates": 101,
+        "diagnostic_update": 100
+      },
+      "skipped_updates": 0,
+      "invalid_env_resets": 1,
+      "archive_windows": 0,
+      "optimizer_learning_rates": {
+        "world_model": 0.0002,
+        "actor": 0.0002,
+        "critic": 0.0002,
+        "estimator": 0.0001
+      },
+      "execution_modes": {
+        "wm_execution": "fixed_shape_compiled",
+        "wm_fixed_shape_path_installed": true,
+        "wm_compiled": true,
+        "critic_loss_compiled": true,
+        "lambda_returns_compiled": true,
+        "imagination_requested_compiled": true,
+        "imagination_compiled": false,
+        "execution": "queued",
+        "precision": "fp32",
+        "estimator_step_compiled": true
+      }
+    },
+    {
+      "step": 300,
+      "elapsed_s": 87.31108680798206,
+      "total_transitions": 614400,
+      "wm_loss": null,
+      "actor_loss": null,
+      "critic_loss": null,
+      "wm_optimizer_steps": 0,
+      "actor_optimizer_steps": 0,
+      "critic_optimizer_steps": 0,
+      "motion_estimator": {
+        "losses": [
+          0.05760014057159424,
+          0.0523962676525116,
+          0.06562440097332001,
+          0.00148406729567796
+        ],
+        "gradient_norms": [
+          0.1443597376346588,
+          0.0975126102566719,
+          0.21061599254608154,
+          0.02517745830118656
+        ],
+        "updates": 151,
+        "diagnostic_update": 100
+      },
+      "skipped_updates": 0,
+      "invalid_env_resets": 1,
+      "archive_windows": 0,
+      "optimizer_learning_rates": {
+        "world_model": 0.0002,
+        "actor": 0.0002,
+        "critic": 0.0002,
+        "estimator": 0.0001
+      },
+      "execution_modes": {
+        "wm_execution": "fixed_shape_compiled",
+        "wm_fixed_shape_path_installed": true,
+        "wm_compiled": true,
+        "critic_loss_compiled": true,
+        "lambda_returns_compiled": true,
+        "imagination_requested_compiled": true,
+        "imagination_compiled": false,
+        "execution": "queued",
+        "precision": "fp32",
+        "estimator_step_compiled": true
+      }
+    },
+    {
+      "step": 350,
+      "elapsed_s": 105.14775310299592,
+      "total_transitions": 716800,
+      "wm_loss": null,
+      "actor_loss": null,
+      "critic_loss": null,
+      "wm_optimizer_steps": 0,
+      "actor_optimizer_steps": 0,
+      "critic_optimizer_steps": 0,
+      "motion_estimator": {
+        "losses": [
+          0.04898964613676071,
+          0.047068338841199875,
+          0.06446900963783264,
+          0.00280386907979846
+        ],
+        "gradient_norms": [
+          0.1478312462568283,
+          0.09972698986530304,
+          0.25044548511505127,
+          0.05377112329006195
+        ],
+        "updates": 201,
+        "diagnostic_update": 200
+      },
+      "skipped_updates": 0,
+      "invalid_env_resets": 1,
+      "archive_windows": 0,
+      "optimizer_learning_rates": {
+        "world_model": 0.0002,
+        "actor": 0.0002,
+        "critic": 0.0002,
+        "estimator": 0.0001
+      },
+      "execution_modes": {
+        "wm_execution": "fixed_shape_compiled",
+        "wm_fixed_shape_path_installed": true,
+        "wm_compiled": true,
+        "critic_loss_compiled": true,
+        "lambda_returns_compiled": true,
+        "imagination_requested_compiled": true,
+        "imagination_compiled": false,
+        "execution": "queued",
+        "precision": "fp32",
+        "estimator_step_compiled": true
+      }
+    },
+    {
+      "step": 400,
+      "elapsed_s": 121.26065445097629,
+      "total_transitions": 819200,
+      "wm_loss": null,
+      "actor_loss": null,
+      "critic_loss": null,
+      "wm_optimizer_steps": 0,
+      "actor_optimizer_steps": 0,
+      "critic_optimizer_steps": 0,
+      "motion_estimator": {
+        "losses": [
+          0.04856758937239647,
+          0.0466119758784771,
+          0.06443899869918823,
+          0.004798424895852804
+        ],
+        "gradient_norms": [
+          0.1478312462568283,
+          0.09972698986530304,
+          0.25044548511505127,
+          0.05377112329006195
+        ],
+        "updates": 251,
+        "diagnostic_update": 200
+      },
+      "skipped_updates": 0,
+      "invalid_env_resets": 1,
+      "archive_windows": 0,
+      "optimizer_learning_rates": {
+        "world_model": 0.0002,
+        "actor": 0.0002,
+        "critic": 0.0002,
+        "estimator": 0.0001
+      },
+      "execution_modes": {
+        "wm_execution": "fixed_shape_compiled",
+        "wm_fixed_shape_path_installed": true,
+        "wm_compiled": true,
+        "critic_loss_compiled": true,
+        "lambda_returns_compiled": true,
+        "imagination_requested_compiled": true,
+        "imagination_compiled": false,
+        "execution": "queued",
+        "precision": "fp32",
+        "estimator_step_compiled": true
+      }
+    },
+    {
+      "step": 450,
+      "elapsed_s": 138.82164753001416,
+      "total_transitions": 921600,
+      "wm_loss": null,
+      "actor_loss": null,
+      "critic_loss": null,
+      "wm_optimizer_steps": 0,
+      "actor_optimizer_steps": 0,
+      "critic_optimizer_steps": 0,
+      "motion_estimator": {
+        "losses": [
+          0.05177319049835205,
+          0.04887145012617111,
+          0.0680152177810669,
+          0.006484599318355322
+        ],
+        "gradient_norms": [
+          0.3161241412162781,
+          0.22543230652809143,
+          0.7930076122283936,
+          0.09072302281856537
+        ],
+        "updates": 301,
+        "diagnostic_update": 300
+      },
+      "skipped_updates": 0,
+      "invalid_env_resets": 1,
+      "archive_windows": 0,
+      "optimizer_learning_rates": {
+        "world_model": 0.0002,
+        "actor": 0.0002,
+        "critic": 0.0002,
+        "estimator": 0.0001
+      },
+      "execution_modes": {
+        "wm_execution": "fixed_shape_compiled",
+        "wm_fixed_shape_path_installed": true,
+        "wm_compiled": true,
+        "critic_loss_compiled": true,
+        "lambda_returns_compiled": true,
+        "imagination_requested_compiled": true,
+        "imagination_compiled": false,
+        "execution": "queued",
+        "precision": "fp32",
+        "estimator_step_compiled": true
+      }
+    },
+    {
+      "step": 500,
+      "elapsed_s": 155.01091046701185,
+      "total_transitions": 1024000,
+      "wm_loss": null,
+      "actor_loss": null,
+      "critic_loss": null,
+      "wm_optimizer_steps": 0,
+      "actor_optimizer_steps": 0,
+      "critic_optimizer_steps": 0,
+      "motion_estimator": {
+        "losses": [
+          0.049589853733778,
+          0.04739060252904892,
+          0.07527545839548111,
+          0.008647000417113304
+        ],
+        "gradient_norms": [
+          0.3161241412162781,
+          0.22543230652809143,
+          0.7930076122283936,
+          0.09072302281856537
+        ],
+        "updates": 351,
+        "diagnostic_update": 300
+      },
+      "skipped_updates": 0,
+      "invalid_env_resets": 1,
+      "archive_windows": 0,
+      "optimizer_learning_rates": {
+        "world_model": 0.0002,
+        "actor": 0.0002,
+        "critic": 0.0002,
+        "estimator": 0.0001
+      },
+      "execution_modes": {
+        "wm_execution": "fixed_shape_compiled",
+        "wm_fixed_shape_path_installed": true,
+        "wm_compiled": true,
+        "critic_loss_compiled": true,
+        "lambda_returns_compiled": true,
+        "imagination_requested_compiled": true,
+        "imagination_compiled": false,
+        "execution": "queued",
+        "precision": "fp32",
+        "estimator_step_compiled": true
+      }
+    },
+    {
+      "step": 550,
+      "elapsed_s": 172.60148428397952,
+      "total_transitions": 1126400,
+      "wm_loss": null,
+      "actor_loss": null,
+      "critic_loss": null,
+      "wm_optimizer_steps": 0,
+      "actor_optimizer_steps": 0,
+      "critic_optimizer_steps": 0,
+      "motion_estimator": {
+        "losses": [
+          0.06227531656622887,
+          0.0563553124666214,
+          0.06921516358852386,
+          0.011638813652098179
+        ],
+        "gradient_norms": [
+          0.11097297817468643,
+          0.08879998326301575,
+          0.23096933960914612,
+          0.13368475437164307
+        ],
+        "updates": 401,
+        "diagnostic_update": 400
+      },
+      "skipped_updates": 0,
+      "invalid_env_resets": 1,
+      "archive_windows": 0,
+      "optimizer_learning_rates": {
+        "world_model": 0.0002,
+        "actor": 0.0002,
+        "critic": 0.0002,
+        "estimator": 0.0001
+      },
+      "execution_modes": {
+        "wm_execution": "fixed_shape_compiled",
+        "wm_fixed_shape_path_installed": true,
+        "wm_compiled": true,
+        "critic_loss_compiled": true,
+        "lambda_returns_compiled": true,
+        "imagination_requested_compiled": true,
+        "imagination_compiled": false,
+        "execution": "queued",
+        "precision": "fp32",
+        "estimator_step_compiled": true
+      }
+    },
+    {
+      "step": 600,
+      "elapsed_s": 188.81449222000083,
+      "total_transitions": 1228800,
+      "wm_loss": null,
+      "actor_loss": null,
+      "critic_loss": null,
+      "wm_optimizer_steps": 0,
+      "actor_optimizer_steps": 0,
+      "critic_optimizer_steps": 0,
+      "motion_estimator": {
+        "losses": [
+          0.054131075739860535,
+          0.050690047442913055,
+          0.0757845938205719,
+          0.011797199957072735
+        ],
+        "gradient_norms": [
+          0.11097297817468643,
+          0.08879998326301575,
+          0.23096933960914612,
+          0.13368475437164307
+        ],
+        "updates": 451,
+        "diagnostic_update": 400
+      },
+      "skipped_updates": 0,
+      "invalid_env_resets": 1,
+      "archive_windows": 0,
+      "optimizer_learning_rates": {
+        "world_model": 0.0002,
+        "actor": 0.0002,
+        "critic": 0.0002,
+        "estimator": 0.0001
+      },
+      "execution_modes": {
+        "wm_execution": "fixed_shape_compiled",
+        "wm_fixed_shape_path_installed": true,
+        "wm_compiled": true,
+        "critic_loss_compiled": true,
+        "lambda_returns_compiled": true,
+        "imagination_requested_compiled": true,
+        "imagination_compiled": false,
+        "execution": "queued",
+        "precision": "fp32",
+        "estimator_step_compiled": true
+      }
+    },
+    {
+      "step": 650,
+      "elapsed_s": 206.5229782310198,
+      "total_transitions": 1331200,
+      "wm_loss": null,
+      "actor_loss": null,
+      "critic_loss": null,
+      "wm_optimizer_steps": 0,
+      "actor_optimizer_steps": 0,
+      "critic_optimizer_steps": 0,
+      "motion_estimator": {
+        "losses": [
+          0.04154396802186966,
+          0.04214495047926903,
+          0.06141190975904465,
+          0.011009441688656807
+        ],
+        "gradient_norms": [
+          0.10874513536691666,
+          0.06965235620737076,
+          0.32982802391052246,
+          0.14670506119728088
+        ],
+        "updates": 501,
+        "diagnostic_update": 500
+      },
+      "skipped_updates": 0,
+      "invalid_env_resets": 1,
+      "archive_windows": 0,
+      "optimizer_learning_rates": {
+        "world_model": 0.0002,
+        "actor": 0.0002,
+        "critic": 0.0002,
+        "estimator": 0.0001
+      },
+      "execution_modes": {
+        "wm_execution": "fixed_shape_compiled",
+        "wm_fixed_shape_path_installed": true,
+        "wm_compiled": true,
+        "critic_loss_compiled": true,
+        "lambda_returns_compiled": true,
+        "imagination_requested_compiled": true,
+        "imagination_compiled": false,
+        "execution": "queued",
+        "precision": "fp32",
+        "estimator_step_compiled": true
+      }
+    },
+    {
+      "step": 700,
+      "elapsed_s": 222.67852628102992,
+      "total_transitions": 1433600,
+      "wm_loss": null,
+      "actor_loss": null,
+      "critic_loss": null,
+      "wm_optimizer_steps": 0,
+      "actor_optimizer_steps": 0,
+      "critic_optimizer_steps": 0,
+      "motion_estimator": {
+        "losses": [
+          0.036365922540426254,
+          0.03817571699619293,
+          0.07333915680646896,
+          0.009535414166748524
+        ],
+        "gradient_norms": [
+          0.10874513536691666,
+          0.06965235620737076,
+          0.32982802391052246,
+          0.14670506119728088
+        ],
+        "updates": 551,
+        "diagnostic_update": 500
+      },
+      "skipped_updates": 0,
+      "invalid_env_resets": 1,
+      "archive_windows": 0,
+      "optimizer_learning_rates": {
+        "world_model": 0.0002,
+        "actor": 0.0002,
+        "critic": 0.0002,
+        "estimator": 0.0001
+      },
+      "execution_modes": {
+        "wm_execution": "fixed_shape_compiled",
+        "wm_fixed_shape_path_installed": true,
+        "wm_compiled": true,
+        "critic_loss_compiled": true,
+        "lambda_returns_compiled": true,
+        "imagination_requested_compiled": true,
+        "imagination_compiled": false,
+        "execution": "queued",
+        "precision": "fp32",
+        "estimator_step_compiled": true
+      }
+    },
+    {
+      "step": 750,
+      "elapsed_s": 240.5793055969989,
+      "total_transitions": 1536000,
+      "wm_loss": null,
+      "actor_loss": null,
+      "critic_loss": null,
+      "wm_optimizer_steps": 0,
+      "actor_optimizer_steps": 0,
+      "critic_optimizer_steps": 0,
+      "motion_estimator": {
+        "losses": [
+          0.045807138085365295,
+          0.04487641155719757,
+          0.07571177184581757,
+          0.009496772661805153
+        ],
+        "gradient_norms": [
+          0.19779112935066223,
+          0.1383395940065384,
+          0.3337172269821167,
+          0.1362602710723877
+        ],
+        "updates": 601,
+        "diagnostic_update": 600
+      },
+      "skipped_updates": 0,
+      "invalid_env_resets": 1,
+      "archive_windows": 0,
+      "optimizer_learning_rates": {
+        "world_model": 0.0002,
+        "actor": 0.0002,
+        "critic": 0.0002,
+        "estimator": 0.0001
+      },
+      "execution_modes": {
+        "wm_execution": "fixed_shape_compiled",
+        "wm_fixed_shape_path_installed": true,
+        "wm_compiled": true,
+        "critic_loss_compiled": true,
+        "lambda_returns_compiled": true,
+        "imagination_requested_compiled": true,
+        "imagination_compiled": false,
+        "execution": "queued",
+        "precision": "fp32",
+        "estimator_step_compiled": true
+      }
+    },
+    {
+      "step": 800,
+      "elapsed_s": 256.76691536500584,
+      "total_transitions": 1638400,
+      "wm_loss": null,
+      "actor_loss": null,
+      "critic_loss": null,
+      "wm_optimizer_steps": 0,
+      "actor_optimizer_steps": 0,
+      "critic_optimizer_steps": 0,
+      "motion_estimator": {
+        "losses": [
+          0.03609456866979599,
+          0.03812843933701515,
+          0.07068981230258942,
+          0.008174864575266838
+        ],
+        "gradient_norms": [
+          0.19779112935066223,
+          0.1383395940065384,
+          0.3337172269821167,
+          0.1362602710723877
+        ],
+        "updates": 651,
+        "diagnostic_update": 600
+      },
+      "skipped_updates": 0,
+      "invalid_env_resets": 1,
+      "archive_windows": 0,
+      "optimizer_learning_rates": {
+        "world_model": 0.0002,
+        "actor": 0.0002,
+        "critic": 0.0002,
+        "estimator": 0.0001
+      },
+      "execution_modes": {
+        "wm_execution": "fixed_shape_compiled",
+        "wm_fixed_shape_path_installed": true,
+        "wm_compiled": true,
+        "critic_loss_compiled": true,
+        "lambda_returns_compiled": true,
+        "imagination_requested_compiled": true,
+        "imagination_compiled": false,
+        "execution": "queued",
+        "precision": "fp32",
+        "estimator_step_compiled": true
+      }
+    },
+    {
+      "step": 850,
+      "elapsed_s": 274.65058021701407,
+      "total_transitions": 1740800,
+      "wm_loss": null,
+      "actor_loss": null,
+      "critic_loss": null,
+      "wm_optimizer_steps": 0,
+      "actor_optimizer_steps": 0,
+      "critic_optimizer_steps": 0,
+      "motion_estimator": {
+        "losses": [
+          0.039873071014881134,
+          0.040527161210775375,
+          0.06800352036952972,
+          0.009412719868123531
+        ],
+        "gradient_norms": [
+          0.18910112977027893,
+          0.14106811583042145,
+          0.27967193722724915,
+          0.11545751243829727
+        ],
+        "updates": 701,
+        "diagnostic_update": 700
+      },
+      "skipped_updates": 0,
+      "invalid_env_resets": 1,
+      "archive_windows": 0,
+      "optimizer_learning_rates": {
+        "world_model": 0.0002,
+        "actor": 0.0002,
+        "critic": 0.0002,
+        "estimator": 0.0001
+      },
+      "execution_modes": {
+        "wm_execution": "fixed_shape_compiled",
+        "wm_fixed_shape_path_installed": true,
+        "wm_compiled": true,
+        "critic_loss_compiled": true,
+        "lambda_returns_compiled": true,
+        "imagination_requested_compiled": true,
+        "imagination_compiled": false,
+        "execution": "queued",
+        "precision": "fp32",
+        "estimator_step_compiled": true
+      }
+    },
+    {
+      "step": 900,
+      "elapsed_s": 291.088245180028,
+      "total_transitions": 1843200,
+      "wm_loss": null,
+      "actor_loss": null,
+      "critic_loss": null,
+      "wm_optimizer_steps": 0,
+      "actor_optimizer_steps": 0,
+      "critic_optimizer_steps": 0,
+      "motion_estimator": {
+        "losses": [
+          0.030536940321326256,
+          0.03405922278761864,
+          0.057967983186244965,
+          0.006544852163642645
+        ],
+        "gradient_norms": [
+          0.18910112977027893,
+          0.14106811583042145,
+          0.27967193722724915,
+          0.11545751243829727
+        ],
+        "updates": 751,
+        "diagnostic_update": 700
+      },
+      "skipped_updates": 0,
+      "invalid_env_resets": 1,
+      "archive_windows": 0,
+      "optimizer_learning_rates": {
+        "world_model": 0.0002,
+        "actor": 0.0002,
+        "critic": 0.0002,
+        "estimator": 0.0001
+      },
+      "execution_modes": {
+        "wm_execution": "fixed_shape_compiled",
+        "wm_fixed_shape_path_installed": true,
+        "wm_compiled": true,
+        "critic_loss_compiled": true,
+        "lambda_returns_compiled": true,
+        "imagination_requested_compiled": true,
+        "imagination_compiled": false,
+        "execution": "queued",
+        "precision": "fp32",
+        "estimator_step_compiled": true
+      }
+    },
+    {
+      "step": 950,
+      "elapsed_s": 308.9377720960183,
+      "total_transitions": 1945600,
+      "wm_loss": null,
+      "actor_loss": null,
+      "critic_loss": null,
+      "wm_optimizer_steps": 0,
+      "actor_optimizer_steps": 0,
+      "critic_optimizer_steps": 0,
+      "motion_estimator": {
+        "losses": [
+          0.030939988791942596,
+          0.0344814732670784,
+          0.05538523569703102,
+          0.006812343839555979
+        ],
+        "gradient_norms": [
+          0.10589923709630966,
+          0.060844652354717255,
+          0.418362557888031,
+          0.07943270355463028
+        ],
+        "updates": 801,
+        "diagnostic_update": 800
+      },
+      "skipped_updates": 0,
+      "invalid_env_resets": 1,
+      "archive_windows": 0,
+      "optimizer_learning_rates": {
+        "world_model": 0.0002,
+        "actor": 0.0002,
+        "critic": 0.0002,
+        "estimator": 0.0001
+      },
+      "execution_modes": {
+        "wm_execution": "fixed_shape_compiled",
+        "wm_fixed_shape_path_installed": true,
+        "wm_compiled": true,
+        "critic_loss_compiled": true,
+        "lambda_returns_compiled": true,
+        "imagination_requested_compiled": true,
+        "imagination_compiled": false,
+        "execution": "queued",
+        "precision": "fp32",
+        "estimator_step_compiled": true
+      }
+    },
+    {
+      "step": 1000,
+      "elapsed_s": 325.3962988820276,
+      "total_transitions": 2048000,
+      "wm_loss": null,
+      "actor_loss": null,
+      "critic_loss": null,
+      "wm_optimizer_steps": 0,
+      "actor_optimizer_steps": 0,
+      "critic_optimizer_steps": 0,
+      "motion_estimator": {
+        "losses": [
+          0.025203628465533257,
+          0.03034609742462635,
+          0.050390925258398056,
+          0.005533444229513407
+        ],
+        "gradient_norms": [
+          0.10589923709630966,
+          0.060844652354717255,
+          0.418362557888031,
+          0.07943270355463028
+        ],
+        "updates": 851,
+        "diagnostic_update": 800
+      },
+      "skipped_updates": 0,
+      "invalid_env_resets": 1,
+      "archive_windows": 0,
+      "optimizer_learning_rates": {
+        "world_model": 0.0002,
+        "actor": 0.0002,
+        "critic": 0.0002,
+        "estimator": 0.0001
+      },
+      "execution_modes": {
+        "wm_execution": "fixed_shape_compiled",
+        "wm_fixed_shape_path_installed": true,
+        "wm_compiled": true,
+        "critic_loss_compiled": true,
+        "lambda_returns_compiled": true,
+        "imagination_requested_compiled": true,
+        "imagination_compiled": false,
+        "execution": "queued",
+        "precision": "fp32",
+        "estimator_step_compiled": true
+      }
+    },
+    {
+      "step": 1050,
+      "elapsed_s": 343.1205931529985,
+      "total_transitions": 2150400,
+      "wm_loss": null,
+      "actor_loss": null,
+      "critic_loss": null,
+      "wm_optimizer_steps": 0,
+      "actor_optimizer_steps": 0,
+      "critic_optimizer_steps": 0,
+      "motion_estimator": {
+        "losses": [
+          0.034623730927705765,
+          0.036974914371967316,
+          0.05840671807527542,
+          0.0053239124827086926
+        ],
+        "gradient_norms": [
+          0.06359777599573135,
+          0.038277193903923035,
+          0.1920871138572693,
+          0.0711226835846901
+        ],
+        "updates": 901,
+        "diagnostic_update": 900
+      },
+      "skipped_updates": 0,
+      "invalid_env_resets": 1,
+      "archive_windows": 0,
+      "optimizer_learning_rates": {
+        "world_model": 0.0002,
+        "actor": 0.0002,
+        "critic": 0.0002,
+        "estimator": 0.0001
+      },
+      "execution_modes": {
+        "wm_execution": "fixed_shape_compiled",
+        "wm_fixed_shape_path_installed": true,
+        "wm_compiled": true,
+        "critic_loss_compiled": true,
+        "lambda_returns_compiled": true,
+        "imagination_requested_compiled": true,
+        "imagination_compiled": false,
+        "execution": "queued",
+        "precision": "fp32",
+        "estimator_step_compiled": true
+      }
+    },
+    {
+      "step": 1100,
+      "elapsed_s": 359.3601958180079,
+      "total_transitions": 2252800,
+      "wm_loss": null,
+      "actor_loss": null,
+      "critic_loss": null,
+      "wm_optimizer_steps": 0,
+      "actor_optimizer_steps": 0,
+      "critic_optimizer_steps": 0,
+      "motion_estimator": {
+        "losses": [
+          0.032613955438137054,
+          0.03559338301420212,
+          0.05527567118406296,
+          0.005669370759278536
+        ],
+        "gradient_norms": [
+          0.06359777599573135,
+          0.038277193903923035,
+          0.1920871138572693,
+          0.0711226835846901
+        ],
+        "updates": 951,
+        "diagnostic_update": 900
+      },
+      "skipped_updates": 0,
+      "invalid_env_resets": 1,
+      "archive_windows": 0,
+      "optimizer_learning_rates": {
+        "world_model": 0.0002,
+        "actor": 0.0002,
+        "critic": 0.0002,
+        "estimator": 0.0001
+      },
+      "execution_modes": {
+        "wm_execution": "fixed_shape_compiled",
+        "wm_fixed_shape_path_installed": true,
+        "wm_compiled": true,
+        "critic_loss_compiled": true,
+        "lambda_returns_compiled": true,
+        "imagination_requested_compiled": true,
+        "imagination_compiled": false,
+        "execution": "queued",
+        "precision": "fp32",
+        "estimator_step_compiled": true
+      }
+    },
+    {
+      "step": 1150,
+      "elapsed_s": 377.33640226197895,
+      "total_transitions": 2355200,
+      "wm_loss": null,
+      "actor_loss": null,
+      "critic_loss": null,
+      "wm_optimizer_steps": 0,
+      "actor_optimizer_steps": 0,
+      "critic_optimizer_steps": 0,
+      "motion_estimator": {
+        "losses": [
+          0.029593076556921005,
+          0.03349548578262329,
+          0.05427774041891098,
+          0.0043564592488110065
+        ],
+        "gradient_norms": [
+          0.30119672417640686,
+          0.2201584279537201,
+          0.6493945121765137,
+          0.07445977628231049
+        ],
+        "updates": 1001,
+        "diagnostic_update": 1000
+      },
+      "skipped_updates": 0,
+      "invalid_env_resets": 1,
+      "archive_windows": 0,
+      "optimizer_learning_rates": {
+        "world_model": 0.0002,
+        "actor": 0.0002,
+        "critic": 0.0002,
+        "estimator": 0.0001
+      },
+      "execution_modes": {
+        "wm_execution": "fixed_shape_compiled",
+        "wm_fixed_shape_path_installed": true,
+        "wm_compiled": true,
+        "critic_loss_compiled": true,
+        "lambda_returns_compiled": true,
+        "imagination_requested_compiled": true,
+        "imagination_compiled": false,
+        "execution": "queued",
+        "precision": "fp32",
+        "estimator_step_compiled": true
+      }
+    },
+    {
+      "step": 1200,
+      "elapsed_s": 393.5277107920265,
+      "total_transitions": 2457600,
+      "wm_loss": null,
+      "actor_loss": null,
+      "critic_loss": null,
+      "wm_optimizer_steps": 0,
+      "actor_optimizer_steps": 0,
+      "critic_optimizer_steps": 0,
+      "motion_estimator": {
+        "losses": [
+          0.027249187231063843,
+          0.03166930004954338,
+          0.04631199315190315,
+          0.003872097469866276
+        ],
+        "gradient_norms": [
+          0.30119672417640686,
+          0.2201584279537201,
+          0.6493945121765137,
+          0.07445977628231049
+        ],
+        "updates": 1051,
+        "diagnostic_update": 1000
+      },
+      "skipped_updates": 0,
+      "invalid_env_resets": 1,
+      "archive_windows": 0,
+      "optimizer_learning_rates": {
+        "world_model": 0.0002,
+        "actor": 0.0002,
+        "critic": 0.0002,
+        "estimator": 0.0001
+      },
+      "execution_modes": {
+        "wm_execution": "fixed_shape_compiled",
+        "wm_fixed_shape_path_installed": true,
+        "wm_compiled": true,
+        "critic_loss_compiled": true,
+        "lambda_returns_compiled": true,
+        "imagination_requested_compiled": true,
+        "imagination_compiled": false,
+        "execution": "queued",
+        "precision": "fp32",
+        "estimator_step_compiled": true
+      }
+    },
+    {
+      "step": 1250,
+      "elapsed_s": 411.2561742570251,
+      "total_transitions": 2560000,
+      "wm_loss": null,
+      "actor_loss": null,
+      "critic_loss": null,
+      "wm_optimizer_steps": 0,
+      "actor_optimizer_steps": 0,
+      "critic_optimizer_steps": 0,
+      "motion_estimator": {
+        "losses": [
+          0.025486091151833534,
+          0.030611399561166763,
+          0.05872209742665291,
+          0.0034031698014587164
+        ],
+        "gradient_norms": [
+          0.20661421120166779,
+          0.12086755782365799,
+          0.5226165652275085,
+          0.07105372101068497
+        ],
+        "updates": 1101,
+        "diagnostic_update": 1100
+      },
+      "skipped_updates": 0,
+      "invalid_env_resets": 1,
+      "archive_windows": 0,
+      "optimizer_learning_rates": {
+        "world_model": 0.0002,
+        "actor": 0.0002,
+        "critic": 0.0002,
+        "estimator": 0.0001
+      },
+      "execution_modes": {
+        "wm_execution": "fixed_shape_compiled",
+        "wm_fixed_shape_path_installed": true,
+        "wm_compiled": true,
+        "critic_loss_compiled": true,
+        "lambda_returns_compiled": true,
+        "imagination_requested_compiled": true,
+        "imagination_compiled": false,
+        "execution": "queued",
+        "precision": "fp32",
+        "estimator_step_compiled": true
+      }
+    },
+    {
+      "step": 1300,
+      "elapsed_s": 427.6309278529952,
+      "total_transitions": 2662400,
+      "wm_loss": null,
+      "actor_loss": null,
+      "critic_loss": null,
+      "wm_optimizer_steps": 0,
+      "actor_optimizer_steps": 0,
+      "critic_optimizer_steps": 0,
+      "motion_estimator": {
+        "losses": [
+          0.032581478357315063,
+          0.03556956723332405,
+          0.03977151960134506,
+          0.0037858248688280582
+        ],
+        "gradient_norms": [
+          0.20661421120166779,
+          0.12086755782365799,
+          0.5226165652275085,
+          0.07105372101068497
+        ],
+        "updates": 1151,
+        "diagnostic_update": 1100
+      },
+      "skipped_updates": 0,
+      "invalid_env_resets": 2,
+      "archive_windows": 0,
+      "optimizer_learning_rates": {
+        "world_model": 0.0002,
+        "actor": 0.0002,
+        "critic": 0.0002,
+        "estimator": 0.0001
+      },
+      "execution_modes": {
+        "wm_execution": "fixed_shape_compiled",
+        "wm_fixed_shape_path_installed": true,
+        "wm_compiled": true,
+        "critic_loss_compiled": true,
+        "lambda_returns_compiled": true,
+        "imagination_requested_compiled": true,
+        "imagination_compiled": false,
+        "execution": "queued",
+        "precision": "fp32",
+        "estimator_step_compiled": true
+      }
+    },
+    {
+      "step": 1350,
+      "elapsed_s": 445.46740584803047,
+      "total_transitions": 2764800,
+      "wm_loss": null,
+      "actor_loss": null,
+      "critic_loss": null,
+      "wm_optimizer_steps": 0,
+      "actor_optimizer_steps": 0,
+      "critic_optimizer_steps": 0,
+      "motion_estimator": {
+        "losses": [
+          0.030742548406124115,
+          0.03443097695708275,
+          0.053059667348861694,
+          0.0037524024955928326
+        ],
+        "gradient_norms": [
+          0.08737581968307495,
+          0.0705651119351387,
+          0.20869600772857666,
+          0.05035685747861862
+        ],
+        "updates": 1201,
+        "diagnostic_update": 1200
+      },
+      "skipped_updates": 0,
+      "invalid_env_resets": 2,
+      "archive_windows": 0,
+      "optimizer_learning_rates": {
+        "world_model": 0.0002,
+        "actor": 0.0002,
+        "critic": 0.0002,
+        "estimator": 0.0001
+      },
+      "execution_modes": {
+        "wm_execution": "fixed_shape_compiled",
+        "wm_fixed_shape_path_installed": true,
+        "wm_compiled": true,
+        "critic_loss_compiled": true,
+        "lambda_returns_compiled": true,
+        "imagination_requested_compiled": true,
+        "imagination_compiled": false,
+        "execution": "queued",
+        "precision": "fp32",
+        "estimator_step_compiled": true
+      }
+    },
+    {
+      "step": 1400,
+      "elapsed_s": 461.6716495800065,
+      "total_transitions": 2867200,
+      "wm_loss": null,
+      "actor_loss": null,
+      "critic_loss": null,
+      "wm_optimizer_steps": 0,
+      "actor_optimizer_steps": 0,
+      "critic_optimizer_steps": 0,
+      "motion_estimator": {
+        "losses": [
+          0.024952219799160957,
+          0.03046415187418461,
+          0.05139940232038498,
+          0.002266227500513196
+        ],
+        "gradient_norms": [
+          0.08737581968307495,
+          0.0705651119351387,
+          0.20869600772857666,
+          0.05035685747861862
+        ],
+        "updates": 1251,
+        "diagnostic_update": 1200
+      },
+      "skipped_updates": 0,
+      "invalid_env_resets": 2,
+      "archive_windows": 0,
+      "optimizer_learning_rates": {
+        "world_model": 0.0002,
+        "actor": 0.0002,
+        "critic": 0.0002,
+        "estimator": 0.0001
+      },
+      "execution_modes": {
+        "wm_execution": "fixed_shape_compiled",
+        "wm_fixed_shape_path_installed": true,
+        "wm_compiled": true,
+        "critic_loss_compiled": true,
+        "lambda_returns_compiled": true,
+        "imagination_requested_compiled": true,
+        "imagination_compiled": false,
+        "execution": "queued",
+        "precision": "fp32",
+        "estimator_step_compiled": true
+      }
+    },
+    {
+      "step": 1450,
+      "elapsed_s": 479.6488782669767,
+      "total_transitions": 2969600,
+      "wm_loss": null,
+      "actor_loss": null,
+      "critic_loss": null,
+      "wm_optimizer_steps": 0,
+      "actor_optimizer_steps": 0,
+      "critic_optimizer_steps": 0,
+      "motion_estimator": {
+        "losses": [
+          0.024189038202166557,
+          0.030105970799922943,
+          0.04381050914525986,
+          0.0029654731042683125
+        ],
+        "gradient_norms": [
+          0.08199041336774826,
+          0.04505956918001175,
+          0.4764380156993866,
+          0.04258217290043831
+        ],
+        "updates": 1301,
+        "diagnostic_update": 1300
+      },
+      "skipped_updates": 0,
+      "invalid_env_resets": 2,
+      "archive_windows": 0,
+      "optimizer_learning_rates": {
+        "world_model": 0.0002,
+        "actor": 0.0002,
+        "critic": 0.0002,
+        "estimator": 0.0001
+      },
+      "execution_modes": {
+        "wm_execution": "fixed_shape_compiled",
+        "wm_fixed_shape_path_installed": true,
+        "wm_compiled": true,
+        "critic_loss_compiled": true,
+        "lambda_returns_compiled": true,
+        "imagination_requested_compiled": true,
+        "imagination_compiled": false,
+        "execution": "queued",
+        "precision": "fp32",
+        "estimator_step_compiled": true
+      }
+    },
+    {
+      "step": 1500,
+      "elapsed_s": 495.79628779902123,
+      "total_transitions": 3072000,
+      "wm_loss": null,
+      "actor_loss": null,
+      "critic_loss": null,
+      "wm_optimizer_steps": 0,
+      "actor_optimizer_steps": 0,
+      "critic_optimizer_steps": 0,
+      "motion_estimator": {
+        "losses": [
+          0.02249292843043804,
+          0.028459148481488228,
+          0.048132237046957016,
+          0.0028809274081140757
+        ],
+        "gradient_norms": [
+          0.08199041336774826,
+          0.04505956918001175,
+          0.4764380156993866,
+          0.04258217290043831
+        ],
+        "updates": 1351,
+        "diagnostic_update": 1300
+      },
+      "skipped_updates": 0,
+      "invalid_env_resets": 2,
+      "archive_windows": 0,
+      "optimizer_learning_rates": {
+        "world_model": 0.0002,
+        "actor": 0.0002,
+        "critic": 0.0002,
+        "estimator": 0.0001
+      },
+      "execution_modes": {
+        "wm_execution": "fixed_shape_compiled",
+        "wm_fixed_shape_path_installed": true,
+        "wm_compiled": true,
+        "critic_loss_compiled": true,
+        "lambda_returns_compiled": true,
+        "imagination_requested_compiled": true,
+        "imagination_compiled": false,
+        "execution": "queued",
+        "precision": "fp32",
+        "estimator_step_compiled": true
+      }
+    }
+  ],
+  "stage2_startup_metrics": [
+    {
+      "step": 50,
+      "elapsed_s": 17.705967899993993,
+      "total_transitions": 102400,
+      "wm_loss": 2.7046525478363037,
+      "actor_loss": null,
+      "critic_loss": null,
+      "wm_optimizer_steps": 172,
+      "actor_optimizer_steps": 0,
+      "critic_optimizer_steps": 0,
+      "motion_estimator": {},
+      "skipped_updates": 0,
+      "invalid_env_resets": 0,
+      "archive_windows": 3303,
+      "optimizer_learning_rates": {
+        "world_model": 0.0002,
+        "actor": 6.000000000000001e-08,
+        "critic": 0.0002,
+        "estimator": 0.0001
+      },
+      "execution_modes": {
+        "wm_execution": "fixed_shape_compiled",
+        "wm_fixed_shape_path_installed": true,
+        "wm_compiled": true,
+        "critic_loss_compiled": true,
+        "lambda_returns_compiled": true,
+        "imagination_requested_compiled": true,
+        "imagination_compiled": false,
+        "execution": "queued",
+        "precision": "fp32",
+        "estimator_step_compiled": true
+      }
+    },
+    {
+      "step": 100,
+      "elapsed_s": 32.95668129296973,
+      "total_transitions": 204800,
+      "wm_loss": 2.4325063228607178,
+      "actor_loss": null,
+      "critic_loss": null,
+      "wm_optimizer_steps": 372,
+      "actor_optimizer_steps": 0,
+      "critic_optimizer_steps": 0,
+      "motion_estimator": {},
+      "skipped_updates": 0,
+      "invalid_env_resets": 0,
+      "archive_windows": 5289,
+      "optimizer_learning_rates": {
+        "world_model": 0.0002,
+        "actor": 6.000000000000001e-08,
+        "critic": 0.0002,
+        "estimator": 0.0001
+      },
+      "execution_modes": {
+        "wm_execution": "fixed_shape_compiled",
+        "wm_fixed_shape_path_installed": true,
+        "wm_compiled": true,
+        "critic_loss_compiled": true,
+        "lambda_returns_compiled": true,
+        "imagination_requested_compiled": true,
+        "imagination_compiled": false,
+        "execution": "queued",
+        "precision": "fp32",
+        "estimator_step_compiled": true
+      }
+    },
+    {
+      "step": 150,
+      "elapsed_s": 49.10808759997599,
+      "total_transitions": 307200,
+      "wm_loss": 2.7125563621520996,
+      "actor_loss": null,
+      "critic_loss": null,
+      "wm_optimizer_steps": 572,
+      "actor_optimizer_steps": 0,
+      "critic_optimizer_steps": 0,
+      "motion_estimator": {
+        "losses": [
+          0.03143767639994621,
+          0.03347647562623024,
+          0.010742247104644775,
+          0.0017822092631831765
+        ],
+        "gradient_norms": null,
+        "updates": 1,
+        "diagnostic_update": null
+      },
+      "skipped_updates": 0,
+      "invalid_env_resets": 0,
+      "archive_windows": 7057,
+      "optimizer_learning_rates": {
+        "world_model": 0.0002,
+        "actor": 6.000000000000001e-08,
+        "critic": 0.0002,
+        "estimator": 0.0001
+      },
+      "execution_modes": {
+        "wm_execution": "fixed_shape_compiled",
+        "wm_fixed_shape_path_installed": true,
+        "wm_compiled": true,
+        "critic_loss_compiled": true,
+        "lambda_returns_compiled": true,
+        "imagination_requested_compiled": true,
+        "imagination_compiled": false,
+        "execution": "queued",
+        "precision": "fp32",
+        "estimator_step_compiled": true
+      }
+    },
+    {
+      "step": 200,
+      "elapsed_s": 68.58703012799378,
+      "total_transitions": 409600,
+      "wm_loss": 2.4346425533294678,
+      "actor_loss": null,
+      "critic_loss": null,
+      "wm_optimizer_steps": 772,
+      "actor_optimizer_steps": 0,
+      "critic_optimizer_steps": 0,
+      "motion_estimator": {
+        "losses": [
+          0.013235341757535934,
+          0.021630944684147835,
+          0.0038556240033358335,
+          0.0024250000715255737
+        ],
+        "gradient_norms": null,
+        "updates": 51,
+        "diagnostic_update": null
+      },
+      "skipped_updates": 0,
+      "invalid_env_resets": 0,
+      "archive_windows": 8771,
+      "optimizer_learning_rates": {
+        "world_model": 0.0002,
+        "actor": 6.000000000000001e-08,
+        "critic": 0.0002,
+        "estimator": 0.0001
+      },
+      "execution_modes": {
+        "wm_execution": "fixed_shape_compiled",
+        "wm_fixed_shape_path_installed": true,
+        "wm_compiled": true,
+        "critic_loss_compiled": true,
+        "lambda_returns_compiled": true,
+        "imagination_requested_compiled": true,
+        "imagination_compiled": false,
+        "execution": "queued",
+        "precision": "fp32",
+        "estimator_step_compiled": true
+      }
+    },
+    {
+      "step": 250,
+      "elapsed_s": 89.82442638097564,
+      "total_transitions": 512000,
+      "wm_loss": 2.513232469558716,
+      "actor_loss": null,
+      "critic_loss": null,
+      "wm_optimizer_steps": 972,
+      "actor_optimizer_steps": 0,
+      "critic_optimizer_steps": 0,
+      "motion_estimator": {
+        "losses": [
+          0.011392428539693356,
+          0.020741304382681847,
+          0.003546600928530097,
+          0.001915491884574294
+        ],
+        "gradient_norms": [
+          0.04754844307899475,
+          0.04800653085112572,
+          0.03332684561610222,
+          0.05052189528942108
+        ],
+        "updates": 101,
+        "diagnostic_update": 100
+      },
+      "skipped_updates": 0,
+      "invalid_env_resets": 0,
+      "archive_windows": 10402,
+      "optimizer_learning_rates": {
+        "world_model": 0.0002,
+        "actor": 6.000000000000001e-08,
+        "critic": 0.0002,
+        "estimator": 0.0001
+      },
+      "execution_modes": {
+        "wm_execution": "fixed_shape_compiled",
+        "wm_fixed_shape_path_installed": true,
+        "wm_compiled": true,
+        "critic_loss_compiled": true,
+        "lambda_returns_compiled": true,
+        "imagination_requested_compiled": true,
+        "imagination_compiled": false,
+        "execution": "queued",
+        "precision": "fp32",
+        "estimator_step_compiled": true
+      }
+    },
+    {
+      "step": 300,
+      "elapsed_s": 109.31904631498037,
+      "total_transitions": 614400,
+      "wm_loss": 2.3553731441497803,
+      "actor_loss": null,
+      "critic_loss": null,
+      "wm_optimizer_steps": 1172,
+      "actor_optimizer_steps": 0,
+      "critic_optimizer_steps": 0,
+      "motion_estimator": {
+        "losses": [
+          0.010688556358218193,
+          0.019824793562293053,
+          0.0044296542182564735,
+          0.0013709968188777566
+        ],
+        "gradient_norms": [
+          0.04754844307899475,
+          0.04800653085112572,
+          0.03332684561610222,
+          0.05052189528942108
+        ],
+        "updates": 151,
+        "diagnostic_update": 100
+      },
+      "skipped_updates": 0,
+      "invalid_env_resets": 0,
+      "archive_windows": 12098,
+      "optimizer_learning_rates": {
+        "world_model": 0.0002,
+        "actor": 6.000000000000001e-08,
+        "critic": 0.0002,
+        "estimator": 0.0001
+      },
+      "execution_modes": {
+        "wm_execution": "fixed_shape_compiled",
+        "wm_fixed_shape_path_installed": true,
+        "wm_compiled": true,
+        "critic_loss_compiled": true,
+        "lambda_returns_compiled": true,
+        "imagination_requested_compiled": true,
+        "imagination_compiled": false,
+        "execution": "queued",
+        "precision": "fp32",
+        "estimator_step_compiled": true
+      }
+    },
+    {
+      "step": 350,
+      "elapsed_s": 156.42701017897343,
+      "total_transitions": 716800,
+      "wm_loss": 2.579460620880127,
+      "actor_loss": -0.6944656372070312,
+      "critic_loss": 0.06366904079914093,
+      "wm_optimizer_steps": 1372,
+      "actor_optimizer_steps": 50,
+      "critic_optimizer_steps": 1000,
+      "motion_estimator": {
+        "losses": [
+          0.009815896861255169,
+          0.019341906532645226,
+          0.0036271605640649796,
+          0.0011724777286872268
+        ],
+        "gradient_norms": [
+          0.17436304688453674,
+          0.12085627764463425,
+          0.18107712268829346,
+          0.027170468121767044
+        ],
+        "updates": 201,
+        "diagnostic_update": 200,
+        "anchor_age_mean": 162.306640625,
+        "anchor_age_max": 201
+      },
+      "skipped_updates": 0,
+      "invalid_env_resets": 0,
+      "archive_windows": 13733,
+      "optimizer_learning_rates": {
+        "world_model": 0.0002,
+        "actor": 3e-06,
+        "critic": 0.0002,
+        "estimator": 0.0001
+      },
+      "execution_modes": {
+        "wm_execution": "fixed_shape_compiled",
+        "wm_fixed_shape_path_installed": true,
+        "wm_compiled": true,
+        "critic_loss_compiled": true,
+        "lambda_returns_compiled": true,
+        "imagination_requested_compiled": true,
+        "imagination_compiled": true,
+        "execution": "queued",
+        "precision": "fp32",
+        "estimator_step_compiled": true
+      }
+    },
+    {
+      "step": 400,
+      "elapsed_s": 198.5160018359893,
+      "total_transitions": 819200,
+      "wm_loss": 2.26562762260437,
+      "actor_loss": -0.9993391036987305,
+      "critic_loss": 0.0920730009675026,
+      "wm_optimizer_steps": 1572,
+      "actor_optimizer_steps": 100,
+      "critic_optimizer_steps": 2000,
+      "motion_estimator": {
+        "losses": [
+          0.010001139715313911,
+          0.01937994360923767,
+          0.0030327383428812027,
+          0.0010827191872522235
+        ],
+        "gradient_norms": [
+          0.17436304688453674,
+          0.12085627764463425,
+          0.18107712268829346,
+          0.027170468121767044
+        ],
+        "updates": 251,
+        "diagnostic_update": 200,
+        "anchor_age_mean": 193.5830078125,
+        "anchor_age_max": 251
+      },
+      "skipped_updates": 0,
+      "invalid_env_resets": 0,
+      "archive_windows": 15310,
+      "optimizer_learning_rates": {
+        "world_model": 0.0002,
+        "actor": 6e-06,
+        "critic": 0.0002,
+        "estimator": 0.0001
+      },
+      "execution_modes": {
+        "wm_execution": "fixed_shape_compiled",
+        "wm_fixed_shape_path_installed": true,
+        "wm_compiled": true,
+        "critic_loss_compiled": true,
+        "lambda_returns_compiled": true,
+        "imagination_requested_compiled": true,
+        "imagination_compiled": true,
+        "execution": "queued",
+        "precision": "fp32",
+        "estimator_step_compiled": true
+      }
+    },
+    {
+      "step": 450,
+      "elapsed_s": 242.16841702797683,
+      "total_transitions": 921600,
+      "wm_loss": 2.1291520595550537,
+      "actor_loss": -1.470678448677063,
+      "critic_loss": 0.03946636989712715,
+      "wm_optimizer_steps": 1772,
+      "actor_optimizer_steps": 150,
+      "critic_optimizer_steps": 3000,
+      "motion_estimator": {
+        "losses": [
+          0.009790965355932713,
+          0.01926514506340027,
+          0.005064389202743769,
+          0.0009690478909760714
+        ],
+        "gradient_norms": [
+          0.17922081053256989,
+          0.12654399871826172,
+          0.09188496321439743,
+          0.016430886462330818
+        ],
+        "updates": 301,
+        "diagnostic_update": 300,
+        "anchor_age_mean": 222.438720703125,
+        "anchor_age_max": 301
+      },
+      "skipped_updates": 0,
+      "invalid_env_resets": 0,
+      "archive_windows": 16857,
+      "optimizer_learning_rates": {
+        "world_model": 0.0002,
+        "actor": 9e-06,
+        "critic": 0.0002,
+        "estimator": 0.0001
+      },
+      "execution_modes": {
+        "wm_execution": "fixed_shape_compiled",
+        "wm_fixed_shape_path_installed": true,
+        "wm_compiled": true,
+        "critic_loss_compiled": true,
+        "lambda_returns_compiled": true,
+        "imagination_requested_compiled": true,
+        "imagination_compiled": true,
+        "execution": "queued",
+        "precision": "fp32",
+        "estimator_step_compiled": true
+      }
+    }
+  ],
+  "training_path": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/v9_wm_estimator_warmstart_20261221-110201",
+  "pid": 576642
+}

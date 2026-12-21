@@ -671,3 +671,13 @@ python -m supermimic.push_elevator.contact_tracker.cli evaluate \
   logs/go2_mani_overnight_20261216/checkpoint_000999.pt \
   --backend mjwarp --slope 20 --envs 32 --seed 2027 --spawn near --sampled
 ```
+
+## 2026-12-21 · AnyMotion 动力学参考轨迹与对角步态验证
+
+在基线 `63105bedcf572182547afca96d0c272fd74cb978` 上，使用 AnyMotion `5c5a24ddf89998cc13be3d249146c6f9efbb98b3` 的独立 AnyTO 优化器开展局部参考轨迹实验。原生 Go2 模型在 26 组静态/动态姿态的 FK、雅可比、RNEA 和球形足接触点力矩对照中达到浮点精度一致。完整参考利用已有接触规划、AnyTO 全身动力学配点优化及真实按钮构型数据。
+
+- 平地对角步态包含六次交替的 FL+RR、FR+RL 同步摆动，参考前移 0.60 m、时长 3.14 s。真实 MuJoCo 50 Hz 等效位置 PD 回放前移 0.528 m，完成回合且无违规碰撞、无跌倒。102 个摆动期控制步中，83 步满足双摆动足卸载和双支撑足承载的实际接触模式。
+- 90° 搭墙参考的接近段同样采用对角步态，两次上墙转移分别同步移动 FL+RR、FR+RL，后足各向前转移 6 cm。完整参考包含按压 1 m 高按钮及恢复支撑，共 845 帧、16.9 s，无违规碰撞。视频明确标记参考接触点及预设按钮行程。
+- 动力学配点收敛后仍存在节点间残余与摩擦约束超限。临墙接近、搭墙和新按压轨迹的完整物理跟踪尚未通过。全身 QP 反馈曾实现 0.10 s 双前双后有效承载，未达到稳定保持条件；孤立按压的物理对照触碰了相邻按钮。后续可以利用已生成轨迹针对接触力转移和运动跟踪进行验证。
+
+[完整专项报告、复现脚本及原始结果](../results/go2_anymotion_probe/README.md) · [平地真实物理回放](../results/go2_anymotion_probe/flat_diagonal_gait_physics.mp4) · [平地参考回放](../results/go2_anymotion_probe/flat_diagonal_gait.mp4) · [带接触标记的完整对角搭墙按压参考](../results/go2_anymotion_probe/standing_to_button_diagonal.mp4)

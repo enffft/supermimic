@@ -31,6 +31,7 @@ def parse_args(argv=None):
     source = train.add_mutually_exclusive_group()
     source.add_argument("--initialize", type=Path)
     source.add_argument("--resume", type=Path)
+    source.add_argument("--bank-warm-start", type=Path)
     train.add_argument("--envs", type=int, default=2048)
     train.add_argument("--steps-per-env", type=int, default=1)
     train.add_argument("--replay-frames", type=int, default=512)
@@ -97,7 +98,7 @@ def parse_args(argv=None):
     )
     for command in (evaluate, play):
         command.add_argument("--checkpoint", type=Path, required=True)
-        command.add_argument("--split", choices=("validation", "test"), default="test")
+        command.add_argument("--split", choices=("train", "validation", "test") if command is evaluate else ("validation", "test"), default="test")
         command.add_argument("--steps", type=int, default=11100)
     evaluate.add_argument("--batch", type=int, default=20)
     play.add_argument("--episode-id", type=int, help="Play this episode ID from the selected split")

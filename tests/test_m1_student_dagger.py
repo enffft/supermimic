@@ -293,9 +293,9 @@ def test_pool_and_checkpoint_entrypoints(native, monkeypatch):
     args.eval_every_minutes = 5.0
     original_loss = runner.imitation_loss
 
-    def one_update(student, batch):
+    def one_update(student, batch, **kwargs):
         (args.output / "stop_requested").touch()
-        return original_loss(student, batch)
+        return original_loss(student, batch, **kwargs)
 
     monkeypatch.setattr(runner, "imitation_loss", one_update)
     runner.train(args)
@@ -400,3 +400,24 @@ def test_recovered_lane_and_final_valid_statistics(native):
         assert replay.clock == 8
     finally:
         lane.close()
+
+
+def test_phase_replay_migration_and_quota():
+    replay = DaggerReplay(32)
+    replay.add({"history": torch.arange(16).float()[:, None],
+                "clip": torch.zeros(16, dtype=torch.long),
+                "frame": torch.arange(16)})
+    replay.migrate_metadata()
+    assert not replay.data["grasp_window"].any()
+    assert replay.data["phase"].eq(-1).all()
+    batch = {key: value[:4].clone() for key, value in replay.data.items()}
+    batch["phase"].fill_(2)
+    batch["grasp_window"].fill_(True)
+    batch["target"].zero_()
+    replay.add(batch)
+    result = replay.sample(20, 4, torch.Generator().manual_seed(731),
+                           grasp_fraction=.5, lift_release_fraction=.1)
+    assert len(result["history"]) == 20
+    assert replay.last_sampling["grasp"]["count"] == 4
+    assert replay.last_sampling["lift_release"]["count"] == 0
+    assert result["grasp_window"][-4:].all()

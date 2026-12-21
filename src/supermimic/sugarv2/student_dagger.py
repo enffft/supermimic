@@ -119,7 +119,7 @@ def teacher_labels(teacher, bank, history, task, command, future, clip, frame, g
     )
 
 
-def imitation_loss(student, batch):
+def imitation_loss(student, batch, *, phase_metrics=False):
     latent, motion, _ = student(batch["history"], batch["task"], batch["command"])
     width = student.decoder.action_upper - student.decoder.action_lower
     error = (motion - batch["teacher_motion"]) / width
@@ -129,6 +129,17 @@ def imitation_loss(student, batch):
     terms["action"] = torch.stack([terms[k] for k in ("leg", "wheel", "arm")]).mean()
     terms["latent"] = (latent - batch["teacher_latent"]).square().mean()
     total = terms["action"] + 0.1 * terms["latent"] + terms["jaw"]
+    if phase_metrics:
+        per_action = sum(error[:, list(ACTION_GROUPS[k])].square().mean(-1)
+                         for k in ("leg", "wheel", "arm")) / 3
+        per_latent = (latent - batch["teacher_latent"]).square().mean(-1)
+        per_jaw = error[:, -1].square()
+        for stage in range(-1, 8):
+            mask = batch["phase"] == stage
+            count = mask.sum()
+            for label, value in (("action", per_action), ("latent", per_latent), ("jaw", per_jaw)):
+                terms[f"phase_{stage}_{label}_sum"] = (value.detach() * mask).sum()
+            terms[f"phase_{stage}_count"] = count
     return total, terms
 
 
@@ -169,22 +180,67 @@ class DaggerReplay:
             self.data[k][rows] = v
         self.clock += count
 
-    def sample(self, count, recent, rng, recent_fraction=0.5):
+    METADATA = {"phase": -1, "target": -1, "event_offsets": -2147483648,
+                "grasp_window": False, "lift_window": False, "release_window": False}
+
+    def migrate_metadata(self):
+        if not self.data or "phase" in self.data:
+            return
+        for key, fill in self.METADATA.items():
+            shape = (self.capacity, 3) if key == "event_offsets" else (self.capacity,)
+            self.data[key] = torch.full(shape, fill)
+
+    def sample(self, count, recent, rng, recent_fraction=0.5, *, grasp_fraction=0., lift_release_fraction=0.):
+
         if not self.size:
             raise ValueError("Online replay is empty")
         recent = max(1, min(recent, self.size))
-        fresh = round(count * recent_fraction)
+        extra = []
+        stats = {}
+        used = torch.empty(0, dtype=torch.long)
+        if grasp_fraction or lift_release_fraction:
+            for name, mask, quota in (
+                ("grasp", self.data["grasp_window"], round(count * grasp_fraction)),
+                ("lift_release", self.data["lift_window"] | self.data["release_window"],
+                 round(count * lift_release_fraction)),
+            ):
+                mask = mask[:self.size].clone()
+                mask[used] = False
+                candidates = mask.nonzero(as_tuple=True)[0]
+                # Share sampling weight among repetitions of the same
+                # reference frame and target so frozen frames do not dominate.
+                if len(candidates) and quota:
+                    clip = self.data["clip"][candidates]
+                    target = self.data["target"][candidates]
+                    frame = self.data["frame"][candidates]
+                    groups = torch.stack((clip, target, frame), -1)
+                    _, inv, sizes = torch.unique(groups, dim=0, return_inverse=True, return_counts=True)
+                    weight = sizes[inv].float().reciprocal()
+                    selected = candidates[torch.multinomial(weight, min(quota, len(candidates)),
+                                                            replacement=False, generator=rng)]
+                else:
+                    selected = candidates[:0]
+                used = torch.cat((used, selected))
+                extra.append(selected)
+                age = (self.clock - 1 - selected) % self.capacity
+                stats[name] = {"quota": quota, "count": len(selected), "unique": len(selected),
+                               "mean_age": float(age.float().mean()) if len(age) else 0.}
+        ordinary = count - len(used)
+        fresh = round(ordinary * recent_fraction)
         index = (
             torch.cat(
                 (
                     torch.randint(self.clock - recent, self.clock, (fresh,), generator=rng),
                     torch.randint(
-                        self.clock - self.size, self.clock, (count - fresh,), generator=rng
+                        self.clock - self.size, self.clock, (ordinary - fresh,), generator=rng
                     ),
                 )
             )
             % self.capacity
         )
+        if extra:
+            index = torch.cat((index, *extra))
+        self.last_sampling = stats
         return {k: v[index] for k, v in self.data.items()}
 
     def state_dict(self):

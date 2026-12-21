@@ -7,7 +7,8 @@ from time import perf_counter, process_time
 
 import torch
 
-from supermimic.sugarv2.ball_teacher import CONTACT, TCP
+from supermimic.sugarv2.ball_teacher import CONTACT, TCP, BALL, Q, ASSIST_OPENING_M
+from supermimic.kinematics.rotations import quat_apply_inverse
 from supermimic.sugarv2.command_latent import (
     ACTION_GROUPS,
     ObservationHistory,
@@ -25,6 +26,7 @@ from supermimic.sugarv2.dynamic_execution import motion_to_motor23
 from supermimic.sugarv2.dynamic_ppo import gpu_utilization
 from supermimic.sugarv2.dynamic_reference import (
     ASSIST_ACTIVE,
+    TASK, IMPACT, LIFT, RELEASE, GRASP_END, TOOL, PLACED,
     PLACE,
     REF_TCP,
     RELEASED,
@@ -421,7 +423,19 @@ class PhysicalDagger:
         ending = done | severe | timeout | ~valid
         # Finite terminal/near-failure transitions retain their corrective label.
         # The physically invalid rows are excluded from both replay and RSI.
+        marks = bank.events[clip, gate[:, TASK]]
+        offsets = frame[:, None] - marks[:, [IMPACT, LIFT, RELEASE]]
+        pre_stage = phases(bank, clip, frame, gate)
+        grasp_window = (~gate[:, PLACE].bool()) & (offsets[:, 0] >= -50) & (frame <= marks[:, GRASP_END])
+        lift_window = offsets[:, 1].abs() <= 25
+        release_window = offsets[:, 2].abs() <= 25
         batch = {
+            "phase": pre_stage,
+            "target": gate[:, TASK],
+            "event_offsets": offsets,
+            "grasp_window": grasp_window,
+            "lift_window": lift_window,
+            "release_window": release_window,
             "history": self.history.window,
             "task": host_inputs[1],
             "command": host_inputs[2],
@@ -461,7 +475,16 @@ class PhysicalDagger:
             events[-1] & valid,
         ]
         pre_stage = phases(bank, clip, frame, gate)
+        local = quat_apply_inverse(state[:, TOOL], state[:, BALL] - state[:, TCP])
+        jaw = actual_motion[:, -1]
+        radius_ok = local.norm(dim=-1) <= .045
+        gap_ok = local[:, 0].abs() <= state[:, Q][:, -2:].mean(-1).maximum(jaw)
+        eligible_capture = ~gate[:, PLACE].bool() & ~gate[:, RELEASED].bool() & ~gate[:, PLACED].bool() & ~gate[:, ASSIST_ACTIVE].bool()
+        window = grasp_window & valid & eligible_capture
         result = {
+            "grasp_window_count": int(window.sum()),
+            "grasp_radius_count": int((window & radius_ok).sum()),
+            "grasp_joint_eligibility_count": int((window & radius_ok & gap_ok & (jaw < ASSIST_OPENING_M)).sum()),
             "collected_transitions": lane.count,
             "valid_transitions": int(valid.sum()),
             "invalid_transitions": int((~valid).sum()),
@@ -560,7 +583,7 @@ def save_atomic(path, payload):
 def train(args):
     original = assets(args.controller)
     catalog = balanced_layouts(args.clean, "train", args.per_count, args.seed)
-    development = balanced_layouts(args.clean, "validation", 1, args.seed)
+    development = balanced_layouts(args.clean, "validation", getattr(args, "dev_per_count", 1), args.seed)
     args.output.mkdir(parents=True, exist_ok=False)
     lane = open_lane(args, original, catalog, args.output / "scene.xml", args.envs)
     try:
@@ -584,7 +607,8 @@ def train_lane(args, original, lane, development):
     collector = PhysicalDagger(args, lane, teacher, student, starts, replay, behavior)
     contract = {
         "schema": SCHEMA,
-        "collection_contract": 2,
+        "collection_contract": 3,
+        "sampling": [getattr(args, "grasp_fraction", 0.), getattr(args, "lift_release_fraction", 0.)],
         "student": STUDENT_CONTRACT,
         "identity": identity,
         "references": references,
@@ -619,12 +643,16 @@ def train_lane(args, original, lane, development):
     if args.resume:
         path = args.resume / "state.pt" if args.resume.is_dir() else args.resume
         saved = torch.load(path, map_location="cpu", weights_only=True, mmap=True)
-        if saved["contract"] != contract:
+        source_contract = saved["contract"]
+        if source_contract.get("collection_contract") == 2:
+            source_contract = source_contract | {"collection_contract": 3, "sampling": contract["sampling"]}
+        if source_contract != contract:
             raise ValueError("Student resume requires the same Teacher, RSI and training contract")
         student.load_learned_state(saved["student"])
         optimizer.load_state_dict(saved["optimizer"])
         starts.load_state_dict(saved["starts"])
         replay.load_state_dict(saved["replay"])
+        replay.migrate_metadata()
         restore(lane, lane.rows, saved["physical"], history=history)
         restore_reward(reward, lane.rows, saved["physical"])
         lane.controls.copy_(saved["physical"]["controls"])
@@ -633,6 +661,8 @@ def train_lane(args, original, lane, development):
         restore_rng(saved["rng"], lane, (sampler, behavior), torch.device(args.device))
         iteration, spent, best = saved["iteration"], saved["elapsed_s"], saved["best_score"]
         best_policy = saved["best_policy"]
+        if getattr(args, "dev_per_count", 1) != 1:
+            best, best_policy = None, None
         if best_policy is not None:
             save_atomic(args.output / "best.pt", best_policy)
         del saved
@@ -736,10 +766,11 @@ def train_lane(args, original, lane, development):
         link.replace(args.output / "latest")
         log_overhead("checkpoint", started_at)
 
+    stop_block = iteration + getattr(args, "additional_blocks", 0) if getattr(args, "additional_blocks", None) else float("inf")
     evaluate()
     checkpoint()
     next_eval = elapsed() + 60 * args.eval_every_minutes
-    while elapsed() < 60 * args.max_minutes and not (args.output / "stop_requested").exists():
+    while iteration < stop_block and elapsed() < 60 * args.max_minutes and not (args.output / "stop_requested").exists():
         tick = perf_counter()
         cpu_tick = process_time()
         size_before = replay.clock
@@ -750,18 +781,18 @@ def train_lane(args, original, lane, development):
         losses = []
         update_start = perf_counter()
         for _ in range(args.updates):
-            batch = {
-                k: v.to(args.device)
-                for k, v in replay.sample(args.batch, recent, sampler, args.recent_fraction).items()
-            }
+            sampled = replay.sample(args.batch, recent, sampler, args.recent_fraction,
+                                    grasp_fraction=getattr(args, "grasp_fraction", 0.),
+                                    lift_release_fraction=getattr(args, "lift_release_fraction", 0.))
+            batch = {k: v.to(args.device) for k, v in sampled.items()}
             optimizer.zero_grad(set_to_none=True)
-            loss, terms = imitation_loss(student, batch)
+            loss, terms = imitation_loss(student, batch, phase_metrics=True)
             loss.backward()
             norm = torch.nn.utils.clip_grad_norm_(trainable, 1.0, error_if_nonfinite=True)
             optimizer.step()
             losses.append(
                 {k: float(v.detach()) for k, v in terms.items()}
-                | {"total": float(loss.detach()), "grad": float(norm)}
+                | {"total": float(loss.detach()), "grad": float(norm), "sampling": replay.last_sampling}
             )
         iteration += 1
         starts.decay_statistics()

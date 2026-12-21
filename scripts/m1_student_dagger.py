@@ -39,6 +39,10 @@ def parse_args(argv=None):
         required=True,
         help="Cumulative training time, including checkpoint evaluations",
     )
+    training.add_argument("--dev-per-count", type=int, default=1)
+    training.add_argument("--additional-blocks", type=int)
+    training.add_argument("--grasp-fraction", type=float, default=0.)
+    training.add_argument("--lift-release-fraction", type=float, default=0.)
     training.add_argument("--envs", type=int, default=1024)
     training.add_argument("--collect-steps", type=int, default=8)
     training.add_argument("--updates", type=int, default=4)
@@ -100,6 +104,12 @@ def parse_args(argv=None):
         ):
             if not math.isfinite(getattr(args, name)) or getattr(args, name) <= 0:
                 parser.error(f"Invalid {name}")
+        if not (0 <= args.grasp_fraction and 0 <= args.lift_release_fraction and args.grasp_fraction + args.lift_release_fraction <= 1):
+            parser.error("Invalid phase sampling fractions")
+        if args.dev_per_count < 1:
+            parser.error("--dev-per-count must be positive")
+        if args.additional_blocks is not None and args.additional_blocks < 1:
+            parser.error("Additional blocks must be positive")
         if not 0 <= args.recent_fraction <= 1 or not 0 <= args.teacher_probability <= 1:
             parser.error("Invalid sampling/mixing probability")
     return args

@@ -19,7 +19,7 @@ from supermimic.sugarv2.tracking_imagination import ImaginationState, TrackingIm
 from supermimic.sugarv2.tracking_model_learning import TrackingLearner, fit_world_model
 from supermimic.sugarv2.tracking_model_replay import TrackingReplay
 from supermimic.sugarv2.tracking_model_train import MODEL_CONTRACT, bank_on, compile_kernel
-from supermimic.sugarv2.tracking_reward import ReferenceTrackingReward
+from supermimic.sugarv2.tracking_reward import REWARD_CONFIGS, ReferenceTrackingReward
 from supermimic.sugarv2.tracking_world_model import TrackingWorldModel, world_model_step
 
 
@@ -221,7 +221,7 @@ def audit(args, lane, saved):
     model = TrackingWorldModel(
         bank.execution_spec, lane.floor, TcpKinematics(lane, device), joint_limits=True
     ).to(device)
-    reward = ReferenceTrackingReward(lane)
+    reward = ReferenceTrackingReward(lane, REWARD_CONFIGS[args.reward_version])
     reward.bank = bank
     imagination = TrackingImagination(bank, actor, model, reward)
     learner = TrackingLearner(imagination, SimpleNamespace(actor_lr=6e-5), device)
@@ -309,6 +309,7 @@ def main():
     parser.add_argument("--micro", type=int, default=1024)
     parser.add_argument("--wm-micro", type=int, help="Size of the fixed H8 sample")
     parser.add_argument("--profile", action="store_true")
+    parser.add_argument("--reward-version", choices=tuple(REWARD_CONFIGS), default="baseline")
     args = parser.parse_args()
     if args.micro < 1 or (args.wm_micro is not None and args.wm_micro < 1):
         parser.error("Microbatches must be positive")

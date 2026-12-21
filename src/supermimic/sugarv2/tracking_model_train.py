@@ -1,7 +1,7 @@
 """Collect real M1 transitions and train the SuperMimic tracking learner."""
 
-import json
 import hashlib
+import json
 from copy import copy, deepcopy
 from dataclasses import asdict
 from pathlib import Path
@@ -11,16 +11,16 @@ from time import perf_counter
 import numpy as np
 import torch
 
+from supermimic.sugarv2.ball_teacher import QD
 from supermimic.sugarv2.command_latent import (
     CONTRACT,
-    INPUT_CONTRACT,
     INPUT_CLIP,
+    INPUT_CONTRACT,
     NETWORK_CONTRACT,
     ObservationHistory,
     conditions,
     motor_coordinates,
 )
-from supermimic.sugarv2.ball_teacher import QD
 from supermimic.sugarv2.command_latent_data import (
     assets,
     digest,
@@ -62,11 +62,11 @@ from supermimic.sugarv2.tracking_model_learning import (
     TrackingLearner,
 )
 from supermimic.sugarv2.tracking_model_replay import TrackingReplay
-from supermimic.sugarv2.tracking_reward import REWARD_CONFIG, ReferenceTrackingReward
+from supermimic.sugarv2.tracking_reward import REWARD_CONFIGS, ReferenceTrackingReward
 from supermimic.sugarv2.tracking_rsi import DifficultStarts, snapshot
 from supermimic.sugarv2.tracking_train import load_snapshot_pool
-from supermimic.sugarv2.tracking_world_model import TrackingWorldModel
 from supermimic.sugarv2.tracking_validity import PhysicsMonitor, finite_rows, valid_state
+from supermimic.sugarv2.tracking_world_model import TrackingWorldModel
 
 MODEL_CONTRACT = {
     "name": "m1_tracking_supermimic",
@@ -81,7 +81,13 @@ MODEL_CONTRACT = {
 MILESTONES = (10_000_000, 25_000_000, 50_000_000)
 
 
-def development_rank(rows):
+def development_rank(rows, selection="task"):
+    if selection == "tracking":
+        return (float(np.mean([r["coverage_tracking_score"] for r in rows])),
+                -sum(r["falls"] for r in rows),
+                float(np.mean([r["reference_progress"] for r in rows])),
+                -float(np.mean([np.mean(r["action_saturation_fraction"]) for r in rows])),
+                float(np.mean([r["wheel_contact_agreement"] for r in rows])))
     tracking = {"base_xy_m": .35, "base_yaw_rad": .4, "leg_rad": .25, "arm_rad": .25, "tcp_m": .30}
     error = np.mean([
         np.mean([row["tracking"][key] / scale for key, scale in tracking.items()])
@@ -283,6 +289,7 @@ class PhysicalTracking:
                 "switch": switch,
                 "physics_valid": valid,
                 "event_valid": valid,
+                **({"reward_valid": valid} if getattr(self.args, "reward_version", "baseline") != "baseline" else {}),
             }
         )
         failures = done & ~events[-1] & valid
@@ -354,13 +361,11 @@ def train_loop(args, original, lane, development, preparation_start):
         "policy_action": POLICY_ACTION_CONTRACT,
     }
     actor = new_pd_actor(bank.execution_spec, device)
-    if args.initialize is not None:
-        raise ValueError("New policy action contract requires fresh models")
     actor_cpu = deepcopy(actor).cpu()
     model = TrackingWorldModel(
         bank.execution_spec, lane.floor, TcpKinematics(lane, device), joint_limits=True
     ).to(device)
-    reward = ReferenceTrackingReward(lane)
+    reward = ReferenceTrackingReward(lane, REWARD_CONFIGS[args.reward_version])
     imagined_reward = copy(reward)
     imagined_reward.bank = bank
     imagination = TrackingImagination(bank, actor, model, imagined_reward)
@@ -409,19 +414,25 @@ def train_loop(args, original, lane, development, preparation_start):
             "checkpoint_at",
             "eval_every_steps",
             "gradient_diagnostics",
+            "gradient_diagnostics_every",
             "compile",
             "transfer",
             "actor_micro",
             "wm_micro",
+            "selection", "eval_every_minutes", "eval_at_start", "eval_at_end", "checkpoint_keep",
         )
     }
     if args.noise_si is None:
         contract.pop("noise_si")
+    if args.reward_version == "baseline" and args.actor_bootstrap_weight == 1.:
+        # Keep byte-for-byte contract compatibility for existing baseline runs.
+        contract.pop("reward_version")
+        contract.pop("actor_bootstrap_weight")
     contract |= {
         "assets": identity,
         "snapshots": seed_identity,
         "model_contract": MODEL_CONTRACT,
-        "reward": asdict(REWARD_CONFIG),
+        "reward": asdict(reward.config),
         "normalization_source": NORMALIZATION_SOURCE,
         "references": [
             (str(path), digest(path / "record.json"), digest(path / "episode.npz"))
@@ -429,28 +440,52 @@ def train_loop(args, original, lane, development, preparation_start):
         ],
     }
     iteration, spent, best_score, best_pair = 0, 0.0, None, None
-    if args.resume:
-        path = args.resume / "state.pt" if args.resume.is_dir() else args.resume
+    critic_calibrated = args.reward_version == "baseline"
+    origin = args.resume or args.initialize
+    if origin:
+        path = origin / "state.pt" if origin.is_dir() else origin
         saved = torch.load(path, map_location="cpu", weights_only=True, mmap=True)
         if saved["contract"].get("model_contract") != MODEL_CONTRACT:
             raise ValueError("Assisted reference gripper requires fresh World Model, Replay and optimizer state")
-        if (
-            saved["contract"] != contract
-            or saved["input_contract"] != INPUT_CONTRACT
-            or saved["network_contract"] != NETWORK_CONTRACT
-        ):
-            raise ValueError("Resume requires the same SuperMimic state, configuration and assets")
+        expected_contract = contract.copy()
+        source_contract = saved["contract"].copy()
+        if args.initialize:
+            for key in ("reward", "reward_version", "actor_bootstrap_weight"):
+                expected_contract.pop(key, None)
+                source_contract.pop(key, None)
+        if (source_contract != expected_contract or saved["input_contract"] != INPUT_CONTRACT
+                or saved["network_contract"] != NETWORK_CONTRACT):
+            differences = sorted(key for key in expected_contract.keys() | source_contract.keys()
+                                 if expected_contract.get(key) != source_contract.get(key))
+            raise ValueError(f"Incompatible SuperMimic initialization/resume: {differences}")
         for name, module in learner.models.items():
-            module.load_state_dict(saved["models"][name])
+            if not args.initialize or name in ("actor", "world_model"):
+                module.load_state_dict(saved["models"][name])
         for name, optimizer in learner.optimizers.items():
-            optimizer.load_state_dict(saved["optimizers"][name])
+            if not args.initialize or name in ("actor", "world_model"):
+                optimizer.load_state_dict(saved["optimizers"][name])
         iteration, spent, best_score, best_pair = (
             saved[key] for key in ("blocks", "elapsed_s", "best_score", "best_pair")
         )
         if path.with_name("clock.json").exists():
             spent = json.loads(path.with_name("clock.json").read_text())["elapsed_s"]
         learner.clock = LearningClock(**saved["counts"])
-        replay.load_state_dict(saved["replay"])
+        if args.resume:
+            critic_calibrated = saved.get("critic_calibrated", True)
+        replay_state = saved["replay"]
+        if args.initialize:
+            # WM and Actor seed sampling use physical transitions, never old
+            # reward scalars. Mark historical reward values unavailable.
+            data = replay_state["data"].copy()
+            data["reward"] = torch.zeros_like(data["reward"])
+            data["reward_valid"] = torch.zeros_like(data["physics_valid"])
+            replay_state = replay_state | {"data": data}
+            learner.clock.critic_updates = learner.clock.target_updates = 0
+            spent, best_score, best_pair = 0., None, None
+        replay.load_state_dict(replay_state)
+        del replay_state
+        if saved["configuration"].get("selection", "task") != args.selection:
+            best_score, best_pair = None, None
         physical.noise.copy_(saved["noise"])
         restore(lane, lane.rows, saved["physical"], history=history)
         restore_reward(reward, lane.rows, saved["physical"])
@@ -462,7 +497,28 @@ def train_loop(args, original, lane, development, preparation_start):
         starts.refresh_distribution()
         starts(lane.rows)
 
-    checkpoints = TrackingCheckpoints(args.output, keep=max(3, len(args.checkpoint_at) + 1))
+    def calibrate_value():
+        nonlocal critic_calibrated
+        from supermimic.sugarv2.tracking_value_calibration import (
+            calibrate_critic,
+            calibration_gradient_probe,
+        )
+
+        # Independent calibration does not advance the training collector or
+        # alter the restored exploration, sampling or optimizer RNG streams.
+        rng_before = capture_rng(lane, samplers, device)
+        calibration = calibrate_critic(args, original, learner, reward.config, bank_on, contact_labels)
+        calibration["initial_actor_gradient"] = calibration_gradient_probe(learner, replay)
+        write_json(args.output / "critic_calibration.json", calibration)
+        restore_rng(rng_before, lane, samplers, device)
+        critic_calibrated = True
+
+    if args.initialize:
+        calibrate_value()
+    if origin:
+        del saved
+    actor_cpu.load_state_dict(actor.state_dict())
+    checkpoints = TrackingCheckpoints(args.output, keep=max(args.checkpoint_keep, len(args.checkpoint_at) + 1))
     if best_pair is not None:
         checkpoints.best(best_pair)
     preparation_s = perf_counter() - preparation_start
@@ -472,6 +528,10 @@ def train_loop(args, original, lane, development, preparation_start):
     last_saved = None
     checkpoint_interval = 60 * (args.checkpoint_every_minutes or 0)
     checkpoint_slot = int(spent // checkpoint_interval) if checkpoint_interval else 0
+    origin_iteration, origin_real = iteration, learner.clock.real
+    eval_interval = 60 * (args.eval_every_minutes or 0)
+    last_eval_slot = 0
+    last_eval_real = None
 
     def elapsed():
         return spent + perf_counter() - started
@@ -488,6 +548,8 @@ def train_loop(args, original, lane, development, preparation_start):
                 "block": iteration,
                 "steps": clock.real,
                 "normalization_source": NORMALIZATION_SOURCE,
+                "reward_version": args.reward_version,
+                "actor_bootstrap_weight": args.actor_bootstrap_weight,
             }
         }
 
@@ -499,6 +561,7 @@ def train_loop(args, original, lane, development, preparation_start):
         }
         result["learner"] = {
             "contract": MODEL_CONTRACT, "identity": identity, "counts": asdict(clock),
+            "reward_version": args.reward_version, "actor_bootstrap_weight": args.actor_bootstrap_weight,
             "models": {
                 name: {key: value.detach().to("cpu", copy=True)
                        for key, value in module.state_dict().items()}
@@ -526,21 +589,24 @@ def train_loop(args, original, lane, development, preparation_start):
                 "starts": starts.state_dict(),
                 "best_score": best_score,
                 "best_pair": best_pair,
+                "critic_calibrated": critic_calibrated,
             },
             pair(),
             elapsed,
         )
 
     def evaluate_development():
-        nonlocal best_score, best_pair
+        nonlocal best_score, best_pair, last_eval_real
         directory = args.output / f"development_{clock.real:012d}"
         directory.mkdir()
         scenes = physical_evaluate(
             original, actor, None, development, args.cpus, directory, args.eval_steps,
             reference_gripper=True, traces=iteration in args.checkpoint_at,
         )
-        ranked = development_rank(scenes)
-        write_json(directory / "results.json", {"score": ranked, "scenes": scenes})
+        ranked = development_rank(scenes, args.selection)
+        last_eval_real = clock.real
+        write_json(directory / "results.json", {"score": ranked, "scenes": scenes,
+                   "iteration": iteration, "elapsed_s": elapsed(), "local_elapsed_s": elapsed() - spent})
         if best_score is None or tuple(best_score) < ranked:
             best_score, best_pair = ranked, diagnostic_pair()
             checkpoints.best(best_pair)
@@ -601,7 +667,7 @@ def train_loop(args, original, lane, development, preparation_start):
 
     learner.anomaly_hook = capture_large_gradient
 
-    if args.resume is None:
+    if not args.resume or args.eval_at_start:
         initial_models = {}
         for name, module in learner.models.items():
             digestor = hashlib.sha256()
@@ -618,17 +684,20 @@ def train_loop(args, original, lane, development, preparation_start):
             motion = actor_cpu.decoder.motion(logits)
         write_json(args.output / "initialization.json", {
             "metadata_only_controller": str(args.controller), "models": initial_models,
+            "source_checkpoint": str(origin) if origin else None,
+            "reward_version": args.reward_version, "actor_bootstrap_weight": args.actor_bootstrap_weight,
             "optimizer_state_sizes": {name: len(opt.state) for name, opt in learner.optimizers.items()},
             "counts": asdict(clock), "replay_size": replay.size,
             "normalization_counts": [float(model.state_norm.count), float(model.delta_norm.count)],
             "action_initial_min_mean_max": torch.stack((motion.amin(0), motion.mean(0), motion.amax(0))).tolist(),
         })
-    if args.resume is None and 0 in args.checkpoint_at:
+    if args.eval_at_start or (args.resume is None and 0 in args.checkpoint_at):
         evaluate_development()
-    if (checkpoint_interval or 0 in args.checkpoint_at) and args.resume is None:
+    if args.eval_at_start or ((checkpoint_interval or 0 in args.checkpoint_at) and args.resume is None):
         last_saved = save()
 
-    while iteration < args.iterations and elapsed() < 60 * args.max_minutes:
+    while (iteration < args.iterations and elapsed() < 60 * args.max_minutes
+           and not (args.output / "stop_requested").exists()):
         tick = perf_counter()
         if device.type == "cuda":
             torch.cuda.reset_peak_memory_stats(device)
@@ -676,6 +745,8 @@ def train_loop(args, original, lane, development, preparation_start):
             candidate_count = len(candidates)
             if not len(candidates):
                 continue
+            if not critic_calibrated:
+                calibrate_value()
             sample_started = perf_counter()
             seed, indices = replay.sample_actor(args.actor_batch, candidates, sample_rng, indices=True)
             sampled = perf_counter()
@@ -684,7 +755,8 @@ def train_loop(args, original, lane, development, preparation_start):
             transferred = perf_counter()
             try:
                 critic_batch, metrics = learner.actor_update(
-                    seed, gradient_diagnostics=args.gradient_diagnostics
+                    seed, gradient_diagnostics=(args.gradient_diagnostics or
+                        bool(args.gradient_diagnostics_every and cycle % args.gradient_diagnostics_every == 0))
                 )
             except (FloatingPointError, RuntimeError) as exc:
                 if isinstance(exc, FloatingPointError) or "non-finite" in str(exc):
@@ -711,11 +783,13 @@ def train_loop(args, original, lane, development, preparation_start):
         if iteration % 25 == 0:
             starts.refresh_distribution()
         development_score = None
-        if iteration in args.checkpoint_at or (
+        eval_slot = int((elapsed() - spent) // eval_interval) if eval_interval else 0
+        if iteration in args.checkpoint_at or eval_slot > last_eval_slot or (
             args.eval_every_steps
             and real_before // args.eval_every_steps != clock.real // args.eval_every_steps
         ):
             development_score = evaluate_development()
+            last_eval_slot = eval_slot
         for mark in MILESTONES:
             if real_before < mark <= clock.real:
                 checkpoints.milestone(mark, diagnostic_pair())
@@ -763,7 +837,7 @@ def train_loop(args, original, lane, development, preparation_start):
             ),
             flush=True,
         )
-        if iteration in args.checkpoint_at:
+        if iteration in args.checkpoint_at or development_score is not None and args.eval_every_minutes:
             last_saved = save()
         elif checkpoint_interval:
             current_slot = int(elapsed() // checkpoint_interval)
@@ -773,6 +847,8 @@ def train_loop(args, original, lane, development, preparation_start):
         elif iteration % args.checkpoint_every == 0:
             last_saved = save()
 
+    if args.eval_at_end and last_eval_real != clock.real:
+        evaluate_development()
     if last_saved is None or last_saved.name != f"block_{iteration:08d}":
         last_saved = save()
     checkpoints.alias(args.output, "final", last_saved.relative_to(args.output))
@@ -781,6 +857,8 @@ def train_loop(args, original, lane, development, preparation_start):
         {
             "counts": asdict(clock),
             "iterations": iteration,
+            "origin_iteration": origin_iteration, "origin_real": origin_real,
+            "local_elapsed_s": elapsed() - spent,
             "replay_bytes": replay.bytes,
             "preparation_s": preparation_s,
             "elapsed_s": elapsed(),

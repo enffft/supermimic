@@ -20,7 +20,7 @@ from supermimic.sugarv2.learned_dynamics_data import write_json
 from supermimic.sugarv2.tracking_model_diagnostics import model_path, physical_path
 from supermimic.sugarv2.tracking_model_replay import TrackingReplay
 from supermimic.sugarv2.tracking_model_train import MODEL_CONTRACT, contact_labels, evaluation_actor
-from supermimic.sugarv2.tracking_reward import ReferenceTrackingReward
+from supermimic.sugarv2.tracking_reward import REWARD_CONFIGS, ReferenceTrackingReward
 from supermimic.sugarv2.tracking_world_model import TrackingWorldModel
 
 PROBES = (50, 250, 354)
@@ -132,16 +132,17 @@ def probe_gradients(learner, seed, target, scale, ref):
                 "toward_reference_raw": (r * correction).detach().tolist()[0],
             }
         result["horizons"][str(horizon)] = entries
-    variants, _ = candidate_rewards(learner, seed["clip"], details)
-    result["reward_variants"] = {}
-    for name, value in variants.items():
-        g, r = gradient(value + terminal, (delta, raw))
-        result["reward_variants"][name] = {
-            "process": float(value.detach()),
-            "bootstrap": float(terminal.detach()),
-            "toward_reference_si": (g * correction).detach().tolist()[0],
-            "toward_reference_raw": (r * correction).detach().tolist()[0],
-        }
+    if learner.reward.config == REWARD_CONFIGS["baseline"]:
+        variants, _ = candidate_rewards(learner, seed["clip"], details)
+        result["reward_variants"] = {}
+        for name, value in variants.items():
+            g, r = gradient(value + terminal, (delta, raw))
+            result["reward_variants"][name] = {
+                "process": float(value.detach()),
+                "bootstrap": float(terminal.detach()),
+                "toward_reference_si": (g * correction).detach().tolist()[0],
+                "toward_reference_raw": (r * correction).detach().tolist()[0],
+            }
     return result
 
 
@@ -151,7 +152,7 @@ def record(args, original, case, actor, model, target):
     )
     bank = lane.bank
     bank.reference_gripper = True
-    reward = ReferenceTrackingReward(lane)
+    reward = ReferenceTrackingReward(lane, REWARD_CONFIGS[args.reward_version])
     control = TeacherControl(actor, None, bank.execution_spec, lane.count)
     center, scale = motor_coordinates(bank.execution_spec)
     learner = imagination.TrackingImagination(bank, actor, model, reward)
@@ -286,7 +287,7 @@ def physical_counterfactual(args, original, case, actor):
         )
         bank = lane.bank
         bank.reference_gripper = True
-        reward = ReferenceTrackingReward(lane)
+        reward = ReferenceTrackingReward(lane, REWARD_CONFIGS[args.reward_version])
         control = TeacherControl(actor, None, bank.execution_spec, lane.count)
         center, scale = motor_coordinates(bank.execution_spec)
         trajectory = []
@@ -404,11 +405,18 @@ def replay_variant_probe(args, original, actor, model, target, saved, floor):
     )
     try:
         lane.bank.reference_gripper = True
-        reward = ReferenceTrackingReward(lane)
+        reward = ReferenceTrackingReward(lane, REWARD_CONFIGS[args.reward_version])
         learner = imagination.TrackingImagination(lane.bank, actor, model, reward)
         details = []
         process, terminal, _, _, _ = learner.rollout(seed, target, 32, 0.99, 0.95, details=details)
-        variants, leg = candidate_rewards(learner, seed["clip"], details)
+        if args.reward_version == "baseline":
+            variants, leg = candidate_rewards(learner, seed["clip"], details)
+        else:
+            variants = {"current": process}
+            core = ("base_xy_tracking", "base_height_tracking", "base_orientation", "leg_position", "arm_position")
+            leg = sum((.99**t * d["survival"] * torch.where(d["hard_active"],
+                       sum(d["terms"][k] for k in core), 0.)).mean() for t, d in enumerate(details))
+
         torch.testing.assert_close(variants["current"], process, atol=1e-4, rtol=1e-5)
         params = tuple(actor.parameters())
         leg_gradient = torch.cat([g.flatten() for g in gradient(leg, params)]).double()
@@ -446,6 +454,7 @@ def main():
     for name in ("controller", "clean", "checkpoint", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--replay-only", action="store_true")
+    parser.add_argument("--reward-version", choices=tuple(REWARD_CONFIGS), default="baseline")
     parser.add_argument("--episode-id", type=int, default=16)
     parser.add_argument("--cpus", type=int, nargs="+", default=[0])
     args = parser.parse_args()
@@ -488,6 +497,7 @@ def main():
         return
     result = record(args, original, case, actor, model, target)
     result["checkpoint"] = str(args.checkpoint.resolve())
+    result["reward_version"] = args.reward_version
     result["contract"] = saved["contract"]["model_contract"]
     result["counts"] = saved["counts"]
     write_json(args.output / "posture_gradients.json", result)

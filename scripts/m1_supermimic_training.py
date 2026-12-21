@@ -73,6 +73,14 @@ def parse_args(argv=None):
     train.add_argument("--wm-batch", type=int, default=WM_BATCH)
     train.add_argument("--actor-batch", type=int, default=ACTOR_BATCH)
     train.add_argument("--gradient-diagnostics", action="store_true")
+    train.add_argument("--gradient-diagnostics-every", type=int, default=0)
+    train.add_argument("--reward-version", choices=("baseline", "tracking_only_v1"), default="baseline")
+    train.add_argument("--actor-bootstrap-weight", type=float, choices=(0., 1.), default=1.)
+    train.add_argument("--selection", choices=("task", "tracking"))
+    train.add_argument("--eval-every-minutes", type=float)
+    train.add_argument("--eval-at-start", action="store_true")
+    train.add_argument("--eval-at-end", action="store_true")
+    train.add_argument("--checkpoint-keep", type=int, default=3)
     train.add_argument(
         "--compile",
         nargs="?",
@@ -103,8 +111,13 @@ def parse_args(argv=None):
     if args.per_count is not None and args.per_count < 1:
         parser.error("--per-count must be positive")
     if args.mode == "train":
-        if args.initialize is not None:
-            parser.error("The stance action contract requires fresh model initialization")
+        args.selection = args.selection or ("tracking" if args.reward_version == "tracking_only_v1" else "task")
+        if args.initialize is not None and args.reward_version == "baseline":
+            parser.error("--initialize requires a new reward contract and a complete compatible checkpoint")
+        if args.checkpoint_keep < 1:
+            parser.error("--checkpoint-keep must be positive")
+        if args.eval_every_minutes is not None and (not math.isfinite(args.eval_every_minutes) or args.eval_every_minutes <= 0):
+            parser.error("--eval-every-minutes must be finite and positive")
         if any(cycle < 0 for cycle in args.checkpoint_at):
             parser.error("Checkpoint cycles must be nonnegative")
         if any(
@@ -131,6 +144,7 @@ def parse_args(argv=None):
                 args.actor_ramp,
                 args.actor_decay,
                 args.eval_every_steps,
+                args.gradient_diagnostics_every,
             )
             < 0
         ):

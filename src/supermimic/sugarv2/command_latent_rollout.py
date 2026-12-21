@@ -7,8 +7,9 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from supermimic.sugarv2.ball_teacher import BALL, CONTACT, Q, TCP
+from supermimic.sugarv2.ball_teacher import BALL, CONTACT, TCP, Q
 from supermimic.sugarv2.command_latent import (
+    INPUT_CLIP,
     INPUT_CONTRACT,
     ObservationHistory,
     TeacherControl,
@@ -34,6 +35,7 @@ from supermimic.sugarv2.learned_dynamics_eval import episode_metrics, tracking
 from supermimic.sugarv2.student_evaluate import cases, view_rollout
 from supermimic.sugarv2.student_rollout import Demonstrations, rollout
 from supermimic.sugarv2.tracking_control import GRIPPER_CONTROL, reference_gripper_motion
+from supermimic.sugarv2.tracking_reward import rotation_error_squared
 
 SNAPSHOT_FIELDS = (
     "full_start",
@@ -100,6 +102,43 @@ def score(rows):
     )
 
 
+def reference_coverage_metrics(ep, row):
+    """Coverage-weighted tracking quality, retaining all stalled/terminated prefixes."""
+    with np.load(Path(row["path"]) / "episode.npz") as source:
+        reference_contacts = source["contact_mask"]
+    frames = ep["control_frame"].astype(np.int64)
+    length = len(reference_contacts)
+    counts = np.bincount(frames, minlength=length)
+    visited = counts > 0
+    errors = ep["reference_errors"]
+    orientation = ep["orientation_error_rad"]
+    core = np.column_stack((errors[:, 0], errors[:, 2], orientation, errors[:, 4], errors[:, 5], errors[:, 6]))
+    scales = np.array([.20, .05, .20, .25, .25, .30])
+    quality = (1 / (1 + (core / scales)**2)).mean(1)
+    frame_quality = np.bincount(frames, weights=quality, minlength=length) / np.maximum(counts, 1)
+    saturation = ep["action_near_bound"].mean(0)
+    slopes = 1 - np.tanh(ep["raw_logits"][:, :-1].astype(np.float64))**2
+    waiting = np.r_[False, np.diff(frames) == 0]
+    return {
+        "reference_progress": float((frames.max() + 1) / length),
+        "reference_coverage": float(visited.mean()),
+        "reference_length": length,
+        "coverage_tracking_score": float(frame_quality.mean()),
+        "wait_seconds": float(waiting.sum() * DT),
+        "waiting_by_phase_s": {str(i): float((waiting & (ep["phase"] == i)).sum() * DT) for i in range(7)},
+        "phase_tracking_rmse": {str(i): np.sqrt((core[ep["phase"] == i]**2).mean(0)).tolist()
+                                for i in range(7) if (ep["phase"] == i).any()},
+        "orientation_rmse_rad": float(np.sqrt((orientation**2).mean())),
+        "action_saturation_fraction": saturation.tolist(),
+        "raw_abs_p50_p95_max": np.quantile(abs(ep["raw_logits"]), [.5, .95, 1], axis=0).tolist(),
+        "tanh_derivative_p01_p50_p99": np.quantile(slopes, [.01, .5, .99], axis=0).tolist(),
+        "observation_clip_threshold": INPUT_CLIP,
+        "observation_clip_fraction": ep["actual_obs_clip"].mean(0).tolist(),
+        "wheel_contact_agreement": float((ep["pre_wheel_contact"].astype(bool) == reference_contacts[frames].astype(bool)).mean()),
+    }
+
+
+
 @torch.inference_mode()
 def physical_evaluate(
     scenes, actor, dynamics, rows, cpus, output, steps, *, video=False, traces=False, viewer=False,
@@ -122,7 +161,8 @@ def physical_evaluate(
             value.to(device) for value in host_inputs
         )
         _, latent = actor.encode(command_device, ref)
-        motion = actor.decoder(history_device, task_device, command_device, latent).cpu()
+        raw = actor.decoder.logits(history_device, task_device, command_device, latent)
+        motion = actor.decoder.motion(raw).cpu()
         if dynamics is None:
             if reference_gripper:
                 motion = reference_gripper_motion(motion, bank, lane.reference, lane.frame, lane.gate)
@@ -158,6 +198,16 @@ def physical_evaluate(
             diagnostics["knee_error"] = (state[:, Q] - target[:, JOINTS])[:, knee]
             diagnostics["knee_reference"] = target[:, JOINTS][:, knee]
             diagnostics["knee_target"] = motion[:, knee]
+            lo, hi = actor.decoder.action_lower.cpu(), actor.decoder.action_upper.cpu()
+            diagnostics.update({
+                "raw_logits": raw.cpu(),
+                "action_near_bound": (torch.minimum(motion - lo, hi - motion) <= .01 * (hi - lo))[:, :-1],
+                "actual_obs_clip": ((history[:, -1] - actor.decoder.obs_center.cpu()).abs() /
+                                    actor.decoder.obs_scale.cpu()) > INPUT_CLIP,
+                "pre_wheel_contact": lane.wheel_ground_contacts.clone(),
+                "orientation_error_rad": rotation_error_squared(state[:, 3:7], target[:, 3:7]).sqrt(),
+                "control_frame": lane.frame.clone(),
+            })
         if video:
             pose, _ = lane.reference_state(lane.rows, lane.reference, lane.frame)
             pose[:, lane.ball_q] = lane.qpos[:, lane.ball_q]
@@ -174,6 +224,8 @@ def physical_evaluate(
                     "knee_error",
                     "knee_reference",
                     "knee_target",
+                    "raw_logits", "action_near_bound", "actual_obs_clip",
+                    "orientation_error_rad", "control_frame", "pre_wheel_contact",
                 ) if k in diagnostics
             }
         records.append({key: item.numpy() for key, item in diagnostics.items()})
@@ -202,6 +254,7 @@ def physical_evaluate(
                 actual = reference + ep["knee_error"]
                 metrics["knee_opposite_target_fraction"] = (ep["knee_target"] * reference < 0).mean(0).tolist()
                 metrics["knee_opposite_actual_fraction"] = (actual * reference < 0).mean(0).tolist()
+                metrics.update(reference_coverage_metrics(ep, row))
             metrics["early_tracking"] = {
                 str(seconds): np.sqrt(
                     (ep["reference_errors"][: round(seconds / DT)] ** 2).mean(0)

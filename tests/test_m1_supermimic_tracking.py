@@ -25,12 +25,17 @@ from supermimic.sugarv2.dynamic_reference import (
     REF_TCP,
     TCP_VEL,
     TOOL,
+    VELOCITIES,
     MotionBank,
     Reference,
 )
 from supermimic.sugarv2.dynamic_wheels import wheel_geometry
 from supermimic.sugarv2.tracking_control import explored_motor, new_pd_actor
-from supermimic.sugarv2.tracking_imagination import TrackingImagination, execute_teacher, lambda_returns
+from supermimic.sugarv2.tracking_imagination import (
+    TrackingImagination,
+    execute_teacher,
+    lambda_returns,
+)
 from supermimic.sugarv2.tracking_model_learning import (
     LearningClock,
     TrackingLearner,
@@ -38,7 +43,11 @@ from supermimic.sugarv2.tracking_model_learning import (
     fit_world_model,
 )
 from supermimic.sugarv2.tracking_model_replay import TrackingReplay
-from supermimic.sugarv2.tracking_reward import REWARD_CONFIG, ReferenceTrackingReward, joint_tracking
+from supermimic.sugarv2.tracking_reward import (
+    REWARD_CONFIG,
+    ReferenceTrackingReward,
+    joint_tracking,
+)
 from supermimic.sugarv2.tracking_world_model import STATE_DIM, TrackingWorldModel, world_model_loss
 
 
@@ -514,3 +523,105 @@ def test_dynamo_tcp_chain_keeps_mujoco_hinge_branches():
         torch.testing.assert_close(actual[name], expected[name])
     assert torch.autograd.grad(actual["pos"][0, -1, 1], pos)[0][0, -1].abs() > 0.1
     assert torch.autograd.grad(actual["lin_vel"][0, -1, 1], vel)[0][0, -1].abs() > 0.1
+
+
+def test_tracking_only_reference_maximum_shared_reward_and_geodesic():
+    from supermimic.sugarv2.tracking_reward import (
+        REWARD_CONFIGS,
+        pseudo_huber_tracking,
+        return_upper_bound,
+        rotation_error_squared,
+    )
+
+    imagination, seed = fixture(rows=3)
+    reward = ReferenceTrackingReward(imagination.reward.lane, REWARD_CONFIGS["tracking_only_v1"])
+    bank = imagination.bank
+    ref = bank.at(seed["clip"], seed["frame"])
+    following = seed["state"].clone()
+    following[:, :13] = ref[:, :13]
+    following[:, Q] = ref[:, JOINTS]
+    following[:, QD] = ref[:, VELOCITIES]
+    following[:, TCP] = ref[:, REF_TCP][:, :3]
+    following[1, 3:7] *= -1
+    following.requires_grad_()
+    off = torch.zeros(3, dtype=torch.bool)
+    events = (off, off, off, off, off)
+    context = RewardContext(seed["gate"], off, off, off, off, off)
+    args = (following, seed["clip"], seed["frame"], seed["gate"], seed["previous"], seed["previous"])
+    value, terms, _, _ = reward.evaluate(*args, events, off, off, context, stationary=off)
+    torch.testing.assert_close(value, torch.full_like(value, 7.45))
+    assert return_upper_bound(REWARD_CONFIGS["tracking_only_v1"]) == pytest.approx(745.)
+    assert return_upper_bound(REWARD_CONFIGS["baseline"]) == pytest.approx(646.)
+    gradients = torch.autograd.grad(value.sum(), following)[0]
+    assert gradients.isfinite().all()
+    torch.testing.assert_close(gradients, torch.zeros_like(gradients))
+    reward.lane.gate = seed["gate"]
+    reward.lane.assist_step = torch.zeros(3, 4, dtype=torch.bool)
+    reward.lane.robot_basket_contact = off
+    real, actual = reward(*args, events, off, off, stationary=off)
+    torch.testing.assert_close(real, value, atol=0, rtol=0)
+    assert all(torch.equal(actual[k], v) for k, v in terms.items())
+    assert all(terms[k].eq(0).all() for k in ("jaw_position", "approach", "grasp", "placement", "slip", "drop", "tcp_fine"))
+    errors = torch.tensor([0., .05, .25, 1., 5.29], requires_grad=True)
+    robust = pseudo_huber_tracking(errors.square(), (2., .25))
+    grad = torch.autograd.grad(robust.sum(), errors)[0]
+    assert robust[0] == 2 and grad[0] == 0
+    assert (grad[1:] < 0).all() and grad[-1] < -7.
+    angle = torch.tensor([0., .1, .5, 2.], requires_grad=True)
+    q = torch.stack((torch.cos(angle/2), torch.sin(angle/2), angle*0, angle*0), -1)
+    identity = torch.zeros_like(q)
+    identity[:, 0] = 1
+    squared = rotation_error_squared(q, identity)
+    torch.testing.assert_close(squared, angle.square())
+    torch.testing.assert_close(rotation_error_squared(-q, identity), squared)
+    torch.testing.assert_close(torch.autograd.grad(squared.sum(), angle)[0], 2*angle)
+
+
+def test_process_only_actor_keeps_critic_targets_and_ignores_bootstrap_gradient():
+    from supermimic.sugarv2.tracking_reward import REWARD_CONFIGS
+
+    imagination, seed = fixture()
+    imagination.reward.config = REWARD_CONFIGS["tracking_only_v1"]
+    args = SimpleNamespace(actor_lr=6e-5, actor_micro=5, actor_ramp=1, actor_hold=0, actor_decay=0,
+                           actor_bootstrap_weight=0.)
+    learner = TrackingLearner(imagination, args, torch.device("cpu"))
+    params = list(learner.actor.parameters())
+    process, terminal, features, targets, _ = imagination.rollout(seed, learner.target, 32, .99, .95)
+    expected = torch.autograd.grad(-process, params)
+    norm = torch.stack([g.norm() for g in expected]).norm()
+    expected_clipped = torch.cat([g.flatten() for g in expected]) * (1/(norm+1e-6)).clamp_max(1.)
+    result, metrics = learner.actor_update(seed)
+    torch.testing.assert_close(result[0], features.flatten(0,1))
+    torch.testing.assert_close(result[1], targets.flatten())
+    torch.testing.assert_close(gradients(learner.actor), expected_clipped.clamp(-.1,.1), atol=1e-6, rtol=1e-4)
+    assert metrics["actor_bootstrap_weight"] == 0.
+    assert metrics["terminal_bootstrap"] == pytest.approx(float(terminal.detach()))
+
+
+def test_reference_coverage_penalizes_stalled_and_terminated_prefix(tmp_path):
+    from supermimic.sugarv2.command_latent_rollout import reference_coverage_metrics
+
+    np.savez(tmp_path / "episode.npz", contact_mask=np.ones((10, 4), dtype=bool))
+
+    def metrics(frames):
+        n = len(frames)
+        ep = {
+            "control_frame": np.asarray(frames),
+            "reference_errors": np.zeros((n, 8)),
+            "orientation_error_rad": np.zeros(n),
+            "action_near_bound": np.zeros((n, 22)),
+            "raw_logits": np.zeros((n, 23)),
+            "actual_obs_clip": np.zeros((n, 78)),
+            "phase": np.zeros(n),
+            "pre_wheel_contact": np.ones((n, 4), dtype=bool),
+        }
+        return reference_coverage_metrics(ep, {"path": str(tmp_path)})
+
+    full = metrics(np.arange(10))
+    stalled = metrics(np.zeros(100, dtype=int))
+    prefix = metrics(np.arange(3))
+    assert full["coverage_tracking_score"] == 1.
+    assert stalled["coverage_tracking_score"] == .1
+    assert prefix["coverage_tracking_score"] == .3
+    assert stalled["wait_seconds"] == pytest.approx(1.98)
+    assert full["wheel_contact_agreement"] == 1.

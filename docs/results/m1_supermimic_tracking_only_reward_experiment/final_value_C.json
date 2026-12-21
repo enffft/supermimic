@@ -1,0 +1,54 @@
+{
+  "checkpoint": "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/tracking_only_reward.yhbSXyol/C/final",
+  "reward_version": "tracking_only_v1",
+  "return_upper_bound": 744.9999999999993,
+  "layout_ids": [
+    246,
+    317,
+    803,
+    182
+  ],
+  "real_segments": {
+    "steps": 8311,
+    "invalid_lanes": 0,
+    "censored_steps": 0,
+    "segments_per_scene": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "samples_per_scene": [
+      1460,
+      4357,
+      6346,
+      8311
+    ]
+  },
+  "samples": 20474,
+  "real_return_mean": 705.209228515625,
+  "critic": {
+    "value_mean": 645.9688110351562,
+    "bias": -59.24042510986328,
+    "mae": 69.3541030883789,
+    "rmse": 73.28012084960938,
+    "above_upper": 0.0,
+    "value_p1_p50_p99": [
+      234.43197631835938,
+      672.7181396484375,
+      693.0123291015625
+    ]
+  },
+  "target": {
+    "value_mean": 637.3085327148438,
+    "bias": -67.90069580078125,
+    "mae": 78.02515411376953,
+    "rmse": 81.54418182373047,
+    "above_upper": 0.0,
+    "value_p1_p50_p99": [
+      242.2305145263672,
+      662.923583984375,
+      684.5669555664062
+    ]
+  }
+}

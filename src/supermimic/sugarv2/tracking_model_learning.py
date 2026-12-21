@@ -1,12 +1,13 @@
 """Go2W update schedule, full-batch denominators and optimizer ownership."""
 
-from copy import deepcopy
+from copy import copy, deepcopy
 from dataclasses import dataclass
 from math import cos, pi
 from time import perf_counter
 
 import torch
 
+from supermimic.sugarv2.tracking_imagination import lambda_returns
 from supermimic.sugarv2.tracking_world_model import (
     EVENT_GROUPS,
     VELOCITY_GROUPS,
@@ -173,6 +174,37 @@ class TrackingLearner:
             "valid": valid,
         }
 
+    def actor_gradient_diagnostics(self, seed, parameters):
+        # A compiled backward may donate buffers. Diagnose the same objective
+        # on a small independent eager graph without retaining the compiled
+        # training graph or modifying either optimizer.
+        probe = copy(self.imagination)
+        probe.step_fn = probe.step
+        probe.return_fn = lambda_returns
+        sample = {name: value[:32] for name, value in seed.items()}
+        details = []
+        process, terminal, _, _, _ = probe.rollout(sample, self.target, ACTOR_HORIZON, GAMMA, LAMBDA, details=details)
+        keys = ("base_xy_tracking", "base_height_tracking", "base_position", "base_orientation", "leg_position", "arm_position")
+        core = sum(GAMMA**i * d["survival"] * torch.where(d["hard_active"],
+                   sum(v for k, v in d["terms"].items() if k in keys), 0.)
+                   for i, d in enumerate(details)).mean()
+
+        def flat(objective, retain):
+            return torch.cat([g.detach().flatten() for g in torch.autograd.grad(
+                objective, parameters, retain_graph=retain)]).double()
+
+        p, b, c = flat(process, True), flat(terminal, True), flat(core, False)
+        weight = getattr(self.args, "actor_bootstrap_weight", 1.)
+        full = p + weight * b
+        return {
+            "gradient_diagnostic_samples": len(sample["state"]),
+            "reward_gradient_norm": float(p.norm()),
+            "bootstrap_gradient_norm": float(b.norm()),
+            "core_gradient_norm": float(c.norm()),
+            "process_core_cosine": float(torch.nn.functional.cosine_similarity(p, c, dim=0)),
+            "full_core_cosine": float(torch.nn.functional.cosine_similarity(full, c, dim=0)),
+        }
+
     def actor_update(self, seed, *, gradient_diagnostics=False):
         self.failure_context = {"stage": "actor", "seed": seed}
         self.model.requires_grad_(False)
@@ -191,7 +223,7 @@ class TrackingLearner:
         events = []
         cpu_times = []
         actor_parameters = list(self.actor.parameters())
-        diagnostics = []
+        diagnostics = self.actor_gradient_diagnostics(seed, actor_parameters) if gradient_diagnostics else {}
         for start in range(0, batch, args.actor_micro):
             part = {name: tensor[start : start + args.actor_micro] for name, tensor in seed.items()}
             if self.device.type == "cuda":
@@ -206,15 +238,13 @@ class TrackingLearner:
                 GAMMA,
                 LAMBDA,
             )
-            if gradient_diagnostics and start == 0:
-                for objective in (process, terminal):
-                    gradients = torch.autograd.grad(objective, actor_parameters, retain_graph=True)
-                    diagnostics.append(torch.stack([g.detach().norm() for g in gradients]).norm())
             if events:
                 marks[1].record()
             cpu_times[-1].append(perf_counter())
             fraction = len(part["state"]) / batch
-            (-(process + terminal) * fraction).backward()
+            bootstrap_weight = getattr(args, "actor_bootstrap_weight", 1.0)
+            objective = process + terminal if bootstrap_weight == 1.0 else process
+            (-objective * fraction).backward()
             if events:
                 marks[2].record()
             cpu_times[-1].append(perf_counter())
@@ -242,15 +272,13 @@ class TrackingLearner:
             "lr": rate,
             "process_return": float(process_mean),
             "terminal_bootstrap": float(terminal_mean),
+            "actor_bootstrap_weight": getattr(args, "actor_bootstrap_weight", 1.0),
             "gradient_norm": float(norm),
             "mean_survival": float(w.mean()),
             "forward_s": timings[0],
             "backward_s": timings[1],
         }
-        if diagnostics:
-            metrics["reward_gradient_norm"], metrics["bootstrap_gradient_norm"] = torch.stack(
-                diagnostics
-            ).tolist()
+        metrics.update(diagnostics)
         return (x, y, w), metrics
 
     def fit_critic(self, batch):

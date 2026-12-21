@@ -32,6 +32,14 @@
     "min_penalty_scale": 0.2,
     "lateral_release_scale": 0.05,
     "yaw_release_scale": 0.1,
-    "omni_release": 0.4
+    "omni_release": 0.4,
+    "release_pure_omni": true
+  },
+  "wheel_axial_slip": {
+    "enabled": true,
+    "weight": -0.05,
+    "velocity_scale_m_s": 0.1,
+    "flat_only": true,
+    "loss": "huber"
   }
 }

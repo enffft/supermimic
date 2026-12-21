@@ -1,5 +1,7 @@
 # Go2W V9 Structured Motion Estimation and Error Feedback
 
+The latest wheel-axis slip, pure-omni release and scratch learning schedule are documented in [axial slip and training readiness](axial_slip_and_training_readiness.md), including the two-stage training and independent physical evaluation commands.
+
 V9 introduces a causal proprioceptive motion estimator and a bounded SE(2) feedback state to the MJLab V8 SuperMimic learner. The Actor architecture is **270 → 512 → 256 → 128 → 16**, with ELU hidden layers and Tanh output. The pinned upstream Blind Actor uses 256/128/64. V9 uses configurable Actor widths.
 
 The implementation is opt-in through `--motion-estimation-config`. The original V8 source generation, reward configuration, terrain revision and control model are preserved. The initial V9 Actor is random. The estimator can be initialized independently using real rollouts from the original 145k policy.

@@ -233,6 +233,8 @@ def compiled_validation(args, config, precision):
     learner.target.load_state_dict(checkpoint["target_critic"])
     learner.precision_config["adaptive_leg_motion"] = config["adaptive_leg_motion"]
     precision = learner.precision_config
+    if config.get("wheel_axial_slip", {}).get("enabled", False):
+        precision["wheel_axial_slip"] = config["wheel_axial_slip"]
     report = {}
     batch = {k:v[:4] for k,v in captured.items()}
     for name, fn in (("eager", fixed_wm_step),("compiled",compile_kernel(fixed_wm_step,preserve_eager_rounding=True))):
@@ -275,6 +277,8 @@ def compiled_validation(args, config, precision):
                  standstill=-2.,action_rate_l2=-.01,joint_torques_l2=-.0001,dof_pos_limits=-.1,
                  terminated=-1.,unnecessary_wheel_lift=-.2,rolling_leg_motion=-.12,obstacle_progress=.5,
                  wheel_velocity_tracking=.1,accumulated_motion_tracking=-.3)
+    if precision.get("wheel_axial_slip", {}).get("enabled", False):
+        weights["wheel_axial_slip"] = precision["wheel_axial_slip"]["weight"]
     noise=observation_noise(state,32,True)
     eager=make_imagined_step(learner.model,learner.actor,constants,weights,order,field=field,estimator=learner.estimator)
     compiled=compile_kernel(eager,preserve_eager_rounding=True)

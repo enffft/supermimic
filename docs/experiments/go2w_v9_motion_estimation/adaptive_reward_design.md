@@ -1,5 +1,7 @@
 # Adaptive wheel-leg motion penalties
 
+The subsequent pure-omni release and axial-slip reward are documented in [axial slip and training readiness](axial_slip_and_training_readiness.md). This file records the preceding optimization experiment.
+
 ## Source audit
 
 Reference implementation `uw_rl_mjlab` at `94636af2718b60d6d4202e2655b4fd1533a6df8c` defines `adaptive_leg_motion_penalty` in `src/tasks/velocity/config/go2w/mdp/wheel_rewards.py`. It uses mean squared leg velocity, tilt and wheel contact fraction. Its tilt interval is 0.08–0.30 and contact target is 0.85. The original V8 SuperMimic already contained these terms.

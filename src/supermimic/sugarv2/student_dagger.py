@@ -149,7 +149,7 @@ def teacher_labels(teacher, bank, history, task, command, future, clip, frame, g
     )
 
 
-def imitation_loss(student, batch, *, phase_metrics=False):
+def imitation_loss(student, batch, *, phase_metrics=False, latent_weight=0.1):
     latent, motion, _ = student(batch["history"], batch["task"], batch["command"])
     width = student.decoder.action_upper - student.decoder.action_lower
     error = (motion - batch["teacher_motion"]) / width
@@ -158,7 +158,7 @@ def imitation_loss(student, batch, *, phase_metrics=False):
     }
     terms["action"] = torch.stack([terms[k] for k in ("leg", "wheel", "arm")]).mean()
     terms["latent"] = (latent - batch["teacher_latent"]).square().mean()
-    total = terms["action"] + 0.1 * terms["latent"] + terms["jaw"]
+    total = terms["action"] + latent_weight * terms["latent"] + terms["jaw"]
     if phase_metrics:
         per_action = sum(error[:, list(ACTION_GROUPS[k])].square().mean(-1)
                          for k in ("leg", "wheel", "arm")) / 3

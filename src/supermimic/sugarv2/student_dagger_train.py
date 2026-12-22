@@ -609,7 +609,9 @@ def train_lane(args, original, lane, development):
     replay = DaggerReplay(args.replay_capacity)
     sampler, behavior = (torch.Generator().manual_seed(args.seed + i) for i in (1, 2))
     collector = PhysicalDagger(args, lane, teacher, student, starts, replay, behavior)
+    latent_weight = 0. if getattr(args, "diagnostic_latent_ablation", False) else .1
     contract = {
+        "latent_weight": latent_weight,
         "schema": SCHEMA,
         "collection_contract": 3,
         "sampling": [getattr(args, "grasp_fraction", 0.), getattr(args, "lift_release_fraction", 0.)],
@@ -647,9 +649,13 @@ def train_lane(args, original, lane, development):
     if args.resume:
         path = args.resume / "state.pt" if args.resume.is_dir() else args.resume
         saved = torch.load(path, map_location="cpu", weights_only=True, mmap=True)
-        source_contract = saved["contract"]
+        source_contract = {"latent_weight": .1} | saved["contract"]
         if source_contract.get("collection_contract") == 2:
             source_contract = source_contract | {"collection_contract": 3, "sampling": contract["sampling"]}
+        if getattr(args, "diagnostic_latent_ablation", False):
+            if source_contract["latent_weight"] != .1:
+                raise ValueError("Ablation requires the original latent loss checkpoint")
+            source_contract = source_contract | {"latent_weight": 0.}
         if source_contract != contract:
             raise ValueError("Student resume requires the same Teacher, RSI and training contract")
         student.load_learned_state(saved["student"])
@@ -797,7 +803,7 @@ def train_lane(args, original, lane, development):
                                     lift_release_fraction=getattr(args, "lift_release_fraction", 0.))
             batch = {k: v.to(args.device) for k, v in sampled.items()}
             optimizer.zero_grad(set_to_none=True)
-            loss, terms = imitation_loss(student, batch, phase_metrics=True)
+            loss, terms = imitation_loss(student, batch, phase_metrics=True, latent_weight=latent_weight)
             loss.backward()
             norm = torch.nn.utils.clip_grad_norm_(trainable, 1.0, error_if_nonfinite=True)
             optimizer.step()

@@ -44,6 +44,8 @@ def parse_args(argv=None):
     )
     training.add_argument("--dev-per-count", type=int, default=1)
     training.add_argument("--additional-blocks", type=int)
+    training.add_argument("--diagnostic-latent-ablation", action="store_true",
+                          help="Explicitly resume a 0.1-latent-loss checkpoint with zero latent weight for a short diagnostic")
     training.add_argument("--grasp-fraction", type=float, default=0.)
     training.add_argument("--lift-release-fraction", type=float, default=0.)
     training.add_argument("--envs", type=int, default=1024)
@@ -113,6 +115,8 @@ def parse_args(argv=None):
             parser.error("Invalid migration check duration")
         if args.dev_per_count < 1:
             parser.error("--dev-per-count must be positive")
+        if args.diagnostic_latent_ablation and (args.resume is None or args.additional_blocks != 131):
+            parser.error("Latent ablation requires a complete resume checkpoint and 131 additional blocks")
         if args.additional_blocks is not None and args.additional_blocks < 1:
             parser.error("Additional blocks must be positive")
         if not 0 <= args.recent_fraction <= 1 or not 0 <= args.teacher_probability <= 1:

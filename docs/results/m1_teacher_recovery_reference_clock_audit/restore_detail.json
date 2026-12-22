@@ -1,0 +1,93 @@
+{
+  "snapshot_to_restored_max_abs": {
+    "root": 0.0,
+    "joints_and_vel": 0.0,
+    "tcp": 2.384185791015625e-07,
+    "ball_and_vel": 0.0,
+    "contacts": 1.0,
+    "tool_and_vel": 8.405186235904694e-08
+  },
+  "across_branches_max_abs": {
+    "root": 0.0,
+    "joints_and_vel": 0.0,
+    "tcp": 0.0,
+    "ball_and_vel": 0.0,
+    "contacts": 0.0,
+    "tool_and_vel": 0.0
+  },
+  "snapshots_with_contact_difference": 12,
+  "normal_regression": [
+    {
+      "episode": 11,
+      "policy": "old_wait",
+      "frame_equal": true,
+      "motion_max_abs": 0.0,
+      "qpos_max_abs": 0.0,
+      "capped_steps": 857,
+      "wait_steps": 0
+    },
+    {
+      "episode": 741,
+      "policy": "old_wait",
+      "frame_equal": true,
+      "motion_max_abs": 0.0,
+      "qpos_max_abs": 0.0,
+      "capped_steps": 2233,
+      "wait_steps": 0
+    },
+    {
+      "episode": 352,
+      "policy": "old_wait",
+      "frame_equal": true,
+      "motion_max_abs": 0.0,
+      "qpos_max_abs": 0.0,
+      "capped_steps": 3380,
+      "wait_steps": 0
+    },
+    {
+      "episode": 514,
+      "policy": "old_wait",
+      "frame_equal": true,
+      "motion_max_abs": 0.1672964096069336,
+      "qpos_max_abs": 0.005953431129455566,
+      "capped_steps": 4639,
+      "wait_steps": 0
+    },
+    {
+      "episode": 11,
+      "policy": "new_wait",
+      "frame_equal": true,
+      "motion_max_abs": 0.0,
+      "qpos_max_abs": 0.0,
+      "capped_steps": 856,
+      "wait_steps": 0
+    },
+    {
+      "episode": 741,
+      "policy": "new_wait",
+      "frame_equal": true,
+      "motion_max_abs": 0.0,
+      "qpos_max_abs": 0.0,
+      "capped_steps": 2230,
+      "wait_steps": 0
+    },
+    {
+      "episode": 352,
+      "policy": "new_wait",
+      "frame_equal": true,
+      "motion_max_abs": 0.0,
+      "qpos_max_abs": 0.0,
+      "capped_steps": 3394,
+      "wait_steps": 0
+    },
+    {
+      "episode": 514,
+      "policy": "new_wait",
+      "frame_equal": true,
+      "motion_max_abs": 0.17502403259277344,
+      "qpos_max_abs": 0.002928018569946289,
+      "capped_steps": 4652,
+      "wait_steps": 0
+    }
+  ]
+}

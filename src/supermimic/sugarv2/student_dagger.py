@@ -1,5 +1,6 @@
 """Reference-free latent policy and bounded online DAgger supervision."""
 
+import json
 from copy import deepcopy
 from pathlib import Path
 
@@ -164,6 +165,11 @@ def imitation_loss(student, batch, *, phase_metrics=False, latent_weight=0.1):
                          for k in ("leg", "wheel", "arm")) / 3
         per_latent = (latent - batch["teacher_latent"]).square().mean(-1)
         per_jaw = error[:, -1].square()
+        if "anchor_sample" in batch:
+            mask = batch["anchor_sample"]
+            per_total = per_action + latent_weight * per_latent + per_jaw
+            terms["anchor_loss"] = (per_total.detach() * mask).sum() / mask.sum().clamp_min(1)
+            terms["online_loss"] = (per_total.detach() * ~mask).sum() / (~mask).sum().clamp_min(1)
         for stage in range(-1, 8):
             mask = batch["phase"] == stage
             count = mask.sum()
@@ -220,19 +226,27 @@ class DaggerReplay:
             shape = (self.capacity, 3) if key == "event_offsets" else (self.capacity,)
             self.data[key] = torch.full(shape, fill)
 
-    def sample(self, count, recent, rng, recent_fraction=0.5, *, grasp_fraction=0., lift_release_fraction=0.):
+    def sample(self, count, recent, rng, recent_fraction=0.5, *, grasp_fraction=0.,
+               lift_release_fraction=0., anchor=None, anchor_fraction=0.):
 
         if not self.size:
             raise ValueError("Online replay is empty")
+        anchor_count = round(count * anchor_fraction)
+        grasp_quota = round(count * grasp_fraction)
+        lift_quota = round(count * lift_release_fraction)
+        if anchor_count and anchor is None:
+            raise ValueError("Anchor sampling requires a loaded Anchor")
+        if anchor_count + grasp_quota + lift_quota > count:
+            raise ValueError("Rounded sampling quotas exceed batch size")
         recent = max(1, min(recent, self.size))
         extra = []
         stats = {}
         used = torch.empty(0, dtype=torch.long)
         if grasp_fraction or lift_release_fraction:
             for name, mask, quota in (
-                ("grasp", self.data["grasp_window"], round(count * grasp_fraction)),
+                ("grasp", self.data["grasp_window"], grasp_quota),
                 ("lift_release", self.data["lift_window"] | self.data["release_window"],
-                 round(count * lift_release_fraction)),
+                 lift_quota),
             ):
                 mask = mask[:self.size].clone()
                 mask[used] = False
@@ -255,7 +269,7 @@ class DaggerReplay:
                 age = (self.clock - 1 - selected) % self.capacity
                 stats[name] = {"quota": quota, "count": len(selected), "unique": len(selected),
                                "mean_age": float(age.float().mean()) if len(age) else 0.}
-        ordinary = count - len(used)
+        ordinary = count - anchor_count - len(used)
         fresh = round(ordinary * recent_fraction)
         index = (
             torch.cat(
@@ -270,8 +284,21 @@ class DaggerReplay:
         )
         if extra:
             index = torch.cat((index, *extra))
+        batch = {k: v[index] for k, v in self.data.items()}
+        unique_anchor = 0
+        if anchor_count:
+            historical, unique_anchor = anchor.sample(anchor_count, rng)
+            batch = {k: torch.cat((v, historical[k])) for k, v in batch.items()}
+        if anchor is not None:
+            batch["anchor_sample"] = torch.arange(count) >= len(index)
+        stats.update(anchor_sample_count=anchor_count, anchor_fraction_actual=anchor_count / count,
+                     anchor_unique_samples=unique_anchor, online_sample_count=len(index),
+                     ordinary_count=ordinary, grasp_quota=grasp_quota,
+                     grasp_sample_count=stats.get("grasp", {}).get("count", 0),
+                     lift_release_quota=lift_quota,
+                     lift_release_sample_count=stats.get("lift_release", {}).get("count", 0))
         self.last_sampling = stats
-        return {k: v[index] for k, v in self.data.items()}
+        return batch
 
     def state_dict(self):
         return {"clock": self.clock, "data": {k: v[: self.size] for k, v in self.data.items()}}
@@ -285,3 +312,82 @@ class DaggerReplay:
         }
         for k, v in state["data"].items():
             self.data[k][: self.size].copy_(v)
+
+
+class AnchorReplay:
+    """Fixed CPU copy of the effective rows from a verified online replay."""
+
+    def __init__(self, data):
+        self._data = {key: value.detach().cpu().clone() for key, value in data.items()}
+        if not self.size or any(len(value) != self.size for value in self._data.values()):
+            raise ValueError("Anchor requires a nonempty, aligned replay")
+
+    @property
+    def size(self):
+        return len(self._data["history"])
+
+    @property
+    def bytes(self):
+        return sum(value.numel() * value.element_size() for value in self._data.values())
+
+    @property
+    def fields(self):
+        return {key: {"shape": list(value.shape), "dtype": str(value.dtype)}
+                for key, value in self._data.items()}
+
+    def sample(self, count, rng):
+        index = torch.randint(self.size, (count,), generator=rng)
+        return {key: value[index] for key, value in self._data.items()}, len(index.unique())
+
+    @classmethod
+    def create(cls, replay, output, source, iteration, contract):
+        anchor = cls(replay.state_dict()["data"])
+        output = Path(output).resolve()
+        path = output / "anchor_replay.pt"
+        manifest_path = output / "anchor_manifest.json"
+        if path.exists() or manifest_path.exists():
+            raise FileExistsError("An Anchor already exists in this run")
+        temporary = path.with_suffix(".tmp")
+        torch.save(anchor._data, temporary)
+        temporary.replace(path)
+        manifest = {
+            "source_checkpoint": str(Path(source).resolve()),
+            "source_sha256": digest(source),
+            "source_teacher_sha256": contract["identity"]["teacher_sha256"],
+            "identity": contract["identity"],
+            "references": contract["references"],
+            "pool": contract["pool"],
+            "iteration": iteration,
+            "size": anchor.size,
+            "fields": anchor.fields,
+            "data_sha256": digest(path),
+            "data_file": path.name,
+        }
+        manifest_path.write_text(json.dumps(manifest, indent=2))
+        reference = {"manifest": str(manifest_path), "sha256": digest(manifest_path)}
+        return anchor, reference
+
+    @classmethod
+    def load(cls, reference, contract, replay):
+        manifest_path = Path(reference["manifest"])
+        if digest(manifest_path) != reference["sha256"]:
+            raise ValueError("Anchor manifest hash mismatch")
+        manifest = json.loads(manifest_path.read_text())
+        for key in ("identity", "references", "pool"):
+            if manifest[key] != json.loads(json.dumps(contract[key])):
+                raise ValueError(f"Anchor {key} mismatch")
+        if manifest["source_teacher_sha256"] != contract["identity"]["teacher_sha256"]:
+            raise ValueError("Anchor Teacher mismatch")
+        path = manifest_path.parent / manifest["data_file"]
+        if digest(path) != manifest["data_sha256"]:
+            raise ValueError("Anchor data hash mismatch")
+        anchor = cls(torch.load(path, map_location="cpu", weights_only=True, mmap=True))
+        if anchor.size != manifest["size"] or anchor.fields != manifest["fields"]:
+            raise ValueError("Anchor fields or size mismatch")
+        online = replay.state_dict()["data"]
+        if set(online) != set(anchor._data) or any(
+            value.dtype != online[key].dtype or value.shape[1:] != online[key].shape[1:]
+            for key, value in anchor._data.items()
+        ):
+            raise ValueError("Anchor and online replay fields differ")
+        return anchor

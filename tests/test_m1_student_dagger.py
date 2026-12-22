@@ -310,6 +310,23 @@ def test_pool_and_checkpoint_entrypoints(native, monkeypatch):
     assert resumed["iteration"] == 2
     assert resumed["collector"]["steps"] == 4
     assert resumed["replay"]["clock"] == 4
+    args.resume = args.output / "latest"
+    args.output = args.output.parent / "unit_anchor"
+    args.anchor_fraction = .5
+    args.anchor_init_from_resume = True
+    runner.train(args)
+    anchored = torch.load(args.output / "latest/state.pt", weights_only=True)
+    assert anchored["iteration"] == 3
+    reference = anchored["anchor_reference"]
+    args.resume = args.output / "latest"
+    args.output = args.output.parent / "unit_anchor_resume"
+    args.anchor_init_from_resume = False
+    runner.train(args)
+    continued = torch.load(args.output / "latest/state.pt", weights_only=True)
+    assert continued["iteration"] == 4
+    assert continued["anchor_reference"] == reference
+    assert continued["collector"]["steps"] == 8
+    assert not (args.output / "anchor_replay.pt").exists()
 
 
 def test_sustained_severe_tracking_and_reset(native):
@@ -445,3 +462,72 @@ def test_warm_start_keeps_destination_decoder(native):
     assert all(not p.requires_grad for p in new.decoder.parameters())
     with pytest.raises(ValueError, match="physical execution"):
         warm_start_student(new, path, new_identity | {"control": "different"})
+
+
+def test_anchor_replay_fixed_copy_quotas_and_identity(tmp_path):
+    from supermimic.sugarv2.student_dagger import AnchorReplay
+
+    replay = DaggerReplay(2048)
+    replay.add({"history": torch.arange(2048).float()[:, None],
+                "clip": torch.zeros(2048, dtype=torch.long),
+                "frame": torch.arange(2048)})
+    replay.migrate_metadata()
+    source = tmp_path / "source.pt"
+    torch.save(replay.state_dict(), source)
+    contract = {"identity": {"teacher_sha256": "teacher"}, "references": [("clip", "sha")],
+                "pool": "pool"}
+    anchor, reference = AnchorReplay.create(replay, tmp_path, source, 5220, contract)
+    first, _ = anchor.sample(2048, torch.Generator().manual_seed(15))
+    assert first["phase"].eq(-1).all() and not first["grasp_window"].any()
+    for _ in range(3):
+        batch = {key: value.clone() for key, value in replay.data.items()}
+        batch["history"].add_(2048)
+        batch["grasp_window"][:300] = True
+        batch["lift_window"][300:500] = True
+        replay.add(batch)
+    rng = torch.Generator().manual_seed(731)
+    state = rng.get_state()
+    result = replay.sample(2048, 1024, rng, grasp_fraction=.1,
+                           lift_release_fraction=.05, anchor=anchor, anchor_fraction=.2)
+    stats = replay.last_sampling
+    assert stats["anchor_sample_count"] == 410
+    assert stats["grasp_sample_count"] == 205
+    assert stats["lift_release_sample_count"] == 102
+    assert stats["ordinary_count"] == 1331
+    assert result["anchor_sample"].sum() == 410
+    assert (result["history"][result["anchor_sample"]] < 2048).all()
+    assert (result["history"][~result["anchor_sample"]] >= 2048).all()
+    restored = AnchorReplay.load(reference, contract, replay)
+    rng.set_state(state)
+    again = replay.sample(2048, 1024, rng, grasp_fraction=.1,
+                          lift_release_fraction=.05, anchor=restored, anchor_fraction=.2)
+    for key in result:
+        torch.testing.assert_close(result[key], again[key], rtol=0, atol=0)
+    first["history"].zero_()
+    after, _ = anchor.sample(2048, torch.Generator().manual_seed(15))
+    assert after["history"].max() > 0
+    replay.data["grasp_window"].zero_()
+    replay.data["lift_window"].zero_()
+    replay.sample(2048, 1024, rng, grasp_fraction=.1,
+                  lift_release_fraction=.05, anchor=anchor, anchor_fraction=.2)
+    assert replay.last_sampling["ordinary_count"] == 1638
+    for bad in (contract | {"identity": {"teacher_sha256": "other"}},
+                contract | {"references": [("other", "sha")]}):
+        with pytest.raises(ValueError, match="Anchor .* mismatch"):
+            AnchorReplay.load(reference, bad, replay)
+    with (tmp_path / "anchor_replay.pt").open("ab") as stream:
+        stream.write(b"corrupt")
+    with pytest.raises(ValueError, match="Anchor data hash mismatch"):
+        AnchorReplay.load(reference, contract, replay)
+
+
+def test_anchor_disabled_preserves_original_sampling():
+    replay = DaggerReplay(32)
+    replay.add({"history": torch.arange(32).float()[:, None]})
+    a = torch.Generator().manual_seed(731)
+    b = torch.Generator().manual_seed(731)
+    sampled = replay.sample(20, 8, a, anchor_fraction=0.)
+    expected = torch.cat((torch.randint(24, 32, (10,), generator=b),
+                          torch.randint(0, 32, (10,), generator=b))).float()
+    torch.testing.assert_close(sampled["history"][:, 0], expected, rtol=0, atol=0)
+    assert torch.equal(a.get_state(), b.get_state())

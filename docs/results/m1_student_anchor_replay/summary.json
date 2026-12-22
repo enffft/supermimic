@@ -1,0 +1,915 @@
+{
+  "group_A": {
+    "evaluations": [
+      {
+        "assisted_capture": 14,
+        "lift": 14,
+        "held": 14,
+        "release": 14,
+        "placed": 14,
+        "switched": 10,
+        "scenes": 16,
+        "success": 12,
+        "placements": 26,
+        "first_drop": 0,
+        "lift_and_placed": 14,
+        "multi_first_placed": 10,
+        "multi_complete_after_first": 8,
+        "coverage": 0.7960157338174004,
+        "falls": 0,
+        "drops": 0,
+        "tracking": {
+          "base_xy_m": 0.033763923182822564,
+          "base_yaw_rad": 0.037708489213960715,
+          "base_height_m": 0.005516473236269267,
+          "base_tilt_rad": 0.0073123370408516835,
+          "leg_rad": 0.05601391708750707,
+          "arm_rad": 0.01585445048341962,
+          "tcp_m": 0.03810140544125467,
+          "wheel_center_body_m": 0.022726572208954632
+        },
+        "targets": [
+          {
+            "task": 0,
+            "visited": 16,
+            "assisted_capture": 14,
+            "lift": 14,
+            "held": 14,
+            "release": 14,
+            "placed": 14
+          },
+          {
+            "task": 1,
+            "visited": 10,
+            "assisted_capture": 8,
+            "lift": 8,
+            "held": 8,
+            "release": 8,
+            "placed": 8
+          },
+          {
+            "task": 2,
+            "visited": 4,
+            "assisted_capture": 4,
+            "lift": 4,
+            "held": 4,
+            "release": 4,
+            "placed": 4
+          },
+          {
+            "task": 3,
+            "visited": 0,
+            "assisted_capture": 0,
+            "lift": 0,
+            "held": 0,
+            "release": 0,
+            "placed": 0
+          }
+        ],
+        "iteration": 5220,
+        "elapsed_s": 2967.2991129839793,
+        "reasons": {
+          "task_completed": 12,
+          "grasp_end_timeout": 4
+        }
+      },
+      {
+        "assisted_capture": 11,
+        "lift": 11,
+        "held": 11,
+        "release": 11,
+        "placed": 11,
+        "switched": 8,
+        "scenes": 16,
+        "success": 9,
+        "placements": 25,
+        "first_drop": 0,
+        "lift_and_placed": 11,
+        "multi_first_placed": 8,
+        "multi_complete_after_first": 6,
+        "coverage": 0.6781340025277118,
+        "falls": 0,
+        "drops": 0,
+        "tracking": {
+          "base_xy_m": 0.029474473457560515,
+          "base_yaw_rad": 0.03990713231509735,
+          "base_height_m": 0.005471444180064537,
+          "base_tilt_rad": 0.006715557775722049,
+          "leg_rad": 0.055373083810195074,
+          "arm_rad": 0.01805664297991879,
+          "tcp_m": 0.04040973085913934,
+          "wheel_center_body_m": 0.022274305262333725
+        },
+        "targets": [
+          {
+            "task": 0,
+            "visited": 16,
+            "assisted_capture": 11,
+            "lift": 11,
+            "held": 11,
+            "release": 11,
+            "placed": 11
+          },
+          {
+            "task": 1,
+            "visited": 8,
+            "assisted_capture": 7,
+            "lift": 7,
+            "held": 7,
+            "release": 7,
+            "placed": 7
+          },
+          {
+            "task": 2,
+            "visited": 5,
+            "assisted_capture": 4,
+            "lift": 4,
+            "held": 4,
+            "release": 4,
+            "placed": 4
+          },
+          {
+            "task": 3,
+            "visited": 3,
+            "assisted_capture": 3,
+            "lift": 3,
+            "held": 3,
+            "release": 3,
+            "placed": 3
+          }
+        ],
+        "iteration": 5351,
+        "elapsed_s": 3084.364204454003,
+        "reasons": {
+          "task_completed": 9,
+          "grasp_end_timeout": 7
+        }
+      }
+    ],
+    "training": {
+      "blocks": 131,
+      "updates": 524,
+      "collected_transitions": 1073152,
+      "valid_transitions": 1073152,
+      "invalid_transitions": 0,
+      "numerical_failures": 0,
+      "mean_sampling": {
+        "anchor_sample_count": 0.0,
+        "anchor_fraction_actual": 0.0,
+        "anchor_unique_samples": 0.0,
+        "online_sample_count": 2048.0,
+        "ordinary_count": 1741.0,
+        "grasp_quota": 205.0,
+        "grasp_sample_count": 205.0,
+        "lift_release_quota": 102.0,
+        "lift_release_sample_count": 102.0
+      },
+      "phase_counts": {
+        "-1": 25986.0,
+        "0": 207039.0,
+        "1": 113975.0,
+        "2": 45355.0,
+        "3": 7056.0,
+        "4": 205156.0,
+        "5": 350375.0,
+        "6": 7636.0,
+        "7": 110574.0
+      },
+      "loss": {
+        "action": 0.0005689471904970421,
+        "latent": 0.01957735087978476,
+        "jaw": 9.216968353814623e-05,
+        "anchor_loss": 0.0,
+        "online_loss": 0.002618852005702735,
+        "grad": 0.008493605960260024,
+        "sampling_seconds": 0.013391317658167232
+      },
+      "gradient_max": 0.05460352078080177,
+      "gradient_clips": 0,
+      "lr": 0.0003,
+      "bytes": {
+        "replay_bytes": 480772096,
+        "anchor_bytes": 0
+      },
+      "performance": {
+        "rss_mib": 7425.621928673664,
+        "peak_rss_mib": 8235.93359375,
+        "peak_cuda_mib": 84.7841796875,
+        "end_to_end_steps_s": 15890.744328691835,
+        "valid_samples_s": 15890.744328691835,
+        "physics_steps_s": 31130.43844254744,
+        "updates_per_s": 56.95544739533745
+      },
+      "grasp": {
+        "grasp_window_count": 29978,
+        "grasp_radius_count": 17398,
+        "grasp_joint_eligibility_count": 427
+      }
+    }
+  },
+  "group_B": {
+    "evaluations": [
+      {
+        "assisted_capture": 14,
+        "lift": 14,
+        "held": 14,
+        "release": 14,
+        "placed": 14,
+        "switched": 10,
+        "scenes": 16,
+        "success": 12,
+        "placements": 26,
+        "first_drop": 0,
+        "lift_and_placed": 14,
+        "multi_first_placed": 10,
+        "multi_complete_after_first": 8,
+        "coverage": 0.7960157338174004,
+        "falls": 0,
+        "drops": 0,
+        "tracking": {
+          "base_xy_m": 0.033763923182822564,
+          "base_yaw_rad": 0.037708489213960715,
+          "base_height_m": 0.005516473236269267,
+          "base_tilt_rad": 0.0073123370408516835,
+          "leg_rad": 0.05601391708750707,
+          "arm_rad": 0.01585445048341962,
+          "tcp_m": 0.03810140544125467,
+          "wheel_center_body_m": 0.022726572208954632
+        },
+        "targets": [
+          {
+            "task": 0,
+            "visited": 16,
+            "assisted_capture": 14,
+            "lift": 14,
+            "held": 14,
+            "release": 14,
+            "placed": 14
+          },
+          {
+            "task": 1,
+            "visited": 10,
+            "assisted_capture": 8,
+            "lift": 8,
+            "held": 8,
+            "release": 8,
+            "placed": 8
+          },
+          {
+            "task": 2,
+            "visited": 4,
+            "assisted_capture": 4,
+            "lift": 4,
+            "held": 4,
+            "release": 4,
+            "placed": 4
+          },
+          {
+            "task": 3,
+            "visited": 0,
+            "assisted_capture": 0,
+            "lift": 0,
+            "held": 0,
+            "release": 0,
+            "placed": 0
+          }
+        ],
+        "iteration": 5220,
+        "elapsed_s": 2966.3583341880003,
+        "reasons": {
+          "task_completed": 12,
+          "grasp_end_timeout": 4
+        }
+      },
+      {
+        "assisted_capture": 7,
+        "lift": 7,
+        "held": 7,
+        "release": 7,
+        "placed": 7,
+        "switched": 4,
+        "scenes": 16,
+        "success": 4,
+        "placements": 12,
+        "first_drop": 0,
+        "lift_and_placed": 7,
+        "multi_first_placed": 4,
+        "multi_complete_after_first": 1,
+        "coverage": 0.4547668699223997,
+        "falls": 0,
+        "drops": 0,
+        "tracking": {
+          "base_xy_m": 0.03419126815795718,
+          "base_yaw_rad": 0.03342841076919353,
+          "base_height_m": 0.006315669851833443,
+          "base_tilt_rad": 0.006903044285701384,
+          "leg_rad": 0.04809665231486421,
+          "arm_rad": 0.01619467729498633,
+          "tcp_m": 0.04573675453997158,
+          "wheel_center_body_m": 0.0198177277536035
+        },
+        "targets": [
+          {
+            "task": 0,
+            "visited": 16,
+            "assisted_capture": 7,
+            "lift": 7,
+            "held": 7,
+            "release": 7,
+            "placed": 7
+          },
+          {
+            "task": 1,
+            "visited": 4,
+            "assisted_capture": 3,
+            "lift": 3,
+            "held": 3,
+            "release": 3,
+            "placed": 3
+          },
+          {
+            "task": 2,
+            "visited": 2,
+            "assisted_capture": 2,
+            "lift": 2,
+            "held": 2,
+            "release": 2,
+            "placed": 2
+          },
+          {
+            "task": 3,
+            "visited": 2,
+            "assisted_capture": 0,
+            "lift": 0,
+            "held": 0,
+            "release": 0,
+            "placed": 0
+          }
+        ],
+        "iteration": 5351,
+        "elapsed_s": 3076.226165324042,
+        "reasons": {
+          "grasp_end_timeout": 12,
+          "task_completed": 4
+        }
+      }
+    ],
+    "training": {
+      "blocks": 131,
+      "updates": 524,
+      "collected_transitions": 1073152,
+      "valid_transitions": 1073152,
+      "invalid_transitions": 0,
+      "numerical_failures": 0,
+      "mean_sampling": {
+        "anchor_sample_count": 410.0,
+        "anchor_fraction_actual": 0.2001953125,
+        "anchor_unique_samples": 409.4083969465649,
+        "online_sample_count": 1638.0,
+        "ordinary_count": 1331.0,
+        "grasp_quota": 205.0,
+        "grasp_sample_count": 205.0,
+        "lift_release_quota": 102.0,
+        "lift_release_sample_count": 102.0
+      },
+      "phase_counts": {
+        "-1": 234777.0,
+        "0": 177822.0,
+        "1": 87765.0,
+        "2": 44471.0,
+        "3": 6407.0,
+        "4": 159088.0,
+        "5": 270192.0,
+        "6": 6567.0,
+        "7": 86063.0
+      },
+      "loss": {
+        "action": 0.0005540147131372897,
+        "latent": 0.019285212875208783,
+        "jaw": 0.00010435687587052167,
+        "anchor_loss": 0.002796343006531331,
+        "online_loss": 0.002534466443711337,
+        "grad": 0.007967034993312883,
+        "sampling_seconds": 0.014548879157207935
+      },
+      "gradient_max": 0.04427235201001167,
+      "gradient_clips": 0,
+      "lr": 0.0003,
+      "bytes": {
+        "replay_bytes": 480772096,
+        "anchor_bytes": 480772096
+      },
+      "performance": {
+        "rss_mib": 8055.101383587787,
+        "peak_rss_mib": 8781.27734375,
+        "peak_cuda_mib": 84.787109375,
+        "end_to_end_steps_s": 15737.230166561803,
+        "valid_samples_s": 15737.230166561803,
+        "physics_steps_s": 31115.881004704945,
+        "updates_per_s": 53.10318476197682
+      },
+      "grasp": {
+        "grasp_window_count": 32289,
+        "grasp_radius_count": 17777,
+        "grasp_joint_eligibility_count": 428
+      }
+    }
+  },
+  "fixed_probe": {
+    "start": {
+      "historical_ring": {
+        "grasp": {
+          "count": 5135,
+          "leg": 0.0001377993706039524,
+          "wheel": 0.0003344409095049503,
+          "arm": 0.00017146572292471321,
+          "jaw": 0.00038177049707461733,
+          "action": 0.00021456867541622246,
+          "latent": 0.006689047186609136,
+          "encoder_drift_mse": 0.0,
+          "jaw_drift_mse_m2": 0.0
+        },
+        "lift": {
+          "count": 4134,
+          "leg": 0.00012068886796094637,
+          "wheel": 0.00023652552242777624,
+          "arm": 0.00015945689853005487,
+          "jaw": 0.00041934175548730775,
+          "action": 0.00017222376415214488,
+          "latent": 0.006804266910960363,
+          "encoder_drift_mse": 0.0,
+          "jaw_drift_mse_m2": 0.0
+        },
+        "transport_align": {
+          "count": 80283,
+          "leg": 0.0010108510136410628,
+          "wheel": 0.0007403312168116706,
+          "arm": 0.00014105229065053662,
+          "jaw": 4.110062067410108e-06,
+          "action": 0.0006307448457137725,
+          "latent": 0.0233867773009534,
+          "encoder_drift_mse": 0.0,
+          "jaw_drift_mse_m2": 0.0
+        },
+        "release": {
+          "count": 3212,
+          "leg": 0.00030582503355914263,
+          "wheel": 0.0004107978915552705,
+          "arm": 7.879492685916123e-05,
+          "jaw": 0.0006479313362222791,
+          "action": 0.0002651392863832871,
+          "latent": 0.0068770453286302715,
+          "encoder_drift_mse": 0.0,
+          "jaw_drift_mse_m2": 0.0
+        }
+      },
+      "validation_real": {
+        "grasp": {
+          "count": 330,
+          "leg": 0.000804978481028229,
+          "wheel": 0.002157259499654174,
+          "arm": 0.0015075071714818478,
+          "jaw": 0.00213200063444674,
+          "action": 0.0014899149537086487,
+          "latent": 0.030105922371149063,
+          "encoder_drift_mse": 0.0,
+          "jaw_drift_mse_m2": 0.0
+        },
+        "lift": {
+          "count": 80,
+          "leg": 0.000295328936772421,
+          "wheel": 0.0010304541792720556,
+          "arm": 0.000617269310168922,
+          "jaw": 8.50845935929101e-06,
+          "action": 0.0006476841517724097,
+          "latent": 0.015201260335743427,
+          "encoder_drift_mse": 0.0,
+          "jaw_drift_mse_m2": 0.0
+        },
+        "transport_align": {
+          "count": 4821,
+          "leg": 0.001147341430220066,
+          "wheel": 0.0018099291388040458,
+          "arm": 0.0005002515058245087,
+          "jaw": 0.002607730927505642,
+          "action": 0.001152507319823881,
+          "latent": 0.031768298324053035,
+          "encoder_drift_mse": 0.0,
+          "jaw_drift_mse_m2": 0.0
+        },
+        "release": {
+          "count": 34,
+          "leg": 0.0003358565445523709,
+          "wheel": 0.0006811539642512798,
+          "arm": 0.0003953776613343507,
+          "jaw": 0.004166100639849901,
+          "action": 0.00047079604701139033,
+          "latent": 0.013540990650653839,
+          "encoder_drift_mse": 0.0,
+          "jaw_drift_mse_m2": 0.0
+        }
+      },
+      "parameter_relative_l2": {
+        "encoder": 0.0,
+        "gripper": 0.0,
+        "decoder": 0.0
+      }
+    },
+    "group_A": {
+      "historical_ring": {
+        "grasp": {
+          "count": 5135,
+          "leg": 0.00014822497963225205,
+          "wheel": 0.00033542287043779144,
+          "arm": 0.00017377726028958097,
+          "jaw": 0.00039366504313250117,
+          "action": 0.00021914170729404474,
+          "latent": 0.006952592683820001,
+          "encoder_drift_mse": 0.00129246517554281,
+          "jaw_drift_mse_m2": 1.4445000687340325e-07
+        },
+        "lift": {
+          "count": 4134,
+          "leg": 0.0001327962169365013,
+          "wheel": 0.00024757102685421794,
+          "arm": 0.00015575645267351765,
+          "jaw": 0.0004139422310711559,
+          "action": 0.00017870789646297417,
+          "latent": 0.007292821968220315,
+          "encoder_drift_mse": 0.0009130959664147038,
+          "jaw_drift_mse_m2": 1.644779092338695e-07
+        },
+        "transport_align": {
+          "count": 80283,
+          "leg": 0.0010358628950450442,
+          "wheel": 0.0007714486444835959,
+          "arm": 0.00014794063807767405,
+          "jaw": 2.2072622360063488e-06,
+          "action": 0.000651750720721837,
+          "latent": 0.02392757793865318,
+          "encoder_drift_mse": 0.0008169851246418303,
+          "jaw_drift_mse_m2": 9.990857273341444e-09
+        },
+        "release": {
+          "count": 3212,
+          "leg": 0.00030693067879976235,
+          "wheel": 0.0004298715182921616,
+          "arm": 7.600697242886241e-05,
+          "jaw": 0.0006060912352110982,
+          "action": 0.0002709363781032877,
+          "latent": 0.006847643071337885,
+          "encoder_drift_mse": 0.0006244172255716207,
+          "jaw_drift_mse_m2": 5.148306442192015e-07
+        }
+      },
+      "validation_real": {
+        "grasp": {
+          "count": 330,
+          "leg": 0.0008917342056520283,
+          "wheel": 0.0021502275485545397,
+          "arm": 0.001327493810094893,
+          "jaw": 0.002018239349126816,
+          "action": 0.001456485129892826,
+          "latent": 0.02872682362794876,
+          "encoder_drift_mse": 0.002703111618757248,
+          "jaw_drift_mse_m2": 4.137811515647627e-07
+        },
+        "lift": {
+          "count": 80,
+          "leg": 0.0003212515148334205,
+          "wheel": 0.000998693285509944,
+          "arm": 0.0006993698189035058,
+          "jaw": 6.86658313497901e-06,
+          "action": 0.0006731048342771828,
+          "latent": 0.014331847429275513,
+          "encoder_drift_mse": 0.0036241442430764437,
+          "jaw_drift_mse_m2": 7.061912388195424e-09
+        },
+        "transport_align": {
+          "count": 4821,
+          "leg": 0.0011227519474143162,
+          "wheel": 0.0019111945370149993,
+          "arm": 0.00047656505196139886,
+          "jaw": 0.002843514536278509,
+          "action": 0.0011701704922165615,
+          "latent": 0.031781583972656985,
+          "encoder_drift_mse": 0.0018298714755891554,
+          "jaw_drift_mse_m2": 2.2805448641505157e-07
+        },
+        "release": {
+          "count": 34,
+          "leg": 0.0003489182854536921,
+          "wheel": 0.00081580167170614,
+          "arm": 0.00036626748624257743,
+          "jaw": 0.0030837005469948053,
+          "action": 0.0005103291478008032,
+          "latent": 0.013500562869012356,
+          "encoder_drift_mse": 0.0012650499120354652,
+          "jaw_drift_mse_m2": 8.593409575041733e-07
+        }
+      },
+      "parameter_relative_l2": {
+        "encoder": 0.07461092621088028,
+        "gripper": 0.06298332661390305,
+        "decoder": 0.0
+      }
+    },
+    "group_A_best": {
+      "historical_ring": {
+        "grasp": {
+          "count": 5135,
+          "leg": 0.0001377993706039524,
+          "wheel": 0.0003344409095049503,
+          "arm": 0.00017146572292471321,
+          "jaw": 0.00038177049707461733,
+          "action": 0.00021456867541622246,
+          "latent": 0.006689047186609136,
+          "encoder_drift_mse": 0.0,
+          "jaw_drift_mse_m2": 0.0
+        },
+        "lift": {
+          "count": 4134,
+          "leg": 0.00012068886796094637,
+          "wheel": 0.00023652552242777624,
+          "arm": 0.00015945689853005487,
+          "jaw": 0.00041934175548730775,
+          "action": 0.00017222376415214488,
+          "latent": 0.006804266910960363,
+          "encoder_drift_mse": 0.0,
+          "jaw_drift_mse_m2": 0.0
+        },
+        "transport_align": {
+          "count": 80283,
+          "leg": 0.0010108510136410628,
+          "wheel": 0.0007403312168116706,
+          "arm": 0.00014105229065053662,
+          "jaw": 4.110062067410108e-06,
+          "action": 0.0006307448457137725,
+          "latent": 0.0233867773009534,
+          "encoder_drift_mse": 0.0,
+          "jaw_drift_mse_m2": 0.0
+        },
+        "release": {
+          "count": 3212,
+          "leg": 0.00030582503355914263,
+          "wheel": 0.0004107978915552705,
+          "arm": 7.879492685916123e-05,
+          "jaw": 0.0006479313362222791,
+          "action": 0.0002651392863832871,
+          "latent": 0.0068770453286302715,
+          "encoder_drift_mse": 0.0,
+          "jaw_drift_mse_m2": 0.0
+        }
+      },
+      "validation_real": {
+        "grasp": {
+          "count": 330,
+          "leg": 0.000804978481028229,
+          "wheel": 0.002157259499654174,
+          "arm": 0.0015075071714818478,
+          "jaw": 0.00213200063444674,
+          "action": 0.0014899149537086487,
+          "latent": 0.030105922371149063,
+          "encoder_drift_mse": 0.0,
+          "jaw_drift_mse_m2": 0.0
+        },
+        "lift": {
+          "count": 80,
+          "leg": 0.000295328936772421,
+          "wheel": 0.0010304541792720556,
+          "arm": 0.000617269310168922,
+          "jaw": 8.50845935929101e-06,
+          "action": 0.0006476841517724097,
+          "latent": 0.015201260335743427,
+          "encoder_drift_mse": 0.0,
+          "jaw_drift_mse_m2": 0.0
+        },
+        "transport_align": {
+          "count": 4821,
+          "leg": 0.001147341430220066,
+          "wheel": 0.0018099291388040458,
+          "arm": 0.0005002515058245087,
+          "jaw": 0.002607730927505642,
+          "action": 0.001152507319823881,
+          "latent": 0.031768298324053035,
+          "encoder_drift_mse": 0.0,
+          "jaw_drift_mse_m2": 0.0
+        },
+        "release": {
+          "count": 34,
+          "leg": 0.0003358565445523709,
+          "wheel": 0.0006811539642512798,
+          "arm": 0.0003953776613343507,
+          "jaw": 0.004166100639849901,
+          "action": 0.00047079604701139033,
+          "latent": 0.013540990650653839,
+          "encoder_drift_mse": 0.0,
+          "jaw_drift_mse_m2": 0.0
+        }
+      },
+      "parameter_relative_l2": {
+        "encoder": 0.0,
+        "gripper": 0.0,
+        "decoder": 0.0
+      }
+    },
+    "group_B": {
+      "historical_ring": {
+        "grasp": {
+          "count": 5135,
+          "leg": 0.00013842343371948672,
+          "wheel": 0.00032163186419570226,
+          "arm": 0.0001596709007678187,
+          "jaw": 0.0003744968110554921,
+          "action": 0.00020657539082701956,
+          "latent": 0.006652363857840203,
+          "encoder_drift_mse": 0.0010424582977432797,
+          "jaw_drift_mse_m2": 1.8050669819686796e-07
+        },
+        "lift": {
+          "count": 4134,
+          "leg": 0.00012314710304879188,
+          "wheel": 0.00024139770991452774,
+          "arm": 0.00015767937783972124,
+          "jaw": 0.0003912879435296419,
+          "action": 0.00017407473260382472,
+          "latent": 0.0069301168940759505,
+          "encoder_drift_mse": 0.0006402410515498444,
+          "jaw_drift_mse_m2": 2.075771483950449e-07
+        },
+        "transport_align": {
+          "count": 80283,
+          "leg": 0.0010150377696582493,
+          "wheel": 0.0007414528201014817,
+          "arm": 0.0001416831060669421,
+          "jaw": 1.455413803734618e-06,
+          "action": 0.0006327245647797573,
+          "latent": 0.023472323354105852,
+          "encoder_drift_mse": 0.0007092828327719627,
+          "jaw_drift_mse_m2": 1.2005887409848137e-08
+        },
+        "release": {
+          "count": 3212,
+          "leg": 0.0003055595765792061,
+          "wheel": 0.0004309168485805722,
+          "arm": 7.692119314146528e-05,
+          "jaw": 0.0006065806571120491,
+          "action": 0.00027113254143622186,
+          "latent": 0.006831385286879792,
+          "encoder_drift_mse": 0.00039945319948768985,
+          "jaw_drift_mse_m2": 3.95011621152218e-07
+        }
+      },
+      "validation_real": {
+        "grasp": {
+          "count": 330,
+          "leg": 0.0008581601432524621,
+          "wheel": 0.0021970137022435665,
+          "arm": 0.0014952293131500483,
+          "jaw": 0.0012191790156066418,
+          "action": 0.0015168009558692575,
+          "latent": 0.03061630390584469,
+          "encoder_drift_mse": 0.002899096580222249,
+          "jaw_drift_mse_m2": 8.523793439962901e-07
+        },
+        "lift": {
+          "count": 80,
+          "leg": 0.0002538440458010882,
+          "wheel": 0.0008082314161583781,
+          "arm": 0.0005300904740579426,
+          "jaw": 4.827967586606974e-06,
+          "action": 0.0005307220271788538,
+          "latent": 0.01255977712571621,
+          "encoder_drift_mse": 0.002531047211959958,
+          "jaw_drift_mse_m2": 1.6509202893644215e-08
+        },
+        "transport_align": {
+          "count": 4821,
+          "leg": 0.0011452908761079932,
+          "wheel": 0.0018312207246776859,
+          "arm": 0.0004850831454360131,
+          "jaw": 0.0028098716373132103,
+          "action": 0.0011538649099096393,
+          "latent": 0.03195568989654023,
+          "encoder_drift_mse": 0.0013921040598698327,
+          "jaw_drift_mse_m2": 1.843374048327932e-07
+        },
+        "release": {
+          "count": 34,
+          "leg": 0.00033476660610176623,
+          "wheel": 0.0007931762374937534,
+          "arm": 0.00038533302722498775,
+          "jaw": 0.003711235010996461,
+          "action": 0.000504425261169672,
+          "latent": 0.01309035811573267,
+          "encoder_drift_mse": 0.0008195008267648518,
+          "jaw_drift_mse_m2": 5.789747206108586e-07
+        }
+      },
+      "parameter_relative_l2": {
+        "encoder": 0.07227134704589844,
+        "gripper": 0.06759840250015259,
+        "decoder": 0.0
+      }
+    },
+    "group_B_best": {
+      "historical_ring": {
+        "grasp": {
+          "count": 5135,
+          "leg": 0.0001377993706039524,
+          "wheel": 0.0003344409095049503,
+          "arm": 0.00017146572292471321,
+          "jaw": 0.00038177049707461733,
+          "action": 0.00021456867541622246,
+          "latent": 0.006689047186609136,
+          "encoder_drift_mse": 0.0,
+          "jaw_drift_mse_m2": 0.0
+        },
+        "lift": {
+          "count": 4134,
+          "leg": 0.00012068886796094637,
+          "wheel": 0.00023652552242777624,
+          "arm": 0.00015945689853005487,
+          "jaw": 0.00041934175548730775,
+          "action": 0.00017222376415214488,
+          "latent": 0.006804266910960363,
+          "encoder_drift_mse": 0.0,
+          "jaw_drift_mse_m2": 0.0
+        },
+        "transport_align": {
+          "count": 80283,
+          "leg": 0.0010108510136410628,
+          "wheel": 0.0007403312168116706,
+          "arm": 0.00014105229065053662,
+          "jaw": 4.110062067410108e-06,
+          "action": 0.0006307448457137725,
+          "latent": 0.0233867773009534,
+          "encoder_drift_mse": 0.0,
+          "jaw_drift_mse_m2": 0.0
+        },
+        "release": {
+          "count": 3212,
+          "leg": 0.00030582503355914263,
+          "wheel": 0.0004107978915552705,
+          "arm": 7.879492685916123e-05,
+          "jaw": 0.0006479313362222791,
+          "action": 0.0002651392863832871,
+          "latent": 0.0068770453286302715,
+          "encoder_drift_mse": 0.0,
+          "jaw_drift_mse_m2": 0.0
+        }
+      },
+      "validation_real": {
+        "grasp": {
+          "count": 330,
+          "leg": 0.000804978481028229,
+          "wheel": 0.002157259499654174,
+          "arm": 0.0015075071714818478,
+          "jaw": 0.00213200063444674,
+          "action": 0.0014899149537086487,
+          "latent": 0.030105922371149063,
+          "encoder_drift_mse": 0.0,
+          "jaw_drift_mse_m2": 0.0
+        },
+        "lift": {
+          "count": 80,
+          "leg": 0.000295328936772421,
+          "wheel": 0.0010304541792720556,
+          "arm": 0.000617269310168922,
+          "jaw": 8.50845935929101e-06,
+          "action": 0.0006476841517724097,
+          "latent": 0.015201260335743427,
+          "encoder_drift_mse": 0.0,
+          "jaw_drift_mse_m2": 0.0
+        },
+        "transport_align": {
+          "count": 4821,
+          "leg": 0.001147341430220066,
+          "wheel": 0.0018099291388040458,
+          "arm": 0.0005002515058245087,
+          "jaw": 0.002607730927505642,
+          "action": 0.001152507319823881,
+          "latent": 0.031768298324053035,
+          "encoder_drift_mse": 0.0,
+          "jaw_drift_mse_m2": 0.0
+        },
+        "release": {
+          "count": 34,
+          "leg": 0.0003358565445523709,
+          "wheel": 0.0006811539642512798,
+          "arm": 0.0003953776613343507,
+          "jaw": 0.004166100639849901,
+          "action": 0.00047079604701139033,
+          "latent": 0.013540990650653839,
+          "encoder_drift_mse": 0.0,
+          "jaw_drift_mse_m2": 0.0
+        }
+      },
+      "parameter_relative_l2": {
+        "encoder": 0.0,
+        "gripper": 0.0,
+        "decoder": 0.0
+      }
+    }
+  }
+}

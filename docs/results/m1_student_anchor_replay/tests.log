@@ -1,0 +1,12 @@
+............................                                             [100%]
+=============================== warnings summary ===============================
+../miniconda3/envs/go2_unilab/lib/python3.12/site-packages/torch/jit/_script.py:1488: 36 warnings
+  /home/yifeiy/miniconda3/envs/go2_unilab/lib/python3.12/site-packages/torch/jit/_script.py:1488: DeprecationWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+    warnings.warn(
+
+tests/test_m1_tracking_validity.py: 14 warnings
+  /home/yifeiy/miniconda3/envs/go2_unilab/lib/python3.12/site-packages/torch/jit/_script.py:365: DeprecationWarning: `torch.jit.script_method` is deprecated. Please switch to `torch.compile` or `torch.export`.
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+28 passed, 50 warnings in 27.14s

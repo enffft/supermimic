@@ -46,6 +46,8 @@ def parse_args(argv=None):
     training.add_argument("--additional-blocks", type=int)
     training.add_argument("--diagnostic-latent-ablation", action="store_true",
                           help="Explicitly resume a 0.1-latent-loss checkpoint with zero latent weight for a short diagnostic")
+    training.add_argument("--anchor-fraction", type=float, default=0.)
+    training.add_argument("--anchor-init-from-resume", action="store_true")
     training.add_argument("--grasp-fraction", type=float, default=0.)
     training.add_argument("--lift-release-fraction", type=float, default=0.)
     training.add_argument("--envs", type=int, default=1024)
@@ -109,8 +111,14 @@ def parse_args(argv=None):
         ):
             if not math.isfinite(getattr(args, name)) or getattr(args, name) <= 0:
                 parser.error(f"Invalid {name}")
-        if not (0 <= args.grasp_fraction and 0 <= args.lift_release_fraction and args.grasp_fraction + args.lift_release_fraction <= 1):
-            parser.error("Invalid phase sampling fractions")
+        if not (0 <= args.anchor_fraction and 0 <= args.grasp_fraction and 0 <= args.lift_release_fraction and args.anchor_fraction + args.grasp_fraction + args.lift_release_fraction <= 1):
+            parser.error("Invalid replay sampling fractions")
+        if args.anchor_fraction and not args.resume:
+            parser.error("Anchor sampling requires a complete resume checkpoint")
+        if args.anchor_init_from_resume and (not args.resume or not args.anchor_fraction):
+            parser.error("Anchor initialization requires a resume and positive fraction")
+        if sum(round(args.batch * f) for f in (args.anchor_fraction, args.grasp_fraction, args.lift_release_fraction)) > args.batch:
+            parser.error("Rounded sampling quotas exceed batch size")
         if not math.isfinite(args.migration_check_minutes) or args.migration_check_minutes < 0 or args.migration_check_minutes >= args.max_minutes:
             parser.error("Invalid migration check duration")
         if args.dev_per_count < 1:

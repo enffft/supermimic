@@ -36,6 +36,7 @@ from supermimic.sugarv2.learned_dynamics_data import write_json
 from supermimic.sugarv2.student_dagger import (
     SCHEMA,
     STUDENT_CONTRACT,
+    AnchorReplay,
     DaggerReplay,
     LatentStudent,
     imitation_loss,
@@ -610,7 +611,16 @@ def train_lane(args, original, lane, development):
     sampler, behavior = (torch.Generator().manual_seed(args.seed + i) for i in (1, 2))
     collector = PhysicalDagger(args, lane, teacher, student, starts, replay, behavior)
     latent_weight = 0. if getattr(args, "diagnostic_latent_ablation", False) else .1
+    anchor_fraction = getattr(args, "anchor_fraction", 0.)
+    anchor, anchor_reference = None, None
+    if anchor_fraction and not args.resume:
+        raise ValueError("Anchor requires a complete resume")
+    if getattr(args, "anchor_init_from_resume", False) and not anchor_fraction:
+        raise ValueError("Anchor initialization requires a positive fraction")
+    development_contract = {"paths": [str(Path(r["path"]).resolve()) for r in development],
+                            "steps": args.eval_steps}
     contract = {
+        "anchor_fraction": anchor_fraction,
         "latent_weight": latent_weight,
         "schema": SCHEMA,
         "collection_contract": 3,
@@ -649,13 +659,18 @@ def train_lane(args, original, lane, development):
     if args.resume:
         path = args.resume / "state.pt" if args.resume.is_dir() else args.resume
         saved = torch.load(path, map_location="cpu", weights_only=True, mmap=True)
-        source_contract = {"latent_weight": .1} | saved["contract"]
+        source_contract = {"latent_weight": .1, "anchor_fraction": 0.} | saved["contract"]
         if source_contract.get("collection_contract") == 2:
             source_contract = source_contract | {"collection_contract": 3, "sampling": contract["sampling"]}
         if getattr(args, "diagnostic_latent_ablation", False):
             if source_contract["latent_weight"] != .1:
                 raise ValueError("Ablation requires the original latent loss checkpoint")
             source_contract = source_contract | {"latent_weight": 0.}
+        initialize_anchor = getattr(args, "anchor_init_from_resume", False)
+        if initialize_anchor:
+            if source_contract["anchor_fraction"] or saved.get("anchor_reference") is not None:
+                raise ValueError("Cannot recreate an existing fixed Anchor")
+            source_contract = source_contract | {"anchor_fraction": anchor_fraction}
         if source_contract != contract:
             raise ValueError("Student resume requires the same Teacher, RSI and training contract")
         student.load_learned_state(saved["student"])
@@ -663,6 +678,16 @@ def train_lane(args, original, lane, development):
         starts.load_state_dict(saved["starts"])
         replay.load_state_dict(saved["replay"])
         replay.migrate_metadata()
+        if initialize_anchor:
+            anchor, anchor_reference = AnchorReplay.create(
+                replay, args.output, path, saved["iteration"], contract)
+        elif anchor_fraction:
+            anchor_reference = saved.get("anchor_reference")
+            if anchor_reference is None:
+                raise ValueError("Anchor checkpoint has no fixed data reference")
+            anchor = AnchorReplay.load(anchor_reference, contract, replay)
+        elif saved.get("anchor_reference") is not None:
+            raise ValueError("Cannot resume an Anchor checkpoint with Anchor disabled")
         restore(lane, lane.rows, saved["physical"], history=history)
         restore_reward(reward, lane.rows, saved["physical"])
         lane.controls.copy_(saved["physical"]["controls"])
@@ -671,10 +696,15 @@ def train_lane(args, original, lane, development):
         restore_rng(saved["rng"], lane, (sampler, behavior), torch.device(args.device))
         iteration, spent, best = saved["iteration"], saved["elapsed_s"], saved["best_score"]
         best_policy = saved["best_policy"]
-        if getattr(args, "dev_per_count", 1) != 1:
+        same_development = bool(anchor_fraction) and saved.get("development_contract") == development_contract
+        if not same_development and getattr(args, "dev_per_count", 1) != 1:
             best, best_policy = None, None
         if best_policy is not None:
             save_atomic(args.output / "best.pt", best_policy)
+            if same_development:
+                previous_best = path.resolve().parent.parent / "best_state"
+                if previous_best.exists():
+                    (args.output / "best_state").symlink_to(previous_best.resolve())
         del saved
     else:
         collector.reset(lane.rows)
@@ -763,6 +793,8 @@ def train_lane(args, original, lane, development):
                 "optimizer": optimizer.state_dict(),
                 "starts": starts.state_dict(),
                 "replay": replay.state_dict(),
+                "anchor_reference": anchor_reference,
+                "development_contract": development_contract,
                 "physical": physical_snapshot(lane, history, reward, lane.rows),
                 "collector": collector.state_dict(),
                 "rng": capture_rng(lane, (sampler, behavior), torch.device(args.device)),
@@ -798,9 +830,12 @@ def train_lane(args, original, lane, development):
         losses = []
         update_start = perf_counter()
         for _ in range(args.updates):
+            sample_started = perf_counter()
             sampled = replay.sample(args.batch, recent, sampler, args.recent_fraction,
                                     grasp_fraction=getattr(args, "grasp_fraction", 0.),
-                                    lift_release_fraction=getattr(args, "lift_release_fraction", 0.))
+                                    lift_release_fraction=getattr(args, "lift_release_fraction", 0.),
+                                    anchor=anchor, anchor_fraction=anchor_fraction)
+            sampling_seconds = perf_counter() - sample_started
             batch = {k: v.to(args.device) for k, v in sampled.items()}
             optimizer.zero_grad(set_to_none=True)
             loss, terms = imitation_loss(student, batch, phase_metrics=True, latent_weight=latent_weight)
@@ -809,7 +844,10 @@ def train_lane(args, original, lane, development):
             optimizer.step()
             losses.append(
                 {k: float(v.detach()) for k, v in terms.items()}
-                | {"total": float(loss.detach()), "grad": float(norm), "sampling": replay.last_sampling}
+                | {"total": float(loss.detach()), "grad": float(norm), "sampling": replay.last_sampling,
+                   "sampling_seconds": sampling_seconds,
+                   "sampling_phase_distribution": {str(i): int(terms[f"phase_{i}_count"]) for i in range(-1, 8)}}
+                | ({"anchor_loss": 0., "online_loss": float(loss.detach())} if anchor is None else {})
             )
         iteration += 1
         starts.decay_statistics()
@@ -828,6 +866,8 @@ def train_lane(args, original, lane, development):
             "collection": collection,
             "losses": losses,
             "replay_bytes": replay.bytes,
+            "anchor_bytes": anchor.bytes if anchor is not None else 0,
+            "lr": optimizer.param_groups[0]["lr"],
             "physics_steps_s": args.envs
             * args.collect_steps
             / sum(x["physics_s"] for x in collection),

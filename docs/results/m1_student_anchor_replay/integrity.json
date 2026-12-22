@@ -1,0 +1,58 @@
+{
+  "anchor_hash_after_training": "b615a9448fcd88c59dc06a47e0963476bc32fb431b3ad29f4a2b04515081e033",
+  "source_hash_verified": true,
+  "all_original_fields_equal": {
+    "history": true,
+    "task": true,
+    "command": true,
+    "teacher_latent": true,
+    "teacher_motion": true,
+    "executed_motor": true,
+    "teacher_executed": true,
+    "clip": true,
+    "frame": true,
+    "source": true
+  },
+  "unknown_metadata": {
+    "phase": true,
+    "target": true,
+    "event_offsets": true,
+    "grasp_window": true,
+    "lift_window": true,
+    "release_window": true
+  },
+  "groups": {
+    "A": {
+      "start_block": 5220,
+      "end_block": 5351,
+      "start_clock": 42762240,
+      "end_clock": 43835392,
+      "start_elapsed_s": 2967.4319660330075,
+      "end_elapsed_s": 3084.405126222002,
+      "anchor_reference_start": null,
+      "anchor_reference_final": null,
+      "decoder_equal": true,
+      "initial_learned_equal": true,
+      "best_target": "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/student_anchor_replay_20261222_152137/group_A/checkpoint_00005220"
+    },
+    "B": {
+      "start_block": 5220,
+      "end_block": 5351,
+      "start_clock": 42762240,
+      "end_clock": 43835392,
+      "start_elapsed_s": 2966.4967270930065,
+      "end_elapsed_s": 3076.266717813036,
+      "anchor_reference_start": {
+        "manifest": "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/student_anchor_replay_20261222_152137/group_B/anchor_manifest.json",
+        "sha256": "5bc77b99efa29987ed7c964ba28908ad025b9262c81466ae5cce1058a1159f31"
+      },
+      "anchor_reference_final": {
+        "manifest": "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/student_anchor_replay_20261222_152137/group_B/anchor_manifest.json",
+        "sha256": "5bc77b99efa29987ed7c964ba28908ad025b9262c81466ae5cce1058a1159f31"
+      },
+      "decoder_equal": true,
+      "initial_learned_equal": true,
+      "best_target": "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/student_anchor_replay_20261222_152137/group_B/checkpoint_00005220"
+    }
+  }
+}

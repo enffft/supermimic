@@ -24,7 +24,7 @@ Use checkpoint 1300 for Stage 2 because it has the lowest pooled horizontal velo
 
 The 45,000-iteration run was started with `--init-world-model` targeting the original 145k and `--init-estimator` targeting stage-1 model_1300.pt. Fresh Actor, Critic, optimizers, Replay and schedule are used. The 300-iteration WM warmup completed with zero Actor updates. At iteration 350 all four learners were updating normally, with all requested compiled paths active and zero rejected updates.
 
-The detached training process continues after the startup handoff. Final locomotion results and long-run validation will become available following training. Local run manifest, source audit, pretraining comparisons and process launch script are retained in
+The detached training process continued after the startup handoff. The completed training and final physical evaluation are documented in [formal training and feedback ablation](formal_training_45000.md). Local run manifest, source audit, pretraining comparisons and process launch script are retained in
 `/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/training/v9_warmstart_run_20261221-104632_SKTa/`.
 
 [Lightweight audit and launch metrics](warmstart_initialization.json).

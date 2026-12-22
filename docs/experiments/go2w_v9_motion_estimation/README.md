@@ -1,6 +1,8 @@
 # Go2W V9 Structured Motion Estimation and Error Feedback
 
-The latest wheel-axis slip, pure-omni release and scratch learning schedule are documented in [axial slip and training readiness](axial_slip_and_training_readiness.md), including the two-stage training and independent physical evaluation commands.
+The initial wheel-axis slip, pure-omni release and scratch learning schedule are documented in [axial slip and training readiness](axial_slip_and_training_readiness.md), including the two-stage training and independent physical evaluation commands.
+
+The first formal run reached iteration 45000 on 2026-12-22. See [formal training and feedback ablation](formal_training_45000.md) for the paired 84-trial evaluation, estimator errors, 216 feedback-ablation trials and the restored V8 reward gates.
 
 V9 introduces a causal proprioceptive motion estimator and a bounded SE(2) feedback state to the MJLab V8 SuperMimic learner. The Actor architecture is **270 → 512 → 256 → 128 → 16**, with ELU hidden layers and Tanh output. The pinned upstream Blind Actor uses 256/128/64. V9 uses configurable Actor widths.
 
@@ -31,7 +33,7 @@ common=(--reference "$REF" --aligned --execution queued
   --config "$T/v9_training_config.json" --profile-every 0)
 ```
 
-The following commands are for future training. The completed runs are bounded engineering tests. Use new output directories. The estimator pretraining budget below is an adjustable example.
+The following commands reproduce the training setup. Use new output directories. The estimator pretraining budget below is an adjustable example.
 
 ### 1. Pretrain the motion estimator using the frozen 145k Actor
 
@@ -76,10 +78,10 @@ The evaluator (clean and noisy) and exporter were exercised on the GPU pressure-
 
 ## Current status
 
-The GPU training chain and compiled numerical checks passed, including the 2048-environment pressure test. New Replay anchors and adaptive penalties are enabled by default. Evaluation supports clean observations and `--training-wheel-noise` for a wheel-sensor robustness test.
+The GPU training chain and compiled numerical checks passed, including the 2048-environment pressure test. Replay anchors are enabled by default. The formal run restored the V8 rolling and posture penalty formulas at iteration 25600 via the adaptive penalty switch, which now defaults to disabled. Axial slip remains enabled on flat ground. Evaluation supports clean observations and `--training-wheel-noise` for a wheel-sensor robustness test.
 
 - [Acceleration benchmark](acceleration_benchmark.md)
 - [Adaptive reward design](adaptive_reward_design.md)
 - [Reusable training acceleration guide](../../engineering/go2w_training_acceleration.md)
 
-The engineering checkpoints have no validated locomotion performance. Formal learning quality remains to be measured.
+The formal checkpoint has completed independent physical tracking, terrain and feedback-ablation evaluations. The remaining performance limitations and the measured contributions of the estimator are detailed in the formal training report.

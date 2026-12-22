@@ -1,0 +1,240 @@
+{
+  "checkpoints": [
+    {
+      "file": "model_30900.pt",
+      "sha256": "195c2af7eab0126c20ed68022d48b06d6bd389dddc46fec93a72beb193c1d9d5",
+      "observation_schema": {
+        "layout": "term_major_oldest_first",
+        "history": 5,
+        "frame_dim": 53,
+        "terms": [
+          {
+            "name": "base_ang_vel",
+            "width": 3
+          },
+          {
+            "name": "projected_gravity",
+            "width": 3
+          },
+          {
+            "name": "joint_pos",
+            "width": 12
+          },
+          {
+            "name": "joint_vel",
+            "width": 12
+          },
+          {
+            "name": "wheel_vel",
+            "width": 4
+          },
+          {
+            "name": "actions",
+            "width": 16
+          },
+          {
+            "name": "command",
+            "width": 3
+          }
+        ],
+        "wheel_velocity": {
+          "joint_order": [
+            "FL",
+            "FR",
+            "RL",
+            "RR"
+          ],
+          "units": "rad/s",
+          "scale": 0.05,
+          "deployment_validation": "pending"
+        }
+      },
+      "global_iteration": 30900,
+      "effective_joint_iteration": 30000,
+      "actor_optimizer_updates": 30000,
+      "wm_optimizer_updates": 123516,
+      "critic_optimizer_updates": 600000,
+      "target_critic_updates": 30000,
+      "actor_learning_rate": 3.374515368838961e-05,
+      "policy_updates": 30000,
+      "skipped_updates": 0
+    },
+    {
+      "file": "model_35900.pt",
+      "sha256": "bc84d7bac7be206d037fee3831b5876118665708a8cc8408361e8660a0227b4f",
+      "observation_schema": {
+        "layout": "term_major_oldest_first",
+        "history": 5,
+        "frame_dim": 53,
+        "terms": [
+          {
+            "name": "base_ang_vel",
+            "width": 3
+          },
+          {
+            "name": "projected_gravity",
+            "width": 3
+          },
+          {
+            "name": "joint_pos",
+            "width": 12
+          },
+          {
+            "name": "joint_vel",
+            "width": 12
+          },
+          {
+            "name": "wheel_vel",
+            "width": 4
+          },
+          {
+            "name": "actions",
+            "width": 16
+          },
+          {
+            "name": "command",
+            "width": 3
+          }
+        ],
+        "wheel_velocity": {
+          "joint_order": [
+            "FL",
+            "FR",
+            "RL",
+            "RR"
+          ],
+          "units": "rad/s",
+          "scale": 0.05,
+          "deployment_validation": "pending"
+        }
+      },
+      "global_iteration": 35900,
+      "effective_joint_iteration": 35000,
+      "actor_optimizer_updates": 35000,
+      "wm_optimizer_updates": 143516,
+      "critic_optimizer_updates": 700000,
+      "target_critic_updates": 35000,
+      "actor_learning_rate": 1.7510085433339104e-05,
+      "policy_updates": 35000,
+      "skipped_updates": 0
+    },
+    {
+      "file": "model_40900.pt",
+      "sha256": "d97cebe943c51bdb04b5f2faecc8a7bf6d723a0b186fa7f29ab1ee902fe9ee4b",
+      "observation_schema": {
+        "layout": "term_major_oldest_first",
+        "history": 5,
+        "frame_dim": 53,
+        "terms": [
+          {
+            "name": "base_ang_vel",
+            "width": 3
+          },
+          {
+            "name": "projected_gravity",
+            "width": 3
+          },
+          {
+            "name": "joint_pos",
+            "width": 12
+          },
+          {
+            "name": "joint_vel",
+            "width": 12
+          },
+          {
+            "name": "wheel_vel",
+            "width": 4
+          },
+          {
+            "name": "actions",
+            "width": 16
+          },
+          {
+            "name": "command",
+            "width": 3
+          }
+        ],
+        "wheel_velocity": {
+          "joint_order": [
+            "FL",
+            "FR",
+            "RL",
+            "RR"
+          ],
+          "units": "rad/s",
+          "scale": 0.05,
+          "deployment_validation": "pending"
+        }
+      },
+      "global_iteration": 40900,
+      "effective_joint_iteration": 40000,
+      "actor_optimizer_updates": 40000,
+      "wm_optimizer_updates": 163516,
+      "critic_optimizer_updates": 800000,
+      "target_critic_updates": 40000,
+      "actor_learning_rate": 1.2e-05,
+      "policy_updates": 40000,
+      "skipped_updates": 0
+    },
+    {
+      "file": "model_45000.pt",
+      "sha256": "0571052494df7d9187d8229b20efe7fd55257523034f2ae9ddd82bdbcb1509cc",
+      "observation_schema": {
+        "layout": "term_major_oldest_first",
+        "history": 5,
+        "frame_dim": 53,
+        "terms": [
+          {
+            "name": "base_ang_vel",
+            "width": 3
+          },
+          {
+            "name": "projected_gravity",
+            "width": 3
+          },
+          {
+            "name": "joint_pos",
+            "width": 12
+          },
+          {
+            "name": "joint_vel",
+            "width": 12
+          },
+          {
+            "name": "wheel_vel",
+            "width": 4
+          },
+          {
+            "name": "actions",
+            "width": 16
+          },
+          {
+            "name": "command",
+            "width": 3
+          }
+        ],
+        "wheel_velocity": {
+          "joint_order": [
+            "FL",
+            "FR",
+            "RL",
+            "RR"
+          ],
+          "units": "rad/s",
+          "scale": 0.05,
+          "deployment_validation": "pending"
+        }
+      },
+      "global_iteration": 45000,
+      "effective_joint_iteration": 44100,
+      "actor_optimizer_updates": 44100,
+      "wm_optimizer_updates": 179916,
+      "critic_optimizer_updates": 882000,
+      "target_critic_updates": 44100,
+      "actor_learning_rate": 1.2e-05,
+      "policy_updates": 44100,
+      "skipped_updates": 0
+    }
+  ]
+}

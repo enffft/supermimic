@@ -82,10 +82,13 @@ def run(args):
     types[8]=TERRAIN_TYPES.index("slope");types[9]=TERRAIN_TYPES.index("up")
     support_fraction=s.new_ones(len(s));support_fraction[10]=.5
     command=s.new_tensor(commands)
-    old=copy.deepcopy(precision);old["adaptive_leg_motion"]["release_pure_omni"]=False
+    adaptive=copy.deepcopy(precision)
+    adaptive["adaptive_leg_motion"]["enabled"]=True
+    old=copy.deepcopy(adaptive);old["adaptive_leg_motion"]["release_pure_omni"]=False
     old["wheel_axial_slip"]["enabled"]=False
+    v8={k:v for k,v in precision.items() if k not in ("adaptive_leg_motion", "wheel_axial_slip")}
     outputs=[]
-    for cfg in (old,precision):
+    for cfg in (old,adaptive,precision,v8):
         costs=rolling_costs(s,command,scan,default,cfg["rolling_gate"],cfg,types,support_fraction)
         hip=s.new_zeros(len(s),12);hip[:,::3]=1
         leg=s.new_ones(len(s),12);leg[:,::3]=0
@@ -97,11 +100,17 @@ def run(args):
         torch.testing.assert_close(outputs[0][name][7:],outputs[1][name][7:])
     assert (outputs[1]["hip_scale"][1:7]<=.3+1e-7).all()
     assert (outputs[1]["leg_scale"][1:7]<=.7+1e-7).all()
+    for name in outputs[2]:
+        torch.testing.assert_close(outputs[2][name],outputs[3][name],atol=0.,rtol=0.)
+    assert outputs[2]["rolling_leg_motion"][9] == 0
+    assert outputs[2]["unnecessary_wheel_lift"][9] == 0
     gates=[]
     for i,cmd in enumerate(commands):
         gates.append(dict(command=cmd,terrain=int(types[i]),support=float(support_fraction[i]),
                           before={k:float(v[i]) for k,v in outputs[0].items()},
-                          after={k:float(v[i]) for k,v in outputs[1].items()}))
+                          after={k:float(v[i]) for k,v in outputs[1].items()},
+                          restored={k:float(v[i]) for k,v in outputs[2].items()},
+                          v8={k:float(v[i]) for k,v in outputs[3].items()}))
 
     # Real MJLab reward wrapper on a physical endpoint.
     from evaluate import configure, FixedCommand

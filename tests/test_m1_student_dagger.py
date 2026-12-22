@@ -421,3 +421,27 @@ def test_phase_replay_migration_and_quota():
     assert replay.last_sampling["grasp"]["count"] == 4
     assert replay.last_sampling["lift_release"]["count"] == 0
     assert result["grasp_window"][-4:].all()
+
+
+def test_warm_start_keeps_destination_decoder(native):
+    from supermimic.sugarv2.student_dagger import SCHEMA, warm_start_student
+
+    args, _, _, _, teacher, identity, _ = native
+    old = LatentStudent(teacher)
+    new = LatentStudent(teacher)
+    with torch.no_grad():
+        next(new.decoder.parameters()).add_(0.01)
+    expected = {k: v.clone() for k, v in new.decoder.state_dict().items()}
+    path = args.output / "old_student.pt"
+    torch.save({"schema": SCHEMA, "contract": STUDENT_CONTRACT,
+                "identity": identity, "student": old.state_dict()}, path)
+    new_identity = identity | {"teacher_sha256": "new"}
+    warm_start_student(new, path, new_identity)
+    for name, weights in old.learned_state().items():
+        for key, value in weights.items():
+            torch.testing.assert_close(new.learned_state()[name][key], value, rtol=0, atol=0)
+    for key, value in expected.items():
+        torch.testing.assert_close(new.decoder.state_dict()[key], value, rtol=0, atol=0)
+    assert all(not p.requires_grad for p in new.decoder.parameters())
+    with pytest.raises(ValueError, match="physical execution"):
+        warm_start_student(new, path, new_identity | {"control": "different"})

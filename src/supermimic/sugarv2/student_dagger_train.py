@@ -42,6 +42,7 @@ from supermimic.sugarv2.student_dagger import (
     load_teacher,
     select_motor,
     teacher_labels,
+    warm_start_student,
 )
 from supermimic.sugarv2.tracking_checkpoint import capture_rng, restore_rng
 from supermimic.sugarv2.tracking_reward import ReferenceTrackingReward, rotation_error_squared
@@ -595,6 +596,9 @@ def train(args):
 def train_lane(args, original, lane, development):
     teacher, identity, _ = load_teacher(args.controller, args.teacher, lane, args.device)
     student = LatentStudent(teacher).to(args.device)
+    if getattr(args, "warm_start", None):
+        migration = warm_start_student(student, args.warm_start, identity)
+        write_json(args.output / "migration.json", migration)
     trainable = [p for p in student.parameters() if p.requires_grad]
     optimizer = torch.optim.AdamW(trainable, lr=args.lr)
     history = ObservationHistory(lane.count)
@@ -729,6 +733,7 @@ def train_lane(args, original, lane, development):
             best_policy = torch.load(args.output / "best.pt", map_location="cpu", weights_only=True)
         student.train()
         log_overhead("evaluation", started_at)
+        return rows
 
     def checkpoint():
         started_at = perf_counter()
@@ -764,12 +769,18 @@ def train_lane(args, original, lane, development):
         link = args.output / "latest.tmp"
         link.symlink_to(folder.name)
         link.replace(args.output / "latest")
+        if best_policy is not None and best_policy["iteration"] == iteration:
+            best_link = args.output / "best_state.tmp"
+            best_link.symlink_to(folder.name)
+            best_link.replace(args.output / "best_state")
         log_overhead("checkpoint", started_at)
 
     stop_block = iteration + getattr(args, "additional_blocks", 0) if getattr(args, "additional_blocks", None) else float("inf")
-    evaluate()
+    initial_rows = evaluate()
     checkpoint()
-    next_eval = elapsed() + 60 * args.eval_every_minutes
+    migration_check = 60 * getattr(args, "migration_check_minutes", 0.)
+    eval_interval = 60 * args.eval_every_minutes
+    next_eval = (int(elapsed() // eval_interval) + 1) * eval_interval
     while iteration < stop_block and elapsed() < 60 * args.max_minutes and not (args.output / "stop_requested").exists():
         tick = perf_counter()
         cpu_tick = process_time()
@@ -843,13 +854,29 @@ def train_lane(args, original, lane, development):
             ),
             flush=True,
         )
-        if elapsed() >= next_eval:
+        if migration_check and elapsed() >= migration_check:
+            rows = evaluate()
+            checkpoint()
+            initial_coverage = sum(r["reference_coverage"] for r in initial_rows) / len(initial_rows)
+            coverage = sum(r["reference_coverage"] for r in rows) / len(rows)
+            passed = bool(sum(r["first_assisted_capture"] for r in rows) or coverage > initial_coverage)
+            write_json(args.output / "migration_check.json", {
+                "passed": passed, "iteration": iteration, "elapsed_s": elapsed(),
+                "initial_coverage": initial_coverage, "coverage": coverage,
+                "captures": sum(r["first_assisted_capture"] for r in rows),
+                "lifts": sum(r["first_lift"] for r in rows),
+                "success": sum(r["success"] for r in rows),
+            })
+            if not passed:
+                raise RuntimeError("Migration check found no capture or improvement in reference coverage")
+            migration_check = 0.
+        elif elapsed() >= next_eval:
             evaluate()
             checkpoint()
             sampling = starts.report()
             write_json(args.output / "sampling.json", sampling)
             write_json(args.output / f"development_{iteration:08d}" / "sampling.json", sampling)
-            next_eval = elapsed() + 60 * args.eval_every_minutes
+            next_eval = (int(elapsed() // eval_interval) + 1) * eval_interval
     if not (args.output / f"checkpoint_{iteration:08d}").exists():
         evaluate()
         checkpoint()

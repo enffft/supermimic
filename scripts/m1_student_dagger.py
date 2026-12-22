@@ -32,7 +32,10 @@ def parse_args(argv=None):
     pool.add_argument("--envs", type=int, default=128)
     pool.add_argument("--steps", type=int, default=11100)
     training.add_argument("--pool", type=Path, required=True)
-    training.add_argument("--resume", type=Path)
+    source = training.add_mutually_exclusive_group()
+    source.add_argument("--resume", type=Path)
+    source.add_argument("--warm-start", type=Path)
+    training.add_argument("--migration-check-minutes", type=float, default=0.)
     training.add_argument(
         "--max-minutes",
         type=float,
@@ -106,6 +109,8 @@ def parse_args(argv=None):
                 parser.error(f"Invalid {name}")
         if not (0 <= args.grasp_fraction and 0 <= args.lift_release_fraction and args.grasp_fraction + args.lift_release_fraction <= 1):
             parser.error("Invalid phase sampling fractions")
+        if not math.isfinite(args.migration_check_minutes) or args.migration_check_minutes < 0 or args.migration_check_minutes >= args.max_minutes:
+            parser.error("Invalid migration check duration")
         if args.dev_per_count < 1:
             parser.error("--dev-per-count must be positive")
         if args.additional_blocks is not None and args.additional_blocks < 1:

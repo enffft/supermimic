@@ -110,6 +110,36 @@ class LatentStudent(nn.Module):
         self.gripper.load_state_dict(state["gripper"])
 
 
+def warm_start_student(student, path, identity):
+    """Transfer learned deployable modules from an exported Student policy."""
+    path = Path(path)
+    if path.is_dir():
+        path /= "student.pt"
+    saved = torch.load(path, map_location="cpu", weights_only=True)
+    if saved["schema"] != SCHEMA or saved["contract"] != STUDENT_CONTRACT:
+        raise ValueError("Incompatible warm-start Student network contract")
+    old_identity = saved["identity"]
+    if {k: v for k, v in old_identity.items() if k != "teacher_sha256"} != {
+        k: v for k, v in identity.items() if k != "teacher_sha256"
+    }:
+        raise ValueError("Warm-start Student physical execution contract changed")
+    # These buffers define the coordinates shared by the copied encoder and jaw.
+    for name, value in student.decoder.named_buffers():
+        torch.testing.assert_close(value.cpu(), saved["student"]["decoder." + name],
+                                   rtol=0, atol=0)
+    learned = {
+        name: {key.removeprefix(name + "."): tensor
+               for key, tensor in saved["student"].items() if key.startswith(name + ".")}
+        for name in ("encoder", "gripper")
+    }
+    student.load_learned_state(learned)
+    return {"source": str(path.resolve()), "source_sha256": digest(path),
+            "old_teacher": old_identity["teacher_sha256"],
+            "new_teacher": identity["teacher_sha256"],
+            "inherited": ["encoder", "gripper"],
+            "fresh": ["optimizer", "replay", "physics", "difficulty", "rng"]}
+
+
 @torch.no_grad()
 def teacher_labels(teacher, bank, history, task, command, future, clip, frame, gate):
     _, latent = teacher.encode(command, future)

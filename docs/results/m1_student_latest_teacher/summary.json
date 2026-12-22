@@ -1,0 +1,220 @@
+{
+  "best": {
+    "iteration": 12088,
+    "minutes": 120.57596075296654,
+    "steps": 99024896,
+    "scenes": 16,
+    "success": 5,
+    "placements": 19,
+    "first_lifts": 15,
+    "first_captures": 15,
+    "falls": 0,
+    "drops": 2,
+    "effective_seconds": 58.29625,
+    "coverage": 0.6278834844086243,
+    "progress": 0.6280145569770186,
+    "coverage_tracking_score": 0.6059227804175278,
+    "leg_rad": 0.08581686863834806,
+    "arm_rad": 0.016479940257622373,
+    "tcp_m": 0.05680849210793383,
+    "base_xy_m": 0.0442810416197979
+  },
+  "final": {
+    "iteration": 12088,
+    "minutes": 120.57596075296654,
+    "steps": 99024896,
+    "scenes": 16,
+    "success": 5,
+    "placements": 19,
+    "first_lifts": 15,
+    "first_captures": 15,
+    "falls": 0,
+    "drops": 2,
+    "effective_seconds": 58.29625,
+    "coverage": 0.6278834844086243,
+    "progress": 0.6280145569770186,
+    "coverage_tracking_score": 0.6059227804175278,
+    "leg_rad": 0.08581686863834806,
+    "arm_rad": 0.016479940257622373,
+    "tcp_m": 0.05680849210793383,
+    "base_xy_m": 0.0442810416197979
+  },
+  "initial": {
+    "iteration": 0,
+    "minutes": 0.08675360803317744,
+    "steps": 0,
+    "scenes": 16,
+    "success": 0,
+    "placements": 0,
+    "first_lifts": 0,
+    "first_captures": 0,
+    "falls": 0,
+    "drops": 0,
+    "effective_seconds": 8.39,
+    "coverage": 0.11584059807288405,
+    "progress": 0.11584059807288405,
+    "coverage_tracking_score": 0.08671971520998548,
+    "leg_rad": 0.12689808334588654,
+    "arm_rad": 0.21893983991397353,
+    "tcp_m": 0.33136050121382626,
+    "base_xy_m": 0.16445353649451488
+  },
+  "pool": {
+    "identity": {
+      "controller": "a47b4c02b6531186281984d95ebcee2bed5e357a6a1e48e2785b86802c81d4b7",
+      "control": "12c25ec5f2d105783038bf76dbb981cbcaf0aee14344bffd3223c6c922e1d1be",
+      "execution": "m1_motion23_pure_pd",
+      "gripper": "reference_jaw_early_connect",
+      "policy_action": "m1_generator_stance_joint_offsets",
+      "teacher_sha256": "2ddc9142df785e70f30e0e3e595c666e5160d5b45e5a69941c2b58f744d0eaf2"
+    },
+    "references": 800,
+    "pool_rows": 96764,
+    "covered_bins": 80879,
+    "phase_admissions": {
+      "approach": 17941,
+      "turn": 12554,
+      "grasp": 2684,
+      "lift": 2381,
+      "transport": 17245,
+      "align": 34311,
+      "deposit": 2228,
+      "retreat": 8921
+    },
+    "phase_snapshots": {
+      "approach": 17125,
+      "turn": 12554,
+      "grasp": 2354,
+      "lift": 2381,
+      "transport": 16890,
+      "align": 34311,
+      "deposit": 2228,
+      "retreat": 8921
+    },
+    "total_bins": 81037,
+    "bin_coverage": 0.9980502733319347,
+    "references_covered": 800,
+    "collected_transitions": 4024028,
+    "invalid_transitions": 0,
+    "unsafe_snapshot_candidates": 0,
+    "pool_bytes": 422080489,
+    "teacher_complete_success": 788,
+    "seconds": 443.2892175450106
+  },
+  "training": {
+    "iteration": 12088,
+    "steps": 99024896,
+    "valid_labels": 99024896,
+    "elapsed_s": 7238.8477068019565,
+    "best_score": [
+      5,
+      19,
+      22,
+      0.6059227804175278,
+      0,
+      -2
+    ]
+  },
+  "overhead": [
+    {
+      "iteration": 0,
+      "phase": "evaluation",
+      "seconds": 5.217260739998892
+    },
+    {
+      "iteration": 0,
+      "phase": "checkpoint",
+      "seconds": 0.0284581080195494
+    },
+    {
+      "iteration": 597,
+      "phase": "evaluation",
+      "seconds": 17.71349153498886
+    },
+    {
+      "iteration": 597,
+      "phase": "checkpoint",
+      "seconds": 0.47973657300462946
+    },
+    {
+      "iteration": 1477,
+      "phase": "evaluation",
+      "seconds": 16.608130976033863
+    },
+    {
+      "iteration": 1477,
+      "phase": "checkpoint",
+      "seconds": 0.43979735899483785
+    },
+    {
+      "iteration": 2966,
+      "phase": "evaluation",
+      "seconds": 11.153399775037542
+    },
+    {
+      "iteration": 2966,
+      "phase": "checkpoint",
+      "seconds": 0.4931791080161929
+    },
+    {
+      "iteration": 4484,
+      "phase": "evaluation",
+      "seconds": 17.03740101697622
+    },
+    {
+      "iteration": 4484,
+      "phase": "checkpoint",
+      "seconds": 0.5237132320180535
+    },
+    {
+      "iteration": 6000,
+      "phase": "evaluation",
+      "seconds": 17.155684807978105
+    },
+    {
+      "iteration": 6000,
+      "phase": "checkpoint",
+      "seconds": 0.5224496360169724
+    },
+    {
+      "iteration": 7520,
+      "phase": "evaluation",
+      "seconds": 16.65788251894992
+    },
+    {
+      "iteration": 7520,
+      "phase": "checkpoint",
+      "seconds": 0.6545027010142803
+    },
+    {
+      "iteration": 9045,
+      "phase": "evaluation",
+      "seconds": 17.19169345102273
+    },
+    {
+      "iteration": 9045,
+      "phase": "checkpoint",
+      "seconds": 0.5366488249856047
+    },
+    {
+      "iteration": 10570,
+      "phase": "evaluation",
+      "seconds": 17.378654926957097
+    },
+    {
+      "iteration": 10570,
+      "phase": "checkpoint",
+      "seconds": 0.5698800110258162
+    },
+    {
+      "iteration": 12088,
+      "phase": "evaluation",
+      "seconds": 34.551098498981446
+    },
+    {
+      "iteration": 12088,
+      "phase": "checkpoint",
+      "seconds": 0.5798603889998049
+    }
+  ]
+}

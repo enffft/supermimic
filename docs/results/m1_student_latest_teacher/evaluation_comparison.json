@@ -1,0 +1,263 @@
+{
+  "old_test": {
+    "scenes": 100,
+    "success": 69,
+    "placements": 167,
+    "first_assisted_capture": 79,
+    "first_lift": 78,
+    "falls": 0,
+    "drops": 4,
+    "tracking": {
+      "base_xy_m": 0.03430959608655492,
+      "base_yaw_rad": 0.03408897699207379,
+      "base_height_m": 0.005675047318138674,
+      "base_tilt_rad": 0.007533451936459932,
+      "leg_rad": 0.056028507963969625,
+      "arm_rad": 0.016307759478810854,
+      "tcp_m": 0.039365209039257235,
+      "wheel_center_body_m": 0.022390314811938254
+    },
+    "reference_coverage": 0.7696409406675249,
+    "end_reasons": {
+      "task_completed": 69,
+      "grasp_end_timeout": 25,
+      "assist_drop": 4,
+      "placement_timeout": 2
+    },
+    "by_ball_count": {
+      "1": {
+        "scenes": 25,
+        "success": 25,
+        "placements": 25,
+        "first_assisted_capture": 25,
+        "first_lift": 25,
+        "falls": 0,
+        "drops": 0
+      },
+      "2": {
+        "scenes": 25,
+        "success": 18,
+        "placements": 36,
+        "first_assisted_capture": 18,
+        "first_lift": 18,
+        "falls": 0,
+        "drops": 0
+      },
+      "3": {
+        "scenes": 25,
+        "success": 16,
+        "placements": 50,
+        "first_assisted_capture": 19,
+        "first_lift": 18,
+        "falls": 0,
+        "drops": 1
+      },
+      "4": {
+        "scenes": 25,
+        "success": 10,
+        "placements": 56,
+        "first_assisted_capture": 17,
+        "first_lift": 17,
+        "falls": 0,
+        "drops": 3
+      }
+    }
+  },
+  "new_test": {
+    "scenes": 100,
+    "success": 29,
+    "placements": 92,
+    "first_assisted_capture": 93,
+    "first_lift": 93,
+    "falls": 0,
+    "drops": 33,
+    "tracking": {
+      "base_xy_m": 0.04334696615719748,
+      "base_yaw_rad": 0.05014438037314697,
+      "base_height_m": 0.007306714662103124,
+      "base_tilt_rad": 0.010837048878604968,
+      "leg_rad": 0.07893789805129384,
+      "arm_rad": 0.015240869506468966,
+      "tcp_m": 0.05421893083250173,
+      "wheel_center_body_m": 0.035509848054754614
+    },
+    "reference_coverage": 0.583708232871847,
+    "end_reasons": {
+      "task_completed": 29,
+      "severe_tracking": 21,
+      "grasp_end_timeout": 17,
+      "assist_drop": 33
+    },
+    "by_ball_count": {
+      "1": {
+        "scenes": 25,
+        "success": 19,
+        "placements": 19,
+        "first_assisted_capture": 22,
+        "first_lift": 22,
+        "falls": 0,
+        "drops": 0
+      },
+      "2": {
+        "scenes": 25,
+        "success": 5,
+        "placements": 17,
+        "first_assisted_capture": 22,
+        "first_lift": 22,
+        "falls": 0,
+        "drops": 10
+      },
+      "3": {
+        "scenes": 25,
+        "success": 4,
+        "placements": 27,
+        "first_assisted_capture": 25,
+        "first_lift": 25,
+        "falls": 0,
+        "drops": 10
+      },
+      "4": {
+        "scenes": 25,
+        "success": 1,
+        "placements": 29,
+        "first_assisted_capture": 24,
+        "first_lift": 24,
+        "falls": 0,
+        "drops": 13
+      }
+    }
+  },
+  "validation_own_jaw": {
+    "scenes": 16,
+    "success": 5,
+    "placements": 19,
+    "first_assisted_capture": 15,
+    "first_lift": 15,
+    "falls": 0,
+    "drops": 2,
+    "tracking": {
+      "base_xy_m": 0.0442810416197979,
+      "base_yaw_rad": 0.05854486506329537,
+      "base_height_m": 0.007727581975723926,
+      "base_tilt_rad": 0.011364723366629253,
+      "leg_rad": 0.08581686863834806,
+      "arm_rad": 0.016479940257622373,
+      "tcp_m": 0.05680849210793383,
+      "wheel_center_body_m": 0.03839426439502512
+    },
+    "reference_coverage": 0.6278834844086243,
+    "end_reasons": {
+      "severe_tracking": 4,
+      "task_completed": 5,
+      "assist_drop": 2,
+      "grasp_end_timeout": 5
+    },
+    "by_ball_count": {
+      "1": {
+        "scenes": 4,
+        "success": 3,
+        "placements": 3,
+        "first_assisted_capture": 4,
+        "first_lift": 4,
+        "falls": 0,
+        "drops": 0
+      },
+      "2": {
+        "scenes": 4,
+        "success": 1,
+        "placements": 3,
+        "first_assisted_capture": 3,
+        "first_lift": 3,
+        "falls": 0,
+        "drops": 1
+      },
+      "3": {
+        "scenes": 4,
+        "success": 1,
+        "placements": 5,
+        "first_assisted_capture": 4,
+        "first_lift": 4,
+        "falls": 0,
+        "drops": 1
+      },
+      "4": {
+        "scenes": 4,
+        "success": 0,
+        "placements": 8,
+        "first_assisted_capture": 4,
+        "first_lift": 4,
+        "falls": 0,
+        "drops": 0
+      }
+    }
+  },
+  "validation_oracle_jaw": {
+    "scenes": 16,
+    "success": 5,
+    "placements": 20,
+    "first_assisted_capture": 15,
+    "first_lift": 15,
+    "falls": 0,
+    "drops": 2,
+    "tracking": {
+      "base_xy_m": 0.04622880990346389,
+      "base_yaw_rad": 0.06195438088839013,
+      "base_height_m": 0.007814717423748327,
+      "base_tilt_rad": 0.011649221317402772,
+      "leg_rad": 0.08642084719446375,
+      "arm_rad": 0.017020157582619218,
+      "tcp_m": 0.05928046767704661,
+      "wheel_center_body_m": 0.03867827353835289
+    },
+    "reference_coverage": 0.6489518312368853,
+    "end_reasons": {
+      "severe_tracking": 5,
+      "task_completed": 5,
+      "assist_drop": 2,
+      "grasp_end_timeout": 4
+    },
+    "by_ball_count": {
+      "1": {
+        "scenes": 4,
+        "success": 3,
+        "placements": 3,
+        "first_assisted_capture": 4,
+        "first_lift": 4,
+        "falls": 0,
+        "drops": 0
+      },
+      "2": {
+        "scenes": 4,
+        "success": 1,
+        "placements": 3,
+        "first_assisted_capture": 3,
+        "first_lift": 3,
+        "falls": 0,
+        "drops": 1
+      },
+      "3": {
+        "scenes": 4,
+        "success": 1,
+        "placements": 5,
+        "first_assisted_capture": 4,
+        "first_lift": 4,
+        "falls": 0,
+        "drops": 1
+      },
+      "4": {
+        "scenes": 4,
+        "success": 0,
+        "placements": 9,
+        "first_assisted_capture": 4,
+        "first_lift": 4,
+        "falls": 0,
+        "drops": 0
+      }
+    }
+  },
+  "paired_success": {
+    "both": 24,
+    "old_only": 45,
+    "new_only": 5
+  }
+}

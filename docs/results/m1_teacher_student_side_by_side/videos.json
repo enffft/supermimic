@@ -1,0 +1,48 @@
+[
+  {
+    "episode": 741,
+    "video": "docs/results/m1_teacher_student_side_by_side/episode_741_both_success.mp4",
+    "frame_stride": 4,
+    "sim_hz": 50,
+    "teacher": {
+      "mode": "old_teacher",
+      "episode": 741,
+      "steps": 4002,
+      "reason": "task_completed",
+      "placements": 2,
+      "success": true
+    },
+    "student": {
+      "mode": "old_student",
+      "episode": 741,
+      "steps": 4002,
+      "reason": "task_completed",
+      "placements": 2,
+      "success": true
+    },
+    "same_reference_trace_source": "logs/m1_multiball/student_distillation_audit_20261222_134705/physical"
+  },
+  {
+    "episode": 789,
+    "video": "docs/results/m1_teacher_student_side_by_side/episode_789_teacher_success_student_failure.mp4",
+    "frame_stride": 4,
+    "sim_hz": 50,
+    "teacher": {
+      "mode": "old_teacher",
+      "episode": 789,
+      "steps": 8344,
+      "reason": "task_completed",
+      "placements": 4,
+      "success": true
+    },
+    "student": {
+      "mode": "old_student",
+      "episode": 789,
+      "steps": 791,
+      "reason": "grasp_end_timeout",
+      "placements": 0,
+      "success": false
+    },
+    "same_reference_trace_source": "logs/m1_multiball/student_distillation_audit_20261222_134705/physical"
+  }
+]

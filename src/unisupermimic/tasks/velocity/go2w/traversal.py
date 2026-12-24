@@ -8,7 +8,7 @@ from unisupermimic.rl.algos.supermimic.geometry import matvec
 def wheel_centers(state):
     """Exact link-center FK for the audited MJCF leg chain (no contact inputs)."""
     p, r, _, _, q, _ = state
-    q = q.reshape(*q.shape[:-1], 4, 3)
+    q = q[..., :12].reshape(*q.shape[:-1], 4, 3)
     hip, thigh, calf = q.unbind(-1)
     # Ry(thigh) * ([0,0,-.213] + Ry(calf)*[0,0,-.2264]).
     x = -0.213 * thigh.sin() - 0.2264 * (thigh + calf).sin()

@@ -156,6 +156,9 @@ class VelocityCommandCfg(CommandTermCfg):
     terrain_target_progress: float = 1.2
     automatic_wm_skill_transition: bool = True
     persistent_wm_coverage: bool = False
+    reference_tracking: bool = False
+    reference_bank: str = ""
+    rsi_fraction: float = 0.40
     actor_level_lookahead: int = 0
     terrain_mode_conditioning: bool = False
     unified_curriculum: bool = False
@@ -171,6 +174,8 @@ class VelocityCommandCfg(CommandTermCfg):
 class VelocityCommand(CommandTerm):
     def __init__(self, cfg, env):
         super().__init__(cfg, env)
+        if not 0 <= cfg.rsi_fraction < 1:
+            raise ValueError("Go2W RSI fraction must lie in [0, 1)")
         if (
             cfg.sampling_mode != "terrain_adaptive"
             or cfg.sampler.stairs_omni
@@ -187,6 +192,7 @@ class VelocityCommand(CommandTerm):
             terrain_modes=cfg.terrain_mode_conditioning,
             unified=cfg.unified_curriculum,
             grounding=cfg.grounding,
+            reference_tracking=cfg.reference_tracking,
         )
         self.g = torch.zeros(self.num_envs, self.mdp.goal_frame_dim, device=env.device)
         self.xi = torch.zeros(self.num_envs, self.mdp.context_dim, device=env.device)
@@ -445,6 +451,24 @@ def reward(env):
             & ~c.curriculum.episode_fall
             & collection.skill_quality(pre["goal"][:, :3])
         )
+    if c.cfg.reference_tracking:
+        if collection is None:
+            raise RuntimeError("reference_tracking requires a Motion Bank collection")
+        from .reference_tracking import tracking_reward
+
+        values = collection.reference_transition(c, pre["ep_step"])
+        names = (
+            "base_pos", "base_quat", "base_lin_vel", "base_ang_vel", "leg_q", "leg_qd",
+            "wheel_qd", "wheel_rate_valid", "contact_mask", "wheel_center_fk",
+        )
+        reference = {name: values[name] for name in names}
+        reference_previous = {name: values[f"previous_{name}"] for name in names}
+        reward, terms = tracking_reward(
+            pre["state"], env.velocity_next_state, reference_previous, reference,
+            c.mdp.reward_cfg.wheel_radius,
+        )
+        env.reference_tracking_terms = terms
+        return reward
     views = env.scene.read_plan.sensor_tensor_views(c.robot, c.tensor_sensor_names)
     torque = torch.cat([views.values[joint + "_torque"] for joint in JOINTS], -1)
     env.velocity_measured_torque = torque.detach().clone()
@@ -522,6 +546,17 @@ def motion_prior_timeout(env):
     if collection is None:
         return expired
     finished = collection.finished(term)
+    env.velocity_terrain_tags["reference_finished"] = finished
+    return expired | finished
+
+
+def reference_tracking_timeout(env):
+    """End a pure-reference episode at its clip end or flat time limit."""
+    term = env.command_manager.get_term("velocity")
+    expired = env.episode_length_buf >= env.max_episode_length
+    finished = term.reference_collection is not None and term.reference_collection.finished(term)
+    if isinstance(finished, bool):
+        finished = torch.zeros_like(expired, dtype=torch.bool)
     env.velocity_terrain_tags["reference_finished"] = finished
     return expired | finished
 

@@ -95,6 +95,7 @@ class SuperMimicConfig:
     history_capacity: int = 0
     history_fraction: float = 0.5
     wm_lr_scale: float = 1.0
+    reference_tracking: bool = False
 
 
 _LOG_FIELDS = (
@@ -325,7 +326,9 @@ class SuperMimicLearner:
                             "traversal_success": ((), torch.bool),
                             "collection_source": ((), torch.int8),
                             "reference_clip": ((), torch.int16),
+                            "reference_frame": ((), torch.int32),
                             "reference_phase": ((), torch.int8),
+                            "reference_valid": ((), torch.bool),
                             "reference_finished": ((), torch.bool),
                             "actor_skill_success": ((), torch.bool),
                         }
@@ -334,6 +337,7 @@ class SuperMimicLearner:
                     ),
                 }
                 if getattr(self.mdp, "unified", False)
+                or getattr(env, "reference_collection", None) is not None
                 else None
             ),
             history_capacity=cfg.history_capacity,

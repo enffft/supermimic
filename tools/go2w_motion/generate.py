@@ -39,7 +39,13 @@ PILOT_COMMANDS = (
 
 
 def commands(config):
-    for category, rows in config["commands"].items():
+    command_config = config.get("commands", {})
+    for category, rows in config.get("command_ranges", command_config).items():
+        if isinstance(rows, dict):
+            start = int(round(rows["min"] / rows["step"]))
+            stop = int(round(rows["max"] / rows["step"]))
+            rows = [index * rows["step"] for index in range(start, stop + 1)]
+            rows = [value for value in rows if abs(value) > 1e-12]
         if category == "forward_backward":
             for vx in rows:
                 direction = "forward" if vx > 0 else "backward"
@@ -69,9 +75,10 @@ def pose_geometry(robot, pos, quat, leg_q, wheel_q):
     return robot.geometry()
 
 
-def synthesize(robot, nominal, config, parameters, trace=None, gait="crawl"):
+def synthesize(robot, nominal, config, parameters, trace=None, gait="crawl", duration=None):
     dt = config["dt"]
-    time = np.arange(round(config["motion_duration"]/dt) + 1) * dt
+    duration = config["motion_duration"] if duration is None else duration
+    time = np.arange(round(duration / dt) + 1) * dt
     if trace is None:
         trace = command_trace(time, nominal, config["rest_duration"], config["ramp_duration"])
     if trace.shape != (len(time), 3) or not np.isfinite(trace).all():
@@ -203,8 +210,9 @@ def generate_dataset(output, config_path=CONFIG, category=None, pilot=False, gai
         parameters = candidates if any(nominal[1:]) else candidates[:1]
         best = None
         trials = []
+        duration = motion_duration(config, group, nominal)
         for parameter in parameters:
-            clip = synthesize(robot, nominal, config, parameter, gait=gait)
+            clip = synthesize(robot, nominal, config, parameter, gait=gait, duration=duration)
             assessment = check_clip(clip, nominal, robot, config, gait=gait)
             trials.append({"parameters": parameter, "quality_status": assessment["quality_status"],
                            "failure_reasons": assessment["failure_reasons"]})
@@ -232,13 +240,36 @@ def generate_dataset(output, config_path=CONFIG, category=None, pilot=False, gai
     return audit_dataset(output, robot=robot)
 
 
+def motion_duration(config, category, nominal):
+    """Choose a frame-grid duration without changing the planner geometry."""
+    duration = float(config["motion_duration"])
+    limits = config.get("low_speed_durations", {})
+    speed = max(abs(float(value)) for value in nominal)
+    if category == "forward_backward":
+        if speed <= float(limits.get("forward_threshold", -1)):
+            duration = max(duration, float(limits.get("forward_duration", duration)))
+    elif category == "lateral":
+        if speed <= float(limits.get("lateral_threshold", -1)):
+            duration = max(duration, float(limits.get("lateral_duration", duration)))
+    elif category == "yaw":
+        if speed <= float(limits.get("yaw_threshold", -1)):
+            duration = max(duration, float(limits.get("yaw_duration", duration)))
+    if not np.isclose(round(duration / config["dt"]) * config["dt"], duration):
+        raise ValueError(f"Motion duration is not on the frame grid: {duration}")
+    return duration
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", required=True, type=Path)
     parser.add_argument("--config", type=Path, default=CONFIG)
     parser.add_argument("--pilot", action="store_true")
     parser.add_argument("--gait", choices=("diagonal", "crawl"), default="diagonal")
-    parser.add_argument("--category", choices=[*yaml.safe_load(CONFIG.read_text())["commands"], "standing"])
+    default_config = yaml.safe_load(CONFIG.read_text())
+    parser.add_argument(
+        "--category",
+        choices=[*default_config.get("command_ranges", default_config.get("commands", {})), "standing"],
+    )
     args = parser.parse_args()
     try:
         generate_dataset(args.output_dir, args.config, args.category, args.pilot, args.gait)

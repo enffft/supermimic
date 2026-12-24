@@ -332,6 +332,23 @@ class Go2WVelocityEnv(Go2VelocityEnv):
             )
         if command.grounding.enabled:
             contract["control_protocol"] += ";backend_order_resolved_by_joint_name"
+        if command.reference_tracking:
+            from .reference_tracking import SCALES, TRACKING_WEIGHTS
+
+            collection = self.reference_collection
+            contract["schema"] = "go2w_flat_reference_tracking_v1"
+            contract["reward_protocol"] = "pure_flat_reference_tracking_v1"
+            contract["curriculum_protocol"] = "single_axis_motion_bank_exact_match"
+            contract["reference_tracking"] = {
+                "bank_path": command.reference_bank,
+                "bank_identity": None if collection is None else collection.bank.identity,
+                "validation_level": "kinematic_only",
+                "physics_validated": False,
+                "rsi_fraction": command.rsi_fraction,
+                "weights": TRACKING_WEIGHTS,
+                "scales": SCALES,
+                "phase_protocol": "replay_next_frame_and_contiguous_h32",
+            }
         return json.loads(
             json.dumps(
                 contract,

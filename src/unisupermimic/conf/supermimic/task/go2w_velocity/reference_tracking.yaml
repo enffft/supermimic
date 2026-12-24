@@ -1,0 +1,69 @@
+# @package _global_
+defaults:
+  - /task/go2w_velocity/train
+  - _self_
+
+algo:
+  reference_tracking: true
+  num_envs: 2048
+  iterations: 45000
+  buffer_steps: 512
+  horizon: 32
+  hist: 5
+  wm_window: 8
+  wm_batch: 2048
+  wm_batches: 4
+  pi_batch: 4096
+  wm_hidden: [512, 512, 512]
+  policy_hidden: [512, 256, 128]
+  critic_hidden: [256, 128, 64]
+  goal_mode: direct
+  goal_frames: 1
+  wm_structured: true
+  terrain_training: false
+  terrain_conditioning: false
+  critic_terrain_conditioning: false
+  checkpoint_replay: true
+  lr: 0.0002
+  actor_lr_scale: 0.3
+  actor_ramp_iters: 1000
+  lr_decay_iters: 20000
+  actor_observe_wheel_velocity: false
+  wm_only_iters: 300
+  warmup_steps: 300
+  critic_epochs: 5
+  critic_minibatches: 4
+  amp: none
+  compile: true
+  no_sync: true
+  strict_finite: true
+  ckpt_every: 1000
+  log_every: 50
+
+env:
+  max_episode_seconds: 22.0
+  terminations:
+    time_out:
+      func: unisupermimic.tasks.velocity.go2w.manager_terms.reference_tracking_timeout
+      time_out: true
+  scene:
+    model_file: src/unisupermimic/assets/robots/go2w/flat.xml
+  commands:
+    velocity:
+      terrain_profile: flat
+      terrain_curriculum: false
+      terrain_phase: skill
+      terrain_fixed_level: 0
+      terrain_max_level: 0
+      reference_tracking: true
+      reference_bank: data/go2w_motion_bank
+      rsi_fraction: 0.40
+      sampler:
+        domain_weights: [1.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+      resampling_time_range: [22.0, 22.0]
+
+motion_bank:
+  path: data/go2w_motion_bank
+  validation_level: kinematic_only
+  physics_validated: false
+  horizon: 32

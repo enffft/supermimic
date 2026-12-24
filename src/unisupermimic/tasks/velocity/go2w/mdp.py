@@ -31,6 +31,7 @@ class Go2WVelocityMdp(Go2VelocityMdp):
         terrain_modes=False,
         unified=False,
         grounding=None,
+        reference_tracking=False,
     ):
         self.device = torch.device(device)
         if not isinstance(terrain_modes, bool):
@@ -38,6 +39,8 @@ class Go2WVelocityMdp(Go2VelocityMdp):
         self.terrain_modes = terrain_modes
         self.unified = unified
         self.grounding = grounding if grounding is not None and grounding.enabled else None
+        self.reference_tracking = bool(reference_tracking)
+        self.reference_bank = None
         self.terrain_feature_dim = self.grounding.terrain_dim if self.grounding else 77
         self.auxiliary_dims = self.grounding.auxiliary_dims if self.grounding else {}
         self.goal_frame_dim = 7 if terrain_modes else 3
@@ -55,6 +58,8 @@ class Go2WVelocityMdp(Go2VelocityMdp):
             max(0, x)
             for x in (c.track_vx, c.track_vy, c.track_yaw, c.stand_still, c.terrain_alignment)
         )
+        if self.reference_tracking:
+            self.max_step_reward = 1.0
         if self.grounding:
             self.max_step_reward = self.control.dt * (
                 self.grounding.track_xy + self.grounding.obstacle_progress
@@ -70,10 +75,48 @@ class Go2WVelocityMdp(Go2VelocityMdp):
             self.terrain_modes,
             self.unified,
             self.grounding,
+            self.reference_tracking,
         )
+
+    def configure_reference_bank(self, bank):
+        if not self.reference_tracking:
+            raise ValueError("Reference Bank requires reference_tracking mode")
+        self.reference_bank = bank
+
+    def reference_targets(self, start, horizon):
+        if self.reference_bank is None:
+            raise RuntimeError("Reference tracking MDP has no Motion Bank")
+        bank = self.reference_bank
+        clip = start["reference_clip"].long().clamp_min(0)
+        first = start["reference_frame"].long()
+        last = bank.lengths[clip] - 1
+        offsets = torch.arange(horizon, device=clip.device)
+        frame = torch.minimum(first[:, None] + offsets, last[:, None])
+        previous = (frame - 1).clamp_min(0)
+
+        def gather(name, indices):
+            return bank.data[name][clip[:, None], indices]
+
+        names = (
+            "base_pos", "base_quat", "base_lin_vel", "base_ang_vel", "leg_q", "leg_qd",
+            "wheel_qd", "wheel_rate_valid", "contact_mask", "wheel_center_fk",
+        )
+        result = {}
+        for name in names:
+            result[f"reference_{name}"] = gather(name, frame).flatten(0, 1)
+            result[f"reference_previous_{name}"] = gather(name, previous).flatten(0, 1)
+        return result
 
     @staticmethod
     def validate_learner_config(cfg):
+        if getattr(cfg, "reference_tracking", False):
+            if cfg.goal_mode != "direct" or cfg.hist != 5 or not cfg.wm_structured:
+                raise ValueError("Reference tracking requires direct goals, hist=5, and structured WM")
+            if cfg.terrain_training or cfg.terrain_conditioning or cfg.critic_terrain_conditioning:
+                raise ValueError("Reference tracking is flat-only and cannot enable terrain inputs")
+            if cfg.driver_enabled:
+                raise ValueError("Reference tracking cannot use a collection driver")
+            return
         required = dict(
             goal_mode="direct",
             hist=5,
@@ -243,12 +286,28 @@ class Go2WVelocityMdp(Go2VelocityMdp):
         return terms
 
     def reward_transition(self, previous, state, goal, action, previous_action, **measurements):
+        if self.reference_tracking:
+            from .reference_tracking import tracking_reward
+
+            names = (
+                "base_pos", "base_quat", "base_lin_vel", "base_ang_vel", "leg_q", "leg_qd",
+                "wheel_qd", "wheel_rate_valid", "contact_mask", "wheel_center_fk",
+            )
+            reference = {name: measurements.pop(f"reference_{name}") for name in names}
+            reference_previous = {
+                name: measurements.pop(f"reference_previous_{name}") for name in names
+            }
+            reward, _ = tracking_reward(
+                previous, state, reference_previous, reference, self.reward_cfg.wheel_radius
+            )
+            return reward
         return self.control.dt * velocity_reward_total(
             self.terms(previous, state, goal, action, previous_action, **measurements)
         )
 
-    @staticmethod
-    def imagination_reward_kwargs(start, horizon):
+    def imagination_reward_kwargs(self, start, horizon):
+        if self.reference_tracking:
+            return self.reference_targets(start, horizon)
         # Learner flattens trajectories in time-major H,B order.
         values = {
             "command_domain": start["command_domain"].unsqueeze(0).expand(horizon, -1).flatten()

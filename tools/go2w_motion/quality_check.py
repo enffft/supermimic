@@ -37,7 +37,7 @@ def load_clip(path):
 def check_clip(clip, nominal, robot, config, gait="crawl"):
     hard, review = [], []
     dt = config["dt"]
-    frames = round(config["motion_duration"]/dt) + 1
+    frames = len(clip.get("time", ()))
     sample_time = np.arange(frames) * dt
     for name, (shape, units, _) in FIELDS.items():
         value = clip.get(name)
@@ -354,7 +354,9 @@ def audit_dataset(dataset, robot=None):
                                 if row["quality_status"] != motion["quality_status"]
                                 or row["failure_reasons"] != motion["failure_reasons"]],
     )
-    (report / "quality_summary.json").write_text(json.dumps(summary, indent=2, allow_nan=False) + "\n")
+    summary_text = json.dumps(summary, indent=2, allow_nan=False) + "\n"
+    (report / "quality_summary.json").write_text(summary_text)
+    (dataset / "quality_summary.json").write_text(summary_text)
     required = ("motion_id category vx_cmd vy_cmd wz_cmd vx_ref_mean vy_ref_mean wz_ref_mean "
                 "vx_plateau_rmse vy_plateau_rmse wz_plateau_rmse max_ik_error max_fk_error "
                 "min_joint_margin max_joint_velocity max_wheel_velocity rolling_residual_rms "
@@ -368,6 +370,7 @@ def audit_dataset(dataset, robot=None):
         for row in rows:
             writer.writerow({**{key: row[key] for key in fieldnames if key in row},
                              "failure_reason": " | ".join(row["failure_reasons"])})
+    (dataset / "quality_report.csv").write_bytes((report / "quality_report.csv").read_bytes())
     write_report(report / "generation_report.md", summary, rows)
     return summary
 

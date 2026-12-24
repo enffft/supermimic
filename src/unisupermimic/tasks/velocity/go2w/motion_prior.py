@@ -25,6 +25,7 @@ FIELDS = {
     "base_quat": 4,
     "base_lin_vel": 3,
     "base_ang_vel": 3,
+    "wheel_center_fk": (4, 3),
 }
 NORMAL_ACTOR, RSI_ACTOR, REFERENCE_ROLLOUT, REFERENCE_LOCAL = range(4)
 STARTUP, STEADY, STOPPING = range(3)
@@ -73,7 +74,7 @@ class MotionBank:
         ):
             raise ValueError("Motion Bank state contract differs")
         digest = hashlib.sha256(manifest_bytes)
-        self.rows, nominal, weight, arrays = [], [], [], {k: [] for k in FIELDS}
+        self.rows, nominal, weight, arrays, counts = [], [], [], {k: [] for k in FIELDS}, []
         phase_starts, reset_starts, startup_starts, stopping_starts, phases, local_starts = (
             [],
             [],
@@ -100,7 +101,7 @@ class MotionBank:
                 command = np.asarray(row["nominal_command"], dtype=np.float32)
                 count = row["frame_count"]
                 if (
-                    count != 301
+                    count < self.horizon + 2
                     or not np.allclose(clip["command_nominal"], command)
                     or not np.allclose(clip["time"], np.arange(count) * 0.02)
                     or np.any(clip["ik_failed"])
@@ -108,9 +109,11 @@ class MotionBank:
                     raise ValueError(f"Invalid timeline or IK in {file.name}")
                 for key, width in FIELDS.items():
                     value = clip[key]
-                    if value.shape != (count, width) or not np.isfinite(value).all():
+                    shape = (count, width) if isinstance(width, int) else (count, *width)
+                    if value.shape != shape or not np.isfinite(value).all():
                         raise ValueError(f"Invalid field {key} in {file.name}")
                     arrays[key].append(value)
+                counts.append(count)
                 plateau = np.max(np.abs(clip["command"] - command), axis=-1) < 1e-5
                 valid = np.lib.stride_tricks.sliding_window_view(plateau, self.horizon + 1).all(-1)
                 rows = np.flatnonzero(valid)
@@ -155,9 +158,18 @@ class MotionBank:
             raise ValueError("Motion Bank has no usable clips")
         self.identity = digest.hexdigest()
         self.nominal = torch.as_tensor(np.stack(nominal), device=device)
+        max_count = max(counts)
+
+        def padded(values, count):
+            if count == max_count:
+                return values
+            pad = ((0, max_count - count), *((0, 0) for _ in values.shape[1:]))
+            return np.pad(values, pad, mode="edge")
+
+        self.lengths = torch.as_tensor(counts, dtype=torch.long, device=device)
         self.data = {
             k: torch.as_tensor(
-                np.stack(v),
+                np.stack([padded(value, count) for value, count in zip(values, counts)]),
                 dtype=torch.bool
                 if k.endswith(("_valid", "_mask"))
                 else torch.int8
@@ -172,10 +184,21 @@ class MotionBank:
             [r["quality_status"] == "candidate" for r in self.rows], device=device
         )
         self.categories, self.keys = command_keys(self.nominal)
+        zero = self.nominal.abs().sum(-1) < 1e-6
+        forward = (self.nominal[:, 1:].abs().sum(-1) < 1e-6) & ~zero
+        lateral = (self.nominal[:, 0].abs() < 1e-6) & (self.nominal[:, 2].abs() < 1e-6) & ~zero
+        yaw = (self.nominal[:, :2].abs().sum(-1) < 1e-6) & ~zero
+        self.tracking_categories = torch.where(
+            zero, 0, torch.where(forward, 1, torch.where(lateral, 2, torch.where(yaw, 3, 4)))
+        )
         self.phase_starts = torch.as_tensor(np.stack(phase_starts), device=device)
         self.reset_starts = torch.as_tensor(np.stack(reset_starts), device=device)
         self.local_starts = torch.as_tensor(np.stack(local_starts), device=device)
-        self.frame_phase = torch.as_tensor(np.stack(phases), dtype=torch.int8, device=device)
+        self.frame_phase = torch.as_tensor(
+            np.stack([padded(value, count) for value, count in zip(phases, counts)]),
+            dtype=torch.int8,
+            device=device,
+        )
         self.windows = torch.as_tensor(
             np.stack((startup_starts, phase_starts, stopping_starts), axis=1), device=device
         )
@@ -386,6 +409,46 @@ class ReferenceCollection:
     def random(self, *shape):
         return torch.rand(shape, device=self.source.device, generator=self.rng)
 
+    def _tracking_commands(self, term, ids, *, reset):
+        if reset:
+            category = torch.multinomial(
+                self.source.new_tensor([0.25, 0.25, 0.25, 0.25], dtype=torch.float32),
+                len(ids), replacement=True, generator=self.rng,
+            )
+            available = self.bank.tracking_categories[None] == category[:, None]
+            standing = category == 0
+            available = torch.where(standing[:, None], self.bank.tracking_categories[None] == 0, available)
+            selection = self.random(len(ids), len(self.bank.rows)).masked_fill(~available, -1).argmax(-1)
+            self.clip[ids] = selection
+            self.clip_hint[ids] = selection
+            self.source[ids] = (self.random(len(ids)) < self.cfg.get("rsi_fraction", 0.40)).long()
+            reset_index = (self.random(len(ids)) * self.bank.reset_starts.shape[1]).long()
+            rsi_frame = self.bank.reset_starts[selection, reset_index]
+            self.frame[ids] = torch.where(self.source[ids] == RSI_ACTOR, rsi_frame, 0)
+            self.end[ids] = self.bank.lengths[selection] - 1
+        goal = self.bank.nominal[self.clip[ids]]
+        from unisupermimic.tasks.velocity.go2.command_sampler import command_modes
+
+        return goal, command_modes(goal), torch.zeros(
+            len(ids), dtype=torch.bool, device=ids.device
+        ), goal.new_full((len(ids),), term._env.cfg.max_episode_seconds + 0.02)
+
+    def reference_transition(self, term, episode_step):
+        last = self.bank.lengths[self.clip] - 1
+        next_frame = torch.minimum(self.frame + episode_step.long() + 1, last)
+        previous_frame = (next_frame - 1).clamp_min(0)
+        names = (
+            "base_pos", "base_quat", "base_lin_vel", "base_ang_vel", "leg_q", "leg_qd",
+            "wheel_qd", "wheel_rate_valid", "contact_mask", "wheel_center_fk",
+        )
+        return {
+            name: self.bank.data[name][self.clip, next_frame]
+            for name in names
+        } | {
+            f"previous_{name}": self.bank.data[name][self.clip, previous_frame]
+            for name in names
+        }
+
     def flat_commands(self, term, ids, reference):
         bank, n = self.bank, len(ids)
         mix = self.stage.prior_progress(self.cfg) if self.stage.name == "flat_prior" else 1.0
@@ -460,6 +523,8 @@ class ReferenceCollection:
         from unisupermimic.tasks.velocity.go2.command_sampler import command_modes
 
         ids = mask.nonzero().flatten()
+        if self.cfg.get("mode") == "reference_tracking":
+            return self._tracking_commands(term, ids, reset=reset)
         domain = term.command_domain[ids]
         flat_ids = ids[domain == 0]
         if reset:
@@ -539,6 +604,8 @@ class ReferenceCollection:
         return goal, command_modes(goal), term.command_domain >= 4, hold
 
     def finished(self, term):
+        if self.cfg.get("mode") == "reference_tracking":
+            return self.frame + term.ep_step.long() + 1 >= self.end
         return (self.source >= REFERENCE_ROLLOUT) & (self.frame + term.ep_step + 1 >= self.end)
 
     def record_tracking(self, goal, state, live):
@@ -602,7 +669,8 @@ class ReferenceCollection:
             root[stairs, 3], root[stairs, 6] = (theta / 2).cos(), (theta / 2).sin()
 
     def advance_command(self, term, live):
-        frame = (self.frame + term.ep_step.long()).clamp_max(self.bank.positions.shape[1] - 1)
+        last = self.bank.lengths[self.clip] - 1
+        frame = torch.minimum(self.frame + term.ep_step.long(), last)
         term.g[:, :3].copy_(
             torch.where(
                 ((self.source == REFERENCE_ROLLOUT) & live)[:, None],
@@ -612,12 +680,20 @@ class ReferenceCollection:
         )
 
     def tags(self, term):
-        frame = (self.frame + term.ep_step.long()).clamp_max(self.bank.positions.shape[1] - 1)
+        last = self.bank.lengths[self.clip] - 1
+        frame = torch.minimum(self.frame + term.ep_step.long() + 1, last)
         phase = self.bank.frame_phase[self.clip, frame]
+        valid = (
+            torch.ones_like(self.source, dtype=torch.bool)
+            if self.cfg.get("mode") == "reference_tracking"
+            else self.source >= REFERENCE_ROLLOUT
+        )
         return dict(
             collection_source=self.source.to(torch.int8),
-            reference_phase=torch.where(self.source >= REFERENCE_ROLLOUT, phase, -1).to(torch.int8),
+            reference_phase=torch.where(valid, phase, -1).to(torch.int8),
             reference_clip=self.clip_hint.to(torch.int16),
+            reference_frame=frame.to(torch.int32),
+            reference_valid=valid,
             command_speed_level=self.command_level.clone(),
             command_skill=self.command_skill.clone(),
             command_is_review=self.review.clone(),

@@ -23,6 +23,7 @@ def load_config(profile="terrain", overrides=()):
         "omni_v3",
         "train",
         "motion_prior",
+        "reference_tracking",
         "go2w_tgi_blind_v1",
         "go2w_tgi_blind_v2",
         "go2w_tgi_blind_v2_actions",

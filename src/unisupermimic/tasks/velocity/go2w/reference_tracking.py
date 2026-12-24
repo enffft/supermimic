@@ -34,7 +34,7 @@ SCALES = {
 def _score(error, scale):
     scale = error.new_tensor(scale)
     normalized = error / scale
-    return torch.exp(-normalized.square().mean(-1))
+    return torch.exp(-normalized.square().flatten(1).mean(-1))
 
 
 def tracking_reward_terms(previous, state, reference_previous, reference, wheel_radius):

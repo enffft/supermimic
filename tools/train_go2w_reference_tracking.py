@@ -23,6 +23,17 @@ from unisupermimic.tasks.velocity.go2w.motion_prior import MotionBank, Reference
 ROOT = Path(__file__).resolve().parents[1]
 
 
+class ReferenceTrackingStage:
+    name = "reference_tracking"
+
+    def state_dict(self):
+        return {"name": self.name}
+
+    def restore(self, state):
+        if state.get("name") != self.name:
+            raise ValueError("Checkpoint was created by a different training stage")
+
+
 def owner_config():
     with initialize_config_dir(
         config_dir=str(ROOT / "src/unisupermimic/conf/supermimic"), version_base="1.3"
@@ -36,7 +47,6 @@ def build_config(owner, args):
     values = {key: value for key, value in raw.items() if key in names}
     values.update(
         iterations=args.iterations,
-        num_envs=args.envs,
         init_wm_from=args.wm_warmstart or None,
         init_actor_from=args.actor_warmstart or None,
     )
@@ -66,7 +76,7 @@ def run(args):
     term.mdp.configure_reference_bank(bank)
     collection_cfg = OmegaConf.to_container(owner.env.commands.velocity, resolve=True)
     collection_cfg.update(mode="reference_tracking", rsi_fraction=term.cfg.rsi_fraction)
-    collection = ReferenceCollection(bank, env, collection_cfg, stage=type("Stage", (), {"name": "reference_tracking"})())
+    collection = ReferenceCollection(bank, env, collection_cfg, stage=ReferenceTrackingStage())
     env.reference_collection = collection
     term.reference_collection = collection
     env.reset()

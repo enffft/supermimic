@@ -177,7 +177,7 @@ class MotionBank:
                 else torch.float32,
                 device=device,
             )
-            for k, v in arrays.items()
+            for k, values in arrays.items()
         }
         self.weight = torch.tensor(weight, device=device)
         self.candidate = torch.tensor(
@@ -524,7 +524,18 @@ class ReferenceCollection:
 
         ids = mask.nonzero().flatten()
         if self.cfg.get("mode") == "reference_tracking":
-            return self._tracking_commands(term, ids, reset=reset)
+            selected_goal, selected_mode, selected_crossing, selected_hold = self._tracking_commands(
+                term, ids, reset=reset
+            )
+            goal = term.g[:, :3].clone()
+            mode = term.command_mode.clone()
+            crossing = term.crossing_episode.clone()
+            hold = term.time_left.clone()
+            goal[ids] = selected_goal
+            mode[ids] = selected_mode
+            crossing[ids] = selected_crossing
+            hold[ids] = selected_hold
+            return goal, mode, crossing, hold
         domain = term.command_domain[ids]
         flat_ids = ids[domain == 0]
         if reset:

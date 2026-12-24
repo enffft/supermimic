@@ -6,8 +6,9 @@ reference phase management, and reset-time RSI. The Actor receives the existing
 proprioceptive history and command path. Reference states are not written into
 the simulator during normal stepping.
 
-The implementation is code-only in this revision. No training run or learned
-checkpoint is included.
+The full Motion Bank and a one-iteration GPU engineering smoke are included in
+the reports. The formal 45,000-iteration training run and learned policy
+evaluation are still pending.
 
 ## Generate the full flat Motion Bank
 

@@ -24,3 +24,16 @@ retaining per-clip lengths for phase and termination indexing.
 The manifest keeps `validation_level: kinematic_only` and
 `physics_validated: false`. Dynamic diagonal candidates remain explicitly
 marked as candidates.
+
+## Generated bank result
+
+The full generation completed on 2026-12-24 with 431 saved clips and 142,731
+audited frames. The result contains 151 qualified clips, 280 dynamic diagonal
+candidates, and zero rejected clips. Forward/backward and standing clips are
+qualified. All lateral and yaw clips are retained as dynamic diagonal
+candidates with the explicit `dynamic_diagonal_support` reason.
+
+The lightweight committed reports are under `data/manifest.json`,
+`data/quality_summary.json`, `data/quality_report.csv`, and
+`data/generation_config.yaml`. The compressed NPZ bank remains in the local
+`data/go2w_motion_bank` artifact directory.

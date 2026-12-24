@@ -358,12 +358,12 @@ class VelocityCommand(CommandTerm):
         mask = self._reset_mask_buffer.resolve(ids, owner="Go2WVelocity")
         if ids.numel() == 0:
             return {}
-        if self.reference_collection is not None:
+        if self.reference_collection is not None and not self.cfg.reference_tracking:
             self.reference_collection.finish_curriculum(self, ids)
         if self.curriculum is not None:
             self._origins[ids] = (
                 self.curriculum.reset(ids, self._rng)
-                if self.reference_collection is None
+                if self.reference_collection is None or self.cfg.reference_tracking
                 else self.curriculum.reset(ids, self._rng, track_flat=False)
             )
         root = self.g.new_zeros(self.num_envs, 13)
@@ -559,6 +559,10 @@ def reference_tracking_timeout(env):
         finished = torch.zeros_like(expired, dtype=torch.bool)
     env.velocity_terrain_tags["reference_finished"] = finished
     return expired | finished
+
+
+def reference_tracking_traversal_finished(env):
+    return torch.zeros(env.num_envs, dtype=torch.bool, device=env.device)
 
 
 def tgi_illegal_collision(env):

@@ -190,7 +190,10 @@ class SuperMimicLearner:
                 "Terrain critic requires direct goals and a collision-aligned heightfield"
             )
         if generated_terrain and cfg.goal_mode == "direct":
-            if not cfg.terrain_training or getattr(self.mdp, "terrain", None) is None:
+            if (
+                not cfg.reference_tracking
+                and (not cfg.terrain_training or getattr(self.mdp, "terrain", None) is None)
+            ):
                 raise ValueError(
                     "Go2 terrain training is gated: requires explicit opt-in and collision-aligned terrain MDP"
                 )
@@ -317,13 +320,23 @@ class SuperMimicLearner:
             domain_count=8 if getattr(self.mdp, "unified", False) else 6,
             extra_fields=(
                 {
-                    "traversal": (10, torch.float32),
-                    "target_id": ((), torch.long),
-                    "success_peak": ((), torch.float32),
-                    **contact_fields,
                     **(
                         {
-                            "traversal_success": ((), torch.bool),
+                            "traversal": (10, torch.float32),
+                            "target_id": ((), torch.long),
+                            "success_peak": ((), torch.float32),
+                        }
+                        if getattr(self.mdp, "unified", False)
+                        else {}
+                    ),
+                    **contact_fields,
+                    **(
+                        {"traversal_success": ((), torch.bool)}
+                        if getattr(self.mdp, "unified", False)
+                        else {}
+                    ),
+                    **(
+                        {
                             "collection_source": ((), torch.int8),
                             "reference_clip": ((), torch.int16),
                             "reference_frame": ((), torch.int32),
@@ -337,6 +350,7 @@ class SuperMimicLearner:
                     ),
                 }
                 if getattr(self.mdp, "unified", False)
+                or contact_fields
                 or getattr(env, "reference_collection", None) is not None
                 else None
             ),

@@ -1,0 +1,20 @@
+{
+  "environment": "go2_unilab",
+  "gpu": "NVIDIA GeForce RTX 4070 SUPER",
+  "gpu_memory_mib": 12282,
+  "num_envs": 4,
+  "iterations": 1,
+  "warmup_steps": 300,
+  "horizon": 32,
+  "mode": "reference_tracking",
+  "terrain_sampling": "domain0_flat_only",
+  "replay_collection": true,
+  "world_model_compile": true,
+  "checkpoint_saved": true,
+  "checkpoint": "/tmp/go2w-flat-reference-smoke-20261224-f/ckpt_000001.pt",
+  "wm_loss": 5.749,
+  "wm_err8": 16.315,
+  "wall_seconds_approx": 3,
+  "formal_training": false,
+  "physical_evaluation": false
+}

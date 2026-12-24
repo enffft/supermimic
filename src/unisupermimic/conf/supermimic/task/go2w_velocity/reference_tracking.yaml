@@ -43,23 +43,28 @@ algo:
 env:
   max_episode_seconds: 22.0
   terminations:
+    traversal_finished:
+      func: unisupermimic.tasks.velocity.go2w.manager_terms.reference_tracking_traversal_finished
     time_out:
       func: unisupermimic.tasks.velocity.go2w.manager_terms.reference_tracking_timeout
       time_out: true
   scene:
-    model_file: src/unisupermimic/assets/robots/go2w/flat.xml
+    model_file: src/unisupermimic/assets/robots/go2w/terrain_robot.xml
   commands:
     velocity:
-      terrain_profile: flat
+      terrain_profile: mixed
       terrain_curriculum: false
       terrain_phase: skill
       terrain_fixed_level: 0
-      terrain_max_level: 0
+      terrain_max_level: 7
+      unified_curriculum: false
       reference_tracking: true
       reference_bank: data/go2w_motion_bank
       rsi_fraction: 0.40
       sampler:
         domain_weights: [1.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+        terrain_level_count: 8
+        terrain_hold_seconds: 22.02
       resampling_time_range: [22.0, 22.0]
 
 motion_bank:

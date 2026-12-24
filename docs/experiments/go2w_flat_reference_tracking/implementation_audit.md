@@ -17,6 +17,10 @@ Implemented in the persistent task and training sources.
   `--actor-warmstart` initialization sources without silently skipping
   incompatible weights.
 
-This revision has not executed the 45,000-iteration run, physical evaluation,
-or video comparison. Those outputs must be added after a later authorized
-training run.
+The complete Motion Bank generation and quality audit have executed. A
+four-environment GPU dry-run and one-iteration WM-only smoke run also passed
+through environment construction, RSI reset, Replay collection, fixed-shape WM
+compilation, checkpoint save, and learner shutdown.
+
+The 45,000-iteration run, physical policy evaluation, and video comparison
+remain pending.

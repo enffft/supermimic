@@ -27,13 +27,18 @@ FLAT = np.eye(3).ravel()
 
 
 class Playback:
-    def __init__(self, dataset, category=None, quality=None, motion=None):
+    def __init__(self, dataset, category=None, quality=None, motion=None, visual_model=None):
         self.dataset = Path(dataset).resolve()
         manifest = json.loads((self.dataset / "manifest.json").read_text())
         self.dt = manifest["dt"]
         self.gait = manifest.get("gait", "crawl")
         self.rows = manifest["motions"]
-        robot = self.robot = Robot()
+        self.appearance_meshes = visual_model is not None
+        if self.appearance_meshes:
+            from .visual_model import load_visual_model
+            robot = self.robot = Robot(load_visual_model(visual_model))
+        else:
+            robot = self.robot = Robot()
         if (manifest["quaternion_order"] != "wxyz"
                 or manifest["leg_joint_names"] + manifest["wheel_joint_names"] != list(robot.joint_names)
                 or manifest["wheel_order"] != list(LEGS)):
@@ -45,15 +50,16 @@ class Playback:
             self.rows = [{**row, "quality_status": status.get(row["motion_id"], row["quality_status"])}
                          for row in self.rows]
         self.categories = tuple(dict.fromkeys(row["motion_category"] for row in self.rows))
-        # Collision primitives are the official flat model's body/leg geometry.
-        # Use the existing wheel visual meshes to avoid rendering overlapping copies.
-        robot.model.geom_rgba[robot.wheel_geoms] = 0
-        for geom in robot.ground_geoms:
-            name = robot.model.geom(int(geom)).name
-            rgb = (.20, .25, .31) if "base_" in name else (.68, .74, .80)
-            robot.model.geom_rgba[geom] = (*rgb, 1.)
-        robot.model.geom_rgba[robot.floor] = (.18, .21, .23, 1.)
-        self.overlays = set(OVERLAYS)
+        if self.appearance_meshes:
+            self.overlays = set()
+        else:
+            robot.model.geom_rgba[robot.wheel_geoms] = 0
+            for geom in robot.ground_geoms:
+                name = robot.model.geom(int(geom)).name
+                rgb = (.20, .25, .31) if "base_" in name else (.68, .74, .80)
+                robot.model.geom_rgba[geom] = (*rgb, 1.)
+            robot.model.geom_rgba[robot.floor] = (.18, .21, .23, 1.)
+            self.overlays = set(OVERLAYS)
         self.category, self.quality = category, quality
         self.paused, self.loop, self.show_help = False, True, False
         self.speed = 1.
@@ -207,6 +213,8 @@ def draw(scene, playback, offset=0):
                     line(scene, center, (1-u)*a + u*b, (*SUPPORT_COLOR[:3], .22), 2)
         sphere(scene, np.r_[c["com_pos"][i, :2], .013], COM_COLOR, .014)
 
+    if not options:
+        return
     d = playback.robot.data
     for wheel, color in enumerate(COLORS):
         if "target" in options:
@@ -230,7 +238,7 @@ def draw(scene, playback, offset=0):
 def camera_setup(camera, playback):
     camera.distance = 1.55
     camera.azimuth = 128.
-    camera.elevation = -26.
+    camera.elevation = -23. if playback.appearance_meshes else -26.
     camera.lookat[:] = playback.clip["base_pos"][playback.frame] - [0, 0, .16]
 
 
@@ -245,7 +253,8 @@ def live(playback):
     with mujoco.viewer.launch_passive(playback.robot.model, playback.robot.data,
                                       key_callback=pending.put, show_left_ui=False, show_right_ui=False) as handle:
         camera_setup(handle.cam, playback)
-        handle.opt.geomgroup[3] = 1
+        handle.opt.geomgroup[2] = 1
+        handle.opt.geomgroup[3] = not playback.appearance_meshes
         last = perf_counter()
         running = True
         while running and handle.is_running():
@@ -303,7 +312,8 @@ def render_frames(playback, frames: Iterable[int], output):
     camera = mujoco.MjvCamera()
     camera_setup(camera, playback)
     option = mujoco.MjvOption()
-    option.geomgroup[3] = 1
+    option.geomgroup[2] = 1
+    option.geomgroup[3] = not playback.appearance_meshes
     model = playback.robot.model
     model.vis.global_.offwidth = 960
     model.vis.global_.offheight = 600
@@ -323,19 +333,62 @@ def render_frames(playback, frames: Iterable[int], output):
             image.save(output / f"{playback.row['motion_id']}_{frame:03d}.png")
 
 
+def render_video(playback, output):
+    import imageio.v2 as imageio
+    from PIL import Image, ImageDraw
+
+    output.parent.mkdir(parents=True, exist_ok=True)
+    camera = mujoco.MjvCamera()
+    camera_setup(camera, playback)
+    option = mujoco.MjvOption()
+    option.geomgroup[2] = 1
+    option.geomgroup[3] = not playback.appearance_meshes
+    model = playback.robot.model
+    model.vis.global_.offwidth = 960
+    model.vis.global_.offheight = 544
+    stride = 2
+    with (
+        mujoco.Renderer(model, width=960, height=544, max_geom=1500) as renderer,
+        imageio.get_writer(output, fps=1/(stride*playback.dt), codec="libx264") as video,
+    ):
+        for frame in range(0, len(playback.yaw), stride):
+            playback.frame = frame
+            playback.show_frame()
+            camera.lookat[:] = playback.clip["base_pos"][frame] - [0, 0, .16]
+            renderer.update_scene(playback.robot.data, camera, scene_option=option)
+            draw(renderer.scene, playback, renderer.scene.ngeom)
+            image = Image.fromarray(renderer.render())
+            command = playback.row["nominal_command"]
+            phase = playback.clip["motion_phase"][frame]
+            swing = " + ".join(leg for leg, mode in zip(LEGS, phase) if mode == SWING)
+            caption = f"vx {command[0]:+.2f}   vy {command[1]:+.2f}   wz {command[2]:+.2f}"
+            status = f"{playback.clip['time'][frame]:.2f} s   |   "
+            status += f"Swing {swing}" if swing else "Four-wheel support"
+            label = ImageDraw.Draw(image)
+            label.rounded_rectangle((15, 15, 256, 67), radius=7, fill="#f4f7fb", outline="#9dabb9")
+            label.text((25, 22), caption, fill="#1c2935")
+            label.text((25, 43), status, fill="#1c2935")
+            video.append_data(np.asarray(image))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dataset", required=True, type=Path)
     parser.add_argument("--category")
     parser.add_argument("--quality", choices=QUALITIES)
     parser.add_argument("--motion", help="Start with this motion ID")
-    parser.add_argument("--render-dir", type=Path, help="Save PNG frames using offscreen MuJoCo")
+    parser.add_argument("--visual-model", type=Path, help="Go2W MJCF with vendor appearance meshes")
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument("--render-dir", type=Path, help="Save PNG frames using offscreen MuJoCo")
+    output.add_argument("--video", type=Path, help="Save a silent MP4 of the clip")
     parser.add_argument("--frames", type=int, nargs="+", default=[100])
     args = parser.parse_args()
     try:
-        playback = Playback(args.dataset, args.category, args.quality, args.motion)
+        playback = Playback(args.dataset, args.category, args.quality, args.motion, args.visual_model)
         if args.render_dir:
             render_frames(playback, args.frames, args.render_dir)
+        elif args.video:
+            render_video(playback, args.video)
         else:
             live(playback)
     except ValueError as error:

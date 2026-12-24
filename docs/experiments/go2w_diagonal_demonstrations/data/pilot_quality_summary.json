@@ -1,0 +1,294 @@
+{
+  "validation_level": "kinematic_only",
+  "physics_validated": false,
+  "generated_at": "2026-12-24T16:59:12.855890+08:00",
+  "generator_commit": "90c6db87450c4e1a6e5a01dbbdd3006c045118b5",
+  "gait": "diagonal",
+  "categories": {
+    "forward_backward": {
+      "requested": 8,
+      "saved": 8,
+      "qualified": 8,
+      "candidate": 0,
+      "rejected": 0,
+      "qualified_commands": [
+        [
+          -0.2,
+          0.0,
+          0.0
+        ],
+        [
+          -0.05,
+          0.0,
+          0.0
+        ],
+        [
+          -0.02,
+          0.0,
+          0.0
+        ],
+        [
+          -0.01,
+          0.0,
+          0.0
+        ],
+        [
+          0.01,
+          0.0,
+          0.0
+        ],
+        [
+          0.02,
+          0.0,
+          0.0
+        ],
+        [
+          0.05,
+          0.0,
+          0.0
+        ],
+        [
+          0.3,
+          0.0,
+          0.0
+        ]
+      ],
+      "generation_seconds": 1.7748833278892562,
+      "failure_reasons": {},
+      "max_metrics": {
+        "max_ik_error": 2.3055512673781017e-16,
+        "max_fk_error": 0.0,
+        "max_joint_velocity": 1.4210854715202004e-14,
+        "max_wheel_velocity": 3.5030977099969602,
+        "lateral_residual_rms": 0.0004061575046807403,
+        "rolling_residual_rms": 0.0002832397547039288,
+        "vx_plateau_rmse": 2.076571803637343e-06,
+        "vy_plateau_rmse": 0.0,
+        "wz_plateau_rmse": 0.0
+      },
+      "min_support_margin": 0.19535123682156494,
+      "collision_count": 0,
+      "max_diagonal_com_distance": 0.0,
+      "diagonal_frames": 0
+    },
+    "lateral": {
+      "requested": 8,
+      "saved": 8,
+      "qualified": 0,
+      "candidate": 8,
+      "rejected": 0,
+      "qualified_commands": [],
+      "generation_seconds": 1.8759386900346726,
+      "failure_reasons": {
+        "dynamic_diagonal_support": 8
+      },
+      "max_metrics": {
+        "max_ik_error": 4.552252871008668e-16,
+        "max_fk_error": 0.0,
+        "max_joint_velocity": 4.983037881062646,
+        "max_wheel_velocity": 0.3277116341772187,
+        "lateral_residual_rms": 0.004799972814378582,
+        "rolling_residual_rms": 2.3794391521417977e-05,
+        "vx_plateau_rmse": 0.0,
+        "vy_plateau_rmse": 1.3843812024671415e-06,
+        "wz_plateau_rmse": 0.0
+      },
+      "min_support_margin": 0.19529332620497755,
+      "collision_count": 0,
+      "max_diagonal_com_distance": 0.03905443592578613,
+      "diagonal_frames": 1104
+    },
+    "yaw": {
+      "requested": 8,
+      "saved": 8,
+      "qualified": 0,
+      "candidate": 8,
+      "rejected": 0,
+      "qualified_commands": [],
+      "generation_seconds": 1.9271845328621566,
+      "failure_reasons": {
+        "dynamic_diagonal_support": 8
+      },
+      "max_metrics": {
+        "max_ik_error": 2.9110293291727306e-16,
+        "max_fk_error": 0.0,
+        "max_joint_velocity": 4.430966757910665,
+        "max_wheel_velocity": 1.270710880577978,
+        "lateral_residual_rms": 0.0021734914427334433,
+        "rolling_residual_rms": 0.00013149567685130444,
+        "vx_plateau_rmse": 0.0,
+        "vy_plateau_rmse": 0.0,
+        "wz_plateau_rmse": 2.768762404934283e-06
+      },
+      "min_support_margin": 0.19505743483762633,
+      "collision_count": 0,
+      "max_diagonal_com_distance": 0.02239890750271376,
+      "diagonal_frames": 816
+    },
+    "standing": {
+      "requested": 1,
+      "saved": 1,
+      "qualified": 1,
+      "candidate": 0,
+      "rejected": 0,
+      "qualified_commands": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "generation_seconds": 0.22425733297131956,
+      "failure_reasons": {},
+      "max_metrics": {
+        "max_ik_error": 8.777083671441753e-17,
+        "max_fk_error": 0.0,
+        "max_joint_velocity": 7.105427357601002e-15,
+        "max_wheel_velocity": 6.8019442305615115e-15,
+        "lateral_residual_rms": 1.1885304006435297e-17,
+        "rolling_residual_rms": 1.0210628279527548e-16,
+        "vx_plateau_rmse": 0.0,
+        "vy_plateau_rmse": 0.0,
+        "wz_plateau_rmse": 0.0
+      },
+      "min_support_margin": 0.1987156550736055,
+      "collision_count": 0,
+      "max_diagonal_com_distance": 0.0,
+      "diagonal_frames": 0
+    }
+  },
+  "generation_seconds": 5.802535044029355,
+  "frame_count": 7525,
+  "space_bytes": 2984028,
+  "audited_frames": 7525,
+  "audit_seconds": 3.1207335609942675,
+  "geometry_coverage": {
+    "self_pairs": 214,
+    "nonwheel_ground_pairs": 19,
+    "wheel_ground_meshes": 4,
+    "excluded": "same link and direct parent-child"
+  },
+  "mirror_checks": [
+    {
+      "pair": [
+        "lateral_left_vy_001",
+        "lateral_right_vy_001"
+      ],
+      "base_position_rmse": 0.0,
+      "world_linear_velocity_rmse": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "yaw_rate_rmse": 0.0,
+      "joint_rmse": 1.5173707711380223e-16,
+      "within_review_thresholds": true
+    },
+    {
+      "pair": [
+        "lateral_left_vy_002",
+        "lateral_right_vy_002"
+      ],
+      "base_position_rmse": 0.0,
+      "world_linear_velocity_rmse": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "yaw_rate_rmse": 0.0,
+      "joint_rmse": 1.5106088356596388e-16,
+      "within_review_thresholds": true
+    },
+    {
+      "pair": [
+        "lateral_left_vy_005",
+        "lateral_right_vy_005"
+      ],
+      "base_position_rmse": 0.0,
+      "world_linear_velocity_rmse": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "yaw_rate_rmse": 0.0,
+      "joint_rmse": 1.4704286070382542e-16,
+      "within_review_thresholds": true
+    },
+    {
+      "pair": [
+        "lateral_left_vy_020",
+        "lateral_right_vy_020"
+      ],
+      "base_position_rmse": 0.0,
+      "world_linear_velocity_rmse": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "yaw_rate_rmse": 0.0,
+      "joint_rmse": 1.5850182444050997e-16,
+      "within_review_thresholds": true
+    },
+    {
+      "pair": [
+        "yaw_left_wz_002",
+        "yaw_right_wz_002"
+      ],
+      "base_position_rmse": 0.0,
+      "world_linear_velocity_rmse": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "yaw_rate_rmse": 0.0,
+      "joint_rmse": 1.61424451294366e-16,
+      "within_review_thresholds": true
+    },
+    {
+      "pair": [
+        "yaw_left_wz_005",
+        "yaw_right_wz_005"
+      ],
+      "base_position_rmse": 0.0,
+      "world_linear_velocity_rmse": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "yaw_rate_rmse": 0.0,
+      "joint_rmse": 1.6494807100745323e-16,
+      "within_review_thresholds": true
+    },
+    {
+      "pair": [
+        "yaw_left_wz_010",
+        "yaw_right_wz_010"
+      ],
+      "base_position_rmse": 0.0,
+      "world_linear_velocity_rmse": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "yaw_rate_rmse": 0.0,
+      "joint_rmse": 1.5906061226664238e-16,
+      "within_review_thresholds": true
+    },
+    {
+      "pair": [
+        "yaw_left_wz_040",
+        "yaw_right_wz_040"
+      ],
+      "base_position_rmse": 0.0,
+      "world_linear_velocity_rmse": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "yaw_rate_rmse": 0.0,
+      "joint_rmse": 1.5379219959019855e-16,
+      "within_review_thresholds": true
+    }
+  ],
+  "manifest_disagreements": []
+}

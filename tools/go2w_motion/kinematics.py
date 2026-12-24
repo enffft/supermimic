@@ -58,8 +58,8 @@ def wheel_rates(center_vel, carrier_omega, axis, arm):
 
 
 class Robot:
-    def __init__(self):
-        self.model = m = mujoco.MjModel.from_xml_path(str(MODEL))
+    def __init__(self, model=None):
+        self.model = m = model if model is not None else mujoco.MjModel.from_xml_path(str(MODEL))
         self.data = d = mujoco.MjData(m)
         env = yaml.safe_load(TRAIN.read_text())["env"]
         entity = env["scene"]["entities"]["robot"]

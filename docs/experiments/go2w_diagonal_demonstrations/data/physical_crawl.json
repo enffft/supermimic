@@ -1,0 +1,206 @@
+{
+  "bank": "go2w_motion_crawl",
+  "generator_commit": "4fc067525f6fe97c9e345f8498dea3f45ba3966a",
+  "bank_manifest_sha256": "e4f45834e63d822296b763017611d056565e0593b5cc2a2cb7121851c6ddd1fa",
+  "upstream_reference": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+  "backend": "MJLab MuJoCo Warp",
+  "dt": 0.02,
+  "action_order": [
+    "FL_hip_joint",
+    "FL_thigh_joint",
+    "FL_calf_joint",
+    "FR_hip_joint",
+    "FR_thigh_joint",
+    "FR_calf_joint",
+    "RL_hip_joint",
+    "RL_thigh_joint",
+    "RL_calf_joint",
+    "RR_hip_joint",
+    "RR_thigh_joint",
+    "RR_calf_joint",
+    "FL_wheel_joint",
+    "FR_wheel_joint",
+    "RL_wheel_joint",
+    "RR_wheel_joint"
+  ],
+  "default_leg_position_rad": [
+    -0.10000000149011612,
+    0.8999999761581421,
+    -1.7999999523162842,
+    0.10000000149011612,
+    0.8999999761581421,
+    -1.7999999523162842,
+    -0.10000000149011612,
+    0.8999999761581421,
+    -1.7999999523162842,
+    0.10000000149011612,
+    0.8999999761581421,
+    -1.7999999523162842
+  ],
+  "leg_action_scale_rad": [
+    0.25,
+    0.6000000238418579,
+    0.800000011920929,
+    0.25,
+    0.6000000238418579,
+    0.800000011920929,
+    0.25,
+    0.6000000238418579,
+    0.800000011920929,
+    0.25,
+    0.6000000238418579,
+    0.800000011920929
+  ],
+  "wheel_action_scale_rad_s": 35.0,
+  "wheel_velocity_noise_amplitude": 0.25,
+  "trials": [
+    {
+      "motion": "lateral_left_vy_005",
+      "command": [
+        0.0,
+        0.05,
+        0.0
+      ],
+      "seed": 2029,
+      "mode": "direct",
+      "source_quality": "candidate",
+      "trials": 8,
+      "survived": 8,
+      "passed": 0,
+      "target_travel": [
+        0.0,
+        0.2520005404949188,
+        0.0
+      ],
+      "mean_travel": [
+        -0.1773148775100708,
+        0.007488726172596216,
+        -0.05143757909536362
+      ],
+      "mean_rmse": [
+        0.17567384243011475,
+        0.10673833638429642,
+        0.385188490152359
+      ],
+      "mean_stop_velocity": [
+        -0.37466657161712646,
+        0.07342086732387543,
+        -0.3099040389060974
+      ],
+      "mean_swing_match": 0.0979020979020979,
+      "axial_slip_rmse_m_s": 0.006228426073830475,
+      "clipped_frame_fraction": 0.5966666666666667
+    },
+    {
+      "motion": "lateral_right_vy_005",
+      "command": [
+        0.0,
+        -0.05,
+        0.0
+      ],
+      "seed": 2029,
+      "mode": "direct",
+      "source_quality": "candidate",
+      "trials": 8,
+      "survived": 8,
+      "passed": 0,
+      "target_travel": [
+        0.0,
+        -0.2520005404949188,
+        0.0
+      ],
+      "mean_travel": [
+        -0.17751628160476685,
+        -0.0068414779379963875,
+        0.05100506544113159
+      ],
+      "mean_rmse": [
+        0.17218780517578125,
+        0.10751107335090637,
+        0.38513097167015076
+      ],
+      "mean_stop_velocity": [
+        -0.3545844554901123,
+        -0.07397869974374771,
+        0.3012958765029907
+      ],
+      "mean_swing_match": 0.0944055944055944,
+      "axial_slip_rmse_m_s": 0.006903206818124717,
+      "clipped_frame_fraction": 0.5966666666666667
+    },
+    {
+      "motion": "yaw_left_wz_010",
+      "command": [
+        0.0,
+        0.0,
+        0.1
+      ],
+      "seed": 2029,
+      "mode": "direct",
+      "source_quality": "qualified",
+      "trials": 8,
+      "survived": 8,
+      "passed": 0,
+      "target_travel": [
+        0.0,
+        0.0,
+        0.5040010809898376
+      ],
+      "mean_travel": [
+        -0.0529966726899147,
+        -0.027172718197107315,
+        0.09924450516700745
+      ],
+      "mean_rmse": [
+        0.07332116365432739,
+        0.09373196959495544,
+        0.20523202419281006
+      ],
+      "mean_stop_velocity": [
+        -0.05155230313539505,
+        0.06634899228811264,
+        -0.08788815140724182
+      ],
+      "mean_swing_match": 0.04487179487179487,
+      "axial_slip_rmse_m_s": 0.003998313879869706,
+      "clipped_frame_fraction": 0.72
+    },
+    {
+      "motion": "yaw_right_wz_010",
+      "command": [
+        0.0,
+        0.0,
+        -0.1
+      ],
+      "seed": 2029,
+      "mode": "direct",
+      "source_quality": "qualified",
+      "trials": 8,
+      "survived": 8,
+      "passed": 0,
+      "target_travel": [
+        0.0,
+        0.0,
+        -0.5040010809898376
+      ],
+      "mean_travel": [
+        -0.04958762973546982,
+        0.025760093703866005,
+        -0.09838048368692398
+      ],
+      "mean_rmse": [
+        0.07319193333387375,
+        0.09146007150411606,
+        0.20629644393920898
+      ],
+      "mean_stop_velocity": [
+        -0.049434028565883636,
+        -0.05895906314253807,
+        0.09238831698894501
+      ],
+      "mean_swing_match": 0.0405982905982906,
+      "axial_slip_rmse_m_s": 0.00219218945618168,
+      "clipped_frame_fraction": 0.72
+    }
+  ]
+}

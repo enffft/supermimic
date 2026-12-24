@@ -1,0 +1,1250 @@
+{
+  "format": "go2w_kinematic_reference",
+  "validation_level": "kinematic_only",
+  "physics_validated": false,
+  "generated_at": "2026-12-24T16:59:12.855890+08:00",
+  "generator_commit": "90c6db87450c4e1a6e5a01dbbdd3006c045118b5",
+  "seed": 42,
+  "dt": 0.02,
+  "quaternion_order": "wxyz",
+  "gait": "diagonal",
+  "leg_joint_names": [
+    "robot/FL_hip_joint",
+    "robot/FL_thigh_joint",
+    "robot/FL_calf_joint",
+    "robot/FR_hip_joint",
+    "robot/FR_thigh_joint",
+    "robot/FR_calf_joint",
+    "robot/RL_hip_joint",
+    "robot/RL_thigh_joint",
+    "robot/RL_calf_joint",
+    "robot/RR_hip_joint",
+    "robot/RR_thigh_joint",
+    "robot/RR_calf_joint"
+  ],
+  "wheel_joint_names": [
+    "robot/FL_wheel_joint",
+    "robot/FR_wheel_joint",
+    "robot/RL_wheel_joint",
+    "robot/RR_wheel_joint"
+  ],
+  "actuator_names": [
+    "robot/FL_hip_joint",
+    "robot/FL_thigh_joint",
+    "robot/FL_calf_joint",
+    "robot/FR_hip_joint",
+    "robot/FR_thigh_joint",
+    "robot/FR_calf_joint",
+    "robot/RL_hip_joint",
+    "robot/RL_thigh_joint",
+    "robot/RL_calf_joint",
+    "robot/RR_hip_joint",
+    "robot/RR_thigh_joint",
+    "robot/RR_calf_joint",
+    "robot/FL_wheel_joint",
+    "robot/FR_wheel_joint",
+    "robot/RL_wheel_joint",
+    "robot/RR_wheel_joint"
+  ],
+  "wheel_order": [
+    "FL",
+    "FR",
+    "RL",
+    "RR"
+  ],
+  "model": "src/unisupermimic/assets/robots/go2w/flat.xml",
+  "model_sha256": "2ae33b1635214cb1a0dd7ba32ea7550a259fefee5783a2140ab921adeb27d2b8",
+  "wheel_mesh_sha256": "51c95e80dcd41c0cf1a9575d4d7c2c89855848f7fa2c4bf28f2f10c2e3d639e2",
+  "control_config_sha256": "3c42c2400563aeb9e86a6d8f896529661f73e756f07463071ea9523eaba7a7e3",
+  "motion_phase": {
+    "STANCE": 0,
+    "ROLLING": 1,
+    "SWING": 2
+  },
+  "fields": {
+    "time": {
+      "shape": [
+        "T"
+      ],
+      "units": "s",
+      "description": "clip clock"
+    },
+    "command_nominal": {
+      "shape": [
+        3
+      ],
+      "units": "m/s, m/s, rad/s",
+      "description": "requested heading vx, vy, wz"
+    },
+    "command": {
+      "shape": [
+        "T",
+        3
+      ],
+      "units": "m/s, m/s, rad/s",
+      "description": "planned heading vx, vy, wz"
+    },
+    "base_pos_nominal": {
+      "shape": [
+        "T",
+        3
+      ],
+      "units": "m",
+      "description": "world, integrated command"
+    },
+    "base_pos": {
+      "shape": [
+        "T",
+        3
+      ],
+      "units": "m",
+      "description": "world, corrected reference"
+    },
+    "base_quat": {
+      "shape": [
+        "T",
+        4
+      ],
+      "units": "1",
+      "description": "world-from-base quaternion wxyz"
+    },
+    "base_lin_vel": {
+      "shape": [
+        "T",
+        3
+      ],
+      "units": "m/s",
+      "description": "world, derivative of reference position"
+    },
+    "base_ang_vel": {
+      "shape": [
+        "T",
+        3
+      ],
+      "units": "rad/s",
+      "description": "world, derivative of reference orientation"
+    },
+    "com_pos": {
+      "shape": [
+        "T",
+        3
+      ],
+      "units": "m",
+      "description": "world, FK subtree CoM"
+    },
+    "leg_q": {
+      "shape": [
+        "T",
+        12
+      ],
+      "units": "rad",
+      "description": "logical joint order, IK state"
+    },
+    "leg_qd": {
+      "shape": [
+        "T",
+        12
+      ],
+      "units": "rad/s",
+      "description": "logical joint order, derivative of IK state"
+    },
+    "wheel_q": {
+      "shape": [
+        "T",
+        4
+      ],
+      "units": "rad",
+      "description": "logical wheel order, unwrapped kinematic integral"
+    },
+    "wheel_qd": {
+      "shape": [
+        "T",
+        4
+      ],
+      "units": "rad/s",
+      "description": "logical wheel order, kinematic rolling estimate"
+    },
+    "wheel_center_target": {
+      "shape": [
+        "T",
+        4,
+        3
+      ],
+      "units": "m",
+      "description": "world, planned"
+    },
+    "wheel_center_fk": {
+      "shape": [
+        "T",
+        4,
+        3
+      ],
+      "units": "m",
+      "description": "world, rebuilt from reference pose"
+    },
+    "contact_point": {
+      "shape": [
+        "T",
+        4,
+        3
+      ],
+      "units": "m",
+      "description": "world, lowest wheel mesh point, including swing"
+    },
+    "contact_mask": {
+      "shape": [
+        "T",
+        4
+      ],
+      "units": "bool",
+      "description": "planned support"
+    },
+    "wheel_rate_valid": {
+      "shape": [
+        "T",
+        4
+      ],
+      "units": "bool",
+      "description": "support, within ground tolerance and valid IK"
+    },
+    "motion_phase": {
+      "shape": [
+        "T",
+        4
+      ],
+      "units": "enum",
+      "description": "planned STANCE=0, ROLLING=1, SWING=2"
+    },
+    "ik_failed": {
+      "shape": [
+        "T",
+        4
+      ],
+      "units": "bool",
+      "description": "analytic workspace/limit solver failure"
+    },
+    "ik_error": {
+      "shape": [
+        "T",
+        4
+      ],
+      "units": "m",
+      "description": "target to FK distance"
+    },
+    "rolling_residual": {
+      "shape": [
+        "T",
+        4
+      ],
+      "units": "m/s",
+      "description": "FK contact velocity along rolling direction"
+    },
+    "lateral_residual": {
+      "shape": [
+        "T",
+        4
+      ],
+      "units": "m/s",
+      "description": "FK contact velocity along horizontal wheel axis"
+    },
+    "support_margin": {
+      "shape": [
+        "T"
+      ],
+      "units": "m",
+      "description": "signed CoM margin to polygon or negative distance to diagonal support segment"
+    }
+  },
+  "motions": [
+    {
+      "motion_id": "backward_vx_020",
+      "motion_category": "forward_backward",
+      "nominal_command": [
+        -0.2,
+        0.0,
+        0.0
+      ],
+      "duration": 6.0,
+      "frame_count": 301,
+      "file_path": "motions/forward_backward/backward_vx_020.npz",
+      "quality_status": "qualified",
+      "failure_reasons": [],
+      "generator_commit": "90c6db87450c4e1a6e5a01dbbdd3006c045118b5",
+      "seed": 42,
+      "generation_time": 0.21900657808873802,
+      "planning_parameters": [
+        0.26,
+        0.05,
+        0.2,
+        0.05,
+        0.18
+      ],
+      "attempts": [
+        {
+          "parameters": [
+            0.26,
+            0.05,
+            0.2,
+            0.05,
+            0.18
+          ],
+          "quality_status": "qualified",
+          "failure_reasons": []
+        }
+      ]
+    },
+    {
+      "motion_id": "backward_vx_005",
+      "motion_category": "forward_backward",
+      "nominal_command": [
+        -0.05,
+        0.0,
+        0.0
+      ],
+      "duration": 6.0,
+      "frame_count": 301,
+      "file_path": "motions/forward_backward/backward_vx_005.npz",
+      "quality_status": "qualified",
+      "failure_reasons": [],
+      "generator_commit": "90c6db87450c4e1a6e5a01dbbdd3006c045118b5",
+      "seed": 42,
+      "generation_time": 0.2341578349005431,
+      "planning_parameters": [
+        0.26,
+        0.05,
+        0.2,
+        0.05,
+        0.18
+      ],
+      "attempts": [
+        {
+          "parameters": [
+            0.26,
+            0.05,
+            0.2,
+            0.05,
+            0.18
+          ],
+          "quality_status": "qualified",
+          "failure_reasons": []
+        }
+      ]
+    },
+    {
+      "motion_id": "backward_vx_002",
+      "motion_category": "forward_backward",
+      "nominal_command": [
+        -0.02,
+        0.0,
+        0.0
+      ],
+      "duration": 6.0,
+      "frame_count": 301,
+      "file_path": "motions/forward_backward/backward_vx_002.npz",
+      "quality_status": "qualified",
+      "failure_reasons": [],
+      "generator_commit": "90c6db87450c4e1a6e5a01dbbdd3006c045118b5",
+      "seed": 42,
+      "generation_time": 0.21095144096761942,
+      "planning_parameters": [
+        0.26,
+        0.05,
+        0.2,
+        0.05,
+        0.18
+      ],
+      "attempts": [
+        {
+          "parameters": [
+            0.26,
+            0.05,
+            0.2,
+            0.05,
+            0.18
+          ],
+          "quality_status": "qualified",
+          "failure_reasons": []
+        }
+      ]
+    },
+    {
+      "motion_id": "backward_vx_001",
+      "motion_category": "forward_backward",
+      "nominal_command": [
+        -0.01,
+        0.0,
+        0.0
+      ],
+      "duration": 6.0,
+      "frame_count": 301,
+      "file_path": "motions/forward_backward/backward_vx_001.npz",
+      "quality_status": "qualified",
+      "failure_reasons": [],
+      "generator_commit": "90c6db87450c4e1a6e5a01dbbdd3006c045118b5",
+      "seed": 42,
+      "generation_time": 0.22981621697545052,
+      "planning_parameters": [
+        0.26,
+        0.05,
+        0.2,
+        0.05,
+        0.18
+      ],
+      "attempts": [
+        {
+          "parameters": [
+            0.26,
+            0.05,
+            0.2,
+            0.05,
+            0.18
+          ],
+          "quality_status": "qualified",
+          "failure_reasons": []
+        }
+      ]
+    },
+    {
+      "motion_id": "forward_vx_001",
+      "motion_category": "forward_backward",
+      "nominal_command": [
+        0.01,
+        0.0,
+        0.0
+      ],
+      "duration": 6.0,
+      "frame_count": 301,
+      "file_path": "motions/forward_backward/forward_vx_001.npz",
+      "quality_status": "qualified",
+      "failure_reasons": [],
+      "generator_commit": "90c6db87450c4e1a6e5a01dbbdd3006c045118b5",
+      "seed": 42,
+      "generation_time": 0.21330541197676212,
+      "planning_parameters": [
+        0.26,
+        0.05,
+        0.2,
+        0.05,
+        0.18
+      ],
+      "attempts": [
+        {
+          "parameters": [
+            0.26,
+            0.05,
+            0.2,
+            0.05,
+            0.18
+          ],
+          "quality_status": "qualified",
+          "failure_reasons": []
+        }
+      ]
+    },
+    {
+      "motion_id": "forward_vx_002",
+      "motion_category": "forward_backward",
+      "nominal_command": [
+        0.02,
+        0.0,
+        0.0
+      ],
+      "duration": 6.0,
+      "frame_count": 301,
+      "file_path": "motions/forward_backward/forward_vx_002.npz",
+      "quality_status": "qualified",
+      "failure_reasons": [],
+      "generator_commit": "90c6db87450c4e1a6e5a01dbbdd3006c045118b5",
+      "seed": 42,
+      "generation_time": 0.23512858396861702,
+      "planning_parameters": [
+        0.26,
+        0.05,
+        0.2,
+        0.05,
+        0.18
+      ],
+      "attempts": [
+        {
+          "parameters": [
+            0.26,
+            0.05,
+            0.2,
+            0.05,
+            0.18
+          ],
+          "quality_status": "qualified",
+          "failure_reasons": []
+        }
+      ]
+    },
+    {
+      "motion_id": "forward_vx_005",
+      "motion_category": "forward_backward",
+      "nominal_command": [
+        0.05,
+        0.0,
+        0.0
+      ],
+      "duration": 6.0,
+      "frame_count": 301,
+      "file_path": "motions/forward_backward/forward_vx_005.npz",
+      "quality_status": "qualified",
+      "failure_reasons": [],
+      "generator_commit": "90c6db87450c4e1a6e5a01dbbdd3006c045118b5",
+      "seed": 42,
+      "generation_time": 0.22433738398831338,
+      "planning_parameters": [
+        0.26,
+        0.05,
+        0.2,
+        0.05,
+        0.18
+      ],
+      "attempts": [
+        {
+          "parameters": [
+            0.26,
+            0.05,
+            0.2,
+            0.05,
+            0.18
+          ],
+          "quality_status": "qualified",
+          "failure_reasons": []
+        }
+      ]
+    },
+    {
+      "motion_id": "forward_vx_030",
+      "motion_category": "forward_backward",
+      "nominal_command": [
+        0.3,
+        0.0,
+        0.0
+      ],
+      "duration": 6.0,
+      "frame_count": 301,
+      "file_path": "motions/forward_backward/forward_vx_030.npz",
+      "quality_status": "qualified",
+      "failure_reasons": [],
+      "generator_commit": "90c6db87450c4e1a6e5a01dbbdd3006c045118b5",
+      "seed": 42,
+      "generation_time": 0.2081798770232126,
+      "planning_parameters": [
+        0.26,
+        0.05,
+        0.2,
+        0.05,
+        0.18
+      ],
+      "attempts": [
+        {
+          "parameters": [
+            0.26,
+            0.05,
+            0.2,
+            0.05,
+            0.18
+          ],
+          "quality_status": "qualified",
+          "failure_reasons": []
+        }
+      ]
+    },
+    {
+      "motion_id": "lateral_right_vy_020",
+      "motion_category": "lateral",
+      "nominal_command": [
+        0.0,
+        -0.2,
+        0.0
+      ],
+      "duration": 6.0,
+      "frame_count": 301,
+      "file_path": "motions/lateral/lateral_right_vy_020.npz",
+      "quality_status": "candidate",
+      "failure_reasons": [
+        "dynamic_diagonal_support"
+      ],
+      "generator_commit": "90c6db87450c4e1a6e5a01dbbdd3006c045118b5",
+      "seed": 42,
+      "generation_time": 0.2328052381053567,
+      "planning_parameters": [
+        0.26,
+        0.05,
+        0.2,
+        0.05,
+        0.18
+      ],
+      "attempts": [
+        {
+          "parameters": [
+            0.26,
+            0.05,
+            0.2,
+            0.05,
+            0.18
+          ],
+          "quality_status": "candidate",
+          "failure_reasons": [
+            "dynamic_diagonal_support"
+          ]
+        }
+      ]
+    },
+    {
+      "motion_id": "lateral_right_vy_005",
+      "motion_category": "lateral",
+      "nominal_command": [
+        0.0,
+        -0.05,
+        0.0
+      ],
+      "duration": 6.0,
+      "frame_count": 301,
+      "file_path": "motions/lateral/lateral_right_vy_005.npz",
+      "quality_status": "candidate",
+      "failure_reasons": [
+        "dynamic_diagonal_support"
+      ],
+      "generator_commit": "90c6db87450c4e1a6e5a01dbbdd3006c045118b5",
+      "seed": 42,
+      "generation_time": 0.22080605395603925,
+      "planning_parameters": [
+        0.26,
+        0.05,
+        0.2,
+        0.05,
+        0.18
+      ],
+      "attempts": [
+        {
+          "parameters": [
+            0.26,
+            0.05,
+            0.2,
+            0.05,
+            0.18
+          ],
+          "quality_status": "candidate",
+          "failure_reasons": [
+            "dynamic_diagonal_support"
+          ]
+        }
+      ]
+    },
+    {
+      "motion_id": "lateral_right_vy_002",
+      "motion_category": "lateral",
+      "nominal_command": [
+        0.0,
+        -0.02,
+        0.0
+      ],
+      "duration": 6.0,
+      "frame_count": 301,
+      "file_path": "motions/lateral/lateral_right_vy_002.npz",
+      "quality_status": "candidate",
+      "failure_reasons": [
+        "dynamic_diagonal_support"
+      ],
+      "generator_commit": "90c6db87450c4e1a6e5a01dbbdd3006c045118b5",
+      "seed": 42,
+      "generation_time": 0.2412525920663029,
+      "planning_parameters": [
+        0.26,
+        0.05,
+        0.2,
+        0.05,
+        0.18
+      ],
+      "attempts": [
+        {
+          "parameters": [
+            0.26,
+            0.05,
+            0.2,
+            0.05,
+            0.18
+          ],
+          "quality_status": "candidate",
+          "failure_reasons": [
+            "dynamic_diagonal_support"
+          ]
+        }
+      ]
+    },
+    {
+      "motion_id": "lateral_right_vy_001",
+      "motion_category": "lateral",
+      "nominal_command": [
+        0.0,
+        -0.01,
+        0.0
+      ],
+      "duration": 6.0,
+      "frame_count": 301,
+      "file_path": "motions/lateral/lateral_right_vy_001.npz",
+      "quality_status": "candidate",
+      "failure_reasons": [
+        "dynamic_diagonal_support"
+      ],
+      "generator_commit": "90c6db87450c4e1a6e5a01dbbdd3006c045118b5",
+      "seed": 42,
+      "generation_time": 0.23477642703801394,
+      "planning_parameters": [
+        0.26,
+        0.05,
+        0.2,
+        0.05,
+        0.18
+      ],
+      "attempts": [
+        {
+          "parameters": [
+            0.26,
+            0.05,
+            0.2,
+            0.05,
+            0.18
+          ],
+          "quality_status": "candidate",
+          "failure_reasons": [
+            "dynamic_diagonal_support"
+          ]
+        }
+      ]
+    },
+    {
+      "motion_id": "lateral_left_vy_001",
+      "motion_category": "lateral",
+      "nominal_command": [
+        0.0,
+        0.01,
+        0.0
+      ],
+      "duration": 6.0,
+      "frame_count": 301,
+      "file_path": "motions/lateral/lateral_left_vy_001.npz",
+      "quality_status": "candidate",
+      "failure_reasons": [
+        "dynamic_diagonal_support"
+      ],
+      "generator_commit": "90c6db87450c4e1a6e5a01dbbdd3006c045118b5",
+      "seed": 42,
+      "generation_time": 0.23569344903808087,
+      "planning_parameters": [
+        0.26,
+        0.05,
+        0.2,
+        0.05,
+        0.18
+      ],
+      "attempts": [
+        {
+          "parameters": [
+            0.26,
+            0.05,
+            0.2,
+            0.05,
+            0.18
+          ],
+          "quality_status": "candidate",
+          "failure_reasons": [
+            "dynamic_diagonal_support"
+          ]
+        }
+      ]
+    },
+    {
+      "motion_id": "lateral_left_vy_002",
+      "motion_category": "lateral",
+      "nominal_command": [
+        0.0,
+        0.02,
+        0.0
+      ],
+      "duration": 6.0,
+      "frame_count": 301,
+      "file_path": "motions/lateral/lateral_left_vy_002.npz",
+      "quality_status": "candidate",
+      "failure_reasons": [
+        "dynamic_diagonal_support"
+      ],
+      "generator_commit": "90c6db87450c4e1a6e5a01dbbdd3006c045118b5",
+      "seed": 42,
+      "generation_time": 0.23886077594943345,
+      "planning_parameters": [
+        0.26,
+        0.05,
+        0.2,
+        0.05,
+        0.18
+      ],
+      "attempts": [
+        {
+          "parameters": [
+            0.26,
+            0.05,
+            0.2,
+            0.05,
+            0.18
+          ],
+          "quality_status": "candidate",
+          "failure_reasons": [
+            "dynamic_diagonal_support"
+          ]
+        }
+      ]
+    },
+    {
+      "motion_id": "lateral_left_vy_005",
+      "motion_category": "lateral",
+      "nominal_command": [
+        0.0,
+        0.05,
+        0.0
+      ],
+      "duration": 6.0,
+      "frame_count": 301,
+      "file_path": "motions/lateral/lateral_left_vy_005.npz",
+      "quality_status": "candidate",
+      "failure_reasons": [
+        "dynamic_diagonal_support"
+      ],
+      "generator_commit": "90c6db87450c4e1a6e5a01dbbdd3006c045118b5",
+      "seed": 42,
+      "generation_time": 0.24315666395705193,
+      "planning_parameters": [
+        0.26,
+        0.05,
+        0.2,
+        0.05,
+        0.18
+      ],
+      "attempts": [
+        {
+          "parameters": [
+            0.26,
+            0.05,
+            0.2,
+            0.05,
+            0.18
+          ],
+          "quality_status": "candidate",
+          "failure_reasons": [
+            "dynamic_diagonal_support"
+          ]
+        }
+      ]
+    },
+    {
+      "motion_id": "lateral_left_vy_020",
+      "motion_category": "lateral",
+      "nominal_command": [
+        0.0,
+        0.2,
+        0.0
+      ],
+      "duration": 6.0,
+      "frame_count": 301,
+      "file_path": "motions/lateral/lateral_left_vy_020.npz",
+      "quality_status": "candidate",
+      "failure_reasons": [
+        "dynamic_diagonal_support"
+      ],
+      "generator_commit": "90c6db87450c4e1a6e5a01dbbdd3006c045118b5",
+      "seed": 42,
+      "generation_time": 0.2285874899243936,
+      "planning_parameters": [
+        0.26,
+        0.05,
+        0.2,
+        0.05,
+        0.18
+      ],
+      "attempts": [
+        {
+          "parameters": [
+            0.26,
+            0.05,
+            0.2,
+            0.05,
+            0.18
+          ],
+          "quality_status": "candidate",
+          "failure_reasons": [
+            "dynamic_diagonal_support"
+          ]
+        }
+      ]
+    },
+    {
+      "motion_id": "yaw_right_wz_040",
+      "motion_category": "yaw",
+      "nominal_command": [
+        0.0,
+        0.0,
+        -0.4
+      ],
+      "duration": 6.0,
+      "frame_count": 301,
+      "file_path": "motions/yaw/yaw_right_wz_040.npz",
+      "quality_status": "candidate",
+      "failure_reasons": [
+        "dynamic_diagonal_support"
+      ],
+      "generator_commit": "90c6db87450c4e1a6e5a01dbbdd3006c045118b5",
+      "seed": 42,
+      "generation_time": 0.24033003591466695,
+      "planning_parameters": [
+        0.26,
+        0.05,
+        0.2,
+        0.05,
+        0.18
+      ],
+      "attempts": [
+        {
+          "parameters": [
+            0.26,
+            0.05,
+            0.2,
+            0.05,
+            0.18
+          ],
+          "quality_status": "candidate",
+          "failure_reasons": [
+            "dynamic_diagonal_support"
+          ]
+        }
+      ]
+    },
+    {
+      "motion_id": "yaw_right_wz_010",
+      "motion_category": "yaw",
+      "nominal_command": [
+        0.0,
+        0.0,
+        -0.1
+      ],
+      "duration": 6.0,
+      "frame_count": 301,
+      "file_path": "motions/yaw/yaw_right_wz_010.npz",
+      "quality_status": "candidate",
+      "failure_reasons": [
+        "dynamic_diagonal_support"
+      ],
+      "generator_commit": "90c6db87450c4e1a6e5a01dbbdd3006c045118b5",
+      "seed": 42,
+      "generation_time": 0.23260838096030056,
+      "planning_parameters": [
+        0.26,
+        0.05,
+        0.2,
+        0.05,
+        0.18
+      ],
+      "attempts": [
+        {
+          "parameters": [
+            0.26,
+            0.05,
+            0.2,
+            0.05,
+            0.18
+          ],
+          "quality_status": "candidate",
+          "failure_reasons": [
+            "dynamic_diagonal_support"
+          ]
+        }
+      ]
+    },
+    {
+      "motion_id": "yaw_right_wz_005",
+      "motion_category": "yaw",
+      "nominal_command": [
+        0.0,
+        0.0,
+        -0.05
+      ],
+      "duration": 6.0,
+      "frame_count": 301,
+      "file_path": "motions/yaw/yaw_right_wz_005.npz",
+      "quality_status": "candidate",
+      "failure_reasons": [
+        "dynamic_diagonal_support"
+      ],
+      "generator_commit": "90c6db87450c4e1a6e5a01dbbdd3006c045118b5",
+      "seed": 42,
+      "generation_time": 0.23460045107640326,
+      "planning_parameters": [
+        0.26,
+        0.05,
+        0.2,
+        0.05,
+        0.18
+      ],
+      "attempts": [
+        {
+          "parameters": [
+            0.26,
+            0.05,
+            0.2,
+            0.05,
+            0.18
+          ],
+          "quality_status": "candidate",
+          "failure_reasons": [
+            "dynamic_diagonal_support"
+          ]
+        }
+      ]
+    },
+    {
+      "motion_id": "yaw_right_wz_002",
+      "motion_category": "yaw",
+      "nominal_command": [
+        0.0,
+        0.0,
+        -0.02
+      ],
+      "duration": 6.0,
+      "frame_count": 301,
+      "file_path": "motions/yaw/yaw_right_wz_002.npz",
+      "quality_status": "candidate",
+      "failure_reasons": [
+        "dynamic_diagonal_support"
+      ],
+      "generator_commit": "90c6db87450c4e1a6e5a01dbbdd3006c045118b5",
+      "seed": 42,
+      "generation_time": 0.25164563895668834,
+      "planning_parameters": [
+        0.26,
+        0.05,
+        0.2,
+        0.05,
+        0.18
+      ],
+      "attempts": [
+        {
+          "parameters": [
+            0.26,
+            0.05,
+            0.2,
+            0.05,
+            0.18
+          ],
+          "quality_status": "candidate",
+          "failure_reasons": [
+            "dynamic_diagonal_support"
+          ]
+        }
+      ]
+    },
+    {
+      "motion_id": "yaw_left_wz_002",
+      "motion_category": "yaw",
+      "nominal_command": [
+        0.0,
+        0.0,
+        0.02
+      ],
+      "duration": 6.0,
+      "frame_count": 301,
+      "file_path": "motions/yaw/yaw_left_wz_002.npz",
+      "quality_status": "candidate",
+      "failure_reasons": [
+        "dynamic_diagonal_support"
+      ],
+      "generator_commit": "90c6db87450c4e1a6e5a01dbbdd3006c045118b5",
+      "seed": 42,
+      "generation_time": 0.23840125498827547,
+      "planning_parameters": [
+        0.26,
+        0.05,
+        0.2,
+        0.05,
+        0.18
+      ],
+      "attempts": [
+        {
+          "parameters": [
+            0.26,
+            0.05,
+            0.2,
+            0.05,
+            0.18
+          ],
+          "quality_status": "candidate",
+          "failure_reasons": [
+            "dynamic_diagonal_support"
+          ]
+        }
+      ]
+    },
+    {
+      "motion_id": "yaw_left_wz_005",
+      "motion_category": "yaw",
+      "nominal_command": [
+        0.0,
+        0.0,
+        0.05
+      ],
+      "duration": 6.0,
+      "frame_count": 301,
+      "file_path": "motions/yaw/yaw_left_wz_005.npz",
+      "quality_status": "candidate",
+      "failure_reasons": [
+        "dynamic_diagonal_support"
+      ],
+      "generator_commit": "90c6db87450c4e1a6e5a01dbbdd3006c045118b5",
+      "seed": 42,
+      "generation_time": 0.2425391050055623,
+      "planning_parameters": [
+        0.26,
+        0.05,
+        0.2,
+        0.05,
+        0.18
+      ],
+      "attempts": [
+        {
+          "parameters": [
+            0.26,
+            0.05,
+            0.2,
+            0.05,
+            0.18
+          ],
+          "quality_status": "candidate",
+          "failure_reasons": [
+            "dynamic_diagonal_support"
+          ]
+        }
+      ]
+    },
+    {
+      "motion_id": "yaw_left_wz_010",
+      "motion_category": "yaw",
+      "nominal_command": [
+        0.0,
+        0.0,
+        0.1
+      ],
+      "duration": 6.0,
+      "frame_count": 301,
+      "file_path": "motions/yaw/yaw_left_wz_010.npz",
+      "quality_status": "candidate",
+      "failure_reasons": [
+        "dynamic_diagonal_support"
+      ],
+      "generator_commit": "90c6db87450c4e1a6e5a01dbbdd3006c045118b5",
+      "seed": 42,
+      "generation_time": 0.2563599549466744,
+      "planning_parameters": [
+        0.26,
+        0.05,
+        0.2,
+        0.05,
+        0.18
+      ],
+      "attempts": [
+        {
+          "parameters": [
+            0.26,
+            0.05,
+            0.2,
+            0.05,
+            0.18
+          ],
+          "quality_status": "candidate",
+          "failure_reasons": [
+            "dynamic_diagonal_support"
+          ]
+        }
+      ]
+    },
+    {
+      "motion_id": "yaw_left_wz_040",
+      "motion_category": "yaw",
+      "nominal_command": [
+        0.0,
+        0.0,
+        0.4
+      ],
+      "duration": 6.0,
+      "frame_count": 301,
+      "file_path": "motions/yaw/yaw_left_wz_040.npz",
+      "quality_status": "candidate",
+      "failure_reasons": [
+        "dynamic_diagonal_support"
+      ],
+      "generator_commit": "90c6db87450c4e1a6e5a01dbbdd3006c045118b5",
+      "seed": 42,
+      "generation_time": 0.23069971101358533,
+      "planning_parameters": [
+        0.26,
+        0.05,
+        0.2,
+        0.05,
+        0.18
+      ],
+      "attempts": [
+        {
+          "parameters": [
+            0.26,
+            0.05,
+            0.2,
+            0.05,
+            0.18
+          ],
+          "quality_status": "candidate",
+          "failure_reasons": [
+            "dynamic_diagonal_support"
+          ]
+        }
+      ]
+    },
+    {
+      "motion_id": "standing",
+      "motion_category": "standing",
+      "nominal_command": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "duration": 6.0,
+      "frame_count": 301,
+      "file_path": "motions/standing/standing.npz",
+      "quality_status": "qualified",
+      "failure_reasons": [],
+      "generator_commit": "90c6db87450c4e1a6e5a01dbbdd3006c045118b5",
+      "seed": 42,
+      "generation_time": 0.22425733297131956,
+      "planning_parameters": [
+        0.26,
+        0.05,
+        0.2,
+        0.05,
+        0.18
+      ],
+      "attempts": [
+        {
+          "parameters": [
+            0.26,
+            0.05,
+            0.2,
+            0.05,
+            0.18
+          ],
+          "quality_status": "qualified",
+          "failure_reasons": []
+        }
+      ]
+    }
+  ],
+  "generation_seconds": 5.802535044029355
+}

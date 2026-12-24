@@ -21,6 +21,10 @@ from supermimic.sugarv2.command_latent import (
     conditions,
     motor_coordinates,
 )
+from supermimic.sugarv2.command_latent_cvae import (
+    ARCHITECTURE_ID as CVAE_ARCHITECTURE_ID,
+    load_cvae_state,
+)
 from supermimic.sugarv2.command_latent_data import (
     assets,
     digest,
@@ -51,6 +55,7 @@ from supermimic.sugarv2.tracking_control import (
     exploration_units,
     explored_motor,
     new_pd_actor,
+    new_cvae_actor,
 )
 from supermimic.sugarv2.tracking_imagination import TrackingImagination, lambda_returns
 from supermimic.sugarv2.tracking_model_learning import (
@@ -110,11 +115,12 @@ def compile_kernel(fn, *, preserve_rounding=False):
 
 def read_teacher(path, actor, identity, *, allow_historical=False):
     saved = torch.load(path, map_location="cpu", weights_only=True, mmap=True)
-    if (saved.get("schema"), saved.get("input_contract"), saved.get("network_contract")) != (
-        CONTRACT,
-        INPUT_CONTRACT,
-        NETWORK_CONTRACT,
-    ):
+    expected = (
+        getattr(actor, "checkpoint_schema", CONTRACT),
+        getattr(actor, "input_contract", INPUT_CONTRACT),
+        getattr(actor, "network_contract", NETWORK_CONTRACT),
+    )
+    if (saved.get("schema"), saved.get("input_contract"), saved.get("network_contract")) != expected:
         raise ValueError("Incompatible Teacher input or network contract")
     provenance = saved["identity"]
     compatible = provenance == identity or (
@@ -360,7 +366,17 @@ def train_loop(args, original, lane, development, preparation_start):
         "gripper": GRIPPER_CONTROL,
         "policy_action": POLICY_ACTION_CONTRACT,
     }
-    actor = new_pd_actor(bank.execution_spec, device)
+    actor = (
+        new_cvae_actor(bank.execution_spec, device)
+        if getattr(args, "actor_architecture", "deterministic") == "cvae"
+        else new_pd_actor(bank.execution_spec, device)
+    )
+    cvae_init = getattr(args, "cvae_init", None)
+    if cvae_init is not None:
+        if getattr(args, "actor_architecture", "deterministic") != "cvae":
+            raise ValueError("--cvae-init requires --actor-architecture cvae")
+        payload = torch.load(cvae_init, map_location="cpu", weights_only=True)
+        load_cvae_state(actor, payload)
     actor_cpu = deepcopy(actor).cpu()
     model = TrackingWorldModel(
         bank.execution_spec, lane.floor, TcpKinematics(lane, device), joint_limits=True
@@ -435,6 +451,12 @@ def train_loop(args, original, lane, development, preparation_start):
             "selection", "eval_every_minutes", "eval_at_start", "eval_at_end", "checkpoint_keep",
         )
     }
+    contract["actor_architecture"] = getattr(args, "actor_architecture", "deterministic")
+    contract["architecture_id"] = getattr(actor, "architecture_id", "m1_command_latent_deterministic_v1")
+    if contract["actor_architecture"] == "deterministic":
+        contract.pop("actor_architecture")
+        contract.pop("architecture_id")
+        contract.pop("cvae_init", None)
     if args.noise_si is None:
         contract.pop("noise_si")
     if args.reward_version == "baseline" and args.actor_bootstrap_weight == 1.:
@@ -484,8 +506,10 @@ def train_loop(args, original, lane, development, preparation_start):
                 source_contract.pop(key, None)
             if args.actor_bootstrap_weight != 0. or args.reward_version != "tracking_only_v1":
                 raise ValueError("Bank warm start requires the audited C reward contract")
-        if (source_contract != expected_contract or saved["input_contract"] != INPUT_CONTRACT
-                or saved["network_contract"] != NETWORK_CONTRACT):
+        actor_input_contract = getattr(actor, "input_contract", INPUT_CONTRACT)
+        actor_network_contract = getattr(actor, "network_contract", NETWORK_CONTRACT)
+        if (source_contract != expected_contract or saved["input_contract"] != actor_input_contract
+                or saved["network_contract"] != actor_network_contract):
             differences = sorted(key for key in expected_contract.keys() | source_contract.keys()
                                  if expected_contract.get(key) != source_contract.get(key))
             raise ValueError(f"Incompatible SuperMimic initialization/resume: {differences}")
@@ -584,10 +608,11 @@ def train_loop(args, original, lane, development, preparation_start):
     def pair():
         return {
             "teacher": {
-                "schema": CONTRACT,
+                "schema": getattr(actor, "checkpoint_schema", CONTRACT),
                 "stage": "assisted_reference_tracking",
-                "input_contract": INPUT_CONTRACT,
-                "network_contract": NETWORK_CONTRACT,
+                "input_contract": getattr(actor, "input_contract", INPUT_CONTRACT),
+                "network_contract": getattr(actor, "network_contract", NETWORK_CONTRACT),
+                "architecture_id": getattr(actor, "architecture_id", "m1_command_latent_deterministic_v1"),
                 "identity": identity,
                 "actor": actor.state_dict(),
                 "block": iteration,
@@ -921,7 +946,13 @@ def evaluation_actor(args, original, scene, output):
         [Path(scene["path"])], output / "scene.xml", args.cpus, with_tables=False
     )
     try:
-        actor = new_pd_actor(lane.bank.execution_spec, args.device, historical=historical)
+        architecture = header.get("architecture_id", "m1_command_latent_deterministic_v1")
+        if architecture == CVAE_ARCHITECTURE_ID:
+            actor = new_cvae_actor(lane.bank.execution_spec, args.device, historical=historical)
+        elif architecture == "m1_command_latent_deterministic_v1":
+            actor = new_pd_actor(lane.bank.execution_spec, args.device, historical=historical)
+        else:
+            raise ValueError(f"Unknown Teacher architecture {architecture}")
         identity = {
             "controller": digest(args.controller),
             "control": lane.bank.prior_identity["control"],

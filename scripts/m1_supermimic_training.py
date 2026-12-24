@@ -38,6 +38,14 @@ def parse_args(argv=None):
     train.add_argument("--episode-limit", type=int, default=11100)
     train.add_argument("--warmup", type=int, default=300)
     train.add_argument("--actor-lr", type=float, default=6e-5)
+    train.add_argument(
+        "--actor-architecture", choices=("deterministic", "cvae"), default="deterministic",
+        help="Select the explicitly versioned Teacher actor architecture",
+    )
+    train.add_argument(
+        "--cvae-init", type=Path,
+        help="CVAE representation pretraining checkpoint used to initialize a CVAE actor",
+    )
     train.add_argument("--actor-ramp", type=int, default=1000)
     train.add_argument("--actor-hold", type=int, default=20000)
     train.add_argument(
@@ -113,6 +121,8 @@ def parse_args(argv=None):
         parser.error("--per-count must be positive")
     if args.mode == "train":
         args.selection = args.selection or ("tracking" if args.reward_version == "tracking_only_v1" else "task")
+        if args.cvae_init is not None and args.actor_architecture != "cvae":
+            parser.error("--cvae-init requires --actor-architecture cvae")
         if args.initialize is not None and args.reward_version == "baseline":
             parser.error("--initialize requires a new reward contract and a complete compatible checkpoint")
         if args.checkpoint_keep < 1:

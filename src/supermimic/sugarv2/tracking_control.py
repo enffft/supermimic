@@ -5,6 +5,7 @@ import torch
 from supermimic.sugarv2.command_latent import (
     ACTION_GROUPS, ActionDecoder, CommandLatentTeacher, motor_coordinates, motion_bounds,
 )
+from supermimic.sugarv2.command_latent_cvae import CVAECommandLatentTeacher
 from supermimic.sugarv2.dynamic_execution import motion_to_motor23
 
 PD_CONTROL = "m1_motion23_pure_pd"
@@ -155,6 +156,17 @@ def new_pd_actor(spec, device, *, historical=False):
     bounds = None if historical else policy_action_bounds(spec)
     decoder = ActionDecoder(spec, center, scale, policy_bounds=bounds)
     return CommandLatentTeacher(decoder, reference_birth=motor_coordinates(spec)[0]).to(device)
+
+
+def new_cvae_actor(spec, device, *, historical=False):
+    """Create the isolated CVAE Teacher with the audited action contract."""
+    center = spec.motor_center.new_tensor(PROPRIO_CENTER)
+    scale = spec.motor_center.new_tensor(PROPRIO_SCALE)
+    bounds = None if historical else policy_action_bounds(spec)
+    decoder = ActionDecoder(spec, center, scale, policy_bounds=bounds)
+    return CVAECommandLatentTeacher(
+        decoder, reference_birth=motor_coordinates(spec)[0]
+    ).to(device)
 
 
 def exploration_units(values, like):

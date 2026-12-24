@@ -44,4 +44,5 @@ def aligned_source(reference, *, accelerated=False, optimization_config=None, mo
             shutil.copyfile(optimization_config, root / "precision_optimization_config.json")
         if motion_estimation_config is not None:
             subprocess.run(["git", "apply", str(TOOL_DIR / "motion_estimation.patch")], cwd=root, check=True)
+            subprocess.run(["git", "apply", str(TOOL_DIR / "reference_tracking.patch")], cwd=root, check=True)
         yield root

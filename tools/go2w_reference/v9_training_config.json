@@ -57,5 +57,7 @@
   "wm_execution": "fixed_shape_compiled",
   "compile_critic_loss": true,
   "compile_lambda_returns": true,
-  "actor_observe_wheel_velocity": true
+  "actor_observe_wheel_velocity": true,
+  "reference_tracking_config": "tools/go2w_reference/reference_tracking_config.json",
+  "motion_bank": "data/go2w_motion_bank"
 }

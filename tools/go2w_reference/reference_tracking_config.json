@@ -1,0 +1,31 @@
+{
+  "mode": "reference_tracking",
+  "rsi_fraction": 0.40,
+  "reference_horizon": 32,
+  "weights": {
+    "base_linear_velocity": 0.20,
+    "base_angular_velocity": 0.10,
+    "se2_motion": 0.15,
+    "leg_position": 0.20,
+    "leg_velocity": 0.08,
+    "wheel_velocity": 0.10,
+    "wheel_center": 0.05,
+    "contact": 0.07,
+    "body_height_attitude": 0.05
+  },
+  "scales": {
+    "base_linear_m_s": 0.015,
+    "base_angular_rad_s": 0.04,
+    "se2_m": 0.025,
+    "leg_position_rad": 0.12,
+    "leg_velocity_rad_s": 0.60,
+    "wheel_velocity_rad_s": 2.0,
+    "wheel_center_m": 0.025,
+    "contact": 0.35,
+    "height_m": 0.025,
+    "attitude_rad": 0.12
+  },
+  "failure_weight": 20.0,
+  "reference_statuses": ["qualified", "candidate"],
+  "critic_condition": ["command", "contact", "phase"]
+}

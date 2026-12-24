@@ -34,6 +34,8 @@ def config_flags(path):
         elif isinstance(value, list):
             flags.extend([flag, *map(str, value)])
         else:
+            if key in ("reference_tracking_config", "motion_bank"):
+                value = str((TOOL_DIR.parent.parent / str(value)).resolve())
             flags.extend([flag, str(value)])
     return flags
 

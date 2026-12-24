@@ -1,0 +1,247 @@
+{
+  "framework": "tools/go2w_reference/train.py -> pinned V9 materialization",
+  "reference_sha": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+  "motion_bank_manifest_sha256": "1fa34f3b0e1e966e61a8a876a39ea1413244ce9a2ed420eb2bf9162d49722d",
+  "small_complete_chain": {
+    "environment_count": 4,
+    "iterations": 160,
+    "metrics": {
+      "step": 160,
+      "actor_lr": 9.599354606737995e-06,
+      "archive_windows": 1,
+      "env_steps": 160,
+      "total_transitions": 640,
+      "num_steps_per_env": 1,
+      "wm_loss": 110.63961029052734,
+      "actor_loss": -0.02085256017744541,
+      "critic_loss": 0.000804445706307888,
+      "reward": 0.00051115732640028,
+      "falls": 1,
+      "interval_steps": 20,
+      "velocity_mae": [
+        0.09630552679300308,
+        0.0672096312046051,
+        0.23433195054531097
+      ],
+      "policy_updates": 11,
+      "wm_optimizer_steps": 153,
+      "actor_optimizer_steps": 11,
+      "critic_optimizer_steps": 11,
+      "target_critic_updates": 11,
+      "skipped_updates": 0,
+      "invalid_env_resets": 0,
+      "elapsed_s": 61.32695152901579,
+      "actor_gradient_l2": 0.24419566988945007,
+      "wheel_input_gradient_l2": 0.005163203924894333,
+      "optimizer_learning_rates": {
+        "world_model": 0.0002,
+        "actor": 9.599354606737995e-06,
+        "critic": 0.0002,
+        "estimator": 0.0001
+      },
+      "motion_estimator": {
+        "losses": [
+          0.09591279923915863,
+          0.07780995219945908,
+          0.06805375218391418,
+          6.136303272796795e-05
+        ],
+        "gradient_norms": null,
+        "updates": 11,
+        "diagnostic_update": null,
+        "anchor_age_mean": 11.0,
+        "anchor_age_max": 11
+      },
+      "execution_modes": {
+        "wm_execution": "fixed_shape_eager",
+        "wm_fixed_shape_path_installed": true,
+        "wm_compiled": false,
+        "critic_loss_compiled": true,
+        "lambda_returns_compiled": true,
+        "imagination_requested_compiled": true,
+        "imagination_compiled": true,
+        "execution": "queued",
+        "precision": "fp32",
+        "estimator_step_compiled": true
+      },
+      "execution_calls": {
+        "world_model_fit_calls": 153,
+        "wm_fixed_shape_fit_calls": 153,
+        "imagination_calls": 11,
+        "critic_loss_calls": 11,
+        "lambda_return_calls": 11
+      },
+      "nonwheel_terminations": 4,
+      "contact_bce": 0.6324664354324341,
+      "contact_force_loss": 0.029659975320100784,
+      "collision_bce": 0.01877819001674652,
+      "collision_label_rate": 0.0,
+      "collision_prediction_mean": 0.00934432353824377,
+      "collision_label_count": 32.0,
+      "terrain_level_mean": 0.0,
+      "terrain_level_max": 0,
+      "command_negative_vx_fraction": 0.25,
+      "command_abs_max": [
+        0.019999999552965164,
+        0.07999999821186066,
+        0.0
+      ]
+    },
+    "output": "/tmp/go2w-ref-v9-direct-run5"
+  },
+  "large_complete_chain": {
+    "environment_count": 2048,
+    "iterations": 160,
+    "metrics": {
+      "step": 160,
+      "actor_lr": 9.599354606737995e-06,
+      "archive_windows": 4866,
+      "env_steps": 160,
+      "total_transitions": 327680,
+      "num_steps_per_env": 1,
+      "wm_loss": 37.832454681396484,
+      "actor_loss": 0.08717802166938782,
+      "critic_loss": 0.00337401800788939,
+      "reward": 0.0018718120409175754,
+      "falls": 383,
+      "interval_steps": 20,
+      "velocity_mae": [
+        0.22890806198120117,
+        0.098587267100811,
+        0.310393750667572
+      ],
+      "policy_updates": 11,
+      "wm_optimizer_steps": 612,
+      "actor_optimizer_steps": 11,
+      "critic_optimizer_steps": 44,
+      "target_critic_updates": 11,
+      "skipped_updates": 0,
+      "invalid_env_resets": 0,
+      "elapsed_s": 143.9814700660063,
+      "actor_gradient_l2": 0.7227492928504944,
+      "wheel_input_gradient_l2": 0.0035986495204269886,
+      "optimizer_learning_rates": {
+        "world_model": 0.0002,
+        "actor": 9.599354606737995e-06,
+        "critic": 0.0002,
+        "estimator": 0.0001
+      },
+      "motion_estimator": {
+        "losses": [
+          0.14224450290203094,
+          0.10736894607543945,
+          0.05125720798969269,
+          2.457456685078796e-05
+        ],
+        "gradient_norms": null,
+        "updates": 11,
+        "diagnostic_update": null,
+        "anchor_age_mean": 10.994140625,
+        "anchor_age_max": 11
+      },
+      "execution_modes": {
+        "wm_execution": "fixed_shape_compiled",
+        "wm_fixed_shape_path_installed": true,
+        "wm_compiled": true,
+        "critic_loss_compiled": true,
+        "lambda_returns_compiled": true,
+        "imagination_requested_compiled": true,
+        "imagination_compiled": true,
+        "execution": "queued",
+        "precision": "fp32",
+        "estimator_step_compiled": true
+      },
+      "execution_calls": {
+        "world_model_fit_calls": 612,
+        "wm_fixed_shape_fit_calls": 612,
+        "imagination_calls": 11,
+        "critic_loss_calls": 44,
+        "lambda_return_calls": 11
+      },
+      "nonwheel_terminations": 2695,
+      "contact_bce": 0.3710160255432129,
+      "contact_force_loss": 0.013501470908522606,
+      "collision_bce": 0.151689350605011,
+      "collision_label_rate": 0.023159418255090714,
+      "collision_prediction_mean": 0.02692481316626072,
+      "collision_label_count": 15199.0,
+      "terrain_level_mean": 0.0,
+      "terrain_level_max": 0,
+      "command_negative_vx_fraction": 0.072265625,
+      "command_abs_max": [
+        1.0,
+        0.4000000059604645,
+        1.0
+      ]
+    },
+    "output": "/tmp/go2w-ref-v9-2048-smoke"
+  },
+  "checkpoint_restore": {
+    "source": "/tmp/go2w-ref-v9-direct-run5/model_80.pt",
+    "resumed_step": 81,
+    "metrics": {
+      "step": 81,
+      "actor_lr": 4.859917285303207e-06,
+      "archive_windows": 0,
+      "env_steps": 81,
+      "total_transitions": 324,
+      "num_steps_per_env": 1,
+      "wm_loss": null,
+      "actor_loss": null,
+      "critic_loss": null,
+      "reward": 0.011114745400846004,
+      "falls": 0,
+      "interval_steps": 1,
+      "velocity_mae": [
+        0.004564887844026089,
+        0.0017052083276212215,
+        0.028749747201800346
+      ],
+      "policy_updates": 0,
+      "wm_optimizer_steps": 73,
+      "actor_optimizer_steps": 0,
+      "critic_optimizer_steps": 0,
+      "target_critic_updates": 0,
+      "skipped_updates": 0,
+      "invalid_env_resets": 0,
+      "elapsed_s": 0.15383061696775258,
+      "optimizer_learning_rates": {
+        "world_model": 0.0002,
+        "actor": 4.859917285303207e-06,
+        "critic": 0.0002,
+        "estimator": 0.0001
+      },
+      "motion_estimator": {},
+      "execution_modes": {
+        "wm_execution": "fixed_shape_eager",
+        "wm_fixed_shape_path_installed": true,
+        "wm_compiled": false,
+        "critic_loss_compiled": true,
+        "lambda_returns_compiled": true,
+        "imagination_requested_compiled": true,
+        "imagination_compiled": false,
+        "execution": "queued",
+        "precision": "fp32",
+        "estimator_step_compiled": true
+      },
+      "execution_calls": {
+        "world_model_fit_calls": 0,
+        "wm_fixed_shape_fit_calls": 0,
+        "imagination_calls": 0,
+        "critic_loss_calls": 0,
+        "lambda_return_calls": 0
+      },
+      "nonwheel_terminations": 0,
+      "terrain_level_mean": 0.0,
+      "terrain_level_max": 0,
+      "command_negative_vx_fraction": 0.0,
+      "command_abs_max": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "output": "/tmp/go2w-ref-v9-direct-resume2"
+  },
+  "generated_at": "2026-12-24T15:45:52.723621+00:00"
+}

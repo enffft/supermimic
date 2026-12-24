@@ -1,6 +1,3 @@
 # Evaluation report
 
-No physical evaluation was run in this code revision. The evaluation protocol
-should use ordinary standing resets, report single-axis velocity and motion
-quality metrics separately, and record reference, actual state, action,
-contact, torque, and raw reward features for later reward calibration.
+The engineering tests cover training-chain execution and checkpoint restoration. Formal ordinary-standing policy evaluation, the single-axis velocity sweep, reference-versus-Actor videos, and motion-quality metrics are pending until the 45,000-iteration run produces a policy checkpoint.

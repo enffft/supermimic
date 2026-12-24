@@ -1,14 +1,12 @@
 # Pure reference tracking design
 
-The `reference_tracking` owner switches the Go2W reward to the normalized
-reference terms in `src/unisupermimic/tasks/velocity/go2w/reference_tracking.py`.
-The initial weights are the requested values and sum to one.
+The V9 reference branch adds `go2w_supermimic.core.reference_tracking` to the pinned learner. The Actor still receives the 265D five-frame proprioceptive history, the 2D Estimator velocity, and the 3D accumulated SE(2) error, giving the existing 270D input. Reference fields are excluded from Actor and Estimator inputs. The Critic receives an additional training-side condition containing reference command, wheel contact targets, and phase summary.
 
 | Term | Weight |
 |---|---:|
 | Heading-frame linear velocity | 0.20 |
 | Base angular velocity | 0.10 |
-| Relative SE(2) transition | 0.15 |
+| Relative SE(2) motion | 0.15 |
 | Leg joint position | 0.20 |
 | Leg joint velocity | 0.08 |
 | Valid wheel rate | 0.10 |
@@ -16,24 +14,8 @@ The initial weights are the requested values and sum to one.
 | Contact state | 0.07 |
 | Height and roll/pitch | 0.05 |
 
-Each term uses an exponential of a dimensionless squared error. Relative SE(2)
-uses the transition displacement and yaw change between adjacent reference
-frames. Wheel-rate loss is masked by `wheel_rate_valid`. Contact uses the
-reference contact mask and a differentiable flat-ground wheel-height contact
-probability for imagined states.
+The normalized terms use exponential squared errors. Reference yaw rate is rebuilt from adjacent wrapped reference yaw differences. Physical and imagined base velocity and wheel-center terms use the same base-local coordinate convention. The low-speed linear scale is 0.015 m/s, preserving a distinction between standstill and 0.01 to 0.05 m/s motion. Wheel-rate terms are masked by `wheel_rate_valid`. Physical contact uses measured wheel contacts and imagination uses the World Model contact logits.
 
-The pure branch bypasses the ordinary velocity, posture, rolling, slip,
-obstacle, standstill, torque, and action-rate optimization terms. Physical
-limits, fall termination, severe collision termination, and numerical checks
-remain owned by the environment.
+Replay stores `reference_id`, `reference_frame`, `reference_valid`, and the physical reference-origin pose. H32 extracts one contiguous `[current, next 32]` slice before imagination. The reward at horizon step `h` compares the predicted state with the target at `reference_frame + h + 1`. It never independently searches for a closest phase inside H32.
 
-Replay stores `reference_clip`, `reference_frame`, and `reference_valid`. H32
-imagination gathers the next 32 frames as one contiguous tensor slice. The
-first predicted state is compared with `reference_frame`, which is the next
-reference frame after the replay state. The frame is never independently
-reselected inside the imagination horizon.
-
-RSI is reset-only and initially selects 40 percent of environments. RSI writes
-the reference joint positions, base pose, and reference velocities together.
-The other 60 percent start from the ordinary standing state and begin at frame
-zero. Neither path writes reference state during normal stepping.
+RSI is reset-only. The initial allocation is 40 percent reference resets and 60 percent ordinary standing resets. Reference RSI writes base pose, base velocity, leg positions and velocities, and wheel velocities together. Normal stepping never writes reference qpos or qvel.

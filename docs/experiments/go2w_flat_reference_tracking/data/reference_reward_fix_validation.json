@@ -1,0 +1,50 @@
+{
+  "reference_sha": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+  "motion_bank_manifest_sha256": "1fa34f3b0e1e966e61a8a876a39ea1413244ce9a2ed42091eb2bf9162d49722d",
+  "regression_tests_passed": 3,
+  "completed": true,
+  "configuration": {
+    "num_envs": 12,
+    "iterations": 3,
+    "replay_prefill_steps": 149,
+    "wm_batch": 32,
+    "wm_updates": 4,
+    "imag_batch": 32,
+    "imag_micro_batch": 16,
+    "horizon": 32,
+    "execution": "queued",
+    "precision": "fp32"
+  },
+  "physical_transitions": 1824,
+  "imagined_transitions": 3072,
+  "optimizer_updates": {
+    "world_model": 12,
+    "estimator": 3,
+    "actor": 3,
+    "critic": 60,
+    "target_critic": 3
+  },
+  "actor_gradient_l2": 0.15745112299919128,
+  "invalid_env_resets": 0,
+  "skipped_updates": 0,
+  "initial_rsi_interior_resets": 3,
+  "execution_modes": {
+    "wm_execution": "fixed_shape_compiled",
+    "wm_fixed_shape_path_installed": true,
+    "wm_compiled": true,
+    "critic_loss_compiled": true,
+    "lambda_returns_compiled": true,
+    "imagination_requested_compiled": true,
+    "imagination_compiled": true,
+    "execution": "queued",
+    "precision": "fp32",
+    "estimator_step_compiled": true
+  },
+  "elapsed_s": 83.55174137605354,
+  "torch_peak_allocated_mib": 632.05859375,
+  "checkpoint": "model_3.pt",
+  "reference_bank_fk_audit": {
+    "frames": 142731,
+    "max_absolute_center_error_m": 3.5762786865234375e-07
+  }
+}

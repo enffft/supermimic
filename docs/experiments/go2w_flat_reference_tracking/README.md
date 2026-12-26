@@ -21,6 +21,7 @@ PYTHONPATH=tools/go2w_reference \
   --profile /path/to/output/profile.json \
   --optimization-config tools/go2w_reference/precision_post_training_config.json \
   --motion-estimation-config tools/go2w_reference/motion_estimation_config.json \
+  --profile-every 0 \
   --execution queued --precision fp32 --compile-learning all \
   -- --output /path/to/output
 ```
@@ -41,4 +42,4 @@ uv run python -m tools.go2w_motion.viewer \
 
 ## Current status
 
-The original experiment completed 45,000 iterations. Its formal artifacts were removed after the reward audit identified coordinate and timing errors. The corrected revision and the restart are recorded in the [training report](training_report.md).
+The original experiment completed 45,000 iterations. Its formal artifacts were removed after the reward audit identified coordinate and timing errors. The corrected revision passed three regression tests and a short end-to-end GPU check. See the [training report](training_report.md).

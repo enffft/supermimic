@@ -1,6 +1,8 @@
---- a/go2w_supermimic/core/bridge.py	2026-12-02 17:53:09.000000000 +0800
-+++ b/go2w_supermimic/core/bridge.py	2026-12-24 23:21:15.181872836 +0800
-@@ -60,6 +60,16 @@
+diff --git a/go2w_supermimic/core/bridge.py b/go2w_supermimic/core/bridge.py
+index 678d59e..e503cdc 100644
+--- a/go2w_supermimic/core/bridge.py
++++ b/go2w_supermimic/core/bridge.py
+@@ -60,6 +60,16 @@ class Go2WBridge:
      offset = com[:, self.base] if com.ndim == 3 else com[self.base].expand(self.env.num_envs, -1)
      return torch.cat((mu, offset - self.nominal_com), -1)
 
@@ -17,9 +19,11 @@
    def contacts(self):
      """Endpoint targets: contact flags4, net wheel forces12 in base frame (N).
 
---- a/go2w_supermimic/core/imagine.py	2026-12-24 23:26:00.554461840 +0800
-+++ b/go2w_supermimic/core/imagine.py	2026-12-24 23:21:53.125047527 +0800
-@@ -129,7 +129,7 @@
+diff --git a/go2w_supermimic/core/imagine.py b/go2w_supermimic/core/imagine.py
+index 8556edd..19668c8 100644
+--- a/go2w_supermimic/core/imagine.py
++++ b/go2w_supermimic/core/imagine.py
+@@ -129,7 +129,7 @@ def make_imagined_step(model, actor, constants, weights, env_action_order,
    teacher = bool(getattr(actor, "scan_dim", 0))
    actor_wheel_vel = getattr(actor, "actor_wheel_vel", False)
    def step(state, previous, history, pose, scan, ground_base, command, context, bias, motion_error,
@@ -28,7 +32,7 @@
      if estimator is not None:
        from .motion_estimator import actor_features
        action = actor(actor_features(history, recurrent))
-@@ -181,10 +181,28 @@
+@@ -181,21 +181,32 @@ def make_imagined_step(model, actor, constants, weights, env_action_order,
      wheel_contacts = None if contacts is None else contacts[:, :4].sigmoid()
      contact_fraction = None if wheel_contacts is None else wheel_contacts.mean(-1)
      terrain_type = None if course is None else course[:, 0].long()
@@ -36,61 +40,69 @@
 -                         scan=next_scan, rolling_input=rolling_input,
 -                         contact_fraction=contact_fraction, terrain_type=terrain_type,
 -                         traversal_marker=None if course is None else course[:, 4], wheel_contacts=wheel_contacts)
+     next_motion_error = motion_error
+     if constants.get('precision_optimization') is not None:
+       from .precision_optimization import motion_error_step
+       next_motion_error, motion_loss = motion_error_step(
+           motion_error, old_pose, delta, command, dt, constants['precision_optimization'],
+           terrain_type)
+-      terms['accumulated_motion_tracking'] = motion_loss
+-    if teacher:
+-      cont = field.reward_terms(terms, course, nxt, pose, contacts, cont, command)
+-    reward = dt * sum(weights[name] * value for name, value in terms.items())
+-    latest = frame(nxt, action[:, env_action_order], command, bias, noise=noise, noise_draws=noise_draws,
 +    if constants.get("reference_tracking") is not None:
-+      from .reference_tracking import tracking_reward, wheel_centers_from_state
-+      if reference_target is None:
-+        raise ValueError("Reference tracking imagination requires a contiguous target frame")
-+      reference_origin = reference_origin_pose
-+      if reference_origin is None:
-+        reference_origin = constants.get("reference_origin_pose")
-+      if reference_origin is None:
-+        raise ValueError("Reference tracking requires a Replay origin pose")
++      from .reference_tracking import COMMAND, tracking_reward
 +      reward_value, _ = tracking_reward(
-+          nxt, pose, reference_origin, reference_target, constants["default_q"],
-+          wheel_centers=wheel_centers_from_state(nxt, constants["default_q"]),
-+          contacts=contacts, survival_prob=cont,
++          nxt, pose, reference_origin_pose, reference_target, constants["default_q"],
++          contact_probability=wheel_contacts, survival_prob=cont,
 +          config=constants["reference_tracking"])
-+      terms = {"reference_tracking": reward_value}
 +      reward = dt * reward_value
++      next_command = reference_target[:, COMMAND]
 +    else:
 +      terms = reward_terms(nxt, action, previous, command, constants, cont,
 +                           scan=next_scan, rolling_input=rolling_input,
 +                           contact_fraction=contact_fraction, terrain_type=terrain_type,
 +                           traversal_marker=None if course is None else course[:, 4], wheel_contacts=wheel_contacts)
++      if constants.get('precision_optimization') is not None:
++        terms['accumulated_motion_tracking'] = motion_loss
++      if teacher:
++        cont = field.reward_terms(terms, course, nxt, pose, contacts, cont, command)
 +      reward = dt * sum(weights[name] * value for name, value in terms.items())
-     next_motion_error = motion_error
-     if constants.get('precision_optimization') is not None:
-       from .precision_optimization import motion_error_step
-@@ -194,7 +212,6 @@
-       terms['accumulated_motion_tracking'] = motion_loss
-     if teacher:
-       cont = field.reward_terms(terms, course, nxt, pose, contacts, cont, command)
--    reward = dt * sum(weights[name] * value for name, value in terms.items())
-     latest = frame(nxt, action[:, env_action_order], command, bias, noise=noise, noise_draws=noise_draws,
++      next_command = command
++    latest = frame(nxt, action[:, env_action_order], next_command, bias, noise=noise, noise_draws=noise_draws,
                     actor_wheel_vel=actor_wheel_vel, wheel_velocity_noise_amplitude=
                     estimator.cfg.get("wheel_velocity_noise_amplitude", 0.) if estimator is not None else 0.)
-@@ -221,13 +238,19 @@
+     history = push_history(history, latest, actor.history, actor_wheel_vel=actor_wheel_vel)
+@@ -221,13 +232,20 @@ def rollout(model, actor, target_critic, seed, constants, weights, env_action_or
    motion_error = seed.get('motion_error')
    if motion_error is None:
      motion_error = state.new_zeros((len(state), 3))
 -  def value_input(s, prev, scan, error):
+-    base = critic_input(s, command, context, prev)
 +  references = seed.get("reference")
 +  if constants.get("reference_tracking") is not None and references is None:
 +    raise ValueError("Reference tracking imagination requires Replay reference frames")
 +  def value_input(s, prev, scan, error, reference=None):
-     base = critic_input(s, command, context, prev)
++    from .reference_tracking import COMMAND, reference_condition
++    frame_command = command if reference is None else reference[:, COMMAND]
++    base = critic_input(s, frame_command, context, prev)
      parts = [base]
      if field is not None:
        parts.append(scan)
      if constants.get('precision_optimization') is not None:
        parts.append(error)
-+    if constants.get("reference_tracking") is not None:
-+      from .reference_tracking import reference_condition
++    if reference is not None:
 +      parts.append(reference_condition(reference))
      return torch.cat(parts, -1)
    if step_fn is None:
      step_fn = make_imagined_step(model, actor, constants, weights, env_action_order,
-@@ -249,18 +272,21 @@
+@@ -246,12 +264,19 @@ def rollout(model, actor, target_critic, seed, constants, weights, env_action_or
+   else:
+     course_args = ()
+   recurrent = seed.get("recurrent")
++  if references is not None:
++    from .reference_tracking import COMMAND
    for t in range(horizon):
      noise_args = {} if noise_draws is None else {"noise_draws": tuple(x[t] for x in noise_draws)}
      if not shared_inputs or t == 0:
@@ -99,13 +111,14 @@
 +                                None if references is None else references[:, t]).detach())
      if estimator is not None:
        noise_args["recurrent"] = recurrent
++    if references is not None:
++      command = references[:, t, COMMAND]
++      noise_args["reference_target"] = references[:, t + 1]
++      noise_args["reference_origin_pose"] = seed["reference_origin_pose"]
      result = step_fn(
        state, previous, history, pose, scan, ground_base, command, context, bias, motion_error,
--      *course_args, **noise_args)
-+      *course_args, reference_target=(None if references is None else references[:, t + 1]),
-+      reference_origin_pose=seed.get("reference_origin_pose"), **noise_args)
-     state, previous, history, pose, scan, ground_base, reward, cont, motion_error = result[:9]
-     if estimator is not None:
+       *course_args, **noise_args)
+@@ -260,7 +285,8 @@ def rollout(model, actor, target_critic, seed, constants, weights, env_action_or
        recurrent = result[9]
      rewards.append(reward)
      continuations.append(cont)
@@ -115,22 +128,30 @@
      if shared_inputs:
        inputs.append(endpoint.detach())
      else:
---- a/go2w_supermimic/core/reference_tracking.py	2026-12-17 17:37:10.351999904 +0800
-+++ b/go2w_supermimic/core/reference_tracking.py	2026-12-24 23:33:14.853972779 +0800
-@@ -0,0 +1,299 @@
+diff --git a/go2w_supermimic/core/reference_tracking.py b/go2w_supermimic/core/reference_tracking.py
+new file mode 100644
+index 0000000..d313544
+--- /dev/null
++++ b/go2w_supermimic/core/reference_tracking.py
+@@ -0,0 +1,348 @@
 +"""GPU reference-bank access and pure Go2W reference tracking reward.
 +
 +The bank is kinematic-only data. It is used as a target and reset state, never
 +as a World Model transition or an Estimator supervision label.
 +"""
 +
++from dataclasses import dataclass
 +import json
 +from pathlib import Path
 +
 +import numpy as np
 +import torch
 +
++from mjlab.tasks.velocity.mdp.velocity_command import UniformVelocityCommand, UniformVelocityCommandCfg
++from mjlab.utils.lab_api.math import matrix_from_quat
++
 +from .bridge import pose_delta
++from .motion_estimator import compose, inverse
 +from .world_model import GRAVITY, LIN_VEL, ANG_VEL, LEG_POS, LEG_VEL, WHEEL_VEL
 +
 +# command, base local linear/angular velocity, leg q/qd, wheel qd, wheel centers,
@@ -178,29 +199,27 @@
 +    x = -.213 * thigh.sin() - .2264 * (thigh + calf).sin()
 +    z = -.213 * thigh.cos() - .2264 * (thigh + calf).cos()
 +    anchor_y = state.new_tensor((.0955, -.0955, .0955, -.0955))
-+    side = state.new_tensor((1., -1., 1., -1.))
 +    y = hip.cos() * anchor_y - hip.sin() * z
 +    zz = hip.sin() * anchor_y + hip.cos() * z
 +    local = torch.stack((x, y, zz), -1)
-+    local = local + state.new_tensor((
++    # The NPZ and the bridge track wheel-link origins. V9 terrain clearance
++    # uses the collision cylinder, which is offset along the wheel axle.
++    return local + state.new_tensor((
 +        (.1934, .0465, 0.), (.1934, -.0465, 0.),
 +        (-.1934, .0465, 0.), (-.1934, -.0465, 0.)))
-+    axis = torch.stack((torch.zeros_like(hip), hip.cos(), hip.sin()), -1)
-+    return local + axis * side[..., None] * .0508
 +
 +
 +def _exp_error(error, scale):
 +    return torch.exp(-error.square() / scale.square().clamp_min(1e-8))
 +
 +
-+def tracking_reward(state, pose, previous_pose, reference, default_q, *,
-+                    wheel_centers=None, contacts=None, survival_prob=None, config=None):
++def tracking_reward(state, pose, origin_pose, reference, default_q, *,
++                    wheel_centers=None, contact_probability, survival_prob=None, config=None):
 +    """Return pure reference reward and normalized component scores.
 +
-+    ``reference`` is always the target for the state after the action. Pose
-+    comparison uses a common local frame anchored at the Replay start. The
-+    target yaw is built from adjacent wrapped frame differences in
-+    ``ReferenceBank.future``.
++    The endpoint target is relative to clip frame zero. The physical origin
++    is its corresponding pose in this episode, including after an RSI reset.
++    Contact probabilities are supplied by the caller in FL, FR, RL, RR order.
 +    """
 +    cfg = config or {}
 +    scales = cfg.get("scales", {})
@@ -214,11 +233,9 @@
 +    velocity = _exp_error(v[..., :2] - target_v[..., :2], sigma_v)
 +    angular = _exp_error(w[..., 2] - target_w[..., 2], sigma_w)
 +
-+    actual_relative = pose_delta(previous_pose, pose)
-+    # previous_pose is the reference-origin pose for tracking calls from both
-+    # physical collection and imagination.
-+    relative = _exp_error(actual_relative - reference[..., REL_POSE],
-+                          state.new_tensor(scales.get("se2_m", .025)))
++    pose_error = pose_delta(origin_pose, pose) - reference[..., REL_POSE]
++    pose_error = torch.cat((pose_error[..., :2], _wrap(pose_error[..., 2:3])), -1)
++    relative = _exp_error(pose_error, state.new_tensor(scales.get("se2_m", .025)))
 +
 +    leg_q = _exp_error(state[..., LEG_POS] - reference[..., LEG_Q],
 +                       state.new_tensor(scales.get("leg_position_rad", .12))).mean(-1)
@@ -235,13 +252,8 @@
 +    center = _exp_error(wheel_centers - target_centers,
 +                        state.new_tensor(scales.get("wheel_center_m", .025))).mean((-1, -2))
 +
-+    if contacts is None:
-+        contact_score = state.new_zeros(state.shape[:-1])
-+    else:
-+        contact_values = contacts[..., :4]
-+        contact_probability = contact_values.sigmoid() if contact_values.dtype.is_floating_point else contact_values.float()
-+        contact_score = _exp_error(contact_probability - reference[..., CONTACT],
-+                                   state.new_tensor(scales.get("contact", .35))).mean(-1)
++    contact_score = _exp_error(contact_probability - reference[..., CONTACT],
++                               state.new_tensor(scales.get("contact", .35))).mean(-1)
 +
 +    height = _exp_error(state[..., 0] - reference[..., HEIGHT],
 +                        state.new_tensor(scales.get("height_m", .025)))
@@ -250,7 +262,7 @@
 +    # bank so the same term remains valid if a bank is later audited on a slope.
 +    attitude = _exp_error(torch.stack((torch.atan2(-gravity[..., 1], -gravity[..., 2]),
 +                                       torch.atan2(gravity[..., 0],
-+                                                   (-gravity[..., 2]).clamp_min(1e-6))), -1)
++                                                   gravity[..., 1:].norm(dim=-1).clamp_min(1e-6))), -1)
 +                          - reference[..., ROLL_PITCH],
 +                          state.new_tensor(scales.get("attitude_rad", .12))).mean(-1)
 +    scores = {
@@ -289,13 +301,14 @@
 +            with np.load(path) as clip:
 +                arrays.append({name: clip[name].copy() for name in (
 +                    "time", "command", "base_pos", "base_quat", "base_lin_vel",
-+                    "base_ang_vel", "leg_q", "leg_qd", "wheel_qd",
++                    "base_ang_vel", "leg_q", "leg_qd", "wheel_q", "wheel_qd",
 +                    "wheel_center_fk", "contact_mask", "wheel_rate_valid",
 +                    "motion_phase")})
 +                max_length = max(max_length, len(clip["time"]))
 +        self.lengths = torch.as_tensor([len(a["time"]) for a in arrays], dtype=torch.long, device=device)
 +        data = torch.zeros(len(arrays), max_length, FEATURE_DIM, dtype=torch.float32, device=device)
-+        valid = torch.zeros(len(arrays), max_length, dtype=torch.bool, device=device)
++        self.reset_data = torch.zeros(len(arrays), max_length, 8, dtype=torch.float32, device=device)
++        self.support_frames = torch.zeros(len(arrays), max_length, dtype=torch.long, device=device)
 +        default = torch.as_tensor(default_q, dtype=torch.float32, device=device).reshape(1, 12)
 +        for i, clip in enumerate(arrays):
 +            n = len(clip["time"])
@@ -307,21 +320,22 @@
 +            first = torch.cat((base_pos[0, :2], yaw[:1])).expand(n, -1)
 +            pose = torch.cat((base_pos[:, :2], yaw[:, None]), -1)
 +            relative = pose_delta(first, pose)
-+            # Explicitly use adjacent wrapped yaw increments for the reference
-+            # rate. This guards against an absolute-yaw reward regression.
-+            adjacent_yaw = _wrap(yaw[1:] - yaw[:-1])
++            # The generator stores both velocities in world axes. V9's
++            # World Model state uses body axes, including for angular velocity.
++            # Per-step yaw increments use pose_delta on consecutive poses.
++            rotation = matrix_from_quat(base_quat)
++            base_lin = torch.as_tensor(clip["base_lin_vel"], dtype=torch.float32, device=device)
 +            base_ang = torch.as_tensor(clip["base_ang_vel"], dtype=torch.float32, device=device)
-+            if n > 1:
-+                base_ang = base_ang.clone()
-+                base_ang[1:, 2] = adjacent_yaw / float(manifest["dt"])
++            centers = torch.as_tensor(clip["wheel_center_fk"], dtype=torch.float32, device=device)
++            centers_local = (centers - base_pos[:, None]) @ rotation
 +            roll_pitch = _quat_roll_pitch(base_quat)
 +            pieces = (command,
-+                      torch.as_tensor(clip["base_lin_vel"], dtype=torch.float32, device=device),
-+                      base_ang,
++                      (base_lin[:, None] @ rotation).squeeze(1),
++                      (base_ang[:, None] @ rotation).squeeze(1),
 +                      torch.as_tensor(clip["leg_q"], dtype=torch.float32, device=device) - default,
 +                      torch.as_tensor(clip["leg_qd"], dtype=torch.float32, device=device),
 +                      torch.as_tensor(clip["wheel_qd"], dtype=torch.float32, device=device),
-+                      torch.as_tensor(clip["wheel_center_fk"], dtype=torch.float32, device=device).reshape(n, -1),
++                      centers_local.flatten(1),
 +                      torch.as_tensor(clip["contact_mask"], dtype=torch.float32, device=device),
 +                      torch.as_tensor(clip["wheel_rate_valid"], dtype=torch.float32, device=device),
 +                      torch.as_tensor(clip["motion_phase"], dtype=torch.float32, device=device) / 2.,
@@ -329,9 +343,13 @@
 +                      base_pos[:, 2:3],
 +                      roll_pitch)
 +            data[i, :n] = torch.cat(pieces, -1)
-+            valid[i, :n] = True
++            self.reset_data[i, :n, :4] = base_quat
++            self.reset_data[i, :n, 4:] = torch.as_tensor(clip["wheel_q"], device=device)
++            # Prefer interior frames with four-wheel support on both sides.
++            contact = clip["contact_mask"].all(axis=1)
++            safe = np.flatnonzero(contact[:-2] & contact[1:-1] & contact[2:]) + 1
++            self.support_frames[i, :len(safe)] = torch.as_tensor(safe, device=device)
 +        self.data = data
-+        self.valid = valid
 +        self.lookup_table = {tuple(float(x) for x in command): i for i, command in enumerate(self.commands.cpu())}
 +        self.manifest_identity = {
 +            "format": manifest["format"],
@@ -375,14 +393,16 @@
 +        offsets = torch.arange(count, device=self.device)
 +        indices = (frames[:, None] + offsets[None]).clamp_min(0)
 +        indices = torch.minimum(indices, self.lengths[ids, None] - 1)
-+        result = self.data[ids[:, None], indices].clone()
-+        start = result[:, :1, REL_POSE]
-+        delta = result[..., REL_POSE] - start
-+        c, s = start[..., 2].cos(), start[..., 2].sin()
-+        result[..., REL_POSE] = torch.stack((c * delta[..., 0] + s * delta[..., 1],
-+                                              -s * delta[..., 0] + c * delta[..., 1],
-+                                              _wrap(delta[..., 2])), -1)
-+        return result
++        # Keep the same frame-zero coordinates used by physical tracking.
++        return self.data[ids[:, None], indices]
++
++    def sample_reset_frames(self, ids, horizon):
++        """Uniformly sample safe interior frames with a full horizon remaining."""
++        limit = self.lengths[ids] - horizon
++        candidates = self.support_frames[ids]
++        counts = ((candidates > 0) & (candidates < limit[:, None])).sum(-1)
++        draw = (torch.rand(len(ids), device=self.device) * counts).long()
++        return torch.where(counts > 0, candidates.gather(1, draw[:, None]).squeeze(1), 0)
 +
 +    def advance(self, ids, frames):
 +        return torch.minimum(frames.long() + 1, self.lengths[ids.long()] - 1)
@@ -402,24 +422,71 @@
 +        target = self.frame(ids, frames)
 +        leg_indices = torch.as_tensor(leg_indices, dtype=torch.long, device=self.device)
 +        wheel_indices = torch.as_tensor(wheel_indices, dtype=torch.long, device=self.device)
-+        root = torch.cat((origins, target[:, HEIGHT:HEIGHT + 1],
-+                          torch.zeros((len(env_ids), 1), device=self.device).repeat(1, 4)), -1)
-+        # root pose is x,y,z,w,x,y,z. The bank is flat and stores yaw in REL_POSE.
-+        yaw = target[:, REL_POSE][:, 2]
-+        root[:, 3] = (yaw * .5).cos()
-+        root[:, 6] = (yaw * .5).sin()
++        reset = self.reset_data[ids, frames]
++        root = torch.cat((origins, target[:, HEIGHT:HEIGHT + 1], reset[:, :4]), -1)
 +        robot.write_root_link_pose_to_sim(root, env_ids=env_ids)
 +        leg = target[:, LEG_Q] + robot.data.default_joint_pos[env_ids][:, leg_indices]
-+        wheel = target.new_zeros((len(env_ids), 4))
-+        position = torch.cat((leg, wheel), -1)
++        position = torch.cat((leg, reset[:, 4:]), -1)
 +        velocity = torch.cat((target[:, LEG_QD], target[:, WHEEL_QD]), -1)
 +        joint_indices = torch.cat((leg_indices, wheel_indices))
 +        robot.write_joint_state_to_sim(position, velocity, joint_ids=joint_indices, env_ids=env_ids)
 +        root_velocity = torch.cat((target[:, BASE_LIN], target[:, BASE_ANG]), -1)
 +        robot.write_root_link_velocity_b_to_sim(root_velocity, env_ids=env_ids)
---- a/go2w_supermimic/core/replay.py	2026-12-24 23:26:00.554461840 +0800
-+++ b/go2w_supermimic/core/replay.py	2026-12-24 23:33:45.984863250 +0800
-@@ -7,7 +7,7 @@
++
++
++    def origin_pose(self, ids, frames, spawn_pose):
++        """Map clip frame zero into the episode from the actual spawn pose."""
++        return compose(spawn_pose, inverse(self.frame(ids, frames)[..., REL_POSE]))
++
++
++class ReferenceVelocityCommand(UniformVelocityCommand):
++    """Keep the command and RSI state in sync with MJLab's reset and observations."""
++
++    def bind(self, bank, bridge, rsi_fraction, horizon):
++        self.bank = bank
++        self.bridge = bridge
++        self.rsi_fraction = rsi_fraction
++        self.horizon = horizon
++        self.reference_id = torch.zeros(self.num_envs, dtype=torch.long, device=self.device)
++        self.start_frame = torch.zeros_like(self.reference_id)
++        self.frame_index = torch.zeros_like(self.reference_id)
++
++    def reset(self, env_ids):
++        ids = self.bank.sample_ids(len(env_ids))
++        rsi = torch.rand(len(env_ids), device=self.device) < self.rsi_fraction
++        rsi_ids = env_ids[rsi]
++        rsi_frames = self.bank.sample_reset_frames(ids[rsi], self.horizon)
++        self.reference_id[env_ids] = ids
++        self.start_frame[env_ids] = 0
++        self.start_frame[rsi_ids] = rsi_frames
++        if rsi_ids.numel():
++            self.bank.reset_state(self.robot, rsi_ids, self.reference_id[rsi_ids], rsi_frames,
++                                  self._env.scene.env_origins[rsi_ids, :2],
++                                  self.bridge.legs, self.bridge.wheels)
++        return super().reset(env_ids)
++
++    def _resample_command(self, env_ids):
++        # Only an episode reset changes the clip.
++        pass
++
++    def _update_command(self, env_ids=None):
++        rows = slice(None) if env_ids is None else env_ids
++        ids = self.reference_id[rows]
++        frames = torch.minimum(self.start_frame[rows] + self._env.episode_length_buf[rows],
++                               self.bank.lengths[ids] - 1)
++        self.frame_index[rows] = frames
++        self.vel_command_b[rows] = self.bank.command(ids, frames)
++
++
++@dataclass(kw_only=True)
++class ReferenceVelocityCommandCfg(UniformVelocityCommandCfg):
++    def build(self, env):
++        return ReferenceVelocityCommand(self, env)
+diff --git a/go2w_supermimic/core/replay.py b/go2w_supermimic/core/replay.py
+index 0d2f4d1..f98e76d 100644
+--- a/go2w_supermimic/core/replay.py
++++ b/go2w_supermimic/core/replay.py
+@@ -7,7 +7,7 @@ from .world_model import STATE_DIM, ACTION_DIM, CONTEXT_DIM
  class Replay:
    priority_course_types = (1,)
 
@@ -428,7 +495,7 @@
      if min(length, num_envs) < 1:
        raise ValueError("Replay length and environment count must be positive")
      self.length, self.size, self.cursor = length, 0, 0
-@@ -23,6 +23,8 @@
+@@ -23,6 +23,8 @@ class Replay:
        dims.update(collision=2, collision_valid=1)
      if motion_error:
        dims['motion_error'] = 3
@@ -437,7 +504,7 @@
      if courses:
        dims["course"] = 5  # type, level, progress, top crossing, traversal marker
      if history_dim:
-@@ -53,7 +55,7 @@
+@@ -53,7 +55,7 @@ class Replay:
    def sample_actor(self,batch,config,skill_sampler):
      """Mix valid uniform starts with capped, skill-weighted Replay starts."""
      keys=tuple(k for k in ('state','previous','history','command','context','bias',
@@ -446,7 +513,7 @@
      uniform_n=round(batch*config['uniform_fraction'])
      adaptive_n=batch-uniform_n
      candidates=self.sample(max(batch*4,batch),1,keys, locations=hasattr(self, "motion"))
-@@ -152,6 +154,8 @@
+@@ -152,6 +154,8 @@ class Replay:
                           capacity=100000, keep_prob=.02):
      keys = ('state','next','action','previous','context','pose','valid',
              'world_pose','next_contacts')
@@ -455,17 +522,21 @@
      if 'next_contacts' not in self.data:
        return self.sample(batch, window, keys)
      if self.archive is None:
---- a/go2w_supermimic/core/train.py	2026-12-24 23:26:00.554461840 +0800
-+++ b/go2w_supermimic/core/train.py	2026-12-24 23:39:29.077021280 +0800
-@@ -23,6 +23,7 @@
+diff --git a/go2w_supermimic/core/train.py b/go2w_supermimic/core/train.py
+index e2a167a..4d458b5 100644
+--- a/go2w_supermimic/core/train.py
++++ b/go2w_supermimic/core/train.py
+@@ -23,6 +23,9 @@ from .replay import Replay
  from .imagine import frozen, rollout, make_imagined_step
  from .recovery import recover_invalid_envs
  from .precision_optimization import load_config, adapt_critic_state
-+from .reference_tracking import ReferenceBank, tracking_reward, reference_condition, CRITIC_REFERENCE_DIM
++from .reference_tracking import (
++  ReferenceBank, ReferenceVelocityCommandCfg, tracking_reward, reference_condition, CRITIC_REFERENCE_DIM,
++)
  from .training_acceleration import initialize_learner
  from .training_accumulation import accumulated_actor, accumulated_dynamics, capture_rng, restore_rng
 
-@@ -104,6 +105,9 @@
+@@ -104,6 +107,9 @@ class Learner:
      self.args, self.field = args, field
      self.precision_config = (load_config(args.precision_optimization_config)
                               if args.precision_optimization_config else None)
@@ -475,7 +546,7 @@
      self.format = POLICY_FORMAT
      self.model_class = Go2WWorldModel
      extra = 0
-@@ -144,7 +148,8 @@
+@@ -144,7 +150,8 @@ class Learner:
      self.actor = Actor(args.history, tuple(args.actor_hidden),
                         actor_wheel_vel=getattr(args, "actor_observe_wheel_velocity", False),
                         scan_dim=extra if teacher else 0, motion_estimation=self.actor_estimator is not None).to(args.device)
@@ -485,7 +556,7 @@
                            1, tuple(args.critic_hidden)).to(args.device)
      self.target = copy.deepcopy(self.critic)
      self.optimizers = [torch.optim.Adam(module.parameters(), lr=args.lr)
-@@ -167,7 +172,7 @@
+@@ -167,7 +174,7 @@ class Learner:
      if self.estimator is not None:
        self.execution_modes["estimator_step_compiled"] = self.motion_cfg["compile_estimator"]
 
@@ -494,7 +565,7 @@
      x = critic_input(state, command, context, previous)
      pieces = [x]
      if self.field is not None:
-@@ -176,6 +181,10 @@
+@@ -176,6 +183,10 @@ class Learner:
        if motion_error is None:
          motion_error = state.new_zeros((len(state), 3))
        pieces.append(motion_error)
@@ -505,7 +576,7 @@
      return torch.cat(pieces, -1)
 
    def fit(self, b):
-@@ -312,6 +321,9 @@
+@@ -312,6 +323,9 @@ class Learner:
        "target_critic_updates": self.target_critic_updates,
        "env_action_order": list(env_order), "dt": dt,
        "adaptive_sampler": self.adaptive_sampler.state_dict(),
@@ -515,7 +586,7 @@
      }
      metadata = {
        "observation_schema": actor_observation_schema(self.actor.history, self.actor.actor_wheel_vel),
-@@ -448,7 +460,7 @@
+@@ -448,7 +462,7 @@ class Learner:
      self.rng_state = ckpt.get("rng_state")
      self.terrain_state = ckpt.get("terrain_state")
      self.curriculum_state = (None if migration_from_v7 else ckpt.get("curriculum_state"))
@@ -524,7 +595,7 @@
        if self.terrain_state is None or self.curriculum_state is None:
          raise ValueError("V8 resume checkpoint is missing terrain or curriculum state")
        if "stats" not in self.curriculum_state or self.curriculum_state["stats"].ndim != 3:
-@@ -513,6 +525,8 @@
+@@ -513,6 +527,8 @@ def parser():
    p.add_argument("--resume", default="")
    p.add_argument("--precision-optimization-config", default="")
    p.add_argument("--motion-estimation-config", default="")
@@ -533,7 +604,7 @@
    p.add_argument("--estimator-pretrain-only", action="store_true")
    p.add_argument("--init-estimator", default="")
    p.add_argument("--replay-prefill-steps", type=int, default=0, help="Extra physical collection at the first iteration for bounded engineering benchmarks")
-@@ -528,6 +542,11 @@
+@@ -528,6 +544,11 @@ def parser():
  def main(argv=None):
    p = parser()
    args = p.parse_args(argv)
@@ -545,7 +616,7 @@
    if args.motion_estimation_config:
      from .motion_estimator import load_config as load_motion_config
      motion_cfg = load_motion_config(args.motion_estimation_config)
-@@ -551,6 +570,10 @@
+@@ -551,6 +572,10 @@ def main(argv=None):
      p.error("Choose WM warm-start or Critic warm-start, not both")
    precision_config = (load_config(args.precision_optimization_config)
                        if args.precision_optimization_config else None)
@@ -556,7 +627,7 @@
    if args.command_transition_trace and precision_config is None:
      p.error("Command transition tracing requires the precision optimization task")
    if args.physics_validation_only and not (args.command_transition_trace and args.resume
-@@ -589,7 +612,7 @@
+@@ -589,7 +614,7 @@ def main(argv=None):
    if not args.terrain or args.terrain_revision not in (7, 8) or args.teacher_task:
      p.error("Acceleration options require the Blind terrain training task")
    queued = args.execution == "queued"
@@ -565,7 +636,7 @@
    collision_targets = args.terrain_revision >= 7 and not args.teacher_task
    positive = (args.archive_size, args.critic_minibatches, args.lr_decay_iterations, args.num_steps_per_env, args.num_envs, args.iterations, args.buffer_len, args.history, args.wm_window,
                args.wm_batch, args.wm_updates, args.imag_batch, args.horizon, args.critic_epochs,
-@@ -627,6 +650,16 @@
+@@ -627,6 +652,16 @@ def main(argv=None):
      cfg = go2w_velocity_terrain_env_cfg(history=args.history, seed=args.seed, revision=args.terrain_revision,
          actor_wheel_vel=args.actor_observe_wheel_velocity,
          disable_front_sensor_collision=bool(precision_config and precision_config['collision'].get('disable_front_sensor_collision',False)))
@@ -575,14 +646,14 @@
 +      cfg.scene.terrain.terrain_generator.sub_terrains = {"flat": flat}
 +      cfg.scene.terrain.terrain_generator.num_rows = 1
 +      cfg.scene.terrain.terrain_generator.num_cols = 1
-+      cfg.commands["twist"].ranges.lin_vel_x = (-.5, 1.0)
-+      cfg.commands["twist"].ranges.lin_vel_y = (-.4, .4)
-+      cfg.commands["twist"].ranges.ang_vel_z = (-1.0, 1.0)
-+      cfg.commands["twist"].rel_standing_envs = 0.0
++      command = cfg.commands["twist"]
++      cfg.commands["twist"] = ReferenceVelocityCommandCfg(
++          entity_name=command.entity_name, ranges=command.ranges,
++          resampling_time_range=command.resampling_time_range)
    else:
      cfg = go2w_velocity_flat_env_cfg(history=args.history, actor_wheel_vel=args.actor_observe_wheel_velocity)
    if args.command_curriculum:
-@@ -634,7 +667,7 @@
+@@ -634,7 +669,7 @@ def main(argv=None):
        p.error("command-curriculum requires terrain revision >=4")
      from .command_curriculum import set_command_stage
      set_command_stage(cfg.commands["twist"], 0)
@@ -591,7 +662,7 @@
      command_cfg = cfg.commands['twist']
      settings = precision_config['commands']
      course_settings = precision_config['course']
-@@ -698,6 +731,15 @@
+@@ -698,6 +733,15 @@ def main(argv=None):
    cfg.scene.num_envs = args.num_envs
    args.physics_decimation = int(cfg.decimation)
    env = ManagerBasedRlEnv(cfg=cfg, device=args.device)
@@ -607,21 +678,40 @@
    try:
      args.control_dt = float(env.step_dt)
      if precision_config is not None:
-@@ -764,7 +806,13 @@
+@@ -744,7 +788,8 @@ def main(argv=None):
+       env._precision_trace_sign = trace_sign
+       env._precision_trace_ids = torch.stack(selected).long()
+       env._precision_validation_selected_ids = env._precision_trace_ids.clone()
+-    obs, _ = env.reset()
++    if not reference_mode:
++      obs, _ = env.reset()
+     field = None
+     if args.terrain:
+       from .terrain import TerrainField, TerrainBridge
+@@ -764,7 +809,22 @@ def main(argv=None):
          env._precision_wheel_body_ids = wheel_body_ids
      else:
        bridge = Go2WBridge(env)
 +    reference_bank = None
 +    if reference_mode:
 +      reference_bank = ReferenceBank.load(args.motion_bank, bridge.robot.data.default_joint_pos[0, bridge.legs], args.device)
++      reference_term = env.command_manager.get_term("twist")
++      rsi_fraction = json.loads(Path(args.reference_tracking_config).read_text())["rsi_fraction"]
++      reference_term.bind(reference_bank, bridge, rsi_fraction, args.horizon)
++      obs, _ = env.reset()
++      reference_origin_pose = reference_bank.origin_pose(
++          reference_term.reference_id, reference_term.frame_index, bridge.pose())
++      env._precision_previous_pose.copy_(bridge.pose())
 +      print("Reference Motion Bank: " + json.dumps(reference_bank.manifest_identity), flush=True)
++      print(f"Reference RSI start: {int((reference_term.start_frame > 0).sum())}/{args.num_envs} at interior frames",
++            flush=True)
      learner = Learner(args, field)
 +    if reference_bank is not None:
 +      learner.reference_bank_identity = reference_bank.manifest_identity
      terrain_warmstart = None
      if args.estimator_pretrain_only:
        learner.actor.requires_grad_(False)
-@@ -826,6 +874,9 @@
+@@ -826,6 +886,9 @@ def main(argv=None):
          if key in learner.motion_cfg:
            learner.precision_config[key] = learner.motion_cfg[key]
      constants = constants_from_bridge(bridge)
@@ -631,31 +721,8 @@
      if precision_config is not None:
        constants['precision_optimization'] = precision_config
        rolling_settings = precision_config['rolling_gate']
-@@ -837,9 +888,30 @@
-     weights = {name: term.weight for name, term in cfg.rewards.items()}
-     contact_targets = args.terrain and args.terrain_revision >= 4
+@@ -839,7 +902,7 @@ def main(argv=None):
      history_dim = learner.actor.net[0].in_features - learner.actor.scan_dim - (5 if learner.actor_estimator is not None else 0)
-+    if reference_mode:
-+      reference_id = reference_bank.sample_ids(args.num_envs)
-+      reference_frame = torch.zeros(args.num_envs, dtype=torch.long, device=args.device)
-+      reference_valid = torch.ones(args.num_envs, dtype=torch.bool, device=args.device)
-+      reference_origin_pose = bridge.pose().clone()
-+      reference_term = env.command_manager.get_term("twist")
-+      reference_term.vel_command_b.copy_(reference_bank.command(reference_id, reference_frame))
-+      # RSI writes complete qpos/qvel only at reset. The remaining environments
-+      # retain the ordinary calibrated standing reset.
-+      rsi_mask = torch.rand(args.num_envs, device=args.device) < .40
-+      rsi_ids = rsi_mask.nonzero(as_tuple=True)[0]
-+      if rsi_ids.numel():
-+        reference_bank.reset_state(bridge.robot, rsi_ids, reference_id[rsi_ids],
-+                                  reference_frame[rsi_ids],
-+                                  env.scene.env_origins[rsi_ids, :2],
-+                                  bridge.legs, bridge.wheels)
-+        env.sim.forward()
-+        reference_origin_pose[rsi_ids] = bridge.pose()[rsi_ids]
-+      print(f"Reference RSI reset fraction={float(rsi_mask.float().mean()):.3f}", flush=True)
-+    else:
-+      reference_id = reference_frame = reference_valid = reference_origin_pose = None
      replay = Replay(args.buffer_len, args.num_envs, args.device, history_dim,
                      terrain=args.terrain, contacts=contact_targets, courses=stair_training, collisions=collision_targets,
 -                    motion_error=precision_config is not None)
@@ -663,31 +730,37 @@
      if learner.estimator is not None:
        from .motion_estimator import MotionReplay, latest_frame, actor_features, horizontal_velocity, error_step
        replay.motion = MotionReplay(replay, learner.motion_cfg)
-@@ -995,8 +1067,13 @@
-         for _ in range(args.num_steps_per_env + (args.replay_prefill_steps if step == start else 0)):
-           with torch.no_grad():
+@@ -870,7 +933,7 @@ def main(argv=None):
+                         stage=(precision_config['commands']['stage'] if precision_config is not None else
+                                int(learner.curriculum_state['stage']) if learner.curriculum_state else 0)
+                         if stair_training else None)
+-    if args.terrain and learner.terrain_state is not None and not args.physics_validation_only:
++    if args.terrain and learner.terrain_state is not None and not args.physics_validation_only and not reference_mode:
+       terrain = env.scene.terrain
+       levels = learner.terrain_state["levels"].to(args.device)
+       types = learner.terrain_state["types"].to(args.device)
+@@ -997,6 +1060,10 @@ def main(argv=None):
              history = obs["actor"].clone()
-+            if reference_mode:
-+              reference_term.vel_command_b.copy_(reference_bank.command(reference_id, reference_frame))
              state, pose, context = bridge.state(), bridge.pose(), bridge.context()
              command = env.command_manager.get_command("twist").clone()
-+            reference_id_before = reference_id.clone() if reference_mode else None
-+            reference_frame_before = reference_frame.clone() if reference_mode else None
-+            reference_origin_before = reference_origin_pose.clone() if reference_mode else None
++            if reference_mode:
++              reference_id_before = reference_term.reference_id.clone()
++              reference_frame_before = reference_term.frame_index.clone()
++              reference_origin_before = reference_origin_pose
              previous_motion_command=(env._precision_previous_command.clone()
                                       if precision_config is not None else None)
              error_before_command_reset=(env._precision_motion_error.clone()
-@@ -1053,7 +1130,8 @@
+@@ -1053,7 +1120,8 @@ def main(argv=None):
              if not args.physics_validation_only and not args.estimator_pretrain_only:
                learner.critic.norm.update(learner.critic_input(
                    state, command, context, previous, pose,
 -                  env._precision_motion_error if precision_config is not None else None))
 +                  env._precision_motion_error if precision_config is not None else None,
-+                  reference_bank.frame(reference_id, reference_frame) if reference_mode else None))
++                  reference_bank.frame(reference_id_before, reference_frame_before) if reference_mode else None))
                learner.target.norm.load_state_dict(learner.critic.norm.state_dict())
              if precision_config is None:
                ou = 0.95 * ou + (1 - 0.95**2)**0.5 * torch.randn_like(ou)
-@@ -1101,14 +1179,27 @@
+@@ -1101,14 +1169,27 @@ def main(argv=None):
              invalid_env_resets += bad.sum() if queued else int(bad.sum())
              valid = ~(terminated | truncated | bad)
              real_reward = torch.where(bad, torch.zeros_like(real_reward), real_reward)
@@ -697,16 +770,16 @@
 +            if reference_mode:
 +              next_reference_frame = reference_bank.advance(reference_id_before, reference_frame_before)
 +              reference_target = reference_bank.frame(reference_id_before, next_reference_frame)
-+              physical_score, physical_terms = tracking_reward(
++              physical_score, _ = tracking_reward(
 +                  nxt, new_pose, reference_origin_before, reference_target,
 +                  constants["default_q"], wheel_centers=bridge.wheel_centers(),
-+                  contacts=step_contacts if contact_targets else None,
-+                  survival_prob=(~(terminated | truncated | bad)).float(),
-+                  config=learner.reference_tracking)
-+              real_reward = env.step_dt * physical_score
-+              reference_frame = next_reference_frame
-+            else:
-+              physical_terms = None
++                  contact_probability=step_contacts[:, :4], config=learner.reference_tracking)
++              # MJLab returns the reset state for completed episodes.
++              failure = (terminated | bad).float() * learner.reference_tracking["failure_weight"]
++              real_reward = env.step_dt * (torch.where(valid, physical_score, 0.) - failure)
++              spawn_origin = reference_bank.origin_pose(
++                  reference_term.reference_id, reference_term.frame_index, new_pose)
++              reference_origin_pose = torch.where(valid[:, None], reference_origin_before, spawn_origin)
              if learner.estimator is not None:
                motion_reset = ~valid
                completed_delta = torch.where(valid[:, None], delta, torch.zeros_like(delta))
@@ -716,34 +789,7 @@
              if precision_config is not None:
                error_after_reward=env._precision_motion_error.clone()
                ended = terminated | truncated | bad
-@@ -1119,6 +1210,26 @@
-               # with post-step bridge reads mixes two simulator refresh times.
-               env._precision_previous_pose[ended] = new_pose[ended]
-               env_episode_ids += ended.long()
-+            if reference_mode:
-+              ended = terminated | truncated | bad
-+              ended_ids = ended.nonzero(as_tuple=True)[0]
-+              if ended_ids.numel():
-+                reference_id[ended_ids] = reference_bank.sample_ids(len(ended_ids))
-+                reference_frame[ended_ids] = 0
-+                reference_valid[ended_ids] = True
-+                reference_origin_pose[ended_ids] = new_pose[ended_ids]
-+                rsi = torch.rand(len(ended_ids), device=args.device) < .40
-+                rsi_ids = ended_ids[rsi]
-+                if rsi_ids.numel():
-+                  reference_bank.reset_state(bridge.robot, rsi_ids, reference_id[rsi_ids],
-+                                            reference_frame[rsi_ids],
-+                                            env.scene.env_origins[rsi_ids, :2],
-+                                            bridge.legs, bridge.wheels)
-+                  env.sim.forward()
-+                  new_pose = bridge.pose()
-+                  reference_origin_pose[rsi_ids] = new_pose[rsi_ids]
-+                reference_term.vel_command_b[ended_ids] = reference_bank.command(
-+                    reference_id[ended_ids], reference_frame[ended_ids])
-             measured = torch.cat((nxt[:, 4:6], nxt[:, 9:10]), -1)
-             if precision_config is not None:
-               from .precision_optimization import command_histogram, low_speed_tracking
-@@ -1240,7 +1351,12 @@
+@@ -1240,7 +1321,12 @@ def main(argv=None):
                         next=nxt, pose=delta, valid=valid[:, None], history=history,
                         command=command, bias=bias, **({"world_pose": pose} if args.terrain else {}),
                         **({"motion_error": start_motion_error} if precision_config is not None else {}),
@@ -751,13 +797,13 @@
 +                       **({"next_contacts":step_contacts} if contact_targets else {}),
 +                       **({"reference_id": reference_id_before[:, None].float(),
 +                           "reference_frame": reference_frame_before[:, None].float(),
-+                           "reference_valid": reference_valid[:, None].float(),
++                           "reference_valid": torch.ones_like(valid[:, None]),
 +                           "reference_origin_pose": reference_origin_before} if reference_mode else {}),
 +                       **course_data)
              if args.command_transition_trace and env._precision_trace_ids.numel():
                trace_ids=env._precision_trace_ids
                frame=(env._precision_motion_trace_frames[trace_reward_frame_index]
-@@ -1333,7 +1449,9 @@
+@@ -1333,7 +1419,9 @@ def main(argv=None):
            # Replay is not checkpointed; refit it during warmup after every resume.
            if step - start >= args.warmup and not args.wm_warm_start_only and (learner.estimator is None or replay.size >= learner.motion_cfg["burn_in"]+learner.motion_cfg["sequence_length"]):
              keys = ("state", "previous", "history", "command", "context", "bias", "world_pose",
@@ -768,25 +814,18 @@
              if (precision_config is not None
                  and precision_config['adaptive_sampling'].get('enabled',False)):
                seed,adaptive_metrics=replay.sample_actor(args.imag_batch,
-@@ -1353,7 +1471,17 @@
-                   'adaptive_replacement_fallback',torch.zeros((),device=args.device)).long()
+@@ -1354,6 +1442,10 @@ def main(argv=None):
              else:
                seed = {k:v[:,0] for k,v in replay.sample(args.imag_batch,1,keys, locations=learner.actor_estimator is not None).items()}
-+              if reference_mode:
-+                seed["reference"] = reference_bank.sequence(
-+                    seed["reference_id"][:, 0].long(), seed["reference_frame"][:, 0].long(),
-+                    args.horizon + 1)
-+                seed["reference_origin_pose"] = seed["reference_origin_pose"]
                adaptive_metrics=None
-+            if reference_mode and "reference" not in seed:
++            if reference_mode:
 +              seed["reference"] = reference_bank.sequence(
 +                  seed["reference_id"][:, 0].long(), seed["reference_frame"][:, 0].long(),
 +                  args.horizon + 1)
-+              seed["reference_origin_pose"] = seed["reference_origin_pose"]
              if precision_config is not None:
                seed_actual = torch.cat((seed['state'][:, 4:6], seed['state'][:, 9:10]), -1)
                seed_counts, _, _ = low_speed_tracking(seed['command'], seed_actual)
-@@ -1439,7 +1567,7 @@
+@@ -1439,7 +1531,7 @@ def main(argv=None):
              row['terrain_distribution_warm_start'] = terrain_warmstart
            if collision_targets:
              row['nonwheel_terminations'] = int(nonwheel_terminations)

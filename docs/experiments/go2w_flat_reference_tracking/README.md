@@ -41,4 +41,4 @@ uv run python -m tools.go2w_motion.viewer \
 
 ## Current status
 
-The V9 complete-chain smoke passed at 4 environments and at the requested 2,048-environment batch size. Checkpoint save and restore also passed. The formal 45,000-iteration run has been launched at the experiment artifact path recorded in `data/formal_launch.json`. Its final training and physical evaluation results are pending while the process runs.
+The original experiment completed 45,000 iterations. Its formal artifacts were removed after the reward audit identified coordinate and timing errors. The corrected revision and the restart are recorded in the [training report](training_report.md).

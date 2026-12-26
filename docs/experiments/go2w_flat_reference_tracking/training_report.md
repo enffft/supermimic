@@ -1,6 +1,6 @@
 # Training report
 
-## Engineering validation
+## Initial V9 integration validation
 
 The complete V9 chain passed in the `supermimic` runtime environment using the pinned upstream checkout and the existing 431-clip bank.
 
@@ -10,10 +10,8 @@ The complete V9 chain passed in the `supermimic` runtime environment using the p
 
 The machine is an RTX 4070 SUPER with CUDA driver 12.2. MuJoCo-Warp reported solver and line-search iteration warnings during the 2,048-environment smoke under random early physical transitions. The run completed without numerical recovery skips. These warnings are recorded as a physical-solver observation and were not hidden by changing reward or quality thresholds.
 
-## Formal run
+## Reward correction and restart
 
-The formal scratch run was launched with the V9 configuration and a 45,000-iteration budget at
+The original formal run completed 45,000 iterations on December 25. It used world-frame reference velocities and wheel centers, mismatched SE(2) origins in imagination, applied a sigmoid to measured contact flags and started RSI at frame zero. The original formal output directory, including its logs and checkpoint files, was deleted at the user's request.
 
-`/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/flat_reference_tracking_v9_formal_run`
-
-The formal run uses 2,048 environments, the existing Motion Bank, pure reference tracking, and no WM or Actor warm start. Its current launch metadata is in `data/formal_launch.json`. Final checkpoint and physical policy evaluation results will be appended after the process reaches a checkpoint.
+The corrected revision passed three regression tests covering a fully matching state, invariance to global XY translation and yaw rotation, and zero pose error across H32 starting from an interior frame and crossing ±π.

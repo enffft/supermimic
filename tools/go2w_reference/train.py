@@ -109,7 +109,7 @@ def run(args, training_args):
         if args.optimization_config is not None:
             fingerprint_files += ("post_training.patch", "actor_observation.patch", "precision_post_training_config.json")
         if args.motion_estimation_config is not None:
-            fingerprint_files += ("motion_estimation.patch",)
+            fingerprint_files += ("motion_estimation.patch", "reference_tracking.patch")
         audit_versions = {}
         for name in ("unilab", "unisim-core", "mjbatch-uni"):
             try:

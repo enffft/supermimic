@@ -4,7 +4,7 @@ The V9 reference branch adds `go2w_supermimic.core.reference_tracking` to the pi
 
 | Term | Weight |
 |---|---:|
-| Heading-frame linear velocity | 0.20 |
+| Body-frame horizontal velocity | 0.20 |
 | Base angular velocity | 0.10 |
 | Relative SE(2) motion | 0.15 |
 | Leg joint position | 0.20 |
@@ -14,8 +14,10 @@ The V9 reference branch adds `go2w_supermimic.core.reference_tracking` to the pi
 | Contact state | 0.07 |
 | Height and roll/pitch | 0.05 |
 
-The normalized terms use exponential squared errors. Reference yaw rate is rebuilt from adjacent wrapped reference yaw differences. Physical and imagined base velocity and wheel-center terms use the same base-local coordinate convention. The low-speed linear scale is 0.015 m/s, preserving a distinction between standstill and 0.01 to 0.05 m/s motion. Wheel-rate terms are masked by `wheel_rate_valid`. Physical contact uses measured wheel contacts and imagination uses the World Model contact logits.
+The bank rotates world-frame linear and angular velocities into each frame's body axes. It subtracts the base position from each world-frame wheel-link origin before applying the inverse base rotation. Physical tracking reads wheel-link origins from MJLab. Imagination computes the same origins from predicted joints, using the same wheel order. The yaw increment used to advance imagined SE(2) poses is a relative angle between successive frames. The angular-velocity target uses the bank's world angular velocity rotated into body axes.
 
-Replay stores `reference_id`, `reference_frame`, `reference_valid`, and the physical reference-origin pose. H32 extracts one contiguous `[current, next 32]` slice before imagination. The reward at horizon step `h` compares the predicted state with the target at `reference_frame + h + 1`. It never independently searches for a closest phase inside H32.
+The normalized terms use exponential squared errors with the configured scales. The linear velocity scale is 0.015 m/s. Wheel-rate terms use the `wheel_rate_valid` mask. Measured contact flags enter the reward as 0/1 values. V9 World Model contact logits pass through one sigmoid before entering the same reward.
 
-RSI is reset-only. The initial allocation is 40 percent reference resets and 60 percent ordinary standing resets. Reference RSI writes base pose, base velocity, leg positions and velocities, and wheel velocities together. Normal stepping never writes reference qpos or qvel.
+Replay stores the clip ID, frame and physical pose corresponding to clip frame zero. Both physical tracking and H32 compare motion relative to that origin. At rollout step `h`, the reward compares the predicted state with frame `reference_frame + h + 1` on the same clip, holding the final reference when needed. The yaw error wraps at ±π. The next observation and Critic use the command at the same endpoint frame.
+
+The configured RSI fraction is 40 percent. RSI samples interior frames with four-wheel support across three adjacent frames and room for H32. MJLab writes base and joint positions and velocities during reset, then computes the first observation from the resulting simulator state. The episode origin is recovered by composing the physical spawn pose with the inverse of the sampled clip-relative pose. Ordinary standing resets start at frame zero.

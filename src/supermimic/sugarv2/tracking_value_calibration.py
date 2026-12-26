@@ -255,10 +255,13 @@ def calibration_gradient_probe(learner, replay):
         ).mean()
 
         def gradient(obj):
+            gradients = torch.autograd.grad(
+                obj, parameters, retain_graph=True, allow_unused=True
+            )
             return torch.cat(
                 [
-                    g.detach().flatten()
-                    for g in torch.autograd.grad(obj, parameters, retain_graph=True)
+                    (torch.zeros_like(parameter) if gradient is None else gradient).detach().flatten()
+                    for parameter, gradient in zip(parameters, gradients, strict=True)
                 ]
             ).double()
 

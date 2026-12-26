@@ -193,7 +193,12 @@ def physical_evaluate(
             history_device, task_device, command_device, ref = (
                 value.to(device) for value in (history, task, command_si, ref)
             )
-            _, latent = actor.encode(command_device, ref)
+            if hasattr(actor, "encode_posterior"):
+                _, _, latent = actor.encode_posterior(
+                    history_device, task_device, command_device, ref, sample=False
+                )
+            else:
+                _, latent = actor.encode(command_device, ref)
             raw = actor.decoder.logits(history_device, task_device, command_device, latent)
             motion = actor.decoder.motion(raw).cpu()
         if dynamics is None:

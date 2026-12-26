@@ -190,8 +190,13 @@ class TrackingLearner:
                    for i, d in enumerate(details)).mean()
 
         def flat(objective, retain):
-            return torch.cat([g.detach().flatten() for g in torch.autograd.grad(
-                objective, parameters, retain_graph=retain)]).double()
+            gradients = torch.autograd.grad(
+                objective, parameters, retain_graph=retain, allow_unused=True
+            )
+            return torch.cat([
+                (torch.zeros_like(parameter) if gradient is None else gradient).detach().flatten()
+                for parameter, gradient in zip(parameters, gradients, strict=True)
+            ]).double()
 
         p, b, c = flat(process, True), flat(terminal, True), flat(core, False)
         weight = getattr(self.args, "actor_bootstrap_weight", 1.)

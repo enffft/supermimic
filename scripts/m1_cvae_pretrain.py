@@ -20,6 +20,9 @@ from supermimic.sugarv2.command_latent_cvae import (
     NETWORK_CONTRACT,
     action_supervision_loss,
     cvae_losses,
+    gaussian_kl,
+    reference_reconstruction_loss,
+    load_cvae_state,
 )
 from supermimic.sugarv2.command_latent_data import assets, digest
 from supermimic.sugarv2.command_latent_data import Batches, data_manifest
@@ -59,6 +62,50 @@ def make_actor(args):
         scene.close()
 
 
+@torch.no_grad()
+def evaluate(actor, batches, rng, args, *, include_action):
+    actor.eval()
+    totals = {}
+    for _ in range(args.validation_batches):
+        values = batches.random_batch(args.batch_size, rng, args.device, mix=False)
+        history, task, command, reference, _, target = values[:6]
+        normalized_target = actor.normalize_reference(reference)
+        posterior_mu, posterior_log_std, posterior_latent = actor.encode_posterior(
+            history, task, command, reference, sample=False
+        )
+        prior_mu, prior_log_std = actor.encode_prior(history, task, command)
+        posterior_prediction = actor.reconstruct_reference(posterior_latent)
+        prior_prediction = actor.reconstruct_reference(torch.tanh(prior_mu))
+        posterior_motion, posterior_groups = reference_reconstruction_loss(
+            posterior_prediction, normalized_target
+        )
+        prior_motion, prior_groups = reference_reconstruction_loss(
+            prior_prediction, normalized_target
+        )
+        kl = gaussian_kl(posterior_mu, posterior_log_std, prior_mu, prior_log_std)
+        metrics = {
+            "val_posterior_motion": posterior_motion,
+            "val_prior_motion": prior_motion,
+            "val_kl": kl,
+            "val_posterior_log_std_min": posterior_log_std.min(),
+            "val_posterior_log_std_max": posterior_log_std.max(),
+            "val_prior_log_std_min": prior_log_std.min(),
+            "val_prior_log_std_max": prior_log_std.max(),
+        }
+        metrics.update({f"val_posterior_{name}": value for name, value in posterior_groups.items()})
+        metrics.update({f"val_prior_{name}": value for name, value in prior_groups.items()})
+        if include_action:
+            action_loss, action_groups = action_supervision_loss(
+                actor, history, task, command, reference, target
+            )
+            metrics["val_action"] = action_loss
+            metrics.update({f"val_{name}": value for name, value in action_groups.items()})
+        for key, value in metrics.items():
+            totals[key] = totals.get(key, 0.0) + float(value)
+    actor.train()
+    return {key: value / args.validation_batches for key, value in totals.items()}
+
+
 def train(args):
     torch.set_num_threads(1)
     args.output.mkdir(parents=True, exist_ok=False)
@@ -69,11 +116,18 @@ def train(args):
     if args.dynamics is not None and identity["dynamics"] != digest(args.dynamics):
         raise ValueError("Representation data uses a different Dynamics checkpoint")
     actor = make_actor(args).to(args.device)
+    if args.init_checkpoint is not None:
+        payload = torch.load(args.init_checkpoint, map_location="cpu", weights_only=True)
+        load_cvae_state(actor, payload)
     optimizer = torch.optim.AdamW(actor.parameters(), lr=args.learning_rate)
     batches = Batches(args.data, identity, "train")
+    validation = Batches(args.data, identity, "validation")
     rng = np.random.default_rng(args.seed)
+    validation_rng = np.random.default_rng(args.seed + 100_000)
     best = float("inf")
     log = []
+    best_step = 0
+    best_metrics = None
     for step in range(1, args.steps + 1):
         values = batches.random_batch(args.batch_size, rng, args.device, mix=False)
         observation_history, task, command, reference, _, target = values[:6]
@@ -104,11 +158,25 @@ def train(args):
         log.append({key: float(value) for key, value in metrics.items()})
         if step == 1 or step % args.log_every == 0:
             print(json.dumps({"step": step, **log[-1]}), flush=True)
-        loss_value = float(loss.detach())
-        if loss_value < best:
-            best = loss_value
-            save_checkpoint(args.output / "best.pt", actor, optimizer, args, step, metrics, identity)
-    save_checkpoint(args.output / "final.pt", actor, optimizer, args, args.steps, metrics, identity)
+        if step == 1 or step % args.validation_every == 0 or step == args.steps:
+            validation_metrics = evaluate(
+                actor, validation, validation_rng, args,
+                include_action=bool(args.action_weight),
+            )
+            combined = {**metrics, **{key: torch.as_tensor(value) for key, value in validation_metrics.items()}}
+            log[-1].update(validation_metrics)
+            print(json.dumps({"step": step, **validation_metrics}), flush=True)
+            score = validation_metrics["val_posterior_motion"] + validation_metrics["val_prior_motion"]
+            if args.action_weight:
+                score += args.action_weight * validation_metrics["val_action"]
+            if score < best:
+                best = score
+                best_step = step
+                best_metrics = combined
+                save_checkpoint(args.output / "best.pt", actor, optimizer, args, step, combined, identity)
+    final_metrics = best_metrics if best_metrics is not None else metrics
+    save_checkpoint(args.output / "final.pt", actor, optimizer, args, args.steps, final_metrics, identity)
+    (args.output / "best.json").write_text(json.dumps({"step": best_step, "score": best}) + "\n")
     (args.output / "training.json").write_text(json.dumps(log, indent=2) + "\n")
     (args.output / "source_manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
 
@@ -134,4 +202,8 @@ if __name__ == "__main__":
     parser.add_argument("--sample-latent", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--action-weight", type=float, default=0.0,
                         help="Optional Action Decoder supervision weight for joint pretraining")
+    parser.add_argument("--init-checkpoint", type=Path,
+                        help="Strictly checked CVAE checkpoint used to initialize stage two")
+    parser.add_argument("--validation-batches", type=int, default=8)
+    parser.add_argument("--validation-every", type=int, default=100)
     train(parser.parse_args())

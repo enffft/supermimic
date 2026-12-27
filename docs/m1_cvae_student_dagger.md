@@ -1,5 +1,7 @@
 # M1 CVAE Student 对齐与 Physical DAgger
 
+2026-12-27 的 checkpoint 趋势复评和本地资产清理见 [能力趋势与保留清单](m1_cvae_student_training_trend.md)。部分历史路径已归档评测结果并清理本机权重。
+
 2026-12-27，正式训练在 Block 535 触发五分钟迁移检查后暂停。随后从完整 checkpoint 续训至累计 60 分钟，完成 52,387,840 条有效转移及 25,580 次更新。固定 20 场复跑中，Best 完成 1 场、投放 9/50，Final 完成 3 场、投放 5/50。启动权重及 Block 535 均为 0 场、0 次投放。[续训及最终评测](#续训至累计-60-分钟)
 
 本次蒸馏教师为 `cvae_teacher_rl_20261226_143320/final/teacher.pt`，SHA-256 为 `409c90706c39a862d6b0f98be37f868f377d2c1f8ed0ceea5c26671cd1301e35`。CVAE Final Teacher 在固定 20 场验证中完成 20/20 场、投放 50/50。[Teacher 实验报告](m1_cvae_teacher_training.md)

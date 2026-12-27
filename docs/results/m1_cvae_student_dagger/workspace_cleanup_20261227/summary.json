@@ -1,0 +1,76 @@
+{
+  "cleanup_date": "2026-12-27",
+  "free_before_bytes": 16533266432,
+  "free_after_bytes": 244197523456,
+  "free_change_bytes": 227664257024,
+  "removed_entries": 14056,
+  "removed_empty_directories": 2474,
+  "new_broken_symlinks": [],
+  "first_pass_estimate_by_category": {
+    "local process logs and training streams": {
+      "count": 862,
+      "apparent_bytes": 969635774,
+      "allocated_bytes_est": 972128256
+    },
+    "non-key policy and recovery checkpoints": {
+      "count": 761,
+      "apparent_bytes": 105306886049,
+      "allocated_bytes_est": 105176956928
+    },
+    "superseded smoke and diagnostic runs": {
+      "count": 9953,
+      "apparent_bytes": 19470931493,
+      "allocated_bytes_est": 4164157440
+    },
+    "rebuildable prepared supervision tensors": {
+      "count": 200,
+      "apparent_bytes": 80051588038,
+      "allocated_bytes_est": 80052391936
+    },
+    "local evaluation traces and rendered copies": {
+      "count": 1827,
+      "apparent_bytes": 10010112451,
+      "allocated_bytes_est": 9645465600
+    },
+    "retired Student runs": {
+      "count": 403,
+      "apparent_bytes": 21280449645,
+      "allocated_bytes_est": 21281538048
+    },
+    "aliases of deleted artifacts": {
+      "count": 27,
+      "apparent_bytes": 687,
+      "allocated_bytes_est": 0
+    }
+  },
+  "supplement": {
+    "removed_entries": 23,
+    "verified_viewer_xml": 12,
+    "free_before_bytes": 237835157504,
+    "free_after_bytes": 244197523456,
+    "free_change_bytes": 6362365952
+  },
+  "protected_bank_file_count": 2400,
+  "protected_roots": [
+    "logs/m1_dynamic_deps",
+    "logs/m1_dual_head_prior_cache",
+    "logs/m1_multiball/ppo_b120.QMkruPLP/train/references",
+    "logs/m1_multiball/student_bc.VE5O70DU/demos",
+    "logs/m1_multiball/phase_replay_teacher_20261221_193804/generated",
+    "logs/m1_multiball/phase_replay_teacher_20261221_193804/rolled_bank",
+    "logs/m1_multiball/tracking_only_reward.yhbSXyol/novel_bank",
+    "logs/m1_multiball/alternating_formal.xxI3R155/seed",
+    "logs/m1_multiball/learned_dynamics.c0ZwdiEw/labels",
+    "logs/m1_multiball/teacher_full_residual_dynamic_bank_240min/eval_final.4Mudn8Jl",
+    "logs/m1_multiball/student_disturbance.10nHtjvN/light_train",
+    "logs/m1_multiball/student_disturbance.10nHtjvN/standard_train",
+    "logs/m1_multiball/student_disturbance.10nHtjvN/light_validation",
+    "logs/m1_multiball/student_disturbance.10nHtjvN/standard_validation"
+  ],
+  "verified_checkpoint_sha256": {
+    "logs/m1_multiball/ppo_b120.QMkruPLP/train/teacher_1300.pt": "a47b4c02b6531186281984d95ebcee2bed5e357a6a1e48e2785b86802c81d4b7",
+    "logs/m1_multiball/tracking_only_reward.yhbSXyol/C/final/teacher.pt": "bb883aec855d073188b04d56907ccac6561a671304811249e9fc95b7d9439bfa",
+    "logs/m1_multiball/phase_replay_teacher_20261221_193804/teacher_2/best/teacher.pt": "2ddc9142df785e70f30e0e3e595c666e5160d5b45e5a69941c2b58f744d0eaf2",
+    "logs/m1_multiball/cvae_teacher_rl_20261226_143320/final/teacher.pt": "409c90706c39a862d6b0f98be37f868f377d2c1f8ed0ceea5c26671cd1301e35"
+  }
+}

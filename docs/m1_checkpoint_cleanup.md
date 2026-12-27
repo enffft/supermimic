@@ -1,5 +1,7 @@
 # CoMotive M1 历史 checkpoint 清理
 
+2026-12-27 的 checkpoint 趋势复评和本地资产清理见 [能力趋势与保留清单](m1_cvae_student_training_trend.md)。部分历史路径已归档评测结果并清理本机权重。
+
 清理在当前工作区的 `logs/m1_multiball/` 进行。清理前检查进程、受版本控制的报告和复现脚本、本地生成的配置与日志、PyTorch checkpoint 元数据中的路径、符号链接及硬链接。三处候选实验都已结束。候选限定为路径清单中的周期 `teacher_<iteration>.pt`，均包含优化器状态。删除前逐条再核对 inode、文件类型、硬链接数、大小和修改时间。[删除文件及占用清单](results/m1_training_readiness/deleted_checkpoints.csv)
 
 | 历史实验 | 清理前同级 checkpoint 数 | 清理前占用 MiB | 移除周期文件 | 释放 MiB |

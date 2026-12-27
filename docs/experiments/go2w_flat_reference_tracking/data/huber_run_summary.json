@@ -1,0 +1,715 @@
+{
+  "source_commit": "861591a7e1588983b7ea4f5e3133e633ead07641",
+  "pinned_upstream": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+  "hashed_inputs": {
+    "config_sha256": "7d78ae04d5d4e9e87a159f977dcee93bb477d75519f99d926b7bec3bbeb9a340",
+    "motion_bank_manifest_sha256": "1fa34f3b0e1e966e61a8a876a39ea1413244ce9a2ed42091eb2bf9162d49722d",
+    "go2w_mjcf_sha256": "1f716c56506b78da63e367a00d13c851bb735520e35856a7c2a1b2f10b8f4dd3"
+  },
+  "run_config": {
+    "num_envs": 2048,
+    "iterations": 3300,
+    "buffer_len": 512,
+    "history": 5,
+    "wm_window": 8,
+    "wm_batch": 2048,
+    "wm_updates": 4,
+    "imag_batch": 4096,
+    "horizon": 32,
+    "warmup": 300,
+    "critic_epochs": 5,
+    "save_interval": 1000,
+    "log_interval": 50,
+    "seed": 0,
+    "num_steps_per_env": 1,
+    "critic_minibatches": 4,
+    "archive_size": 100000,
+    "actor_ramp_iterations": 1000,
+    "lr_decay_iterations": 20000,
+    "actor_hold_iterations": 20000,
+    "actor_schedule_start": -1,
+    "lr": 0.0002,
+    "action_noise": 0.15,
+    "gamma": 0.99,
+    "lam": 0.95,
+    "wm_warm_start_only": false,
+    "critic_warm_start_only": false,
+    "value_diagnostics": false,
+    "execution": "queued",
+    "precision": "fp32",
+    "compile_learning": "imagination",
+    "wm_execution": "fixed_shape_compiled",
+    "compile_critic_loss": true,
+    "compile_lambda_returns": true,
+    "effective_joint_iterations": null,
+    "logical_actor_start": 0,
+    "imag_micro_batch": 1024,
+    "wm_micro_batch": 2048,
+    "compile_imagination": true,
+    "prioritized_replay": true,
+    "actor_lr_scale": 0.3,
+    "lr_final_frac": 0.2,
+    "actor_grad_clip_element": 0.1,
+    "wm_hidden": [
+      512,
+      512,
+      512
+    ],
+    "actor_hidden": [
+      512,
+      256,
+      128
+    ],
+    "critic_hidden": [
+      256,
+      128,
+      64
+    ],
+    "device": "cuda:0",
+    "teacher_task": null,
+    "level": null,
+    "terrain": true,
+    "terrain_revision": 8,
+    "command_curriculum": false,
+    "command_curriculum_start": 0,
+    "actor_observe_wheel_velocity": true,
+    "init_actor": "",
+    "resume": "",
+    "precision_optimization_config": "/home/yifeiy/ws_go2_unilab/supermimic-target/tools/go2w_reference/precision_post_training_config.json",
+    "motion_estimation_config": "/home/yifeiy/ws_go2_unilab/supermimic-target/tools/go2w_reference/motion_estimation_config.json",
+    "reference_tracking_config": "/home/yifeiy/ws_go2_unilab/supermimic-target/tools/go2w_reference/reference_tracking_huber_config.json",
+    "motion_bank": "/home/yifeiy/ws_go2_unilab/supermimic-target/data/go2w_motion_bank",
+    "reference_stage": "A",
+    "estimator_pretrain_only": false,
+    "init_estimator": "",
+    "replay_prefill_steps": 0,
+    "init_world_model": "",
+    "command_transition_trace": false,
+    "physics_validation_only": false,
+    "output": "/home/yifeiy/ws_go2_unilab/artifacts/go2w_reference_reproduction/flat_reference_tracking_v9_huber_A_scratch.xgT7dN/checkpoints"
+  },
+  "final": {
+    "step": 3300,
+    "actor_lr": 6e-05,
+    "archive_windows": 49810,
+    "env_steps": 3300,
+    "total_transitions": 6758400,
+    "num_steps_per_env": 1,
+    "wm_loss": 5.690392017364502,
+    "actor_loss": -1.1477984189987183,
+    "critic_loss": 4.035288657178171e-05,
+    "reward": 0.017541812732815742,
+    "falls": 0,
+    "interval_steps": 50,
+    "velocity_mae": [
+      0.05144670605659485,
+      0.06221891567111015,
+      0.14605651795864105
+    ],
+    "policy_updates": 3000,
+    "wm_optimizer_steps": 13172,
+    "actor_optimizer_steps": 3000,
+    "critic_optimizer_steps": 60000,
+    "target_critic_updates": 3000,
+    "skipped_updates": 0,
+    "invalid_env_resets": 0,
+    "elapsed_s": 2757.286668663961,
+    "actor_gradient_l2": 0.1250937432050705,
+    "wheel_input_gradient_l2": 0.0012625805102288723,
+    "optimizer_learning_rates": {
+      "world_model": 0.0002,
+      "actor": 6e-05,
+      "critic": 0.0002,
+      "estimator": 0.0001
+    },
+    "motion_estimator": {
+      "losses": [
+        0.00561123713850975,
+        0.015870600938796997,
+        0.012765592895448208,
+        0.011478999629616737
+      ],
+      "gradient_norms": [
+        0.14524966478347778,
+        0.10419274121522903,
+        0.4768211841583252,
+        0.12498301267623901
+      ],
+      "updates": 3151,
+      "diagnostic_update": 3100,
+      "anchor_age_mean": 304.022216796875,
+      "anchor_age_max": 513
+    },
+    "execution_modes": {
+      "wm_execution": "fixed_shape_compiled",
+      "wm_fixed_shape_path_installed": true,
+      "wm_compiled": true,
+      "critic_loss_compiled": true,
+      "lambda_returns_compiled": true,
+      "imagination_requested_compiled": true,
+      "imagination_compiled": true,
+      "execution": "queued",
+      "precision": "fp32",
+      "estimator_step_compiled": true
+    },
+    "execution_calls": {
+      "world_model_fit_calls": 13172,
+      "wm_fixed_shape_fit_calls": 13172,
+      "imagination_calls": 3000,
+      "critic_loss_calls": 60000,
+      "lambda_return_calls": 3000
+    },
+    "nonwheel_terminations": 10918,
+    "reference_tracking": {
+      "actual_zero_command_fraction": 0.20228905975818634,
+      "forward_backward_fraction": 0.2665967047214508,
+      "lateral_fraction": 0.32885459065437317,
+      "yaw_fraction": 0.3063954710960388,
+      "reference_diagonal_support_fraction": 0.3903278708457947,
+      "actual_diagonal_support_fraction": 0.024646194651722908,
+      "actual_diagonal_alternations": 45,
+      "reference_support_transitions": 6618,
+      "actual_support_transition_fraction": 0.264213502407074,
+      "wm_zero_command_fraction": 0.2508064806461334,
+      "wm_diagonal_support_fraction": 0.040610797703266144,
+      "wm_support_transition_fraction": 0.3340759575366974,
+      "reference_finished_count": 437,
+      "time_out_count": 0,
+      "fall_count": 0,
+      "severe_collision_count": 0,
+      "invalid_state_count": 0,
+      "mean_episode_length": 5.207688808441162,
+      "rsi_fraction": 0.3455377519130707,
+      "actual_wheel_lift_peak_m": 0.07531479746103287,
+      "hip_action_saturation_fraction": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "imagination_transition_window_fraction": 0.6061913967132568,
+      "directions": {
+        "forward": {
+          "real_transitions": 13209,
+          "resets": 57,
+          "imagination": 23424,
+          "replay_valid_candidates": 106042,
+          "wm_valid_samples": 315404,
+          "target_axis_mae": 0.0517409102958187,
+          "non_target_axis_mae": 0.08624832379502345,
+          "actual_diagonal_alternations": 1,
+          "cumulative_motion_ratio": 1.023343732413633
+        },
+        "backward": {
+          "real_transitions": 13974,
+          "resets": 54,
+          "imagination": 23519,
+          "replay_valid_candidates": 107138,
+          "wm_valid_samples": 326868,
+          "target_axis_mae": 0.04841855588692304,
+          "non_target_axis_mae": 0.09272677607468305,
+          "actual_diagonal_alternations": 4,
+          "cumulative_motion_ratio": 1.002505975252087
+        },
+        "left": {
+          "real_transitions": 16309,
+          "resets": 68,
+          "imagination": 37068,
+          "replay_valid_candidates": 143747,
+          "wm_valid_samples": 439678,
+          "target_axis_mae": 0.1100316025437513,
+          "non_target_axis_mae": 0.09671882033207066,
+          "actual_diagonal_alternations": 1,
+          "cumulative_motion_ratio": 0.030159926818416997
+        },
+        "right": {
+          "real_transitions": 17222,
+          "resets": 63,
+          "imagination": 34928,
+          "replay_valid_candidates": 129511,
+          "wm_valid_samples": 423112,
+          "target_axis_mae": 0.1105144953323623,
+          "non_target_axis_mae": 0.09857835036057692,
+          "actual_diagonal_alternations": 1,
+          "cumulative_motion_ratio": 0.021112164609974934
+        },
+        "yaw_positive": {
+          "real_transitions": 14610,
+          "resets": 66,
+          "imagination": 34785,
+          "replay_valid_candidates": 129591,
+          "wm_valid_samples": 618415,
+          "target_axis_mae": 0.1579732591905621,
+          "non_target_axis_mae": 0.04861163643029697,
+          "actual_diagonal_alternations": 18,
+          "cumulative_motion_ratio": 0.8996828698862063
+        },
+        "yaw_negative": {
+          "real_transitions": 16631,
+          "resets": 73,
+          "imagination": 34498,
+          "replay_valid_candidates": 128781,
+          "wm_valid_samples": 628681,
+          "target_axis_mae": 0.15814716253783603,
+          "non_target_axis_mae": 0.048320471486165265,
+          "actual_diagonal_alternations": 19,
+          "cumulative_motion_ratio": 0.8654117207932036
+        },
+        "standing": {
+          "real_transitions": 10008,
+          "resets": 56,
+          "imagination": 16578,
+          "replay_valid_candidates": 71201,
+          "wm_valid_samples": 297819,
+          "target_axis_mae": 0.0,
+          "non_target_axis_mae": 0.0,
+          "actual_diagonal_alternations": 1,
+          "cumulative_motion_ratio": null
+        }
+      },
+      "unweighted_loss": {
+        "base_linear_velocity": 0.09127305448055267,
+        "base_angular_velocity": 0.17322812974452972,
+        "se2_motion": 0.17483194172382355,
+        "leg_position": 0.0801583006978035,
+        "leg_velocity": 0.07756051421165466,
+        "wheel_velocity": 0.08027525991201401,
+        "wheel_center": 0.14294788241386414,
+        "contact": 0.24219569563865662,
+        "body_height_attitude": 0.02885247766971588,
+        "action_rate_l2": 0.15402472019195557,
+        "joint_soft_limit": 0.0
+      },
+      "weighted_reward_contribution": {
+        "base_linear_velocity": -0.018254610896110534,
+        "base_angular_velocity": -0.017322812974452973,
+        "se2_motion": -0.02622479125857353,
+        "leg_position": -0.0160316601395607,
+        "leg_velocity": -0.006204841136932373,
+        "wheel_velocity": -0.008027525991201401,
+        "wheel_center": -0.007147394120693207,
+        "contact": -0.016953698694705966,
+        "body_height_attitude": -0.0014426238834857942,
+        "action_rate_l2": -0.0015402472019195557,
+        "joint_soft_limit": -0.0
+      },
+      "stage": "A",
+      "gradients": {
+        "update": 3000,
+        "tracking_and_value_l2": 0.12759624421596527,
+        "weighted_regularization_l2": 0.028736749663949013,
+        "weighted_symmetry_l2": 0.011080263182520866,
+        "symmetry_to_tracking_ratio": 0.08683847635984421
+      }
+    },
+    "contact_bce": 0.14909502863883972,
+    "contact_force_loss": 0.0040144044905900955,
+    "collision_bce": 0.022647246718406677,
+    "collision_label_rate": 0.0067049190402030945,
+    "collision_prediction_mean": 0.007405982352793217,
+    "collision_label_count": 15511.0,
+    "terrain_level_mean": 0.0,
+    "terrain_level_max": 0,
+    "command_negative_vx_fraction": 0.1279296875,
+    "command_abs_max": [
+      0.5,
+      0.20000000298023224,
+      0.4000000059604645
+    ]
+  },
+  "training_elapsed_s": 2757.286668663961,
+  "all_intervals": {
+    "totals": {
+      "real_transitions": 6725119,
+      "wm_valid_samples": 198513558,
+      "imagination": 12288000,
+      "replay_valid_candidates": 48908389,
+      "resets": 35329
+    },
+    "direction_counts": {
+      "forward": {
+        "real_transitions": 866719,
+        "wm_valid_samples": 22762188,
+        "imagination": 1391481,
+        "replay_valid_candidates": 6296418,
+        "resets": 4462
+      },
+      "backward": {
+        "real_transitions": 843056,
+        "wm_valid_samples": 23284298,
+        "imagination": 1348113,
+        "replay_valid_candidates": 6096344,
+        "resets": 4432
+      },
+      "left": {
+        "real_transitions": 1110192,
+        "wm_valid_samples": 29805405,
+        "imagination": 2131012,
+        "replay_valid_candidates": 8047030,
+        "resets": 5397
+      },
+      "right": {
+        "real_transitions": 1084569,
+        "wm_valid_samples": 30123337,
+        "imagination": 2109005,
+        "replay_valid_candidates": 7889300,
+        "resets": 5292
+      },
+      "yaw_positive": {
+        "real_transitions": 1085784,
+        "wm_valid_samples": 34522070,
+        "imagination": 2113504,
+        "replay_valid_candidates": 7939973,
+        "resets": 5323
+      },
+      "yaw_negative": {
+        "real_transitions": 1088539,
+        "wm_valid_samples": 35636105,
+        "imagination": 2112731,
+        "replay_valid_candidates": 7942157,
+        "resets": 5237
+      },
+      "standing": {
+        "real_transitions": 646260,
+        "wm_valid_samples": 22380155,
+        "imagination": 1082154,
+        "replay_valid_candidates": 4697167,
+        "resets": 5186
+      }
+    },
+    "weighted_coverage": {
+      "actual_zero_command_fraction": 0.18755504527274547,
+      "wm_zero_command_fraction": 0.2686865929022775,
+      "reference_diagonal_support_fraction": 0.4089847326811015,
+      "actual_diagonal_support_fraction": 0.02331780290444877,
+      "wm_diagonal_support_fraction": 0.030000142391930742,
+      "actual_support_transition_fraction": 0.27505654546531394,
+      "wm_support_transition_fraction": 0.3158923014559108
+    },
+    "events": {
+      "reference_finished_count": 22194,
+      "fall_count": 343,
+      "severe_collision_count": 10918,
+      "time_out_count": 0,
+      "invalid_state_count": 0,
+      "actual_diagonal_alternations": 2563
+    }
+  },
+  "final_1000_intervals": {
+    "totals": {
+      "real_transitions": 2039966,
+      "wm_valid_samples": 60926660,
+      "imagination": 4096000,
+      "replay_valid_candidates": 16319589,
+      "resets": 8034
+    },
+    "direction_counts": {
+      "forward": {
+        "real_transitions": 266038,
+        "wm_valid_samples": 6531183,
+        "imagination": 471638,
+        "replay_valid_candidates": 2137681,
+        "resets": 1045
+      },
+      "backward": {
+        "real_transitions": 257637,
+        "wm_valid_samples": 6414143,
+        "imagination": 452035,
+        "replay_valid_candidates": 2046265,
+        "resets": 1011
+      },
+      "left": {
+        "real_transitions": 352167,
+        "wm_valid_samples": 8738532,
+        "imagination": 725990,
+        "replay_valid_candidates": 2788231,
+        "resets": 1260
+      },
+      "right": {
+        "real_transitions": 327393,
+        "wm_valid_samples": 8452174,
+        "imagination": 701644,
+        "replay_valid_candidates": 2616837,
+        "resets": 1180
+      },
+      "yaw_positive": {
+        "real_transitions": 326159,
+        "wm_valid_samples": 12791878,
+        "imagination": 707158,
+        "replay_valid_candidates": 2663546,
+        "resets": 1148
+      },
+      "yaw_negative": {
+        "real_transitions": 331644,
+        "wm_valid_samples": 12026676,
+        "imagination": 702344,
+        "replay_valid_candidates": 2629936,
+        "resets": 1193
+      },
+      "standing": {
+        "real_transitions": 178928,
+        "wm_valid_samples": 5972074,
+        "imagination": 335191,
+        "replay_valid_candidates": 1437093,
+        "resets": 1197
+      }
+    },
+    "weighted_coverage": {
+      "actual_zero_command_fraction": 0.1861070228492156,
+      "wm_zero_command_fraction": 0.249665809282937,
+      "reference_diagonal_support_fraction": 0.4105857642871152,
+      "actual_diagonal_support_fraction": 0.026697503662108216,
+      "wm_diagonal_support_fraction": 0.03981058541734747,
+      "actual_support_transition_fraction": 0.26533040174721184,
+      "wm_support_transition_fraction": 0.32646916683809035
+    },
+    "events": {
+      "reference_finished_count": 8034,
+      "fall_count": 0,
+      "severe_collision_count": 0,
+      "time_out_count": 0,
+      "invalid_state_count": 0,
+      "actual_diagonal_alternations": 881
+    }
+  },
+  "checkpoints": [
+    {
+      "file": "model_1300.pt",
+      "sha256": "154967773281eab2a253716fd53396e492d6b85e32629b399192648c2b434b21",
+      "observation_schema": {
+        "layout": "term_major_oldest_first",
+        "history": 5,
+        "frame_dim": 53,
+        "terms": [
+          {
+            "name": "base_ang_vel",
+            "width": 3
+          },
+          {
+            "name": "projected_gravity",
+            "width": 3
+          },
+          {
+            "name": "joint_pos",
+            "width": 12
+          },
+          {
+            "name": "joint_vel",
+            "width": 12
+          },
+          {
+            "name": "wheel_vel",
+            "width": 4
+          },
+          {
+            "name": "actions",
+            "width": 16
+          },
+          {
+            "name": "command",
+            "width": 3
+          }
+        ],
+        "wheel_velocity": {
+          "joint_order": [
+            "FL",
+            "FR",
+            "RL",
+            "RR"
+          ],
+          "units": "rad/s",
+          "scale": 0.05,
+          "deployment_validation": "pending"
+        }
+      },
+      "global_iteration": 1300,
+      "effective_joint_iteration": 1000,
+      "actor_optimizer_updates": 1000,
+      "wm_optimizer_updates": 5172,
+      "critic_optimizer_updates": 20000,
+      "target_critic_updates": 1000,
+      "actor_learning_rate": 6e-05,
+      "policy_updates": 1000,
+      "skipped_updates": 0
+    },
+    {
+      "file": "model_2300.pt",
+      "sha256": "40d0fdee3e84e1c30a2c6bacceae1889834b3e27f92a0c222e2d79f6237ef39a",
+      "observation_schema": {
+        "layout": "term_major_oldest_first",
+        "history": 5,
+        "frame_dim": 53,
+        "terms": [
+          {
+            "name": "base_ang_vel",
+            "width": 3
+          },
+          {
+            "name": "projected_gravity",
+            "width": 3
+          },
+          {
+            "name": "joint_pos",
+            "width": 12
+          },
+          {
+            "name": "joint_vel",
+            "width": 12
+          },
+          {
+            "name": "wheel_vel",
+            "width": 4
+          },
+          {
+            "name": "actions",
+            "width": 16
+          },
+          {
+            "name": "command",
+            "width": 3
+          }
+        ],
+        "wheel_velocity": {
+          "joint_order": [
+            "FL",
+            "FR",
+            "RL",
+            "RR"
+          ],
+          "units": "rad/s",
+          "scale": 0.05,
+          "deployment_validation": "pending"
+        }
+      },
+      "global_iteration": 2300,
+      "effective_joint_iteration": 2000,
+      "actor_optimizer_updates": 2000,
+      "wm_optimizer_updates": 9172,
+      "critic_optimizer_updates": 40000,
+      "target_critic_updates": 2000,
+      "actor_learning_rate": 6e-05,
+      "policy_updates": 2000,
+      "skipped_updates": 0
+    },
+    {
+      "file": "model_3300.pt",
+      "sha256": "be106b1ab0ab9016af6347f1b085fcecc385ef4d358d4b534ebd6a01cde5e6dd",
+      "observation_schema": {
+        "layout": "term_major_oldest_first",
+        "history": 5,
+        "frame_dim": 53,
+        "terms": [
+          {
+            "name": "base_ang_vel",
+            "width": 3
+          },
+          {
+            "name": "projected_gravity",
+            "width": 3
+          },
+          {
+            "name": "joint_pos",
+            "width": 12
+          },
+          {
+            "name": "joint_vel",
+            "width": 12
+          },
+          {
+            "name": "wheel_vel",
+            "width": 4
+          },
+          {
+            "name": "actions",
+            "width": 16
+          },
+          {
+            "name": "command",
+            "width": 3
+          }
+        ],
+        "wheel_velocity": {
+          "joint_order": [
+            "FL",
+            "FR",
+            "RL",
+            "RR"
+          ],
+          "units": "rad/s",
+          "scale": 0.05,
+          "deployment_validation": "pending"
+        }
+      },
+      "global_iteration": 3300,
+      "effective_joint_iteration": 3000,
+      "actor_optimizer_updates": 3000,
+      "wm_optimizer_updates": 13172,
+      "critic_optimizer_updates": 60000,
+      "target_critic_updates": 3000,
+      "actor_learning_rate": 6e-05,
+      "policy_updates": 3000,
+      "skipped_updates": 0
+    }
+  ],
+  "gradient_samples": [
+    {
+      "update": 1,
+      "tracking_and_value_l2": 15.03548526763916,
+      "weighted_regularization_l2": 5.800409417133778e-05,
+      "weighted_symmetry_l2": 0.0008986482280306518,
+      "symmetry_to_tracking_ratio": 5.9768488426925614e-05
+    },
+    {
+      "update": 500,
+      "tracking_and_value_l2": 1.4518613815307617,
+      "weighted_regularization_l2": 0.005194257013499737,
+      "weighted_symmetry_l2": 0.13184413313865662,
+      "symmetry_to_tracking_ratio": 0.09081041067838669
+    },
+    {
+      "update": 1000,
+      "tracking_and_value_l2": 0.12769578397274017,
+      "weighted_regularization_l2": 0.03814571723341942,
+      "weighted_symmetry_l2": 0.06101053208112717,
+      "symmetry_to_tracking_ratio": 0.4777803122997284
+    },
+    {
+      "update": 1500,
+      "tracking_and_value_l2": 0.09972261637449265,
+      "weighted_regularization_l2": 0.027926696464419365,
+      "weighted_symmetry_l2": 0.03494245558977127,
+      "symmetry_to_tracking_ratio": 0.3503964841365814
+    },
+    {
+      "update": 2000,
+      "tracking_and_value_l2": 0.09839928895235062,
+      "weighted_regularization_l2": 0.01376280840486288,
+      "weighted_symmetry_l2": 0.021443922072649002,
+      "symmetry_to_tracking_ratio": 0.21792760491371155
+    },
+    {
+      "update": 2500,
+      "tracking_and_value_l2": 0.0470920130610466,
+      "weighted_regularization_l2": 0.019436731934547424,
+      "weighted_symmetry_l2": 0.01712791621685028,
+      "symmetry_to_tracking_ratio": 0.36371171474456787
+    },
+    {
+      "update": 3000,
+      "tracking_and_value_l2": 0.12759624421596527,
+      "weighted_regularization_l2": 0.028736749663949013,
+      "weighted_symmetry_l2": 0.011080263182520866,
+      "symmetry_to_tracking_ratio": 0.08683847635984421
+    }
+  ],
+  "best": {
+    "iteration": 3300,
+    "mode": "fixed",
+    "fixed_seed": 2026,
+    "n_trials": 45,
+    "completed": 45,
+    "lateral_trials_with_alternations": 0,
+    "yaw_trials_with_alternations": 0,
+    "dynamic_tracking_error": 0.3744500001168862
+  }
+}

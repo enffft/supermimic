@@ -45,3 +45,9 @@ uv run python -m tools.go2w_motion.viewer \
 The original experiment completed 45,000 iterations. Its formal artifacts were removed after the reward audit identified coordinate and timing errors. The corrected revision passed three regression tests and a short end-to-end GPU check. See the [training report](training_report.md).
 
 The corrected run resumed from iteration 5,300 and completed 45,000 iterations. The final policy improved longitudinal rolling. Lateral and in-place yaw tracking did not meet the acceptance criteria. See the [closed-loop results and failure analysis](failure_analysis.md) and the [yaw comparison video](media/comparison_wz.mp4).
+
+## Huber reference tracking
+
+The follow-up keeps the V9 blind Actor and the original Motion Bank. It introduces [dual-Huber tracking](reward_redesign.md) and [clip-length episodes with speed stages](sampling_correction.md). The Phase A scratch configuration is `tools/go2w_reference/v9_reference_huber_training_config.json`. See the [training command and GPU validation](training_report.md#huber-版完整链路验证).
+
+The Phase A scratch run is complete. Ordinary-stand evaluation shows stable longitudinal rolling and substantial yaw progress, with lateral movement and repeatable diagonal support still missing. See the [closed-loop evaluation, videos and WM intervention measurements](evaluation_report.md).

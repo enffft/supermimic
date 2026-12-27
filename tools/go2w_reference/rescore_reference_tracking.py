@@ -87,6 +87,60 @@ def run(args):
                 *("new_loss_" + k for k in new_terms))
         report[name] = [dict(axis=axis, command=command, **dict(zip(keys, row.tolist())))
                         for (axis, command), row in zip(selected, value)]
+    from go2w_supermimic.core.reference_tracking import (
+        BASE_ANG, BASE_LIN, CONTACT, HEIGHT, LEG_Q, LEG_QD, REL_POSE, WHEEL_CENTER, WHEEL_QD,
+        wheel_centers_from_state,
+    )
+    # Use actual bank frames as controlled targets. Retain the component-wise
+    # scores so these sweeps are reproducible independently of the trajectory replay.
+    audit_cases = [(axis, sign * speed) for axis, speeds in enumerate(((.30,), (.05, .20), (.10, .40)))
+                   for speed in speeds for sign in (-1, 1)]
+    perturbations = []
+    for axis, speed in audit_cases:
+        command = torch.zeros(3)
+        command[axis] = speed
+        ref = bank.frame(torch.tensor([bank.lookup(command)]), torch.tensor([round(1.5 / dt)]))
+        neutral_dir = 1 if axis == 0 else 0
+        matches = torch.cat((ref[:, HEIGHT:HEIGHT+1], torch.tensor([[0., 0., -1.]]),
+                             ref[:, BASE_LIN], ref[:, BASE_ANG], ref[:, LEG_Q],
+                             ref[:, LEG_QD], ref[:, WHEEL_QD]), -1)
+        velocity_column = [4, 5, 9][axis]
+        for name in ("match", "small_bias", "motionless", "half_speed", "wrong_direction", "off_axis", "leg_error"):
+            state = matches.clone()
+            actual_pose = ref[:, REL_POSE].clone()
+            if name == "small_bias":
+                state[:, velocity_column] += .01
+            elif name == "motionless":
+                state[:, 4:10] = 0.
+                state[:, 22:] = 0.
+                actual_pose.zero_()
+            elif name == "half_speed":
+                state[:, velocity_column] *= .5
+            elif name == "wrong_direction":
+                state[:, velocity_column] *= -1.
+            elif name == "off_axis":
+                state[:, 4 + neutral_dir] = -2.
+            elif name == "leg_error":
+                state[:, 10:22] += .4
+            state.requires_grad_()
+            # Locally recompute centers for both rewards so that joint
+            # perturbations include the accompanying center gradient.
+            wheel = wheel_centers_from_state(state, default)
+            wheel = wheel - wheel_centers_from_state(matches, default) + ref[:, WHEEL_CENTER].reshape(1, 4, 3)
+            origin = torch.zeros_like(actual_pose)
+            error = pose_delta(actual_pose, ref[:, REL_POSE])
+            result = dict(axis=axis, command=speed, scenario=name)
+            for label, config in (("old", old), ("huber", new)):
+                score, components = tracking_reward(
+                    state, actual_pose, origin, ref, default, wheel_centers=wheel,
+                    contact_probability=ref[:, CONTACT], reference_error=error, config=config)
+                gradient = torch.autograd.grad(score.sum(), state, retain_graph=label == "old")[0]
+                result[label] = dict(score=float(score.detach()), target_velocity_gradient=float(gradient[0, velocity_column]),
+                                     off_axis_gradient=float(gradient[0, 4 + neutral_dir]),
+                                     leg_position_gradient_norm=float(gradient[0, 10:22].norm()),
+                                     components={key: float(value.detach()) for key, value in components.items()})
+            perturbations.append(result)
+    report["controlled_perturbations"] = perturbations
     report["method"] = ("Fixed-command physical rollouts rescored against the reference on the 0.8–5.2 s window. "
                         "Vertical velocity reconstructed by a height difference; frozen state uses the first recorded "
                         "pose, joints and contact with velocities zeroed. Tracking terms only.")

@@ -291,5 +291,2737 @@
       "new_loss_body_height_attitude": 0.20150355994701385
     }
   ],
+  "controlled_perturbations": [
+    {
+      "axis": 0,
+      "command": -0.3,
+      "scenario": "match",
+      "old": {
+        "score": 1.0,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 1.0,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 1.0,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.0,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 0,
+      "command": -0.3,
+      "scenario": "small_bias",
+      "old": {
+        "score": 0.9641181230545044,
+        "target_velocity_gradient": -5.699381351470947,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.8205904960632324,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.9995440244674683,
+        "target_velocity_gradient": -0.09119991213083267,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.0022799961734563112,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 0,
+      "command": -0.3,
+      "scenario": "motionless",
+      "old": {
+        "score": 0.7546875476837158,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.5,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 0.6666666865348816,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 0.04687546193599701,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.7975201606750488,
+        "target_velocity_gradient": -0.4000000059604645,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.4205000400543213,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.5549998879432678,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.3512986898422241,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 0,
+      "command": -0.3,
+      "scenario": "half_speed",
+      "old": {
+        "score": 0.9000000357627869,
+        "target_velocity_gradient": -5.605193857299268e-42,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.5,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.970300018787384,
+        "target_velocity_gradient": -0.2880000174045563,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.148499995470047,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 0,
+      "command": -0.3,
+      "scenario": "wrong_direction",
+      "old": {
+        "score": 0.9000000357627869,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.5,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.7958999872207642,
+        "target_velocity_gradient": -0.4000000059604645,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 1.0205000638961792,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 0,
+      "command": -0.3,
+      "scenario": "off_axis",
+      "old": {
+        "score": 0.9000000357627869,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.5,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.23589998483657837,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.4000000059604645,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 3.820499897003174,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 0,
+      "command": -0.3,
+      "scenario": "leg_error",
+      "old": {
+        "score": 0.7543535828590393,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.028032680973410606,
+        "components": {
+          "base_linear_velocity": 1.0,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.4945337170502171e-05,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 0.08701051026582718,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.7644485831260681,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.23855116963386536,
+        "components": {
+          "base_linear_velocity": 0.0,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.7414284348487854,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 1.745314598083496,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 0,
+      "command": 0.3,
+      "scenario": "match",
+      "old": {
+        "score": 1.0,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 1.0,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 1.0,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.0,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 0,
+      "command": 0.3,
+      "scenario": "small_bias",
+      "old": {
+        "score": 0.9641181230545044,
+        "target_velocity_gradient": -5.699381351470947,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.8205904960632324,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.9995440244674683,
+        "target_velocity_gradient": -0.09119991213083267,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.0022799961734563112,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 0,
+      "command": 0.3,
+      "scenario": "motionless",
+      "old": {
+        "score": 0.7546875476837158,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.5,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 0.6666666865348816,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 0.04687546193599701,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.7975201606750488,
+        "target_velocity_gradient": 0.4000000059604645,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.4205000400543213,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.5549998879432678,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.3512986898422241,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 0,
+      "command": 0.3,
+      "scenario": "half_speed",
+      "old": {
+        "score": 0.9000000357627869,
+        "target_velocity_gradient": 5.605193857299268e-42,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.5,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.970300018787384,
+        "target_velocity_gradient": 0.2880000174045563,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.148499995470047,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 0,
+      "command": 0.3,
+      "scenario": "wrong_direction",
+      "old": {
+        "score": 0.9000000357627869,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.5,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.7958999872207642,
+        "target_velocity_gradient": 0.4000000059604645,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 1.0205000638961792,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 0,
+      "command": 0.3,
+      "scenario": "off_axis",
+      "old": {
+        "score": 0.9000000357627869,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.5,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.23589998483657837,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.4000000059604645,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 3.820499897003174,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 0,
+      "command": 0.3,
+      "scenario": "leg_error",
+      "old": {
+        "score": 0.7543535828590393,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.028032680973410606,
+        "components": {
+          "base_linear_velocity": 1.0,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.4945337170502171e-05,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 0.08701051026582718,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.7644485831260681,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.23855116963386536,
+        "components": {
+          "base_linear_velocity": 0.0,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.7414284348487854,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 1.745314598083496,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 1,
+      "command": -0.05,
+      "scenario": "match",
+      "old": {
+        "score": 1.0,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 1.0,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 1.0,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.0,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 1,
+      "command": -0.05,
+      "scenario": "small_bias",
+      "old": {
+        "score": 0.9641180634498596,
+        "target_velocity_gradient": -5.699381351470947,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.8205901384353638,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.9995440244674683,
+        "target_velocity_gradient": -0.09120003134012222,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.0022800005972385406,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 1,
+      "command": -0.05,
+      "scenario": "motionless",
+      "old": {
+        "score": 0.8475093245506287,
+        "target_velocity_gradient": -0.000664236955344677,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.5000074505805969,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 0.6718608736991882,
+          "leg_position": 1.0,
+          "leg_velocity": 0.9603015780448914,
+          "wheel_velocity": 0.9990455508232117,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.9874671101570129,
+        "target_velocity_gradient": -0.17599999904632568,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.032499998807907104,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0391533337533474,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0017882486572489142,
+          "wheel_velocity": 0.0001680720888543874,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 1,
+      "command": -0.05,
+      "scenario": "half_speed",
+      "old": {
+        "score": 0.9062176942825317,
+        "target_velocity_gradient": -1.3817003965377808,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.5310882329940796,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.9975500106811523,
+        "target_velocity_gradient": -0.14800000190734863,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.012249999679625034,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 1,
+      "command": -0.05,
+      "scenario": "wrong_direction",
+      "old": {
+        "score": 0.9000000357627869,
+        "target_velocity_gradient": -4.4347547326841155e-18,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.5,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.983299970626831,
+        "target_velocity_gradient": -0.23200000822544098,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.08350001275539398,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 1,
+      "command": -0.05,
+      "scenario": "off_axis",
+      "old": {
+        "score": 0.9000000357627869,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.5,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.23589998483657837,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.4000000059604645,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 3.820499897003174,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 1,
+      "command": -0.05,
+      "scenario": "leg_error",
+      "old": {
+        "score": 0.7541769742965698,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.029202166944742203,
+        "components": {
+          "base_linear_velocity": 1.0,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.494534171797568e-05,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 0.0834784135222435,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.7643486261367798,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.23854190111160278,
+        "components": {
+          "base_linear_velocity": 0.0,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.7414284348487854,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 1.747314453125,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 1,
+      "command": 0.05,
+      "scenario": "match",
+      "old": {
+        "score": 1.0,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 1.0,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 1.0,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.0,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 1,
+      "command": 0.05,
+      "scenario": "small_bias",
+      "old": {
+        "score": 0.9641180634498596,
+        "target_velocity_gradient": -5.699381351470947,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.8205901384353638,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.9995440244674683,
+        "target_velocity_gradient": -0.09120003134012222,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.0022800005972385406,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 1,
+      "command": 0.05,
+      "scenario": "motionless",
+      "old": {
+        "score": 0.8475093245506287,
+        "target_velocity_gradient": 0.000664236955344677,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.5000074505805969,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 0.6718608736991882,
+          "leg_position": 1.0,
+          "leg_velocity": 0.9603015780448914,
+          "wheel_velocity": 0.9990455508232117,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.9874671101570129,
+        "target_velocity_gradient": 0.17599999904632568,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.032499998807907104,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0391533337533474,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0017882486572489142,
+          "wheel_velocity": 0.0001680720888543874,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 1,
+      "command": 0.05,
+      "scenario": "half_speed",
+      "old": {
+        "score": 0.9062176942825317,
+        "target_velocity_gradient": 1.3817003965377808,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.5310882329940796,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.9975500106811523,
+        "target_velocity_gradient": 0.14800000190734863,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.012249999679625034,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 1,
+      "command": 0.05,
+      "scenario": "wrong_direction",
+      "old": {
+        "score": 0.9000000357627869,
+        "target_velocity_gradient": 4.4347547326841155e-18,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.5,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.983299970626831,
+        "target_velocity_gradient": 0.23200000822544098,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.08350001275539398,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 1,
+      "command": 0.05,
+      "scenario": "off_axis",
+      "old": {
+        "score": 0.9000000357627869,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.5,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.23589998483657837,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.4000000059604645,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 3.820499897003174,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 1,
+      "command": 0.05,
+      "scenario": "leg_error",
+      "old": {
+        "score": 0.7541956901550293,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.028158213943243027,
+        "components": {
+          "base_linear_velocity": 1.0,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.4945339898986276e-05,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 0.08385327458381653,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.7643100619316101,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.23846806585788727,
+        "components": {
+          "base_linear_velocity": 0.0,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.7414284348487854,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 1.7480849027633667,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 1,
+      "command": -0.2,
+      "scenario": "match",
+      "old": {
+        "score": 1.0,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 1.0,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 1.0,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.0,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 1,
+      "command": -0.2,
+      "scenario": "small_bias",
+      "old": {
+        "score": 0.9641180634498596,
+        "target_velocity_gradient": -5.699382305145264,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.8205900192260742,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.9995440244674683,
+        "target_velocity_gradient": -0.09120006114244461,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.002280002925544977,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 1,
+      "command": -0.2,
+      "scenario": "motionless",
+      "old": {
+        "score": 0.8114562630653381,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.5,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 0.6666666865348816,
+          "leg_position": 1.0,
+          "leg_velocity": 0.5373808741569519,
+          "wheel_velocity": 0.9846583008766174,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.9026190042495728,
+        "target_velocity_gradient": -0.3440000116825104,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.22749999165534973,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.3283332884311676,
+          "leg_position": 0.0,
+          "leg_velocity": 0.029485398903489113,
+          "wheel_velocity": 0.002721599768847227,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 1,
+      "command": -0.2,
+      "scenario": "half_speed",
+      "old": {
+        "score": 0.9000000357627869,
+        "target_velocity_gradient": -4.4347547326841155e-18,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.5,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.983299970626831,
+        "target_velocity_gradient": -0.23200000822544098,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.08350001275539398,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 1,
+      "command": -0.2,
+      "scenario": "wrong_direction",
+      "old": {
+        "score": 0.9000000357627869,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.5,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.8759000301361084,
+        "target_velocity_gradient": -0.4000000059604645,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.6204999685287476,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 1,
+      "command": -0.2,
+      "scenario": "off_axis",
+      "old": {
+        "score": 0.9000000357627869,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.5,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.23589998483657837,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.4000000059604645,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 3.820499897003174,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 1,
+      "command": -0.2,
+      "scenario": "leg_error",
+      "old": {
+        "score": 0.7549801468849182,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.029884180054068565,
+        "components": {
+          "base_linear_velocity": 1.0,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.4945340808480978e-05,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 0.09954183548688889,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.7649144530296326,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.2389053851366043,
+        "components": {
+          "base_linear_velocity": 0.0,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.7414284348487854,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 1.7359970808029175,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 1,
+      "command": 0.2,
+      "scenario": "match",
+      "old": {
+        "score": 1.0,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 1.0,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 1.0,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.0,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 1,
+      "command": 0.2,
+      "scenario": "small_bias",
+      "old": {
+        "score": 0.9641180634498596,
+        "target_velocity_gradient": -5.699382305145264,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.8205900192260742,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.9995440244674683,
+        "target_velocity_gradient": -0.09120006114244461,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.002280002925544977,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 1,
+      "command": 0.2,
+      "scenario": "motionless",
+      "old": {
+        "score": 0.8114562630653381,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.5,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 0.6666666865348816,
+          "leg_position": 1.0,
+          "leg_velocity": 0.5373808741569519,
+          "wheel_velocity": 0.9846583008766174,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.9026190042495728,
+        "target_velocity_gradient": 0.3440000116825104,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.22749999165534973,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.3283332884311676,
+          "leg_position": 0.0,
+          "leg_velocity": 0.02948540449142456,
+          "wheel_velocity": 0.002721599768847227,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 1,
+      "command": 0.2,
+      "scenario": "half_speed",
+      "old": {
+        "score": 0.9000000357627869,
+        "target_velocity_gradient": 4.4347547326841155e-18,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.5,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.983299970626831,
+        "target_velocity_gradient": 0.23200000822544098,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.08350001275539398,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 1,
+      "command": 0.2,
+      "scenario": "wrong_direction",
+      "old": {
+        "score": 0.9000000357627869,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.5,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.8759000301361084,
+        "target_velocity_gradient": 0.4000000059604645,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.6204999685287476,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 1,
+      "command": 0.2,
+      "scenario": "off_axis",
+      "old": {
+        "score": 0.9000000357627869,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.5,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.23589998483657837,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.4000000059604645,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 3.820499897003174,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 1,
+      "command": 0.2,
+      "scenario": "leg_error",
+      "old": {
+        "score": 0.7549540996551514,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.02549564093351364,
+        "components": {
+          "base_linear_velocity": 1.0,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.4945334442018066e-05,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 0.09902078658342361,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.7647466063499451,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.2386600226163864,
+        "components": {
+          "base_linear_velocity": 0.0,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.741428554058075,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 1.7393536567687988,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 2,
+      "command": -0.1,
+      "scenario": "match",
+      "old": {
+        "score": 1.0,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 1.0,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 1.0,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.0,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 2,
+      "command": -0.1,
+      "scenario": "small_bias",
+      "old": {
+        "score": 0.9939413666725159,
+        "target_velocity_gradient": -1.1742660999298096,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 1.0,
+          "base_angular_velocity": 0.9394130706787109,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.9998843669891357,
+        "target_velocity_gradient": -0.023124992847442627,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.0,
+          "base_angular_velocity": 0.0011562502477318048,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 2,
+      "command": -0.1,
+      "scenario": "motionless",
+      "old": {
+        "score": 0.8202617764472961,
+        "target_velocity_gradient": -0.024130666628479958,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 1.0,
+          "base_angular_velocity": 0.0019304532324895263,
+          "se2_motion": 0.6666666865348816,
+          "leg_position": 1.0,
+          "leg_velocity": 0.6482033133506775,
+          "wheel_velocity": 0.9821244478225708,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.9751615524291992,
+        "target_velocity_gradient": -0.11875000596046448,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.0,
+          "base_angular_velocity": 0.08187500387430191,
+          "se2_motion": 0.050220806151628494,
+          "leg_position": 0.0,
+          "leg_velocity": 0.11000305414199829,
+          "wheel_velocity": 0.0031755955424159765,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 2,
+      "command": -0.1,
+      "scenario": "half_speed",
+      "old": {
+        "score": 0.9209611415863037,
+        "target_velocity_gradient": -1.3100709915161133,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 1.0,
+          "base_angular_velocity": 0.20961135625839233,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.9972031116485596,
+        "target_velocity_gradient": -0.09687499701976776,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.0,
+          "base_angular_velocity": 0.02796875312924385,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 2,
+      "command": -0.1,
+      "scenario": "wrong_direction",
+      "old": {
+        "score": 0.9000000357627869,
+        "target_velocity_gradient": -3.471979370672784e-10,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 1.0,
+          "base_angular_velocity": 1.3887917725552423e-11,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.9777500033378601,
+        "target_velocity_gradient": -0.16249999403953552,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.0,
+          "base_angular_velocity": 0.2224999964237213,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 2,
+      "command": -0.1,
+      "scenario": "off_axis",
+      "old": {
+        "score": 0.9000000357627869,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.5,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.23589998483657837,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.4000000059604645,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 3.820499897003174,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 2,
+      "command": -0.1,
+      "scenario": "leg_error",
+      "old": {
+        "score": 0.7544907331466675,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.02929268404841423,
+        "components": {
+          "base_linear_velocity": 1.0,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.494534171797568e-05,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 0.08975411206483841,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.765677809715271,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.23777341842651367,
+        "components": {
+          "base_linear_velocity": 0.0,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.7414284348487854,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 1.720730185508728,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 2,
+      "command": 0.1,
+      "scenario": "match",
+      "old": {
+        "score": 1.0,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 1.0,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 1.0,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.0,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 2,
+      "command": 0.1,
+      "scenario": "small_bias",
+      "old": {
+        "score": 0.9939413666725159,
+        "target_velocity_gradient": -1.1742660999298096,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 1.0,
+          "base_angular_velocity": 0.9394130706787109,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.9998843669891357,
+        "target_velocity_gradient": -0.023124992847442627,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.0,
+          "base_angular_velocity": 0.0011562502477318048,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 2,
+      "command": 0.1,
+      "scenario": "motionless",
+      "old": {
+        "score": 0.8202677369117737,
+        "target_velocity_gradient": 0.024130666628479958,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 1.0,
+          "base_angular_velocity": 0.0019304532324895263,
+          "se2_motion": 0.6666666865348816,
+          "leg_position": 1.0,
+          "leg_velocity": 0.6482033729553223,
+          "wheel_velocity": 0.9821838140487671,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.9751626253128052,
+        "target_velocity_gradient": 0.11875000596046448,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.0,
+          "base_angular_velocity": 0.08187500387430191,
+          "se2_motion": 0.050220806151628494,
+          "leg_position": 0.0,
+          "leg_velocity": 0.11000305414199829,
+          "wheel_velocity": 0.0031649242155253887,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 2,
+      "command": 0.1,
+      "scenario": "half_speed",
+      "old": {
+        "score": 0.9209611415863037,
+        "target_velocity_gradient": 1.3100709915161133,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 1.0,
+          "base_angular_velocity": 0.20961135625839233,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.9972031116485596,
+        "target_velocity_gradient": 0.09687499701976776,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.0,
+          "base_angular_velocity": 0.02796875312924385,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 2,
+      "command": 0.1,
+      "scenario": "wrong_direction",
+      "old": {
+        "score": 0.9000000357627869,
+        "target_velocity_gradient": 3.471979370672784e-10,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 1.0,
+          "base_angular_velocity": 1.3887917725552423e-11,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.9777500033378601,
+        "target_velocity_gradient": 0.16249999403953552,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.0,
+          "base_angular_velocity": 0.2224999964237213,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 2,
+      "command": 0.1,
+      "scenario": "off_axis",
+      "old": {
+        "score": 0.9000000357627869,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.5,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.23589998483657837,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.4000000059604645,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 3.820499897003174,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 2,
+      "command": 0.1,
+      "scenario": "leg_error",
+      "old": {
+        "score": 0.7541025280952454,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.03035944700241089,
+        "components": {
+          "base_linear_velocity": 1.0,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.4945337170502171e-05,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 0.08198979496955872,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.7654796838760376,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.2378818541765213,
+        "components": {
+          "base_linear_velocity": 0.0,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.7414284348487854,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 1.7246917486190796,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 2,
+      "command": -0.4,
+      "scenario": "match",
+      "old": {
+        "score": 1.0,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 1.0,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 1.0,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.0,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 2,
+      "command": -0.4,
+      "scenario": "small_bias",
+      "old": {
+        "score": 0.9939413666725159,
+        "target_velocity_gradient": -1.1742655038833618,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 1.0,
+          "base_angular_velocity": 0.9394131898880005,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.9998843669891357,
+        "target_velocity_gradient": -0.023124977946281433,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.0,
+          "base_angular_velocity": 0.0011562473373487592,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 2,
+      "command": -0.4,
+      "scenario": "motionless",
+      "old": {
+        "score": 0.7849978804588318,
+        "target_velocity_gradient": -2.1019476964872256e-42,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 1.0,
+          "base_angular_velocity": 3.783505853677006e-44,
+          "se2_motion": 0.6666666865348816,
+          "leg_position": 1.0,
+          "leg_velocity": 0.4971616566181183,
+          "wheel_velocity": 0.7522494196891785,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.8558661341667175,
+        "target_velocity_gradient": -0.25,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.0,
+          "base_angular_velocity": 0.6350001096725464,
+          "se2_motion": 0.4173333942890167,
+          "leg_position": 0.0,
+          "leg_velocity": 0.1629907190799713,
+          "wheel_velocity": 0.04994596540927887,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 2,
+      "command": -0.4,
+      "scenario": "half_speed",
+      "old": {
+        "score": 0.9000000357627869,
+        "target_velocity_gradient": -3.471979370672784e-10,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 1.0,
+          "base_angular_velocity": 1.3887917725552423e-11,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.9777500033378601,
+        "target_velocity_gradient": -0.16249999403953552,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.0,
+          "base_angular_velocity": 0.2224999964237213,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 2,
+      "command": -0.4,
+      "scenario": "wrong_direction",
+      "old": {
+        "score": 0.9000000357627869,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 1.0,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.8364999890327454,
+        "target_velocity_gradient": -0.25,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.0,
+          "base_angular_velocity": 1.6350001096725464,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 2,
+      "command": -0.4,
+      "scenario": "off_axis",
+      "old": {
+        "score": 0.9000000357627869,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.5,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.23589998483657837,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.4000000059604645,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 3.820499897003174,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 2,
+      "command": -0.4,
+      "scenario": "leg_error",
+      "old": {
+        "score": 0.7550686597824097,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.03488795831799507,
+        "components": {
+          "base_linear_velocity": 1.0,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.4945334442018066e-05,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 0.10131272673606873,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.7694966197013855,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.23518262803554535,
+        "components": {
+          "base_linear_velocity": 0.0,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.7414284348487854,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 1.6443537473678589,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 2,
+      "command": 0.4,
+      "scenario": "match",
+      "old": {
+        "score": 1.0,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 1.0,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 1.0,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.0,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 2,
+      "command": 0.4,
+      "scenario": "small_bias",
+      "old": {
+        "score": 0.9939413666725159,
+        "target_velocity_gradient": -1.1742655038833618,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 1.0,
+          "base_angular_velocity": 0.9394131898880005,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.9998843669891357,
+        "target_velocity_gradient": -0.023124977946281433,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.0,
+          "base_angular_velocity": 0.0011562473373487592,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 2,
+      "command": 0.4,
+      "scenario": "motionless",
+      "old": {
+        "score": 0.7850679159164429,
+        "target_velocity_gradient": 2.1019476964872256e-42,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 1.0,
+          "base_angular_velocity": 3.783505853677006e-44,
+          "se2_motion": 0.6666666865348816,
+          "leg_position": 1.0,
+          "leg_velocity": 0.49716171622276306,
+          "wheel_velocity": 0.752949595451355,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.8558817505836487,
+        "target_velocity_gradient": 0.25,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.0,
+          "base_angular_velocity": 0.6350001096725464,
+          "se2_motion": 0.4173333942890167,
+          "leg_position": 0.0,
+          "leg_velocity": 0.16299070417881012,
+          "wheel_velocity": 0.04978971183300018,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 2,
+      "command": 0.4,
+      "scenario": "half_speed",
+      "old": {
+        "score": 0.9000000357627869,
+        "target_velocity_gradient": 3.471979370672784e-10,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 1.0,
+          "base_angular_velocity": 1.3887917725552423e-11,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.9777500033378601,
+        "target_velocity_gradient": 0.16249999403953552,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.0,
+          "base_angular_velocity": 0.2224999964237213,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 2,
+      "command": 0.4,
+      "scenario": "wrong_direction",
+      "old": {
+        "score": 0.9000000357627869,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 1.0,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.8364999890327454,
+        "target_velocity_gradient": 0.25,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.0,
+          "base_angular_velocity": 1.6350001096725464,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 2,
+      "command": 0.4,
+      "scenario": "off_axis",
+      "old": {
+        "score": 0.9000000357627869,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 0.5,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.0,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 1.0,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.23589998483657837,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.4000000059604645,
+        "leg_position_gradient_norm": 0.0,
+        "components": {
+          "base_linear_velocity": 3.820499897003174,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.0,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 0.0,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    },
+    {
+      "axis": 2,
+      "command": 0.4,
+      "scenario": "leg_error",
+      "old": {
+        "score": 0.7531188726425171,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.03306865319609642,
+        "components": {
+          "base_linear_velocity": 1.0,
+          "base_angular_velocity": 1.0,
+          "se2_motion": 1.0,
+          "leg_position": 1.4945334442018066e-05,
+          "leg_velocity": 1.0,
+          "wheel_velocity": 1.0,
+          "wheel_center": 0.06231686845421791,
+          "contact": 1.0,
+          "body_height_attitude": 1.0
+        }
+      },
+      "huber": {
+        "score": 0.7686071395874023,
+        "target_velocity_gradient": 0.0,
+        "off_axis_gradient": 0.0,
+        "leg_position_gradient_norm": 0.23599837720394135,
+        "components": {
+          "base_linear_velocity": 0.0,
+          "base_angular_velocity": 0.0,
+          "se2_motion": 0.0,
+          "leg_position": 0.7414284348487854,
+          "leg_velocity": 0.0,
+          "wheel_velocity": 0.0,
+          "wheel_center": 1.6621426343917847,
+          "contact": 0.0,
+          "body_height_attitude": 0.0
+        }
+      }
+    }
+  ],
   "method": "Fixed-command physical rollouts rescored against the reference on the 0.8\u20135.2 s window. Vertical velocity reconstructed by a height difference; frozen state uses the first recorded pose, joints and contact with velocities zeroed. Tracking terms only."
 }

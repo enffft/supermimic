@@ -11,7 +11,13 @@ from supermimic.sugarv2.command_latent import (
     ACTION_GROUPS,
     INPUT_CONTRACT,
     NETWORK_CONTRACT,
-    normalize_inputs,
+)
+from supermimic.sugarv2.command_latent_cvae import (
+    ARCHITECTURE_ID as CVAE_TEACHER_ARCHITECTURE,
+    NETWORK_CONTRACT as CVAE_TEACHER_NETWORK,
+    PRIOR_HIDDEN,
+    CVAECommandLatentTeacher,
+    shared_condition_features,
 )
 from supermimic.sugarv2.command_latent_data import digest
 from supermimic.sugarv2.dynamic_execution import motion_to_motor23
@@ -19,6 +25,7 @@ from supermimic.sugarv2.tracking_control import (
     GRIPPER_CONTROL,
     PD_CONTROL,
     POLICY_ACTION_CONTRACT,
+    new_cvae_actor,
     new_pd_actor,
 )
 from supermimic.sugarv2.tracking_model_train import read_teacher
@@ -47,6 +54,13 @@ STUDENT_CONTRACT = {
     "policy_action": POLICY_ACTION_CONTRACT,
     "decoder_contract": NETWORK_CONTRACT,
 }
+CVAE_STUDENT_CONTRACT = STUDENT_CONTRACT | {
+    "architecture_id": "m1_cvae_prior_student_v1",
+    "encoder_hidden": list(PRIOR_HIDDEN),
+    "latent_activation": "tanh_prior_mean",
+    "encoder_output": "pre_tanh_mu_and_log_std",
+    "decoder_contract": CVAE_TEACHER_NETWORK,
+}
 
 
 def load_teacher(controller, checkpoint, lane, device):
@@ -61,7 +75,14 @@ def load_teacher(controller, checkpoint, lane, device):
         "gripper": GRIPPER_CONTROL,
         "policy_action": POLICY_ACTION_CONTRACT,
     }
-    teacher = new_pd_actor(lane.bank.execution_spec, device)
+    header = torch.load(path, map_location="cpu", weights_only=True, mmap=True)
+    architecture = header.get("architecture_id", "m1_command_latent_deterministic_v1")
+    if architecture == CVAE_TEACHER_ARCHITECTURE:
+        teacher = new_cvae_actor(lane.bank.execution_spec, device)
+    elif architecture == "m1_command_latent_deterministic_v1":
+        teacher = new_pd_actor(lane.bank.execution_spec, device)
+    else:
+        raise ValueError(f"Unknown DAgger Teacher architecture {architecture}")
     saved = read_teacher(path, teacher, identity)
     return teacher.eval().requires_grad_(False), identity | {"teacher_sha256": digest(path)}, saved
 
@@ -72,12 +93,19 @@ class LatentStudent(nn.Module):
     def __init__(self, teacher):
         super().__init__()
         self.decoder = deepcopy(teacher.decoder).requires_grad_(False).eval()
-        contract = STUDENT_CONTRACT["input"]
+        self.uses_prior = isinstance(teacher, CVAECommandLatentTeacher)
+        self.contract = CVAE_STUDENT_CONTRACT if self.uses_prior else STUDENT_CONTRACT
+        contract = self.contract["input"]
         width = contract["history_frames"] * len(contract["observation_fields"])
         width += len(contract["task_fields"]) + len(contract["command_fields"])
         latent_dim = contract["latent_dim"]
-        self.encoder = MLP(width, STUDENT_HIDDEN, latent_dim, last_gain=0.035)
-        self.gripper = MLP(width + latent_dim, (128,), 1, last_gain=0.035)
+        self.encoder = (
+            deepcopy(teacher.prior).requires_grad_(True)
+            if self.uses_prior else MLP(width, STUDENT_HIDDEN, latent_dim, last_gain=0.035)
+        )
+        self.gripper = MLP(width + latent_dim, (128,), 1, last_gain=0.035).to(
+            self.decoder.action_center.device
+        )
 
     def train(self, mode=True):
         super().train(mode)
@@ -86,15 +114,11 @@ class LatentStudent(nn.Module):
 
     def forward(self, history, task, command):
         decoder = self.decoder
-        features = torch.cat(
-            (
-                normalize_inputs(history, decoder.obs_center, decoder.obs_scale).flatten(-2),
-                normalize_inputs(task, 0.0, decoder.task_scale),
-                normalize_inputs(command, 0.0, decoder.command_scale),
-            ),
-            -1,
-        )
-        latent = self.encoder(features).tanh()
+        features = shared_condition_features(decoder, history, task, command)
+        encoded = self.encoder(features)
+        if self.uses_prior:
+            encoded, _ = encoded.chunk(2, dim=-1)
+        latent = encoded.tanh()
         raw = decoder.logits(history, task, command, latent)
         jaw = self.gripper(torch.cat((features, latent), -1)).sigmoid()
         jaw = decoder.action_lower[-1:] + jaw * (
@@ -117,17 +141,22 @@ def warm_start_student(student, path, identity):
     if path.is_dir():
         path /= "student.pt"
     saved = torch.load(path, map_location="cpu", weights_only=True)
-    if saved["schema"] != SCHEMA or saved["contract"] != STUDENT_CONTRACT:
+    if saved["schema"] != SCHEMA or saved["contract"] != student.contract:
         raise ValueError("Incompatible warm-start Student network contract")
     old_identity = saved["identity"]
+    if student.uses_prior and old_identity != identity:
+        raise ValueError("CVAE Student warm start requires the same frozen Teacher identity")
     if {k: v for k, v in old_identity.items() if k != "teacher_sha256"} != {
         k: v for k, v in identity.items() if k != "teacher_sha256"
     }:
         raise ValueError("Warm-start Student physical execution contract changed")
     # These buffers define the coordinates shared by the copied encoder and jaw.
-    for name, value in student.decoder.named_buffers():
-        torch.testing.assert_close(value.cpu(), saved["student"]["decoder." + name],
-                                   rtol=0, atol=0)
+    coordinates = (
+        student.decoder.state_dict().items() if student.uses_prior else student.decoder.named_buffers()
+    )
+    if not all(torch.equal(value.cpu(), saved["student"]["decoder." + name])
+               for name, value in coordinates):
+        raise ValueError("Warm-start Student decoder contract changed")
     learned = {
         name: {key.removeprefix(name + "."): tensor
                for key, tensor in saved["student"].items() if key.startswith(name + ".")}
@@ -143,7 +172,10 @@ def warm_start_student(student, path, identity):
 
 @torch.no_grad()
 def teacher_labels(teacher, bank, history, task, command, future, clip, frame, gate):
-    _, latent = teacher.encode(command, future)
+    if isinstance(teacher, CVAECommandLatentTeacher):
+        _, _, latent = teacher.encode_posterior(history, task, command, future, sample=False)
+    else:
+        _, latent = teacher.encode(command, future)
     motion = teacher.decoder(history, task, command, latent)
     return latent, torch.cat(
         (motion[..., :-1], bank.reference_jaw(clip, frame, gate).to(motion)), -1

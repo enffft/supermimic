@@ -115,6 +115,56 @@ def test_reference_free_and_action_gradient(native):
     )
 
 
+def test_cvae_student_inherits_prior_and_uses_current_teacher_targets(native):
+    from supermimic.sugarv2.student_dagger import CVAE_STUDENT_CONTRACT, warm_start_student
+    from supermimic.sugarv2.student_dagger_alignment import evaluate_alignment
+    from supermimic.sugarv2.student_dagger_train import load_student, save_student
+
+    path = LOGS / "cvae_teacher_rl_20261226_143320/final/teacher.pt"
+    if not path.exists():
+        pytest.skip("Requires the local CVAE Final Teacher")
+    args, original, case, lane, _, _, _ = native
+    teacher, identity, _ = load_teacher(CONTROLLER, path, lane, "cpu")
+    student = LatentStudent(teacher)
+    assert student.contract == CVAE_STUDENT_CONTRACT
+    for key, value in student.encoder.state_dict().items():
+        torch.testing.assert_close(value, teacher.prior.state_dict()[key], rtol=0, atol=0)
+    assert not any(p.requires_grad for p in teacher.parameters())
+    assert all(p.requires_grad for p in student.encoder.parameters())
+    _, clip, frame, gate, inputs = packed_inputs(lane, ObservationHistory(1), "cpu")
+    history, task, command, reference = inputs
+    expert_z, expert_motion = query_teacher(teacher, lane.bank, inputs, clip, frame, gate)
+    _, _, posterior = teacher.encode_posterior(*inputs, sample=False)
+    prior_mu, _ = teacher.encode_prior(history, task, command)
+    student_z, student_motion, _ = student(history, task, command)
+    torch.testing.assert_close(student_z, prior_mu.tanh(), rtol=0, atol=0)
+    torch.testing.assert_close(expert_z, posterior, rtol=0, atol=0)
+    torch.testing.assert_close(expert_motion[:, :22],
+                               teacher.decoder.motion(teacher(*inputs))[:, :22], rtol=0, atol=0)
+    torch.testing.assert_close(expert_motion[:, -1:], lane.bank.reference_jaw(clip, frame, gate))
+    batch = {
+        "history": history, "task": task, "command": command,
+        "teacher_latent": expert_z, "teacher_motion": expert_motion, "phase": torch.tensor([1]),
+    }
+    loss, _ = imitation_loss(student, batch)
+    metrics = evaluate_alignment(student, [batch], 1, "cpu")
+    assert metrics["all"]["loss"] == pytest.approx(float(loss.detach()))
+    assert metrics["turn"] == metrics["all"]
+    loss.backward()
+    assert all(p.grad is not None and torch.isfinite(p.grad).all() for p in student.encoder.parameters())
+    assert all(p.grad is None for p in student.decoder.parameters())
+    args.checkpoint = args.output / "cvae_student.pt"
+    save_student(args.checkpoint, student, identity)
+    reloaded = load_student(args, original, case, args.output)
+    torch.testing.assert_close(reloaded(history, task, command)[1], student_motion, rtol=0, atol=0)
+    with pytest.raises(ValueError, match="same frozen Teacher"):
+        warm_start_student(reloaded, args.checkpoint, identity | {"teacher_sha256": "different"})
+    with torch.no_grad():
+        next(reloaded.decoder.parameters()).add_(0.01)
+    with pytest.raises(ValueError, match="decoder contract"):
+        warm_start_student(reloaded, args.checkpoint, identity)
+
+
 def test_native_online_collection_and_holding_restore(native):
     args, _original, _case, lane, teacher, identity, _saved = native
     history = ObservationHistory(1)

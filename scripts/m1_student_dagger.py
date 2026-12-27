@@ -15,22 +15,35 @@ from supermimic.sugarv2.student_dagger_train import evaluate_student, generate_p
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="mode", required=True)
-    pool, training, evaluate, play = (
-        sub.add_parser(name) for name in ("pool", "train", "evaluate", "play")
+    pool, align, training, evaluate, play = (
+        sub.add_parser(name) for name in ("pool", "align", "train", "evaluate", "play")
     )
-    for command in (pool, training, evaluate, play):
+    for command in (pool, align, training, evaluate, play):
         command.add_argument("--controller", type=Path, required=True)
         command.add_argument("--clean", type=Path, required=True)
         command.add_argument("--device", default="cpu" if command in (evaluate, play) else "cuda")
         command.add_argument("--cpus", nargs="+", type=int, default=list(range(0, 20, 2)))
         command.add_argument("--seed", type=int, default=731)
-        command.add_argument("--per-count", type=int)
+        if command is not align:
+            command.add_argument("--per-count", type=int)
         if command is not play:
             command.add_argument("--output", type=Path, required=True)
-    for command in (pool, training):
+    for command in (pool, align, training):
         command.add_argument("--teacher", type=Path, required=True)
     pool.add_argument("--envs", type=int, default=128)
     pool.add_argument("--steps", type=int, default=11100)
+    pool.add_argument("--alignment-stride", type=int, default=0,
+                      help="Save CVAE Teacher labels every N control steps for Prior alignment")
+    pool.add_argument("--alignment-validation-per-count", type=int, default=5)
+    align.add_argument("--data", type=Path, required=True)
+    align.add_argument("--steps", type=int, default=2000)
+    align.add_argument("--batch", type=int, default=2048)
+    align.add_argument("--lr", type=float, default=1e-4)
+    align.add_argument("--eval-every", type=int, default=100)
+    align.add_argument("--eval-steps", type=int, default=11100)
+    align.add_argument("--warm-start", type=Path)
+    align.add_argument("--replay-checkpoint", type=Path,
+                       help="Mix verified corrective labels into half of each alignment batch")
     training.add_argument("--pool", type=Path, required=True)
     source = training.add_mutually_exclusive_group()
     source.add_argument("--resume", type=Path)
@@ -95,11 +108,21 @@ def parse_args(argv=None):
         "episode_limit",
         "severe_steps",
         "eval_steps",
+        "eval_every",
         "per_count",
+        "alignment_validation_per_count",
     ):
         value = getattr(args, name, None)
         if value is not None and value < 1:
             parser.error(f"--{name.replace('_', '-')} must be positive")
+    if args.mode == "pool" and args.alignment_stride < 0:
+        parser.error("--alignment-stride must be nonnegative")
+    if args.mode == "align" and (
+        args.steps > 5000 or not math.isfinite(args.lr) or args.lr <= 0
+    ):
+        parser.error("Alignment requires at most 5000 steps and a finite positive learning rate")
+    if args.mode == "align" and args.replay_checkpoint and (not args.warm_start or args.batch < 2):
+        parser.error("Corrective alignment requires --warm-start and a batch of at least two")
     if args.mode == "train":
         for name in (
             "max_minutes",
@@ -141,6 +164,10 @@ def main():
     torch.manual_seed(args.seed)
     if args.mode == "pool":
         generate_pool(args)
+    elif args.mode == "align":
+        from supermimic.sugarv2.student_dagger_alignment import align
+
+        align(args)
     elif args.mode == "train":
         train(args)
     else:

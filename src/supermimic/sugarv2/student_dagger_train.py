@@ -15,6 +15,7 @@ from supermimic.sugarv2.command_latent import (
     conditions,
     motor_coordinates,
 )
+from supermimic.sugarv2.command_latent_cvae import CVAECommandLatentTeacher
 from supermimic.sugarv2.command_latent_data import assets, digest
 from supermimic.sugarv2.command_latent_rollout import (
     balanced_layouts,
@@ -35,6 +36,7 @@ from supermimic.sugarv2.dynamic_train import process_resources
 from supermimic.sugarv2.learned_dynamics_data import write_json
 from supermimic.sugarv2.student_dagger import (
     SCHEMA,
+    CVAE_STUDENT_CONTRACT,
     STUDENT_CONTRACT,
     AnchorReplay,
     DaggerReplay,
@@ -44,6 +46,9 @@ from supermimic.sugarv2.student_dagger import (
     select_motor,
     teacher_labels,
     warm_start_student,
+)
+from supermimic.sugarv2.tracking_control import (
+    GRIPPER_CONTROL, PD_CONTROL, POLICY_ACTION_CONTRACT, new_cvae_actor, new_pd_actor,
 )
 from supermimic.sugarv2.tracking_checkpoint import capture_rng, restore_rng
 from supermimic.sugarv2.tracking_reward import ReferenceTrackingReward, rotation_error_squared
@@ -59,6 +64,7 @@ from supermimic.sugarv2.tracking_rsi import (
 from supermimic.sugarv2.tracking_validity import PhysicsMonitor, finite_rows, valid_state
 
 POOL_SCHEMA = "m1_dagger_physical_rsi"
+ALIGNMENT_SCHEMA = "m1_cvae_dagger_alignment_labels_v1"
 RESET_REASONS = ("native_failure", "severe_tracking", "episode_limit", "invalid_physics", "success")
 
 
@@ -202,73 +208,27 @@ def generate_pool(args):
     )
     try:
         teacher, identity, _ = load_teacher(args.controller, args.teacher, lane, args.device)
+        uses_alignment = bool(getattr(args, "alignment_stride", 0))
+        contract = CVAE_STUDENT_CONTRACT if isinstance(teacher, CVAECommandLatentTeacher) else STUDENT_CONTRACT
+        if uses_alignment and contract != CVAE_STUDENT_CONTRACT:
+            raise ValueError("Prior alignment requires a CVAE Teacher")
+        labels = args.output / "alignment" if uses_alignment else None
+        if labels is not None:
+            labels.mkdir()
         history = ObservationHistory(lane.count)
         reward = ReferenceTrackingReward(lane)
         starts = DifficultStarts(lane, history, reward, (0.3, 0.3, 0.4))
-        monitor = PhysicsMonitor(lane)
-        phase_counts = torch.zeros(8, dtype=torch.long)
-        outcomes = []
-        invalid_count = rejected_count = transitions = 0
-        started = perf_counter()
-        for start in range(0, len(catalog), lane.count):
-            size = min(lane.count, len(catalog) - start)
-            refs = start + torch.arange(lane.count).clamp_max(size - 1)
-            lane.reset(lane.rows, reference=refs, frame=torch.zeros_like(refs), jitter=False)
-            history.reset(lane.rows)
-            reward.reset(lane.rows)
-            alive = lane.rows < size
-            stamp = torch.full_like(lane.rows, -1)
-            result = torch.zeros(lane.count, dtype=torch.long)
-            for _ in range(args.steps):
-                state, clip, frame, gate, host_inputs = packed_inputs(
-                    lane, history, args.device, host=True
-                )
-                inputs = tuple(v.to(args.device) for v in host_inputs)
-                _, motion = query_teacher(teacher, lane.bank, inputs, clip, frame, gate)
-                finite = healthy(lane, state) & finite_rows(motion, *host_inputs)
-                motor = motion_to_motor23(
-                    torch.where(finite[:, None], motion, teacher.decoder.action_center.cpu()),
-                    lane.bank.execution_spec,
-                )
-                before = monitor.before()
-                following, _, done, _switch, events, _ = lane.step(motor)
-                warning, reset = monitor.after(before)
-                valid = finite & healthy(lane, following) & ~warning & ~reset
-                result += (alive & valid & events[-1]).long()
-                transitions += int(alive.sum())
-                invalid_count += int((alive & ~valid).sum())
-                alive &= valid & ~done
-                current = lane.state()
-                stage = phases(lane.bank, lane.reference, lane.frame, lane.gate)
-                key = starts.key(lane.reference, lane.frame) * 8 + stage
-                safe = safe_snapshot_rows(lane, current, alive)
-                rejected_count += int((alive & ~safe).sum())
-                keep = safe & (key != stamp)
-                ids = keep.nonzero(as_tuple=True)[0]
-                if len(ids):
-                    starts.add(physical_snapshot(lane, history, reward, ids), stage[ids])
-                    stamp[ids] = key[ids]
-                    phase_counts += stage[ids].bincount(minlength=8)
-                if not alive.any():
-                    break
-            outcomes.extend(result[:size].tolist())
-            print(
-                json.dumps(
-                    {
-                        "references": start + size,
-                        "pool_rows": starts.online_length,
-                        "success": sum(outcomes),
-                    }
-                ),
-                flush=True,
-            )
+        stats = collect_teacher_rollouts(
+            args, lane, teacher, catalog, history, labels, "train", starts=starts, reward=reward
+        )
+        references = paths_contract(lane.bank)
         starts.refresh_distribution()
         torch.save(
             {
                 "schema": POOL_SCHEMA,
                 "identity": identity,
-                "contract": STUDENT_CONTRACT,
-                "references": paths_contract(lane.bank),
+                "contract": contract,
+                "references": references,
                 "starts": starts.state_dict(),
             },
             args.output / "pool.pt",
@@ -281,33 +241,130 @@ def generate_pool(args):
                 "references": len(catalog),
                 "pool_rows": starts.online_length,
                 "covered_bins": len(starts.pool),
-                "phase_admissions": dict(zip(PHASES, phase_counts.tolist(), strict=True)),
                 "phase_snapshots": dict(zip(PHASES, actual_phases.bincount(minlength=8).tolist(), strict=True)),
                 "total_bins": sum(starts.sizes),
                 "bin_coverage": len(starts.pool) / sum(starts.sizes),
                 "references_covered": len({int(shard["reference"][i]) for bucket in starts.pool.values()
                                            for _, _, (chunk, i) in bucket
                                            for shard in [starts.online_shards[chunk]]}),
-                "collected_transitions": transitions,
-                "invalid_transitions": invalid_count,
-                "unsafe_snapshot_candidates": rejected_count,
                 "pool_bytes": (args.output / "pool.pt").stat().st_size,
-                "teacher_complete_success": sum(outcomes),
-                "seconds": perf_counter() - started,
+                **{key: value for key, value in stats.items() if key != "shards"},
             },
         )
     finally:
         lane.close()
+    if labels is not None:
+        validation = balanced_layouts(
+            args.clean, "validation", args.alignment_validation_per_count, args.seed
+        )
+        if not validation or {row["layout"] for row in catalog} & {row["layout"] for row in validation}:
+            raise ValueError("Alignment requires disjoint train and validation layouts")
+        with_lane = open_lane(
+            args, original, validation, labels / "validation.xml", min(args.envs, len(validation))
+        )
+        try:
+            validation_stats = collect_teacher_rollouts(
+                args, with_lane, teacher, validation, ObservationHistory(with_lane.count),
+                labels, "validation"
+            )
+            validation_references = paths_contract(with_lane.bank)
+        finally:
+            with_lane.close()
+        write_json(labels / "manifest.json", {
+            "schema": ALIGNMENT_SCHEMA,
+            "identity": identity,
+            "contract": contract,
+            "stride": args.alignment_stride,
+            "train": stats | {"references": references},
+            "validation": validation_stats | {"references": validation_references},
+        })
 
 
-def load_pool(path, starts, identity, references):
+def collect_teacher_rollouts(args, lane, teacher, catalog, history, labels, split, *,
+                             starts=None, reward=None):
+    monitor = PhysicsMonitor(lane)
+    phase_counts = torch.zeros(len(PHASES), dtype=torch.long)
+    transitions = invalid_count = rejected_count = success = 0
+    shards = []
+    started = perf_counter()
+    for start in range(0, len(catalog), lane.count):
+        size = min(lane.count, len(catalog) - start)
+        refs = start + torch.arange(lane.count).clamp_max(size - 1)
+        lane.reset(lane.rows, reference=refs, frame=torch.zeros_like(refs), jitter=False)
+        history.reset(lane.rows)
+        if reward is not None:
+            reward.reset(lane.rows)
+        alive = lane.rows < size
+        stamp = torch.full_like(lane.rows, -1)
+        samples = []
+        for step in range(args.steps):
+            state, clip, frame, gate, host_inputs = packed_inputs(lane, history, args.device, host=True)
+            inputs = tuple(v.to(args.device) for v in host_inputs)
+            latent, motion = query_teacher(teacher, lane.bank, inputs, clip, frame, gate)
+            finite = healthy(lane, state) & finite_rows(latent, motion, *host_inputs)
+            motor = motion_to_motor23(
+                torch.where(finite[:, None], motion, teacher.decoder.action_center.cpu()),
+                lane.bank.execution_spec,
+            )
+            before = monitor.before()
+            following, _, done, _switch, events, _ = lane.step(motor)
+            warning, reset = monitor.after(before)
+            valid = finite & healthy(lane, following) & ~warning & ~reset
+            success += int((alive & valid & events[-1]).sum())
+            transitions += int(alive.sum())
+            invalid_count += int((alive & ~valid).sum())
+            if labels is not None:
+                keep = alive & valid & ((step + lane.rows) % args.alignment_stride == 0)
+                if keep.any():
+                    window, task, command, _ = host_inputs
+                    samples.append({
+                        "history": window[keep], "task": task[keep], "command": command[keep],
+                        "teacher_latent": latent[keep], "teacher_motion": motion[keep],
+                        "phase": phases(lane.bank, clip, frame, gate)[keep],
+                    })
+            alive &= valid & ~done
+            if starts is not None:
+                current = lane.state()
+                stage = phases(lane.bank, lane.reference, lane.frame, lane.gate)
+                key = starts.key(lane.reference, lane.frame) * 8 + stage
+                safe = safe_snapshot_rows(lane, current, alive)
+                rejected_count += int((alive & ~safe).sum())
+                ids = (safe & (key != stamp)).nonzero(as_tuple=True)[0]
+                if len(ids):
+                    starts.add(physical_snapshot(lane, history, reward, ids), stage[ids])
+                    stamp[ids] = key[ids]
+                    phase_counts += stage[ids].bincount(minlength=len(PHASES))
+            if not alive.any():
+                break
+        if labels is not None and samples:
+            shard = {key: torch.cat([row[key] for row in samples]) for key in samples[0]}
+            name = f"{split}_{start:04d}.pt"
+            save_atomic(labels / name, shard)
+            shards.append({"file": name, "rows": len(shard["phase"])})
+        print(json.dumps({
+            "split": split, "references": start + size, "success": success,
+            "pool_rows": starts.online_length if starts is not None else 0,
+            "alignment_rows": sum(item["rows"] for item in shards),
+        }), flush=True)
+    return {
+        "shards": shards,
+        "collected_transitions": transitions,
+        "invalid_transitions": invalid_count,
+        "unsafe_snapshot_candidates": rejected_count,
+        "teacher_complete_success": success,
+        "phase_admissions": dict(zip(PHASES, phase_counts.tolist(), strict=True)),
+        "seconds": perf_counter() - started,
+    }
+
+
+def load_pool(path, starts, identity, references, contract=STUDENT_CONTRACT):
     if path.is_dir():
         path /= "pool.pt"
     saved = torch.load(path, map_location="cpu", weights_only=True, mmap=True)
     if (saved["schema"], saved["identity"], saved["contract"], saved["references"]) != (
         POOL_SCHEMA,
         identity,
-        STUDENT_CONTRACT,
+        contract,
         references,
     ):
         raise ValueError("Physical RSI pool must match this Teacher and ordered training catalogue")
@@ -606,7 +663,7 @@ def train_lane(args, original, lane, development):
     reward = ReferenceTrackingReward(lane)
     starts = DifficultStarts(lane, history, reward, (0.3, 0.3, 0.4), decay=0.995)
     references = paths_contract(lane.bank)
-    pool_hash = load_pool(args.pool, starts, identity, references)
+    pool_hash = load_pool(args.pool, starts, identity, references, student.contract)
     replay = DaggerReplay(args.replay_capacity)
     sampler, behavior = (torch.Generator().manual_seed(args.seed + i) for i in (1, 2))
     collector = PhysicalDagger(args, lane, teacher, student, starts, replay, behavior)
@@ -625,7 +682,7 @@ def train_lane(args, original, lane, development):
         "schema": SCHEMA,
         "collection_contract": 3,
         "sampling": [getattr(args, "grasp_fraction", 0.), getattr(args, "lift_release_fraction", 0.)],
-        "student": STUDENT_CONTRACT,
+        "student": student.contract,
         "identity": identity,
         "references": references,
         "pool": pool_hash,
@@ -724,18 +781,8 @@ def train_lane(args, original, lane, development):
     }
 
     def export(path):
-        save_atomic(
-            path,
-            {
-                "contract": STUDENT_CONTRACT,
-                "identity": identity,
-                "schema": SCHEMA,
-                "student": student.state_dict(),
-                "iteration": iteration,
-                "steps": collector.steps,
-                "recovery": recovery_options,
-            },
-        )
+        save_student(path, student, identity, iteration=iteration, steps=collector.steps,
+                     recovery=recovery_options)
 
     def log_overhead(name, started_at):
         with (args.output / "overhead.jsonl").open("a") as log:
@@ -940,22 +987,38 @@ def train_lane(args, original, lane, development):
     )
 
 
+def save_student(path, student, identity, **metadata):
+    save_atomic(path, {
+        "schema": SCHEMA,
+        "contract": student.contract,
+        "identity": identity,
+        "student": student.state_dict(),
+        **metadata,
+    })
+
+
 def load_student(args, original, scene, output):
     path = args.checkpoint / "student.pt" if args.checkpoint.is_dir() else args.checkpoint
     saved = torch.load(path, map_location="cpu", weights_only=True)
-    if saved["schema"] != SCHEMA or saved["contract"] != STUDENT_CONTRACT:
+    if saved["schema"] != SCHEMA or saved["contract"] not in (STUDENT_CONTRACT, CVAE_STUDENT_CONTRACT):
         raise ValueError("Incompatible Student checkpoint")
     lane = open_lane(args, original, [scene], output / "scene.xml")
     try:
-        from supermimic.sugarv2.tracking_control import new_pd_actor
-
         expected = lane.bank.prior_identity["control"]
         if (
             saved["identity"]["controller"] != digest(args.controller)
             or saved["identity"]["control"] != expected
         ):
             raise ValueError("Student physical control contract changed")
-        student = LatentStudent(new_pd_actor(lane.bank.execution_spec, "cpu"))
+        if saved["contract"] == CVAE_STUDENT_CONTRACT:
+            protocol = {"execution": PD_CONTROL, "gripper": GRIPPER_CONTROL,
+                        "policy_action": POLICY_ACTION_CONTRACT}
+            if any(saved["identity"].get(key) != value for key, value in protocol.items()):
+                raise ValueError("CVAE Student action execution contract changed")
+            teacher = new_cvae_actor(lane.bank.execution_spec, "cpu")
+        else:
+            teacher = new_pd_actor(lane.bank.execution_spec, "cpu")
+        student = LatentStudent(teacher)
         for name, value in student.decoder.named_buffers():
             torch.testing.assert_close(value, saved["student"]["decoder." + name], rtol=0, atol=0)
         student.load_state_dict(saved["student"])
@@ -971,7 +1034,7 @@ def evaluate_rsi(args, original, student, output):
     saved = torch.load(path, map_location="cpu", weights_only=True, mmap=True)
     if (saved["schema"], saved["contract"], saved["identity"]) != (
         POOL_SCHEMA,
-        STUDENT_CONTRACT,
+        student.contract,
         student.teacher_identity,
     ):
         raise ValueError("RSI diagnostic pool provenance differs from Student")

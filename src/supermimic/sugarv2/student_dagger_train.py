@@ -65,6 +65,7 @@ from supermimic.sugarv2.tracking_validity import PhysicsMonitor, finite_rows, va
 
 POOL_SCHEMA = "m1_dagger_physical_rsi"
 ALIGNMENT_SCHEMA = "m1_cvae_dagger_alignment_labels_v1"
+EXPERT_SCHEMA = "m1_cvae_dagger_expert_rollouts_v1"
 RESET_REASONS = ("native_failure", "severe_tracking", "episode_limit", "invalid_physics", "success")
 
 
@@ -79,10 +80,12 @@ def student_rank(rows):
     )
 
 
+def reference_contract(path):
+    return (str(path.resolve()), digest(path / "record.json"), digest(path / "episode.npz"))
+
+
 def paths_contract(bank):
-    return [
-        (str(p.resolve()), digest(p / "record.json"), digest(p / "episode.npz")) for p in bank.paths
-    ]
+    return [reference_contract(path) for path in bank.paths]
 
 
 def open_lane(args, original, catalog, output, envs=None):
@@ -280,12 +283,48 @@ def generate_pool(args):
         })
 
 
+def generate_expert(args):
+    original = assets(args.controller)
+    train_catalog = balanced_layouts(args.clean, "train", args.per_count, args.seed)
+    validation = balanced_layouts(
+        args.clean, "validation", args.alignment_validation_per_count, args.seed
+    )
+    if (not train_catalog or not validation
+            or {r["layout"] for r in train_catalog} & {r["layout"] for r in validation}):
+        raise ValueError("Expert collection requires disjoint train and validation layouts")
+    args.output.mkdir(parents=True, exist_ok=False)
+    manifest = {"schema": EXPERT_SCHEMA, "contract": CVAE_STUDENT_CONTRACT,
+                "stride": args.alignment_stride}
+    for split, catalog in (("train", train_catalog), ("validation", validation)):
+        lane = open_lane(
+            args, original, catalog, args.output / f"{split}.xml", min(args.envs, len(catalog))
+        )
+        try:
+            teacher, identity, _ = load_teacher(args.controller, args.teacher, lane, args.device)
+            if not isinstance(teacher, CVAECommandLatentTeacher):
+                raise ValueError("Expert collection requires a CVAE Teacher")
+            manifest["identity"] = identity
+            stats = collect_teacher_rollouts(
+                args, lane, teacher, catalog, ObservationHistory(lane.count), args.output, split,
+                expert=True,
+            )
+            manifest[split] = stats | {
+                "references": paths_contract(lane.bank),
+                "layouts": [{"layout": r["layout"], "ball_count": r["ball_count"]} for r in catalog],
+            }
+        finally:
+            lane.close()
+    write_json(args.output / "manifest.json", manifest)
+
+
 def collect_teacher_rollouts(args, lane, teacher, catalog, history, labels, split, *,
-                             starts=None, reward=None):
+                             starts=None, reward=None, expert=False):
     monitor = PhysicsMonitor(lane)
     phase_counts = torch.zeros(len(PHASES), dtype=torch.long)
     transitions = invalid_count = rejected_count = success = 0
     shards = []
+    coverage = torch.zeros((4, 4, len(PHASES)), dtype=torch.long)
+    complete_layouts = []
     started = perf_counter()
     for start in range(0, len(catalog), lane.count):
         size = min(lane.count, len(catalog) - start)
@@ -295,6 +334,7 @@ def collect_teacher_rollouts(args, lane, teacher, catalog, history, labels, spli
         if reward is not None:
             reward.reset(lane.rows)
         alive = lane.rows < size
+        complete = torch.zeros_like(alive)
         stamp = torch.full_like(lane.rows, -1)
         samples = []
         for step in range(args.steps):
@@ -310,7 +350,9 @@ def collect_teacher_rollouts(args, lane, teacher, catalog, history, labels, spli
             following, _, done, _switch, events, _ = lane.step(motor)
             warning, reset = monitor.after(before)
             valid = finite & healthy(lane, following) & ~warning & ~reset
-            success += int((alive & valid & events[-1]).sum())
+            successful = alive & valid & events[-1]
+            complete |= successful
+            success += int(successful.sum())
             transitions += int(alive.sum())
             invalid_count += int((alive & ~valid).sum())
             if labels is not None:
@@ -322,6 +364,11 @@ def collect_teacher_rollouts(args, lane, teacher, catalog, history, labels, spli
                         "teacher_latent": latent[keep], "teacher_motion": motion[keep],
                         "phase": phases(lane.bank, clip, frame, gate)[keep],
                     })
+                    if expert:
+                        samples[-1].update(
+                            clip=clip[keep], frame=frame[keep], target=gate[keep, TASK],
+                            executed_motor=motor[keep],
+                        )
             alive &= valid & ~done
             if starts is not None:
                 current = lane.state()
@@ -338,9 +385,23 @@ def collect_teacher_rollouts(args, lane, teacher, catalog, history, labels, spli
                 break
         if labels is not None and samples:
             shard = {key: torch.cat([row[key] for row in samples]) for key in samples[0]}
-            name = f"{split}_{start:04d}.pt"
-            save_atomic(labels / name, shard)
-            shards.append({"file": name, "rows": len(shard["phase"])})
+            if expert:
+                complete_layouts.extend(catalog[start + i]["layout"]
+                                        for i in complete.nonzero(as_tuple=True)[0].tolist())
+                if split == "train":
+                    keep = complete[shard["clip"] - start]
+                    shard = {key: value[keep] for key, value in shard.items()}
+                counts = torch.tensor([r["ball_count"] for r in catalog[start:start + size]])
+                flat = ((counts[shard["clip"] - start] - 1) * 4 + shard["target"])
+                flat = flat * len(PHASES) + shard["phase"]
+                coverage += flat.bincount(minlength=coverage.numel()).reshape_as(coverage)
+            if len(shard["phase"]):
+                name = f"{split}_{start:04d}.pt"
+                save_atomic(labels / name, shard)
+                entry = {"file": name, "rows": len(shard["phase"])}
+                if expert:
+                    entry["sha256"] = digest(labels / name)
+                shards.append(entry)
         print(json.dumps({
             "split": split, "references": start + size, "success": success,
             "pool_rows": starts.online_length if starts is not None else 0,
@@ -354,7 +415,15 @@ def collect_teacher_rollouts(args, lane, teacher, catalog, history, labels, spli
         "teacher_complete_success": success,
         "phase_admissions": dict(zip(PHASES, phase_counts.tolist(), strict=True)),
         "seconds": perf_counter() - started,
-    }
+    } | ({
+        "complete_layouts": complete_layouts,
+        "coverage": {
+            str(count): {
+                str(target): dict(zip(PHASES, coverage[count - 1, target - 1].tolist(), strict=True))
+                for target in range(1, count + 1)
+            } for count in range(1, 5)
+        },
+    } if expert else {})
 
 
 def load_pool(path, starts, identity, references, contract=STUDENT_CONTRACT):
@@ -670,6 +739,18 @@ def train_lane(args, original, lane, development):
     latent_weight = 0. if getattr(args, "diagnostic_latent_ablation", False) else .1
     anchor_fraction = getattr(args, "anchor_fraction", 0.)
     anchor, anchor_reference = None, None
+    expert_path = getattr(args, "expert_pool", None)
+    expert_fraction = getattr(args, "expert_fraction", 0.)
+    initialize_expert = getattr(args, "expert_init_from_resume", False)
+    expert_count = round(expert_fraction * args.batch)
+    expert = None
+    expert_rng = torch.Generator().manual_seed(args.seed + 3)
+    if expert_path is not None:
+        from supermimic.sugarv2.student_dagger_expert import ExpertReplay
+
+        if not student.uses_prior:
+            raise ValueError("Expert Replay requires a CVAE Student")
+        expert = ExpertReplay(expert_path, identity, student.contract, references, args.clean, args.seed)
     if anchor_fraction and not args.resume:
         raise ValueError("Anchor requires a complete resume")
     if getattr(args, "anchor_init_from_resume", False) and not anchor_fraction:
@@ -712,7 +793,10 @@ def train_lane(args, original, lane, development):
             )
         },
     }
+    if expert is not None:
+        contract["expert"] = expert.reference | {"fraction": expert_fraction}
     iteration, spent, best, best_policy = 0, 0.0, None, None
+    expert_start_iteration = None
     if args.resume:
         path = args.resume / "state.pt" if args.resume.is_dir() else args.resume
         saved = torch.load(path, map_location="cpu", weights_only=True, mmap=True)
@@ -728,6 +812,10 @@ def train_lane(args, original, lane, development):
             if source_contract["anchor_fraction"] or saved.get("anchor_reference") is not None:
                 raise ValueError("Cannot recreate an existing fixed Anchor")
             source_contract = source_contract | {"anchor_fraction": anchor_fraction}
+        if initialize_expert:
+            if "expert" in source_contract or saved.get("expert_rng") is not None:
+                raise ValueError("Cannot replace an existing Expert Replay contract")
+            source_contract = source_contract | {"expert": contract["expert"]}
         if source_contract != contract:
             raise ValueError("Student resume requires the same Teacher, RSI and training contract")
         student.load_learned_state(saved["student"])
@@ -751,14 +839,18 @@ def train_lane(args, original, lane, development):
         lane.io.write_control(lane.controls)
         collector.load_state_dict(saved["collector"])
         restore_rng(saved["rng"], lane, (sampler, behavior), torch.device(args.device))
+        if expert is not None and not initialize_expert:
+            expert_rng.set_state(saved["expert_rng"])
         iteration, spent, best = saved["iteration"], saved["elapsed_s"], saved["best_score"]
+        if expert is not None:
+            expert_start_iteration = iteration if initialize_expert else saved["expert_start_iteration"]
         best_policy = saved["best_policy"]
         same_development = bool(anchor_fraction) and saved.get("development_contract") == development_contract
-        if not same_development and getattr(args, "dev_per_count", 1) != 1:
+        if initialize_expert or (not same_development and getattr(args, "dev_per_count", 1) != 1):
             best, best_policy = None, None
         if best_policy is not None:
             save_atomic(args.output / "best.pt", best_policy)
-            if same_development:
+            if same_development or expert is not None:
                 previous_best = path.resolve().parent.parent / "best_state"
                 if previous_best.exists():
                     (args.output / "best_state").symlink_to(previous_best.resolve())
@@ -808,9 +900,18 @@ def train_lane(args, original, lane, development):
             student_recovery=recovery_options,
         )
         ranked = student_rank(rows)
-        write_json(folder / "results.json", {"scenes": rows, "score": ranked, "elapsed_s": elapsed(),
-                                            "steps": collector.steps, "iteration": iteration})
-        if best is None or tuple(best) < ranked:
+        results = {"scenes": rows, "score": ranked, "elapsed_s": elapsed(),
+                   "steps": collector.steps, "iteration": iteration}
+        if expert is not None:
+            from supermimic.sugarv2.student_dagger_alignment import evaluate_alignment
+
+            results["expert_validation"] = evaluate_alignment(
+                student, expert.validation, args.batch, args.device
+            )
+        write_json(folder / "results.json", results)
+        if iteration != expert_start_iteration and (
+            best is None or tuple(best) < ranked
+        ):
             best = ranked
             export(args.output / "best.pt")
             best_policy = torch.load(args.output / "best.pt", map_location="cpu", weights_only=True)
@@ -849,7 +950,10 @@ def train_lane(args, original, lane, development):
                 "elapsed_s": elapsed(),
                 "best_score": best,
                 "best_policy": best_policy,
-            },
+            } | ({
+                "expert_rng": expert_rng.get_state(),
+                "expert_start_iteration": expert_start_iteration,
+            } if expert is not None else {}),
         )
         link = args.output / "latest.tmp"
         link.symlink_to(folder.name)
@@ -878,10 +982,15 @@ def train_lane(args, original, lane, development):
         update_start = perf_counter()
         for _ in range(args.updates):
             sample_started = perf_counter()
-            sampled = replay.sample(args.batch, recent, sampler, args.recent_fraction,
+            sampled = replay.sample(args.batch - expert_count, recent, sampler, args.recent_fraction,
                                     grasp_fraction=getattr(args, "grasp_fraction", 0.),
                                     lift_release_fraction=getattr(args, "lift_release_fraction", 0.),
                                     anchor=anchor, anchor_fraction=anchor_fraction)
+            if expert is not None:
+                sampled = expert.mix(sampled, expert_count, expert_rng)
+                replay.last_sampling.update(
+                    expert_sample_count=expert_count, expert_fraction_actual=expert_count / args.batch
+                )
             sampling_seconds = perf_counter() - sample_started
             batch = {k: v.to(args.device) for k, v in sampled.items()}
             optimizer.zero_grad(set_to_none=True)
@@ -894,7 +1003,8 @@ def train_lane(args, original, lane, development):
                 | {"total": float(loss.detach()), "grad": float(norm), "sampling": replay.last_sampling,
                    "sampling_seconds": sampling_seconds,
                    "sampling_phase_distribution": {str(i): int(terms[f"phase_{i}_count"]) for i in range(-1, 8)}}
-                | ({"anchor_loss": 0., "online_loss": float(loss.detach())} if anchor is None else {})
+                | ({"anchor_loss": 0., "online_loss": float(loss.detach())}
+                   if anchor is None and expert is None else {})
             )
         iteration += 1
         starts.decay_statistics()

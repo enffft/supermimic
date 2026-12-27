@@ -581,3 +581,48 @@ def test_anchor_disabled_preserves_original_sampling():
                           torch.randint(0, 32, (10,), generator=b))).float()
     torch.testing.assert_close(sampled["history"][:, 0], expected, rtol=0, atol=0)
     assert torch.equal(a.get_state(), b.get_state())
+
+
+def test_expert_replay_mixes_independent_rows_and_checks_identity(tmp_path, monkeypatch):
+    from supermimic.sugarv2 import student_dagger_expert as module
+    from supermimic.sugarv2.command_latent_data import digest
+    from supermimic.sugarv2.learned_dynamics_data import write_json
+
+    identity = {"teacher_sha256": "teacher"}
+    train_refs = [("train", "record", "motion")]
+    validation = tmp_path / "validation"
+    validation.mkdir()
+    for file in ("record.json", "episode.npz"):
+        (validation / file).write_bytes(b"reference")
+    monkeypatch.setattr(module, "balanced_layouts", lambda *args: [{"path": validation}])
+    manifest = {"schema": module.EXPERT_SCHEMA, "identity": identity, "contract": STUDENT_CONTRACT}
+    shapes = module.LABEL_SHAPES | {"clip": (), "frame": (), "target": (), "executed_motor": (23,)}
+    for split, references in (
+        ("train", train_refs), ("validation", [module.reference_contract(validation)])
+    ):
+        file = tmp_path / f"{split}.pt"
+        torch.save({key: torch.ones((8, *shape)) for key, shape in shapes.items()}, file)
+        manifest[split] = {"references": references, "shards": [
+            {"file": file.name, "rows": 8, "sha256": digest(file)}
+        ]}
+    write_json(tmp_path / "manifest.json", manifest)
+    args = (STUDENT_CONTRACT, train_refs, tmp_path, 731)
+    expert = module.ExpertReplay(tmp_path, identity, *args)
+    online = DaggerReplay(1024)
+    online.add({key: torch.zeros((2048, *shape)) for key, shape in module.LABEL_SHAPES.items()})
+    rng = torch.Generator().manual_seed(731)
+    sampled = online.sample(1024, 256, rng)
+    state = rng.get_state()
+    batch = expert.mix(sampled, 1024, rng)
+    assert batch["expert_sample"].sum() == 1024
+    assert batch["history"][batch["expert_sample"]].eq(1).all()
+    assert batch["history"][~batch["expert_sample"]].eq(0).all()
+    batch["history"].zero_()
+    rng.set_state(state)
+    assert expert.sample(1024, rng)["history"].eq(1).all()
+    with pytest.raises(ValueError, match="current CVAE Teacher"):
+        module.ExpertReplay(tmp_path, {"teacher_sha256": "other"}, *args)
+    with (tmp_path / "train.pt").open("ab") as stream:
+        stream.write(b"changed")
+    with pytest.raises(ValueError, match="integrity check failed"):
+        module.ExpertReplay(tmp_path, identity, *args)

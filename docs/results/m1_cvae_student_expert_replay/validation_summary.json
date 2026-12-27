@@ -1,0 +1,181 @@
+{
+  "source": {
+    "success": 1,
+    "placements": 9,
+    "falls": 0,
+    "drops": 1,
+    "layouts": 20,
+    "balls": 50,
+    "targets": {
+      "1": {
+        "eligible": 20,
+        "reached": 20,
+        "assisted_capture": 16,
+        "lift": 13,
+        "placed": 9
+      },
+      "2": {
+        "eligible": 15,
+        "reached": 8,
+        "assisted_capture": 4,
+        "lift": 3,
+        "placed": 0
+      },
+      "3": {
+        "eligible": 10,
+        "reached": 0,
+        "assisted_capture": 0,
+        "lift": 0,
+        "placed": 0
+      },
+      "4": {
+        "eligible": 5,
+        "reached": 0,
+        "assisted_capture": 0,
+        "lift": 0,
+        "placed": 0
+      }
+    },
+    "mean_scene_rmse": {
+      "base_xy_m": 0.04991784894411373,
+      "base_yaw_rad": 0.09248036578011147,
+      "tcp_m": 0.07752338503103581,
+      "leg_rad": 0.08654696058263492,
+      "arm_rad": 0.025841380070619896
+    },
+    "end_reasons": {
+      "severe_tracking": 10,
+      "grasp_end_timeout": 4,
+      "task_completed": 1,
+      "safe_lift_timeout": 4,
+      "assist_drop": 1
+    },
+    "gait": {
+      "turn_steps": 9447,
+      "gait_steps": 7320,
+      "turn_yaw_rmse_deg": 10.376334953967858,
+      "diagonal_fraction": 0.3105191256830601,
+      "four_contact_fraction": 0.4184426229508197,
+      "swing_recall": 0.25833333333333336
+    }
+  },
+  "best": {
+    "success": 4,
+    "placements": 13,
+    "falls": 0,
+    "drops": 5,
+    "layouts": 20,
+    "balls": 50,
+    "targets": {
+      "1": {
+        "eligible": 20,
+        "reached": 20,
+        "assisted_capture": 18,
+        "lift": 18,
+        "placed": 13
+      },
+      "2": {
+        "eligible": 15,
+        "reached": 9,
+        "assisted_capture": 0,
+        "lift": 0,
+        "placed": 0
+      },
+      "3": {
+        "eligible": 10,
+        "reached": 0,
+        "assisted_capture": 0,
+        "lift": 0,
+        "placed": 0
+      },
+      "4": {
+        "eligible": 5,
+        "reached": 0,
+        "assisted_capture": 0,
+        "lift": 0,
+        "placed": 0
+      }
+    },
+    "mean_scene_rmse": {
+      "base_xy_m": 0.049415236047991626,
+      "base_yaw_rad": 0.06919288409935358,
+      "tcp_m": 0.07410035561270109,
+      "leg_rad": 0.08006636777075168,
+      "arm_rad": 0.018100820200474564
+    },
+    "end_reasons": {
+      "task_completed": 4,
+      "grasp_end_timeout": 3,
+      "severe_tracking": 8,
+      "assist_drop": 5
+    },
+    "gait": {
+      "turn_steps": 10821,
+      "gait_steps": 8394,
+      "turn_yaw_rmse_deg": 7.224181094553657,
+      "diagonal_fraction": 0.2583988563259471,
+      "four_contact_fraction": 0.38801524898737194,
+      "swing_recall": 0.27829401953776506
+    }
+  },
+  "final": {
+    "success": 1,
+    "placements": 10,
+    "falls": 0,
+    "drops": 1,
+    "layouts": 20,
+    "balls": 50,
+    "targets": {
+      "1": {
+        "eligible": 20,
+        "reached": 20,
+        "assisted_capture": 15,
+        "lift": 13,
+        "placed": 10
+      },
+      "2": {
+        "eligible": 15,
+        "reached": 9,
+        "assisted_capture": 0,
+        "lift": 0,
+        "placed": 0
+      },
+      "3": {
+        "eligible": 10,
+        "reached": 0,
+        "assisted_capture": 0,
+        "lift": 0,
+        "placed": 0
+      },
+      "4": {
+        "eligible": 5,
+        "reached": 0,
+        "assisted_capture": 0,
+        "lift": 0,
+        "placed": 0
+      }
+    },
+    "mean_scene_rmse": {
+      "base_xy_m": 0.04895753854523496,
+      "base_yaw_rad": 0.0682106769071171,
+      "tcp_m": 0.07134742117280576,
+      "leg_rad": 0.08014634955024709,
+      "arm_rad": 0.028745844437306912
+    },
+    "end_reasons": {
+      "grasp_end_timeout": 8,
+      "severe_tracking": 8,
+      "task_completed": 1,
+      "safe_lift_timeout": 2,
+      "assist_drop": 1
+    },
+    "gait": {
+      "turn_steps": 9287,
+      "gait_steps": 7248,
+      "turn_yaw_rmse_deg": 7.93753219011574,
+      "diagonal_fraction": 0.21564569536423842,
+      "four_contact_fraction": 0.4079746136865342,
+      "swing_recall": 0.26752207505518766
+    }
+  }
+}

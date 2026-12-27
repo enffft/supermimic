@@ -197,6 +197,12 @@ def imitation_loss(student, batch, *, phase_metrics=False, latent_weight=0.1):
                          for k in ("leg", "wheel", "arm")) / 3
         per_latent = (latent - batch["teacher_latent"]).square().mean(-1)
         per_jaw = error[:, -1].square()
+        if "expert_sample" in batch:
+            expert = batch["expert_sample"]
+            for source, rows in (("expert", expert), ("online", ~expert)):
+                count = rows.sum()
+                for label, value in (("action", per_action), ("latent", per_latent), ("jaw", per_jaw)):
+                    terms[f"{source}_{label}"] = (value.detach() * rows).sum() / count.clamp_min(1)
         if "anchor_sample" in batch:
             mask = batch["anchor_sample"]
             per_total = per_action + latent_weight * per_latent + per_jaw
@@ -325,6 +331,7 @@ class DaggerReplay:
             batch["anchor_sample"] = torch.arange(count) >= len(index)
         stats.update(anchor_sample_count=anchor_count, anchor_fraction_actual=anchor_count / count,
                      anchor_unique_samples=unique_anchor, online_sample_count=len(index),
+                     recent_draws=fresh, full_ring_draws=ordinary - fresh,
                      ordinary_count=ordinary, grasp_quota=grasp_quota,
                      grasp_sample_count=stats.get("grasp", {}).get("count", 0),
                      lift_release_quota=lift_quota,

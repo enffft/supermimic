@@ -250,6 +250,9 @@ def physical_evaluate(
             pose, _ = lane.reference_state(lane.rows, lane.reference, lane.frame)
             pose[:, lane.ball_q] = lane.qpos[:, lane.ball_q]
             diagnostics.update({"qpos": lane.qpos.clone(), "reference_qpos": pose})
+        if traces and reference_gripper:
+            _, clearance, _ = bank.wheel_contact(state)
+            diagnostics["wheel_clearance"] = clearance
         if not (video or traces):
             diagnostics = {
                 k: diagnostics[k]

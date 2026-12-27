@@ -9,16 +9,18 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from supermimic.sugarv2.student_dagger_train import evaluate_student, generate_pool, train
+from supermimic.sugarv2.student_dagger_train import (
+    evaluate_student, generate_expert, generate_pool, train,
+)
 
 
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="mode", required=True)
-    pool, align, training, evaluate, play = (
-        sub.add_parser(name) for name in ("pool", "align", "train", "evaluate", "play")
+    pool, expert, align, training, evaluate, play = (
+        sub.add_parser(name) for name in ("pool", "expert", "align", "train", "evaluate", "play")
     )
-    for command in (pool, align, training, evaluate, play):
+    for command in (pool, expert, align, training, evaluate, play):
         command.add_argument("--controller", type=Path, required=True)
         command.add_argument("--clean", type=Path, required=True)
         command.add_argument("--device", default="cpu" if command in (evaluate, play) else "cuda")
@@ -28,13 +30,17 @@ def parse_args(argv=None):
             command.add_argument("--per-count", type=int)
         if command is not play:
             command.add_argument("--output", type=Path, required=True)
-    for command in (pool, align, training):
+    for command in (pool, expert, align, training):
         command.add_argument("--teacher", type=Path, required=True)
     pool.add_argument("--envs", type=int, default=128)
     pool.add_argument("--steps", type=int, default=11100)
     pool.add_argument("--alignment-stride", type=int, default=0,
                       help="Save CVAE Teacher labels every N control steps for Prior alignment")
     pool.add_argument("--alignment-validation-per-count", type=int, default=5)
+    expert.add_argument("--envs", type=int, default=128)
+    expert.add_argument("--steps", type=int, default=11100)
+    expert.add_argument("--alignment-stride", type=int, default=8)
+    expert.add_argument("--alignment-validation-per-count", type=int, default=5)
     align.add_argument("--data", type=Path, required=True)
     align.add_argument("--steps", type=int, default=2000)
     align.add_argument("--batch", type=int, default=2048)
@@ -61,6 +67,10 @@ def parse_args(argv=None):
                           help="Explicitly resume a 0.1-latent-loss checkpoint with zero latent weight for a short diagnostic")
     training.add_argument("--anchor-fraction", type=float, default=0.)
     training.add_argument("--anchor-init-from-resume", action="store_true")
+    training.add_argument("--expert-pool", type=Path)
+    training.add_argument("--expert-fraction", type=float, default=0.)
+    training.add_argument("--expert-init-from-resume", action="store_true",
+                          help="Add verified Expert Replay to a complete checkpoint without Expert Replay")
     training.add_argument("--grasp-fraction", type=float, default=0.)
     training.add_argument("--lift-release-fraction", type=float, default=0.)
     training.add_argument("--envs", type=int, default=1024)
@@ -117,6 +127,8 @@ def parse_args(argv=None):
             parser.error(f"--{name.replace('_', '-')} must be positive")
     if args.mode == "pool" and args.alignment_stride < 0:
         parser.error("--alignment-stride must be nonnegative")
+    if args.mode == "expert" and args.alignment_stride < 1:
+        parser.error("Expert collection needs a positive stride")
     if args.mode == "align" and (
         args.steps > 5000 or not math.isfinite(args.lr) or args.lr <= 0
     ):
@@ -140,6 +152,17 @@ def parse_args(argv=None):
             parser.error("Anchor sampling requires a complete resume checkpoint")
         if args.anchor_init_from_resume and (not args.resume or not args.anchor_fraction):
             parser.error("Anchor initialization requires a resume and positive fraction")
+        if args.expert_pool is not None:
+            if not (0 < args.expert_fraction < 1 and
+                    0 < round(args.batch * args.expert_fraction) < args.batch):
+                parser.error("Expert Replay requires both expert and online rows in each batch")
+            if (not args.resume or args.anchor_fraction or args.grasp_fraction
+                    or args.lift_release_fraction or args.teacher_probability
+                    or args.diagnostic_latent_ablation):
+                parser.error("Expert Replay requires a complete resume, ordinary online sampling, "
+                             "the standard loss, and Student-only execution")
+        elif args.expert_fraction or args.expert_init_from_resume:
+            parser.error("Expert Replay initialization and sampling require --expert-pool")
         if sum(round(args.batch * f) for f in (args.anchor_fraction, args.grasp_fraction, args.lift_release_fraction)) > args.batch:
             parser.error("Rounded sampling quotas exceed batch size")
         if not math.isfinite(args.migration_check_minutes) or args.migration_check_minutes < 0 or args.migration_check_minutes >= args.max_minutes:
@@ -164,6 +187,8 @@ def main():
     torch.manual_seed(args.seed)
     if args.mode == "pool":
         generate_pool(args)
+    elif args.mode == "expert":
+        generate_expert(args)
     elif args.mode == "align":
         from supermimic.sugarv2.student_dagger_alignment import align
 

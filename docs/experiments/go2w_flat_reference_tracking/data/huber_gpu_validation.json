@@ -1,0 +1,1308 @@
+{
+  "small": {
+    "sizes": {
+      "num_envs": 32,
+      "wm_batch": 64,
+      "wm_micro_batch": 64,
+      "imag_batch": 64,
+      "imag_micro_batch": 16,
+      "horizon": 32,
+      "replay_prefill_steps": 154
+    },
+    "final": {
+      "step": 4,
+      "actor_lr": 2.4000000000000003e-07,
+      "archive_windows": 3,
+      "env_steps": 158,
+      "total_transitions": 5056,
+      "num_steps_per_env": 1,
+      "wm_loss": 362.7708435058594,
+      "actor_loss": 1.0931347608566284,
+      "critic_loss": 0.034690674394369125,
+      "reward": 0.013233527541160583,
+      "falls": 0,
+      "interval_steps": 1,
+      "velocity_mae": [
+        0.13929960131645203,
+        0.09593412280082703,
+        0.3060702979564667
+      ],
+      "policy_updates": 4,
+      "wm_optimizer_steps": 16,
+      "actor_optimizer_steps": 4,
+      "critic_optimizer_steps": 80,
+      "target_critic_updates": 4,
+      "skipped_updates": 0,
+      "invalid_env_resets": 0,
+      "elapsed_s": 97.82207932905294,
+      "actor_gradient_l2": 0.15652894973754883,
+      "wheel_input_gradient_l2": 0.0016518828924745321,
+      "optimizer_learning_rates": {
+        "world_model": 0.0002,
+        "actor": 2.4000000000000003e-07,
+        "critic": 0.0002,
+        "estimator": 0.0001
+      },
+      "motion_estimator": {
+        "losses": [
+          0.189488485455513,
+          0.13970674574375153,
+          0.1476743370294571,
+          2.785819560813252e-06
+        ],
+        "gradient_norms": null,
+        "updates": 4,
+        "diagnostic_update": null,
+        "anchor_age_mean": 3.96875,
+        "anchor_age_max": 4
+      },
+      "execution_modes": {
+        "wm_execution": "fixed_shape_compiled",
+        "wm_fixed_shape_path_installed": true,
+        "wm_compiled": true,
+        "critic_loss_compiled": true,
+        "lambda_returns_compiled": true,
+        "imagination_requested_compiled": true,
+        "imagination_compiled": true,
+        "execution": "queued",
+        "precision": "fp32",
+        "estimator_step_compiled": true
+      },
+      "execution_calls": {
+        "world_model_fit_calls": 16,
+        "wm_fixed_shape_fit_calls": 16,
+        "imagination_calls": 4,
+        "critic_loss_calls": 80,
+        "lambda_return_calls": 4
+      },
+      "nonwheel_terminations": 44,
+      "reference_tracking": {
+        "actual_zero_command_fraction": 0.15625,
+        "forward_backward_fraction": 0.21875,
+        "lateral_fraction": 0.4375,
+        "yaw_fraction": 0.21875,
+        "reference_diagonal_support_fraction": 0.40625,
+        "actual_diagonal_support_fraction": 0.0,
+        "actual_diagonal_alternations": 0,
+        "reference_support_transitions": 1,
+        "reference_finished_count": 0,
+        "time_out_count": 0,
+        "fall_count": 0,
+        "severe_collision_count": 0,
+        "invalid_state_count": 0,
+        "mean_episode_length": 0.0,
+        "rsi_fraction": 0.0,
+        "actual_wheel_lift_peak_m": 0.04549668729305267,
+        "hip_action_saturation_fraction": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "imagination_transition_window_fraction": 0.75,
+        "directions": {
+          "forward": {
+            "real_transitions": 2,
+            "resets": 0,
+            "imagination": 6,
+            "replay_valid_candidates": 29,
+            "target_axis_mae": 0.28282415866851807,
+            "non_target_axis_mae": 0.14826138317584991,
+            "actual_diagonal_alternations": 0,
+            "cumulative_motion_ratio": -0.8246719773763843
+          },
+          "backward": {
+            "real_transitions": 5,
+            "resets": 0,
+            "imagination": 5,
+            "replay_valid_candidates": 29,
+            "target_axis_mae": 0.14112390279769899,
+            "non_target_axis_mae": 0.15113769769668578,
+            "actual_diagonal_alternations": 0,
+            "cumulative_motion_ratio": 0.5164350700547771
+          },
+          "left": {
+            "real_transitions": 5,
+            "resets": 0,
+            "imagination": 8,
+            "replay_valid_candidates": 31,
+            "target_axis_mae": 0.10009574890136719,
+            "non_target_axis_mae": 0.2519482374191284,
+            "actual_diagonal_alternations": 0,
+            "cumulative_motion_ratio": 0.06732499861327837
+          },
+          "right": {
+            "real_transitions": 9,
+            "resets": 0,
+            "imagination": 8,
+            "replay_valid_candidates": 63,
+            "target_axis_mae": 0.14501049783494738,
+            "non_target_axis_mae": 0.1951649718814426,
+            "actual_diagonal_alternations": 0,
+            "cumulative_motion_ratio": -0.16948165562284903
+          },
+          "yaw_positive": {
+            "real_transitions": 2,
+            "resets": 0,
+            "imagination": 15,
+            "replay_valid_candidates": 33,
+            "target_axis_mae": 0.6327072978019714,
+            "non_target_axis_mae": 0.07636511325836182,
+            "actual_diagonal_alternations": 0,
+            "cumulative_motion_ratio": -2.721807682635423
+          },
+          "yaw_negative": {
+            "real_transitions": 5,
+            "resets": 0,
+            "imagination": 17,
+            "replay_valid_candidates": 59,
+            "target_axis_mae": 0.3108871579170227,
+            "non_target_axis_mae": 0.14202865958213806,
+            "actual_diagonal_alternations": 0,
+            "cumulative_motion_ratio": 0.48391057295436074
+          },
+          "standing": {
+            "real_transitions": 4,
+            "resets": 0,
+            "imagination": 5,
+            "replay_valid_candidates": 11,
+            "target_axis_mae": 0.0,
+            "non_target_axis_mae": 0.0,
+            "actual_diagonal_alternations": 0,
+            "cumulative_motion_ratio": null
+          }
+        },
+        "unweighted_loss": {
+          "base_linear_velocity": 0.2611258924007416,
+          "base_angular_velocity": 0.48586273193359375,
+          "se2_motion": 0.3268156349658966,
+          "leg_position": 0.4360957443714142,
+          "leg_velocity": 0.09053223580121994,
+          "wheel_velocity": 0.10502763092517853,
+          "wheel_center": 0.7818981409072876,
+          "contact": 0.2578125,
+          "body_height_attitude": 0.5220499634742737,
+          "action_rate_l2": 0.028101395815610886,
+          "joint_soft_limit": 0.0
+        },
+        "weighted_reward_contribution": {
+          "base_linear_velocity": -0.05222517848014832,
+          "base_angular_velocity": -0.048586273193359376,
+          "se2_motion": -0.04902234524488449,
+          "leg_position": -0.08721914887428284,
+          "leg_velocity": -0.007242578864097595,
+          "wheel_velocity": -0.010502763092517853,
+          "wheel_center": -0.039094907045364384,
+          "contact": -0.018046875,
+          "body_height_attitude": -0.026102498173713684,
+          "action_rate_l2": -0.00028101395815610886,
+          "joint_soft_limit": -0.0
+        },
+        "stage": "A",
+        "gradients": {
+          "update": 1,
+          "tracking_and_value_l2": 0.10511664301156998,
+          "weighted_regularization_l2": 0.00031343259615823627,
+          "weighted_symmetry_l2": 0.0011025479761883616,
+          "symmetry_to_tracking_ratio": 0.01048880536109209
+        }
+      },
+      "contact_bce": 0.6834061741828918,
+      "contact_force_loss": 0.05896491929888725,
+      "collision_bce": 0.24960856139659882,
+      "collision_label_rate": 0.02521008439362049,
+      "collision_prediction_mean": 0.009934572502970695,
+      "collision_label_count": 476.0,
+      "terrain_level_mean": 0.0,
+      "terrain_level_max": 0,
+      "command_negative_vx_fraction": 0.15625,
+      "command_abs_max": [
+        0.46000000834465027,
+        0.20000000298023224,
+        0.33000001311302185
+      ]
+    },
+    "first_reference_tracking": {
+      "actual_zero_command_fraction": 0.1413750946521759,
+      "forward_backward_fraction": 0.21806345880031586,
+      "lateral_fraction": 0.3777461349964142,
+      "yaw_fraction": 0.34906429052352905,
+      "reference_diagonal_support_fraction": 0.42778682708740234,
+      "actual_diagonal_support_fraction": 0.0012205045204609632,
+      "actual_diagonal_alternations": 0,
+      "reference_support_transitions": 348,
+      "reference_finished_count": 1,
+      "time_out_count": 0,
+      "fall_count": 0,
+      "severe_collision_count": 43,
+      "invalid_state_count": 0,
+      "mean_episode_length": 1.2395453453063965,
+      "rsi_fraction": 0.31578946113586426,
+      "actual_wheel_lift_peak_m": 0.0739080160856247,
+      "hip_action_saturation_fraction": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "imagination_transition_window_fraction": 0.859375,
+      "directions": {
+        "forward": {
+          "real_transitions": 592,
+          "resets": 8,
+          "imagination": 7,
+          "replay_valid_candidates": 26,
+          "target_axis_mae": 0.3628979112809929,
+          "non_target_axis_mae": 0.16441445638318383,
+          "actual_diagonal_alternations": 0,
+          "cumulative_motion_ratio": -0.6682502546870299
+        },
+        "backward": {
+          "real_transitions": 480,
+          "resets": 9,
+          "imagination": 0,
+          "replay_valid_candidates": 15,
+          "target_axis_mae": 0.20319010760333087,
+          "non_target_axis_mae": 0.15373625196852125,
+          "actual_diagonal_alternations": 0,
+          "cumulative_motion_ratio": 0.6871796504033988
+        },
+        "left": {
+          "real_transitions": 799,
+          "resets": 13,
+          "imagination": 6,
+          "replay_valid_candidates": 43,
+          "target_axis_mae": 0.1274928910973062,
+          "non_target_axis_mae": 0.23373818974067612,
+          "actual_diagonal_alternations": 0,
+          "cumulative_motion_ratio": -0.09610345549857953
+        },
+        "right": {
+          "real_transitions": 1058,
+          "resets": 15,
+          "imagination": 19,
+          "replay_valid_candidates": 44,
+          "target_axis_mae": 0.14395397736813909,
+          "non_target_axis_mae": 0.19920586514741395,
+          "actual_diagonal_alternations": 0,
+          "cumulative_motion_ratio": -0.09028252798446654
+        },
+        "yaw_positive": {
+          "real_transitions": 720,
+          "resets": 10,
+          "imagination": 17,
+          "replay_valid_candidates": 58,
+          "target_axis_mae": 0.2757298269389588,
+          "non_target_axis_mae": 0.1388424531913098,
+          "actual_diagonal_alternations": 0,
+          "cumulative_motion_ratio": 0.44224521368651015
+        },
+        "yaw_negative": {
+          "real_transitions": 996,
+          "resets": 14,
+          "imagination": 14,
+          "replay_valid_candidates": 58,
+          "target_axis_mae": 0.36349362121717366,
+          "non_target_axis_mae": 0.13600109633215252,
+          "actual_diagonal_alternations": 0,
+          "cumulative_motion_ratio": -0.4037618067380922
+        },
+        "standing": {
+          "real_transitions": 271,
+          "resets": 7,
+          "imagination": 1,
+          "replay_valid_candidates": 9,
+          "target_axis_mae": 0.0,
+          "non_target_axis_mae": 0.0,
+          "actual_diagonal_alternations": 0,
+          "cumulative_motion_ratio": null
+        }
+      },
+      "unweighted_loss": {
+        "base_linear_velocity": 0.354255735874176,
+        "base_angular_velocity": 0.42710211873054504,
+        "se2_motion": 0.23693105578422546,
+        "leg_position": 0.42124682664871216,
+        "leg_velocity": 0.09904912859201431,
+        "wheel_velocity": 0.12306348979473114,
+        "wheel_center": 0.7459806203842163,
+        "contact": 0.28778478503227234,
+        "body_height_attitude": 0.47907188534736633,
+        "action_rate_l2": 0.02848413959145546,
+        "joint_soft_limit": 0.0
+      },
+      "weighted_reward_contribution": {
+        "base_linear_velocity": -0.0708511471748352,
+        "base_angular_velocity": -0.04271021187305451,
+        "se2_motion": -0.03553965836763382,
+        "leg_position": -0.08424936532974243,
+        "leg_velocity": -0.007923930287361144,
+        "wheel_velocity": -0.012306348979473115,
+        "wheel_center": -0.03729903101921082,
+        "contact": -0.020144934952259066,
+        "body_height_attitude": -0.023953594267368317,
+        "action_rate_l2": -0.0002848413959145546,
+        "joint_soft_limit": -0.0
+      },
+      "stage": "A",
+      "gradients": {
+        "update": 1,
+        "tracking_and_value_l2": 0.10511664301156998,
+        "weighted_regularization_l2": 0.00031343259615823627,
+        "weighted_symmetry_l2": 0.0011025479761883616,
+        "symmetry_to_tracking_ratio": 0.01048880536109209
+      }
+    },
+    "checkpoint": {
+      "file": "model_4.pt",
+      "sha256": "f6987dae953725fb44842103cb646ea29461ab89ee7626f5ad52941acc3ea8ea",
+      "observation_schema": {
+        "layout": "term_major_oldest_first",
+        "history": 5,
+        "frame_dim": 53,
+        "terms": [
+          {
+            "name": "base_ang_vel",
+            "width": 3
+          },
+          {
+            "name": "projected_gravity",
+            "width": 3
+          },
+          {
+            "name": "joint_pos",
+            "width": 12
+          },
+          {
+            "name": "joint_vel",
+            "width": 12
+          },
+          {
+            "name": "wheel_vel",
+            "width": 4
+          },
+          {
+            "name": "actions",
+            "width": 16
+          },
+          {
+            "name": "command",
+            "width": 3
+          }
+        ],
+        "wheel_velocity": {
+          "joint_order": [
+            "FL",
+            "FR",
+            "RL",
+            "RR"
+          ],
+          "units": "rad/s",
+          "scale": 0.05,
+          "deployment_validation": "pending"
+        }
+      },
+      "global_iteration": 4,
+      "effective_joint_iteration": 4,
+      "actor_optimizer_updates": 4,
+      "wm_optimizer_updates": 16,
+      "critic_optimizer_updates": 80,
+      "target_critic_updates": 4,
+      "actor_learning_rate": 2.4000000000000003e-07,
+      "policy_updates": 4,
+      "skipped_updates": 0
+    },
+    "input_hashes": {
+      "train.py": "7b5faec394635f435d85ea12f8daadddc75f3f9888b586b6242db876be9ef4a3",
+      "reference_source.py": "057db5b296dfb257c7c719408b0d4245b6d85c314c924dfcc6169ec060647a4e",
+      "aligned_training.patch": "2eee54a9580b4cf963dbbd3c2e7bff65fb860893235805d31bc5b4de13f50bc7",
+      "training_accumulation.py": "19d6f453c13fd0b6ad2dd24e21d04e3146573d382e5960ca4c996a402b192928",
+      "blind_training_config.json": "8a33409d9d52b7531b7da155f5cfc6b9edff9e22e4397a9b08029eb5afc0c6aa",
+      "accelerated_training.patch": "230a1196914c7465bac731e9ed32155ab9a84bc7a436f982b09522284ce26985",
+      "training_acceleration.py": "ef30d7fdee26b902c163cbfa34cb05b07c846ba1182867a5caeec0bd46ff0bba",
+      "post_training.patch": "9613f12c57587f222a97bfd2f7be89fc8eaf8cb3629cb283598ad15e1235441c",
+      "actor_observation.patch": "a70d1d7cf4ebe6cda6990c810f785946d5d90697129fc8f5b5aa8bd7dc109211",
+      "precision_post_training_config.json": "871521f907b3c011098f1757923617cb1ded4f6fbe970fad1478bcf5a634375b",
+      "motion_estimation.patch": "c95d6d66d6254d352075a22f1afe9314475dadcc27eb31c13b1ab5f642215455",
+      "reference_tracking.patch": "efd2be0905445a234ba16b6e817f90c05128bc0d584f421d384c9b9595bc769e"
+    }
+  },
+  "full": {
+    "sizes": {
+      "num_envs": 2048,
+      "wm_batch": 2048,
+      "wm_micro_batch": 2048,
+      "imag_batch": 4096,
+      "imag_micro_batch": 1024,
+      "horizon": 32,
+      "replay_prefill_steps": 154
+    },
+    "final": {
+      "step": 6,
+      "actor_lr": 3.6e-07,
+      "archive_windows": 183,
+      "env_steps": 160,
+      "total_transitions": 327680,
+      "num_steps_per_env": 1,
+      "wm_loss": 319.2448425292969,
+      "actor_loss": 1.050007700920105,
+      "critic_loss": 0.024283185601234436,
+      "reward": -0.03316464275121689,
+      "falls": 17,
+      "interval_steps": 1,
+      "velocity_mae": [
+        0.19480347633361816,
+        0.08636032044887543,
+        0.26759204268455505
+      ],
+      "policy_updates": 6,
+      "wm_optimizer_steps": 24,
+      "actor_optimizer_steps": 6,
+      "critic_optimizer_steps": 120,
+      "target_critic_updates": 6,
+      "skipped_updates": 0,
+      "invalid_env_resets": 0,
+      "elapsed_s": 135.4214283740148,
+      "actor_gradient_l2": 0.12263310700654984,
+      "wheel_input_gradient_l2": 0.0007054372690618038,
+      "optimizer_learning_rates": {
+        "world_model": 0.0002,
+        "actor": 3.6e-07,
+        "critic": 0.0002,
+        "estimator": 0.0001
+      },
+      "motion_estimator": {
+        "losses": [
+          0.18449784815311432,
+          0.13577446341514587,
+          0.12195096909999847,
+          6.232063242350705e-06
+        ],
+        "gradient_norms": null,
+        "updates": 6,
+        "diagnostic_update": null,
+        "anchor_age_mean": 5.998291015625,
+        "anchor_age_max": 6
+      },
+      "execution_modes": {
+        "wm_execution": "fixed_shape_compiled",
+        "wm_fixed_shape_path_installed": true,
+        "wm_compiled": true,
+        "critic_loss_compiled": true,
+        "lambda_returns_compiled": true,
+        "imagination_requested_compiled": true,
+        "imagination_compiled": true,
+        "execution": "queued",
+        "precision": "fp32",
+        "estimator_step_compiled": true
+      },
+      "execution_calls": {
+        "world_model_fit_calls": 24,
+        "wm_fixed_shape_fit_calls": 24,
+        "imagination_calls": 6,
+        "critic_loss_calls": 120,
+        "lambda_return_calls": 6
+      },
+      "nonwheel_terminations": 2874,
+      "reference_tracking": {
+        "actual_zero_command_fraction": 0.19822485744953156,
+        "forward_backward_fraction": 0.2578895390033722,
+        "lateral_fraction": 0.3210059106349945,
+        "yaw_fraction": 0.30177515745162964,
+        "reference_diagonal_support_fraction": 0.3925049304962158,
+        "actual_diagonal_support_fraction": 0.0024654832668602467,
+        "actual_diagonal_alternations": 0,
+        "reference_support_transitions": 133,
+        "reference_finished_count": 3,
+        "time_out_count": 0,
+        "fall_count": 0,
+        "severe_collision_count": 17,
+        "invalid_state_count": 0,
+        "mean_episode_length": 1.6410000324249268,
+        "rsi_fraction": 0.30000001192092896,
+        "actual_wheel_lift_peak_m": 0.07086475193500519,
+        "hip_action_saturation_fraction": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "imagination_transition_window_fraction": 0.656494140625,
+        "directions": {
+          "forward": {
+            "real_transitions": 252,
+            "resets": 2,
+            "imagination": 422,
+            "replay_valid_candidates": 2018,
+            "target_axis_mae": 0.38237728542751737,
+            "non_target_axis_mae": 0.16887471516927083,
+            "actual_diagonal_alternations": 0,
+            "cumulative_motion_ratio": -0.6189847072137121
+          },
+          "backward": {
+            "real_transitions": 271,
+            "resets": 3,
+            "imagination": 468,
+            "replay_valid_candidates": 2223,
+            "target_axis_mae": 0.21176652985859692,
+            "non_target_axis_mae": 0.1630153811074854,
+            "actual_diagonal_alternations": 0,
+            "cumulative_motion_ratio": 0.628528804636866
+          },
+          "left": {
+            "real_transitions": 340,
+            "resets": 1,
+            "imagination": 709,
+            "replay_valid_candidates": 2574,
+            "target_axis_mae": 0.1179516132061298,
+            "non_target_axis_mae": 0.21079437549297625,
+            "actual_diagonal_alternations": 0,
+            "cumulative_motion_ratio": 0.03303433411812291
+          },
+          "right": {
+            "real_transitions": 311,
+            "resets": 5,
+            "imagination": 709,
+            "replay_valid_candidates": 2350,
+            "target_axis_mae": 0.1209540434286628,
+            "non_target_axis_mae": 0.2053827232038471,
+            "actual_diagonal_alternations": 0,
+            "cumulative_motion_ratio": 0.05093001743457552
+          },
+          "yaw_positive": {
+            "real_transitions": 292,
+            "resets": 1,
+            "imagination": 690,
+            "replay_valid_candidates": 2424,
+            "target_axis_mae": 0.33687036177691293,
+            "non_target_axis_mae": 0.12242263906142291,
+            "actual_diagonal_alternations": 0,
+            "cumulative_motion_ratio": -0.04827165983005431
+          },
+          "yaw_negative": {
+            "real_transitions": 320,
+            "resets": 4,
+            "imagination": 654,
+            "replay_valid_candidates": 2396,
+            "target_axis_mae": 0.3165477526727869,
+            "non_target_axis_mae": 0.12660807433444032,
+            "actual_diagonal_alternations": 0,
+            "cumulative_motion_ratio": 0.04092315065939746
+          },
+          "standing": {
+            "real_transitions": 242,
+            "resets": 4,
+            "imagination": 444,
+            "replay_valid_candidates": 2240,
+            "target_axis_mae": 0.0,
+            "non_target_axis_mae": 0.0,
+            "actual_diagonal_alternations": 0,
+            "cumulative_motion_ratio": null
+          }
+        },
+        "unweighted_loss": {
+          "base_linear_velocity": 0.3394962251186371,
+          "base_angular_velocity": 0.42119738459587097,
+          "se2_motion": 0.3104913830757141,
+          "leg_position": 0.4313569962978363,
+          "leg_velocity": 0.09042128175497055,
+          "wheel_velocity": 0.13142359256744385,
+          "wheel_center": 0.7663712501525879,
+          "contact": 0.2543146014213562,
+          "body_height_attitude": 0.5014739632606506,
+          "action_rate_l2": 0.028731634840369225,
+          "joint_soft_limit": 0.0
+        },
+        "weighted_reward_contribution": {
+          "base_linear_velocity": -0.06789924502372742,
+          "base_angular_velocity": -0.0421197384595871,
+          "se2_motion": -0.04657370746135712,
+          "leg_position": -0.08627139925956727,
+          "leg_velocity": -0.007233702540397644,
+          "wheel_velocity": -0.013142359256744385,
+          "wheel_center": -0.0383185625076294,
+          "contact": -0.017802022099494937,
+          "body_height_attitude": -0.025073698163032534,
+          "action_rate_l2": -0.00028731634840369226,
+          "joint_soft_limit": -0.0
+        },
+        "stage": "A",
+        "gradients": {
+          "update": 1,
+          "tracking_and_value_l2": 0.10223519802093506,
+          "weighted_regularization_l2": 0.00016665419389028102,
+          "weighted_symmetry_l2": 0.0011447335127741098,
+          "symmetry_to_tracking_ratio": 0.011197058483958244
+        }
+      },
+      "contact_bce": 0.6726816296577454,
+      "contact_force_loss": 0.048977822065353394,
+      "collision_bce": 0.2568296492099762,
+      "collision_label_rate": 0.026169970631599426,
+      "collision_prediction_mean": 0.010159344412386417,
+      "collision_label_count": 14979.0,
+      "terrain_level_mean": 0.0,
+      "terrain_level_max": 0,
+      "command_negative_vx_fraction": 0.1201171875,
+      "command_abs_max": [
+        0.5,
+        0.20000000298023224,
+        0.4000000059604645
+      ]
+    },
+    "first_reference_tracking": {
+      "actual_zero_command_fraction": 0.22381286323070526,
+      "forward_backward_fraction": 0.2557993233203888,
+      "lateral_fraction": 0.3097046911716461,
+      "yaw_fraction": 0.295710027217865,
+      "reference_diagonal_support_fraction": 0.35870668292045593,
+      "actual_diagonal_support_fraction": 0.0021241616923362017,
+      "actual_diagonal_alternations": 0,
+      "reference_support_transitions": 18698,
+      "reference_finished_count": 185,
+      "time_out_count": 0,
+      "fall_count": 0,
+      "severe_collision_count": 2778,
+      "invalid_state_count": 0,
+      "mean_episode_length": 1.305237889289856,
+      "rsi_fraction": 0.34204748272895813,
+      "actual_wheel_lift_peak_m": 0.10297797620296478,
+      "hip_action_saturation_fraction": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "imagination_transition_window_fraction": 0.66064453125,
+      "directions": {
+        "forward": {
+          "real_transitions": 38044,
+          "resets": 599,
+          "imagination": 390,
+          "replay_valid_candidates": 1965,
+          "target_axis_mae": 0.36608821255856266,
+          "non_target_axis_mae": 0.16374294036644027,
+          "actual_diagonal_alternations": 0,
+          "cumulative_motion_ratio": -0.6537880522009104
+        },
+        "backward": {
+          "real_transitions": 42399,
+          "resets": 683,
+          "imagination": 469,
+          "replay_valid_candidates": 2227,
+          "target_axis_mae": 0.2066283489368625,
+          "non_target_axis_mae": 0.16755999090379076,
+          "actual_diagonal_alternations": 0,
+          "cumulative_motion_ratio": 0.7727047288785248
+        },
+        "left": {
+          "real_transitions": 49666,
+          "resets": 798,
+          "imagination": 754,
+          "replay_valid_candidates": 2567,
+          "target_axis_mae": 0.1202102585218439,
+          "non_target_axis_mae": 0.2200500661799818,
+          "actual_diagonal_alternations": 0,
+          "cumulative_motion_ratio": 0.016206712782575322
+        },
+        "right": {
+          "real_transitions": 47729,
+          "resets": 765,
+          "imagination": 647,
+          "replay_valid_candidates": 2453,
+          "target_axis_mae": 0.12052221779724287,
+          "non_target_axis_mae": 0.2249770808375003,
+          "actual_diagonal_alternations": 0,
+          "cumulative_motion_ratio": 0.027311788639159985
+        },
+        "yaw_positive": {
+          "real_transitions": 45778,
+          "resets": 739,
+          "imagination": 682,
+          "replay_valid_candidates": 2366,
+          "target_axis_mae": 0.3089413072044663,
+          "non_target_axis_mae": 0.13201339014338165,
+          "actual_diagonal_alternations": 0,
+          "cumulative_motion_ratio": 0.01998921256883747
+        },
+        "yaw_negative": {
+          "real_transitions": 47216,
+          "resets": 740,
+          "imagination": 689,
+          "replay_valid_candidates": 2499,
+          "target_axis_mae": 0.3185638684664406,
+          "non_target_axis_mae": 0.13294369418337815,
+          "actual_diagonal_alternations": 0,
+          "cumulative_motion_ratio": 0.053224247927405086
+        },
+        "standing": {
+          "real_transitions": 43645,
+          "resets": 687,
+          "imagination": 465,
+          "replay_valid_candidates": 2148,
+          "target_axis_mae": 0.0,
+          "non_target_axis_mae": 0.0,
+          "actual_diagonal_alternations": 0,
+          "cumulative_motion_ratio": null
+        }
+      },
+      "unweighted_loss": {
+        "base_linear_velocity": 0.3479243516921997,
+        "base_angular_velocity": 0.4084114730358124,
+        "se2_motion": 0.23199667036533356,
+        "leg_position": 0.422409325838089,
+        "leg_velocity": 0.08933044970035553,
+        "wheel_velocity": 0.12147383391857147,
+        "wheel_center": 0.7570149302482605,
+        "contact": 0.25816038250923157,
+        "body_height_attitude": 0.4848153591156006,
+        "action_rate_l2": 0.028500059619545937,
+        "joint_soft_limit": 0.0
+      },
+      "weighted_reward_contribution": {
+        "base_linear_velocity": -0.06958487033843995,
+        "base_angular_velocity": -0.04084114730358124,
+        "se2_motion": -0.03479950055480003,
+        "leg_position": -0.0844818651676178,
+        "leg_velocity": -0.0071464359760284426,
+        "wheel_velocity": -0.012147383391857149,
+        "wheel_center": -0.037850746512413026,
+        "contact": -0.01807122677564621,
+        "body_height_attitude": -0.02424076795578003,
+        "action_rate_l2": -0.00028500059619545936,
+        "joint_soft_limit": -0.0
+      },
+      "stage": "A",
+      "gradients": {
+        "update": 1,
+        "tracking_and_value_l2": 0.10223519802093506,
+        "weighted_regularization_l2": 0.00016665419389028102,
+        "weighted_symmetry_l2": 0.0011447335127741098,
+        "symmetry_to_tracking_ratio": 0.011197058483958244
+      }
+    },
+    "checkpoint": {
+      "file": "model_6.pt",
+      "sha256": "e61a5854a7102d068789ded805d95a3f7337b8234b1b6490e182e0424ac73e83",
+      "observation_schema": {
+        "layout": "term_major_oldest_first",
+        "history": 5,
+        "frame_dim": 53,
+        "terms": [
+          {
+            "name": "base_ang_vel",
+            "width": 3
+          },
+          {
+            "name": "projected_gravity",
+            "width": 3
+          },
+          {
+            "name": "joint_pos",
+            "width": 12
+          },
+          {
+            "name": "joint_vel",
+            "width": 12
+          },
+          {
+            "name": "wheel_vel",
+            "width": 4
+          },
+          {
+            "name": "actions",
+            "width": 16
+          },
+          {
+            "name": "command",
+            "width": 3
+          }
+        ],
+        "wheel_velocity": {
+          "joint_order": [
+            "FL",
+            "FR",
+            "RL",
+            "RR"
+          ],
+          "units": "rad/s",
+          "scale": 0.05,
+          "deployment_validation": "pending"
+        }
+      },
+      "global_iteration": 6,
+      "effective_joint_iteration": 6,
+      "actor_optimizer_updates": 6,
+      "wm_optimizer_updates": 24,
+      "critic_optimizer_updates": 120,
+      "target_critic_updates": 6,
+      "actor_learning_rate": 3.6e-07,
+      "policy_updates": 6,
+      "skipped_updates": 0
+    },
+    "input_hashes": {
+      "train.py": "86c570636e6cbf604ffa0c514c00abc245368b0597205fa8d3d296dba10fa647",
+      "reference_source.py": "057db5b296dfb257c7c719408b0d4245b6d85c314c924dfcc6169ec060647a4e",
+      "aligned_training.patch": "2eee54a9580b4cf963dbbd3c2e7bff65fb860893235805d31bc5b4de13f50bc7",
+      "training_accumulation.py": "19d6f453c13fd0b6ad2dd24e21d04e3146573d382e5960ca4c996a402b192928",
+      "blind_training_config.json": "8a33409d9d52b7531b7da155f5cfc6b9edff9e22e4397a9b08029eb5afc0c6aa",
+      "accelerated_training.patch": "230a1196914c7465bac731e9ed32155ab9a84bc7a436f982b09522284ce26985",
+      "training_acceleration.py": "ef30d7fdee26b902c163cbfa34cb05b07c846ba1182867a5caeec0bd46ff0bba",
+      "post_training.patch": "9613f12c57587f222a97bfd2f7be89fc8eaf8cb3629cb283598ad15e1235441c",
+      "actor_observation.patch": "a70d1d7cf4ebe6cda6990c810f785946d5d90697129fc8f5b5aa8bd7dc109211",
+      "precision_post_training_config.json": "871521f907b3c011098f1757923617cb1ded4f6fbe970fad1478bcf5a634375b",
+      "motion_estimation.patch": "c95d6d66d6254d352075a22f1afe9314475dadcc27eb31c13b1ab5f642215455",
+      "reference_tracking.patch": "efd2be0905445a234ba16b6e817f90c05128bc0d584f421d384c9b9595bc769e"
+    }
+  },
+  "coverage": {
+    "sizes": {
+      "num_envs": 2048,
+      "wm_batch": 2048,
+      "wm_micro_batch": 2048,
+      "imag_batch": 4096,
+      "imag_micro_batch": 1024,
+      "horizon": 32,
+      "replay_prefill_steps": 154
+    },
+    "final": {
+      "step": 3,
+      "actor_lr": 1.8e-07,
+      "archive_windows": 58,
+      "env_steps": 157,
+      "total_transitions": 321536,
+      "num_steps_per_env": 1,
+      "wm_loss": 411.2855529785156,
+      "actor_loss": 1.0310218334197998,
+      "critic_loss": 0.050958599895238876,
+      "reward": -0.05830550193786621,
+      "falls": 28,
+      "interval_steps": 1,
+      "velocity_mae": [
+        0.19204869866371155,
+        0.08762615919113159,
+        0.2702946364879608
+      ],
+      "policy_updates": 3,
+      "wm_optimizer_steps": 12,
+      "actor_optimizer_steps": 3,
+      "critic_optimizer_steps": 60,
+      "target_critic_updates": 3,
+      "skipped_updates": 0,
+      "invalid_env_resets": 0,
+      "elapsed_s": 51.813953625038266,
+      "actor_gradient_l2": 0.11896262317895889,
+      "wheel_input_gradient_l2": 0.0006298478692770004,
+      "optimizer_learning_rates": {
+        "world_model": 0.0002,
+        "actor": 1.8e-07,
+        "critic": 0.0002,
+        "estimator": 0.0001
+      },
+      "motion_estimator": {
+        "losses": [
+          0.21355819702148438,
+          0.1557803899049759,
+          0.14413844048976898,
+          1.2615683999683824e-06
+        ],
+        "gradient_norms": null,
+        "updates": 3,
+        "diagnostic_update": null,
+        "anchor_age_mean": 3.0,
+        "anchor_age_max": 3
+      },
+      "execution_modes": {
+        "wm_execution": "fixed_shape_compiled",
+        "wm_fixed_shape_path_installed": true,
+        "wm_compiled": true,
+        "critic_loss_compiled": true,
+        "lambda_returns_compiled": true,
+        "imagination_requested_compiled": true,
+        "imagination_compiled": true,
+        "execution": "queued",
+        "precision": "fp32",
+        "estimator_step_compiled": true
+      },
+      "execution_calls": {
+        "world_model_fit_calls": 12,
+        "wm_fixed_shape_fit_calls": 12,
+        "imagination_calls": 3,
+        "critic_loss_calls": 60,
+        "lambda_return_calls": 3
+      },
+      "nonwheel_terminations": 2780,
+      "reference_tracking": {
+        "actual_zero_command_fraction": 0.21407334506511688,
+        "forward_backward_fraction": 0.25718533992767334,
+        "lateral_fraction": 0.30872151255607605,
+        "yaw_fraction": 0.3022794723510742,
+        "reference_diagonal_support_fraction": 0.3795837461948395,
+        "actual_diagonal_support_fraction": 0.004459861200302839,
+        "actual_diagonal_alternations": 0,
+        "reference_support_transitions": 113,
+        "actual_support_transition_fraction": 0.21902874112129211,
+        "wm_zero_command_fraction": 0.29097068309783936,
+        "wm_diagonal_support_fraction": 0.004064533393830061,
+        "wm_support_transition_fraction": 0.23743648827075958,
+        "reference_finished_count": 2,
+        "time_out_count": 0,
+        "fall_count": 0,
+        "severe_collision_count": 28,
+        "invalid_state_count": 0,
+        "mean_episode_length": 1.3826667070388794,
+        "rsi_fraction": 0.2666666805744171,
+        "actual_wheel_lift_peak_m": 0.08489509671926498,
+        "hip_action_saturation_fraction": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "imagination_transition_window_fraction": 0.65869140625,
+        "directions": {
+          "forward": {
+            "real_transitions": 274,
+            "resets": 2,
+            "imagination": 438,
+            "replay_valid_candidates": 2151,
+            "wm_valid_samples": 7296,
+            "target_axis_mae": 0.3680346754730725,
+            "non_target_axis_mae": 0.16636395063556608,
+            "actual_diagonal_alternations": 0,
+            "cumulative_motion_ratio": -0.49874352525134313
+          },
+          "backward": {
+            "real_transitions": 245,
+            "resets": 2,
+            "imagination": 475,
+            "replay_valid_candidates": 2073,
+            "wm_valid_samples": 7684,
+            "target_axis_mae": 0.21672196047646658,
+            "non_target_axis_mae": 0.16612785203116281,
+            "actual_diagonal_alternations": 0,
+            "cumulative_motion_ratio": 0.6929246810834692
+          },
+          "left": {
+            "real_transitions": 325,
+            "resets": 2,
+            "imagination": 726,
+            "replay_valid_candidates": 2723,
+            "wm_valid_samples": 7551,
+            "target_axis_mae": 0.12844644227532395,
+            "non_target_axis_mae": 0.20797210016348255,
+            "actual_diagonal_alternations": 0,
+            "cumulative_motion_ratio": -0.00223324612932077
+          },
+          "right": {
+            "real_transitions": 298,
+            "resets": 2,
+            "imagination": 671,
+            "replay_valid_candidates": 2335,
+            "wm_valid_samples": 8395,
+            "target_axis_mae": 0.11720198013362813,
+            "non_target_axis_mae": 0.21499636646513634,
+            "actual_diagonal_alternations": 0,
+            "cumulative_motion_ratio": 0.10153097305469089
+          },
+          "yaw_positive": {
+            "real_transitions": 297,
+            "resets": 6,
+            "imagination": 691,
+            "replay_valid_candidates": 2363,
+            "wm_valid_samples": 7969,
+            "target_axis_mae": 0.3388266386809172,
+            "non_target_axis_mae": 0.12294818736888745,
+            "actual_diagonal_alternations": 0,
+            "cumulative_motion_ratio": -0.11468970069811468
+          },
+          "yaw_negative": {
+            "real_transitions": 313,
+            "resets": 11,
+            "imagination": 678,
+            "replay_valid_candidates": 2465,
+            "wm_valid_samples": 8196,
+            "target_axis_mae": 0.3437093098958333,
+            "non_target_axis_mae": 0.11887037754058838,
+            "actual_diagonal_alternations": 0,
+            "cumulative_motion_ratio": -0.08403300098102072
+          },
+          "standing": {
+            "real_transitions": 266,
+            "resets": 5,
+            "imagination": 417,
+            "replay_valid_candidates": 2112,
+            "wm_valid_samples": 9004,
+            "target_axis_mae": 0.0,
+            "non_target_axis_mae": 0.0,
+            "actual_diagonal_alternations": 0,
+            "cumulative_motion_ratio": null
+          }
+        },
+        "unweighted_loss": {
+          "base_linear_velocity": 0.338603138923645,
+          "base_angular_velocity": 0.4240339696407318,
+          "se2_motion": 0.3198474943637848,
+          "leg_position": 0.4294481575489044,
+          "leg_velocity": 0.0904182568192482,
+          "wheel_velocity": 0.13147301971912384,
+          "wheel_center": 0.7638550400733948,
+          "contact": 0.2490089237689972,
+          "body_height_attitude": 0.49906063079833984,
+          "action_rate_l2": 0.02862374484539032,
+          "joint_soft_limit": 0.0
+        },
+        "weighted_reward_contribution": {
+          "base_linear_velocity": -0.06772062778472901,
+          "base_angular_velocity": -0.042403396964073185,
+          "se2_motion": -0.047977124154567716,
+          "leg_position": -0.08588963150978089,
+          "leg_velocity": -0.007233460545539856,
+          "wheel_velocity": -0.013147301971912384,
+          "wheel_center": -0.03819275200366974,
+          "contact": -0.017430624663829806,
+          "body_height_attitude": -0.024953031539916994,
+          "action_rate_l2": -0.0002862374484539032,
+          "joint_soft_limit": -0.0
+        },
+        "stage": "A",
+        "gradients": {
+          "update": 1,
+          "tracking_and_value_l2": 0.10340972244739532,
+          "weighted_regularization_l2": 0.00018060857837554067,
+          "weighted_symmetry_l2": 0.0011884799459949136,
+          "symmetry_to_tracking_ratio": 0.011492922902107239
+        }
+      },
+      "contact_bce": 0.6866326332092285,
+      "contact_force_loss": 0.05256710946559906,
+      "collision_bce": 0.32854828238487244,
+      "collision_label_rate": 0.033816926181316376,
+      "collision_prediction_mean": 0.010015573352575302,
+      "collision_label_count": 14475.0,
+      "terrain_level_mean": 0.0,
+      "terrain_level_max": 0,
+      "command_negative_vx_fraction": 0.1123046875,
+      "command_abs_max": [
+        0.5,
+        0.20000000298023224,
+        0.4000000059604645
+      ]
+    },
+    "first_reference_tracking": {
+      "actual_zero_command_fraction": 0.2197125107049942,
+      "forward_backward_fraction": 0.2599654793739319,
+      "lateral_fraction": 0.31145811080932617,
+      "yaw_fraction": 0.2941073477268219,
+      "reference_diagonal_support_fraction": 0.3576568067073822,
+      "actual_diagonal_support_fraction": 0.0023115249350667,
+      "actual_diagonal_alternations": 0,
+      "reference_support_transitions": 18641,
+      "actual_support_transition_fraction": 0.20062255859375,
+      "wm_zero_command_fraction": 0.25280389189720154,
+      "wm_diagonal_support_fraction": 0.002942068036645651,
+      "wm_support_transition_fraction": 0.24114258587360382,
+      "reference_finished_count": 195,
+      "time_out_count": 0,
+      "fall_count": 0,
+      "severe_collision_count": 2734,
+      "invalid_state_count": 0,
+      "mean_episode_length": 1.3069101572036743,
+      "rsi_fraction": 0.3375527560710907,
+      "actual_wheel_lift_peak_m": 0.07502379268407822,
+      "hip_action_saturation_fraction": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "imagination_transition_window_fraction": 0.650634765625,
+      "directions": {
+        "forward": {
+          "real_transitions": 40804,
+          "resets": 631,
+          "imagination": 441,
+          "replay_valid_candidates": 2136,
+          "wm_valid_samples": 7752,
+          "target_axis_mae": 0.36361547689329454,
+          "non_target_axis_mae": 0.16366862229443543,
+          "actual_diagonal_alternations": 0,
+          "cumulative_motion_ratio": -0.6219408056017635
+        },
+        "backward": {
+          "real_transitions": 40958,
+          "resets": 665,
+          "imagination": 463,
+          "replay_valid_candidates": 2096,
+          "wm_valid_samples": 6577,
+          "target_axis_mae": 0.2098841505331327,
+          "non_target_axis_mae": 0.16398089643230795,
+          "actual_diagonal_alternations": 0,
+          "cumulative_motion_ratio": 0.794388887517996
+        },
+        "left": {
+          "real_transitions": 52278,
+          "resets": 792,
+          "imagination": 763,
+          "replay_valid_candidates": 2818,
+          "wm_valid_samples": 8953,
+          "target_axis_mae": 0.11942095445186869,
+          "non_target_axis_mae": 0.21591579247430676,
+          "actual_diagonal_alternations": 0,
+          "cumulative_motion_ratio": 0.03511085887306764
+        },
+        "right": {
+          "real_transitions": 45679,
+          "resets": 731,
+          "imagination": 647,
+          "replay_valid_candidates": 2307,
+          "wm_valid_samples": 8520,
+          "target_axis_mae": 0.12033172333658752,
+          "non_target_axis_mae": 0.22572603338008077,
+          "actual_diagonal_alternations": 0,
+          "cumulative_motion_ratio": 0.02137852970262887
+        },
+        "yaw_positive": {
+          "real_transitions": 45616,
+          "resets": 732,
+          "imagination": 671,
+          "replay_valid_candidates": 2391,
+          "wm_valid_samples": 8065,
+          "target_axis_mae": 0.31861831600190516,
+          "non_target_axis_mae": 0.13123910425113575,
+          "actual_diagonal_alternations": 0,
+          "cumulative_motion_ratio": 0.0021783449338247515
+        },
+        "yaw_negative": {
+          "real_transitions": 46884,
+          "resets": 711,
+          "imagination": 640,
+          "replay_valid_candidates": 2345,
+          "wm_valid_samples": 8569,
+          "target_axis_mae": 0.3209044291601971,
+          "non_target_axis_mae": 0.13309479495656598,
+          "actual_diagonal_alternations": 0,
+          "cumulative_motion_ratio": 0.026720350287938212
+        },
+        "standing": {
+          "real_transitions": 42292,
+          "resets": 715,
+          "imagination": 471,
+          "replay_valid_candidates": 2143,
+          "wm_valid_samples": 7647,
+          "target_axis_mae": 0.0,
+          "non_target_axis_mae": 0.0,
+          "actual_diagonal_alternations": 0,
+          "cumulative_motion_ratio": null
+        }
+      },
+      "unweighted_loss": {
+        "base_linear_velocity": 0.3491637706756592,
+        "base_angular_velocity": 0.40917131304740906,
+        "se2_motion": 0.23689831793308258,
+        "leg_position": 0.4239117503166199,
+        "leg_velocity": 0.0891927182674408,
+        "wheel_velocity": 0.12374129891395569,
+        "wheel_center": 0.7591137290000916,
+        "contact": 0.25761500000953674,
+        "body_height_attitude": 0.4874963164329529,
+        "action_rate_l2": 0.028490232303738594,
+        "joint_soft_limit": 0.0
+      },
+      "weighted_reward_contribution": {
+        "base_linear_velocity": -0.06983275413513183,
+        "base_angular_velocity": -0.04091713130474091,
+        "se2_motion": -0.035534747689962384,
+        "leg_position": -0.08478235006332398,
+        "leg_velocity": -0.007135417461395264,
+        "wheel_velocity": -0.01237412989139557,
+        "wheel_center": -0.03795568645000458,
+        "contact": -0.018033050000667572,
+        "body_height_attitude": -0.024374815821647647,
+        "action_rate_l2": -0.0002849023230373859,
+        "joint_soft_limit": -0.0
+      },
+      "stage": "A",
+      "gradients": {
+        "update": 1,
+        "tracking_and_value_l2": 0.10340972244739532,
+        "weighted_regularization_l2": 0.00018060857837554067,
+        "weighted_symmetry_l2": 0.0011884799459949136,
+        "symmetry_to_tracking_ratio": 0.011492922902107239
+      }
+    },
+    "checkpoint": {
+      "file": "model_3.pt",
+      "sha256": "e1001f53846810041106e98264d851b44db1bd0a037dbb2b5f9036b73083062f",
+      "observation_schema": {
+        "layout": "term_major_oldest_first",
+        "history": 5,
+        "frame_dim": 53,
+        "terms": [
+          {
+            "name": "base_ang_vel",
+            "width": 3
+          },
+          {
+            "name": "projected_gravity",
+            "width": 3
+          },
+          {
+            "name": "joint_pos",
+            "width": 12
+          },
+          {
+            "name": "joint_vel",
+            "width": 12
+          },
+          {
+            "name": "wheel_vel",
+            "width": 4
+          },
+          {
+            "name": "actions",
+            "width": 16
+          },
+          {
+            "name": "command",
+            "width": 3
+          }
+        ],
+        "wheel_velocity": {
+          "joint_order": [
+            "FL",
+            "FR",
+            "RL",
+            "RR"
+          ],
+          "units": "rad/s",
+          "scale": 0.05,
+          "deployment_validation": "pending"
+        }
+      },
+      "global_iteration": 3,
+      "effective_joint_iteration": 3,
+      "actor_optimizer_updates": 3,
+      "wm_optimizer_updates": 12,
+      "critic_optimizer_updates": 60,
+      "target_critic_updates": 3,
+      "actor_learning_rate": 1.8e-07,
+      "policy_updates": 3,
+      "skipped_updates": 0
+    },
+    "input_hashes": {
+      "train.py": "86c570636e6cbf604ffa0c514c00abc245368b0597205fa8d3d296dba10fa647",
+      "reference_source.py": "057db5b296dfb257c7c719408b0d4245b6d85c314c924dfcc6169ec060647a4e",
+      "aligned_training.patch": "2eee54a9580b4cf963dbbd3c2e7bff65fb860893235805d31bc5b4de13f50bc7",
+      "training_accumulation.py": "19d6f453c13fd0b6ad2dd24e21d04e3146573d382e5960ca4c996a402b192928",
+      "blind_training_config.json": "8a33409d9d52b7531b7da155f5cfc6b9edff9e22e4397a9b08029eb5afc0c6aa",
+      "accelerated_training.patch": "230a1196914c7465bac731e9ed32155ab9a84bc7a436f982b09522284ce26985",
+      "training_acceleration.py": "ef30d7fdee26b902c163cbfa34cb05b07c846ba1182867a5caeec0bd46ff0bba",
+      "post_training.patch": "9613f12c57587f222a97bfd2f7be89fc8eaf8cb3629cb283598ad15e1235441c",
+      "actor_observation.patch": "a70d1d7cf4ebe6cda6990c810f785946d5d90697129fc8f5b5aa8bd7dc109211",
+      "precision_post_training_config.json": "871521f907b3c011098f1757923617cb1ded4f6fbe970fad1478bcf5a634375b",
+      "motion_estimation.patch": "c95d6d66d6254d352075a22f1afe9314475dadcc27eb31c13b1ab5f642215455",
+      "reference_tracking.patch": "57ead92235019edca09702a62ff9b346a68b8a1eb6cc651b2894209dec49cac0"
+    }
+  }
+}

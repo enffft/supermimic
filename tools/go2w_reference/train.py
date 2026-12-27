@@ -121,8 +121,6 @@ def run(args, training_args):
             "resolved_config": vars(sizes),
             "input_file_sha256": {name: hashlib.sha256((TOOL_DIR / name).read_bytes()).hexdigest()
                                   for name in fingerprint_files},
-            "training_config_sha256": (
-                hashlib.sha256(args.config.read_bytes()).hexdigest() if args.config else None),
             "dependency_versions": {name: version(name) for name in
                                     ("torch", "mjlab", "mujoco", "mujoco-warp", "warp-lang")},
             "audited_package_versions": audit_versions,
@@ -148,6 +146,15 @@ def run(args, training_args):
             "training_config_sha256": hashlib.sha256(args.config.read_bytes()).hexdigest() if args.config else None,
             "precision": args.precision, "target_critic_tau": 0.02,
         }
+        if getattr(sizes, "reference_tracking_config", ""):
+            bank = Path(sizes.motion_bank)
+            manifest = bank / "manifest.json" if bank.is_dir() else bank
+            asset = args.reference / "go2w_supermimic/robot/model/go2w.xml"
+            metadata["reference_tracking_inputs"] = {
+                "config_sha256": hashlib.sha256(Path(sizes.reference_tracking_config).read_bytes()).hexdigest(),
+                "motion_bank_manifest_sha256": hashlib.sha256(manifest.read_bytes()).hexdigest(),
+                "go2w_mjcf_sha256": hashlib.sha256(asset.read_bytes()).hexdigest(),
+            }
         if getattr(sizes, "effective_joint_iterations", None):
             resume = torch.load(sizes.resume, map_location="cpu", weights_only=True)
             actor_start = int(resume["step"]) + sizes.warmup

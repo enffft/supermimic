@@ -109,7 +109,12 @@ def initialize_learner(learner):
 
 
 def critic_loss(critic, inputs, targets, indices):
-    return F.mse_loss(critic(inputs[indices]).squeeze(-1), targets[indices])
+    prediction = critic(inputs[indices]).squeeze(-1)
+    selected = targets[indices]
+    if selected.ndim == 2:
+        values, active = selected.unbind(-1)
+        return ((prediction - values).square() * active).sum() / active.sum().clamp_min(1)
+    return F.mse_loss(prediction, selected)
 
 
 def mask_rows(tensor, mask):

@@ -149,6 +149,100 @@ class ReferenceTrackingTest(unittest.TestCase):
         torch.testing.assert_close(torch.stack(rewards), torch.full((horizon, 1), DT))
 
 
+    def test_huber_tracking_exploration_and_wrong_axis_gradients(self):
+        cfg = json.loads((TOOL_DIR / "reference_tracking_huber_config.json").read_text())
+        bank, state, pose, contact = self.clip(roll=.1)
+        frame = torch.tensor([40])
+        reference = bank.frame(self.ids, frame)
+        target = reference.expand(6, -1).clone()
+        target[:, self.tracking.BASE_LIN] = torch.tensor([0., .20, 0.])
+
+        def reward_and_gradient(ref, axis, speeds):
+            actual = torch.tensor(speeds, requires_grad=True)
+            velocity = ref[:, self.tracking.BASE_LIN].clone()
+            velocity[:, axis] = actual
+            real = torch.cat((state[frame, :4].expand(len(actual), -1), velocity,
+                              state[frame, 7:].expand(len(actual), -1)), -1)
+            reward, terms = self.tracking.tracking_reward(
+                real, None, None, ref, self.default_q, contact_probability=contact[frame].expand(len(actual), -1),
+                reference_error=torch.zeros(len(actual), 3), config=cfg)
+            return terms["base_linear_velocity"].detach(), torch.autograd.grad(reward.sum(), actual)[0]
+
+        loss, gradient = reward_and_gradient(target, 1, [0., .02, .05, .10, .15, .20])
+        self.assertTrue(bool((loss.diff() < 0).all() and (gradient[:-1] > 0).all()))
+        self.assertEqual(float(gradient[-1]), 0.)
+        target = target[:5].clone()
+        target[:, self.tracking.BASE_LIN] = 0.
+        loss, gradient = reward_and_gradient(target, 0, [0., -.05, -.20, -1., -2.])
+        self.assertTrue(bool((loss.diff() > 0).all() and (gradient[1:] > 0).all()))
+        torch.testing.assert_close(gradient[-2:], torch.tensor([.4, .4]))
+        self.assertLess(float(torch.exp(torch.tensor(-(.2/.015)**2))), 1e-30)
+
+    def test_bounded_h32_matches_real_se2_and_masks_after_completion(self):
+        from go2w_supermimic.core.bridge import pose_delta
+        from go2w_supermimic.core.imagine import make_imagined_step, rollout
+        from go2w_supermimic.core.policy import Actor
+
+        cfg = json.loads((TOOL_DIR / "reference_tracking_huber_config.json").read_text())
+        cfg["regularization"] = dict.fromkeys(cfg["regularization"], 0.)
+        bank, state, pose, contacts = self.clip()
+        start, horizon, remaining = 50, 32, 9
+        i = torch.tensor([start])
+        reference = bank.sequence(self.ids, i, horizon + 1)
+        # Check that resets select the correct remaining length for different
+        # nominal durations and an interior RSI frame.
+        bank.end_frame = torch.tensor([300, 600, 1000, 150])
+        fixture_ids, starts = torch.arange(4), torch.tensor([0, 120, 395, 0])
+        torch.testing.assert_close(bank.episode_steps(fixture_ids, starts), torch.tensor([301, 481, 606, 151]))
+
+        class Model:
+            frame = start
+
+            def forward_all(self, *_):
+                t = self.frame
+                self.frame += 1
+                logits = torch.where(contacts[t + 1:t + 2] > 0, 30., -30.)
+                delta = pose_delta(pose[t:t + 1], pose[t + 1:t + 2])
+                return state[t + 1:t + 2], delta, logits, torch.full((1, 1), -30.)
+
+        class FlatField:
+            def scan_with_base(self, state, pose):
+                return state.new_zeros((len(state), 1)), state.new_zeros(len(state))
+
+        constants = {"nonwheel_collision": True, "default_q": self.default_q,
+                     "limits": torch.tensor([[-3., 3.]]).expand(12, -1),
+                     "reference_gamma": .99, "reference_tracking": cfg}
+        seed = {"state": state[i], "previous": torch.zeros(1, 16), "history": torch.zeros(1, 245),
+                "command": reference[:, 0, :3], "context": torch.zeros(1, 7), "bias": torch.zeros(1, 12),
+                "world_pose": pose[i], "reference": reference, "reference_origin_pose": pose[:1],
+                "reference_error": torch.zeros(1, 3), "reference_remaining": torch.tensor([[remaining]])}
+        field, model, actor = FlatField(), Model(), Actor(hidden=(8,))
+        order = list(range(16))
+        step = make_imagined_step(model, actor, constants, {}, order, noise=False, field=field)
+        errors, rewards = [], []
+
+        def traced_step(*args, **kwargs):
+            result = step(*args, **kwargs)
+            errors.append(result[-2])
+            rewards.append(result[6])
+            return result
+
+        objective, _, targets = rollout(
+            model, actor, lambda x: torch.full_like(x[..., :1], 2.), seed, constants, {}, order,
+            horizon=horizon, dt=DT, noise=False, field=field, step_fn=traced_step)
+        torch.testing.assert_close(torch.stack(errors), torch.zeros(horizon, 1, 3), atol=2e-6, rtol=0.)
+        self.assertEqual(int(targets[..., 1].sum()), remaining - 1)
+        torch.testing.assert_close(torch.stack(rewards[remaining - 1:]), torch.zeros(horizon-remaining+1, 1))
+        torch.testing.assert_close(targets[remaining - 2, :, 0], rewards[remaining - 2])
+        self.assertLess(float(objective.detach()), 0.)
+        # Even the historical -2 m/s wrong-axis case is a better discounted
+        # return than immediately failing in the same test window.
+        future = torch.tensor([32])
+        cost = self.tracking.failure_cost(cfg, future, .99) * DT
+        bad_axis = .20 * self.tracking.dual_huber(torch.tensor(2.), [.015, .25, .25], .30) / 2.
+        self.assertGreater(float(cost), float(bad_axis * DT * future))
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reference", type=Path, required=True)

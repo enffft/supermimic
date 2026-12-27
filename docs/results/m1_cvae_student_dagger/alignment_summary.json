@@ -1,0 +1,85 @@
+{
+  "best_step": 2000,
+  "best_closed_loop": "validation_best",
+  "validation_best_step": 2000,
+  "best_validation_loss": 0.00021583453836578024,
+  "development": {
+    "initial": {
+      "step": 0,
+      "score": [
+        0,
+        0,
+        0,
+        0.010707689585365176,
+        0,
+        0
+      ]
+    },
+    "validation_best": {
+      "step": 2000,
+      "score": [
+        0,
+        0,
+        0,
+        0.08819148925602614,
+        0,
+        0
+      ]
+    }
+  },
+  "elapsed_s": 23.047992590931244,
+  "steps": 2000,
+  "batch": 2048,
+  "lr": 0.0001,
+  "train_rows": 502156,
+  "validation": {
+    "all": {
+      "rows": 12601,
+      "loss": 0.00021583453836578024,
+      "latent_mse": 0.0010100326058637735,
+      "leg_mse": 2.3567610868985912e-05,
+      "wheel_mse": 0.010287152444660715,
+      "arm_mse": 8.342911826848568e-06,
+      "jaw_mse": 2.4476399653320784e-07,
+      "leg_rmse": 0.004854648377481722,
+      "wheel_rmse": 0.10142560053882213,
+      "arm_rmse": 0.0028884099132305595,
+      "jaw_rmse": 0.000494736289889076
+    },
+    "turn": {
+      "rows": 6760,
+      "loss": 0.0001988024489414057,
+      "latent_mse": 0.001055641049111383,
+      "leg_mse": 2.49061209959744e-05,
+      "wheel_mse": 0.006779447109741572,
+      "arm_mse": 3.3418844955471845e-06,
+      "jaw_mse": 1.995041939745431e-07,
+      "leg_rmse": 0.0049906032697434885,
+      "wheel_rmse": 0.08233739800201104,
+      "arm_rmse": 0.0018280821905885918,
+      "jaw_rmse": 0.00044665892353622927
+    },
+    "carrying": {
+      "rows": 7318,
+      "loss": 0.00018113768825230622,
+      "latent_mse": 0.0008436225875947409,
+      "leg_mse": 2.0910259373139884e-05,
+      "wheel_mse": 0.006375440876156165,
+      "arm_mse": 5.315757109308893e-06,
+      "jaw_mse": 2.1197101305443545e-07,
+      "leg_rmse": 0.004572773706749535,
+      "wheel_rmse": 0.07984635793920826,
+      "arm_rmse": 0.0023055925722704983,
+      "jaw_rmse": 0.00046040309844139345
+    }
+  },
+  "identity": {
+    "controller": "a47b4c02b6531186281984d95ebcee2bed5e357a6a1e48e2785b86802c81d4b7",
+    "control": "12c25ec5f2d105783038bf76dbb981cbcaf0aee14344bffd3223c6c922e1d1be",
+    "execution": "m1_motion23_pure_pd",
+    "gripper": "reference_jaw_early_connect",
+    "policy_action": "m1_generator_stance_joint_offsets",
+    "teacher_sha256": "409c90706c39a862d6b0f98be37f868f377d2c1f8ed0ceea5c26671cd1301e35"
+  },
+  "data_manifest_sha256": "a097f3a7103ea98b8f6c4898c14065ab0cbe52ada1dcd12ec0d6de8b4abf3116"
+}

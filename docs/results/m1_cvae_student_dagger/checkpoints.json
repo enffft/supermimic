@@ -1,0 +1,40 @@
+{
+  "files": {
+    "teacher": {
+      "path": "logs/m1_multiball/cvae_teacher_rl_20261226_143320/final/teacher.pt",
+      "bytes": 10114847,
+      "sha256": "409c90706c39a862d6b0f98be37f868f377d2c1f8ed0ceea5c26671cd1301e35"
+    },
+    "aligned_initial": {
+      "path": "logs/m1_multiball/cvae_student_20261227_165215/alignment_mixed/best.pt",
+      "bytes": 5216285,
+      "sha256": "bdda593fa6db530232b78b8a04b2ac76e71ba8dbf3831195d5b0de4df03fd0ad"
+    },
+    "best": {
+      "path": "logs/m1_multiball/cvae_student_20261227_165215/train/best.pt",
+      "bytes": 5215581,
+      "sha256": "b7ec67e4141e6d255105ff004e70711e8b309a49f69e45c326fd18b3a8288cce"
+    },
+    "block535": {
+      "path": "logs/m1_multiball/cvae_student_20261227_165215/train/checkpoint_00000535/student.pt",
+      "bytes": 5216841,
+      "sha256": "4893df8662af14ed289bd2bd524b05e56c35422bea9d494e6322e875e2227648"
+    },
+    "block535_full_restart": {
+      "path": "logs/m1_multiball/cvae_student_20261227_165215/train/checkpoint_00000535/state.pt",
+      "bytes": 630984191,
+      "sha256": "474dcd7e8b30b05a55ca832381599c22245d5074aad188c5bd090a8a99418ea4"
+    },
+    "historical": {
+      "path": "logs/m1_multiball/student_dagger_formal_20261221_144416/train/best.pt",
+      "bytes": 5182173,
+      "sha256": "3e40b75743ee01b1725759e3e7f321a3b65cf81cc1ad11878a6ce45c0dd2b703"
+    }
+  },
+  "best_block": 0,
+  "last_block": 535,
+  "final_export": false,
+  "best_is_initial_elementwise": true,
+  "block535_decoder_matches_best_elementwise": true,
+  "historical_block": 5220
+}

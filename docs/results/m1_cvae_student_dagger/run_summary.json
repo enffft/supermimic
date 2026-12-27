@@ -1,0 +1,75 @@
+{
+  "status": "migration_check_failed",
+  "requested_minutes": 60,
+  "actual_minutes_including_stop_evaluation": 5.100734309865705,
+  "last_block": 535,
+  "updates": 2140,
+  "max_preclip_gradient_norm": 0.1730455756187439,
+  "nonfinite_updates": 0,
+  "collected_transitions": 4382720,
+  "valid_transitions": 4382720,
+  "invalid_transitions": 0,
+  "normal_task_failures": 5230,
+  "numerical_failures": 0,
+  "development": [
+    {
+      "block": 0,
+      "success": 0,
+      "placements": 0,
+      "first_assisted_capture": 1,
+      "first_lift": 1,
+      "falls": 0,
+      "drops": 1,
+      "layouts": 4,
+      "total_balls": 10,
+      "first_target_stable_hold": 1,
+      "first_target_placed": 0,
+      "first_tcp_within_45_mm": 1,
+      "reference_coverage": 0.22169936303113436,
+      "reference_progress": 0.22169936303113436,
+      "end_reasons": {
+        "assist_drop": 1,
+        "severe_tracking": 3
+      },
+      "tracking": {
+        "base_xy_m": 0.07144280133896388,
+        "base_yaw_rad": 0.05879454126372824,
+        "base_height_m": 0.013074269397436984,
+        "base_tilt_rad": 0.013239751084435624,
+        "leg_rad": 0.07621462144615665,
+        "arm_rad": 0.08535726086814527,
+        "tcp_m": 0.10370971894835965,
+        "wheel_center_body_m": 0.03050176616344416
+      }
+    },
+    {
+      "block": 535,
+      "success": 0,
+      "placements": 0,
+      "first_assisted_capture": 0,
+      "first_lift": 0,
+      "falls": 0,
+      "drops": 0,
+      "layouts": 4,
+      "total_balls": 10,
+      "first_target_stable_hold": 0,
+      "first_target_placed": 0,
+      "first_tcp_within_45_mm": 0,
+      "reference_coverage": 0.13406531477376168,
+      "reference_progress": 0.13406531477376168,
+      "end_reasons": {
+        "grasp_end_timeout": 4
+      },
+      "tracking": {
+        "base_xy_m": 0.09427764041201198,
+        "base_yaw_rad": 0.05939662566951144,
+        "base_height_m": 0.013759038885787906,
+        "base_tilt_rad": 0.0239123030382811,
+        "leg_rad": 0.09798152458906537,
+        "arm_rad": 0.051037762702918515,
+        "tcp_m": 0.11555153763860147,
+        "wheel_center_body_m": 0.03638298506051041
+      }
+    }
+  ]
+}

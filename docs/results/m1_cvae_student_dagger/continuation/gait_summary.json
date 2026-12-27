@@ -1,0 +1,80 @@
+{
+  "episodes": [
+    541,
+    588,
+    514
+  ],
+  "models": {
+    "best": {
+      "turn_steps": 1994,
+      "gait_steps": 1544,
+      "yaw_squared": 218457.4111328125,
+      "diagonal_steps": 445,
+      "four_contact_steps": 658,
+      "planned_swing": 3088,
+      "recalled_swing": 540,
+      "turn_yaw_rmse_deg": 10.466966021703938,
+      "diagonal_fraction": 0.28821243523316065,
+      "four_contact_fraction": 0.4261658031088083,
+      "swing_recall": 0.17487046632124353
+    },
+    "final": {
+      "turn_steps": 1243,
+      "gait_steps": 954,
+      "yaw_squared": 23368.038940429688,
+      "diagonal_steps": 443,
+      "four_contact_steps": 267,
+      "planned_swing": 1908,
+      "recalled_swing": 513,
+      "turn_yaw_rmse_deg": 4.335863181154083,
+      "diagonal_fraction": 0.4643605870020964,
+      "four_contact_fraction": 0.279874213836478,
+      "swing_recall": 0.2688679245283019
+    }
+  },
+  "matched_first_visit": {
+    "by_episode": {
+      "541": 145,
+      "588": 115,
+      "514": 606
+    },
+    "models": {
+      "teacher": {
+        "steps": 866,
+        "yaw_sq": 11.16612696647644,
+        "diagonal": 617,
+        "four_contact": 125,
+        "planned_swing": 1732,
+        "recalled_swing": 1265,
+        "yaw_rmse_deg": 0.11355135863009098,
+        "diagonal_fraction": 0.7124711316397229,
+        "four_contact_fraction": 0.14434180138568128,
+        "swing_recall": 0.7303695150115473
+      },
+      "best": {
+        "steps": 866,
+        "yaw_sq": 109917.52282714844,
+        "diagonal": 223,
+        "four_contact": 344,
+        "planned_swing": 1732,
+        "recalled_swing": 342,
+        "yaw_rmse_deg": 11.266123822760816,
+        "diagonal_fraction": 0.2575057736720554,
+        "four_contact_fraction": 0.3972286374133949,
+        "swing_recall": 0.197459584295612
+      },
+      "final": {
+        "steps": 866,
+        "yaw_sq": 12075.018310546875,
+        "diagonal": 393,
+        "four_contact": 246,
+        "planned_swing": 1732,
+        "recalled_swing": 513,
+        "yaw_rmse_deg": 3.7340914768756504,
+        "diagonal_fraction": 0.45381062355658197,
+        "four_contact_fraction": 0.2840646651270208,
+        "swing_recall": 0.29618937644341803
+      }
+    }
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "best": {
+    "success": 1,
+    "placements": 9,
+    "first_assisted_capture": 16,
+    "first_lift": 13,
+    "falls": 0,
+    "drops": 1,
+    "layouts": 20,
+    "total_balls": 50,
+    "first_target_held": 13,
+    "first_target_placed": 9,
+    "first_tcp_within_45_mm": 16,
+    "reference_coverage": 0.38086325597202686,
+    "tracking": {
+      "base_xy_m": 0.04991784894411373,
+      "base_yaw_rad": 0.09248036578011147,
+      "base_height_m": 0.010781707054052419,
+      "base_tilt_rad": 0.014384287940616835,
+      "leg_rad": 0.08654696058263492,
+      "arm_rad": 0.025841380070619896,
+      "tcp_m": 0.07752338503103583,
+      "wheel_center_body_m": 0.035817490225504574
+    },
+    "end_reasons": {
+      "severe_tracking": 10,
+      "grasp_end_timeout": 4,
+      "task_completed": 1,
+      "safe_lift_timeout": 4,
+      "assist_drop": 1
+    }
+  },
+  "final": {
+    "success": 3,
+    "placements": 5,
+    "first_assisted_capture": 11,
+    "first_lift": 11,
+    "falls": 0,
+    "drops": 4,
+    "layouts": 20,
+    "total_balls": 50,
+    "first_target_held": 11,
+    "first_target_placed": 5,
+    "first_tcp_within_45_mm": 11,
+    "reference_coverage": 0.33970317676822076,
+    "tracking": {
+      "base_xy_m": 0.05000007916663057,
+      "base_yaw_rad": 0.055439312457680315,
+      "base_height_m": 0.008293423175888989,
+      "base_tilt_rad": 0.009743028676826656,
+      "leg_rad": 0.06649745098571133,
+      "arm_rad": 0.022387341627803994,
+      "tcp_m": 0.06482479711184354,
+      "wheel_center_body_m": 0.026595120016690083
+    },
+    "end_reasons": {
+      "task_completed": 3,
+      "grasp_end_timeout": 11,
+      "severe_tracking": 1,
+      "assist_drop": 4,
+      "basket_heading_timeout": 1
+    }
+  }
+}

@@ -1,0 +1,596 @@
+[
+  {
+    "pair": "new",
+    "policy": "student",
+    "episode": 541,
+    "clip": 0,
+    "steps": 388,
+    "reason": "severe_tracking",
+    "placements": 0,
+    "task_success": false,
+    "first_capture": false,
+    "first_lift": false,
+    "first_capture_s": null,
+    "first_lift_s": null,
+    "first_inside_45_mm": false,
+    "first_tcp_ball_min_mm": 326.461181640625,
+    "first_capture_geometry_steps": 0,
+    "post_lift_drop": false,
+    "tcp_tracking_rmse_mm": 293.75006103515625,
+    "turn_xy_rmse_mm": null,
+    "turn_yaw_rmse_deg": null,
+    "turn_yaw_rate_rmse_rad_s": null,
+    "turn_ground_slip_rms_m_s": null,
+    "settled_s": 0.18,
+    "short_errors_0_05_1s": {
+      "xy_mm": [
+        0.0,
+        11.801616668701172,
+        17.14518928527832
+      ],
+      "yaw_deg": [
+        0.0,
+        0.155181884765625,
+        0.34937784075737
+      ],
+      "tcp_reference_mm": [
+        0.0002384185791015625,
+        15.119940757751465,
+        23.75395393371582
+      ],
+      "tcp_ball_mm": [
+        1806.658447265625,
+        1788.8524169921875,
+        1714.945556640625
+      ]
+    },
+    "gait_steps": 0,
+    "gait_contact_agreement": null,
+    "gait_four_contact_fraction": null,
+    "gait_airborne_samples": 0,
+    "gait_swing_recall": null,
+    "gait_diagonal_fraction": null,
+    "gait_diagonal_switches": 0,
+    "gait_swing_entries": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "gait_swing_duration_s": [
+      [],
+      [],
+      [],
+      []
+    ],
+    "trace": "000_541_new_student.npz"
+  },
+  {
+    "pair": "new",
+    "policy": "oracle_motion",
+    "episode": 541,
+    "clip": 0,
+    "steps": 637,
+    "reason": "grasp_end_timeout",
+    "placements": 0,
+    "task_success": false,
+    "first_capture": false,
+    "first_lift": false,
+    "first_capture_s": null,
+    "first_lift_s": null,
+    "first_inside_45_mm": true,
+    "first_tcp_ball_min_mm": 5.018597602844238,
+    "first_capture_geometry_steps": 0,
+    "post_lift_drop": false,
+    "tcp_tracking_rmse_mm": 12.634987831115723,
+    "turn_xy_rmse_mm": null,
+    "turn_yaw_rmse_deg": null,
+    "turn_yaw_rate_rmse_rad_s": null,
+    "turn_ground_slip_rms_m_s": null,
+    "settled_s": 0.18,
+    "short_errors_0_05_1s": {
+      "xy_mm": [
+        0.0,
+        2.7421064376831055,
+        1.377634048461914
+      ],
+      "yaw_deg": [
+        0.0,
+        0.050201885402202606,
+        0.010791698470711708
+      ],
+      "tcp_reference_mm": [
+        0.0002384185791015625,
+        2.9415605068206787,
+        6.982584476470947
+      ],
+      "tcp_ball_mm": [
+        1806.658447265625,
+        1802.4134521484375,
+        1732.367431640625
+      ]
+    },
+    "gait_steps": 0,
+    "gait_contact_agreement": null,
+    "gait_four_contact_fraction": null,
+    "gait_airborne_samples": 0,
+    "gait_swing_recall": null,
+    "gait_diagonal_fraction": null,
+    "gait_diagonal_switches": 0,
+    "gait_swing_entries": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "gait_swing_duration_s": [
+      [],
+      [],
+      [],
+      []
+    ],
+    "trace": "001_541_new_oracle_motion.npz"
+  },
+  {
+    "pair": "new",
+    "policy": "student",
+    "episode": 588,
+    "clip": 2,
+    "steps": 342,
+    "reason": "severe_tracking",
+    "placements": 0,
+    "task_success": false,
+    "first_capture": false,
+    "first_lift": false,
+    "first_capture_s": null,
+    "first_lift_s": null,
+    "first_inside_45_mm": false,
+    "first_tcp_ball_min_mm": 1296.68310546875,
+    "first_capture_geometry_steps": 0,
+    "post_lift_drop": false,
+    "tcp_tracking_rmse_mm": 378.7222900390625,
+    "turn_xy_rmse_mm": 162.781005859375,
+    "turn_yaw_rmse_deg": 20.26055145263672,
+    "turn_yaw_rate_rmse_rad_s": 0.24056196212768555,
+    "turn_ground_slip_rms_m_s": 0.03938552364706993,
+    "settled_s": 0.18,
+    "short_errors_0_05_1s": {
+      "xy_mm": [
+        0.0,
+        2.117255687713623,
+        7.469270706176758
+      ],
+      "yaw_deg": [
+        0.0,
+        0.40881413221359253,
+        0.6251262426376343
+      ],
+      "tcp_reference_mm": [
+        0.0002654122363310307,
+        5.346831798553467,
+        11.319856643676758
+      ],
+      "tcp_ball_mm": [
+        1846.35986328125,
+        1841.047607421875,
+        1838.7261962890625
+      ]
+    },
+    "gait_steps": 115,
+    "gait_contact_agreement": 0.45217391304347826,
+    "gait_four_contact_fraction": 0.7304347826086957,
+    "gait_airborne_samples": 49,
+    "gait_swing_recall": 0.06956521739130435,
+    "gait_diagonal_fraction": 0.2,
+    "gait_diagonal_switches": 2,
+    "gait_swing_entries": [
+      2,
+      1,
+      1,
+      2
+    ],
+    "gait_swing_duration_s": [
+      [
+        0.18,
+        0.16
+      ],
+      [
+        0.16
+      ],
+      [
+        0.18
+      ],
+      [
+        0.14,
+        0.16
+      ]
+    ],
+    "trace": "002_588_new_student.npz"
+  },
+  {
+    "pair": "new",
+    "policy": "oracle_motion",
+    "episode": 588,
+    "clip": 2,
+    "steps": 769,
+    "reason": "grasp_end_timeout",
+    "placements": 0,
+    "task_success": false,
+    "first_capture": false,
+    "first_lift": false,
+    "first_capture_s": null,
+    "first_lift_s": null,
+    "first_inside_45_mm": true,
+    "first_tcp_ball_min_mm": 13.343317031860352,
+    "first_capture_geometry_steps": 0,
+    "post_lift_drop": false,
+    "tcp_tracking_rmse_mm": 13.839014053344727,
+    "turn_xy_rmse_mm": 12.099518775939941,
+    "turn_yaw_rmse_deg": 0.1316109597682953,
+    "turn_yaw_rate_rmse_rad_s": 0.02254612371325493,
+    "turn_ground_slip_rms_m_s": 0.017653148621320724,
+    "settled_s": 0.18,
+    "short_errors_0_05_1s": {
+      "xy_mm": [
+        0.0,
+        0.28768616914749146,
+        0.8712275624275208
+      ],
+      "yaw_deg": [
+        0.0,
+        0.00020490566384978592,
+        0.15594686567783356
+      ],
+      "tcp_reference_mm": [
+        0.0002654122363310307,
+        1.295229196548462,
+        1.2219332456588745
+      ],
+      "tcp_ball_mm": [
+        1846.35986328125,
+        1846.103515625,
+        1832.469482421875
+      ]
+    },
+    "gait_steps": 115,
+    "gait_contact_agreement": 0.8652173913043478,
+    "gait_four_contact_fraction": 0.13043478260869565,
+    "gait_airborne_samples": 160,
+    "gait_swing_recall": 0.6956521739130435,
+    "gait_diagonal_fraction": 0.6782608695652174,
+    "gait_diagonal_switches": 5,
+    "gait_swing_entries": [
+      3,
+      2,
+      2,
+      3
+    ],
+    "gait_swing_duration_s": [
+      [
+        0.32,
+        0.32,
+        0.32
+      ],
+      [
+        0.02,
+        0.3,
+        0.3
+      ],
+      [
+        0.04,
+        0.32,
+        0.32
+      ],
+      [
+        0.3,
+        0.32,
+        0.32
+      ]
+    ],
+    "trace": "003_588_new_oracle_motion.npz"
+  },
+  {
+    "pair": "new",
+    "policy": "student",
+    "episode": 352,
+    "clip": 4,
+    "steps": 430,
+    "reason": "severe_tracking",
+    "placements": 0,
+    "task_success": false,
+    "first_capture": false,
+    "first_lift": false,
+    "first_capture_s": null,
+    "first_lift_s": null,
+    "first_inside_45_mm": false,
+    "first_tcp_ball_min_mm": 877.2462768554688,
+    "first_capture_geometry_steps": 0,
+    "post_lift_drop": false,
+    "tcp_tracking_rmse_mm": 413.2959899902344,
+    "turn_xy_rmse_mm": 134.28184509277344,
+    "turn_yaw_rmse_deg": 16.68927574157715,
+    "turn_yaw_rate_rmse_rad_s": 0.26216208934783936,
+    "turn_ground_slip_rms_m_s": 0.07613421976566315,
+    "settled_s": 0.18,
+    "short_errors_0_05_1s": {
+      "xy_mm": [
+        0.0,
+        1.3824182748794556,
+        11.181909561157227
+      ],
+      "yaw_deg": [
+        0.0,
+        0.38616886734962463,
+        0.8192265033721924
+      ],
+      "tcp_reference_mm": [
+        0.00025812425883486867,
+        5.186957359313965,
+        15.625212669372559
+      ],
+      "tcp_ball_mm": [
+        1767.7406005859375,
+        1762.35205078125,
+        1757.7816162109375
+      ]
+    },
+    "gait_steps": 108,
+    "gait_contact_agreement": 0.4791666666666667,
+    "gait_four_contact_fraction": 0.7407407407407407,
+    "gait_airborne_samples": 28,
+    "gait_swing_recall": 0.0787037037037037,
+    "gait_diagonal_fraction": 0.10185185185185185,
+    "gait_diagonal_switches": 0,
+    "gait_swing_entries": [
+      1,
+      0,
+      0,
+      2
+    ],
+    "gait_swing_duration_s": [
+      [
+        0.06,
+        0.18
+      ],
+      [],
+      [],
+      [
+        0.16,
+        0.16
+      ]
+    ],
+    "trace": "004_352_new_student.npz"
+  },
+  {
+    "pair": "new",
+    "policy": "oracle_motion",
+    "episode": 352,
+    "clip": 4,
+    "steps": 742,
+    "reason": "grasp_end_timeout",
+    "placements": 0,
+    "task_success": false,
+    "first_capture": false,
+    "first_lift": false,
+    "first_capture_s": null,
+    "first_lift_s": null,
+    "first_inside_45_mm": true,
+    "first_tcp_ball_min_mm": 6.858836650848389,
+    "first_capture_geometry_steps": 0,
+    "post_lift_drop": false,
+    "tcp_tracking_rmse_mm": 11.038178443908691,
+    "turn_xy_rmse_mm": 12.303319931030273,
+    "turn_yaw_rmse_deg": 0.13497711718082428,
+    "turn_yaw_rate_rmse_rad_s": 0.02338368073105812,
+    "turn_ground_slip_rms_m_s": 0.017610279843211174,
+    "settled_s": 0.18,
+    "short_errors_0_05_1s": {
+      "xy_mm": [
+        0.0,
+        0.4551406502723694,
+        0.9808855652809143
+      ],
+      "yaw_deg": [
+        0.0,
+        0.010258943773806095,
+        0.15493600070476532
+      ],
+      "tcp_reference_mm": [
+        0.00025812425883486867,
+        1.6534037590026855,
+        1.9640470743179321
+      ],
+      "tcp_ball_mm": [
+        1767.7406005859375,
+        1766.97900390625,
+        1750.717529296875
+      ]
+    },
+    "gait_steps": 108,
+    "gait_contact_agreement": 0.8726851851851852,
+    "gait_four_contact_fraction": 0.12962962962962962,
+    "gait_airborne_samples": 152,
+    "gait_swing_recall": 0.7037037037037037,
+    "gait_diagonal_fraction": 0.6851851851851852,
+    "gait_diagonal_switches": 5,
+    "gait_swing_entries": [
+      3,
+      2,
+      2,
+      3
+    ],
+    "gait_swing_duration_s": [
+      [
+        0.32,
+        0.32,
+        0.2
+      ],
+      [
+        0.06,
+        0.3,
+        0.3
+      ],
+      [
+        0.08,
+        0.32,
+        0.32
+      ],
+      [
+        0.3,
+        0.32,
+        0.2
+      ]
+    ],
+    "trace": "005_352_new_oracle_motion.npz"
+  },
+  {
+    "pair": "new",
+    "policy": "student",
+    "episode": 789,
+    "clip": 6,
+    "steps": 542,
+    "reason": "severe_tracking",
+    "placements": 0,
+    "task_success": false,
+    "first_capture": false,
+    "first_lift": false,
+    "first_capture_s": null,
+    "first_lift_s": null,
+    "first_inside_45_mm": false,
+    "first_tcp_ball_min_mm": 298.15667724609375,
+    "first_capture_geometry_steps": 0,
+    "post_lift_drop": false,
+    "tcp_tracking_rmse_mm": 259.0245666503906,
+    "turn_xy_rmse_mm": 43.920894622802734,
+    "turn_yaw_rmse_deg": 11.896087646484375,
+    "turn_yaw_rate_rmse_rad_s": 0.26376035809516907,
+    "turn_ground_slip_rms_m_s": 0.08067769557237625,
+    "settled_s": 0.18,
+    "short_errors_0_05_1s": {
+      "xy_mm": [
+        0.0,
+        2.0163097381591797,
+        6.62131929397583
+      ],
+      "yaw_deg": [
+        0.0,
+        0.36171314120292664,
+        1.2083423137664795
+      ],
+      "tcp_reference_mm": [
+        0.00025288108736276627,
+        4.71375846862793,
+        10.865828514099121
+      ],
+      "tcp_ball_mm": [
+        1522.8524169921875,
+        1518.1197509765625,
+        1513.61669921875
+      ]
+    },
+    "gait_steps": 86,
+    "gait_contact_agreement": 0.5377906976744186,
+    "gait_four_contact_fraction": 0.813953488372093,
+    "gait_airborne_samples": 13,
+    "gait_swing_recall": 0.046511627906976744,
+    "gait_diagonal_fraction": 0.023255813953488372,
+    "gait_diagonal_switches": 0,
+    "gait_swing_entries": [
+      0,
+      1,
+      1,
+      1
+    ],
+    "gait_swing_duration_s": [
+      [],
+      [
+        0.04
+      ],
+      [
+        0.06
+      ],
+      [
+        0.16
+      ]
+    ],
+    "trace": "006_789_new_student.npz"
+  },
+  {
+    "pair": "new",
+    "policy": "oracle_motion",
+    "episode": 789,
+    "clip": 6,
+    "steps": 791,
+    "reason": "grasp_end_timeout",
+    "placements": 0,
+    "task_success": false,
+    "first_capture": false,
+    "first_lift": false,
+    "first_capture_s": null,
+    "first_lift_s": null,
+    "first_inside_45_mm": true,
+    "first_tcp_ball_min_mm": 7.207027912139893,
+    "first_capture_geometry_steps": 0,
+    "post_lift_drop": false,
+    "tcp_tracking_rmse_mm": 10.00306224822998,
+    "turn_xy_rmse_mm": 3.1686503887176514,
+    "turn_yaw_rmse_deg": 0.20852768421173096,
+    "turn_yaw_rate_rmse_rad_s": 0.02774081937968731,
+    "turn_ground_slip_rms_m_s": 0.01698593609035015,
+    "settled_s": 0.18,
+    "short_errors_0_05_1s": {
+      "xy_mm": [
+        0.0,
+        0.8240276575088501,
+        2.1091389656066895
+      ],
+      "yaw_deg": [
+        0.0,
+        0.006283773574978113,
+        0.15397977828979492
+      ],
+      "tcp_reference_mm": [
+        0.00025288108736276627,
+        2.020268201828003,
+        3.892559051513672
+      ],
+      "tcp_ball_mm": [
+        1522.8524169921875,
+        1523.8006591796875,
+        1513.04541015625
+      ]
+    },
+    "gait_steps": 86,
+    "gait_contact_agreement": 0.8953488372093024,
+    "gait_four_contact_fraction": 0.1511627906976744,
+    "gait_airborne_samples": 127,
+    "gait_swing_recall": 0.7383720930232558,
+    "gait_diagonal_fraction": 0.7325581395348837,
+    "gait_diagonal_switches": 3,
+    "gait_swing_entries": [
+      2,
+      2,
+      2,
+      2
+    ],
+    "gait_swing_duration_s": [
+      [
+        0.32,
+        0.32
+      ],
+      [
+        0.32,
+        0.3
+      ],
+      [
+        0.32,
+        0.32
+      ],
+      [
+        0.32,
+        0.32
+      ]
+    ],
+    "trace": "007_789_new_oracle_motion.npz"
+  }
+]

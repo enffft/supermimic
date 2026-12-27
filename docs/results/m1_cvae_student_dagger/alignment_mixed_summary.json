@@ -1,0 +1,99 @@
+{
+  "best_step": 800,
+  "best_closed_loop": "validation_best",
+  "validation_best_step": 800,
+  "best_validation_loss": 0.0005426279323629496,
+  "development": {
+    "initial": {
+      "step": 0,
+      "score": [
+        0,
+        0,
+        0,
+        0.09154954024831023,
+        0,
+        0
+      ]
+    },
+    "validation_best": {
+      "step": 800,
+      "score": [
+        0,
+        0,
+        1,
+        0.2141261006359788,
+        0,
+        -1
+      ]
+    },
+    "final": {
+      "step": 1000,
+      "score": [
+        0,
+        0,
+        0,
+        0.12992962077818063,
+        0,
+        0
+      ]
+    }
+  },
+  "elapsed_s": 27.33869640494231,
+  "steps": 1000,
+  "batch": 2048,
+  "lr": 0.0001,
+  "train_rows": 502156,
+  "validation": {
+    "all": {
+      "rows": 12601,
+      "loss": 0.0005787386420075643,
+      "latent_mse": 0.004244975386777669,
+      "leg_mse": 0.00011466954365513379,
+      "wheel_mse": 0.040088686259263435,
+      "arm_mse": 6.405970942131178e-05,
+      "jaw_mse": 2.1436985834289492e-07,
+      "leg_rmse": 0.010708386603738856,
+      "wheel_rmse": 0.20022159288963676,
+      "arm_rmse": 0.008003730968823963,
+      "jaw_rmse": 0.00046300092693524376
+    },
+    "turn": {
+      "rows": 6760,
+      "loss": 0.0004653935425380278,
+      "latent_mse": 0.003493868775621674,
+      "leg_mse": 9.263246678389035e-05,
+      "wheel_mse": 0.02484474041052824,
+      "arm_mse": 2.6454789751380152e-05,
+      "jaw_mse": 1.7102421445637039e-07,
+      "leg_rmse": 0.009624576187234966,
+      "wheel_rmse": 0.15762214441672923,
+      "arm_rmse": 0.005143421988460616,
+      "jaw_rmse": 0.00041355073988129967
+    },
+    "carrying": {
+      "rows": 7318,
+      "loss": 0.00047817229247217003,
+      "latent_mse": 0.0034707742950635455,
+      "leg_mse": 0.00010882273069999035,
+      "wheel_mse": 0.031344981557132445,
+      "arm_mse": 3.956560728637271e-05,
+      "jaw_mse": 1.8865688617636984e-07,
+      "leg_rmse": 0.010431813394611234,
+      "wheel_rmse": 0.17704513988565868,
+      "arm_rmse": 0.0062901198149457145,
+      "jaw_rmse": 0.0004343465047359882
+    }
+  },
+  "identity": {
+    "controller": "a47b4c02b6531186281984d95ebcee2bed5e357a6a1e48e2785b86802c81d4b7",
+    "control": "12c25ec5f2d105783038bf76dbb981cbcaf0aee14344bffd3223c6c922e1d1be",
+    "execution": "m1_motion23_pure_pd",
+    "gripper": "reference_jaw_early_connect",
+    "policy_action": "m1_generator_stance_joint_offsets",
+    "teacher_sha256": "409c90706c39a862d6b0f98be37f868f377d2c1f8ed0ceea5c26671cd1301e35"
+  },
+  "data_manifest_sha256": "a097f3a7103ea98b8f6c4898c14065ab0cbe52ada1dcd12ec0d6de8b4abf3116",
+  "warm_start": "logs/m1_multiball/cvae_student_20261227_165215/alignment_correction/best.pt",
+  "replay_checkpoint": "logs/m1_multiball/cvae_student_20261227_165215/alignment_correction/latest",
+  "correction_rows_per_batch": 1024
+}

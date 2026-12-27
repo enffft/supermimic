@@ -43,3 +43,5 @@ uv run python -m tools.go2w_motion.viewer \
 ## Current status
 
 The original experiment completed 45,000 iterations. Its formal artifacts were removed after the reward audit identified coordinate and timing errors. The corrected revision passed three regression tests and a short end-to-end GPU check. See the [training report](training_report.md).
+
+The corrected run resumed from iteration 5,300 and completed 45,000 iterations. The final policy improved longitudinal rolling. Lateral and in-place yaw tracking did not meet the acceptance criteria. See the [closed-loop results and failure analysis](failure_analysis.md) and the [yaw comparison video](media/comparison_wz.mp4).

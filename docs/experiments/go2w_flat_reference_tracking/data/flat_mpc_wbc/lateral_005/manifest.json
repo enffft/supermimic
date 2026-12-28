@@ -1,0 +1,167 @@
+{
+  "model_repo_commit": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+  "controller_repo_commit": "c6a4c22",
+  "source": "MuJoCo physical rollouts with LeggedControl MPC-WBC",
+  "runs": {
+    "open_left": {
+      "case": "left",
+      "command": [
+        0.0,
+        0.05,
+        0.0
+      ],
+      "slope_deg": 0.0,
+      "steady_window_s": [
+        3.1,
+        8.1
+      ],
+      "controller": "legged/LeggedController",
+      "mpc_model": "12 joints, contact at tire centers",
+      "rollout_model": "go2w_supermimic/robot/model/go2w.xml",
+      "actuator_order": [
+        "FL",
+        "FR",
+        "RL",
+        "RR"
+      ],
+      "termination": "completed",
+      "physics_dt_s": 0.002,
+      "log_dt_s": 0.02,
+      "swing_height_m": 0.035,
+      "swing_gains": [
+        350.0,
+        37.0,
+        100.0
+      ],
+      "proprioceptive_feedback": false,
+      "lateral_odom_scale": 1.0,
+      "base_accel_weight": 1.0,
+      "gait_support_seconds": [
+        0.16,
+        0.16
+      ],
+      "rollout_model_sha256": "1f716c56506b78da63e367a00d13c851bb735520e35856a7c2a1b2f10b8f4dd3",
+      "file": "open_left.npz"
+    },
+    "open_right": {
+      "case": "right",
+      "command": [
+        0.0,
+        -0.05,
+        0.0
+      ],
+      "slope_deg": 0.0,
+      "steady_window_s": [
+        3.1,
+        8.1
+      ],
+      "controller": "legged/LeggedController",
+      "mpc_model": "12 joints, contact at tire centers",
+      "rollout_model": "go2w_supermimic/robot/model/go2w.xml",
+      "actuator_order": [
+        "FL",
+        "FR",
+        "RL",
+        "RR"
+      ],
+      "termination": "completed",
+      "physics_dt_s": 0.002,
+      "log_dt_s": 0.02,
+      "swing_height_m": 0.035,
+      "swing_gains": [
+        350.0,
+        37.0,
+        100.0
+      ],
+      "proprioceptive_feedback": false,
+      "lateral_odom_scale": 1.0,
+      "base_accel_weight": 1.0,
+      "gait_support_seconds": [
+        0.16,
+        0.16
+      ],
+      "rollout_model_sha256": "1f716c56506b78da63e367a00d13c851bb735520e35856a7c2a1b2f10b8f4dd3",
+      "file": "open_right.npz"
+    },
+    "feedback_left": {
+      "case": "left",
+      "command": [
+        0.0,
+        0.05,
+        0.0
+      ],
+      "slope_deg": 0.0,
+      "steady_window_s": [
+        3.1,
+        8.1
+      ],
+      "controller": "legged/LeggedController",
+      "mpc_model": "12 joints, contact at tire centers",
+      "rollout_model": "go2w_supermimic/robot/model/go2w.xml",
+      "actuator_order": [
+        "FL",
+        "FR",
+        "RL",
+        "RR"
+      ],
+      "termination": "completed",
+      "physics_dt_s": 0.002,
+      "log_dt_s": 0.02,
+      "swing_height_m": 0.035,
+      "swing_gains": [
+        350.0,
+        37.0,
+        100.0
+      ],
+      "proprioceptive_feedback": true,
+      "lateral_odom_scale": 1.43,
+      "base_accel_weight": 1.0,
+      "gait_support_seconds": [
+        0.16,
+        0.16
+      ],
+      "rollout_model_sha256": "1f716c56506b78da63e367a00d13c851bb735520e35856a7c2a1b2f10b8f4dd3",
+      "file": "feedback_left.npz"
+    },
+    "feedback_right": {
+      "case": "right",
+      "command": [
+        0.0,
+        -0.05,
+        0.0
+      ],
+      "slope_deg": 0.0,
+      "steady_window_s": [
+        3.1,
+        8.1
+      ],
+      "controller": "legged/LeggedController",
+      "mpc_model": "12 joints, contact at tire centers",
+      "rollout_model": "go2w_supermimic/robot/model/go2w.xml",
+      "actuator_order": [
+        "FL",
+        "FR",
+        "RL",
+        "RR"
+      ],
+      "termination": "completed",
+      "physics_dt_s": 0.002,
+      "log_dt_s": 0.02,
+      "swing_height_m": 0.035,
+      "swing_gains": [
+        350.0,
+        37.0,
+        100.0
+      ],
+      "proprioceptive_feedback": true,
+      "lateral_odom_scale": 1.43,
+      "base_accel_weight": 1.0,
+      "gait_support_seconds": [
+        0.16,
+        0.16
+      ],
+      "rollout_model_sha256": "1f716c56506b78da63e367a00d13c851bb735520e35856a7c2a1b2f10b8f4dd3",
+      "file": "feedback_right.npz"
+    }
+  }
+}

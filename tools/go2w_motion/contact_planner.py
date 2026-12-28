@@ -30,8 +30,14 @@ def plan(robot, base, rotation, command, dt, config, candidate, gait="crawl"):
     gain = longitudinal * smootherstep(blend)
     gain_rate = longitudinal * 30 * blend.clip(0, 1)**2 * (1-blend.clip(0, 1))**2 * derivative(blend, dt)
     limits = robot.action_limits.reshape(4, 3, 2)
+    brake_yaw = config.get("brake_pure_yaw", False) and not np.any(command[:, :2])
+    stationary = np.zeros(2)
 
     def rolling(frame, point, leg):
+        if brake_yaw:
+            # Keep the planar support point fixed during pure yaw. The
+            # generator still solves the wheel rate from full contact geometry.
+            return stationary, stationary
         rel = point - base[frame, :2]
         x, y = rel @ heading[frame], rel @ lateral[frame]
         vx, vy, wz = command[frame]

@@ -55,3 +55,7 @@ The Phase A scratch run is complete. Ordinary-stand evaluation shows stable long
 ## Phase-invariant reference tracking
 
 The Phase A scratch run reached 6000 Actor updates. See the [training and closed-loop evaluation report](phase_invariant_evaluation.md) for the 3000/6000 comparison, contact counts and videos. The [design](phase_invariant_tracking_design.md) and [offline reward validation](phase_invariant_reward_validation.md) document the objective.
+
+## Flat MPC-WBC motion study
+
+The proprioceptive LeggedControl pilot measured flat Go2W stance transitions, used the measurements to refine an independent kinematic pilot bank, and tested closed-loop lateral and yaw commands in MuJoCo. The report includes the ±0.05 m/s open-loop and feedback comparison, downloadable trajectories, and replay videos. [Flat MPC-WBC report](flat_mpc_wbc_motion_pilot.md)

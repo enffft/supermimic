@@ -4,6 +4,7 @@ import numpy as np
 from numpy.testing import assert_allclose
 
 from tools.ball_collection.contact_planner import DIAGONALS, plan_contacts
+from tools.ball_collection.dynamic_bank import ROOT, Generator
 from tools.ball_collection.kinematics import LegIK, URDFModel
 from tools.ball_collection.navigation import forward_runway
 
@@ -59,6 +60,17 @@ def test_mirrored_start_and_reset_between_turns():
         assert len(first_turn) > 2
         assert all(a != b for a, b in zip(first_turn[:-1], first_turn[1:], strict=True))
         assert second_turn[0] == first_turn[0]
+
+
+def test_causal_moving_grasp_keeps_knee_travel_and_floor_clearance():
+    config = ROOT / "experiments/m1_motion_generation/20261228_causal_multiball/causal.yaml"
+    generator = Generator(config)
+    # Layout 427 previously failed leg IK during the moving pre-grasp.
+    scene, parameters = generator.sample(410440, count=1)
+    _, _, quality, _ = generator.generate_ball_task(scene, parameters)
+    assert quality["min_joint_margin_rad"] > 0.
+    assert not quality["collision_pairs"], quality["first_collision_frames"]
+    assert quality["geometric_checks_passed"]
 
 
 def test_direct_runway_must_be_ahead_and_aligned():

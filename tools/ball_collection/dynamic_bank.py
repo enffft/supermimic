@@ -40,9 +40,12 @@ def read_config(path):
 
 
 def apply_reference_overrides(baseline, overrides):
-    """Set planner modes without changing calibration or randomization ranges."""
+    """Apply reference planner settings before grasp calibration."""
     for section, values in overrides.items():
-        if section not in ("navigation", "contact"):
+        if section == "motion":
+            if values.keys() - {"pick_height"}:
+                raise ValueError("Only pick_height can be overridden in reference planner motion settings")
+        elif section not in ("navigation", "contact"):
             raise ValueError(f"Invalid reference planner override: {section}")
         baseline[section].update(values)
     return baseline
@@ -67,9 +70,13 @@ def expire(_signal, _frame):
 class Generator:
     """One process owns its model, mutable FK data and IK workspace."""
 
-    def __init__(self, path):
+    def __init__(self, path, *, reference_overrides=None):
         started = perf_counter()
         spec = read_config(path)
+        if reference_overrides is not None:
+            overrides = spec.setdefault("reference_overrides", {})
+            for section, values in reference_overrides.items():
+                overrides.setdefault(section, {}).update(values)
         self.probabilities = count_probabilities(spec)
         self.layout = spec.get("multi_ball_layout")
         self.baseline = apply_reference_overrides(

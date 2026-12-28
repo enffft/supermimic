@@ -15,7 +15,7 @@ import yaml
 
 from tools.ball_collection.batch_generate import scene_fingerprint
 from tools.ball_collection.dynamic_bank import (
-    Generator, GenerationTimeout, MULTIBALL_CONFIG, ROOT, apply_reference_overrides, expire, read_config,
+    Generator, GenerationTimeout, MULTIBALL_CONFIG, ROOT, expire, read_config,
 )
 from tools.ball_collection.quality_check import event_groups
 from tools.ball_collection.scene import write_json
@@ -49,14 +49,11 @@ def choose_cases(bank, config, seed):
     return result
 
 
-def initialize(config):
-    global generator, baselines
-    generator = Generator(config)
-    original = generator.baseline
-    baselines = {"A": original}
-    for group, name in (("B", "unified"), ("C", "causal")):
-        overrides = read_config(VARIANTS / f"{name}.yaml")["reference_overrides"]
-        baselines[group] = apply_reference_overrides(deepcopy(original), overrides)
+def initialize(config, group):
+    global generator
+    variants = {"B": "unified", "C": "causal"}
+    overrides = None if group == "A" else read_config(VARIANTS / f"{variants[group]}.yaml")["reference_overrides"]
+    generator = Generator(config, reference_overrides=overrides)
     signal.signal(signal.SIGALRM, expire)
 
 
@@ -65,7 +62,6 @@ def attempt(job):
     source = case["record"]
     label = case["episode_id"]
     start, cpu = perf_counter(), process_time()
-    generator.baseline = baselines[group]
     scene = deepcopy(source["scene"])
     scene["task_order"] = []
     sampled, params = generator.sample(source["seed"], source["ball_count"])
@@ -111,14 +107,14 @@ def main(args):
     write_json(manifest, cases)
     for group in args.groups:
         (args.output / group).mkdir(exist_ok=args.resume)
-    jobs = [(group, case, args.output, args.budget) for group in args.groups for case in selected
-            if not (args.output / group / f"{case['episode_id']}.json").exists()]
-    with ProcessPoolExecutor(max_workers=args.workers, initializer=initialize,
-                             initargs=(args.config,)) as pool:
-        for row in pool.map(attempt, jobs):
-            status = f"{row['group']} {row['episode']} {row['accepted']}"
-            reason = row.get("reason")
-            print(f"{status} {reason}" if reason else status, flush=True)
+        jobs = [(group, case, args.output, args.budget) for case in selected
+                if not (args.output / group / f"{case['episode_id']}.json").exists()]
+        with ProcessPoolExecutor(max_workers=args.workers, initializer=initialize,
+                                 initargs=(args.config, group)) as pool:
+            for row in pool.map(attempt, jobs):
+                status = f"{row['group']} {row['episode']} {row['accepted']}"
+                reason = row.get("reason")
+                print(f"{status} {reason}" if reason else status, flush=True)
 
 
 if __name__ == "__main__":

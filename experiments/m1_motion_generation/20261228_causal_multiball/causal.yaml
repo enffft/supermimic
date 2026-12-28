@@ -1,5 +1,8 @@
 inherit: experiments/m1_motion_generation/20261209_dynamic_multiball/randomization.yaml
 reference_overrides:
+  motion:
+    # Preserve knee travel and leg-to-floor clearance through the moving grasp.
+    pick_height: 0.285
   navigation:
     mode: aligned_segments
   contact:

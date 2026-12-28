@@ -1,5 +1,7 @@
 # M1 CVAE Student 扰动监督与自适应在线 DAgger
 
+[多球阶段报告与最近复核](m1_cvae_student_multiball_report.md)
+
 本实验使用新参考库迁移实验的 90 分钟 Best Teacher（block 6237）。Teacher SHA-256 为 `1b230d15ca146055eedc6defc1cc45758db7e526cf0a34f537b8b572a3db98ce`。参考布局沿用迁移实验的 960／20／20 划分。从训练集按球数等额抽 128 场进行专家采集与在线训练，使用全部 20 场固定验证布局比较策略。Test 划分保留。 [Teacher 迁移结果](m1_cvae_teacher_transfer_results.md) · [固定纠偏实验](m1_cvae_student_fixed_correction.md)
 
 在线 DAgger 原计划 180 分钟。根据用户后续指令，在 90 分钟的定期完整 checkpoint 保存后结束在线训练，之后执行固定验证与报告整理。

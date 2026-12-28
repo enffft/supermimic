@@ -1,5 +1,7 @@
 # M1 CVAE Student 持球转向起步窗口续训
 
+[多球阶段报告与采样窗复算](m1_cvae_student_multiball_report.md)
+
 从 90 分钟 DAgger 完整存档恢复模型、优化器、物理状态、History、在线环、随机数与困难采样统计。每个池的 10% 名额优先采样参考第一组对角支撑前后 10 帧，要求真实 Task 已进入放置模式。总批与各池配额仍为 2048、614／410／1024，在线名额不足时先从在线环中其它有效窗口补足。沿用原动作和 latent 损失、冻结权重、RSI、参考时钟与夹爪协议。 [原诊断](m1_cvae_student_adaptive_dagger.md#目标切换与纠偏采样追查)
 
 续训 30.02 分钟，更新 13,400 次，采集 27,443,200 条有效转移，Teacher 执行 0 步。三个池每批实际平均命中 66.4／42.3／109.0 条起步样本。1024 环境的 6 块完整恢复短测及 32 项回归通过。
@@ -42,7 +44,7 @@
 
 - Final /home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/cvae_student_turn_entry_20261228_192440/train/final.pt
 - 完整恢复点 /home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/cvae_student_turn_entry_20261228_192440/train/checkpoint_00014167/state.pt
-- 布局 730200 的中度扰动视频保存在实验目录的 evaluation/teacher/replay_moderate 和 evaluation/turn_final/replay_moderate。
+- 布局 730200 的中度扰动回放 [Teacher](results/m1_cvae_student_turn_entry/teacher_episode_730200_moderate.mp4) · [120 分钟 Student](results/m1_cvae_student_turn_entry/turn_final_episode_730200_moderate.mp4)。
 
 ```bash
 export PYTHONPATH="$PWD/src:$PWD:$PWD/logs/m1_dynamic_deps"

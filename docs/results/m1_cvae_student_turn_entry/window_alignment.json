@@ -1,0 +1,168 @@
+{
+  "method": "Replay current TurnEntryWindows on held-out references and align on first held-ball turn, target index zero.",
+  "control_hz": 50,
+  "config": {
+    "version": 1,
+    "half_window_frames": 10,
+    "yaw_threshold_rad_s": 0.2
+  },
+  "cases": [
+    {
+      "episode_id": 730481,
+      "reference": "logs/m1_multiball/reference_workspace_repair_20261228_100435/scale_1000/af77746ada78-6cb3a6890a01-2-00000000000b2571",
+      "raw_yaw_threshold_frame": 925,
+      "execution_yaw_frames": [
+        925,
+        1266
+      ],
+      "anchor_search_first_frame": 909,
+      "anchor_search_pick": 914,
+      "contacts_one_frame_before_pick": 4,
+      "priority_window": [
+        904,
+        905,
+        906,
+        907,
+        908,
+        909,
+        910,
+        911,
+        912,
+        913,
+        914,
+        915,
+        916,
+        917,
+        918,
+        919,
+        920,
+        921,
+        922,
+        923,
+        924
+      ],
+      "planned_diagonal_entry_frames": [
+        914,
+        941,
+        968,
+        995,
+        1022,
+        1049,
+        1076,
+        1103,
+        1130,
+        1157,
+        1184,
+        1217,
+        1260
+      ],
+      "planned_diagonal_entries_in_window": [
+        914
+      ]
+    },
+    {
+      "episode_id": 730578,
+      "reference": "logs/m1_multiball/reference_workspace_repair_20261228_100435/scale_1000/af77746ada78-6cb3a6890a01-2-00000000000b25d2",
+      "raw_yaw_threshold_frame": 994,
+      "execution_yaw_frames": [
+        993,
+        1355
+      ],
+      "anchor_search_first_frame": 978,
+      "anchor_search_pick": 978,
+      "contacts_one_frame_before_pick": 2,
+      "priority_window": [
+        984,
+        985,
+        986,
+        987,
+        988,
+        989,
+        990,
+        991,
+        992,
+        993,
+        994,
+        995,
+        996,
+        997,
+        998,
+        999,
+        1000,
+        1001,
+        1002,
+        1003,
+        1004
+      ],
+      "planned_diagonal_entry_frames": [
+        975,
+        1006,
+        1033,
+        1060,
+        1087,
+        1114,
+        1141,
+        1168,
+        1195,
+        1222,
+        1249,
+        1276,
+        1311,
+        1355
+      ],
+      "planned_diagonal_entries_in_window": []
+    },
+    {
+      "episode_id": 730917,
+      "reference": "logs/m1_multiball/reference_workspace_repair_20261228_100435/scale_1000/af77746ada78-6cb3a6890a01-3-00000000000b2725",
+      "raw_yaw_threshold_frame": 988,
+      "execution_yaw_frames": [
+        987,
+        1355
+      ],
+      "anchor_search_first_frame": 972,
+      "anchor_search_pick": 972,
+      "contacts_one_frame_before_pick": 2,
+      "priority_window": [
+        978,
+        979,
+        980,
+        981,
+        982,
+        983,
+        984,
+        985,
+        986,
+        987,
+        988,
+        989,
+        990,
+        991,
+        992,
+        993,
+        994,
+        995,
+        996,
+        997,
+        998
+      ],
+      "planned_diagonal_entry_frames": [
+        970,
+        1000,
+        1027,
+        1054,
+        1081,
+        1108,
+        1135,
+        1162,
+        1189,
+        1216,
+        1243,
+        1270,
+        1303,
+        1344
+      ],
+      "planned_diagonal_entries_in_window": []
+    }
+  ]
+}

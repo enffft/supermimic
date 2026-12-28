@@ -88,6 +88,8 @@ def parse_args(argv=None):
     training.add_argument("--expert-pool", type=Path)
     training.add_argument("--adaptive-normal", type=Path)
     training.add_argument("--adaptive-disturbed", type=Path)
+    training.add_argument("--turn-entry-fraction", type=float, default=0.,
+                          help="Within each adaptive replay pool, reserve this fraction for held-ball turn entry")
     training.add_argument("--expert-fraction", type=float, default=0.)
     training.add_argument("--expert-init-from-resume", action="store_true",
                           help="Add verified Expert Replay to a complete checkpoint without Expert Replay")
@@ -166,6 +168,10 @@ def parse_args(argv=None):
     if args.mode == "align" and args.replay_checkpoint and (not args.warm_start or args.batch < 2):
         parser.error("Corrective alignment requires --warm-start and a batch of at least two")
     if args.mode == "train":
+        if not 0 <= args.turn_entry_fraction <= 1:
+            parser.error("--turn-entry-fraction must be between 0 and 1")
+        if args.turn_entry_fraction and (not args.adaptive_normal or not args.resume):
+            parser.error("Turn-entry sampling requires an adaptive DAgger resume")
         if args.adaptive_normal or args.adaptive_disturbed:
             if (not args.adaptive_normal or not args.adaptive_disturbed or not (args.warm_start or args.resume)
                     or args.batch < 4 or args.expert_pool or args.anchor_fraction or args.grasp_fraction

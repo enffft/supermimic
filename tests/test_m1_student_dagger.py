@@ -60,6 +60,28 @@ def test_adaptive_replay_keeps_teacher_execution_out_after_wrap():
     assert ring.last_sampling["deviation_fraction"] >= .5
 
 
+def test_turn_entry_quota_keeps_low_error_rows_and_excludes_teacher_execution():
+    ring = DaggerReplay(16)
+    labels = torch.arange(16)
+    ring.add({
+        "history": labels[:, None],
+        "teacher_executed": labels == 14,
+        "recoverable_window": labels != 15,
+        "significant_deviation": labels < 8,
+        "policy_version": labels // 8,
+        "target": labels % 4,
+    })
+    turn_entry = labels >= 13
+    random = torch.Generator().manual_seed(731)
+    batch = ring.sample_adaptive(100, 2, random, .5, 1, turn_entry=turn_entry, turn_fraction=.1)
+    assert len(batch["history"]) == 100
+    assert not batch["teacher_executed"].any()
+    assert batch["recoverable_window"].all()
+    assert (batch["history"][batch["turn_entry"]] == 13).all()
+    assert ring.last_sampling["turn_entry_reserved"] == 10
+    assert batch["turn_entry"].sum() >= 10
+
+
 def test_adaptive_rsi_probability_stays_bounded_and_normalized():
     lane = SimpleNamespace(count=1, bank=SimpleNamespace(length=torch.tensor([5000])))
     starts = DifficultStarts(lane, None, None, (.3, 0., .7), decay=.995, uniform_fraction=.3)

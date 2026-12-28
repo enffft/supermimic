@@ -831,10 +831,13 @@ def train_lane(args, original, lane, development):
     teacher, identity, _ = load_teacher(args.controller, args.teacher, lane, args.device)
     student = LatentStudent(teacher).to(args.device)
     adaptive = bool(getattr(args, "adaptive_normal", None))
+    turn_fraction = getattr(args, "turn_entry_fraction", 0.)
+    turn_entries = None
+    initialize_turn_entries = False
     fixed = None
     if adaptive:
         from supermimic.sugarv2.student_dagger_adaptive import (
-            FixedPhysicalReplay, check_frozen, evaluate_motion, freeze_student_motion, motion_rank,
+            FixedPhysicalReplay, TurnEntryWindows, check_frozen, evaluate_motion, freeze_student_motion, motion_rank,
         )
     if adaptive or getattr(args, "expert_pool", None):
         from supermimic.sugarv2.student_dagger_alignment import evaluate_alignment
@@ -854,8 +857,10 @@ def train_lane(args, original, lane, development):
     references = paths_contract(lane.bank)
     pool_hash = load_pool(args.pool, starts, identity, references, student.contract)
     if adaptive:
+        if turn_fraction:
+            turn_entries = TurnEntryWindows(references)
         fixed = FixedPhysicalReplay(args.adaptive_normal, args.adaptive_disturbed, identity,
-                                    references, args.clean, args.seed)
+                                    references, args.clean, args.seed, turn_entries=turn_entries)
         if fixed.pool_sha256 != pool_hash:
             raise ValueError("Disturbance experts and online reset must share the same physical RSI")
     replay = DaggerReplay(args.replay_capacity)
@@ -923,6 +928,8 @@ def train_lane(args, original, lane, development):
     if adaptive:
         contract["adaptive"] = {"version": 1, "pools": fixed.reference,
                                 "data_mix": [.3, .2, .5], "development": development_contract}
+    if turn_entries is not None:
+        contract["turn_entry_sampling"] = turn_entries.contract | {"fraction_per_pool": turn_fraction}
     iteration, spent, best, best_policy = 0, 0.0, None, None
     expert_start_iteration = None
     if args.resume:
@@ -944,6 +951,12 @@ def train_lane(args, original, lane, development):
             if "expert" in source_contract or saved.get("expert_rng") is not None:
                 raise ValueError("Cannot replace an existing Expert Replay contract")
             source_contract = source_contract | {"expert": contract["expert"]}
+        if turn_entries is not None and "turn_entry_sampling" not in source_contract:
+            initialize_turn_entries = source_contract == {
+                key: value for key, value in contract.items() if key != "turn_entry_sampling"
+            }
+            if initialize_turn_entries:
+                source_contract["turn_entry_sampling"] = contract["turn_entry_sampling"]
         if source_contract != contract:
             raise ValueError("Student resume requires the same Teacher, RSI and training contract")
         student.load_learned_state(saved["student"])
@@ -974,7 +987,16 @@ def train_lane(args, original, lane, development):
             expert_start_iteration = iteration if initialize_expert else saved["expert_start_iteration"]
         best_policy = saved["best_policy"]
         same_development = (adaptive or bool(anchor_fraction)) and saved.get("development_contract") == development_contract
-        if initialize_expert or (not same_development and getattr(args, "dev_per_count", 1) != 1):
+        if initialize_turn_entries:
+            restored = physical_snapshot(lane, history, reward, lane.rows)
+            for key in ("qpos", "qvel", "gate", "frame", "controls", "observation_history", "history_ready"):
+                torch.testing.assert_close(restored[key], saved["physical"][key], rtol=0, atol=1e-6)
+            write_json(args.output / "turn_entry_migration.json", {
+                "source": str(path.resolve()), "source_sha256": digest(path), "source_iteration": iteration,
+                "source_elapsed_s": spent, "sampling": contract["turn_entry_sampling"], "restore_verified": True,
+            })
+        if initialize_expert or initialize_turn_entries or (
+                not same_development and getattr(args, "dev_per_count", 1) != 1):
             best, best_policy = None, None
         if best_policy is not None:
             save_atomic(args.output / "best.pt", best_policy)
@@ -1016,7 +1038,7 @@ def train_lane(args, original, lane, development):
         with (args.output / "overhead.jsonl").open("a") as log:
             log.write(json.dumps({"iteration": iteration, "phase": name, "seconds": seconds}) + "\n")
 
-    def evaluate():
+    def evaluate(*, baseline=False):
         nonlocal best, best_policy
         started_at = perf_counter()
         train_seconds = elapsed()
@@ -1045,7 +1067,7 @@ def train_lane(args, original, lane, development):
                 student, expert.validation, args.batch, args.device
             )
         write_json(folder / "results.json", results)
-        if (not adaptive or iteration > 0) and iteration != expert_start_iteration and (
+        if not baseline and (not adaptive or iteration > 0) and iteration != expert_start_iteration and (
             best is None or tuple(best) < ranked
         ):
             best = ranked
@@ -1104,7 +1126,7 @@ def train_lane(args, original, lane, development):
         log_overhead("checkpoint", started_at)
 
     stop_block = iteration + getattr(args, "additional_blocks", 0) if getattr(args, "additional_blocks", None) else float("inf")
-    initial_rows = evaluate()
+    initial_rows = evaluate(baseline=initialize_turn_entries)
     checkpoint()
     migration_check = 60 * getattr(args, "migration_check_minutes", 0.)
     eval_interval = 60 * args.eval_every_minutes
@@ -1122,13 +1144,24 @@ def train_lane(args, original, lane, development):
             raise RuntimeError("No valid online DAgger supervision in collection block")
         losses = []
         update_start = perf_counter()
+        turn_mask = None
+        if turn_entries is not None:
+            turn_mask = torch.zeros(replay.capacity, dtype=torch.bool)
+            turn_mask[:replay.size] = turn_entries.rows({
+                key: replay.data[key][:replay.size] for key in ("task", "clip", "frame")
+            })
         for _ in range(args.updates):
             sample_started = perf_counter()
             if adaptive:
                 online = replay.sample_adaptive(args.batch - round(.3 * args.batch) - round(.2 * args.batch),
-                                                recent, sampler, args.recent_fraction, iteration)
-                sampled = fixed.mix(args.batch, expert_rng, online=online)
+                                                recent, sampler, args.recent_fraction, iteration,
+                                                turn_entry=turn_mask, turn_fraction=turn_fraction)
+                sampled = fixed.mix(args.batch, expert_rng, online=online, turn_fraction=turn_fraction)
                 replay.last_sampling["pool_counts"] = sampled["data_pool"].bincount(minlength=3).tolist()
+                if turn_mask is not None:
+                    replay.last_sampling["turn_entry_by_pool"] = sampled["data_pool"][
+                        sampled["turn_entry"]
+                    ].bincount(minlength=3).tolist()
             else:
                 sampled = replay.sample(args.batch - expert_count, recent, sampler, args.recent_fraction,
                                         grasp_fraction=getattr(args, "grasp_fraction", 0.),

@@ -72,11 +72,14 @@ def evaluate_alignment(student, shards, batch_size, device, *, motion_only=False
                 f"{group}_mse": motion_error[:, list(indices)].mean(dim=-1)
                 for group, indices in ACTION_GROUPS.items()
             }
-            for name, mask in (
+            masks = (
                 ("all", torch.ones_like(phase, dtype=torch.bool)),
                 ("turn", (phase == 1) | (phase == 5)),
                 ("carrying", (phase == 4) | (phase == 5)),
-            ):
+            )
+            if "turn_entry" in batch:
+                masks += (("carry_turn_entry", batch["turn_entry"]),)
+            for name, mask in masks:
                 summed = totals.setdefault(name, {"rows": 0, **dict.fromkeys(errors, 0.)})
                 metrics = torch.stack([
                     mask.sum(), *((value * mask).sum() for value in errors.values())

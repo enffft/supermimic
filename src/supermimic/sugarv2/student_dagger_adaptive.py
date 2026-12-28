@@ -6,6 +6,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from time import perf_counter
 
+import numpy as np
 import torch
 
 from supermimic.kinematics.rotations import quat_apply_inverse
@@ -175,12 +176,50 @@ class PhysicalBursts:
         return trials
 
 
+class TurnEntryWindows:
+    """Held-ball reference turn onsets, intersected with actual place mode."""
+
+    contract = {"version": 1, "half_window_frames": 10, "yaw_threshold_rad_s": .20}
+
+    def __init__(self, references):
+        entries = []
+        for path, _, _ in references:
+            with np.load(Path(path) / "episode.npz", allow_pickle=False) as data:
+                yaw = data["base_command_body"][:, 2]
+                attached = data["object_attached_reference"].any(-1)
+                target = data["active_ball_id"]
+                contacts = data["contact_mask"].astype(bool).sum(-1)
+            mask = torch.zeros(len(yaw), dtype=torch.bool)
+            half_window = self.contract["half_window_frames"]
+            for direction in (-1, 1):
+                active = np.flatnonzero((yaw * direction >= self.contract["yaw_threshold_rad_s"]) & attached)
+                for run in np.split(active, np.flatnonzero(np.diff(active) != 1) + 1):
+                    if len(run) < 10:
+                        continue
+                    first = int(run[0])
+                    low = max(0, first - 16)
+                    candidates = np.flatnonzero((contacts[low:first + 7] == 2) &
+                                                attached[low:first + 7] &
+                                                (target[low:first + 7] == target[first]))
+                    if len(candidates):
+                        onset = low + int(candidates[0])
+                        if onset and contacts[onset - 1] >= 3:
+                            first = onset
+                    mask[max(0, first - half_window):first + half_window + 1] = True
+            entries.append(mask)
+        self.mask = torch.nn.utils.rnn.pad_sequence(entries, batch_first=True)
+
+    def rows(self, data):
+        return self.mask[data["clip"].long(), data["frame"].long()] & (data["task"][:, 3] > .5)
+
+
 class FixedPhysicalReplay:
-    def __init__(self, normal, disturbed, identity, references, clean, seed):
+    def __init__(self, normal, disturbed, identity, references, clean, seed, *, turn_entries=None):
         self.train = {}
         self.validation = []
         self.ends = {}
         self.reference = {}
+        self.turn_indices = {}
         for kind, path in (("normal", normal), ("disturbed", disturbed)):
             root = path.resolve()
             manifest = root / "manifest.json"
@@ -197,8 +236,13 @@ class FixedPhysicalReplay:
             self.reference[kind] = {"manifest": str(manifest), "sha256": digest(manifest)}
             if kind == "disturbed":
                 self.pool_sha256 = meta["pool_sha256"]
-            self.train[kind] = self.load_shards(root, meta["train"])
+            self.train[kind] = self.load_shards(root, meta["train"], turn_entries=turn_entries)
             self.ends[kind] = torch.tensor([len(x["phase"]) for x in self.train[kind]]).cumsum(0)
+            if turn_entries is not None:
+                indices = torch.cat([shard["turn_entry"] for shard in self.train[kind]]).nonzero().flatten()
+                if not len(indices):
+                    raise ValueError(f"No held-ball turn entry in the {kind} pool")
+                self.turn_indices[kind] = indices
             if kind == "normal":
                 val = balanced_layouts(clean, "validation", 5, seed)
                 expected = [reference_contract(Path(r["path"])) for r in val]
@@ -206,10 +250,11 @@ class FixedPhysicalReplay:
                     raise ValueError(
                         "Adaptive assets need the 20 fixed held-out validation layouts"
                     )
-                self.validation = self.load_shards(root, meta["validation"])
+                val_windows = TurnEntryWindows(expected) if turn_entries is not None else None
+                self.validation = self.load_shards(root, meta["validation"], turn_entries=val_windows)
 
     @staticmethod
-    def load_shards(root, split):
+    def load_shards(root, split, *, turn_entries=None):
         result = []
         for shard in split["shards"]:
             path = root / shard["file"]
@@ -220,32 +265,41 @@ class FixedPhysicalReplay:
                 tuple(data[k].shape) == (shard["rows"], *shape) for k, shape in LABEL_SHAPES.items()
             ):
                 raise ValueError(f"Invalid expert data: {path}")
-            result.append({k: data[k] for k in LABEL_SHAPES})
+            values = {k: data[k] for k in LABEL_SHAPES}
+            if turn_entries is not None:
+                values["turn_entry"] = turn_entries.rows(data)
+            result.append(values)
         if not result:
             raise ValueError("Empty physical expert pool")
         return result
 
-    def draw(self, kind, count, generator):
+    def draw(self, kind, count, generator, *, turn_fraction=0.):
         ends = self.ends[kind]
-        index = torch.randint(int(ends[-1]), (count,), generator=generator)
+        quota = round(count * turn_fraction)
+        index = torch.randint(int(ends[-1]), (count - quota,), generator=generator)
+        if quota:
+            preferred = self.turn_indices[kind]
+            index = torch.cat((index, preferred[torch.randint(len(preferred), (quota,), generator=generator)]))
         owner = torch.searchsorted(ends, index, right=True)
         parts = []
         for i, shard in enumerate(self.train[kind]):
             local = index[owner == i] - (int(ends[i - 1]) if i else 0)
             if len(local):
                 parts.append({k: v[local] for k, v in shard.items()})
-        return {k: torch.cat([p[k] for p in parts]) for k in LABEL_SHAPES}
+        return {k: torch.cat([p[k] for p in parts]) for k in parts[0]}
 
-    def mix(self, count, generator, *, online=None):
+    def mix(self, count, generator, *, online=None, turn_fraction=0.):
         normal = round(count * (0.5 if online is None else 0.3))
         disturbed = count - normal if online is None else round(count * 0.2)
         pieces = [
-            self.draw("normal", normal, generator),
-            self.draw("disturbed", disturbed, generator),
+            self.draw("normal", normal, generator, turn_fraction=turn_fraction),
+            self.draw("disturbed", disturbed, generator, turn_fraction=turn_fraction),
         ]
         if online is not None:
             pieces.append(online)
         parts = {k: torch.cat([p[k] for p in pieces]) for k in LABEL_SHAPES}
+        if turn_fraction:
+            parts["turn_entry"] = torch.cat([p["turn_entry"] for p in pieces])
         parts["data_pool"] = torch.repeat_interleave(
             torch.arange(len(pieces)), torch.tensor([len(p["phase"]) for p in pieces])
         )

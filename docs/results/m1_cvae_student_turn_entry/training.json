@@ -1,0 +1,504 @@
+{
+  "migration": {
+    "source": "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/cvae_student_adaptive_20261228_162612/online/checkpoint_00010817/state.pt",
+    "source_sha256": "5275a711bc26f9aa00cf00ecd9587fa4859246f413f4e578e85c106a33dcc3dd",
+    "source_iteration": 10817,
+    "source_elapsed_s": 5400.490092635853,
+    "sampling": {
+      "version": 1,
+      "half_window_frames": 10,
+      "yaw_threshold_rad_s": 0.2,
+      "fraction_per_pool": 0.1
+    },
+    "restore_verified": true
+  },
+  "end": {
+    "iteration": 14167,
+    "steps": 116056064,
+    "valid_labels": 116056064,
+    "elapsed_s": 7201.876284153899,
+    "best_score": [
+      8,
+      8,
+      20,
+      -0.0,
+      -0.00016765892965422985
+    ],
+    "overhead_s": 52.500310520874336,
+    "frozen_verified": true
+  },
+  "smoke": {
+    "iteration": 10823,
+    "steps": 88662016,
+    "valid_labels": 88662016,
+    "elapsed_s": 5405.145600883872,
+    "best_score": [
+      5,
+      11,
+      20,
+      -0.0,
+      -0.00019557121183253582
+    ],
+    "overhead_s": 62.36943269299809,
+    "frozen_verified": true
+  },
+  "training": {
+    "reserved_online": 1366800,
+    "updates": 13400,
+    "collected_transitions": 27443200,
+    "valid_transitions": 27443200,
+    "invalid_transitions": 0,
+    "collection_seconds": 1641.4939958911855,
+    "optimization_seconds": 150.34222990239505,
+    "teacher_steps": 0
+  },
+  "average_turn_window_samples": {
+    "normal": 66.39701492537313,
+    "disturbed": 42.275373134328355,
+    "online": 109.04089552238806
+  },
+  "curve": [
+    {
+      "minute": 0.5027092670088749,
+      "normal_action": 2.8149215436028213e-05,
+      "disturbed_action": 3.059823864548905e-05,
+      "online_action": 0.0017710737417334574,
+      "turn_entry_action": 0.0013535102106460898,
+      "turn_entry_latent": 0.10158564767859003,
+      "latent": 0.05457770844569077,
+      "actual_entry_count": 218.0608108108108
+    },
+    {
+      "minute": 1.5039664150931482,
+      "normal_action": 2.7644927187695333e-05,
+      "disturbed_action": 3.027392559234359e-05,
+      "online_action": 0.0017559023446567055,
+      "turn_entry_action": 0.0013389244999711376,
+      "turn_entry_latent": 0.10296245078715655,
+      "latent": 0.05528872480263581,
+      "actual_entry_count": 217.1599099099099
+    },
+    {
+      "minute": 2.504924699305892,
+      "normal_action": 2.6267818851589583e-05,
+      "disturbed_action": 2.9589326670082465e-05,
+      "online_action": 0.001768710727496496,
+      "turn_entry_action": 0.0013032876799115912,
+      "turn_entry_latent": 0.10008384871550581,
+      "latent": 0.05634566097604957,
+      "actual_entry_count": 218.12272727272727
+    },
+    {
+      "minute": 3.5035609051876584,
+      "normal_action": 2.8577725921812608e-05,
+      "disturbed_action": 3.0771573587376876e-05,
+      "online_action": 0.0018101974305214494,
+      "turn_entry_action": 0.0012890979957904034,
+      "turn_entry_latent": 0.09790594985575549,
+      "latent": 0.05630106801566269,
+      "actual_entry_count": 217.35714285714286
+    },
+    {
+      "minute": 4.500520188074808,
+      "normal_action": 2.710407007881414e-05,
+      "disturbed_action": 3.0100656728406262e-05,
+      "online_action": 0.0017779163747757404,
+      "turn_entry_action": 0.001338162798846669,
+      "turn_entry_latent": 0.09907830174307565,
+      "latent": 0.05425922201761791,
+      "actual_entry_count": 218.12612612612614
+    },
+    {
+      "minute": 5.497938124209862,
+      "normal_action": 2.797060599440166e-05,
+      "disturbed_action": 3.154663684361887e-05,
+      "online_action": 0.0018245274061752883,
+      "turn_entry_action": 0.0013459530994493565,
+      "turn_entry_latent": 0.1029607585764357,
+      "latent": 0.05890302740902241,
+      "actual_entry_count": 218.10044642857142
+    },
+    {
+      "minute": 6.496696912784856,
+      "normal_action": 2.574761994976273e-05,
+      "disturbed_action": 2.8413276774179913e-05,
+      "online_action": 0.001810582935182278,
+      "turn_entry_action": 0.0012794050797830486,
+      "turn_entry_latent": 0.0993563499235149,
+      "latent": 0.05496725650404447,
+      "actual_entry_count": 216.78794642857142
+    },
+    {
+      "minute": 7.497237640770029,
+      "normal_action": 2.771077083707496e-05,
+      "disturbed_action": 3.1233794483601483e-05,
+      "online_action": 0.0017925403675950033,
+      "turn_entry_action": 0.0013025357862456336,
+      "turn_entry_latent": 0.09825995393163924,
+      "latent": 0.05564843849112679,
+      "actual_entry_count": 217.734375
+    },
+    {
+      "minute": 8.500824782944159,
+      "normal_action": 2.841184648352395e-05,
+      "disturbed_action": 3.1425131071681894e-05,
+      "online_action": 0.0017664059726171097,
+      "turn_entry_action": 0.0012612669061368694,
+      "turn_entry_latent": 0.09688584412555251,
+      "latent": 0.05672927857665098,
+      "actual_entry_count": 217.88053097345133
+    },
+    {
+      "minute": 9.500617106364972,
+      "normal_action": 2.631685156466283e-05,
+      "disturbed_action": 2.942081584626214e-05,
+      "online_action": 0.0017416077023078393,
+      "turn_entry_action": 0.0012324560110599876,
+      "turn_entry_latent": 0.09545570852755157,
+      "latent": 0.054219780573705294,
+      "actual_entry_count": 218.1509009009009
+    },
+    {
+      "minute": 10.500752920372197,
+      "normal_action": 2.668055772606489e-05,
+      "disturbed_action": 3.0061295685105245e-05,
+      "online_action": 0.00180470821500681,
+      "turn_entry_action": 0.0013083822888282676,
+      "turn_entry_latent": 0.09763203232016947,
+      "latent": 0.055640258393915634,
+      "actual_entry_count": 219.05357142857142
+    },
+    {
+      "minute": 11.500866756629298,
+      "normal_action": 2.8868608366407512e-05,
+      "disturbed_action": 3.1911395114081176e-05,
+      "online_action": 0.0017987289972003415,
+      "turn_entry_action": 0.001304452626877842,
+      "turn_entry_latent": 0.09972045849169697,
+      "latent": 0.05600392703503907,
+      "actual_entry_count": 218.4144144144144
+    },
+    {
+      "minute": 12.500024351854295,
+      "normal_action": 2.6677829725018898e-05,
+      "disturbed_action": 2.9207983635051852e-05,
+      "online_action": 0.0017359329781889378,
+      "turn_entry_action": 0.0012121821047322875,
+      "turn_entry_latent": 0.09410291463807896,
+      "latent": 0.0562154775703544,
+      "actual_entry_count": 217.6644144144144
+    },
+    {
+      "minute": 13.50136974991251,
+      "normal_action": 2.76860783898129e-05,
+      "disturbed_action": 3.071528294435461e-05,
+      "online_action": 0.0017914513429115014,
+      "turn_entry_action": 0.0012418598589237762,
+      "turn_entry_latent": 0.09502021725046204,
+      "latent": 0.055459032036565444,
+      "actual_entry_count": 217.49774774774775
+    },
+    {
+      "minute": 14.501528130094231,
+      "normal_action": 2.3305679262505094e-05,
+      "disturbed_action": 2.6735203334225787e-05,
+      "online_action": 0.0017093808334090051,
+      "turn_entry_action": 0.0012259865987223682,
+      "turn_entry_latent": 0.09158312413539435,
+      "latent": 0.05334124917181225,
+      "actual_entry_count": 217.22747747747746
+    },
+    {
+      "minute": 15.50598144250301,
+      "normal_action": 2.637576196207192e-05,
+      "disturbed_action": 2.9871516935437675e-05,
+      "online_action": 0.0017812108859029,
+      "turn_entry_action": 0.0011846622679253674,
+      "turn_entry_latent": 0.08955909484731299,
+      "latent": 0.05668515358619126,
+      "actual_entry_count": 217.41964285714286
+    },
+    {
+      "minute": 16.505035856791437,
+      "normal_action": 2.6003780309987894e-05,
+      "disturbed_action": 2.9502010416341102e-05,
+      "online_action": 0.0017233616035809973,
+      "turn_entry_action": 0.0011282580800460501,
+      "turn_entry_latent": 0.08853630294158522,
+      "latent": 0.05296072980023122,
+      "actual_entry_count": 217.92410714285714
+    },
+    {
+      "minute": 17.500987179400944,
+      "normal_action": 2.6582956873458636e-05,
+      "disturbed_action": 2.943728075674049e-05,
+      "online_action": 0.0017367960361817886,
+      "turn_entry_action": 0.0012196391964088044,
+      "turn_entry_latent": 0.09326369739470206,
+      "latent": 0.054199923220689276,
+      "actual_entry_count": 217.64285714285714
+    },
+    {
+      "minute": 18.500541571939575,
+      "normal_action": 2.5582314029699254e-05,
+      "disturbed_action": 2.9478422650949403e-05,
+      "online_action": 0.001735729427829418,
+      "turn_entry_action": 0.0012782310377588146,
+      "turn_entry_latent": 0.09649982727465353,
+      "latent": 0.054641159409324506,
+      "actual_entry_count": 216.74330357142858
+    },
+    {
+      "minute": 19.499349648312844,
+      "normal_action": 2.612818373596123e-05,
+      "disturbed_action": 2.9631064230833154e-05,
+      "online_action": 0.0017633687114409571,
+      "turn_entry_action": 0.0011937015984325886,
+      "turn_entry_latent": 0.0923129657582779,
+      "latent": 0.05492725787917152,
+      "actual_entry_count": 217.62723214285714
+    },
+    {
+      "minute": 20.50253546907654,
+      "normal_action": 2.5658514293322048e-05,
+      "disturbed_action": 2.9516624733462648e-05,
+      "online_action": 0.0017374449333666625,
+      "turn_entry_action": 0.0011584320766685,
+      "turn_entry_latent": 0.08959911125878404,
+      "latent": 0.052923820089615346,
+      "actual_entry_count": 217.64955357142858
+    },
+    {
+      "minute": 21.499144740534025,
+      "normal_action": 2.6607912627081828e-05,
+      "disturbed_action": 2.889899104064187e-05,
+      "online_action": 0.001748328848095896,
+      "turn_entry_action": 0.0012027847738978496,
+      "turn_entry_latent": 0.09184719854546292,
+      "latent": 0.05466134346148989,
+      "actual_entry_count": 217.70045045045046
+    },
+    {
+      "minute": 22.497256187128333,
+      "normal_action": 2.4682916044365083e-05,
+      "disturbed_action": 2.7409328107718432e-05,
+      "online_action": 0.0017262455120552666,
+      "turn_entry_action": 0.0013566075838359727,
+      "turn_entry_latent": 0.10033914911653008,
+      "latent": 0.05379449934404981,
+      "actual_entry_count": 218.15315315315314
+    },
+    {
+      "minute": 23.49724907977288,
+      "normal_action": 2.7107254191087287e-05,
+      "disturbed_action": 2.891751582127826e-05,
+      "online_action": 0.001819607714161713,
+      "turn_entry_action": 0.0011617352816051811,
+      "turn_entry_latent": 0.08770599388223779,
+      "latent": 0.05514230991101211,
+      "actual_entry_count": 216.82207207207207
+    },
+    {
+      "minute": 24.498239674264237,
+      "normal_action": 2.4736161768552328e-05,
+      "disturbed_action": 2.7954272963727688e-05,
+      "online_action": 0.0017755330583375845,
+      "turn_entry_action": 0.0013158883275536937,
+      "turn_entry_latent": 0.09624044941405632,
+      "latent": 0.054782794015149454,
+      "actual_entry_count": 218.50669642857142
+    },
+    {
+      "minute": 25.500617588174862,
+      "normal_action": 2.345457215572834e-05,
+      "disturbed_action": 2.6982972916313272e-05,
+      "online_action": 0.0016795515777662693,
+      "turn_entry_action": 0.0011434532903893068,
+      "turn_entry_latent": 0.08828537386174487,
+      "latent": 0.05088269560540144,
+      "actual_entry_count": 217.77212389380531
+    },
+    {
+      "minute": 26.503699224967534,
+      "normal_action": 2.5510694147864603e-05,
+      "disturbed_action": 3.0072272149287267e-05,
+      "online_action": 0.0017902850392731904,
+      "turn_entry_action": 0.0011629460595941055,
+      "turn_entry_latent": 0.08983204818131137,
+      "latent": 0.053892186327305226,
+      "actual_entry_count": 216.88616071428572
+    },
+    {
+      "minute": 27.500763704988742,
+      "normal_action": 2.5741734118258008e-05,
+      "disturbed_action": 2.9656259118025575e-05,
+      "online_action": 0.0017604326273742896,
+      "turn_entry_action": 0.0011645784026248812,
+      "turn_entry_latent": 0.0911030076510672,
+      "latent": 0.05381668405607343,
+      "actual_entry_count": 217.56919642857142
+    },
+    {
+      "minute": 28.49827916630108,
+      "normal_action": 2.3721832945198372e-05,
+      "disturbed_action": 2.763078164043527e-05,
+      "online_action": 0.0016750709585287517,
+      "turn_entry_action": 0.0011480040554594886,
+      "turn_entry_latent": 0.08817747792413642,
+      "latent": 0.05058381885189463,
+      "actual_entry_count": 217.46396396396398
+    },
+    {
+      "minute": 29.498130623318456,
+      "normal_action": 2.5524313309084648e-05,
+      "disturbed_action": 2.8091365018441233e-05,
+      "online_action": 0.001752045156230194,
+      "turn_entry_action": 0.001178320142877313,
+      "turn_entry_latent": 0.09085779882703734,
+      "latent": 0.05395603950539258,
+      "actual_entry_count": 218.17477876106196
+    },
+    {
+      "minute": 30.007035852400197,
+      "normal_action": 2.4416721771558514e-05,
+      "disturbed_action": 2.3800856070010923e-05,
+      "online_action": 0.0017666531493887305,
+      "turn_entry_action": 0.0012229029380250722,
+      "turn_entry_latent": 0.08463650941848755,
+      "latent": 0.054416132159531116,
+      "actual_entry_count": 218.25
+    }
+  ],
+  "checkpoints": [
+    {
+      "iteration": 10817,
+      "elapsed_s": 5400.490102142794,
+      "score": [
+        3,
+        3,
+        20,
+        -0.0,
+        -0.00019516155688579804
+      ],
+      "expert_validation": {
+        "all": {
+          "rows": 13612,
+          "loss": 0.00019516155688579804,
+          "latent_mse": 0.0016350205281605414,
+          "leg_mse": 6.941480158691087e-05,
+          "wheel_mse": 0.016123555598453743,
+          "arm_mse": 2.1348096667853236e-05,
+          "jaw_mse": 0.00028317325887804764,
+          "leg_rmse": 0.008331554572041815,
+          "wheel_rmse": 0.12697856353910192,
+          "arm_rmse": 0.004620400054957713,
+          "jaw_rmse": 0.016827752638960667
+        },
+        "turn": {
+          "rows": 6535,
+          "loss": 0.00016725566907976089,
+          "latent_mse": 0.001463595518376322,
+          "leg_mse": 5.3625822625911775e-05,
+          "wheel_mse": 0.009617027145537513,
+          "arm_mse": 6.050570364172165e-06,
+          "jaw_mse": 0.00014688308267371748,
+          "leg_rmse": 0.007322965425694141,
+          "wheel_rmse": 0.09806644250475038,
+          "arm_rmse": 0.0024597907155227993,
+          "jaw_rmse": 0.012119533104609165
+        },
+        "carrying": {
+          "rows": 7310,
+          "loss": 0.00016474812183269233,
+          "latent_mse": 0.0013980082178898614,
+          "leg_mse": 6.233553635274988e-05,
+          "wheel_mse": 0.01153873314446529,
+          "arm_mse": 1.2254360974059222e-05,
+          "jaw_mse": 6.011082337234072e-06,
+          "leg_rmse": 0.007895285704314308,
+          "wheel_rmse": 0.10741849535561969,
+          "arm_rmse": 0.0035006229408577013,
+          "jaw_rmse": 0.0024517508717718595
+        },
+        "carry_turn_entry": {
+          "rows": 130,
+          "loss": 0.00037410899710196713,
+          "latent_mse": 0.003323983372404025,
+          "leg_mse": 8.81249183573975e-05,
+          "wheel_mse": 0.02270057608301823,
+          "arm_mse": 6.074785582873469e-06,
+          "jaw_mse": 6.073120228113392e-06,
+          "leg_rmse": 0.009387487329280264,
+          "wheel_rmse": 0.1506671035197074,
+          "arm_rmse": 0.002464708011686875,
+          "jaw_rmse": 0.002464370148357059
+        }
+      }
+    },
+    {
+      "iteration": 14167,
+      "elapsed_s": 7200.912877420895,
+      "score": [
+        8,
+        8,
+        20,
+        -0.0,
+        -0.00016765892965422985
+      ],
+      "expert_validation": {
+        "all": {
+          "rows": 13612,
+          "loss": 0.00016765892965422985,
+          "latent_mse": 0.0014296823342407658,
+          "leg_mse": 4.8660984919101326e-05,
+          "wheel_mse": 0.013074016767216541,
+          "arm_mse": 2.110743859047719e-05,
+          "jaw_mse": 0.00028316360574556104,
+          "leg_rmse": 0.006975742606999008,
+          "wheel_rmse": 0.11434166680268633,
+          "arm_rmse": 0.004594283251006318,
+          "jaw_rmse": 0.016827465814719725
+        },
+        "turn": {
+          "rows": 6535,
+          "loss": 0.00016586022834879984,
+          "latent_mse": 0.001464495708127011,
+          "leg_mse": 4.674635211885112e-05,
+          "wheel_mse": 0.008833674975908158,
+          "arm_mse": 6.733664191045101e-06,
+          "jaw_mse": 0.00014687944004096963,
+          "leg_rmse": 0.006837130400895622,
+          "wheel_rmse": 0.09398763203692366,
+          "arm_rmse": 0.002594930479038909,
+          "jaw_rmse": 0.012119382824260056
+        },
+        "carrying": {
+          "rows": 7310,
+          "loss": 0.0001505033272317268,
+          "latent_mse": 0.0012847128017167222,
+          "leg_mse": 5.073998984657788e-05,
+          "wheel_mse": 0.010452262419193127,
+          "arm_mse": 1.3192267081969088e-05,
+          "jaw_mse": 6.0117549661715116e-06,
+          "leg_rmse": 0.007123200814702467,
+          "wheel_rmse": 0.10223630675642155,
+          "arm_rmse": 0.0036321160611920275,
+          "jaw_rmse": 0.0024518880411167863
+        },
+        "carry_turn_entry": {
+          "rows": 130,
+          "loss": 0.00032807267629183254,
+          "latent_mse": 0.00288096723648218,
+          "leg_mse": 9.915062736791487e-05,
+          "wheel_mse": 0.013962454234178249,
+          "arm_mse": 4.219014030800631e-06,
+          "jaw_mse": 6.073315811450952e-06,
+          "leg_rmse": 0.009957440804138124,
+          "wheel_rmse": 0.11816282932537732,
+          "arm_rmse": 0.002054023863250043,
+          "jaw_rmse": 0.002464409830253676
+        }
+      }
+    }
+  ]
+}

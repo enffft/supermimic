@@ -199,6 +199,11 @@ def imitation_loss(student, batch, *, phase_metrics=False, latent_weight=0.1, mo
                          for k in ("leg", "wheel", "arm")) / 3
         per_latent = (latent - batch["teacher_latent"]).square().mean(-1)
         per_jaw = error[:, -1].square()
+        if "turn_entry" in batch:
+            rows = batch["turn_entry"]
+            count = rows.sum().clamp_min(1)
+            terms["turn_entry_action"] = (per_action.detach() * rows).sum() / count
+            terms["turn_entry_latent"] = (per_latent.detach() * rows).sum() / count
         if "data_pool" in batch:
             for i, name in enumerate(("normal", "disturbed", "online")):
                 mask = batch["data_pool"] == i
@@ -349,7 +354,8 @@ class DaggerReplay:
     def state_dict(self):
         return {"clock": self.clock, "data": {k: v[: self.size] for k, v in self.data.items()}}
 
-    def sample_adaptive(self, count, recent, rng, recent_fraction, version):
+    def sample_adaptive(self, count, recent, rng, recent_fraction, version, *,
+                        turn_entry=None, turn_fraction=0.):
         chronological = torch.arange(self.clock - self.size, self.clock)
         indices = chronological % self.capacity
         eligible = ~self.data["teacher_executed"][indices] & self.data["recoverable_window"][indices]
@@ -359,9 +365,20 @@ class DaggerReplay:
         recent_rows = chronological >= self.clock - recent
         draws = []
         fresh = round(count * recent_fraction)
+        preferred_draws = 0
+        priority = turn_entry[indices] & eligible if turn_fraction else eligible & False
         for number, mask in ((fresh, recent_rows & eligible), (count - fresh, eligible)):
             if not mask.any():
                 mask = eligible
+            quota = round(number * turn_fraction)
+            if quota:
+                preferred = indices[mask & priority]
+                if not len(preferred):
+                    preferred = indices[priority]
+                if len(preferred):
+                    draws.append(preferred[torch.randint(len(preferred), (quota,), generator=rng)])
+                    number -= quota
+                    preferred_draws += quota
             hard = indices[mask & deviation]
             stressed = number // 2 if len(hard) else 0
             ordinary = indices[mask]
@@ -374,7 +391,12 @@ class DaggerReplay:
                                   deviation_fraction=float(self.data["significant_deviation"][index].float().mean()),
                                   mean_policy_age=float((version - self.data["policy_version"][index]).float().mean()),
                                   by_target=self.data["target"][index].bincount(minlength=4).tolist())
-        return {key: value[index] for key, value in self.data.items()}
+        batch = {key: value[index] for key, value in self.data.items()}
+        if turn_fraction:
+            batch["turn_entry"] = turn_entry[index]
+            self.last_sampling["turn_entry_reserved"] = preferred_draws
+            self.last_sampling["turn_entry_sample_count"] = int(batch["turn_entry"].sum())
+        return batch
 
     def load_state_dict(self, state):
         self.clock = state["clock"]

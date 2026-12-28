@@ -5,7 +5,9 @@ from time import perf_counter
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from .contact_planner import body_command, plan_contacts, plan_wheel_rates, support_correction, support_margin
+from .contact_planner import (
+    backward_rate, body_command, plan_contacts, plan_wheel_rates, support_correction, support_margin,
+)
 from .quality_check import event_groups
 from .scene import wxyz
 from .task_planner import predicted_drop
@@ -246,7 +248,8 @@ def synthesize(robot, leg, arm, clip, events, scene, dt, contact=None, *,
         magnitude = np.linalg.norm(correction, axis=1, keepdims=True)
         correction /= np.maximum(1, magnitude / contact["correction_limit_m"])
 
-    command = body_command(derivative(nominal_base, dt), yaw, dt)
+    causal = contact is not None and contact.get("scheduler") == "causal"
+    command = body_command((backward_rate if causal else derivative)(nominal_base, dt), yaw, dt, causal=causal)
     clip["base_command_body"] = command
     clip["base_velocity_reference"] = clip["base_lin_vel"]
     clip["base_acceleration_reference"] = derivative(clip["base_lin_vel"], dt)

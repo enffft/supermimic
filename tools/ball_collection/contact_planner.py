@@ -114,11 +114,82 @@ def rolling_axes(axis):
     return direction, np.cross(UP, direction)
 
 
-def body_command(velocity, yaw, dt):
+def backward_rate(values, dt):
+    return np.diff(values, axis=0, prepend=values[:1]) / dt
+
+
+def body_command(velocity, yaw, dt, *, causal=False):
     forward = np.c_[np.cos(yaw), np.sin(yaw)]
     lateral = np.c_[-forward[:, 1], forward[:, 0]]
     xy = velocity[:, :2]
-    return np.c_[np.sum(xy * forward, axis=1), np.sum(xy * lateral, axis=1), derivative(yaw, dt)]
+    yaw_rate = backward_rate(yaw, dt) if causal else derivative(yaw, dt)
+    return np.c_[np.sum(xy * forward, axis=1), np.sum(xy * lateral, axis=1), yaw_rate]
+
+
+def predict_twist(base, rotation, yaw, twist, seconds):
+    """Extrapolate the current body twist over a local landing horizon."""
+    c, s = np.cos(yaw), np.sin(yaw)
+    local = np.array([[c, s], [-s, c]])
+    angle = seconds * twist[2]
+    cross = np.array([-twist[1], twist[0]])
+    displacement = seconds[:, None] * (
+        np.sinc(angle / np.pi)[:, None] * twist[:2]
+        + (np.sin(angle / 2) * np.sinc(angle / (2 * np.pi)))[:, None] * cross
+    )
+    pose = np.broadcast_to(base, (len(seconds), 3)).copy()
+    pose[:, :2] += displacement @ local
+    c, s = np.cos(angle), np.sin(angle)
+    planar = np.repeat(np.eye(3)[None], len(seconds), axis=0)
+    planar[:, 0, 0] = planar[:, 1, 1] = c
+    planar[:, 0, 1], planar[:, 1, 0] = -s, s
+    return pose, planar @ rotation, yaw + angle
+
+
+def causal_swing(ik, base, rotation, yaw, twist, floor, local_nominal, points,
+                 start_v, previous_v, joint_reserve, pair, duration, dt, config):
+    seconds = dt * np.r_[np.arange(duration + 1), duration + config["preview_s"] / dt]
+    predicted, attitude, angles = predict_twist(base, rotation, yaw, twist, seconds)
+    heading = np.c_[np.cos(angles), np.sin(angles)]
+    lateral = np.c_[-heading[:, 1], heading[:, 0]]
+    nominal = (predicted[:, None, :2] + heading[:, None] * local_nominal[:, 0, None]
+               + lateral[:, None] * local_nominal[:, 1, None])
+    legs = list(pair)
+    end = duration
+    # Score the stance wheels under the same causal extrapolation used for landing.
+    projected = points + seconds[end] * start_v
+    present = np.abs((nominal[0, legs] - points[legs]) @ lateral[0])
+    future = np.abs((nominal[end, legs] - projected[legs]) @ lateral[end])
+    urgency = np.maximum(present, future) + np.maximum(0., .045 - joint_reserve[legs])
+    if urgency.max() < config["trigger_m"]:
+        return None
+    offset = (nominal[-1, legs] - nominal[end, legs]) @ lateral[end]
+    offset = np.clip(offset, -config["lead_m"], config["lead_m"])
+    u = np.linspace(0, 1, duration + 1)
+    lift = config["clearance_m"] * swing_bump(u)
+    sample_lift = np.zeros((len(u), 4))
+    sample_lift[:, legs] = lift[:, None]
+    current_acc = (start_v - previous_v) / dt
+    for factor in (1., .5, 0.):
+        landing = nominal[end].copy()
+        landing[legs] += factor * offset[:, None] * lateral[end]
+        _, landing_q, valid = ik.targets_from_wheel_xy(
+            predicted[end], attitude[end], landing, np.zeros(4), floor)
+        if not valid[legs].all():
+            continue
+        direction, _ = rolling_axes(ik.axis(attitude[end], landing_q.reshape(4, 3)))
+        relative = landing - predicted[end, :2]
+        velocity = twist[:2] @ np.stack((heading[end], lateral[end]))
+        desired = velocity + twist[2] * np.c_[-relative[:, 1], relative[:, 0]]
+        landing_v = np.sum(desired * direction[:, :2], axis=-1)[:, None] * direction[:, :2]
+        path = quintic_hermite(points[legs], landing[legs], start_v[legs], landing_v[legs],
+                               current_acc[legs], 0., seconds[end], u)
+        sample_xy = nominal[:end + 1].copy()
+        sample_xy[:, legs] = path
+        _, _, valid = ik.targets_from_wheel_xy(predicted[:end + 1], attitude[:end + 1], sample_xy,
+                                              sample_lift, floor)
+        if valid[:, legs].all():
+            return path, lift
+    return None
 
 
 def plan_contacts(ik, base, rotation, yaw, floor, dt, config, *, locked=None, obstacles=(), com_offset=None):
@@ -127,17 +198,22 @@ def plan_contacts(ik, base, rotation, yaw, floor, dt, config, *, locked=None, ob
     if gait not in ("crawl", "diagonal"):
         raise ValueError(f"Unknown wheel gait: {gait}")
     diagonal = gait == "diagonal"
+    scheduler = config.get("scheduler", "preview")
+    if scheduler not in ("preview", "causal") or (scheduler == "causal" and not diagonal):
+        raise ValueError("Causal contact scheduling requires diagonal gait")
+    causal = scheduler == "causal"
     count = len(base)
     locked = np.zeros(count, dtype=bool) if locked is None else locked
     heading = np.c_[np.cos(yaw), np.sin(yaw)]
     lateral = np.c_[-heading[:, 1], heading[:, 0]]
-    velocity = derivative(base, dt)
-    omega = np.c_[np.zeros((count, 2)), derivative(yaw, dt)]
+    rates = backward_rate if causal else derivative
+    velocity = rates(base, dt)
+    omega = np.c_[np.zeros((count, 2)), rates(yaw, dt)]
     # A pitched low stance folds the front knees close to their joint limit.
     # Let the front wheels roll forward through the descent to retain reserve.
     posture = smootherstep((base[0, 2] - base[:, 2]) / .17)
     longitudinal = ik.stand_xy[None, :, 0] + posture[:, None] * config["front_posture_lead_m"] * [1, 1, 0, 0]
-    longitudinal_rate = derivative(longitudinal, dt)
+    longitudinal_rate = rates(longitudinal, dt)
     nominal = (base[:, None, :2] + heading[:, None] * longitudinal[..., None]
                + lateral[:, None] * ik.stand_xy[None, :, 1:])
     xy = nominal.copy()
@@ -147,9 +223,9 @@ def plan_contacts(ik, base, rotation, yaw, floor, dt, config, *, locked=None, ob
     settle = round(config["settle_s"] / dt)
     u = np.linspace(0, 1, duration + 1)
     locked_sum = np.r_[0, np.cumsum(locked)]
-    twist = body_command(velocity, yaw, dt)
+    twist = body_command(velocity, yaw, dt, causal=causal)
     lateral_demand = abs(twist[:, 1:2] + twist[:, 2:] * ik.stand_xy[:, 0])
-    if lateral_demand.max() < .0001:
+    if not causal and lateral_demand.max() < .0001:
         return xy, clearance
 
     def geometry(frame, points, lift):
@@ -175,10 +251,34 @@ def plan_contacts(ik, base, rotation, yaw, floor, dt, config, *, locked=None, ob
     swinging = ()
     last_pair = ()
     swing_end = 0
+    quiet = 0
     _, q, _, axis = geometry(0, xy[0], clearance[0])
     for i in range(count - 1):
         start_v, side = rolling(i, xy[i], axis)
-        if i >= free_frame and i + duration < count:
+        if causal:
+            demand = float(lateral_demand[i].max())
+            quiet = quiet + 1 if i >= swing_end and demand < .016 else 0
+            if quiet >= settle:
+                last_pair = ()
+            if i >= free_frame and not locked[i] and demand >= .024:
+                # Reflection reverses yaw and lateral signs and swaps diagonals.
+                spin = twist[i, 2]
+                direction = spin if abs(spin) >= .08 else twist[i, 1]
+                pair = DIAGONALS[int(direction < 0)] if not last_pair else (
+                    DIAGONALS[1] if last_pair == DIAGONALS[0] else DIAGONALS[0])
+                previous_v, _ = rolling(max(i - 1, 0), xy[i] - dt * start_v, axis)
+                local = np.c_[longitudinal[i], ik.stand_xy[:, 1]]
+                reserve = np.min(np.minimum(q - ik.limits[..., 0], ik.limits[..., 1] - q), axis=1)
+                swing = causal_swing(ik, base[i], rotation[i], yaw[i], twist[i], floor, local,
+                                     xy[i], start_v, previous_v, reserve, pair, duration, dt, config)
+                if swing is not None:
+                    end = i + duration
+                    path, lift = swing
+                    available = min(count, end + 1) - i
+                    xy[i:i + available, list(pair)] = path[:available]
+                    clearance[i:i + available, list(pair)] = lift[:available, None]
+                    swinging, swing_end, free_frame, last_pair = pair, end, end + settle, pair
+        elif i >= free_frame and i + duration < count:
             end = i + duration
             if not (locked_sum[end + 1] - locked_sum[i]):
                 future = min(count - 1, end + lead)
@@ -272,4 +372,6 @@ def plan_contacts(ik, base, rotation, yaw, floor, dt, config, *, locked=None, ob
         guess[ground] = (xy[i] + .5 * dt * (start_v + end_v) - offset)[ground]
         xy[i + 1] = guess
         _, q, _, axis = geometry(i + 1, guess, clearance[i + 1])
+    if causal and np.any(clearance[-1] > 0.):
+        raise ValueError("Reference ends before the causal swing lands")
     return xy, clearance

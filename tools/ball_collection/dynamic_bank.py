@@ -39,6 +39,15 @@ def read_config(path):
     return spec
 
 
+def apply_reference_overrides(baseline, overrides):
+    """Set planner modes without changing calibration or randomization ranges."""
+    for section, values in overrides.items():
+        if section not in ("navigation", "contact"):
+            raise ValueError(f"Invalid reference planner override: {section}")
+        baseline[section].update(values)
+    return baseline
+
+
 def count_probabilities(spec):
     distribution = spec.get("ball_count_distribution", {1: 1.})
     probabilities = np.array([distribution.get(count, 0.) for count in range(1, MAX_TASK_BALLS + 1)])
@@ -63,7 +72,9 @@ class Generator:
         spec = read_config(path)
         self.probabilities = count_probabilities(spec)
         self.layout = spec.get("multi_ball_layout")
-        self.baseline = yaml.safe_load((ROOT / spec["baseline"]).read_text())
+        self.baseline = apply_reference_overrides(
+            yaml.safe_load((ROOT / spec["baseline"]).read_text()), spec.get("reference_overrides", {}),
+        )
         self.ranges = spec["ranges"]
         self.single_slot = spec.get("basket_slot_xy_m")
         self.version = sha256(json.dumps([self.baseline, spec], sort_keys=True).encode()).hexdigest()

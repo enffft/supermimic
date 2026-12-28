@@ -1,0 +1,630 @@
+{
+  "A": {
+    "valid": {
+      "pairs": 7254,
+      "input_rms_median": 0.04544393718242645,
+      "stance_disagreement": 0.021643230691552162,
+      "both_diagonal_pairs": 5170,
+      "opposite_fraction_when_both_diagonal": 0.0,
+      "future_0_7s_leg_rms_rad": 0.02126942202448845,
+      "future_0_7s_wheel_rms_rad_s": 0.20839910209178925,
+      "future_0_7s_arm_rms_rad": 0.00011420530790928751,
+      "future_0_7s_base_xy_rms_m_s": 0.014603223651647568,
+      "future_0_7s_base_yaw_rms_rad_s": 0.034229591488838196,
+      "future_0_7s_stance_disagreement": 0.05868486315011978,
+      "start_delay_abs_difference_s": 0.10467328370554178,
+      "stop_delay_abs_difference_s": 0.31702784670526607
+    },
+    "bins": {
+      "0-0.12": {
+        "pairs": 5578,
+        "input_rms_median": 0.03063829615712166,
+        "stance_disagreement": 0.014162782579660416,
+        "both_diagonal_pairs": 3871,
+        "opposite_fraction_when_both_diagonal": 0.0,
+        "future_0_7s_leg_rms_rad": 0.018380332738161087,
+        "future_0_7s_wheel_rms_rad_s": 0.11686832457780838,
+        "future_0_7s_arm_rms_rad": 8.89364309841767e-05,
+        "future_0_7s_base_xy_rms_m_s": 0.007938454858958721,
+        "future_0_7s_base_yaw_rms_rad_s": 0.023870905861258507,
+        "future_0_7s_stance_disagreement": 0.047364648431539536,
+        "start_delay_abs_difference_s": 0.10122624596629619,
+        "stop_delay_abs_difference_s": 0.31385801362495513
+      },
+      "0.12-0.24": {
+        "pairs": 1520,
+        "input_rms_median": 0.16291368007659912,
+        "stance_disagreement": 0.04605263099074364,
+        "both_diagonal_pairs": 1174,
+        "opposite_fraction_when_both_diagonal": 0.0,
+        "future_0_7s_leg_rms_rad": 0.02738642506301403,
+        "future_0_7s_wheel_rms_rad_s": 0.2813749313354492,
+        "future_0_7s_arm_rms_rad": 0.00017870352894533426,
+        "future_0_7s_base_xy_rms_m_s": 0.020135655999183655,
+        "future_0_7s_base_yaw_rms_rad_s": 0.0518239326775074,
+        "future_0_7s_stance_disagreement": 0.09217105060815811,
+        "start_delay_abs_difference_s": 0.1163026315789474,
+        "stop_delay_abs_difference_s": 0.32860526315789473
+      },
+      "0.24-0.4": {
+        "pairs": 143,
+        "input_rms_median": 0.2698427140712738,
+        "stance_disagreement": 0.0559440553188324,
+        "both_diagonal_pairs": 117,
+        "opposite_fraction_when_both_diagonal": 0.0,
+        "future_0_7s_leg_rms_rad": 0.040872666984796524,
+        "future_0_7s_wheel_rms_rad_s": 0.6357907056808472,
+        "future_0_7s_arm_rms_rad": 0.00011562291911104694,
+        "future_0_7s_base_xy_rms_m_s": 0.044755104929208755,
+        "future_0_7s_base_yaw_rms_rad_s": 0.08648105710744858,
+        "future_0_7s_stance_disagreement": 0.145454540848732,
+        "start_delay_abs_difference_s": 0.11076923076923077,
+        "stop_delay_abs_difference_s": 0.32965034965034956
+      },
+      "0.4-inf": {
+        "pairs": 13,
+        "input_rms_median": 0.4558815062046051,
+        "stance_disagreement": 0.0,
+        "both_diagonal_pairs": 8,
+        "opposite_fraction_when_both_diagonal": 0.0,
+        "future_0_7s_leg_rms_rad": 0.03747332841157913,
+        "future_0_7s_wheel_rms_rad_s": 2.161036491394043,
+        "future_0_7s_arm_rms_rad": 5.531063288799487e-05,
+        "future_0_7s_base_xy_rms_m_s": 0.15005581080913544,
+        "future_0_7s_base_yaw_rms_rad_s": 0.11402248591184616,
+        "future_0_7s_stance_disagreement": 0.04615384712815285,
+        "start_delay_abs_difference_s": 0.15692307692307697,
+        "stop_delay_abs_difference_s": 0.18461538461538465
+      }
+    },
+    "four_grounded_history": {
+      "valid": {
+        "pairs": 589,
+        "input_rms_median": 0.030124614015221596,
+        "stance_disagreement": 0.0,
+        "both_diagonal_pairs": 0,
+        "opposite_fraction_when_both_diagonal": null,
+        "future_0_7s_leg_rms_rad": 0.03659685328602791,
+        "future_0_7s_wheel_rms_rad_s": 0.20482918620109558,
+        "future_0_7s_arm_rms_rad": 0.000334712938638404,
+        "future_0_7s_base_xy_rms_m_s": 0.013417286798357964,
+        "future_0_7s_base_yaw_rms_rad_s": 0.035219691693782806,
+        "future_0_7s_stance_disagreement": 0.18149405717849731,
+        "start_delay_abs_difference_s": 0.10084889643463499,
+        "stop_delay_abs_difference_s": 0.32268251273344656
+      },
+      "bins": {
+        "0-0.12": {
+          "pairs": 523,
+          "input_rms_median": 0.02448461949825287,
+          "stance_disagreement": 0.0,
+          "both_diagonal_pairs": 0,
+          "opposite_fraction_when_both_diagonal": null,
+          "future_0_7s_leg_rms_rad": 0.032608192414045334,
+          "future_0_7s_wheel_rms_rad_s": 0.07607247680425644,
+          "future_0_7s_arm_rms_rad": 0.00019250513287261128,
+          "future_0_7s_base_xy_rms_m_s": 0.004024251829832792,
+          "future_0_7s_base_yaw_rms_rad_s": 0.026729131117463112,
+          "future_0_7s_stance_disagreement": 0.16634799540042877,
+          "start_delay_abs_difference_s": 0.09063097514340346,
+          "stop_delay_abs_difference_s": 0.3278011472275335
+        },
+        "0.12-0.24": {
+          "pairs": 55,
+          "input_rms_median": 0.16369548439979553,
+          "stance_disagreement": 0.0,
+          "both_diagonal_pairs": 0,
+          "opposite_fraction_when_both_diagonal": null,
+          "future_0_7s_leg_rms_rad": 0.057360779494047165,
+          "future_0_7s_wheel_rms_rad_s": 0.4508899748325348,
+          "future_0_7s_arm_rms_rad": 0.0008689651731401682,
+          "future_0_7s_base_xy_rms_m_s": 0.029553670436143875,
+          "future_0_7s_base_yaw_rms_rad_s": 0.07867351174354553,
+          "future_0_7s_stance_disagreement": 0.29636362195014954,
+          "start_delay_abs_difference_s": 0.19818181818181818,
+          "stop_delay_abs_difference_s": 0.27599999999999997
+        },
+        "0.24-0.4": {
+          "pairs": 10,
+          "input_rms_median": 0.2517271339893341,
+          "stance_disagreement": 0.0,
+          "both_diagonal_pairs": 0,
+          "opposite_fraction_when_both_diagonal": null,
+          "future_0_7s_leg_rms_rad": 0.07181023806333542,
+          "future_0_7s_wheel_rms_rad_s": 0.8454965353012085,
+          "future_0_7s_arm_rms_rad": 0.0007097008056007326,
+          "future_0_7s_base_xy_rms_m_s": 0.05799656733870506,
+          "future_0_7s_base_yaw_rms_rad_s": 0.03617703914642334,
+          "future_0_7s_stance_disagreement": 0.36000001430511475,
+          "start_delay_abs_difference_s": 0.09800000000000002,
+          "stop_delay_abs_difference_s": 0.316
+        },
+        "0.4-inf": {
+          "pairs": 1,
+          "input_rms_median": 0.41574111580848694,
+          "stance_disagreement": 0.0,
+          "both_diagonal_pairs": 0,
+          "opposite_fraction_when_both_diagonal": null,
+          "future_0_7s_leg_rms_rad": 0.015201343223452568,
+          "future_0_7s_wheel_rms_rad_s": 1.8315678834915161,
+          "future_0_7s_arm_rms_rad": 0.00019639614038169384,
+          "future_0_7s_base_xy_rms_m_s": 0.12605562806129456,
+          "future_0_7s_base_yaw_rms_rad_s": 0.05868930369615555,
+          "future_0_7s_stance_disagreement": 0.0,
+          "start_delay_abs_difference_s": 0.12000000000000001,
+          "stop_delay_abs_difference_s": 0.28
+        }
+      }
+    },
+    "focus_588_387": {
+      "pairs": 1,
+      "input_rms_median": 0.06623879075050354,
+      "stance_disagreement": 0.0,
+      "both_diagonal_pairs": 1,
+      "opposite_fraction_when_both_diagonal": 0.0,
+      "future_0_7s_leg_rms_rad": 0.00897145178169012,
+      "future_0_7s_wheel_rms_rad_s": 0.0682288408279419,
+      "future_0_7s_arm_rms_rad": 1.4510972729155628e-16,
+      "future_0_7s_base_xy_rms_m_s": 0.005361771211028099,
+      "future_0_7s_base_yaw_rms_rad_s": 0.0049560703337192535,
+      "future_0_7s_stance_disagreement": 0.0,
+      "start_delay_abs_difference_s": 0.08,
+      "stop_delay_abs_difference_s": 0.1,
+      "frames_588_387": [
+        1996,
+        1984
+      ],
+      "offset_s_588_387": [
+        2.0,
+        1.8800000000000001
+      ],
+      "command_588_387": [
+        [
+          -0.05444662272930145,
+          -0.06085820123553276,
+          -0.2077745646238327,
+          0.4528476893901825,
+          1.9371509552001953e-06,
+          0.24903243780136108
+        ],
+        [
+          -0.059452105313539505,
+          -0.0553976446390152,
+          -0.2005888819694519,
+          0.4528476595878601,
+          1.9073486328125e-06,
+          0.24903243780136108
+        ]
+      ],
+      "stance_code_588_387": [
+        9,
+        9
+      ],
+      "current_leg_difference_rad": 0.01323934830725193
+    },
+    "focus_original_frame_offsets": {
+      "pairs": 1,
+      "input_rms_median": 0.3549239933490753,
+      "stance_disagreement": 1.0,
+      "both_diagonal_pairs": 0,
+      "opposite_fraction_when_both_diagonal": null,
+      "future_0_7s_leg_rms_rad": 0.06065777689218521,
+      "future_0_7s_wheel_rms_rad_s": 0.027016695588827133,
+      "future_0_7s_arm_rms_rad": 1.4510972729155628e-16,
+      "future_0_7s_base_xy_rms_m_s": 0.0005951696657575667,
+      "future_0_7s_base_yaw_rms_rad_s": 0.002720322459936142,
+      "future_0_7s_stance_disagreement": 0.30000001192092896,
+      "start_delay_abs_difference_s": null,
+      "stop_delay_abs_difference_s": null,
+      "frames_588_387": [
+        1965,
+        1958
+      ],
+      "offset_s_588_387": [
+        1.3800000000000001,
+        1.36
+      ],
+      "command_588_387": [
+        [
+          -0.07862581312656403,
+          -0.032289229333400726,
+          -0.11992771178483963,
+          0.45284774899482727,
+          1.9669532775878906e-06,
+          0.24903243780136108
+        ],
+        [
+          -0.07898949831724167,
+          -0.031563036143779755,
+          -0.12146737426519394,
+          0.4528476893901825,
+          1.9371509552001953e-06,
+          0.24903243780136108
+        ]
+      ],
+      "stance_code_588_387": [
+        15,
+        6
+      ],
+      "current_leg_difference_rad": 0.04870633780956268
+    }
+  },
+  "B": {
+    "valid": {
+      "pairs": 7141,
+      "input_rms_median": 0.026701169088482857,
+      "stance_disagreement": 0.028847500681877136,
+      "both_diagonal_pairs": 4752,
+      "opposite_fraction_when_both_diagonal": 0.0,
+      "future_0_7s_leg_rms_rad": 0.023761803284287453,
+      "future_0_7s_wheel_rms_rad_s": 0.09352429211139679,
+      "future_0_7s_arm_rms_rad": 9.453017213445492e-08,
+      "future_0_7s_base_xy_rms_m_s": 0.0031613297760486603,
+      "future_0_7s_base_yaw_rms_rad_s": 0.04089737311005592,
+      "future_0_7s_stance_disagreement": 0.07377117872238159,
+      "start_delay_abs_difference_s": 0.15531138663246405,
+      "stop_delay_abs_difference_s": 0.3323414564628759
+    },
+    "bins": {
+      "0-0.12": {
+        "pairs": 6047,
+        "input_rms_median": 0.019781818613409996,
+        "stance_disagreement": 0.012237473390996456,
+        "both_diagonal_pairs": 4010,
+        "opposite_fraction_when_both_diagonal": 0.0,
+        "future_0_7s_leg_rms_rad": 0.018142789602279663,
+        "future_0_7s_wheel_rms_rad_s": 0.04562568664550781,
+        "future_0_7s_arm_rms_rad": 9.564495684344365e-08,
+        "future_0_7s_base_xy_rms_m_s": 0.0008089012699201703,
+        "future_0_7s_base_yaw_rms_rad_s": 0.02209889516234398,
+        "future_0_7s_stance_disagreement": 0.04885067045688629,
+        "start_delay_abs_difference_s": 0.1498411647915288,
+        "stop_delay_abs_difference_s": 0.32923891462607546
+      },
+      "0.12-0.24": {
+        "pairs": 945,
+        "input_rms_median": 0.16750966012477875,
+        "stance_disagreement": 0.05291005223989487,
+        "both_diagonal_pairs": 710,
+        "opposite_fraction_when_both_diagonal": 0.0,
+        "future_0_7s_leg_rms_rad": 0.03709856793284416,
+        "future_0_7s_wheel_rms_rad_s": 0.13845424354076385,
+        "future_0_7s_arm_rms_rad": 9.422532798453176e-08,
+        "future_0_7s_base_xy_rms_m_s": 0.0021066339686512947,
+        "future_0_7s_base_yaw_rms_rad_s": 0.06776020675897598,
+        "future_0_7s_stance_disagreement": 0.15386243164539337,
+        "start_delay_abs_difference_s": 0.19354632587859427,
+        "stop_delay_abs_difference_s": 0.34670926517571893
+      },
+      "0.24-0.4": {
+        "pairs": 60,
+        "input_rms_median": 0.2686077356338501,
+        "stance_disagreement": 0.18333333730697632,
+        "both_diagonal_pairs": 32,
+        "opposite_fraction_when_both_diagonal": 0.0,
+        "future_0_7s_leg_rms_rad": 0.05705297365784645,
+        "future_0_7s_wheel_rms_rad_s": 0.37886637449264526,
+        "future_0_7s_arm_rms_rad": 4.16003942405041e-08,
+        "future_0_7s_base_xy_rms_m_s": 0.018680265173316002,
+        "future_0_7s_base_yaw_rms_rad_s": 0.13349170982837677,
+        "future_0_7s_stance_disagreement": 0.35499998927116394,
+        "start_delay_abs_difference_s": 0.07176470588235294,
+        "stop_delay_abs_difference_s": 0.4870588235294118
+      },
+      "0.4-inf": {
+        "pairs": 89,
+        "input_rms_median": 0.7866383790969849,
+        "stance_disagreement": 0.7977527976036072,
+        "both_diagonal_pairs": 0,
+        "opposite_fraction_when_both_diagonal": null,
+        "future_0_7s_leg_rms_rad": 0.07829861342906952,
+        "future_0_7s_wheel_rms_rad_s": 0.5099586844444275,
+        "future_0_7s_arm_rms_rad": 9.279284318351283e-17,
+        "future_0_7s_base_xy_rms_m_s": 0.021795669570565224,
+        "future_0_7s_base_yaw_rms_rad_s": 0.20063842833042145,
+        "future_0_7s_stance_disagreement": 0.7269663214683533,
+        "start_delay_abs_difference_s": null,
+        "stop_delay_abs_difference_s": null
+      }
+    },
+    "four_grounded_history": {
+      "valid": {
+        "pairs": 866,
+        "input_rms_median": 0.019595423713326454,
+        "stance_disagreement": 0.0,
+        "both_diagonal_pairs": 0,
+        "opposite_fraction_when_both_diagonal": null,
+        "future_0_7s_leg_rms_rad": 0.036015309393405914,
+        "future_0_7s_wheel_rms_rad_s": 0.08901988714933395,
+        "future_0_7s_arm_rms_rad": 8.46645917818023e-08,
+        "future_0_7s_base_xy_rms_m_s": 0.004189750179648399,
+        "future_0_7s_base_yaw_rms_rad_s": 0.033183783292770386,
+        "future_0_7s_stance_disagreement": 0.18683603405952454,
+        "start_delay_abs_difference_s": 0.13427561837455831,
+        "stop_delay_abs_difference_s": 0.30193168433451123
+      },
+      "bins": {
+        "0-0.12": {
+          "pairs": 821,
+          "input_rms_median": 0.018393483012914658,
+          "stance_disagreement": 0.0,
+          "both_diagonal_pairs": 0,
+          "opposite_fraction_when_both_diagonal": null,
+          "future_0_7s_leg_rms_rad": 0.03374505415558815,
+          "future_0_7s_wheel_rms_rad_s": 0.06049513444304466,
+          "future_0_7s_arm_rms_rad": 8.499975479026034e-08,
+          "future_0_7s_base_xy_rms_m_s": 0.0021682237274944782,
+          "future_0_7s_base_yaw_rms_rad_s": 0.026425855234265327,
+          "future_0_7s_stance_disagreement": 0.17588306963443756,
+          "start_delay_abs_difference_s": 0.12704156479217607,
+          "stop_delay_abs_difference_s": 0.3020537897310514
+        },
+        "0.12-0.24": {
+          "pairs": 34,
+          "input_rms_median": 0.17562630772590637,
+          "stance_disagreement": 0.0,
+          "both_diagonal_pairs": 0,
+          "opposite_fraction_when_both_diagonal": null,
+          "future_0_7s_leg_rms_rad": 0.06336213648319244,
+          "future_0_7s_wheel_rms_rad_s": 0.17433731257915497,
+          "future_0_7s_arm_rms_rad": 9.007804635530192e-08,
+          "future_0_7s_base_xy_rms_m_s": 0.005509999580681324,
+          "future_0_7s_base_yaw_rms_rad_s": 0.07792516052722931,
+          "future_0_7s_stance_disagreement": 0.42941176891326904,
+          "start_delay_abs_difference_s": 0.32516129032258045,
+          "stop_delay_abs_difference_s": 0.29870967741935484
+        },
+        "0.24-0.4": {
+          "pairs": 11,
+          "input_rms_median": 0.3163708448410034,
+          "stance_disagreement": 0.0,
+          "both_diagonal_pairs": 0,
+          "opposite_fraction_when_both_diagonal": null,
+          "future_0_7s_leg_rms_rad": 0.0686841830611229,
+          "future_0_7s_wheel_rms_rad_s": 0.5067447423934937,
+          "future_0_7s_arm_rms_rad": 9.279284318351283e-17,
+          "future_0_7s_base_xy_rms_m_s": 0.030614681541919708,
+          "future_0_7s_base_yaw_rms_rad_s": 0.12570634484291077,
+          "future_0_7s_stance_disagreement": 0.2545454502105713,
+          "start_delay_abs_difference_s": null,
+          "stop_delay_abs_difference_s": null
+        }
+      }
+    },
+    "focus_588_387": {
+      "pairs": 1,
+      "input_rms_median": 0.08049965649843216,
+      "stance_disagreement": 0.0,
+      "both_diagonal_pairs": 0,
+      "opposite_fraction_when_both_diagonal": null,
+      "future_0_7s_leg_rms_rad": 0.03389164060354233,
+      "future_0_7s_wheel_rms_rad_s": 0.044410549104213715,
+      "future_0_7s_arm_rms_rad": 2.3736782798755563e-16,
+      "future_0_7s_base_xy_rms_m_s": 0.0,
+      "future_0_7s_base_yaw_rms_rad_s": 0.0240734051913023,
+      "future_0_7s_stance_disagreement": 0.4000000059604645,
+      "start_delay_abs_difference_s": 0.24,
+      "stop_delay_abs_difference_s": 0.8,
+      "frames_588_387": [
+        2117,
+        2079
+      ],
+      "offset_s_588_387": [
+        1.92,
+        1.72
+      ],
+      "command_588_387": [
+        [
+          0.0,
+          0.0,
+          -0.19525718688964844,
+          0.4528477191925049,
+          1.9371509552001953e-06,
+          0.24903243780136108
+        ],
+        [
+          0.0,
+          0.0,
+          -0.17015081644058228,
+          0.4528476297855377,
+          1.9073486328125e-06,
+          0.24903243780136108
+        ]
+      ],
+      "stance_code_588_387": [
+        15,
+        15
+      ],
+      "current_leg_difference_rad": 0.01706411875784397
+    }
+  },
+  "C": {
+    "valid": {
+      "pairs": 7145,
+      "input_rms_median": 0.027324670925736427,
+      "stance_disagreement": 0.024492653086781502,
+      "both_diagonal_pairs": 4781,
+      "opposite_fraction_when_both_diagonal": 0.0043923864141106606,
+      "future_0_7s_leg_rms_rad": 0.0238494835793972,
+      "future_0_7s_wheel_rms_rad_s": 0.09536992013454437,
+      "future_0_7s_arm_rms_rad": 8.895403169617566e-08,
+      "future_0_7s_base_xy_rms_m_s": 0.0017316554440185428,
+      "future_0_7s_base_yaw_rms_rad_s": 0.04484894499182701,
+      "future_0_7s_stance_disagreement": 0.06488453596830368,
+      "start_delay_abs_difference_s": 0.2581525542337299,
+      "stop_delay_abs_difference_s": 0.3851560531840448
+    },
+    "bins": {
+      "0-0.12": {
+        "pairs": 6203,
+        "input_rms_median": 0.021557297557592392,
+        "stance_disagreement": 0.012252136133611202,
+        "both_diagonal_pairs": 4118,
+        "opposite_fraction_when_both_diagonal": 0.0,
+        "future_0_7s_leg_rms_rad": 0.01761903613805771,
+        "future_0_7s_wheel_rms_rad_s": 0.05802132934331894,
+        "future_0_7s_arm_rms_rad": 9.02050132367549e-08,
+        "future_0_7s_base_xy_rms_m_s": 0.000853691075462848,
+        "future_0_7s_base_yaw_rms_rad_s": 0.02693970873951912,
+        "future_0_7s_stance_disagreement": 0.04333386942744255,
+        "start_delay_abs_difference_s": 0.2514170562630985,
+        "stop_delay_abs_difference_s": 0.37646945026600037
+      },
+      "0.12-0.24": {
+        "pairs": 735,
+        "input_rms_median": 0.15952475368976593,
+        "stance_disagreement": 0.05170068144798279,
+        "both_diagonal_pairs": 525,
+        "opposite_fraction_when_both_diagonal": 0.0,
+        "future_0_7s_leg_rms_rad": 0.03978670388460159,
+        "future_0_7s_wheel_rms_rad_s": 0.17877131700515747,
+        "future_0_7s_arm_rms_rad": 8.517892524650961e-08,
+        "future_0_7s_base_xy_rms_m_s": 0.0010575727792456746,
+        "future_0_7s_base_yaw_rms_rad_s": 0.08628413826227188,
+        "future_0_7s_stance_disagreement": 0.1629931926727295,
+        "start_delay_abs_difference_s": 0.32685714285714285,
+        "stop_delay_abs_difference_s": 0.41480272108843536
+      },
+      "0.24-0.4": {
+        "pairs": 131,
+        "input_rms_median": 0.2772713005542755,
+        "stance_disagreement": 0.06106870248913765,
+        "both_diagonal_pairs": 107,
+        "opposite_fraction_when_both_diagonal": 0.009345794096589088,
+        "future_0_7s_leg_rms_rad": 0.05697467178106308,
+        "future_0_7s_wheel_rms_rad_s": 0.297349214553833,
+        "future_0_7s_arm_rms_rad": 7.115158950909972e-08,
+        "future_0_7s_base_xy_rms_m_s": 0.009622661396861076,
+        "future_0_7s_base_yaw_rms_rad_s": 0.1310289055109024,
+        "future_0_7s_stance_disagreement": 0.19847328960895538,
+        "start_delay_abs_difference_s": 0.300763358778626,
+        "stop_delay_abs_difference_s": 0.49389312977099226
+      },
+      "0.4-inf": {
+        "pairs": 76,
+        "input_rms_median": 0.7011863589286804,
+        "stance_disagreement": 0.6973684430122375,
+        "both_diagonal_pairs": 31,
+        "opposite_fraction_when_both_diagonal": 0.6451612710952759,
+        "future_0_7s_leg_rms_rad": 0.0850486159324646,
+        "future_0_7s_wheel_rms_rad_s": 0.3447345793247223,
+        "future_0_7s_arm_rms_rad": 2.984118907534139e-08,
+        "future_0_7s_base_xy_rms_m_s": 0.007211510557681322,
+        "future_0_7s_base_yaw_rms_rad_s": 0.16814449429512024,
+        "future_0_7s_stance_disagreement": 0.6447368264198303,
+        "start_delay_abs_difference_s": 0.07000000000000002,
+        "stop_delay_abs_difference_s": 0.6200000000000001
+      }
+    },
+    "four_grounded_history": {
+      "valid": {
+        "pairs": 975,
+        "input_rms_median": 0.017031485214829445,
+        "stance_disagreement": 0.0,
+        "both_diagonal_pairs": 0,
+        "opposite_fraction_when_both_diagonal": null,
+        "future_0_7s_leg_rms_rad": 0.03444412723183632,
+        "future_0_7s_wheel_rms_rad_s": 0.07416701316833496,
+        "future_0_7s_arm_rms_rad": 8.480613189476571e-08,
+        "future_0_7s_base_xy_rms_m_s": 8.092944335658103e-05,
+        "future_0_7s_base_yaw_rms_rad_s": 0.03690306842327118,
+        "future_0_7s_stance_disagreement": 0.16328205168247223,
+        "start_delay_abs_difference_s": 0.21944615384615382,
+        "stop_delay_abs_difference_s": 0.3258666666666667
+      },
+      "bins": {
+        "0-0.12": {
+          "pairs": 911,
+          "input_rms_median": 0.016022920608520508,
+          "stance_disagreement": 0.0,
+          "both_diagonal_pairs": 0,
+          "opposite_fraction_when_both_diagonal": null,
+          "future_0_7s_leg_rms_rad": 0.029336892068386078,
+          "future_0_7s_wheel_rms_rad_s": 0.056304920464754105,
+          "future_0_7s_arm_rms_rad": 8.506313520229014e-08,
+          "future_0_7s_base_xy_rms_m_s": 3.751551776076667e-05,
+          "future_0_7s_base_yaw_rms_rad_s": 0.027286803349852562,
+          "future_0_7s_stance_disagreement": 0.13699232041835785,
+          "start_delay_abs_difference_s": 0.20388583973655328,
+          "stop_delay_abs_difference_s": 0.307244785949506
+        },
+        "0.12-0.24": {
+          "pairs": 56,
+          "input_rms_median": 0.16063396632671356,
+          "stance_disagreement": 0.0,
+          "both_diagonal_pairs": 0,
+          "opposite_fraction_when_both_diagonal": null,
+          "future_0_7s_leg_rms_rad": 0.07204420119524002,
+          "future_0_7s_wheel_rms_rad_s": 0.193392813205719,
+          "future_0_7s_arm_rms_rad": 7.959663861356603e-08,
+          "future_0_7s_base_xy_rms_m_s": 0.0002386735868640244,
+          "future_0_7s_base_yaw_rms_rad_s": 0.09904497116804123,
+          "future_0_7s_stance_disagreement": 0.5178571343421936,
+          "start_delay_abs_difference_s": 0.43892857142857145,
+          "stop_delay_abs_difference_s": 0.5728571428571428
+        },
+        "0.24-0.4": {
+          "pairs": 8,
+          "input_rms_median": 0.25627952814102173,
+          "stance_disagreement": 0.0,
+          "both_diagonal_pairs": 0,
+          "opposite_fraction_when_both_diagonal": null,
+          "future_0_7s_leg_rms_rad": 0.10125615447759628,
+          "future_0_7s_wheel_rms_rad_s": 0.2181430459022522,
+          "future_0_7s_arm_rms_rad": 9.064022776783531e-08,
+          "future_0_7s_base_xy_rms_m_s": 0.0004890855634585023,
+          "future_0_7s_base_yaw_rms_rad_s": 0.11187770217657089,
+          "future_0_7s_stance_disagreement": 0.675000011920929,
+          "start_delay_abs_difference_s": 0.45500000000000007,
+          "stop_delay_abs_difference_s": 0.7175
+        }
+      }
+    },
+    "focus_588_387": {
+      "pairs": 1,
+      "input_rms_median": 0.29127365350723267,
+      "stance_disagreement": 0.0,
+      "both_diagonal_pairs": 0,
+      "opposite_fraction_when_both_diagonal": null,
+      "future_0_7s_leg_rms_rad": 0.09248194098472595,
+      "future_0_7s_wheel_rms_rad_s": 0.1007484570145607,
+      "future_0_7s_arm_rms_rad": 2.3736782798755563e-16,
+      "future_0_7s_base_xy_rms_m_s": 0.0,
+      "future_0_7s_base_yaw_rms_rad_s": 0.03259780630469322,
+      "future_0_7s_stance_disagreement": 0.8999999761581421,
+      "start_delay_abs_difference_s": 0.24,
+      "stop_delay_abs_difference_s": 0.3,
+      "frames_588_387": [
+        2110,
+        2092
+      ],
+      "offset_s_588_387": [
+        1.78,
+        1.98
+      ],
+      "command_588_387": [
+        [
+          0.0,
+          0.0,
+          -0.1735689789056778,
+          0.4528476595878601,
+          1.9669532775878906e-06,
+          0.24903243780136108
+        ],
+        [
+          0.0,
+          0.0,
+          -0.20676453411579132,
+          0.4528476595878601,
+          1.9073486328125e-06,
+          0.24903243780136108
+        ]
+      ],
+      "stance_code_588_387": [
+        15,
+        15
+      ],
+      "current_leg_difference_rad": 0.0687306672334671
+    }
+  }
+}

@@ -11,6 +11,14 @@ def heading(yaw):
     return np.array([np.cos(yaw), np.sin(yaw)])
 
 
+def forward_runway(start, end, yaw, minimum=.16):
+    """Check whether the next straight segment can enter the grasp heading."""
+    axis = heading(yaw)
+    delta = np.asarray(end) - start
+    lateral = np.array([-axis[1], axis[0]])
+    return delta @ axis >= minimum and abs(delta @ lateral) < 1e-6
+
+
 def curve(start, end, enter, leave, u):
     """Septic position and tangent with straight jets at both junctions."""
     displacement = end - start

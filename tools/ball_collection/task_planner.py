@@ -7,7 +7,7 @@ from scipy.spatial.transform import Rotation
 
 from .base_trajectory import speed_profile
 from .grasp import grasp_base_position, grasp_rotation
-from .navigation import connection, heading, moving_turn
+from .navigation import connection, forward_runway, heading, moving_turn
 from .scene import FINGER_TRAVEL
 from .trajectories import derivative, quintic_hermite, smootherstep, unwrap_near
 
@@ -83,6 +83,7 @@ class Timeline:
         self.navigation = navigation or {}
         self.navigate_continuously = self.continuous and self.navigation.get("mode", "v2") != "v2"
         self.forward_transport = self.navigation.get("loaded_transport") == "turn_then_forward"
+        self.aligned_approach = self.navigation.get("mode") == "aligned_segments"
         self.stop_reason_dtype = "<U20" if "balls" in scene else "<U32"
 
     def add(self, phase, seconds, *, base=None, speed=None, arm=None, jaws=None,
@@ -231,6 +232,8 @@ class Timeline:
 
     def connect(self, point, obstacles, phase, exit_yaw, terminal_speed):
         """Join a task runway. Brake or pivot only when a moving join loses clearance."""
+        if self.aligned_approach:
+            return self.connect_aligned(point, obstacles, phase, exit_yaw, terminal_speed)
         point = np.asarray(point)
         start = self.base[:2]
         entry_yaw = self.base[4]
@@ -320,6 +323,53 @@ class Timeline:
         self.events.append({"name": f"navigation_{phase.lower()}", "ball_id": self.ball,
                             "frame": self.frame, "time_s": self.frame * self.dt, "mode": mode})
 
+    def connect_aligned(self, point, obstacles, phase, exit_yaw, terminal_speed):
+        """Travel forward on each leg, with a stationary pivot before the grasp runway."""
+        if np.linalg.norm(self.velocity[:2]) > 1e-6:
+            raise ValueError("Aligned navigation requires a stopped approach origin")
+        point = np.asarray(point)
+        start = self.base[:2]
+        axis = heading(exit_yaw)
+        candidates = []
+        direct = forward_runway(start, point, exit_yaw) and clear_segment(start, point, obstacles)
+        if direct:
+            candidates.append((0., []))
+        for distance in (() if direct else (.24, .40, .62, .84)):
+            entry = point - distance * axis
+            if not clear_segment(entry, point, obstacles):
+                continue
+            try:
+                legs = route_waypoints(start, entry, obstacles)
+            except ValueError:
+                continue
+            angle = self.base[4]
+            score = distance / self.config["travel_speed"]
+            origin = start
+            for end in legs:
+                delta = end - origin
+                length = np.linalg.norm(delta)
+                if length > 1e-6:
+                    bearing = unwrap_near(np.arctan2(delta[1], delta[0]), angle)
+                    score += length / self.config["travel_speed"]
+                    score += 1.875 * abs(bearing - angle) / self.config["turn_rate"]
+                    angle = bearing
+                origin = end
+            score += 1.875 * abs(unwrap_near(exit_yaw, angle) - angle) / self.config["turn_rate"]
+            candidates.append((score, legs))
+        if not candidates:
+            raise ValueError(f"No aligned runway from {start.round(3)} to {point.round(3)}")
+        for waypoint in min(candidates, key=lambda item: item[0])[1]:
+            self.move(waypoint, phase)
+        self.turn(exit_yaw, phase)
+        self.event("grasp_heading_aligned")
+        aligned = self.frame
+        target = self.base.copy()
+        target[:2] = point
+        self.add(phase, 0., base=target, speed=terminal_speed, path=self.config["travel_speed"])
+        self.events.append({"name": f"navigation_{phase.lower()}", "ball_id": self.ball,
+                            "frame": self.frame, "time_s": self.frame * self.dt, "mode": "aligned_segments"})
+        return aligned
+
     def pick_entry_distance(self):
         if not self.continuous:
             return 0.
@@ -404,9 +454,11 @@ def approach_candidates(plan, remaining, template, ball_id, *, random_scene=Fals
             continue
         cost = np.linalg.norm(prepare - plan.base[:2]) + .12 * abs(yaw - plan.base[4])
         all_obstacles = [*obstacles, (ball, .52)]
-        if not clear_segment(plan.base[:2], prepare, all_obstacles):
+        clear_entry = clear_segment(plan.base[:2], prepare, all_obstacles)
+        if not clear_entry:
             cost += 1.
-        choices.append((cost, yaw, prepare, target, all_obstacles))
+        direct = clear_entry and forward_runway(plan.base[:2], prepare, yaw)
+        choices.append(((plan.aligned_approach and not direct, cost), yaw, prepare, target, all_obstacles))
     return [item[1:] for item in sorted(choices, key=lambda item: item[0])]
 
 
@@ -740,9 +792,21 @@ def place(plan, scene, template, bridge, remaining, xy, *, check_runway=False):
         target[:2] = end_base - .15 * axis
         plan.add("TRANSITION", 1.08, base=target, speed=-.20, arm=None if boundary else bridge)
         target[:2] = end_base - .32 * axis
-        exit_speed = -.10 if plan.navigate_continuously else 0.
-        plan.add("TRANSITION", 1.14 if exit_speed else 1.22, base=target, speed=exit_speed,
-                 arm=plan.carry, stop_reason="direction_reversal")
+        if plan.aligned_approach:
+            pivot_radius = .66  # Existing basket travel disk plus pivot clearance.
+            displacement = target[:2] - plan.basket
+            if np.linalg.norm(displacement) < pivot_radius:
+                along = displacement @ axis
+                extra = along + np.sqrt(pivot_radius**2 - np.linalg.norm(displacement - along * axis)**2)
+                target[:2] -= (extra + .01) * axis
+            if not clear_segment(plan.base[:2], target[:2], remaining_balls):
+                raise ValueError("Basket withdrawal to a stopped pivot is obstructed")
+            plan.add("TRANSITION", 0., base=target, path=.20, arm=plan.carry,
+                     stop_reason="withdrawal_stop")
+        else:
+            exit_speed = -.10 if plan.navigate_continuously else 0.
+            plan.add("TRANSITION", 1.14 if exit_speed else 1.22, base=target, speed=exit_speed,
+                     arm=plan.carry, stop_reason="direction_reversal")
         if boundary or goal_deployment:
             plan.schedule_arm("TRANSITION", retract_start, plan.frame, clear_arm, plan.carry)
     else:
@@ -758,7 +822,10 @@ def approach_and_pick(plan, template, bridge, geometry):
     config = plan.config
     approach_start = plan.frame
     if plan.navigate_continuously:
-        plan.connect(pre, obstacles, "APPROACH", yaw, .06)
+        aligned = plan.connect(pre, obstacles, "APPROACH", yaw, .06)
+        if plan.aligned_approach:
+            approach_start = aligned
+            yaw = plan.base[4]
     else:
         plan.route(pre, obstacles, "APPROACH", yaw)
         plan.turn(yaw, "APPROACH")
@@ -786,7 +853,7 @@ def random_pick_and_place(plan, scene, remaining, slots, template, bridge, stage
         excluded = avoid.get("heading", {}).get(ball, [])
         geometries = [g for g in geometries
                       if all(abs(unwrap_near(g[0], yaw) - yaw) > .30 for yaw in excluded)]
-        for geometry in geometries[:8]:
+        for geometry in geometries if plan.aligned_approach else geometries[:8]:
             trial = plan.fork()
             trial.ball = ball
             trial.order.append(ball)
@@ -819,7 +886,8 @@ def plan_reference(stage, scene, config, template, arm, navigation=None, *, avoi
         raise ValueError("arm_approach requires boundary_constrained with continuous arm_timing")
     loaded_transport = (navigation or {}).get("loaded_transport")
     if loaded_transport is not None and (loaded_transport != "turn_then_forward" or approach is None
-                                         or navigation.get("mode") not in ("combined_motion", "continuous_path")):
+                                         or navigation.get("mode") not in (
+                                             "combined_motion", "continuous_path", "aligned_segments")):
         raise ValueError("navigation.loaded_transport requires turn_then_forward with continuous navigation "
                          "and boundary_constrained arm_approach")
     if timing:

@@ -212,8 +212,9 @@ def main():
     migration = read(rl / "migration.json")
     summary = root / "m1_cvae_teacher_transfer_training.md"
     report = ["# M1 CVAE Teacher 表征适配与续训", "",
-              f"运行目录为 `{args.run.resolve()}`。正式训练耗时 {training['local_elapsed_s']/60:.1f} 分钟，"
+              f"运行目录为 `{args.run.resolve()}`。正式训练耗时 {training['elapsed_s']/60:.1f} 分钟，"
               f"完成 {training['counts']['actor_updates']} 次 Actor 更新。", "",
+              f"正式计时前的 World Model 预热和 Critic 校准共用时 {training['wm_warmup_s']/60:.1f} 分钟。", "",
               f"修复使用 {repair['physical_samples']:,} 个真实样本，{repair['seconds']/60:.1f} 分钟，"
               f"完成 {repair['updates']:,} 次更新。冻结模块逐张量相等，同输入确定性动作逐元素相等。", "",
               f"源 Teacher SHA-256 为 `{migration['source_teacher_sha256']}`。迁移只读取权重，"

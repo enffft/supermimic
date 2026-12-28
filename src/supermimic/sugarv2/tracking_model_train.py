@@ -531,6 +531,7 @@ def train_loop(args, original, lane, development, preparation_start):
         ],
     }
     iteration, spent, best_score, best_pair = 0, 0.0, None, None
+    wm_warmup_s = 0.0
     critic_calibrated = args.reward_version == "baseline"
     bank_warm_start = getattr(args, "bank_warm_start", None)
     actor_ready_cycle = args.warmup
@@ -586,6 +587,7 @@ def train_loop(args, original, lane, development, preparation_start):
             spent = json.loads(path.with_name("clock.json").read_text())["elapsed_s"]
         learner.clock = LearningClock(**saved["counts"])
         migration = saved.get("migration")
+        wm_warmup_s = saved.get("wm_warmup_s", 0.0)
         if migration is not None:
             write_json(args.output / "migration.json", migration)
         if args.resume or bank_warm_start:
@@ -611,7 +613,6 @@ def train_loop(args, original, lane, development, preparation_start):
                 "source": str(path), "inherited": ["models", "optimizers", "normalization", "learning_counts"],
                 "fresh": ["replay", "physical_lanes", "reference_clock", "history", "noise", "rng", "difficulty"],
                 "actor_ready_cycle": actor_ready_cycle,
-                **({"migration": migration} if migration is not None else {}),
                 "old_references": saved["contract"]["references"], "new_references": contract["references"],
             })
         else:
@@ -656,6 +657,7 @@ def train_loop(args, original, lane, development, preparation_start):
         checkpoints.best(best_pair)
     preparation_s = perf_counter() - preparation_start
     started = perf_counter()
+    joint_started = started if migration is None or learner.clock.actor_updates else None
     sampled_actor_update = -1
     clock = learner.clock
     last_saved = None
@@ -667,7 +669,7 @@ def train_loop(args, original, lane, development, preparation_start):
     last_eval_real = None
 
     def elapsed():
-        return spent + perf_counter() - started
+        return spent if joint_started is None else spent + perf_counter() - joint_started
 
     def pair():
         return {
@@ -725,6 +727,7 @@ def train_loop(args, original, lane, development, preparation_start):
                 "best_pair": best_pair,
                 "critic_calibrated": critic_calibrated,
                 "actor_ready_cycle": actor_ready_cycle,
+                **({"migration": migration, "wm_warmup_s": wm_warmup_s} if migration is not None else {}),
             },
             pair(),
             elapsed,
@@ -883,6 +886,10 @@ def train_loop(args, original, lane, development, preparation_start):
                 continue
             if not critic_calibrated:
                 calibrate_value()
+            if joint_started is None:
+                joint_started = perf_counter()
+                wm_warmup_s += joint_started - started
+                write_json(args.output / "warmup.json", {"elapsed_s": wm_warmup_s, "counts": asdict(clock)})
             sample_started = perf_counter()
             seed, indices = replay.sample_actor(args.actor_batch, candidates, sample_rng, indices=True)
             sampled = perf_counter()
@@ -999,6 +1006,7 @@ def train_loop(args, original, lane, development, preparation_start):
             "local_elapsed_s": elapsed() - spent,
             "replay_bytes": replay.bytes,
             "preparation_s": preparation_s,
+            **({"wm_warmup_s": wm_warmup_s} if migration is not None else {}),
             "elapsed_s": elapsed(),
             "best_score": best_score,
         },

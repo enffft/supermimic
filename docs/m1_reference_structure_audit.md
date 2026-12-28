@@ -1,6 +1,6 @@
 # M1 多球参考结构与因果对角步态审计
 
-在相同场景的 40 组配对中，统一导航将共同通过布局的球间转向和平移重叠从 2.35 秒降为 0。因果步态把首次摆动对角组与转向符号的一致率提高到 96.5%，近邻的支撑时序结果则有进有退。完整几何通过数为 A 40、B 25、C 31。**当前不建议大规模重建 Motion Bank。**
+原审计在相同场景的 40 组配对中，统一导航将共同通过布局的球间转向和平移重叠从 2.35 秒降为 0。因果步态把首次摆动对角组与转向符号的一致率提高到 96.5%，近邻的支撑时序结果则有进有退。原完整几何通过数为 A 40、B 25、C 31。[抓取姿态复验](#c-组抓取姿态复验)将 C 提高至 40/40，[新种子审核](#1000-个新种子的生成审核)最终汇集 1,000 条几何合格参考。
 
 ## 原参考生成机制
 
@@ -113,3 +113,32 @@ A/B/C 验证了结构统一和因果调度的两项具体收益。当前版本�
 A/B 五布局短测中，修改前后的审计入口产生相同通过结果和相同运动数组。A 组 77、588 的本次结果与历史归档有差异，两版审计入口均重现这一差异。
 
 本地复验目录为 `logs/m1_multiball/reference_workspace_repair_20261228_100435`，其中 `height_285/C/427.json` 为修复后审核结果，`layout_427_C_fixed.mp4` 为完整运动学回放。原 31/40 配置及命令可在提交 `f4f2eeb` 上复跑。
+
+## 1,000 个新种子的生成审核
+
+以修复后的 C 配置，通过正式生成入口顺序尝试种子 730000–730999。这些种子与历史 rolled Motion Bank 无重合。8 个 CPU worker 用时 21.18 分钟，933/1,000 条通过完整几何审核。
+
+| 球数 | 尝试 | 几何审核通过 |
+|---|---:|---:|
+| 1 | 248 | 209 |
+| 2 | 246 | 241 |
+| 3 | 255 | 245 |
+| 4 | 251 | 238 |
+| 总计 | 1,000 | 933 |
+
+67 条拒收包括 26 条初始布局间距不足、4 条轮腿工作区越界和 37 条篮筐碰撞。其中 34 条轮足与篮筐的首次碰撞位于最近的释放帧或之后。进入解析动力学筛查的 970 条中，全轨通过数为 0。该筛查结果单独保存，几何参考的数据量与实际物理闭环能力分别验证。
+
+从种子 731000 起补样，73 次尝试取得 67 条合格参考，用时 1.47 分钟。主样本和补样组成恰好 1,000 条参考，1–4 球分别为 231、259、261、249 条。最终索引中的种子互异、配置和生成器身份一致，逐条校验了参考文件和必要数组。全轨解析动力学通过数为 0/1,000，逐轨计算后取均值的逐帧通过率为 77.95%。[逐种子审核及入库结果](results/m1_reference_structure/scale_1000_seeds.csv)
+
+本地 `logs/m1_multiball/reference_workspace_repair_20261228_100435/bank_1000/index.json` 为标准 Motion Bank 索引，`qualified_1000.jsonl` 保存原始归档路径。补样达到目标后额外完成的 10 条在途尝试也记录在 CSV 中，统计分母及最终索引以 CSV 中的 `within_run_target` 和 `selected_in_bank` 字段为准。
+
+```bash
+export PYTHONPATH="$PWD/src:$PWD:$PWD/logs/m1_dynamic_deps"
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+out="$(mktemp -d logs/m1_multiball/c_reference_scale.XXXXXXXX)"
+config=experiments/m1_motion_generation/20261228_causal_multiball/causal.yaml
+python -m tools.ball_collection.dynamic_bank --config "$config" \
+  --output "$out/scale_1000" --workers 8 --seed 730000 --attempts 1000
+python -m tools.ball_collection.dynamic_bank --config "$config" \
+  --output "$out/supplement" --workers 8 --seed 731000 --attempts 250 --count 67
+```

@@ -1,0 +1,2042 @@
+[
+  {
+    "clip": 0,
+    "episode": 541,
+    "policy": "student",
+    "trace": "000_541_student.npz",
+    "frames": 634,
+    "reason": "severe_tracking",
+    "initial_task": 0,
+    "initial_placed": 0,
+    "invalid_frames": 0,
+    "success": false,
+    "drops": 0,
+    "new_placements": 0,
+    "short_response": {
+      "0": {
+        "xy_mm": 0.0,
+        "yaw_deg": 0.0,
+        "tcp_mm": 0.0002384185791015625
+      },
+      "0.25": {
+        "xy_mm": 0.6471518874168396,
+        "yaw_deg": 0.15541411936283112,
+        "tcp_mm": 1.7474719285964966
+      },
+      "0.5": {
+        "xy_mm": 0.9887986779212952,
+        "yaw_deg": 0.030148454010486603,
+        "tcp_mm": 2.4135444164276123
+      },
+      "1": {
+        "xy_mm": 3.8541409969329834,
+        "yaw_deg": 0.23506778478622437,
+        "tcp_mm": 8.550507545471191
+      },
+      "2": {
+        "xy_mm": 21.921833038330078,
+        "yaw_deg": 1.900787115097046,
+        "tcp_mm": 36.91115951538086
+      }
+    },
+    "tracking_0_2s": {
+      "xy_mm": 8.587020874023438,
+      "yaw_deg": 0.5050024390220642,
+      "tcp_mm": 17.787683486938477
+    },
+    "rotation_0_2s": {
+      "frames": 0,
+      "diagonal_fraction": null,
+      "swing_recall": null,
+      "four_contact_fraction": null
+    },
+    "targets": {
+      "1": {
+        "reached": true,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": 47.23625564575195,
+        "jaw_at_min_distance_mm": 26.469974517822266,
+        "reference_jaw_at_min_distance_mm": 27.499996185302734
+      },
+      "2": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      },
+      "3": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      },
+      "4": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      }
+    }
+  },
+  {
+    "clip": 1,
+    "episode": 11,
+    "policy": "student",
+    "trace": "001_11_student.npz",
+    "frames": 568,
+    "reason": "severe_tracking",
+    "initial_task": 0,
+    "initial_placed": 0,
+    "invalid_frames": 0,
+    "success": false,
+    "drops": 0,
+    "new_placements": 0,
+    "short_response": {
+      "0": {
+        "xy_mm": 0.0,
+        "yaw_deg": 0.0,
+        "tcp_mm": 0.00027314279577694833
+      },
+      "0.25": {
+        "xy_mm": 1.0888416767120361,
+        "yaw_deg": 0.15567366778850555,
+        "tcp_mm": 1.8404457569122314
+      },
+      "0.5": {
+        "xy_mm": 2.5451903343200684,
+        "yaw_deg": 0.12508808076381683,
+        "tcp_mm": 3.806976318359375
+      },
+      "1": {
+        "xy_mm": 10.529739379882812,
+        "yaw_deg": 1.6874390840530396,
+        "tcp_mm": 19.22356605529785
+      },
+      "2": {
+        "xy_mm": 34.049617767333984,
+        "yaw_deg": 6.277954578399658,
+        "tcp_mm": 82.4810562133789
+      }
+    },
+    "tracking_0_2s": {
+      "xy_mm": 16.805707931518555,
+      "yaw_deg": 3.4058921337127686,
+      "tcp_mm": 42.314369201660156
+    },
+    "rotation_0_2s": {
+      "frames": 22,
+      "diagonal_fraction": 0.4090909090909091,
+      "swing_recall": 0.36363636363636365,
+      "four_contact_fraction": 0.3181818181818182
+    },
+    "targets": {
+      "1": {
+        "reached": true,
+        "inside_45mm_s": 6.12,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 25,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": 32.84103012084961,
+        "jaw_at_min_distance_mm": 48.80645751953125,
+        "reference_jaw_at_min_distance_mm": 50.0
+      },
+      "2": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      },
+      "3": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      },
+      "4": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      }
+    }
+  },
+  {
+    "clip": 2,
+    "episode": 798,
+    "policy": "student",
+    "trace": "002_798_student.npz",
+    "frames": 656,
+    "reason": "grasp_end_timeout",
+    "initial_task": 0,
+    "initial_placed": 0,
+    "invalid_frames": 0,
+    "success": false,
+    "drops": 0,
+    "new_placements": 0,
+    "short_response": {
+      "0": {
+        "xy_mm": 0.0,
+        "yaw_deg": 0.0,
+        "tcp_mm": 0.0002384185791015625
+      },
+      "0.25": {
+        "xy_mm": 1.083311915397644,
+        "yaw_deg": 0.15755879878997803,
+        "tcp_mm": 1.2641098499298096
+      },
+      "0.5": {
+        "xy_mm": 1.0268505811691284,
+        "yaw_deg": 0.07425781339406967,
+        "tcp_mm": 0.9601728320121765
+      },
+      "1": {
+        "xy_mm": 9.959088325500488,
+        "yaw_deg": 1.8774412870407104,
+        "tcp_mm": 8.416037559509277
+      },
+      "2": {
+        "xy_mm": 61.4352912902832,
+        "yaw_deg": 1.1724770069122314,
+        "tcp_mm": 80.78956604003906
+      }
+    },
+    "tracking_0_2s": {
+      "xy_mm": 26.41881561279297,
+      "yaw_deg": 1.4941095113754272,
+      "tcp_mm": 32.213321685791016
+    },
+    "rotation_0_2s": {
+      "frames": 44,
+      "diagonal_fraction": 0.09090909090909091,
+      "swing_recall": 0.17045454545454544,
+      "four_contact_fraction": 0.6363636363636364
+    },
+    "targets": {
+      "1": {
+        "reached": true,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": 129.73976135253906,
+        "jaw_at_min_distance_mm": 49.94596862792969,
+        "reference_jaw_at_min_distance_mm": 50.0
+      },
+      "2": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      },
+      "3": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      },
+      "4": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      }
+    }
+  },
+  {
+    "clip": 3,
+    "episode": 740,
+    "policy": "student",
+    "trace": "003_740_student.npz",
+    "frames": 612,
+    "reason": "severe_tracking",
+    "initial_task": 0,
+    "initial_placed": 0,
+    "invalid_frames": 0,
+    "success": false,
+    "drops": 0,
+    "new_placements": 0,
+    "short_response": {
+      "0": {
+        "xy_mm": 0.0,
+        "yaw_deg": 0.0,
+        "tcp_mm": 0.0003375039086677134
+      },
+      "0.25": {
+        "xy_mm": 0.7918447852134705,
+        "yaw_deg": 0.18720181286334991,
+        "tcp_mm": 1.6014200448989868
+      },
+      "0.5": {
+        "xy_mm": 1.514072060585022,
+        "yaw_deg": 0.08973502367734909,
+        "tcp_mm": 3.32753324508667
+      },
+      "1": {
+        "xy_mm": 2.4604105949401855,
+        "yaw_deg": 0.34179630875587463,
+        "tcp_mm": 9.670210838317871
+      },
+      "2": {
+        "xy_mm": 2.9798803329467773,
+        "yaw_deg": 0.8549893498420715,
+        "tcp_mm": 7.451056957244873
+      }
+    },
+    "tracking_0_2s": {
+      "xy_mm": 2.073683500289917,
+      "yaw_deg": 0.3566799461841583,
+      "tcp_mm": 6.579404354095459
+    },
+    "rotation_0_2s": {
+      "frames": 0,
+      "diagonal_fraction": null,
+      "swing_recall": null,
+      "four_contact_fraction": null
+    },
+    "targets": {
+      "1": {
+        "reached": true,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": 77.1279525756836,
+        "jaw_at_min_distance_mm": 49.72700500488281,
+        "reference_jaw_at_min_distance_mm": 50.0
+      },
+      "2": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      },
+      "3": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      },
+      "4": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      }
+    }
+  },
+  {
+    "clip": 4,
+    "episode": 103,
+    "policy": "student",
+    "trace": "004_103_student.npz",
+    "frames": 606,
+    "reason": "severe_tracking",
+    "initial_task": 0,
+    "initial_placed": 0,
+    "invalid_frames": 0,
+    "success": false,
+    "drops": 0,
+    "new_placements": 0,
+    "short_response": {
+      "0": {
+        "xy_mm": 0.0,
+        "yaw_deg": 0.0,
+        "tcp_mm": 0.0002665600914042443
+      },
+      "0.25": {
+        "xy_mm": 0.6673418283462524,
+        "yaw_deg": 0.15560536086559296,
+        "tcp_mm": 1.7519631385803223
+      },
+      "0.5": {
+        "xy_mm": 1.103063702583313,
+        "yaw_deg": 0.019903169944882393,
+        "tcp_mm": 2.439842700958252
+      },
+      "1": {
+        "xy_mm": 3.6349189281463623,
+        "yaw_deg": 0.06151267886161804,
+        "tcp_mm": 8.58611011505127
+      },
+      "2": {
+        "xy_mm": 17.255552291870117,
+        "yaw_deg": 2.8197615146636963,
+        "tcp_mm": 39.7662467956543
+      }
+    },
+    "tracking_0_2s": {
+      "xy_mm": 8.61127758026123,
+      "yaw_deg": 0.831946849822998,
+      "tcp_mm": 13.405280113220215
+    },
+    "rotation_0_2s": {
+      "frames": 0,
+      "diagonal_fraction": null,
+      "swing_recall": null,
+      "four_contact_fraction": null
+    },
+    "targets": {
+      "1": {
+        "reached": true,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": 63.52345657348633,
+        "jaw_at_min_distance_mm": 49.51567459106445,
+        "reference_jaw_at_min_distance_mm": 50.0
+      },
+      "2": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      },
+      "3": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      },
+      "4": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      }
+    }
+  },
+  {
+    "clip": 5,
+    "episode": 588,
+    "policy": "student",
+    "trace": "005_588_student.npz",
+    "frames": 769,
+    "reason": "grasp_end_timeout",
+    "initial_task": 0,
+    "initial_placed": 0,
+    "invalid_frames": 0,
+    "success": false,
+    "drops": 0,
+    "new_placements": 0,
+    "short_response": {
+      "0": {
+        "xy_mm": 0.0,
+        "yaw_deg": 0.0,
+        "tcp_mm": 0.0002654122363310307
+      },
+      "0.25": {
+        "xy_mm": 0.682895302772522,
+        "yaw_deg": 0.04436890780925751,
+        "tcp_mm": 2.112597942352295
+      },
+      "0.5": {
+        "xy_mm": 1.1369273662567139,
+        "yaw_deg": 0.00035516981733962893,
+        "tcp_mm": 0.8231855630874634
+      },
+      "1": {
+        "xy_mm": 2.5982587337493896,
+        "yaw_deg": 0.2684537470340729,
+        "tcp_mm": 2.8227386474609375
+      },
+      "2": {
+        "xy_mm": 10.189906120300293,
+        "yaw_deg": 0.8580629825592041,
+        "tcp_mm": 15.00477123260498
+      }
+    },
+    "tracking_0_2s": {
+      "xy_mm": 5.717471599578857,
+      "yaw_deg": 0.5474050045013428,
+      "tcp_mm": 8.116304397583008
+    },
+    "rotation_0_2s": {
+      "frames": 24,
+      "diagonal_fraction": 0.6666666666666666,
+      "swing_recall": 0.7083333333333334,
+      "four_contact_fraction": 0.20833333333333334
+    },
+    "targets": {
+      "1": {
+        "reached": true,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": 73.94157409667969,
+        "jaw_at_min_distance_mm": 28.970882415771484,
+        "reference_jaw_at_min_distance_mm": 27.499996185302734
+      },
+      "2": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      },
+      "3": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      },
+      "4": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      }
+    }
+  },
+  {
+    "clip": 6,
+    "episode": 741,
+    "policy": "student",
+    "trace": "006_741_student.npz",
+    "frames": 733,
+    "reason": "severe_tracking",
+    "initial_task": 0,
+    "initial_placed": 0,
+    "invalid_frames": 0,
+    "success": false,
+    "drops": 0,
+    "new_placements": 0,
+    "short_response": {
+      "0": {
+        "xy_mm": 0.0,
+        "yaw_deg": 0.0,
+        "tcp_mm": 0.00025288108736276627
+      },
+      "0.25": {
+        "xy_mm": 1.2308971881866455,
+        "yaw_deg": 0.14508722722530365,
+        "tcp_mm": 1.591992735862732
+      },
+      "0.5": {
+        "xy_mm": 1.325303077697754,
+        "yaw_deg": 0.17339059710502625,
+        "tcp_mm": 1.2412012815475464
+      },
+      "1": {
+        "xy_mm": 2.2930009365081787,
+        "yaw_deg": 0.49988090991973877,
+        "tcp_mm": 5.88467264175415
+      },
+      "2": {
+        "xy_mm": 16.98110008239746,
+        "yaw_deg": 1.9015179872512817,
+        "tcp_mm": 32.444427490234375
+      }
+    },
+    "tracking_0_2s": {
+      "xy_mm": 6.499777793884277,
+      "yaw_deg": 0.7751181125640869,
+      "tcp_mm": 12.082252502441406
+    },
+    "rotation_0_2s": {
+      "frames": 29,
+      "diagonal_fraction": 0.3793103448275862,
+      "swing_recall": 0.3620689655172414,
+      "four_contact_fraction": 0.3793103448275862
+    },
+    "targets": {
+      "1": {
+        "reached": true,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": 73.9539794921875,
+        "jaw_at_min_distance_mm": 44.644432067871094,
+        "reference_jaw_at_min_distance_mm": 50.0
+      },
+      "2": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      },
+      "3": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      },
+      "4": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      }
+    }
+  },
+  {
+    "clip": 7,
+    "episode": 731,
+    "policy": "student",
+    "trace": "007_731_student.npz",
+    "frames": 757,
+    "reason": "grasp_end_timeout",
+    "initial_task": 0,
+    "initial_placed": 0,
+    "invalid_frames": 0,
+    "success": false,
+    "drops": 0,
+    "new_placements": 0,
+    "short_response": {
+      "0": {
+        "xy_mm": 0.0,
+        "yaw_deg": 0.0,
+        "tcp_mm": 0.00026151430211029947
+      },
+      "0.25": {
+        "xy_mm": 0.7663754224777222,
+        "yaw_deg": 0.0521826408803463,
+        "tcp_mm": 2.0846312046051025
+      },
+      "0.5": {
+        "xy_mm": 1.2285468578338623,
+        "yaw_deg": 0.008428452536463737,
+        "tcp_mm": 0.7734775543212891
+      },
+      "1": {
+        "xy_mm": 2.912372350692749,
+        "yaw_deg": 0.28084370493888855,
+        "tcp_mm": 3.056648015975952
+      },
+      "2": {
+        "xy_mm": 5.769360542297363,
+        "yaw_deg": 0.5641599297523499,
+        "tcp_mm": 8.971732139587402
+      }
+    },
+    "tracking_0_2s": {
+      "xy_mm": 4.28666877746582,
+      "yaw_deg": 0.45086199045181274,
+      "tcp_mm": 6.0485920906066895
+    },
+    "rotation_0_2s": {
+      "frames": 30,
+      "diagonal_fraction": 0.7,
+      "swing_recall": 0.7666666666666667,
+      "four_contact_fraction": 0.16666666666666666
+    },
+    "targets": {
+      "1": {
+        "reached": true,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": 62.21590805053711,
+        "jaw_at_min_distance_mm": 49.95581817626953,
+        "reference_jaw_at_min_distance_mm": 50.0
+      },
+      "2": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      },
+      "3": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      },
+      "4": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      }
+    }
+  },
+  {
+    "clip": 8,
+    "episode": 579,
+    "policy": "student",
+    "trace": "008_579_student.npz",
+    "frames": 778,
+    "reason": "grasp_end_timeout",
+    "initial_task": 0,
+    "initial_placed": 0,
+    "invalid_frames": 0,
+    "success": false,
+    "drops": 0,
+    "new_placements": 0,
+    "short_response": {
+      "0": {
+        "xy_mm": 0.0,
+        "yaw_deg": 0.0,
+        "tcp_mm": 0.00025847851065918803
+      },
+      "0.25": {
+        "xy_mm": 0.7590207457542419,
+        "yaw_deg": 0.05342573672533035,
+        "tcp_mm": 1.9823789596557617
+      },
+      "0.5": {
+        "xy_mm": 1.5043060779571533,
+        "yaw_deg": 0.011297131888568401,
+        "tcp_mm": 0.9841741919517517
+      },
+      "1": {
+        "xy_mm": 3.3481943607330322,
+        "yaw_deg": 0.26188310980796814,
+        "tcp_mm": 3.4143898487091064
+      },
+      "2": {
+        "xy_mm": 5.374733924865723,
+        "yaw_deg": 0.8935935497283936,
+        "tcp_mm": 10.236248016357422
+      }
+    },
+    "tracking_0_2s": {
+      "xy_mm": 4.76632022857666,
+      "yaw_deg": 0.5181766152381897,
+      "tcp_mm": 6.5884270668029785
+    },
+    "rotation_0_2s": {
+      "frames": 25,
+      "diagonal_fraction": 0.68,
+      "swing_recall": 0.72,
+      "four_contact_fraction": 0.16
+    },
+    "targets": {
+      "1": {
+        "reached": true,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": 60.894264221191406,
+        "jaw_at_min_distance_mm": 49.96984100341797,
+        "reference_jaw_at_min_distance_mm": 50.0
+      },
+      "2": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      },
+      "3": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      },
+      "4": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      }
+    }
+  },
+  {
+    "clip": 9,
+    "episode": 840,
+    "policy": "student",
+    "trace": "009_840_student.npz",
+    "frames": 681,
+    "reason": "severe_tracking",
+    "initial_task": 0,
+    "initial_placed": 0,
+    "invalid_frames": 0,
+    "success": false,
+    "drops": 0,
+    "new_placements": 0,
+    "short_response": {
+      "0": {
+        "xy_mm": 0.0,
+        "yaw_deg": 0.0,
+        "tcp_mm": 0.00025474015274085104
+      },
+      "0.25": {
+        "xy_mm": 1.049555778503418,
+        "yaw_deg": 0.1144459918141365,
+        "tcp_mm": 1.668365478515625
+      },
+      "0.5": {
+        "xy_mm": 0.9479623436927795,
+        "yaw_deg": 0.1110503301024437,
+        "tcp_mm": 1.338265299797058
+      },
+      "1": {
+        "xy_mm": 2.7365057468414307,
+        "yaw_deg": 0.4162353277206421,
+        "tcp_mm": 5.59255313873291
+      },
+      "2": {
+        "xy_mm": 23.331485748291016,
+        "yaw_deg": 2.7255187034606934,
+        "tcp_mm": 45.71472930908203
+      }
+    },
+    "tracking_0_2s": {
+      "xy_mm": 8.495369911193848,
+      "yaw_deg": 1.1043083667755127,
+      "tcp_mm": 16.775955200195312
+    },
+    "rotation_0_2s": {
+      "frames": 31,
+      "diagonal_fraction": 0.45161290322580644,
+      "swing_recall": 0.3709677419354839,
+      "four_contact_fraction": 0.3225806451612903
+    },
+    "targets": {
+      "1": {
+        "reached": true,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": 54.77168655395508,
+        "jaw_at_min_distance_mm": 49.834224700927734,
+        "reference_jaw_at_min_distance_mm": 50.0
+      },
+      "2": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      },
+      "3": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      },
+      "4": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      }
+    }
+  },
+  {
+    "clip": 10,
+    "episode": 352,
+    "policy": "student",
+    "trace": "010_352_student.npz",
+    "frames": 721,
+    "reason": "severe_tracking",
+    "initial_task": 0,
+    "initial_placed": 0,
+    "invalid_frames": 0,
+    "success": false,
+    "drops": 0,
+    "new_placements": 0,
+    "short_response": {
+      "0": {
+        "xy_mm": 0.0,
+        "yaw_deg": 0.0,
+        "tcp_mm": 0.00025812425883486867
+      },
+      "0.25": {
+        "xy_mm": 0.7300863862037659,
+        "yaw_deg": 0.040079548954963684,
+        "tcp_mm": 2.2782533168792725
+      },
+      "0.5": {
+        "xy_mm": 0.7023360729217529,
+        "yaw_deg": 0.008920226246118546,
+        "tcp_mm": 0.668164074420929
+      },
+      "1": {
+        "xy_mm": 1.9155644178390503,
+        "yaw_deg": 0.28214141726493835,
+        "tcp_mm": 2.1991982460021973
+      },
+      "2": {
+        "xy_mm": 10.220722198486328,
+        "yaw_deg": 0.6482259035110474,
+        "tcp_mm": 13.278098106384277
+      }
+    },
+    "tracking_0_2s": {
+      "xy_mm": 6.114238262176514,
+      "yaw_deg": 0.521955132484436,
+      "tcp_mm": 8.509227752685547
+    },
+    "rotation_0_2s": {
+      "frames": 29,
+      "diagonal_fraction": 0.6896551724137931,
+      "swing_recall": 0.7586206896551724,
+      "four_contact_fraction": 0.1724137931034483
+    },
+    "targets": {
+      "1": {
+        "reached": true,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": 91.5333251953125,
+        "jaw_at_min_distance_mm": 44.59183883666992,
+        "reference_jaw_at_min_distance_mm": 48.2807502746582
+      },
+      "2": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      },
+      "3": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      },
+      "4": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      }
+    }
+  },
+  {
+    "clip": 11,
+    "episode": 353,
+    "policy": "student",
+    "trace": "011_353_student.npz",
+    "frames": 331,
+    "reason": "severe_tracking",
+    "initial_task": 0,
+    "initial_placed": 0,
+    "invalid_frames": 0,
+    "success": false,
+    "drops": 0,
+    "new_placements": 0,
+    "short_response": {
+      "0": {
+        "xy_mm": 0.0,
+        "yaw_deg": 0.0,
+        "tcp_mm": 0.00025680195540189743
+      },
+      "0.25": {
+        "xy_mm": 0.6451178193092346,
+        "yaw_deg": 0.04701901972293854,
+        "tcp_mm": 1.9461305141448975
+      },
+      "0.5": {
+        "xy_mm": 1.5111597776412964,
+        "yaw_deg": 0.003715622704476118,
+        "tcp_mm": 1.140242576599121
+      },
+      "1": {
+        "xy_mm": 3.1745824813842773,
+        "yaw_deg": 0.23613329231739044,
+        "tcp_mm": 3.3527493476867676
+      },
+      "2": {
+        "xy_mm": 14.81325626373291,
+        "yaw_deg": 1.2770403623580933,
+        "tcp_mm": 18.462635040283203
+      }
+    },
+    "tracking_0_2s": {
+      "xy_mm": 7.345632553100586,
+      "yaw_deg": 0.6362663507461548,
+      "tcp_mm": 9.293935775756836
+    },
+    "rotation_0_2s": {
+      "frames": 17,
+      "diagonal_fraction": 0.0,
+      "swing_recall": 0.0,
+      "four_contact_fraction": 0.7058823529411765
+    },
+    "targets": {
+      "1": {
+        "reached": true,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": 1115.8980712890625,
+        "jaw_at_min_distance_mm": 49.9665641784668,
+        "reference_jaw_at_min_distance_mm": 50.0
+      },
+      "2": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      },
+      "3": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      },
+      "4": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      }
+    }
+  },
+  {
+    "clip": 12,
+    "episode": 82,
+    "policy": "student",
+    "trace": "012_82_student.npz",
+    "frames": 775,
+    "reason": "severe_tracking",
+    "initial_task": 0,
+    "initial_placed": 0,
+    "invalid_frames": 0,
+    "success": false,
+    "drops": 0,
+    "new_placements": 0,
+    "short_response": {
+      "0": {
+        "xy_mm": 0.0,
+        "yaw_deg": 0.0,
+        "tcp_mm": 0.00026151430211029947
+      },
+      "0.25": {
+        "xy_mm": 1.2153812646865845,
+        "yaw_deg": 0.10379495471715927,
+        "tcp_mm": 1.5920188426971436
+      },
+      "0.5": {
+        "xy_mm": 1.2842025756835938,
+        "yaw_deg": 0.12461937218904495,
+        "tcp_mm": 1.4294568300247192
+      },
+      "1": {
+        "xy_mm": 2.121201515197754,
+        "yaw_deg": 0.3193753659725189,
+        "tcp_mm": 1.7175649404525757
+      },
+      "2": {
+        "xy_mm": 11.228148460388184,
+        "yaw_deg": 3.3109869956970215,
+        "tcp_mm": 21.330883026123047
+      }
+    },
+    "tracking_0_2s": {
+      "xy_mm": 4.917254447937012,
+      "yaw_deg": 1.4075449705123901,
+      "tcp_mm": 9.594447135925293
+    },
+    "rotation_0_2s": {
+      "frames": 27,
+      "diagonal_fraction": 0.0,
+      "swing_recall": 0.0,
+      "four_contact_fraction": 0.9259259259259259
+    },
+    "targets": {
+      "1": {
+        "reached": true,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": 52.36387634277344,
+        "jaw_at_min_distance_mm": 46.435768127441406,
+        "reference_jaw_at_min_distance_mm": 50.0
+      },
+      "2": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      },
+      "3": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      },
+      "4": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      }
+    }
+  },
+  {
+    "clip": 13,
+    "episode": 387,
+    "policy": "student",
+    "trace": "013_387_student.npz",
+    "frames": 774,
+    "reason": "grasp_end_timeout",
+    "initial_task": 0,
+    "initial_placed": 0,
+    "invalid_frames": 0,
+    "success": false,
+    "drops": 0,
+    "new_placements": 0,
+    "short_response": {
+      "0": {
+        "xy_mm": 0.0,
+        "yaw_deg": 0.0,
+        "tcp_mm": 0.00025823008036240935
+      },
+      "0.25": {
+        "xy_mm": 0.6655322313308716,
+        "yaw_deg": 0.04173245280981064,
+        "tcp_mm": 2.1472418308258057
+      },
+      "0.5": {
+        "xy_mm": 1.0525373220443726,
+        "yaw_deg": 0.002923320746049285,
+        "tcp_mm": 0.8219263553619385
+      },
+      "1": {
+        "xy_mm": 2.331101655960083,
+        "yaw_deg": 0.26092687249183655,
+        "tcp_mm": 2.5664045810699463
+      },
+      "2": {
+        "xy_mm": 10.428829193115234,
+        "yaw_deg": 0.862830400466919,
+        "tcp_mm": 14.71766185760498
+      }
+    },
+    "tracking_0_2s": {
+      "xy_mm": 5.928956508636475,
+      "yaw_deg": 0.5631982684135437,
+      "tcp_mm": 8.372649192810059
+    },
+    "rotation_0_2s": {
+      "frames": 21,
+      "diagonal_fraction": 0.5714285714285714,
+      "swing_recall": 0.6190476190476191,
+      "four_contact_fraction": 0.23809523809523808
+    },
+    "targets": {
+      "1": {
+        "reached": true,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": 94.71463775634766,
+        "jaw_at_min_distance_mm": 49.49681091308594,
+        "reference_jaw_at_min_distance_mm": 50.0
+      },
+      "2": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      },
+      "3": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      },
+      "4": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      }
+    }
+  },
+  {
+    "clip": 14,
+    "episode": 159,
+    "policy": "student",
+    "trace": "014_159_student.npz",
+    "frames": 790,
+    "reason": "grasp_end_timeout",
+    "initial_task": 0,
+    "initial_placed": 0,
+    "invalid_frames": 0,
+    "success": false,
+    "drops": 0,
+    "new_placements": 0,
+    "short_response": {
+      "0": {
+        "xy_mm": 0.0,
+        "yaw_deg": 0.0,
+        "tcp_mm": 0.00025680195540189743
+      },
+      "0.25": {
+        "xy_mm": 1.3870882987976074,
+        "yaw_deg": 0.1725548952817917,
+        "tcp_mm": 1.5288540124893188
+      },
+      "0.5": {
+        "xy_mm": 1.7221062183380127,
+        "yaw_deg": 0.22399134933948517,
+        "tcp_mm": 1.1806577444076538
+      },
+      "1": {
+        "xy_mm": 2.138174533843994,
+        "yaw_deg": 0.4996718466281891,
+        "tcp_mm": 5.691315650939941
+      },
+      "2": {
+        "xy_mm": 14.698180198669434,
+        "yaw_deg": 2.2505898475646973,
+        "tcp_mm": 32.64341354370117
+      }
+    },
+    "tracking_0_2s": {
+      "xy_mm": 6.845142841339111,
+      "yaw_deg": 0.9008883833885193,
+      "tcp_mm": 12.892058372497559
+    },
+    "rotation_0_2s": {
+      "frames": 20,
+      "diagonal_fraction": 0.35,
+      "swing_recall": 0.2,
+      "four_contact_fraction": 0.35
+    },
+    "targets": {
+      "1": {
+        "reached": true,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": 77.38684844970703,
+        "jaw_at_min_distance_mm": 27.511497497558594,
+        "reference_jaw_at_min_distance_mm": 27.499996185302734
+      },
+      "2": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      },
+      "3": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      },
+      "4": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      }
+    }
+  },
+  {
+    "clip": 15,
+    "episode": 789,
+    "policy": "student",
+    "trace": "015_789_student.npz",
+    "frames": 775,
+    "reason": "severe_tracking",
+    "initial_task": 0,
+    "initial_placed": 0,
+    "invalid_frames": 0,
+    "success": false,
+    "drops": 0,
+    "new_placements": 0,
+    "short_response": {
+      "0": {
+        "xy_mm": 0.0,
+        "yaw_deg": 0.0,
+        "tcp_mm": 0.00025288108736276627
+      },
+      "0.25": {
+        "xy_mm": 0.9795621633529663,
+        "yaw_deg": 0.08689366281032562,
+        "tcp_mm": 2.0346016883850098
+      },
+      "0.5": {
+        "xy_mm": 0.9168968796730042,
+        "yaw_deg": 0.024984830990433693,
+        "tcp_mm": 0.7760109305381775
+      },
+      "1": {
+        "xy_mm": 4.896522521972656,
+        "yaw_deg": 0.3221253454685211,
+        "tcp_mm": 4.301989555358887
+      },
+      "2": {
+        "xy_mm": 25.778844833374023,
+        "yaw_deg": 0.06194981187582016,
+        "tcp_mm": 27.528451919555664
+      }
+    },
+    "tracking_0_2s": {
+      "xy_mm": 9.159414291381836,
+      "yaw_deg": 0.2328301966190338,
+      "tcp_mm": 10.467673301696777
+    },
+    "rotation_0_2s": {
+      "frames": 30,
+      "diagonal_fraction": 0.5333333333333333,
+      "swing_recall": 0.4666666666666667,
+      "four_contact_fraction": 0.3
+    },
+    "targets": {
+      "1": {
+        "reached": true,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": 85.078857421875,
+        "jaw_at_min_distance_mm": 47.66392517089844,
+        "reference_jaw_at_min_distance_mm": 50.0
+      },
+      "2": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      },
+      "3": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      },
+      "4": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      }
+    }
+  },
+  {
+    "clip": 16,
+    "episode": 929,
+    "policy": "student",
+    "trace": "016_929_student.npz",
+    "frames": 729,
+    "reason": "severe_tracking",
+    "initial_task": 0,
+    "initial_placed": 0,
+    "invalid_frames": 0,
+    "success": false,
+    "drops": 0,
+    "new_placements": 0,
+    "short_response": {
+      "0": {
+        "xy_mm": 0.0,
+        "yaw_deg": 0.0,
+        "tcp_mm": 0.0002515605592634529
+      },
+      "0.25": {
+        "xy_mm": 0.7660893797874451,
+        "yaw_deg": 0.04954618588089943,
+        "tcp_mm": 2.168046236038208
+      },
+      "0.5": {
+        "xy_mm": 0.9889109134674072,
+        "yaw_deg": 0.004494264256209135,
+        "tcp_mm": 0.6709040403366089
+      },
+      "1": {
+        "xy_mm": 2.422715425491333,
+        "yaw_deg": 0.2839719355106354,
+        "tcp_mm": 2.578824758529663
+      },
+      "2": {
+        "xy_mm": 4.3399271965026855,
+        "yaw_deg": 0.6887015700340271,
+        "tcp_mm": 8.660268783569336
+      }
+    },
+    "tracking_0_2s": {
+      "xy_mm": 4.02603816986084,
+      "yaw_deg": 0.4870890974998474,
+      "tcp_mm": 6.149942874908447
+    },
+    "rotation_0_2s": {
+      "frames": 29,
+      "diagonal_fraction": 0.7586206896551724,
+      "swing_recall": 0.7758620689655172,
+      "four_contact_fraction": 0.1724137931034483
+    },
+    "targets": {
+      "1": {
+        "reached": true,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": 66.74146270751953,
+        "jaw_at_min_distance_mm": 49.774391174316406,
+        "reference_jaw_at_min_distance_mm": 50.0
+      },
+      "2": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      },
+      "3": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      },
+      "4": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      }
+    }
+  },
+  {
+    "clip": 17,
+    "episode": 514,
+    "policy": "student",
+    "trace": "017_514_student.npz",
+    "frames": 668,
+    "reason": "severe_tracking",
+    "initial_task": 0,
+    "initial_placed": 0,
+    "invalid_frames": 0,
+    "success": false,
+    "drops": 0,
+    "new_placements": 0,
+    "short_response": {
+      "0": {
+        "xy_mm": 0.0,
+        "yaw_deg": 0.0,
+        "tcp_mm": 0.00026331242406740785
+      },
+      "0.25": {
+        "xy_mm": 0.9484499096870422,
+        "yaw_deg": 0.07801441103219986,
+        "tcp_mm": 2.0131499767303467
+      },
+      "0.5": {
+        "xy_mm": 1.2792608737945557,
+        "yaw_deg": 0.04158218950033188,
+        "tcp_mm": 0.8189815878868103
+      },
+      "1": {
+        "xy_mm": 4.234910488128662,
+        "yaw_deg": 0.3377801477909088,
+        "tcp_mm": 4.16195821762085
+      },
+      "2": {
+        "xy_mm": 14.989439964294434,
+        "yaw_deg": 0.4745205342769623,
+        "tcp_mm": 14.774744987487793
+      }
+    },
+    "tracking_0_2s": {
+      "xy_mm": 5.594459056854248,
+      "yaw_deg": 0.3098217248916626,
+      "tcp_mm": 6.247870445251465
+    },
+    "rotation_0_2s": {
+      "frames": 38,
+      "diagonal_fraction": 0.7368421052631579,
+      "swing_recall": 0.75,
+      "four_contact_fraction": 0.13157894736842105
+    },
+    "targets": {
+      "1": {
+        "reached": true,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": 73.57839965820312,
+        "jaw_at_min_distance_mm": 49.837501525878906,
+        "reference_jaw_at_min_distance_mm": 50.0
+      },
+      "2": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      },
+      "3": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      },
+      "4": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      }
+    }
+  },
+  {
+    "clip": 18,
+    "episode": 77,
+    "policy": "student",
+    "trace": "018_77_student.npz",
+    "frames": 765,
+    "reason": "grasp_end_timeout",
+    "initial_task": 0,
+    "initial_placed": 0,
+    "invalid_frames": 0,
+    "success": false,
+    "drops": 0,
+    "new_placements": 0,
+    "short_response": {
+      "0": {
+        "xy_mm": 0.0,
+        "yaw_deg": 0.0,
+        "tcp_mm": 0.00025680195540189743
+      },
+      "0.25": {
+        "xy_mm": 0.9300786852836609,
+        "yaw_deg": 0.07062415033578873,
+        "tcp_mm": 1.8558166027069092
+      },
+      "0.5": {
+        "xy_mm": 1.8810604810714722,
+        "yaw_deg": 0.0358448326587677,
+        "tcp_mm": 1.1885663270950317
+      },
+      "1": {
+        "xy_mm": 4.4040303230285645,
+        "yaw_deg": 0.25584518909454346,
+        "tcp_mm": 4.3711042404174805
+      },
+      "2": {
+        "xy_mm": 2.10904860496521,
+        "yaw_deg": 0.5921090841293335,
+        "tcp_mm": 2.4911465644836426
+      }
+    },
+    "tracking_0_2s": {
+      "xy_mm": 3.6601524353027344,
+      "yaw_deg": 0.37668508291244507,
+      "tcp_mm": 4.041023254394531
+    },
+    "rotation_0_2s": {
+      "frames": 32,
+      "diagonal_fraction": 0.71875,
+      "swing_recall": 0.75,
+      "four_contact_fraction": 0.1875
+    },
+    "targets": {
+      "1": {
+        "reached": true,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": 56.0677604675293,
+        "jaw_at_min_distance_mm": 29.708473205566406,
+        "reference_jaw_at_min_distance_mm": 27.499996185302734
+      },
+      "2": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      },
+      "3": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      },
+      "4": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      }
+    }
+  },
+  {
+    "clip": 19,
+    "episode": 136,
+    "policy": "student",
+    "trace": "019_136_student.npz",
+    "frames": 756,
+    "reason": "grasp_end_timeout",
+    "initial_task": 0,
+    "initial_placed": 0,
+    "invalid_frames": 0,
+    "success": false,
+    "drops": 0,
+    "new_placements": 0,
+    "short_response": {
+      "0": {
+        "xy_mm": 0.0,
+        "yaw_deg": 0.0,
+        "tcp_mm": 0.00026151430211029947
+      },
+      "0.25": {
+        "xy_mm": 1.2404704093933105,
+        "yaw_deg": 0.1485058069229126,
+        "tcp_mm": 1.6161060333251953
+      },
+      "0.5": {
+        "xy_mm": 1.4855456352233887,
+        "yaw_deg": 0.17678961157798767,
+        "tcp_mm": 1.1556586027145386
+      },
+      "1": {
+        "xy_mm": 2.0271248817443848,
+        "yaw_deg": 0.4206773042678833,
+        "tcp_mm": 5.158994674682617
+      },
+      "2": {
+        "xy_mm": 18.320444107055664,
+        "yaw_deg": 2.0512585639953613,
+        "tcp_mm": 35.15277099609375
+      }
+    },
+    "tracking_0_2s": {
+      "xy_mm": 7.073278903961182,
+      "yaw_deg": 0.8251595497131348,
+      "tcp_mm": 12.845300674438477
+    },
+    "rotation_0_2s": {
+      "frames": 23,
+      "diagonal_fraction": 0.21739130434782608,
+      "swing_recall": 0.13043478260869565,
+      "four_contact_fraction": 0.4782608695652174
+    },
+    "targets": {
+      "1": {
+        "reached": true,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": 135.43389892578125,
+        "jaw_at_min_distance_mm": 27.656394958496094,
+        "reference_jaw_at_min_distance_mm": 27.499996185302734
+      },
+      "2": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      },
+      "3": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      },
+      "4": {
+        "reached": false,
+        "inside_45mm_s": null,
+        "capture_s": null,
+        "lift_s": null,
+        "place_s": null,
+        "inside_45mm_frames": 0,
+        "joint_capture_eligible_frames": 0,
+        "min_tcp_ball_mm": null,
+        "jaw_at_min_distance_mm": null,
+        "reference_jaw_at_min_distance_mm": null
+      }
+    }
+  }
+]

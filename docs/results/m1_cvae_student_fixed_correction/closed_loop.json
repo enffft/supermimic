@@ -1,0 +1,247 @@
+{
+  "source_birth": {
+    "episodes": 20,
+    "success": 4,
+    "new_placements": 13,
+    "drops": 5,
+    "reasons": {
+      "task_completed": 4,
+      "grasp_end_timeout": 3,
+      "severe_tracking": 8,
+      "assist_drop": 5
+    },
+    "1": {
+      "reached": 20,
+      "inside_45mm_count": 18,
+      "capture_count": 18,
+      "lift_count": 18,
+      "place_count": 13
+    },
+    "2": {
+      "reached": 9,
+      "inside_45mm_count": 0,
+      "capture_count": 0,
+      "lift_count": 0,
+      "place_count": 0
+    },
+    "3": {
+      "reached": 0,
+      "inside_45mm_count": 0,
+      "capture_count": 0,
+      "lift_count": 0,
+      "place_count": 0
+    },
+    "4": {
+      "reached": 0,
+      "inside_45mm_count": 0,
+      "capture_count": 0,
+      "lift_count": 0,
+      "place_count": 0
+    },
+    "all": {
+      "rows": 37126,
+      "latent_mse": 0.09595051407814026,
+      "latent_rmse_median": 0.24256467819213867,
+      "latent_rmse_p95": 0.5906632542610168,
+      "leg_rmse": 0.07136421650648117,
+      "wheel_rmse": 0.7565708160400391,
+      "arm_rmse": 0.02360936626791954,
+      "jaw_rmse": 0.6224806308746338,
+      "xy_mm_rmse": 53.20964050292969,
+      "yaw_deg_rmse": 4.973830223083496,
+      "tcp_mm_rmse": 83.95476531982422
+    },
+    "second_approach": {
+      "rows": 4010,
+      "latent_mse": 0.16578315198421478,
+      "latent_rmse_median": 0.3406561315059662,
+      "latent_rmse_p95": 0.6993780136108398,
+      "leg_rmse": 0.09089487046003342,
+      "wheel_rmse": 0.8445181846618652,
+      "arm_rmse": 0.03005955182015896,
+      "jaw_rmse": 0.05016311630606651,
+      "xy_mm_rmse": 120.7398452758789,
+      "yaw_deg_rmse": 13.878581047058105,
+      "tcp_mm_rmse": 215.7202606201172
+    }
+  },
+  "new_birth": {
+    "episodes": 20,
+    "success": 0,
+    "new_placements": 0,
+    "drops": 0,
+    "reasons": {
+      "severe_tracking": 12,
+      "grasp_end_timeout": 8
+    },
+    "1": {
+      "reached": 20,
+      "inside_45mm_count": 1,
+      "capture_count": 0,
+      "lift_count": 0,
+      "place_count": 0
+    },
+    "2": {
+      "reached": 0,
+      "inside_45mm_count": 0,
+      "capture_count": 0,
+      "lift_count": 0,
+      "place_count": 0
+    },
+    "3": {
+      "reached": 0,
+      "inside_45mm_count": 0,
+      "capture_count": 0,
+      "lift_count": 0,
+      "place_count": 0
+    },
+    "4": {
+      "reached": 0,
+      "inside_45mm_count": 0,
+      "capture_count": 0,
+      "lift_count": 0,
+      "place_count": 0
+    },
+    "all": {
+      "rows": 13878,
+      "latent_mse": 0.3129006028175354,
+      "latent_rmse_median": 0.45451977849006653,
+      "latent_rmse_p95": 0.9422542452812195,
+      "leg_rmse": 0.08908803015947342,
+      "wheel_rmse": 1.4435755014419556,
+      "arm_rmse": 0.07161577045917511,
+      "jaw_rmse": 2.712517499923706,
+      "xy_mm_rmse": 79.26473999023438,
+      "yaw_deg_rmse": 7.256809711456299,
+      "tcp_mm_rmse": 135.88143920898438
+    }
+  },
+  "source_takeover": {
+    "episodes": 8,
+    "success": 0,
+    "new_placements": 0,
+    "drops": 2,
+    "reasons": {
+      "assist_drop": 2,
+      "severe_tracking": 6
+    },
+    "1": {
+      "reached": 2,
+      "inside_45mm_count": 0,
+      "capture_count": 0,
+      "lift_count": 0,
+      "place_count": 0
+    },
+    "2": {
+      "reached": 6,
+      "inside_45mm_count": 0,
+      "capture_count": 0,
+      "lift_count": 0,
+      "place_count": 0
+    },
+    "3": {
+      "reached": 0,
+      "inside_45mm_count": 0,
+      "capture_count": 0,
+      "lift_count": 0,
+      "place_count": 0
+    },
+    "4": {
+      "reached": 0,
+      "inside_45mm_count": 0,
+      "capture_count": 0,
+      "lift_count": 0,
+      "place_count": 0
+    },
+    "all": {
+      "rows": 2358,
+      "latent_mse": 0.09969888627529144,
+      "latent_rmse_median": 0.2638431489467621,
+      "latent_rmse_p95": 0.5300118923187256,
+      "leg_rmse": 0.06287086009979248,
+      "wheel_rmse": 1.0797269344329834,
+      "arm_rmse": 0.030940495431423187,
+      "jaw_rmse": 1.9572160243988037,
+      "xy_mm_rmse": 148.86322021484375,
+      "yaw_deg_rmse": 14.20759391784668,
+      "tcp_mm_rmse": 239.71102905273438
+    },
+    "second_approach": {
+      "rows": 1365,
+      "latent_mse": 0.12091661244630814,
+      "latent_rmse_median": 0.28573572635650635,
+      "latent_rmse_p95": 0.612139105796814,
+      "leg_rmse": 0.0737818256020546,
+      "wheel_rmse": 0.9091008901596069,
+      "arm_rmse": 0.031076673418283463,
+      "jaw_rmse": 0.0869586318731308,
+      "xy_mm_rmse": 149.92677307128906,
+      "yaw_deg_rmse": 17.202909469604492,
+      "tcp_mm_rmse": 267.6111145019531
+    }
+  },
+  "new_takeover": {
+    "episodes": 8,
+    "success": 0,
+    "new_placements": 0,
+    "drops": 2,
+    "reasons": {
+      "assist_drop": 2,
+      "severe_tracking": 6
+    },
+    "1": {
+      "reached": 2,
+      "inside_45mm_count": 0,
+      "capture_count": 0,
+      "lift_count": 0,
+      "place_count": 0
+    },
+    "2": {
+      "reached": 6,
+      "inside_45mm_count": 0,
+      "capture_count": 0,
+      "lift_count": 0,
+      "place_count": 0
+    },
+    "3": {
+      "reached": 0,
+      "inside_45mm_count": 0,
+      "capture_count": 0,
+      "lift_count": 0,
+      "place_count": 0
+    },
+    "4": {
+      "reached": 0,
+      "inside_45mm_count": 0,
+      "capture_count": 0,
+      "lift_count": 0,
+      "place_count": 0
+    },
+    "all": {
+      "rows": 2088,
+      "latent_mse": 0.36310330033302307,
+      "latent_rmse_median": 0.46322211623191833,
+      "latent_rmse_p95": 1.086503505706787,
+      "leg_rmse": 0.10179749131202698,
+      "wheel_rmse": 2.3753292560577393,
+      "arm_rmse": 0.1011982336640358,
+      "jaw_rmse": 5.799533367156982,
+      "xy_mm_rmse": 147.1370391845703,
+      "yaw_deg_rmse": 13.255111694335938,
+      "tcp_mm_rmse": 237.51011657714844
+    },
+    "second_approach": {
+      "rows": 1242,
+      "latent_mse": 0.3184241056442261,
+      "latent_rmse_median": 0.4056090712547302,
+      "latent_rmse_p95": 1.088423490524292,
+      "leg_rmse": 0.10615115612745285,
+      "wheel_rmse": 1.6874394416809082,
+      "arm_rmse": 0.10438090562820435,
+      "jaw_rmse": 0.10589279234409332,
+      "xy_mm_rmse": 157.30372619628906,
+      "yaw_deg_rmse": 16.850000381469727,
+      "tcp_mm_rmse": 277.4040222167969
+    }
+  }
+}

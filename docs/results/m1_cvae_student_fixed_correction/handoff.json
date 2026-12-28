@@ -1,0 +1,736 @@
+{
+  "352": {
+    "reference": {
+      "first_turn_s": 1.08,
+      "last_turn_s": 8.68,
+      "first_move_s": 10.02,
+      "turn_move_overlap_frames": 0,
+      "turn_forward_overlap_frames": 0,
+      "turn_frames": 381,
+      "move_frames": 181,
+      "max_tick_delta_near_switch": [
+        0.0025100409984588623,
+        0.0005232617259025574,
+        0.00642181932926178
+      ],
+      "max_tcp_tick_delta_mm_near_switch": 3.9733994007110596,
+      "switch_command_delta": [
+        1.6920268535614014e-05,
+        -3.142744844808476e-06,
+        -6.4596274569339585e-06,
+        -5.960464477539063e-08,
+        -2.9802322387695312e-08,
+        0.0
+      ],
+      "raw_phase_at_switch": "APPROACH",
+      "reference_frames": {
+        "release_1": 1662,
+        "switch": 1823,
+        "impact_2": 2528
+      },
+      "second_ball_stages_from_switch_s": {
+        "arm_deploy_start": 9.3,
+        "navigation_approach": 9.78,
+        "prepare": 11.1,
+        "descend_start": 13.66,
+        "grasp_start": 14.1
+      },
+      "heading_to_target_at_first_move_deg": -7.822545995733948e-07,
+      "raw_height_at_switch_m": 0.4300000071525574,
+      "raw_min_base_height_before_impact_m": 0.2750000059604645,
+      "raw_phase_changes": [
+        [
+          -2.86,
+          "TRANSITION"
+        ],
+        [
+          0.0,
+          "APPROACH"
+        ],
+        [
+          11.120000000000001,
+          "PREPARE"
+        ],
+        [
+          12.48,
+          "PRE_GRASP"
+        ],
+        [
+          13.72,
+          "VELOCITY_MATCH"
+        ],
+        [
+          13.82,
+          "DESCEND"
+        ]
+      ],
+      "planned_contact_mask_at_switch": [
+        [
+          true,
+          true,
+          true,
+          true
+        ],
+        [
+          true,
+          true,
+          true,
+          true
+        ]
+      ],
+      "planned_contact_mask_changes_within_0_5s": 0
+    },
+    "student": {
+      "first_turn_s": 1.08,
+      "last_turn_s": 6.58,
+      "first_move_s": null,
+      "turn_move_overlap_frames": 0,
+      "turn_forward_overlap_frames": 0,
+      "turn_frames": 276,
+      "move_frames": 0,
+      "max_tick_delta_near_switch": [
+        0.00254666805267334,
+        0.0005232598632574081,
+        0.006421774625778198
+      ],
+      "max_tcp_tick_delta_mm_near_switch": 4.1897478103637695,
+      "switch_command_delta": [
+        0.00011413544416427612,
+        -3.591179847717285e-06,
+        -6.8830654527118895e-06,
+        -3.874301910400391e-06,
+        -5.960464477539063e-08,
+        1.8477439880371094e-06
+      ],
+      "raw_phase_at_switch": "APPROACH",
+      "terminal_reason": "severe_tracking",
+      "switch_tick": 1822,
+      "switch_reference_frame": 1823,
+      "capture_s": null,
+      "placement_to_switch_s": 2.62,
+      "release_to_switch_s": 3.16,
+      "task_before_after": [
+        [
+          0.9839937090873718,
+          0.01246313750743866,
+          -0.08880918473005295,
+          1.0
+        ],
+        [
+          -1.8482788801193237,
+          -1.004812240600586,
+          -0.4073900580406189,
+          0.0
+        ]
+      ],
+      "task_xyz_jump_m": 3.0262370109558105,
+      "frame_at_end_or_capture": 2152,
+      "frozen_reference_steps_post_switch_to_impact_or_end": 0,
+      "frozen_second_grasp_end_steps": 0,
+      "policy_vs_raw_command_max_near_handoff": [
+        2.9802322387695312e-08,
+        1.1292286217212677e-08,
+        4.023313522338867e-07,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tracking_after_switch": {
+        "0": [
+          12.8259859085083,
+          0.06418328732252121,
+          14.741406440734863
+        ],
+        "2": [
+          8.229287147521973,
+          3.8345773220062256,
+          26.55486488342285
+        ],
+        "4": [
+          45.35642623901367,
+          11.119479179382324,
+          124.80622100830078
+        ],
+        "6": [
+          246.1672821044922,
+          39.43696212768555,
+          539.908203125
+        ]
+      }
+    },
+    "teacher": {
+      "first_turn_s": 1.08,
+      "last_turn_s": 8.68,
+      "first_move_s": 10.02,
+      "turn_move_overlap_frames": 0,
+      "turn_forward_overlap_frames": 0,
+      "turn_frames": 381,
+      "move_frames": 181,
+      "max_tick_delta_near_switch": [
+        0.00254666805267334,
+        0.0005232598632574081,
+        0.006421774625778198
+      ],
+      "max_tcp_tick_delta_mm_near_switch": 4.1897478103637695,
+      "switch_command_delta": [
+        0.00011413544416427612,
+        -3.591179847717285e-06,
+        -6.8830654527118895e-06,
+        -3.874301910400391e-06,
+        -5.960464477539063e-08,
+        1.8477439880371094e-06
+      ],
+      "raw_phase_at_switch": "APPROACH",
+      "terminal_reason": "task_completed",
+      "switch_tick": 1822,
+      "switch_reference_frame": 1823,
+      "capture_s": 14.36,
+      "placement_to_switch_s": 2.52,
+      "release_to_switch_s": 3.08,
+      "task_before_after": [
+        [
+          0.9900915026664734,
+          -0.0017840847140178084,
+          -0.0887698233127594,
+          1.0
+        ],
+        [
+          -1.8459959030151367,
+          -1.0108102560043335,
+          -0.4054403007030487,
+          0.0
+        ]
+      ],
+      "task_xyz_jump_m": 3.0268476009368896,
+      "frame_at_end_or_capture": 2541,
+      "frozen_reference_steps_post_switch_to_impact_or_end": 0,
+      "frozen_second_grasp_end_steps": 0,
+      "policy_vs_raw_command_max_near_handoff": [
+        2.9802322387695312e-08,
+        1.1292286217212677e-08,
+        4.023313522338867e-07,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tracking_after_switch": {
+        "0": [
+          0.7927040457725525,
+          0.12060747295618057,
+          4.811138153076172
+        ],
+        "2": [
+          4.502729892730713,
+          0.0669495090842247,
+          6.394603729248047
+        ],
+        "4": [
+          14.673412322998047,
+          0.06950399279594421,
+          13.280827522277832
+        ],
+        "6": [
+          16.962751388549805,
+          0.13746437430381775,
+          16.169092178344727
+        ],
+        "10": [
+          2.4597508907318115,
+          0.37671223282814026,
+          4.681151390075684
+        ]
+      }
+    }
+  },
+  "588": {
+    "reference": {
+      "first_turn_s": 1.92,
+      "last_turn_s": 8.22,
+      "first_move_s": 3.08,
+      "turn_move_overlap_frames": 253,
+      "turn_forward_overlap_frames": 177,
+      "turn_frames": 316,
+      "move_frames": 434,
+      "max_tick_delta_near_switch": [
+        0.0025100409984588623,
+        0.0006819292902946472,
+        0.0028065964579582214
+      ],
+      "max_tcp_tick_delta_mm_near_switch": 3.973294973373413,
+      "switch_command_delta": [
+        2.0138919353485107e-05,
+        -9.014163879328407e-06,
+        -1.7126694729086012e-06,
+        5.960464477539063e-08,
+        2.9802322387695312e-08,
+        0.0
+      ],
+      "raw_phase_at_switch": "APPROACH",
+      "reference_frames": {
+        "release_1": 1736,
+        "switch": 1897,
+        "impact_2": 2621
+      },
+      "second_ball_stages_from_switch_s": {
+        "arm_deploy_start": 9.6,
+        "navigation_approach": 10.16,
+        "prepare": 11.48,
+        "descend_start": 14.040000000000001,
+        "grasp_start": 14.48
+      },
+      "heading_to_target_at_first_move_deg": -73.00158107354862,
+      "raw_height_at_switch_m": 0.4300000071525574,
+      "raw_min_base_height_before_impact_m": 0.2750000059604645,
+      "raw_phase_changes": [
+        [
+          -2.86,
+          "TRANSITION"
+        ],
+        [
+          0.0,
+          "APPROACH"
+        ],
+        [
+          11.5,
+          "PREPARE"
+        ],
+        [
+          12.86,
+          "PRE_GRASP"
+        ],
+        [
+          14.1,
+          "VELOCITY_MATCH"
+        ],
+        [
+          14.200000000000001,
+          "DESCEND"
+        ]
+      ],
+      "planned_contact_mask_at_switch": [
+        [
+          true,
+          true,
+          true,
+          true
+        ],
+        [
+          true,
+          true,
+          true,
+          true
+        ]
+      ],
+      "planned_contact_mask_changes_within_0_5s": 0
+    },
+    "student": {
+      "first_turn_s": 1.92,
+      "last_turn_s": 7.04,
+      "first_move_s": 3.08,
+      "turn_move_overlap_frames": 199,
+      "turn_forward_overlap_frames": 124,
+      "turn_frames": 257,
+      "move_frames": 199,
+      "max_tick_delta_near_switch": [
+        0.0025466829538345337,
+        0.0006819404661655426,
+        0.0028065890073776245
+      ],
+      "max_tcp_tick_delta_mm_near_switch": 4.189774036407471,
+      "switch_command_delta": [
+        0.00011780858039855957,
+        -1.0306015610694885e-05,
+        -1.7775913647710695e-06,
+        -3.7550926208496094e-06,
+        0.0,
+        1.8477439880371094e-06
+      ],
+      "raw_phase_at_switch": "APPROACH",
+      "terminal_reason": "severe_tracking",
+      "switch_tick": 1896,
+      "switch_reference_frame": 1897,
+      "capture_s": null,
+      "placement_to_switch_s": 2.64,
+      "release_to_switch_s": 3.18,
+      "task_before_after": [
+        [
+          0.9930781126022339,
+          0.014608879573643208,
+          -0.08873086422681808,
+          1.0
+        ],
+        [
+          -0.4704322814941406,
+          -2.309913158416748,
+          -0.40866342186927795,
+          0.0
+        ]
+      ],
+      "task_xyz_jump_m": 2.7654335498809814,
+      "frame_at_end_or_capture": 2249,
+      "frozen_reference_steps_post_switch_to_impact_or_end": 0,
+      "frozen_second_grasp_end_steps": 0,
+      "policy_vs_raw_command_max_near_handoff": [
+        1.4901161193847656e-08,
+        1.0695657692849636e-08,
+        2.2351741790771484e-08,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tracking_after_switch": {
+        "0": [
+          13.2630033493042,
+          0.06914199143648148,
+          13.711860656738281
+        ],
+        "2": [
+          11.222134590148926,
+          0.6061041355133057,
+          9.997172355651855
+        ],
+        "4": [
+          72.29535675048828,
+          3.2598578929901123,
+          84.26528930664062
+        ],
+        "6": [
+          262.49017333984375,
+          21.28408432006836,
+          399.4483642578125
+        ]
+      }
+    },
+    "teacher": {
+      "first_turn_s": 1.92,
+      "last_turn_s": 8.22,
+      "first_move_s": 3.08,
+      "turn_move_overlap_frames": 253,
+      "turn_forward_overlap_frames": 177,
+      "turn_frames": 316,
+      "move_frames": 434,
+      "max_tick_delta_near_switch": [
+        0.0025466829538345337,
+        0.0006819404661655426,
+        0.0028065890073776245
+      ],
+      "max_tcp_tick_delta_mm_near_switch": 4.189774036407471,
+      "switch_command_delta": [
+        0.00011780858039855957,
+        -1.0306015610694885e-05,
+        -1.7775913647710695e-06,
+        -3.7550926208496094e-06,
+        0.0,
+        1.8477439880371094e-06
+      ],
+      "raw_phase_at_switch": "APPROACH",
+      "terminal_reason": "task_completed",
+      "switch_tick": 1896,
+      "switch_reference_frame": 1897,
+      "capture_s": 14.74,
+      "placement_to_switch_s": 2.54,
+      "release_to_switch_s": 3.08,
+      "task_before_after": [
+        [
+          0.9885952472686768,
+          0.0013363335747271776,
+          -0.09007211774587631,
+          1.0
+        ],
+        [
+          -0.4817163944244385,
+          -2.3205041885375977,
+          -0.40412387251853943,
+          0.0
+        ]
+      ],
+      "task_xyz_jump_m": 2.7661142349243164,
+      "frame_at_end_or_capture": 2634,
+      "frozen_reference_steps_post_switch_to_impact_or_end": 0,
+      "frozen_second_grasp_end_steps": 0,
+      "policy_vs_raw_command_max_near_handoff": [
+        1.4901161193847656e-08,
+        1.0695657692849636e-08,
+        2.2351741790771484e-08,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tracking_after_switch": {
+        "0": [
+          2.923861026763916,
+          0.07498864084482193,
+          6.862501621246338
+        ],
+        "2": [
+          8.842206954956055,
+          0.018680566921830177,
+          11.376060485839844
+        ],
+        "4": [
+          7.577220439910889,
+          0.23187124729156494,
+          9.141400337219238
+        ],
+        "6": [
+          10.434776306152344,
+          0.02305871807038784,
+          10.17795467376709
+        ],
+        "10": [
+          1.0502597093582153,
+          0.2729479670524597,
+          3.761227607727051
+        ]
+      }
+    }
+  },
+  "77": {
+    "reference": {
+      "first_turn_s": 1.08,
+      "last_turn_s": 8.72,
+      "first_move_s": 10.06,
+      "turn_move_overlap_frames": 0,
+      "turn_forward_overlap_frames": 0,
+      "turn_frames": 383,
+      "move_frames": 180,
+      "max_tick_delta_near_switch": [
+        0.0025100409984588623,
+        0.0005108295008540154,
+        0.006431713700294495
+      ],
+      "max_tcp_tick_delta_mm_near_switch": 3.973294973373413,
+      "switch_command_delta": [
+        1.693516969680786e-05,
+        -2.943975459857029e-06,
+        -6.445215603889665e-06,
+        0.0,
+        -2.9802322387695312e-08,
+        0.0
+      ],
+      "raw_phase_at_switch": "APPROACH",
+      "reference_frames": {
+        "release_1": 1731,
+        "switch": 1892,
+        "impact_2": 2599
+      },
+      "second_ball_stages_from_switch_s": {
+        "arm_deploy_start": 9.3,
+        "navigation_approach": 9.82,
+        "prepare": 11.14,
+        "descend_start": 13.68,
+        "grasp_start": 14.14
+      },
+      "heading_to_target_at_first_move_deg": -1.4574339174625115e-06,
+      "raw_height_at_switch_m": 0.4300000071525574,
+      "raw_min_base_height_before_impact_m": 0.2750000059604645,
+      "raw_phase_changes": [
+        [
+          -2.86,
+          "TRANSITION"
+        ],
+        [
+          0.0,
+          "APPROACH"
+        ],
+        [
+          11.16,
+          "PREPARE"
+        ],
+        [
+          12.52,
+          "PRE_GRASP"
+        ],
+        [
+          13.76,
+          "VELOCITY_MATCH"
+        ],
+        [
+          13.86,
+          "DESCEND"
+        ]
+      ],
+      "planned_contact_mask_at_switch": [
+        [
+          true,
+          true,
+          true,
+          true
+        ],
+        [
+          true,
+          true,
+          true,
+          true
+        ]
+      ],
+      "planned_contact_mask_changes_within_0_5s": 0
+    },
+    "student": {
+      "first_turn_s": 1.08,
+      "last_turn_s": 8.72,
+      "first_move_s": 10.06,
+      "turn_move_overlap_frames": 0,
+      "turn_forward_overlap_frames": 0,
+      "turn_frames": 383,
+      "move_frames": 180,
+      "max_tick_delta_near_switch": [
+        0.0025466829538345337,
+        0.0005108322948217392,
+        0.006431668996810913
+      ],
+      "max_tcp_tick_delta_mm_near_switch": 4.189825534820557,
+      "switch_command_delta": [
+        0.00011415034532546997,
+        -3.3620749491092283e-06,
+        -6.867826414236333e-06,
+        -3.904104232788086e-06,
+        -2.9802322387695312e-08,
+        1.8477439880371094e-06
+      ],
+      "raw_phase_at_switch": "APPROACH",
+      "terminal_reason": "severe_tracking",
+      "switch_tick": 1891,
+      "switch_reference_frame": 1892,
+      "capture_s": null,
+      "placement_to_switch_s": 2.66,
+      "release_to_switch_s": 3.2,
+      "task_before_after": [
+        [
+          0.9932690858840942,
+          0.0120022501796484,
+          -0.08874611556529999,
+          1.0
+        ],
+        [
+          -1.856602668762207,
+          -0.9611214995384216,
+          -0.4074966013431549,
+          0.0
+        ]
+      ],
+      "task_xyz_jump_m": 3.028256893157959,
+      "frame_at_end_or_capture": 2617,
+      "frozen_reference_steps_post_switch_to_impact_or_end": 0,
+      "frozen_second_grasp_end_steps": 180,
+      "policy_vs_raw_command_max_near_handoff": [
+        1.4901161193847656e-08,
+        1.4333636499941349e-08,
+        3.8743019104003906e-07,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tracking_after_switch": {
+        "0": [
+          11.77861213684082,
+          0.010067698545753956,
+          11.795159339904785
+        ],
+        "2": [
+          14.079743385314941,
+          1.055243730545044,
+          9.81051254272461
+        ],
+        "4": [
+          18.835355758666992,
+          0.7490668296813965,
+          15.816202163696289
+        ],
+        "6": [
+          20.68921661376953,
+          0.8288843631744385,
+          17.356733322143555
+        ],
+        "10": [
+          20.598264694213867,
+          8.43652629852295,
+          87.49064636230469
+        ]
+      }
+    },
+    "teacher": {
+      "first_turn_s": 1.08,
+      "last_turn_s": 8.72,
+      "first_move_s": 10.06,
+      "turn_move_overlap_frames": 0,
+      "turn_forward_overlap_frames": 0,
+      "turn_frames": 383,
+      "move_frames": 180,
+      "max_tick_delta_near_switch": [
+        0.0025466829538345337,
+        0.0005108322948217392,
+        0.006431668996810913
+      ],
+      "max_tcp_tick_delta_mm_near_switch": 4.189825534820557,
+      "switch_command_delta": [
+        0.00011415034532546997,
+        -3.3620749491092283e-06,
+        -6.867826414236333e-06,
+        -3.904104232788086e-06,
+        -2.9802322387695312e-08,
+        1.8477439880371094e-06
+      ],
+      "raw_phase_at_switch": "APPROACH",
+      "terminal_reason": "task_completed",
+      "switch_tick": 1891,
+      "switch_reference_frame": 1892,
+      "capture_s": 14.4,
+      "placement_to_switch_s": 2.52,
+      "release_to_switch_s": 3.08,
+      "task_before_after": [
+        [
+          0.9881840348243713,
+          -0.00031917874002829194,
+          -0.08998062461614609,
+          1.0
+        ],
+        [
+          -1.8649715185165405,
+          -0.9672532081604004,
+          -0.4036460518836975,
+          0.0
+        ]
+      ],
+      "task_xyz_jump_m": 3.0288355350494385,
+      "frame_at_end_or_capture": 2612,
+      "frozen_reference_steps_post_switch_to_impact_or_end": 0,
+      "frozen_second_grasp_end_steps": 0,
+      "policy_vs_raw_command_max_near_handoff": [
+        1.4901161193847656e-08,
+        1.4333636499941349e-08,
+        3.8743019104003906e-07,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tracking_after_switch": {
+        "0": [
+          2.992723226547241,
+          0.13341407477855682,
+          6.794773101806641
+        ],
+        "2": [
+          6.3769850730896,
+          0.302857369184494,
+          9.624216079711914
+        ],
+        "4": [
+          14.289478302001953,
+          0.055174265056848526,
+          13.61434555053711
+        ],
+        "6": [
+          13.1509428024292,
+          0.03957411274313927,
+          12.33588695526123
+        ],
+        "10": [
+          5.913392066955566,
+          0.27394524216651917,
+          7.547584533691406
+        ]
+      }
+    }
+  }
+}

@@ -48,6 +48,17 @@ def models(args, lane):
     ):
         raise ValueError("Expected Best8467 and its exact CVAE Final Teacher contract")
     student.load_state_dict(saved["student"], strict=True)
+    prior = getattr(args, "prior", None)
+    if prior is not None:
+        candidate = torch.load(prior, weights_only=True, map_location="cpu")
+        if (candidate["identity"], candidate["contract"], candidate["prior_parent_sha256"]) != (
+            identity, student.contract, digest(args.student)
+        ):
+            raise ValueError("The diagnostic Prior must start from this exact Best8467 policy")
+        for key, value in saved["student"].items():
+            if not key.startswith("encoder.") and not torch.equal(value, candidate["student"][key]):
+                raise ValueError(f"The diagnostic Prior changed frozen tensor {key}")
+        student.load_state_dict(candidate["student"], strict=True)
     counts = {}
     for member in ("named_parameters", "named_buffers"):
         src = dict(getattr(teacher.decoder, member)())

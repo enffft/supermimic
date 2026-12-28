@@ -203,8 +203,9 @@ class RolloutTrace:
             for key, dims in shapes.items()
         }
         if disturbed:
-            self.rows["teacher_exec41"] = self.rows.pop("exec41")
-            self.rows["teacher_motor23"] = self.rows.pop("motor23")
+            if not pd:
+                self.rows["teacher_exec41"] = self.rows.pop("exec41")
+                self.rows["teacher_motor23"] = self.rows.pop("motor23")
             for key in ("executed_motor23", "perturbation", "perturbation_requested"):
                 self.rows[key] = np.empty((steps, count, 23), np.float32)
             for key in ("perturbation_active", "perturbation_group"):
@@ -252,8 +253,9 @@ class RolloutTrace:
             "basket_contact": lane.robot_basket_contact,
         }
         if disturbance is not None:
-            values["teacher_exec41"] = values.pop("exec41")
-            values["teacher_motor23"] = values.pop("motor23")
+            if "exec41" in values:
+                values["teacher_exec41"] = values.pop("exec41")
+                values["teacher_motor23"] = values.pop("motor23")
             values.update(disturbance)
         for key, value in values.items():
             self.rows[key][t] = value.numpy() if isinstance(value, torch.Tensor) else value
@@ -286,11 +288,13 @@ def summarize(trace):
 
 
 @torch.inference_mode()
-def rollout(lane, command, steps, render=None, disturbance=None, *, pd=False, post_step=None):
+def rollout(lane, command, steps, render=None, disturbance=None, *, pd=False, post_step=None, pre_step=None):
     alive = torch.ones(lane.count, dtype=torch.bool)
     trace = RolloutTrace(steps, lane.count, disturbed=disturbance is not None, pd=pd)
     reconstruction_max = execution_max = 0.0
     for t in range(steps):
+        if pre_step is not None:
+            pre_step(t)
         state = lane.state()
         task = lane.gate[:, TASK].clone()
         ball = lane.bank.target(lane.reference, lane.gate)

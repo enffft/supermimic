@@ -50,7 +50,7 @@ def load_labels(path, manifest, clean, split, seed):
 
 
 @torch.no_grad()
-def evaluate_alignment(student, shards, batch_size, device):
+def evaluate_alignment(student, shards, batch_size, device, *, motion_only=False):
     student.eval()
     totals = {}
     for shard in shards:
@@ -65,7 +65,9 @@ def evaluate_alignment(student, shards, batch_size, device):
             action = torch.stack([
                 action[:, list(ACTION_GROUPS[key])].mean(dim=-1) for key in ("leg", "wheel", "arm")
             ]).mean(dim=0)
-            loss = action + .1 * latent_error + motion_error[:, -1] / width[-1].square()
+            loss = action + .1 * latent_error
+            if not motion_only:
+                loss = loss + motion_error[:, -1] / width[-1].square()
             errors = {"loss": loss, "latent_mse": latent_error} | {
                 f"{group}_mse": motion_error[:, list(indices)].mean(dim=-1)
                 for group, indices in ACTION_GROUPS.items()

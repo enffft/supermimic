@@ -182,7 +182,7 @@ def teacher_labels(teacher, bank, history, task, command, future, clip, frame, g
     )
 
 
-def imitation_loss(student, batch, *, phase_metrics=False, latent_weight=0.1):
+def imitation_loss(student, batch, *, phase_metrics=False, latent_weight=0.1, motion_only=False):
     latent, motion, _ = student(batch["history"], batch["task"], batch["command"])
     width = student.decoder.action_upper - student.decoder.action_lower
     error = (motion - batch["teacher_motion"]) / width
@@ -191,12 +191,19 @@ def imitation_loss(student, batch, *, phase_metrics=False, latent_weight=0.1):
     }
     terms["action"] = torch.stack([terms[k] for k in ("leg", "wheel", "arm")]).mean()
     terms["latent"] = (latent - batch["teacher_latent"]).square().mean()
-    total = terms["action"] + latent_weight * terms["latent"] + terms["jaw"]
+    total = terms["action"] + latent_weight * terms["latent"]
+    if not motion_only:
+        total = total + terms["jaw"]
     if phase_metrics:
         per_action = sum(error[:, list(ACTION_GROUPS[k])].square().mean(-1)
                          for k in ("leg", "wheel", "arm")) / 3
         per_latent = (latent - batch["teacher_latent"]).square().mean(-1)
         per_jaw = error[:, -1].square()
+        if "data_pool" in batch:
+            for i, name in enumerate(("normal", "disturbed", "online")):
+                mask = batch["data_pool"] == i
+                for key, value in (("action", per_action), ("latent", per_latent)):
+                    terms[f"{name}_{key}"] = (value.detach() * mask).sum() / mask.sum().clamp_min(1)
         if "expert_sample" in batch:
             expert = batch["expert_sample"]
             for source, rows in (("expert", expert), ("online", ~expert)):
@@ -341,6 +348,33 @@ class DaggerReplay:
 
     def state_dict(self):
         return {"clock": self.clock, "data": {k: v[: self.size] for k, v in self.data.items()}}
+
+    def sample_adaptive(self, count, recent, rng, recent_fraction, version):
+        chronological = torch.arange(self.clock - self.size, self.clock)
+        indices = chronological % self.capacity
+        eligible = ~self.data["teacher_executed"][indices] & self.data["recoverable_window"][indices]
+        if not eligible.any():
+            raise RuntimeError("No recoverable Student-only labels in the online ring")
+        deviation = self.data["significant_deviation"][indices]
+        recent_rows = chronological >= self.clock - recent
+        draws = []
+        fresh = round(count * recent_fraction)
+        for number, mask in ((fresh, recent_rows & eligible), (count - fresh, eligible)):
+            if not mask.any():
+                mask = eligible
+            hard = indices[mask & deviation]
+            stressed = number // 2 if len(hard) else 0
+            ordinary = indices[mask]
+            if stressed:
+                draws.append(hard[torch.randint(len(hard), (stressed,), generator=rng)])
+            draws.append(ordinary[torch.randint(len(ordinary), (number - stressed,), generator=rng)])
+        index = torch.cat(draws)
+        self.last_sampling = dict(online_sample_count=len(index),
+                                  recent_draws=int((((self.clock - 1 - index) % self.capacity) < recent).sum()),
+                                  deviation_fraction=float(self.data["significant_deviation"][index].float().mean()),
+                                  mean_policy_age=float((version - self.data["policy_version"][index]).float().mean()),
+                                  by_target=self.data["target"][index].bincount(minlength=4).tolist())
+        return {key: value[index] for key, value in self.data.items()}
 
     def load_state_dict(self, state):
         self.clock = state["clock"]

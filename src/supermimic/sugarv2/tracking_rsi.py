@@ -144,7 +144,8 @@ def snapshot(lane, history, reward, rows):
 class DifficultStarts:
     storage_rows = 1024
 
-    def __init__(self, lane, history, reward, probabilities, capacity=3, *, decay=None):
+    def __init__(self, lane, history, reward, probabilities, capacity=3, *, decay=None,
+                 uniform_fraction=0.):
         self.lane, self.history, self.reward = lane, history, reward
         self.probabilities = torch.tensor(probabilities)
         self.capacity = capacity
@@ -169,6 +170,10 @@ class DifficultStarts:
         self.recent_visits = torch.zeros_like(self.error)
         self.recent_failures = torch.zeros_like(self.error)
         self.initializations = torch.zeros_like(self.visits)
+        self.uniform_fraction = uniform_fraction
+        self.takeovers = torch.zeros_like(self.visits)
+        self.recovered = torch.zeros_like(self.visits)
+        self.rsi_targets = torch.zeros(4, dtype=torch.long)
 
     def key(self, clip, frame):
         return self.bin_offsets[clip] + frame // BIN_SIZE
@@ -248,6 +253,8 @@ class DifficultStarts:
         names = ("visits", "failures", "error", "signature", "source", "start_counts", "stage_counts", "distribution")
         if self.decay is not None:
             names += ("recent_visits", "recent_failures", "initializations")
+        if self.uniform_fraction:
+            names += ("takeovers", "recovered", "rsi_targets")
         return {name: getattr(self, name) for name in names} | {
             "online_shards": self.online_shards, "online_length": self.online_length,
             "online_pool": {key: [item for item in bucket if not item[1]] for key, bucket in self.pool.items()
@@ -258,7 +265,7 @@ class DifficultStarts:
         for name in ("visits", "failures", "error", "signature", "source", "start_counts", "stage_counts",
                      "distribution", "online_shards", "online_length"):
             setattr(self, name, saved[name])
-        for name in ("recent_visits", "recent_failures", "initializations"):
+        for name in ("recent_visits", "recent_failures", "initializations", "takeovers", "recovered", "rsi_targets"):
             if name in saved:
                 setattr(self, name, saved[name])
         for key, bucket in saved["online_pool"].items():
@@ -276,7 +283,14 @@ class DifficultStarts:
         for count, keys in self.groups.items():
             ids = torch.tensor(sorted(keys))
             w = weighted[ids] if self.failures.any() else torch.ones(len(ids))
-            result[count] = (ids, w / w.sum())
+            probability = w / w.sum()
+            if self.uniform_fraction:
+                # Redistribute excess weight uniformly. No window may receive
+                # more than four times its group's uniform probability.
+                probability = probability.clamp_max(3 / len(ids))
+                probability += (1 - probability.sum()) / len(ids)
+                probability = probability * (1 - self.uniform_fraction) + self.uniform_fraction / len(ids)
+            result[count] = (ids, probability)
         return difficulty, result
 
     def refresh_distribution(self):
@@ -330,6 +344,8 @@ class DifficultStarts:
                 lane.controls[target] = batch["controls"]
                 lane.io.write_control(lane.controls)
             self.stage_counts += torch.bincount(torch.tensor([p for p, _, _ in restored]), minlength=len(PHASES))
+            if self.uniform_fraction:
+                self.rsi_targets += lane.gate[target, TASK].bincount(minlength=4)
         self.source[rows] = mode
         if self.decay is not None:
             keys = self.key(lane.reference[rows], lane.frame[rows])
@@ -345,7 +361,7 @@ class DifficultStarts:
         weights = torch.zeros_like(self.error)
         for ids, prob in groups.values():
             weights[ids] = prob / len(groups)
-        return {"bins": [
+        return ({"bins": [
             {"reference": record["id"], "bin": i, "start": i*BIN_SIZE,
              "end": min((i+1)*BIN_SIZE, int(length)), "balls": int(balls),
              "visits": int(self.visits[key]), "failures": int(self.failures[key]),
@@ -353,8 +369,12 @@ class DifficultStarts:
              "tracking_error": float(self.error[key]), "initializations": int(self.initializations[key]),
              "failure_rate": float(self.failures[key] / self.visits[key].clamp_min(1)), "pool": len(self.pool.get(key, ())),
              "phases": sorted({PHASES[p] for p, _, _ in self.pool.get(key, ())})}
+            | ({"takeovers": int(self.takeovers[key]), "takeover_recoveries": int(self.recovered[key]),
+                "takeover_recovery_rate": float(self.recovered[key] / self.takeovers[key].clamp_min(1))}
+               if self.uniform_fraction else {})
             for record, length, balls, start, end in zip(self.lane.bank.records, self.lane.bank.length,
                 self.lane.bank.ball_count, self.bin_offsets[:-1].tolist(), self.bin_offsets[1:].tolist(), strict=True)
             for i, key in enumerate(range(start, end))
         ], "starts": dict(zip(STARTS, self.start_counts.tolist(), strict=True)),
             "rsi_phases": dict(zip(PHASES, self.stage_counts.tolist(), strict=True))}
+        | ({"rsi_targets": self.rsi_targets.tolist()} if self.uniform_fraction else {}))

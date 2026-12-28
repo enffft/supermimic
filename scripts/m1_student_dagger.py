@@ -20,7 +20,8 @@ def parse_args(argv=None):
     pool, expert, align, training, evaluate, play = (
         sub.add_parser(name) for name in ("pool", "expert", "align", "train", "evaluate", "play")
     )
-    for command in (pool, expert, align, training, evaluate, play):
+    disturb, adapt, assess = (sub.add_parser(name) for name in ("disturb", "adapt", "assess"))
+    for command in (pool, expert, align, training, evaluate, play, disturb, adapt, assess):
         command.add_argument("--controller", type=Path, required=True)
         command.add_argument("--clean", type=Path, required=True)
         command.add_argument("--device", default="cpu" if command in (evaluate, play) else "cuda")
@@ -30,13 +31,30 @@ def parse_args(argv=None):
             command.add_argument("--per-count", type=int)
         if command is not play:
             command.add_argument("--output", type=Path, required=True)
-    for command in (pool, expert, align, training):
+    for command in (pool, expert, align, training, disturb, adapt, assess):
         command.add_argument("--teacher", type=Path, required=True)
+    for command in (disturb, adapt):
+        command.add_argument("--normal", type=Path, required=True)
+    disturb.add_argument("--envs", type=int, default=64)
+    disturb.add_argument("--disturbance-jobs", type=int, default=0)
+    disturb.add_argument("--alignment-stride", type=int, default=4)
+    adapt.add_argument("--disturbed", type=Path, required=True)
+    adapt.add_argument("--batch", type=int, default=2048)
+    adapt.add_argument("--lr", type=float, default=1e-4)
+    adapt.add_argument("--eval-steps", type=int, default=11100)
+    adapt.add_argument("--max-minutes", type=float, default=30.)
+    adapt.add_argument("--max-updates", type=int, default=0)
+    assess.add_argument("--student", action="append", default=[], metavar="NAME=FILE")
+    assess.add_argument("--eval-steps", type=int, default=11100)
+    assess.add_argument("--batch", type=int, default=10)
+    assess.add_argument("--videos", action="store_true")
     pool.add_argument("--envs", type=int, default=128)
     pool.add_argument("--steps", type=int, default=11100)
     pool.add_argument("--alignment-stride", type=int, default=0,
                       help="Save CVAE Teacher labels every N control steps for Prior alignment")
     pool.add_argument("--alignment-validation-per-count", type=int, default=5)
+    pool.add_argument("--adaptive-assets", action="store_true",
+                      help="Save complete Teacher expert trajectories and success-filtered physical RSI for disturbance training")
     expert.add_argument("--envs", type=int, default=128)
     expert.add_argument("--steps", type=int, default=11100)
     expert.add_argument("--alignment-stride", type=int, default=8)
@@ -59,7 +77,7 @@ def parse_args(argv=None):
         "--max-minutes",
         type=float,
         required=True,
-        help="Cumulative training time, including checkpoint evaluations",
+        help="Cumulative training time. Adaptive DAgger excludes evaluation and checkpoint overhead.",
     )
     training.add_argument("--dev-per-count", type=int, default=1)
     training.add_argument("--additional-blocks", type=int)
@@ -68,6 +86,8 @@ def parse_args(argv=None):
     training.add_argument("--anchor-fraction", type=float, default=0.)
     training.add_argument("--anchor-init-from-resume", action="store_true")
     training.add_argument("--expert-pool", type=Path)
+    training.add_argument("--adaptive-normal", type=Path)
+    training.add_argument("--adaptive-disturbed", type=Path)
     training.add_argument("--expert-fraction", type=float, default=0.)
     training.add_argument("--expert-init-from-resume", action="store_true",
                           help="Add verified Expert Replay to a complete checkpoint without Expert Replay")
@@ -89,6 +109,7 @@ def parse_args(argv=None):
     training.add_argument("--severe-tcp", type=float, default=0.30)
     training.add_argument("--online-pool", action=argparse.BooleanOptionalAction, default=True)
     training.add_argument("--eval-every-minutes", type=float, default=5.0)
+    training.add_argument("--checkpoint-every-minutes", type=float)
     training.add_argument("--eval-steps", type=int, default=11100)
     for command in (evaluate, play):
         command.add_argument("--checkpoint", type=Path, required=True)
@@ -127,8 +148,17 @@ def parse_args(argv=None):
             parser.error(f"--{name.replace('_', '-')} must be positive")
     if args.mode == "pool" and args.alignment_stride < 0:
         parser.error("--alignment-stride must be nonnegative")
+    if args.mode == "pool" and args.adaptive_assets and args.alignment_stride < 1:
+        parser.error("--adaptive-assets needs a positive --alignment-stride")
     if args.mode == "expert" and args.alignment_stride < 1:
         parser.error("Expert collection needs a positive stride")
+    if args.mode == "disturb" and (args.alignment_stride < 1 or args.disturbance_jobs < 0):
+        parser.error("Invalid disturbance sample counts")
+    if args.mode == "adapt" and (args.max_updates < 0 or args.batch < 4
+                                  or any(not math.isfinite(value) or value <= 0 for value in (args.max_minutes,args.lr))):
+        parser.error("Invalid adaptive supervision schedule")
+    if args.mode == "assess" and (args.per_count is not None and args.per_count != 5):
+        parser.error("Adaptive assessment uses exactly five validation layouts per ball count")
     if args.mode == "align" and (
         args.steps > 5000 or not math.isfinite(args.lr) or args.lr <= 0
     ):
@@ -136,6 +166,14 @@ def parse_args(argv=None):
     if args.mode == "align" and args.replay_checkpoint and (not args.warm_start or args.batch < 2):
         parser.error("Corrective alignment requires --warm-start and a batch of at least two")
     if args.mode == "train":
+        if args.adaptive_normal or args.adaptive_disturbed:
+            if (not args.adaptive_normal or not args.adaptive_disturbed or not (args.warm_start or args.resume)
+                    or args.batch < 4 or args.expert_pool or args.anchor_fraction or args.grasp_fraction
+                    or args.lift_release_fraction or args.diagnostic_latent_ablation or args.migration_check_minutes):
+                parser.error("Adaptive DAgger requires two fixed expert pools and a compatible trained or resume state")
+        if args.checkpoint_every_minutes is not None and (not math.isfinite(args.checkpoint_every_minutes)
+                                                        or args.checkpoint_every_minutes <= 0):
+            parser.error("Checkpoint interval must be finite and positive")
         for name in (
             "max_minutes",
             "lr",
@@ -195,6 +233,10 @@ def main():
         align(args)
     elif args.mode == "train":
         train(args)
+    elif args.mode in ("disturb", "adapt", "assess"):
+        from supermimic.sugarv2 import student_dagger_adaptive as adaptive
+
+        getattr(adaptive, {"disturb":"generate_disturbed", "adapt":"align_disturbed", "assess":"assess"}[args.mode])(args)
     else:
         evaluate_student(args)
 

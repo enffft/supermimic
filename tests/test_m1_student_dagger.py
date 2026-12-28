@@ -18,6 +18,7 @@ from supermimic.sugarv2.student_dagger import (
     imitation_loss,
     load_teacher,
 )
+from supermimic.sugarv2.student_dagger_adaptive import RECOVERY, recovery_metric
 from supermimic.sugarv2.student_dagger_train import (
     POOL_SCHEMA,
     PhysicalDagger,
@@ -37,6 +38,49 @@ LOGS = Path("logs/m1_multiball")
 CONTROLLER = LOGS / "ppo_b120.QMkruPLP/train/teacher_1300.pt"
 CLEAN = LOGS / "student_bc.VE5O70DU/demos"
 TEACHER = LOGS / "tracking_only_reward.yhbSXyol/C/final"
+
+
+def test_adaptive_replay_keeps_teacher_execution_out_after_wrap():
+    ring = DaggerReplay(16)
+    labels = torch.arange(24)
+    ring.add({
+        "history": labels[:, None],
+        "teacher_executed": labels % 5 == 0,
+        "recoverable_window": labels % 7 != 0,
+        "significant_deviation": labels % 2 == 0,
+        "policy_version": labels // 8,
+        "target": labels % 4,
+    })
+    batch = ring.sample_adaptive(1024, 8, torch.Generator().manual_seed(731), .5, 2)
+    assert len(batch["history"]) == 1024
+    assert not batch["teacher_executed"].any()
+    assert batch["recoverable_window"].all()
+    assert batch["history"].min() >= 8
+    assert ring.last_sampling["recent_draws"] >= 512
+    assert ring.last_sampling["deviation_fraction"] >= .5
+
+
+def test_adaptive_rsi_probability_stays_bounded_and_normalized():
+    lane = SimpleNamespace(count=1, bank=SimpleNamespace(length=torch.tensor([5000])))
+    starts = DifficultStarts(lane, None, None, (.3, 0., .7), decay=.995, uniform_fraction=.3)
+    starts.groups[4].update(range(100))
+    starts.recent_visits.fill_(100)
+    starts.failures[23] = starts.recent_failures[23] = 100
+    _, groups = starts.probabilities_by_group()
+    _, probability = groups[4]
+    torch.testing.assert_close(probability.sum(), torch.ones(()))
+    assert probability.min() >= .3 / 100
+    assert probability.max() <= 4 / 100
+    assert probability[23] > probability[25]
+    assert probability[22] > probability[25]
+
+
+def test_adaptive_recovery_requires_consecutive_in_band_frames():
+    count = RECOVERY["sustain"]
+    errors = torch.zeros(2 * count + 1, 3)
+    errors[count - 1, 1] = 1
+    assert recovery_metric(errors[:count]) is None
+    assert recovery_metric(errors) == count
 
 
 @pytest.fixture

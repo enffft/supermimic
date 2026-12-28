@@ -148,6 +148,7 @@ def physical_evaluate(
     scenes, actor, dynamics, rows, cpus, output, steps, *, video=False, traces=False, viewer=False,
     reference_gripper=False, student_policy=False, oracle_gripper=False,
     initial_snapshot=None, student_recovery=None, prior_policy=False, cvae_diagnostics=False,
+    disturbance_factory=None,
 ):
     if (prior_policy or cvae_diagnostics) and (student_policy or not hasattr(actor, "encode_prior")):
         raise ValueError("CVAE evaluation requires a CVAE Teacher and the Teacher control protocol")
@@ -180,6 +181,7 @@ def physical_evaluate(
             return done | severe | ~valid
     else:
         post_step = None
+    disturbance = disturbance_factory(lane, rows) if disturbance_factory is not None else None
 
     def command(lane, state, _):
         if student_policy:
@@ -293,7 +295,9 @@ def physical_evaluate(
                 lane, command, steps, title="M1 SuperMimic Pure PD", pd=dynamics is None, post_step=post_step
             )
         else:
-            trace, reconstruction = rollout(lane, command, steps, pd=dynamics is None, post_step=post_step)
+            trace, reconstruction = rollout(lane, command, steps, disturbance=disturbance,
+                                             pd=dynamics is None, post_step=post_step,
+                                             pre_step=getattr(disturbance, "before", None))
         values = {k: np.stack([record[k] for record in records]) for k in records[0]}
         results = []
         for i, row in enumerate(rows):
@@ -311,6 +315,8 @@ def physical_evaluate(
                 ep["event"][-1, 4] = False
                 n -= 1
             metrics = episode_metrics(ep, bank)
+            if disturbance is not None and hasattr(disturbance, "report"):
+                metrics["physical_recovery"] = disturbance.report(i, ep)
             if cvae_diagnostics:
                 delta = ep["cvae_motion_error"]
                 metrics["cvae_same_state"] = dict(

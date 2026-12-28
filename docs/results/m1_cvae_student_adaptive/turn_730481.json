@@ -1,0 +1,2127 @@
+{
+  "730481": {
+    "episode_id": 730481,
+    "reference_markers_by_target": [
+      [
+        584,
+        614,
+        1767
+      ],
+      [
+        2921,
+        2951,
+        4188
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    "restore_errors": {
+      "posterior": {
+        "qpos": 0.0,
+        "qvel": 0.0,
+        "gate": 0.0,
+        "frame": 0.0,
+        "eq_active": 0.0,
+        "eq_data": 0.0,
+        "controls": 0.0
+      }
+    },
+    "outcomes": {
+      "student": {
+        "reason": "severe_tracking",
+        "placements": 0,
+        "success": false,
+        "severe_age": 20,
+        "workspace_age": 0
+      },
+      "teacher": {
+        "reason": "task_completed",
+        "placements": 2,
+        "success": true,
+        "severe_age": 0,
+        "workspace_age": 0
+      },
+      "turn_start": {
+        "reason": "task_completed",
+        "placements": 2,
+        "success": true,
+        "severe_age": 0,
+        "workspace_age": 0
+      },
+      "turn_plus_0p4": {
+        "reason": "task_completed",
+        "placements": 2,
+        "success": true,
+        "severe_age": 0,
+        "workspace_age": 0
+      },
+      "first_yaw_12": {
+        "reason": "basket_heading_timeout",
+        "placements": 0,
+        "success": false,
+        "severe_age": 0,
+        "workspace_age": 0
+      }
+    },
+    "switches": {
+      "student": {
+        "step": 0,
+        "frame": 0,
+        "yaw": 0.0
+      },
+      "teacher": {
+        "step": 0,
+        "frame": 0,
+        "yaw": 0.0
+      },
+      "turn_start": {
+        "step": 925,
+        "frame": 925,
+        "yaw": 2.640510082244873
+      },
+      "turn_plus_0p4": {
+        "step": 945,
+        "frame": 945,
+        "yaw": 3.2931482791900635
+      },
+      "first_yaw_12": {
+        "step": 1060,
+        "frame": 1060,
+        "yaw": 12.105717658996582
+      }
+    },
+    "last": {
+      "student": {
+        "step": 1142,
+        "frame": 1142,
+        "command_frame": 1143,
+        "task": 0,
+        "phase": 5,
+        "holding": true,
+        "xy_m": 0.02797965332865715,
+        "yaw_deg": 46.9301872253418,
+        "tcp_m": 0.3612997233867645,
+        "ref_yaw_rate": -0.3829508423805237,
+        "actual_yaw_rate": 0.005805632099509239,
+        "ref_planar_speed": 0.0,
+        "actual_planar_speed": 0.013433380983769894,
+        "contact": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "planned_contact": [
+          true,
+          false,
+          false,
+          true
+        ],
+        "wheel_slip": [
+          -0.02481982670724392,
+          0.012067238800227642,
+          -0.001424902817234397,
+          0.016352716833353043
+        ],
+        "latent_mse": 0.03508874401450157,
+        "action_errors": {
+          "leg": 0.009613444097340107,
+          "wheel": 0.22171573340892792,
+          "arm": 0.04199463501572609
+        },
+        "joint_rms": {
+          "leg": 0.44043609499931335,
+          "arm": 0.10925040394067764
+        },
+        "capture": false,
+        "lift": false,
+        "placed": false,
+        "release": false,
+        "success": false
+      },
+      "teacher": {
+        "step": 4365,
+        "frame": 4366,
+        "command_frame": 4367,
+        "task": 1,
+        "phase": 7,
+        "holding": false,
+        "xy_m": 0.007722523994743824,
+        "yaw_deg": 0.07727675884962082,
+        "tcp_m": 0.007261617109179497,
+        "ref_yaw_rate": 0.0,
+        "actual_yaw_rate": -0.025967899709939957,
+        "ref_planar_speed": 0.0,
+        "actual_planar_speed": 0.0021248129196465015,
+        "contact": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "planned_contact": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "wheel_slip": [
+          -0.00011368189007043839,
+          -0.004916967358440161,
+          -0.0013514563906937838,
+          0.00215584272518754
+        ],
+        "latent_mse": 0.0020862496457993984,
+        "action_errors": {
+          "leg": 0.0054151383228600025,
+          "wheel": 0.12744128704071045,
+          "arm": 0.0019025974906980991
+        },
+        "joint_rms": {
+          "leg": 0.006027473136782646,
+          "arm": 0.0026019641663879156
+        },
+        "capture": false,
+        "lift": false,
+        "placed": false,
+        "release": false,
+        "success": true
+      },
+      "turn_start": {
+        "step": 4365,
+        "frame": 4366,
+        "command_frame": 4367,
+        "task": 1,
+        "phase": 7,
+        "holding": false,
+        "xy_m": 0.0077655017375946045,
+        "yaw_deg": 0.07989954948425293,
+        "tcp_m": 0.007272318471223116,
+        "ref_yaw_rate": 0.0,
+        "actual_yaw_rate": -0.02490806207060814,
+        "ref_planar_speed": 0.0,
+        "actual_planar_speed": 0.0022351660300046206,
+        "contact": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "planned_contact": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "wheel_slip": [
+          -5.744642112404108e-05,
+          -0.005065695382654667,
+          -0.0013334760442376137,
+          0.0021179672330617905
+        ],
+        "latent_mse": 0.002115031937137246,
+        "action_errors": {
+          "leg": 0.005469447933137417,
+          "wheel": 0.129307359457016,
+          "arm": 0.0019047473324462771
+        },
+        "joint_rms": {
+          "leg": 0.006044141948223114,
+          "arm": 0.0025916032027453184
+        },
+        "capture": false,
+        "lift": false,
+        "placed": false,
+        "release": false,
+        "success": true
+      },
+      "turn_plus_0p4": {
+        "step": 4365,
+        "frame": 4366,
+        "command_frame": 4367,
+        "task": 1,
+        "phase": 7,
+        "holding": false,
+        "xy_m": 0.007701929192990065,
+        "yaw_deg": 0.0768396258354187,
+        "tcp_m": 0.007250593975186348,
+        "ref_yaw_rate": 0.0,
+        "actual_yaw_rate": -0.026024941354990005,
+        "ref_planar_speed": 0.0,
+        "actual_planar_speed": 0.002123454585671425,
+        "contact": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "planned_contact": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "wheel_slip": [
+          -0.00012122082989662886,
+          -0.00490210484713316,
+          -0.0013322660233825445,
+          0.0021465937606990337
+        ],
+        "latent_mse": 0.0020818249322474003,
+        "action_errors": {
+          "leg": 0.005410618614405394,
+          "wheel": 0.12717299163341522,
+          "arm": 0.0019020871259272099
+        },
+        "joint_rms": {
+          "leg": 0.006015972699970007,
+          "arm": 0.002602630527690053
+        },
+        "capture": false,
+        "lift": false,
+        "placed": false,
+        "release": false,
+        "success": true
+      },
+      "first_yaw_12": {
+        "step": 1661,
+        "frame": 1412,
+        "command_frame": 1412,
+        "task": 0,
+        "phase": 5,
+        "holding": true,
+        "xy_m": 0.23959565162658691,
+        "yaw_deg": 92.02030944824219,
+        "tcp_m": 0.5063900947570801,
+        "ref_yaw_rate": 0.0,
+        "actual_yaw_rate": -0.019093915820121765,
+        "ref_planar_speed": 0.0,
+        "actual_planar_speed": 0.028713516891002655,
+        "contact": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "planned_contact": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "wheel_slip": [
+          -0.006528573576360941,
+          -0.007674711290746927,
+          0.008021273650228977,
+          0.005926512181758881
+        ],
+        "latent_mse": 0.07910040020942688,
+        "action_errors": {
+          "leg": 0.0056816027499735355,
+          "wheel": 0.3104816675186157,
+          "arm": 0.02280084788799286
+        },
+        "joint_rms": {
+          "leg": 0.33028534054756165,
+          "arm": 0.1794014722108841
+        },
+        "capture": false,
+        "lift": false,
+        "placed": false,
+        "release": false,
+        "success": false
+      }
+    },
+    "turn_metrics": {
+      "student": {
+        "first": [
+          {
+            "steps": [
+              72,
+              211
+            ],
+            "frames": [
+              72,
+              211
+            ],
+            "command_yaw_range": [
+              0.20309987664222717,
+              0.4006370007991791
+            ],
+            "command_xy_mean_mm_s": 0.0,
+            "yaw_at_start_deg": 1.2110881805419922,
+            "yaw_rmse_deg": 2.9326677024801597,
+            "max_yaw_deg": 3.577202081680298,
+            "yaw_rate_rmse": 0.03819933165099392,
+            "yaw_rate_mean": 0.3428596772253513,
+            "tcp_rmse_mm": 21.586612255533964,
+            "xy_rmse_mm": 10.478356697853355,
+            "actual_diagonal_fraction": 0.5642857142857143,
+            "planned_diagonal_fraction": 0.7857142857142857,
+            "four_wheel_fraction": 0.34285714285714286,
+            "contact_agreement": 0.8803571428571428,
+            "slip_rmse_mm_s": 23.36719650736847,
+            "latent_mse": 0.24801065825990268,
+            "motion_rmse": {
+              "leg": 0.0766474040885248,
+              "arm": 0.025955754026269807,
+              "wheel": 0.7109438694056156
+            },
+            "actual_leg_joint_rmse": 0.040922618425531236
+          }
+        ],
+        "carrying": [
+          {
+            "steps": [
+              925,
+              1142
+            ],
+            "frames": [
+              925,
+              1142
+            ],
+            "command_yaw_range": [
+              -0.40003177523612976,
+              -0.20154453814029694
+            ],
+            "command_xy_mean_mm_s": 0.0,
+            "yaw_at_start_deg": 2.640510082244873,
+            "yaw_rmse_deg": 19.229913254030002,
+            "max_yaw_deg": 46.9301872253418,
+            "yaw_rate_rmse": 0.24384269066520942,
+            "yaw_rate_mean": -0.16503297516086554,
+            "tcp_rmse_mm": 153.39165184376648,
+            "xy_rmse_mm": 20.67120145152208,
+            "actual_diagonal_fraction": 0.0779816513761468,
+            "planned_diagonal_fraction": 0.8165137614678899,
+            "four_wheel_fraction": 0.8669724770642202,
+            "contact_agreement": 0.5940366972477065,
+            "slip_rmse_mm_s": 64.78747476004973,
+            "latent_mse": 0.16805156291389856,
+            "motion_rmse": {
+              "leg": 0.08983246786550438,
+              "arm": 0.03159092948089708,
+              "wheel": 1.0589025167008639
+            },
+            "actual_leg_joint_rmse": 0.2548164552115254
+          }
+        ],
+        "first_grab": [
+          597
+        ],
+        "first_lift": [
+          611
+        ],
+        "first_release": [],
+        "placement_frames": [],
+        "first_1s_yaw_error": [
+          0.0,
+          0.2,
+          0.35,
+          0.52,
+          0.72
+        ]
+      },
+      "teacher": {
+        "first": [
+          {
+            "steps": [
+              72,
+              211
+            ],
+            "frames": [
+              72,
+              211
+            ],
+            "command_yaw_range": [
+              0.20309987664222717,
+              0.4006370007991791
+            ],
+            "command_xy_mean_mm_s": 0.0,
+            "yaw_at_start_deg": 0.22024627029895782,
+            "yaw_rmse_deg": 0.09302826615966907,
+            "max_yaw_deg": 0.22024627029895782,
+            "yaw_rate_rmse": 0.020945973181738964,
+            "yaw_rate_mean": 0.33190733726535526,
+            "tcp_rmse_mm": 4.9374226255493046,
+            "xy_rmse_mm": 3.15456661058286,
+            "actual_diagonal_fraction": 0.6285714285714286,
+            "planned_diagonal_fraction": 0.7857142857142857,
+            "four_wheel_fraction": 0.2714285714285714,
+            "contact_agreement": 0.9107142857142857,
+            "slip_rmse_mm_s": 19.713371534764136,
+            "latent_mse": 0.0014486131410064574,
+            "motion_rmse": {
+              "leg": 0.005518445233010727,
+              "arm": 0.0015265454199888194,
+              "wheel": 0.08860673944197882
+            },
+            "actual_leg_joint_rmse": 0.008164819997357626
+          }
+        ],
+        "carrying": [
+          {
+            "steps": [
+              925,
+              1266
+            ],
+            "frames": [
+              925,
+              1266
+            ],
+            "command_yaw_range": [
+              -0.40003177523612976,
+              -0.20154453814029694
+            ],
+            "command_xy_mean_mm_s": 0.0,
+            "yaw_at_start_deg": 0.10689245909452438,
+            "yaw_rmse_deg": 0.11588512787003133,
+            "max_yaw_deg": 0.30670279264450073,
+            "yaw_rate_rmse": 0.020322168070123076,
+            "yaw_rate_mean": -0.3294016338928401,
+            "tcp_rmse_mm": 8.483105870706751,
+            "xy_rmse_mm": 7.343102079932635,
+            "actual_diagonal_fraction": 0.6111111111111112,
+            "planned_diagonal_fraction": 0.7602339181286549,
+            "four_wheel_fraction": 0.31871345029239767,
+            "contact_agreement": 0.902046783625731,
+            "slip_rmse_mm_s": 18.74535074858712,
+            "latent_mse": 0.001213920626490464,
+            "motion_rmse": {
+              "leg": 0.005298756184350696,
+              "arm": 0.0015906790850403038,
+              "wheel": 0.08145922372502302
+            },
+            "actual_leg_joint_rmse": 0.007911738767876425
+          }
+        ],
+        "first_grab": [
+          597
+        ],
+        "first_lift": [
+          610
+        ],
+        "first_release": [
+          1773
+        ],
+        "placement_frames": [
+          1801,
+          4222
+        ],
+        "first_1s_yaw_error": [
+          0.0,
+          0.08,
+          0.05,
+          0.02,
+          0.07
+        ]
+      },
+      "turn_start": {
+        "first": [],
+        "carrying": [
+          {
+            "steps": [
+              925,
+              1266
+            ],
+            "frames": [
+              925,
+              1266
+            ],
+            "command_yaw_range": [
+              -0.40003177523612976,
+              -0.20154453814029694
+            ],
+            "command_xy_mean_mm_s": 0.0,
+            "yaw_at_start_deg": 2.640510082244873,
+            "yaw_rmse_deg": 0.8110384675336487,
+            "max_yaw_deg": 3.0414421558380127,
+            "yaw_rate_rmse": 0.03813953697575441,
+            "yaw_rate_mean": -0.3365104319473282,
+            "tcp_rmse_mm": 16.921572924759715,
+            "xy_rmse_mm": 13.069058867758034,
+            "actual_diagonal_fraction": 0.6286549707602339,
+            "planned_diagonal_fraction": 0.7602339181286549,
+            "four_wheel_fraction": 0.2894736842105263,
+            "contact_agreement": 0.8640350877192983,
+            "slip_rmse_mm_s": 49.913616714177834,
+            "latent_mse": 0.01163557004483079,
+            "motion_rmse": {
+              "leg": 0.02297391347789203,
+              "arm": 0.006868174418317072,
+              "wheel": 0.24200490841961322
+            },
+            "actual_leg_joint_rmse": 0.027050548572725912
+          }
+        ],
+        "first_grab": [
+          2934
+        ],
+        "first_lift": [
+          2948
+        ],
+        "first_release": [
+          1773
+        ],
+        "placement_frames": [
+          1800,
+          4222
+        ],
+        "first_1s_yaw_error": [
+          2.64,
+          2.67,
+          2.55,
+          1.66,
+          0.62
+        ]
+      },
+      "turn_plus_0p4": {
+        "first": [],
+        "carrying": [
+          {
+            "steps": [
+              945,
+              1266
+            ],
+            "frames": [
+              945,
+              1266
+            ],
+            "command_yaw_range": [
+              -0.40003177523612976,
+              -0.20154453814029694
+            ],
+            "command_xy_mean_mm_s": 0.0,
+            "yaw_at_start_deg": 3.2931482791900635,
+            "yaw_rmse_deg": 0.5789955411986583,
+            "max_yaw_deg": 3.2931482791900635,
+            "yaw_rate_rmse": 0.044287795212438065,
+            "yaw_rate_mean": -0.3456525270890745,
+            "tcp_rmse_mm": 12.954747073702318,
+            "xy_rmse_mm": 9.22092696396178,
+            "actual_diagonal_fraction": 0.6335403726708074,
+            "planned_diagonal_fraction": 0.7608695652173914,
+            "four_wheel_fraction": 0.30124223602484473,
+            "contact_agreement": 0.8967391304347826,
+            "slip_rmse_mm_s": 26.54405890060505,
+            "latent_mse": 0.007943266028582092,
+            "motion_rmse": {
+              "leg": 0.012342758278076172,
+              "arm": 0.003625056699816593,
+              "wheel": 0.24293518720565005
+            },
+            "actual_leg_joint_rmse": 0.024947829821757455
+          }
+        ],
+        "first_grab": [
+          2934
+        ],
+        "first_lift": [
+          2948
+        ],
+        "first_release": [
+          1773
+        ],
+        "placement_frames": [
+          1800,
+          4222
+        ],
+        "first_1s_yaw_error": [
+          3.29,
+          2.24,
+          0.39,
+          0.34,
+          0.43
+        ]
+      },
+      "first_yaw_12": {
+        "first": [],
+        "carrying": [
+          {
+            "steps": [
+              1060,
+              1266
+            ],
+            "frames": [
+              1060,
+              1266
+            ],
+            "command_yaw_range": [
+              -0.40003177523612976,
+              -0.20154453814029694
+            ],
+            "command_xy_mean_mm_s": 0.0,
+            "yaw_at_start_deg": 12.105717658996582,
+            "yaw_rmse_deg": 57.88442929467036,
+            "max_yaw_deg": 88.29129791259766,
+            "yaw_rate_rmse": 0.3424015389773325,
+            "yaw_rate_mean": -0.019018473228774875,
+            "tcp_rmse_mm": 458.9390513862883,
+            "xy_rmse_mm": 38.922678246780656,
+            "actual_diagonal_fraction": 0.0,
+            "planned_diagonal_fraction": 0.7246376811594203,
+            "four_wheel_fraction": 0.9951690821256038,
+            "contact_agreement": 0.6388888888888888,
+            "slip_rmse_mm_s": 41.63788298782693,
+            "latent_mse": 0.04836427227139545,
+            "motion_rmse": {
+              "leg": 0.0147965738313982,
+              "arm": 0.024734961120872947,
+              "wheel": 0.334604985164401
+            },
+            "actual_leg_joint_rmse": 0.34437717331924916
+          }
+        ],
+        "first_grab": [],
+        "first_lift": [],
+        "first_release": [],
+        "placement_frames": [],
+        "first_1s_yaw_error": [
+          12.11,
+          15.47,
+          18.32,
+          20.97,
+          25.68
+        ]
+      },
+      "teacher_on_same_reference_first": {
+        "steps": [
+          72,
+          211
+        ],
+        "frames": [
+          72,
+          211
+        ],
+        "command_yaw_range": [
+          0.20309987664222717,
+          0.4006370007991791
+        ],
+        "command_xy_mean_mm_s": 0.0,
+        "yaw_at_start_deg": 0.22024627029895782,
+        "yaw_rmse_deg": 0.09302826615966907,
+        "max_yaw_deg": 0.22024627029895782,
+        "yaw_rate_rmse": 0.020945973181738964,
+        "yaw_rate_mean": 0.33190733726535526,
+        "tcp_rmse_mm": 4.9374226255493046,
+        "xy_rmse_mm": 3.15456661058286,
+        "actual_diagonal_fraction": 0.6285714285714286,
+        "planned_diagonal_fraction": 0.7857142857142857,
+        "four_wheel_fraction": 0.2714285714285714,
+        "contact_agreement": 0.9107142857142857,
+        "slip_rmse_mm_s": 19.713371534764136,
+        "latent_mse": 0.0014486131410064574,
+        "motion_rmse": {
+          "leg": 0.005518445233010727,
+          "arm": 0.0015265454199888194,
+          "wheel": 0.08860673944197882
+        },
+        "actual_leg_joint_rmse": 0.008164819997357626
+      },
+      "teacher_on_same_reference_carrying": {
+        "steps": [
+          925,
+          1142
+        ],
+        "frames": [
+          925,
+          1142
+        ],
+        "command_yaw_range": [
+          -0.40003177523612976,
+          -0.20154453814029694
+        ],
+        "command_xy_mean_mm_s": 0.0,
+        "yaw_at_start_deg": 0.10689245909452438,
+        "yaw_rmse_deg": 0.12101435469781076,
+        "max_yaw_deg": 0.30670279264450073,
+        "yaw_rate_rmse": 0.020939644169875905,
+        "yaw_rate_mean": -0.3435829557273366,
+        "tcp_rmse_mm": 8.621462094903304,
+        "xy_rmse_mm": 7.491628824662787,
+        "actual_diagonal_fraction": 0.6513761467889908,
+        "planned_diagonal_fraction": 0.8165137614678899,
+        "four_wheel_fraction": 0.2798165137614679,
+        "contact_agreement": 0.9002293577981652,
+        "slip_rmse_mm_s": 20.559362161245613,
+        "latent_mse": 0.001043075286578216,
+        "motion_rmse": {
+          "leg": 0.00466393782382772,
+          "arm": 0.0014817684029568203,
+          "wheel": 0.07618356108866345
+        },
+        "actual_leg_joint_rmse": 0.008091507118905127
+      },
+      "student_turn_entry": [
+        {
+          "frame": 905,
+          "ref_yaw_rate": -0.16269199550151825,
+          "actual_yaw_rate": -0.11886687576770782,
+          "yaw_deg": 1.5745497941970825,
+          "tcp_m": 0.029858190566301346,
+          "contact": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "planned_contact": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "latent_mse": 0.19418245553970337,
+          "action_errors": {
+            "leg": 0.07040353119373322,
+            "wheel": 0.5325208306312561,
+            "arm": 0.011513904668390751
+          }
+        },
+        {
+          "frame": 915,
+          "ref_yaw_rate": -0.18213725090026855,
+          "actual_yaw_rate": -0.13110113143920898,
+          "yaw_deg": 2.125814437866211,
+          "tcp_m": 0.03399931639432907,
+          "contact": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "planned_contact": [
+            true,
+            false,
+            false,
+            true
+          ],
+          "latent_mse": 0.10165457427501678,
+          "action_errors": {
+            "leg": 0.037591010332107544,
+            "wheel": 0.9584625363349915,
+            "arm": 0.028588460758328438
+          }
+        },
+        {
+          "frame": 925,
+          "ref_yaw_rate": -0.20154453814029694,
+          "actual_yaw_rate": -0.20283758640289307,
+          "yaw_deg": 2.640510082244873,
+          "tcp_m": 0.03867864981293678,
+          "contact": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "planned_contact": [
+            true,
+            false,
+            false,
+            true
+          ],
+          "latent_mse": 0.21850831806659698,
+          "action_errors": {
+            "leg": 0.14223024249076843,
+            "wheel": 0.77789705991745,
+            "arm": 0.04863901808857918
+          }
+        },
+        {
+          "frame": 935,
+          "ref_yaw_rate": -0.22074590623378754,
+          "actual_yaw_rate": -0.17396193742752075,
+          "yaw_deg": 2.760502815246582,
+          "tcp_m": 0.0392308346927166,
+          "contact": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "planned_contact": [
+            true,
+            false,
+            false,
+            true
+          ],
+          "latent_mse": 0.23869293928146362,
+          "action_errors": {
+            "leg": 0.0780601054430008,
+            "wheel": 0.8738076090812683,
+            "arm": 0.012334385886788368
+          }
+        },
+        {
+          "frame": 945,
+          "ref_yaw_rate": -0.23958301544189453,
+          "actual_yaw_rate": -0.28646987676620483,
+          "yaw_deg": 3.2931482791900635,
+          "tcp_m": 0.043810922652482986,
+          "contact": [
+            false,
+            true,
+            true,
+            false
+          ],
+          "planned_contact": [
+            false,
+            true,
+            true,
+            false
+          ],
+          "latent_mse": 0.5330582857131958,
+          "action_errors": {
+            "leg": 0.07685969769954681,
+            "wheel": 1.8405176401138306,
+            "arm": 0.03678593039512634
+          }
+        },
+        {
+          "frame": 955,
+          "ref_yaw_rate": -0.25790709257125854,
+          "actual_yaw_rate": -0.4676465392112732,
+          "yaw_deg": 2.6259753704071045,
+          "tcp_m": 0.038775257766246796,
+          "contact": [
+            true,
+            true,
+            false,
+            true
+          ],
+          "planned_contact": [
+            false,
+            true,
+            true,
+            false
+          ],
+          "latent_mse": 0.17298245429992676,
+          "action_errors": {
+            "leg": 0.10013995319604874,
+            "wheel": 1.533091425895691,
+            "arm": 0.011250988580286503
+          }
+        },
+        {
+          "frame": 965,
+          "ref_yaw_rate": -0.27557891607284546,
+          "actual_yaw_rate": -0.28404930233955383,
+          "yaw_deg": 2.809980630874634,
+          "tcp_m": 0.0405309721827507,
+          "contact": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "planned_contact": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "latent_mse": 0.20011955499649048,
+          "action_errors": {
+            "leg": 0.14188601076602936,
+            "wheel": 0.8038623929023743,
+            "arm": 0.01980186253786087
+          }
+        },
+        {
+          "frame": 975,
+          "ref_yaw_rate": -0.2924688458442688,
+          "actual_yaw_rate": -0.3172149360179901,
+          "yaw_deg": 2.866671323776245,
+          "tcp_m": 0.040734972804784775,
+          "contact": [
+            false,
+            true,
+            true,
+            false
+          ],
+          "planned_contact": [
+            true,
+            false,
+            false,
+            true
+          ],
+          "latent_mse": 0.6068874597549438,
+          "action_errors": {
+            "leg": 0.2336825430393219,
+            "wheel": 1.7871828079223633,
+            "arm": 0.03375702351331711
+          }
+        },
+        {
+          "frame": 985,
+          "ref_yaw_rate": -0.30845680832862854,
+          "actual_yaw_rate": -0.28450605273246765,
+          "yaw_deg": 2.8313865661621094,
+          "tcp_m": 0.03837307542562485,
+          "contact": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "planned_contact": [
+            true,
+            false,
+            false,
+            true
+          ],
+          "latent_mse": 0.14710599184036255,
+          "action_errors": {
+            "leg": 0.05089923366904259,
+            "wheel": 0.5795734524726868,
+            "arm": 0.019583236426115036
+          }
+        },
+        {
+          "frame": 995,
+          "ref_yaw_rate": -0.3234322965145111,
+          "actual_yaw_rate": -0.28893789649009705,
+          "yaw_deg": 3.3775148391723633,
+          "tcp_m": 0.04334457591176033,
+          "contact": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "planned_contact": [
+            false,
+            true,
+            true,
+            false
+          ],
+          "latent_mse": 0.1035047397017479,
+          "action_errors": {
+            "leg": 0.0712643414735794,
+            "wheel": 0.7615218758583069,
+            "arm": 0.01917864941060543
+          }
+        },
+        {
+          "frame": 1005,
+          "ref_yaw_rate": -0.33729439973831177,
+          "actual_yaw_rate": -0.2993421256542206,
+          "yaw_deg": 4.030672073364258,
+          "tcp_m": 0.04795321449637413,
+          "contact": [
+            true,
+            true,
+            true,
+            false
+          ],
+          "planned_contact": [
+            false,
+            true,
+            true,
+            false
+          ],
+          "latent_mse": 0.20127718150615692,
+          "action_errors": {
+            "leg": 0.0530225932598114,
+            "wheel": 0.9464972019195557,
+            "arm": 0.01855643466114998
+          }
+        },
+        {
+          "frame": 1015,
+          "ref_yaw_rate": -0.34995171427726746,
+          "actual_yaw_rate": -0.3025743365287781,
+          "yaw_deg": 4.1610331535339355,
+          "tcp_m": 0.048521988093853,
+          "contact": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "planned_contact": [
+            false,
+            true,
+            true,
+            false
+          ],
+          "latent_mse": 0.1327061653137207,
+          "action_errors": {
+            "leg": 0.0692344680428505,
+            "wheel": 1.3897536993026733,
+            "arm": 0.015777546912431717
+          }
+        },
+        {
+          "frame": 1025,
+          "ref_yaw_rate": -0.36132246255874634,
+          "actual_yaw_rate": -0.23351918160915375,
+          "yaw_deg": 4.972596168518066,
+          "tcp_m": 0.05390495806932449,
+          "contact": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "planned_contact": [
+            true,
+            false,
+            false,
+            true
+          ],
+          "latent_mse": 0.2996610999107361,
+          "action_errors": {
+            "leg": 0.19409096240997314,
+            "wheel": 2.4033610820770264,
+            "arm": 0.02934831753373146
+          }
+        }
+      ]
+    }
+  },
+  "730481_isolations": {
+    "episode_id": 730481,
+    "reference_markers_by_target": [
+      [
+        584,
+        614,
+        1767
+      ],
+      [
+        2921,
+        2951,
+        4188
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    "restore_errors": {
+      "turn_only": {
+        "qpos": 0.0,
+        "qvel": 0.0,
+        "gate": 0.0,
+        "frame": 0.0,
+        "eq_active": 0.0,
+        "eq_data": 0.0,
+        "controls": 0.0
+      },
+      "leg_only": {
+        "qpos": 0.0,
+        "qvel": 0.0,
+        "gate": 0.0,
+        "frame": 0.0,
+        "eq_active": 0.0,
+        "eq_data": 0.0,
+        "controls": 0.0
+      },
+      "wheel_only": {
+        "qpos": 0.0,
+        "qvel": 0.0,
+        "gate": 0.0,
+        "frame": 0.0,
+        "eq_active": 0.0,
+        "eq_data": 0.0,
+        "controls": 0.0
+      },
+      "leg_and_wheel": {
+        "qpos": 0.0,
+        "qvel": 0.0,
+        "gate": 0.0,
+        "frame": 0.0,
+        "eq_active": 0.0,
+        "eq_data": 0.0,
+        "controls": 0.0
+      }
+    },
+    "outcomes": {
+      "student": {
+        "reason": "severe_tracking",
+        "placements": 0,
+        "success": false,
+        "severe_age": 20,
+        "workspace_age": 0
+      },
+      "turn_only": {
+        "reason": "severe_tracking",
+        "placements": 1,
+        "success": false,
+        "severe_age": 20,
+        "workspace_age": 0
+      },
+      "leg_only": {
+        "reason": "severe_tracking",
+        "placements": 1,
+        "success": false,
+        "severe_age": 20,
+        "workspace_age": 0
+      },
+      "wheel_only": {
+        "reason": "severe_tracking",
+        "placements": 0,
+        "success": false,
+        "severe_age": 20,
+        "workspace_age": 0
+      },
+      "leg_and_wheel": {
+        "reason": "severe_tracking",
+        "placements": 1,
+        "success": false,
+        "severe_age": 20,
+        "workspace_age": 0
+      }
+    },
+    "switches": {
+      "student": {
+        "step": 0,
+        "frame": 0,
+        "yaw": 0.0
+      },
+      "turn_only": {
+        "step": 925,
+        "frame": 925,
+        "yaw": 2.640510082244873
+      },
+      "leg_only": {
+        "step": 925,
+        "frame": 925,
+        "yaw": 2.640510082244873
+      },
+      "wheel_only": {
+        "step": 925,
+        "frame": 925,
+        "yaw": 2.640510082244873
+      },
+      "leg_and_wheel": {
+        "step": 925,
+        "frame": 925,
+        "yaw": 2.640510082244873
+      }
+    },
+    "last": {
+      "student": {
+        "step": 1142,
+        "frame": 1142,
+        "command_frame": 1143,
+        "task": 0,
+        "phase": 5,
+        "holding": true,
+        "xy_m": 0.02797965332865715,
+        "yaw_deg": 46.9301872253418,
+        "tcp_m": 0.3612997233867645,
+        "ref_yaw_rate": -0.3829508423805237,
+        "actual_yaw_rate": 0.005805632099509239,
+        "ref_planar_speed": 0.0,
+        "actual_planar_speed": 0.013433380983769894,
+        "contact": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "planned_contact": [
+          true,
+          false,
+          false,
+          true
+        ],
+        "wheel_slip": [
+          -0.02481982670724392,
+          0.012067238800227642,
+          -0.001424902817234397,
+          0.016352716833353043
+        ],
+        "latent_mse": 0.03508874401450157,
+        "action_errors": {
+          "leg": 0.009613444097340107,
+          "wheel": 0.22171573340892792,
+          "arm": 0.04199463501572609
+        },
+        "joint_rms": {
+          "leg": 0.44043609499931335,
+          "arm": 0.10925040394067764
+        },
+        "capture": false,
+        "lift": false,
+        "placed": false,
+        "release": false,
+        "success": false
+      },
+      "turn_only": {
+        "step": 2280,
+        "frame": 2281,
+        "command_frame": 2282,
+        "task": 1,
+        "phase": 1,
+        "holding": false,
+        "xy_m": 0.14711636304855347,
+        "yaw_deg": 50.8968505859375,
+        "tcp_m": 0.4313246011734009,
+        "ref_yaw_rate": 0.38982322812080383,
+        "actual_yaw_rate": 0.019473107531666756,
+        "ref_planar_speed": 0.0,
+        "actual_planar_speed": 0.06033214181661606,
+        "contact": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "planned_contact": [
+          true,
+          false,
+          false,
+          true
+        ],
+        "wheel_slip": [
+          -0.009237930178642273,
+          0.027393439784646034,
+          -0.020484469830989838,
+          0.001356429303996265
+        ],
+        "latent_mse": 0.07130211591720581,
+        "action_errors": {
+          "leg": 0.03145661577582359,
+          "wheel": 0.15695618093013763,
+          "arm": 0.0031015616841614246
+        },
+        "joint_rms": {
+          "leg": 0.366326242685318,
+          "arm": 0.03786581754684448
+        },
+        "capture": false,
+        "lift": false,
+        "placed": false,
+        "release": false,
+        "success": false
+      },
+      "leg_only": {
+        "step": 2280,
+        "frame": 2281,
+        "command_frame": 2282,
+        "task": 1,
+        "phase": 1,
+        "holding": false,
+        "xy_m": 0.15068349242210388,
+        "yaw_deg": 50.83612823486328,
+        "tcp_m": 0.435558557510376,
+        "ref_yaw_rate": 0.38982322812080383,
+        "actual_yaw_rate": 0.019534097984433174,
+        "ref_planar_speed": 0.0,
+        "actual_planar_speed": 0.06026019528508186,
+        "contact": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "planned_contact": [
+          true,
+          false,
+          false,
+          true
+        ],
+        "wheel_slip": [
+          -0.008880357258021832,
+          0.027078788727521896,
+          -0.02050325833261013,
+          0.0013667172752320766
+        ],
+        "latent_mse": 0.07134225219488144,
+        "action_errors": {
+          "leg": 0.03150588274002075,
+          "wheel": 0.15596218407154083,
+          "arm": 0.003099733730778098
+        },
+        "joint_rms": {
+          "leg": 0.3666240870952606,
+          "arm": 0.03796509653329849
+        },
+        "capture": false,
+        "lift": false,
+        "placed": false,
+        "release": false,
+        "success": false
+      },
+      "wheel_only": {
+        "step": 1117,
+        "frame": 1117,
+        "command_frame": 1118,
+        "task": 0,
+        "phase": 5,
+        "holding": true,
+        "xy_m": 0.0268696416169405,
+        "yaw_deg": 47.16938018798828,
+        "tcp_m": 0.36592715978622437,
+        "ref_yaw_rate": -0.3963504135608673,
+        "actual_yaw_rate": -0.0049953884445130825,
+        "ref_planar_speed": 0.0,
+        "actual_planar_speed": 0.0031739710830152035,
+        "contact": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "planned_contact": [
+          false,
+          true,
+          true,
+          false
+        ],
+        "wheel_slip": [
+          -0.026762045919895172,
+          0.01610785350203514,
+          -6.952491821721196e-05,
+          0.012725245207548141
+        ],
+        "latent_mse": 0.049675650894641876,
+        "action_errors": {
+          "leg": 0.013120093382894993,
+          "wheel": 0.5707578063011169,
+          "arm": 0.010650410316884518
+        },
+        "joint_rms": {
+          "leg": 0.3177075684070587,
+          "arm": 0.11209896206855774
+        },
+        "capture": false,
+        "lift": false,
+        "placed": false,
+        "release": false,
+        "success": false
+      },
+      "leg_and_wheel": {
+        "step": 2280,
+        "frame": 2281,
+        "command_frame": 2282,
+        "task": 1,
+        "phase": 1,
+        "holding": false,
+        "xy_m": 0.14937183260917664,
+        "yaw_deg": 50.74555587768555,
+        "tcp_m": 0.4314061105251312,
+        "ref_yaw_rate": 0.38982322812080383,
+        "actual_yaw_rate": 0.01952330395579338,
+        "ref_planar_speed": 0.0,
+        "actual_planar_speed": 0.060279861092567444,
+        "contact": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "planned_contact": [
+          true,
+          false,
+          false,
+          true
+        ],
+        "wheel_slip": [
+          -0.008899987675249577,
+          0.027097374200820923,
+          -0.02051502652466297,
+          0.001376860192976892
+        ],
+        "latent_mse": 0.07061044871807098,
+        "action_errors": {
+          "leg": 0.0313967689871788,
+          "wheel": 0.15548232197761536,
+          "arm": 0.0030981311574578285
+        },
+        "joint_rms": {
+          "leg": 0.36661455035209656,
+          "arm": 0.03796297684311867
+        },
+        "capture": false,
+        "lift": false,
+        "placed": false,
+        "release": false,
+        "success": false
+      }
+    },
+    "during_intervention": {
+      "student": {
+        "frame_range": [
+          925,
+          1142
+        ],
+        "max_yaw_deg": 46.9301872253418,
+        "first_placement_frame": null
+      },
+      "turn_only": {
+        "frame_range": [
+          925,
+          1266
+        ],
+        "max_yaw_deg": 3.0414421558380127,
+        "first_placement_frame": 1801
+      },
+      "leg_only": {
+        "frame_range": [
+          925,
+          1266
+        ],
+        "max_yaw_deg": 3.1391959190368652,
+        "first_placement_frame": 1801
+      },
+      "wheel_only": {
+        "frame_range": [
+          925,
+          1117
+        ],
+        "max_yaw_deg": 47.16938018798828,
+        "first_placement_frame": null
+      },
+      "leg_and_wheel": {
+        "frame_range": [
+          925,
+          1266
+        ],
+        "max_yaw_deg": 3.1571319103240967,
+        "first_placement_frame": 1801
+      }
+    }
+  },
+  "730578": {
+    "episode_id": 730578,
+    "reference_markers_by_target": [
+      [
+        644,
+        674,
+        1863
+      ],
+      [
+        2834,
+        2864,
+        4010
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    "restore_errors": {
+      "posterior": {
+        "qpos": 0.0,
+        "qvel": 0.0,
+        "gate": 0.0,
+        "frame": 0.0,
+        "eq_active": 0.0,
+        "eq_data": 0.0,
+        "controls": 0.0
+      }
+    },
+    "outcomes": {
+      "student": {
+        "reason": "severe_tracking",
+        "placements": 1,
+        "success": false,
+        "severe_age": 20,
+        "workspace_age": 0
+      },
+      "teacher": {
+        "reason": "task_completed",
+        "placements": 2,
+        "success": true,
+        "severe_age": 0,
+        "workspace_age": 0
+      },
+      "turn_start": {
+        "reason": "task_completed",
+        "placements": 2,
+        "success": true,
+        "severe_age": 0,
+        "workspace_age": 0
+      },
+      "turn_plus_0p4": {
+        "reason": "task_completed",
+        "placements": 2,
+        "success": true,
+        "severe_age": 0,
+        "workspace_age": 0
+      }
+    },
+    "switches": {
+      "student": {
+        "step": 0,
+        "frame": 0,
+        "yaw": 0.0
+      },
+      "teacher": {
+        "step": 0,
+        "frame": 0,
+        "yaw": 0.0
+      },
+      "turn_start": {
+        "step": 993,
+        "frame": 993,
+        "yaw": 3.31242299079895
+      },
+      "turn_plus_0p4": {
+        "step": 1013,
+        "frame": 1013,
+        "yaw": 3.914299249649048
+      }
+    },
+    "last": {
+      "student": {
+        "step": 2349,
+        "frame": 2350,
+        "command_frame": 2351,
+        "task": 1,
+        "phase": 1,
+        "holding": false,
+        "xy_m": 0.16966162621974945,
+        "yaw_deg": 47.34174728393555,
+        "tcp_m": 0.38373446464538574,
+        "ref_yaw_rate": 0.20788857340812683,
+        "actual_yaw_rate": 0.0205543115735054,
+        "ref_planar_speed": 0.0,
+        "actual_planar_speed": 0.05498850718140602,
+        "contact": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "planned_contact": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "wheel_slip": [
+          -0.0022715916857123375,
+          0.013963811099529266,
+          -0.01809912733733654,
+          -0.0003657401539385319
+        ],
+        "latent_mse": 0.09222479909658432,
+        "action_errors": {
+          "leg": 0.03541922569274902,
+          "wheel": 0.2901059687137604,
+          "arm": 0.007080088835209608
+        },
+        "joint_rms": {
+          "leg": 0.35218530893325806,
+          "arm": 0.038386132568120956
+        },
+        "capture": false,
+        "lift": false,
+        "placed": false,
+        "release": false,
+        "success": false
+      },
+      "teacher": {
+        "step": 4187,
+        "frame": 4188,
+        "command_frame": 4189,
+        "task": 1,
+        "phase": 7,
+        "holding": false,
+        "xy_m": 0.0052091339603066444,
+        "yaw_deg": 0.20806121826171875,
+        "tcp_m": 0.006761735305190086,
+        "ref_yaw_rate": 0.0,
+        "actual_yaw_rate": 0.010795962065458298,
+        "ref_planar_speed": 0.0,
+        "actual_planar_speed": 0.0017270493553951383,
+        "contact": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "planned_contact": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "wheel_slip": [
+          0.0014591447543352842,
+          -0.0006654103635810316,
+          -0.0008732386631891131,
+          0.0010987858986482024
+        ],
+        "latent_mse": 0.00021041781292296946,
+        "action_errors": {
+          "leg": 0.0014494021888822317,
+          "wheel": 0.023530852049589157,
+          "arm": 0.0009420369169674814
+        },
+        "joint_rms": {
+          "leg": 0.0073285410180687904,
+          "arm": 0.0032248697243630886
+        },
+        "capture": false,
+        "lift": false,
+        "placed": false,
+        "release": false,
+        "success": true
+      },
+      "turn_start": {
+        "step": 4187,
+        "frame": 4188,
+        "command_frame": 4189,
+        "task": 1,
+        "phase": 7,
+        "holding": false,
+        "xy_m": 0.005205394700169563,
+        "yaw_deg": 0.2079792618751526,
+        "tcp_m": 0.006770510226488113,
+        "ref_yaw_rate": 0.0,
+        "actual_yaw_rate": 0.01123841479420662,
+        "ref_planar_speed": 0.0,
+        "actual_planar_speed": 0.0016562410164624453,
+        "contact": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "planned_contact": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "wheel_slip": [
+          0.0013661342673003674,
+          -0.0007077706977725029,
+          -0.000788364966865629,
+          0.001050802762620151
+        ],
+        "latent_mse": 0.00021283159730955958,
+        "action_errors": {
+          "leg": 0.0014654649421572685,
+          "wheel": 0.022860359400510788,
+          "arm": 0.000939865130931139
+        },
+        "joint_rms": {
+          "leg": 0.00734437583014369,
+          "arm": 0.0032315205316990614
+        },
+        "capture": false,
+        "lift": false,
+        "placed": false,
+        "release": false,
+        "success": true
+      },
+      "turn_plus_0p4": {
+        "step": 4187,
+        "frame": 4188,
+        "command_frame": 4189,
+        "task": 1,
+        "phase": 7,
+        "holding": false,
+        "xy_m": 0.005203545559197664,
+        "yaw_deg": 0.2065449208021164,
+        "tcp_m": 0.006773669272661209,
+        "ref_yaw_rate": 0.0,
+        "actual_yaw_rate": 0.011577987112104893,
+        "ref_planar_speed": 0.0,
+        "actual_planar_speed": 0.0016415402060374618,
+        "contact": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "planned_contact": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "wheel_slip": [
+          0.0013644937425851822,
+          -0.0007234757649712265,
+          -0.000777512090280652,
+          0.0010503634111955762
+        ],
+        "latent_mse": 0.000213373830774799,
+        "action_errors": {
+          "leg": 0.0014847532147541642,
+          "wheel": 0.02307700738310814,
+          "arm": 0.0009427015902474523
+        },
+        "joint_rms": {
+          "leg": 0.007347999606281519,
+          "arm": 0.003232409479096532
+        },
+        "capture": false,
+        "lift": false,
+        "placed": false,
+        "release": false,
+        "success": true
+      }
+    }
+  },
+  "730917": {
+    "episode_id": 730917,
+    "reference_markers_by_target": [
+      [
+        636,
+        666,
+        1876
+      ],
+      [
+        3037,
+        3067,
+        4310
+      ],
+      [
+        5471,
+        5501,
+        6732
+      ],
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    "restore_errors": {
+      "posterior": {
+        "qpos": 0.0,
+        "qvel": 0.0,
+        "gate": 0.0,
+        "frame": 0.0,
+        "eq_active": 0.0,
+        "eq_data": 0.0,
+        "controls": 0.0
+      }
+    },
+    "outcomes": {
+      "student": {
+        "reason": "severe_tracking",
+        "placements": 0,
+        "success": false,
+        "severe_age": 20,
+        "workspace_age": 0
+      },
+      "teacher": {
+        "reason": "task_completed",
+        "placements": 3,
+        "success": true,
+        "severe_age": 0,
+        "workspace_age": 0
+      },
+      "turn_start": {
+        "reason": "task_completed",
+        "placements": 3,
+        "success": true,
+        "severe_age": 0,
+        "workspace_age": 0
+      },
+      "turn_plus_0p4": {
+        "reason": "task_completed",
+        "placements": 3,
+        "success": true,
+        "severe_age": 0,
+        "workspace_age": 0
+      },
+      "first_yaw_12": {
+        "reason": "basket_heading_timeout",
+        "placements": 0,
+        "success": false,
+        "severe_age": 0,
+        "workspace_age": 0
+      }
+    },
+    "switches": {
+      "student": {
+        "step": 0,
+        "frame": 0,
+        "yaw": 0.0
+      },
+      "teacher": {
+        "step": 0,
+        "frame": 0,
+        "yaw": 0.0
+      },
+      "turn_start": {
+        "step": 987,
+        "frame": 987,
+        "yaw": 3.77292799949646
+      },
+      "turn_plus_0p4": {
+        "step": 1007,
+        "frame": 1007,
+        "yaw": 4.2616963386535645
+      },
+      "first_yaw_12": {
+        "step": 1095,
+        "frame": 1095,
+        "yaw": 12.035435676574707
+      }
+    },
+    "last": {
+      "student": {
+        "step": 1181,
+        "frame": 1181,
+        "command_frame": 1182,
+        "task": 0,
+        "phase": 5,
+        "holding": true,
+        "xy_m": 0.035622693598270416,
+        "yaw_deg": 47.2188720703125,
+        "tcp_m": 0.3650829493999481,
+        "ref_yaw_rate": -0.3993675112724304,
+        "actual_yaw_rate": 0.0015186548698693514,
+        "ref_planar_speed": 0.0,
+        "actual_planar_speed": 0.010316443629562855,
+        "contact": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "planned_contact": [
+          true,
+          false,
+          false,
+          true
+        ],
+        "wheel_slip": [
+          -0.025986548513174057,
+          0.013571076095104218,
+          -0.0012325686402618885,
+          0.013037912547588348
+        ],
+        "latent_mse": 0.016132308170199394,
+        "action_errors": {
+          "leg": 0.0058942451141774654,
+          "wheel": 0.14938390254974365,
+          "arm": 0.0228708628565073
+        },
+        "joint_rms": {
+          "leg": 0.39284467697143555,
+          "arm": 0.10850886255502701
+        },
+        "capture": false,
+        "lift": false,
+        "placed": false,
+        "release": false,
+        "success": false
+      },
+      "teacher": {
+        "step": 6908,
+        "frame": 6910,
+        "command_frame": 6911,
+        "task": 2,
+        "phase": 7,
+        "holding": false,
+        "xy_m": 0.0065889605320990086,
+        "yaw_deg": 0.07147109508514404,
+        "tcp_m": 0.007017472758889198,
+        "ref_yaw_rate": 0.0,
+        "actual_yaw_rate": -0.0037571429274976254,
+        "ref_planar_speed": 0.0,
+        "actual_planar_speed": 0.0016504438826814294,
+        "contact": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "planned_contact": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "wheel_slip": [
+          -0.0011339455377310514,
+          0.0013736921828240156,
+          0.00012800534022971988,
+          -0.014841713011264801
+        ],
+        "latent_mse": 0.00039885344449430704,
+        "action_errors": {
+          "leg": 0.0019705789163708687,
+          "wheel": 0.05311816185712814,
+          "arm": 0.0011277199955657125
+        },
+        "joint_rms": {
+          "leg": 0.0054040211252868176,
+          "arm": 0.0025033855345100164
+        },
+        "capture": false,
+        "lift": false,
+        "placed": false,
+        "release": false,
+        "success": true
+      },
+      "turn_start": {
+        "step": 6908,
+        "frame": 6910,
+        "command_frame": 6911,
+        "task": 2,
+        "phase": 7,
+        "holding": false,
+        "xy_m": 0.0065889665856957436,
+        "yaw_deg": 0.07147109508514404,
+        "tcp_m": 0.007017531432211399,
+        "ref_yaw_rate": 0.0,
+        "actual_yaw_rate": -0.00375752174295485,
+        "ref_planar_speed": 0.0,
+        "actual_planar_speed": 0.0016504807863384485,
+        "contact": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "planned_contact": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "wheel_slip": [
+          -0.001133967423811555,
+          0.0013737119734287262,
+          0.000128004583530128,
+          -0.014841724187135696
+        ],
+        "latent_mse": 0.00039884523721411824,
+        "action_errors": {
+          "leg": 0.001970454817637801,
+          "wheel": 0.05312054976820946,
+          "arm": 0.0011277302401140332
+        },
+        "joint_rms": {
+          "leg": 0.0054040211252868176,
+          "arm": 0.002503377618268132
+        },
+        "capture": false,
+        "lift": false,
+        "placed": false,
+        "release": false,
+        "success": true
+      },
+      "turn_plus_0p4": {
+        "step": 6908,
+        "frame": 6910,
+        "command_frame": 6911,
+        "task": 2,
+        "phase": 7,
+        "holding": false,
+        "xy_m": 0.006589359603822231,
+        "yaw_deg": 0.07147109508514404,
+        "tcp_m": 0.007017835509032011,
+        "ref_yaw_rate": 0.0,
+        "actual_yaw_rate": -0.0037783565931022167,
+        "ref_planar_speed": 0.0,
+        "actual_planar_speed": 0.0016516365576535463,
+        "contact": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "planned_contact": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "wheel_slip": [
+          -0.0011341607896611094,
+          0.0013727897312492132,
+          0.0001273062516702339,
+          -0.01483704149723053
+        ],
+        "latent_mse": 0.00039906264282763004,
+        "action_errors": {
+          "leg": 0.001976243918761611,
+          "wheel": 0.053130052983760834,
+          "arm": 0.0011279771570116282
+        },
+        "joint_rms": {
+          "leg": 0.005404465366154909,
+          "arm": 0.0025034050922840834
+        },
+        "capture": false,
+        "lift": false,
+        "placed": false,
+        "release": false,
+        "success": true
+      },
+      "first_yaw_12": {
+        "step": 1760,
+        "frame": 1511,
+        "command_frame": 1511,
+        "task": 0,
+        "phase": 5,
+        "holding": true,
+        "xy_m": 0.25121837854385376,
+        "yaw_deg": 111.45492553710938,
+        "tcp_m": 0.569611132144928,
+        "ref_yaw_rate": 0.0,
+        "actual_yaw_rate": -0.019099975004792213,
+        "ref_planar_speed": 0.0,
+        "actual_planar_speed": 0.024307172745466232,
+        "contact": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "planned_contact": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "wheel_slip": [
+          -0.006667169742286205,
+          -0.007339161355048418,
+          0.008005104959011078,
+          0.005759411957114935
+        ],
+        "latent_mse": 0.08166471123695374,
+        "action_errors": {
+          "leg": 0.0050804042257368565,
+          "wheel": 0.37391453981399536,
+          "arm": 0.022573621943593025
+        },
+        "joint_rms": {
+          "leg": 0.32239168882369995,
+          "arm": 0.17760975658893585
+        },
+        "capture": false,
+        "lift": false,
+        "placed": false,
+        "release": false,
+        "success": false
+      }
+    }
+  }
+}

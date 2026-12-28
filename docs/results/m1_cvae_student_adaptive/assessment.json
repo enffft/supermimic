@@ -1,0 +1,904 @@
+{
+  "identity": {
+    "controller": "a47b4c02b6531186281984d95ebcee2bed5e357a6a1e48e2785b86802c81d4b7",
+    "control": "12c25ec5f2d105783038bf76dbb981cbcaf0aee14344bffd3223c6c922e1d1be",
+    "execution": "m1_motion23_pure_pd",
+    "gripper": "reference_jaw_early_connect",
+    "policy_action": "m1_generator_stance_joint_offsets",
+    "teacher_sha256": "1b230d15ca146055eedc6defc1cc45758db7e526cf0a34f537b8b572a3db98ce"
+  },
+  "seed": 731,
+  "recovery_contract": {
+    "limits": [
+      0.035,
+      0.08726646,
+      0.05
+    ],
+    "sustain": 15,
+    "horizon": 150
+  },
+  "policies": {
+    "teacher": {
+      "normal": {
+        "layouts": 20,
+        "success": 20,
+        "placements": 50,
+        "per_ball": [
+          {
+            "eligible": 20,
+            "assisted_capture": 20,
+            "lift": 20,
+            "placed": 20
+          },
+          {
+            "eligible": 15,
+            "assisted_capture": 15,
+            "lift": 15,
+            "placed": 15
+          },
+          {
+            "eligible": 10,
+            "assisted_capture": 10,
+            "lift": 10,
+            "placed": 10
+          },
+          {
+            "eligible": 5,
+            "assisted_capture": 5,
+            "lift": 5,
+            "placed": 5
+          }
+        ],
+        "tracking": {
+          "base_xy_m": 0.006146128063233754,
+          "base_yaw_rad": 0.0026287561024254213,
+          "base_height_m": 0.00144914818383625,
+          "base_tilt_rad": 0.0023145499457635044,
+          "leg_rad": 0.007494800030407809,
+          "arm_rad": 0.004505240610026348,
+          "tcp_m": 0.0075535579517367665,
+          "wheel_center_body_m": 0.003552499010807869
+        },
+        "end_reasons": {
+          "task_completed": 20
+        },
+        "planned_perturbations": 0,
+        "exposed_perturbations": 0,
+        "exact_recoveries": 0,
+        "mean_recovery_s": null,
+        "exceeded_band": 0,
+        "recovered_after_exceeding": 0,
+        "perturbations_by_ball": {},
+        "maximum_tracking_error": null
+      },
+      "light": {
+        "layouts": 20,
+        "success": 20,
+        "placements": 50,
+        "per_ball": [
+          {
+            "eligible": 20,
+            "assisted_capture": 20,
+            "lift": 20,
+            "placed": 20
+          },
+          {
+            "eligible": 15,
+            "assisted_capture": 15,
+            "lift": 15,
+            "placed": 15
+          },
+          {
+            "eligible": 10,
+            "assisted_capture": 10,
+            "lift": 10,
+            "placed": 10
+          },
+          {
+            "eligible": 5,
+            "assisted_capture": 5,
+            "lift": 5,
+            "placed": 5
+          }
+        ],
+        "tracking": {
+          "base_xy_m": 0.00612148882636374,
+          "base_yaw_rad": 0.002623721983841175,
+          "base_height_m": 0.0014514270986280557,
+          "base_tilt_rad": 0.00231861427796848,
+          "leg_rad": 0.007496327451461738,
+          "arm_rad": 0.004620839167976438,
+          "tcp_m": 0.007538687165467105,
+          "wheel_center_body_m": 0.003554110817187075
+        },
+        "end_reasons": {
+          "task_completed": 20
+        },
+        "planned_perturbations": 35,
+        "exposed_perturbations": 35,
+        "exact_recoveries": 35,
+        "mean_recovery_s": 0.0,
+        "exceeded_band": 0,
+        "recovered_after_exceeding": 0,
+        "perturbations_by_ball": {
+          "1": 20,
+          "2": 15
+        },
+        "maximum_tracking_error": [
+          0.011005176231265068,
+          0.008090734481811523,
+          0.015741195529699326
+        ]
+      },
+      "moderate": {
+        "layouts": 20,
+        "success": 20,
+        "placements": 50,
+        "per_ball": [
+          {
+            "eligible": 20,
+            "assisted_capture": 20,
+            "lift": 20,
+            "placed": 20
+          },
+          {
+            "eligible": 15,
+            "assisted_capture": 15,
+            "lift": 15,
+            "placed": 15
+          },
+          {
+            "eligible": 10,
+            "assisted_capture": 10,
+            "lift": 10,
+            "placed": 10
+          },
+          {
+            "eligible": 5,
+            "assisted_capture": 5,
+            "lift": 5,
+            "placed": 5
+          }
+        ],
+        "tracking": {
+          "base_xy_m": 0.006138948548033733,
+          "base_yaw_rad": 0.0026205697406368627,
+          "base_height_m": 0.0014515887193299751,
+          "base_tilt_rad": 0.002323278088624614,
+          "leg_rad": 0.007501603525126056,
+          "arm_rad": 0.00489314562816537,
+          "tcp_m": 0.0075562595022966045,
+          "wheel_center_body_m": 0.0035573257338275773
+        },
+        "end_reasons": {
+          "task_completed": 20
+        },
+        "planned_perturbations": 35,
+        "exposed_perturbations": 35,
+        "exact_recoveries": 35,
+        "mean_recovery_s": 0.0,
+        "exceeded_band": 0,
+        "recovered_after_exceeding": 0,
+        "perturbations_by_ball": {
+          "1": 20,
+          "2": 15
+        },
+        "maximum_tracking_error": [
+          0.016135454177856445,
+          0.00806736946105957,
+          0.022394686937332153
+        ]
+      }
+    },
+    "prior": {
+      "normal": {
+        "layouts": 20,
+        "success": 0,
+        "placements": 0,
+        "per_ball": [
+          {
+            "eligible": 20,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          },
+          {
+            "eligible": 15,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          },
+          {
+            "eligible": 10,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          },
+          {
+            "eligible": 5,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          }
+        ],
+        "tracking": {
+          "base_xy_m": 0.10222732025442002,
+          "base_yaw_rad": 0.3592332458268398,
+          "base_height_m": 0.0333151259739756,
+          "base_tilt_rad": 0.04936057921297623,
+          "leg_rad": 0.17795509966551099,
+          "arm_rad": 0.26227570098593656,
+          "tcp_m": 0.3093355238887523,
+          "wheel_center_body_m": 0.06983573876809687
+        },
+        "end_reasons": {
+          "severe_tracking": 19,
+          "grasp_end_timeout": 1
+        },
+        "planned_perturbations": 0,
+        "exposed_perturbations": 0,
+        "exact_recoveries": 0,
+        "mean_recovery_s": null,
+        "exceeded_band": 0,
+        "recovered_after_exceeding": 0,
+        "perturbations_by_ball": {},
+        "maximum_tracking_error": null
+      },
+      "light": {
+        "layouts": 20,
+        "success": 0,
+        "placements": 0,
+        "per_ball": [
+          {
+            "eligible": 20,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          },
+          {
+            "eligible": 15,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          },
+          {
+            "eligible": 10,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          },
+          {
+            "eligible": 5,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          }
+        ],
+        "tracking": {
+          "base_xy_m": 0.10540280278866598,
+          "base_yaw_rad": 0.37516167128176364,
+          "base_height_m": 0.023708925976061588,
+          "base_tilt_rad": 0.03655502947151462,
+          "leg_rad": 0.15093432634971263,
+          "arm_rad": 0.18893519411923768,
+          "tcp_m": 0.27831923145726656,
+          "wheel_center_body_m": 0.06091902823869216
+        },
+        "end_reasons": {
+          "severe_tracking": 19,
+          "grasp_end_timeout": 1
+        },
+        "planned_perturbations": 35,
+        "exposed_perturbations": 20,
+        "exact_recoveries": 5,
+        "mean_recovery_s": 0.0,
+        "exceeded_band": 20,
+        "recovered_after_exceeding": 5,
+        "perturbations_by_ball": {
+          "1": 20
+        },
+        "maximum_tracking_error": [
+          0.2851167321205139,
+          0.8398151397705078,
+          0.9646565914154053
+        ]
+      },
+      "moderate": {
+        "layouts": 20,
+        "success": 0,
+        "placements": 0,
+        "per_ball": [
+          {
+            "eligible": 20,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          },
+          {
+            "eligible": 15,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          },
+          {
+            "eligible": 10,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          },
+          {
+            "eligible": 5,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          }
+        ],
+        "tracking": {
+          "base_xy_m": 0.12007369387799142,
+          "base_yaw_rad": 0.3756979889904362,
+          "base_height_m": 0.03147494731294875,
+          "base_tilt_rad": 0.046720806998953215,
+          "leg_rad": 0.16374746280334446,
+          "arm_rad": 0.23883389670136315,
+          "tcp_m": 0.316741852233816,
+          "wheel_center_body_m": 0.06703332643391072
+        },
+        "end_reasons": {
+          "severe_tracking": 19,
+          "grasp_end_timeout": 1
+        },
+        "planned_perturbations": 35,
+        "exposed_perturbations": 20,
+        "exact_recoveries": 5,
+        "mean_recovery_s": 0.0,
+        "exceeded_band": 20,
+        "recovered_after_exceeding": 5,
+        "perturbations_by_ball": {
+          "1": 20
+        },
+        "maximum_tracking_error": [
+          0.31216853857040405,
+          0.8613731861114502,
+          0.9933172464370728
+        ]
+      }
+    },
+    "adapted": {
+      "normal": {
+        "layouts": 20,
+        "success": 0,
+        "placements": 0,
+        "per_ball": [
+          {
+            "eligible": 20,
+            "assisted_capture": 3,
+            "lift": 3,
+            "placed": 0
+          },
+          {
+            "eligible": 15,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          },
+          {
+            "eligible": 10,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          },
+          {
+            "eligible": 5,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          }
+        ],
+        "tracking": {
+          "base_xy_m": 0.12453443734361998,
+          "base_yaw_rad": 0.052676566981713566,
+          "base_height_m": 0.013030429624481196,
+          "base_tilt_rad": 0.01736247245156562,
+          "leg_rad": 0.1244549168037268,
+          "arm_rad": 0.14613483014852302,
+          "tcp_m": 0.1519672956219775,
+          "wheel_center_body_m": 0.04246013214272355
+        },
+        "end_reasons": {
+          "severe_tracking": 4,
+          "grasp_end_timeout": 15,
+          "assist_drop": 1
+        },
+        "planned_perturbations": 0,
+        "exposed_perturbations": 0,
+        "exact_recoveries": 0,
+        "mean_recovery_s": null,
+        "exceeded_band": 0,
+        "recovered_after_exceeding": 0,
+        "perturbations_by_ball": {},
+        "maximum_tracking_error": null
+      },
+      "light": {
+        "layouts": 20,
+        "success": 1,
+        "placements": 1,
+        "per_ball": [
+          {
+            "eligible": 20,
+            "assisted_capture": 2,
+            "lift": 2,
+            "placed": 1
+          },
+          {
+            "eligible": 15,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          },
+          {
+            "eligible": 10,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          },
+          {
+            "eligible": 5,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          }
+        ],
+        "tracking": {
+          "base_xy_m": 0.11710302579302474,
+          "base_yaw_rad": 0.053618494700260255,
+          "base_height_m": 0.0158695093745519,
+          "base_tilt_rad": 0.020977113647950178,
+          "leg_rad": 0.12637909324218172,
+          "arm_rad": 0.16134506316029507,
+          "tcp_m": 0.15407689819504702,
+          "wheel_center_body_m": 0.043204303830299086
+        },
+        "end_reasons": {
+          "task_completed": 1,
+          "severe_tracking": 5,
+          "grasp_end_timeout": 14
+        },
+        "planned_perturbations": 35,
+        "exposed_perturbations": 20,
+        "exact_recoveries": 20,
+        "mean_recovery_s": 0.0,
+        "exceeded_band": 4,
+        "recovered_after_exceeding": 4,
+        "perturbations_by_ball": {
+          "1": 20
+        },
+        "maximum_tracking_error": [
+          0.15492288768291473,
+          0.07960987091064453,
+          0.19202034175395966
+        ]
+      },
+      "moderate": {
+        "layouts": 20,
+        "success": 0,
+        "placements": 0,
+        "per_ball": [
+          {
+            "eligible": 20,
+            "assisted_capture": 2,
+            "lift": 2,
+            "placed": 0
+          },
+          {
+            "eligible": 15,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          },
+          {
+            "eligible": 10,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          },
+          {
+            "eligible": 5,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          }
+        ],
+        "tracking": {
+          "base_xy_m": 0.11861191328452421,
+          "base_yaw_rad": 0.06002447843419619,
+          "base_height_m": 0.010416226059779075,
+          "base_tilt_rad": 0.013917437806657676,
+          "leg_rad": 0.11610038520085328,
+          "arm_rad": 0.1304104472351967,
+          "tcp_m": 0.1424752182655589,
+          "wheel_center_body_m": 0.0408292887611304
+        },
+        "end_reasons": {
+          "grasp_end_timeout": 14,
+          "severe_tracking": 5,
+          "assist_drop": 1
+        },
+        "planned_perturbations": 35,
+        "exposed_perturbations": 20,
+        "exact_recoveries": 20,
+        "mean_recovery_s": 0.0,
+        "exceeded_band": 6,
+        "recovered_after_exceeding": 6,
+        "perturbations_by_ball": {
+          "1": 20
+        },
+        "maximum_tracking_error": [
+          0.15400321781635284,
+          0.11973261833190918,
+          0.19504442811012268
+        ]
+      }
+    },
+    "dagger_best": {
+      "normal": {
+        "layouts": 20,
+        "success": 1,
+        "placements": 2,
+        "per_ball": [
+          {
+            "eligible": 20,
+            "assisted_capture": 11,
+            "lift": 11,
+            "placed": 2
+          },
+          {
+            "eligible": 15,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          },
+          {
+            "eligible": 10,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          },
+          {
+            "eligible": 5,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          }
+        ],
+        "tracking": {
+          "base_xy_m": 0.05506725421113741,
+          "base_yaw_rad": 0.13740480333519106,
+          "base_height_m": 0.018540985431220465,
+          "base_tilt_rad": 0.02583824457091487,
+          "leg_rad": 0.15223082534460372,
+          "arm_rad": 0.03656667203818528,
+          "tcp_m": 0.09674593057160849,
+          "wheel_center_body_m": 0.06263073602632553
+        },
+        "end_reasons": {
+          "task_completed": 1,
+          "grasp_end_timeout": 7,
+          "severe_tracking": 12
+        },
+        "planned_perturbations": 0,
+        "exposed_perturbations": 0,
+        "exact_recoveries": 0,
+        "mean_recovery_s": null,
+        "exceeded_band": 0,
+        "recovered_after_exceeding": 0,
+        "perturbations_by_ball": {},
+        "maximum_tracking_error": null
+      },
+      "light": {
+        "layouts": 20,
+        "success": 0,
+        "placements": 0,
+        "per_ball": [
+          {
+            "eligible": 20,
+            "assisted_capture": 11,
+            "lift": 11,
+            "placed": 0
+          },
+          {
+            "eligible": 15,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          },
+          {
+            "eligible": 10,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          },
+          {
+            "eligible": 5,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          }
+        ],
+        "tracking": {
+          "base_xy_m": 0.05464000329740389,
+          "base_yaw_rad": 0.14227365649515475,
+          "base_height_m": 0.019761502247309815,
+          "base_tilt_rad": 0.026504910278604125,
+          "leg_rad": 0.15783515438246404,
+          "arm_rad": 0.03779665449981011,
+          "tcp_m": 0.09915241463438994,
+          "wheel_center_body_m": 0.06510141237353882
+        },
+        "end_reasons": {
+          "severe_tracking": 13,
+          "grasp_end_timeout": 7
+        },
+        "planned_perturbations": 35,
+        "exposed_perturbations": 20,
+        "exact_recoveries": 20,
+        "mean_recovery_s": 0.0,
+        "exceeded_band": 6,
+        "recovered_after_exceeding": 6,
+        "perturbations_by_ball": {
+          "1": 20
+        },
+        "maximum_tracking_error": [
+          0.05758107453584671,
+          0.31872081756591797,
+          0.15576228499412537
+        ]
+      },
+      "moderate": {
+        "layouts": 20,
+        "success": 2,
+        "placements": 4,
+        "per_ball": [
+          {
+            "eligible": 20,
+            "assisted_capture": 13,
+            "lift": 13,
+            "placed": 4
+          },
+          {
+            "eligible": 15,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          },
+          {
+            "eligible": 10,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          },
+          {
+            "eligible": 5,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          }
+        ],
+        "tracking": {
+          "base_xy_m": 0.0499484910271671,
+          "base_yaw_rad": 0.1389626655144704,
+          "base_height_m": 0.017304743672493662,
+          "base_tilt_rad": 0.022205647274672707,
+          "leg_rad": 0.14568140123737244,
+          "arm_rad": 0.03231038025712049,
+          "tcp_m": 0.09150306550152457,
+          "wheel_center_body_m": 0.06043438340454801
+        },
+        "end_reasons": {
+          "task_completed": 2,
+          "grasp_end_timeout": 4,
+          "severe_tracking": 14
+        },
+        "planned_perturbations": 35,
+        "exposed_perturbations": 22,
+        "exact_recoveries": 21,
+        "mean_recovery_s": 0.11238095238095237,
+        "exceeded_band": 7,
+        "recovered_after_exceeding": 6,
+        "perturbations_by_ball": {
+          "1": 20,
+          "2": 2
+        },
+        "maximum_tracking_error": [
+          0.05346200615167618,
+          0.3253631591796875,
+          0.15361027419567108
+        ]
+      }
+    },
+    "dagger_final": {
+      "normal": {
+        "layouts": 20,
+        "success": 1,
+        "placements": 2,
+        "per_ball": [
+          {
+            "eligible": 20,
+            "assisted_capture": 11,
+            "lift": 11,
+            "placed": 2
+          },
+          {
+            "eligible": 15,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          },
+          {
+            "eligible": 10,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          },
+          {
+            "eligible": 5,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          }
+        ],
+        "tracking": {
+          "base_xy_m": 0.05506725421113741,
+          "base_yaw_rad": 0.13740480333519106,
+          "base_height_m": 0.018540985431220465,
+          "base_tilt_rad": 0.02583824457091487,
+          "leg_rad": 0.15223082534460372,
+          "arm_rad": 0.03656667203818528,
+          "tcp_m": 0.09674593057160849,
+          "wheel_center_body_m": 0.06263073602632553
+        },
+        "end_reasons": {
+          "task_completed": 1,
+          "grasp_end_timeout": 7,
+          "severe_tracking": 12
+        },
+        "planned_perturbations": 0,
+        "exposed_perturbations": 0,
+        "exact_recoveries": 0,
+        "mean_recovery_s": null,
+        "exceeded_band": 0,
+        "recovered_after_exceeding": 0,
+        "perturbations_by_ball": {},
+        "maximum_tracking_error": null
+      },
+      "light": {
+        "layouts": 20,
+        "success": 0,
+        "placements": 0,
+        "per_ball": [
+          {
+            "eligible": 20,
+            "assisted_capture": 11,
+            "lift": 11,
+            "placed": 0
+          },
+          {
+            "eligible": 15,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          },
+          {
+            "eligible": 10,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          },
+          {
+            "eligible": 5,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          }
+        ],
+        "tracking": {
+          "base_xy_m": 0.05464000329740389,
+          "base_yaw_rad": 0.14227365649515475,
+          "base_height_m": 0.019761502247309815,
+          "base_tilt_rad": 0.026504910278604125,
+          "leg_rad": 0.15783515438246404,
+          "arm_rad": 0.03779665449981011,
+          "tcp_m": 0.09915241463438994,
+          "wheel_center_body_m": 0.06510141237353882
+        },
+        "end_reasons": {
+          "severe_tracking": 13,
+          "grasp_end_timeout": 7
+        },
+        "planned_perturbations": 35,
+        "exposed_perturbations": 20,
+        "exact_recoveries": 20,
+        "mean_recovery_s": 0.0,
+        "exceeded_band": 6,
+        "recovered_after_exceeding": 6,
+        "perturbations_by_ball": {
+          "1": 20
+        },
+        "maximum_tracking_error": [
+          0.05758107453584671,
+          0.31872081756591797,
+          0.15576228499412537
+        ]
+      },
+      "moderate": {
+        "layouts": 20,
+        "success": 2,
+        "placements": 4,
+        "per_ball": [
+          {
+            "eligible": 20,
+            "assisted_capture": 13,
+            "lift": 13,
+            "placed": 4
+          },
+          {
+            "eligible": 15,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          },
+          {
+            "eligible": 10,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          },
+          {
+            "eligible": 5,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          }
+        ],
+        "tracking": {
+          "base_xy_m": 0.0499484910271671,
+          "base_yaw_rad": 0.1389626655144704,
+          "base_height_m": 0.017304743672493662,
+          "base_tilt_rad": 0.022205647274672707,
+          "leg_rad": 0.14568140123737244,
+          "arm_rad": 0.03231038025712049,
+          "tcp_m": 0.09150306550152457,
+          "wheel_center_body_m": 0.06043438340454801
+        },
+        "end_reasons": {
+          "task_completed": 2,
+          "grasp_end_timeout": 4,
+          "severe_tracking": 14
+        },
+        "planned_perturbations": 35,
+        "exposed_perturbations": 22,
+        "exact_recoveries": 21,
+        "mean_recovery_s": 0.11238095238095237,
+        "exceeded_band": 7,
+        "recovered_after_exceeding": 6,
+        "perturbations_by_ball": {
+          "1": 20,
+          "2": 2
+        },
+        "maximum_tracking_error": [
+          0.05346200615167618,
+          0.3253631591796875,
+          0.15361027419567108
+        ]
+      }
+    }
+  },
+  "checkpoints": {
+    "adapted": "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/cvae_student_adaptive_20261228_162612/adapt/best.pt",
+    "dagger_best": "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/cvae_student_adaptive_20261228_162612/online/checkpoint_00010817/student.pt",
+    "dagger_final": "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/cvae_student_adaptive_20261228_162612/online/final.pt"
+  },
+  "videos": {
+    "teacher": "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/cvae_student_adaptive_20261228_162612/assessment/teacher/replay_moderate/teacher_episode_730917_moderate.mp4",
+    "dagger_best": "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/cvae_student_adaptive_20261228_162612/assessment/dagger_best/replay_moderate/dagger_best_episode_730917_moderate.mp4"
+  }
+}

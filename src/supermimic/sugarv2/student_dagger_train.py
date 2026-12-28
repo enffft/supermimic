@@ -8,7 +8,7 @@ from time import perf_counter, process_time
 import torch
 
 from supermimic.sugarv2.ball_teacher import CONTACT, TCP, BALL, Q, ASSIST_OPENING_M
-from supermimic.kinematics.rotations import quat_apply_inverse
+from supermimic.kinematics.rotations import heading_yaw, quat_apply_inverse, wrap_to_pi
 from supermimic.sugarv2.command_latent import (
     ACTION_GROUPS,
     ObservationHistory,
@@ -49,6 +49,7 @@ from supermimic.sugarv2.student_dagger import (
 )
 from supermimic.sugarv2.tracking_control import (
     GRIPPER_CONTROL, PD_CONTROL, POLICY_ACTION_CONTRACT, new_cvae_actor, new_pd_actor,
+    reference_gripper_motion,
 )
 from supermimic.sugarv2.tracking_checkpoint import capture_rng, restore_rng
 from supermimic.sugarv2.tracking_reward import ReferenceTrackingReward, rotation_error_squared
@@ -66,6 +67,7 @@ from supermimic.sugarv2.tracking_validity import PhysicsMonitor, finite_rows, va
 POOL_SCHEMA = "m1_dagger_physical_rsi"
 ALIGNMENT_SCHEMA = "m1_cvae_dagger_alignment_labels_v1"
 EXPERT_SCHEMA = "m1_cvae_dagger_expert_rollouts_v1"
+ADAPTIVE_EXPERT_SCHEMA = "m1_cvae_dagger_adaptive_physical_v1"
 RESET_REASONS = ("native_failure", "severe_tracking", "episode_limit", "invalid_physics", "success")
 
 
@@ -123,6 +125,13 @@ def safe_snapshot_rows(lane, state, valid):
         & ((state[:, TCP] - ref[:, REF_TCP][:, :3]).norm(dim=-1) < 0.12)
         & (~lane.gate[:, PLACE].bool() | lane.gate[:, RELEASED].bool() | held)
     )
+
+
+def tracking_offsets(bank, state, clip, frame):
+    ref = bank.at(clip, frame)
+    return torch.stack(((state[:, :2] - ref[:, :2]).norm(dim=-1),
+                        wrap_to_pi(heading_yaw(state[:, 3:7]) - heading_yaw(ref[:, 3:7])).abs(),
+                        (state[:, TCP] - ref[:, REF_TCP][:, :3]).norm(dim=-1)), -1)
 
 
 class SevereTracking:
@@ -204,6 +213,7 @@ def query_teacher(teacher, bank, inputs, clip, frame, gate):
 
 def generate_pool(args):
     original = assets(args.controller)
+    adaptive = getattr(args, "adaptive_assets", False)
     catalog = balanced_layouts(args.clean, "train", args.per_count, args.seed)
     args.output.mkdir(parents=True, exist_ok=False)
     lane = open_lane(
@@ -222,7 +232,8 @@ def generate_pool(args):
         reward = ReferenceTrackingReward(lane)
         starts = DifficultStarts(lane, history, reward, (0.3, 0.3, 0.4))
         stats = collect_teacher_rollouts(
-            args, lane, teacher, catalog, history, labels, "train", starts=starts, reward=reward
+            args, lane, teacher, catalog, history, labels, "train", starts=starts, reward=reward,
+            expert=adaptive, adaptive=adaptive,
         )
         references = paths_contract(lane.bank)
         starts.refresh_distribution()
@@ -268,13 +279,13 @@ def generate_pool(args):
         try:
             validation_stats = collect_teacher_rollouts(
                 args, with_lane, teacher, validation, ObservationHistory(with_lane.count),
-                labels, "validation"
+                labels, "validation", expert=adaptive, adaptive=adaptive,
             )
             validation_references = paths_contract(with_lane.bank)
         finally:
             with_lane.close()
         write_json(labels / "manifest.json", {
-            "schema": ALIGNMENT_SCHEMA,
+            "schema": ADAPTIVE_EXPERT_SCHEMA if adaptive else ALIGNMENT_SCHEMA,
             "identity": identity,
             "contract": contract,
             "stride": args.alignment_stride,
@@ -318,7 +329,7 @@ def generate_expert(args):
 
 
 def collect_teacher_rollouts(args, lane, teacher, catalog, history, labels, split, *,
-                             starts=None, reward=None, expert=False):
+                             starts=None, reward=None, expert=False, adaptive=False):
     monitor = PhysicsMonitor(lane)
     phase_counts = torch.zeros(len(PHASES), dtype=torch.long)
     transitions = invalid_count = rejected_count = success = 0
@@ -337,6 +348,7 @@ def collect_teacher_rollouts(args, lane, teacher, catalog, history, labels, spli
         complete = torch.zeros_like(alive)
         stamp = torch.full_like(lane.rows, -1)
         samples = []
+        pending = []
         for step in range(args.steps):
             state, clip, frame, gate, host_inputs = packed_inputs(lane, history, args.device, host=True)
             inputs = tuple(v.to(args.device) for v in host_inputs)
@@ -357,8 +369,10 @@ def collect_teacher_rollouts(args, lane, teacher, catalog, history, labels, spli
             invalid_count += int((alive & ~valid).sum())
             if labels is not None:
                 keep = alive & valid & ((step + lane.rows) % args.alignment_stride == 0)
+                if adaptive:
+                    keep &= step >= 9
                 if keep.any():
-                    window, task, command, _ = host_inputs
+                    window, task, command, future = host_inputs
                     samples.append({
                         "history": window[keep], "task": task[keep], "command": command[keep],
                         "teacher_latent": latent[keep], "teacher_motion": motion[keep],
@@ -369,20 +383,36 @@ def collect_teacher_rollouts(args, lane, teacher, catalog, history, labels, spli
                             clip=clip[keep], frame=frame[keep], target=gate[keep, TASK],
                             executed_motor=motor[keep],
                         )
+                    if adaptive:
+                        samples[-1].update(future=future[keep], tracking=tracking_offsets(lane.bank, state, clip, frame)[keep],
+                                          disturbance=torch.zeros(int(keep.sum()), dtype=torch.long),
+                                          strength=torch.zeros(int(keep.sum())),
+                                          episode_id=torch.tensor([r["episode_id"] for r in catalog[start:start+size]])[clip[keep]-start])
             alive &= valid & ~done
             if starts is not None:
                 current = lane.state()
                 stage = phases(lane.bank, lane.reference, lane.frame, lane.gate)
                 key = starts.key(lane.reference, lane.frame) * 8 + stage
                 safe = safe_snapshot_rows(lane, current, alive)
+                if adaptive and step < 9:
+                    safe &= False
                 rejected_count += int((alive & ~safe).sum())
                 ids = (safe & (key != stamp)).nonzero(as_tuple=True)[0]
                 if len(ids):
-                    starts.add(physical_snapshot(lane, history, reward, ids), stage[ids])
+                    data = physical_snapshot(lane, history, reward, ids)
+                    if adaptive:
+                        pending.append((ids, data, stage[ids]))
+                    else:
+                        starts.add(data, stage[ids])
+                        phase_counts += stage[ids].bincount(minlength=len(PHASES))
                     stamp[ids] = key[ids]
-                    phase_counts += stage[ids].bincount(minlength=len(PHASES))
             if not alive.any():
                 break
+        for ids, data, stage in pending:
+            keep = complete[ids]
+            if keep.any():
+                starts.add({key: value[keep] for key, value in data.items()}, stage[keep])
+                phase_counts += stage[keep].bincount(minlength=len(PHASES))
         if labels is not None and samples:
             shard = {key: torch.cat([row[key] for row in samples]) for key in samples[0]}
             if expert:
@@ -466,6 +496,47 @@ class PhysicalDagger:
         self.last_snapshot = torch.full_like(lane.rows, -1)
         self.length = torch.zeros_like(lane.rows)
         self.episode_placements = torch.zeros_like(lane.rows)
+        self.adaptive = bool(getattr(args, "adaptive_normal", None))
+        self.policy_version = 0
+        if self.adaptive:
+            from supermimic.sugarv2.student_dagger_adaptive import RECOVERY
+
+            self.recovery_limits = torch.tensor(RECOVERY["limits"])
+            self.takeover_age = torch.zeros_like(lane.rows)
+            self.takeover_bin = torch.full_like(lane.rows, -1)
+            self.takeover_stable = torch.zeros_like(lane.rows)
+            self.takeover_cooldown = torch.zeros_like(lane.rows)
+
+    TAKEOVER_STATE = ("takeover_age", "takeover_bin", "takeover_stable", "takeover_cooldown")
+
+    def select_takeovers(self, tracking, clip, frame, valid, probability):
+        active = self.takeover_age > 0
+        available = max(0, round(probability * self.lane.count) - int(active.sum()))
+        if available:
+            risk = (tracking / self.recovery_limits).amax(-1)
+            candidates = valid & ~active & (self.takeover_cooldown == 0)
+            candidates &= (risk > 1.5) & (risk < 4.) & (self.termination.age == 0)
+            ids = candidates.nonzero(as_tuple=True)[0]
+            ids = ids[torch.randperm(len(ids), generator=self.rng)[:available]]
+            self.takeover_bin[ids] = self.starts.key(clip[ids], frame[ids])
+            self.starts.takeovers.index_add_(0, self.takeover_bin[ids], torch.ones_like(ids))
+            active[ids] = True
+        return active & valid
+
+    def finish_takeovers(self, executed, ending, tracking):
+        self.takeover_cooldown.sub_(1).clamp_min_(0)
+        self.takeover_age += executed.long()
+        stable = (tracking <= self.recovery_limits).all(-1)
+        self.takeover_stable.copy_(torch.where(executed & stable, self.takeover_stable + 1, 0))
+        recovered = executed & ~ending & (self.takeover_age >= 12) & (self.takeover_stable >= 8)
+        keys = self.takeover_bin[recovered]
+        self.starts.recovered.index_add_(0, keys, torch.ones_like(keys))
+        finish = recovered | ending | (self.takeover_age >= 36)
+        self.takeover_bin[finish] = -1
+        self.takeover_age[finish] = 0
+        self.takeover_stable[finish] = 0
+        self.takeover_cooldown[finish] = 40
+        return int(recovered.sum())
 
     def reset(self, ids):
         self.starts(ids)
@@ -475,6 +546,11 @@ class PhysicalDagger:
         self.last_snapshot[ids] = -1
         self.length[ids] = 0
         self.episode_placements[ids] = 0
+        if self.adaptive:
+            self.takeover_age[ids] = 0
+            self.takeover_bin[ids] = -1
+            self.takeover_stable[ids] = 0
+            self.takeover_cooldown[ids] = 0
         valid = self.pre_valid()
         if not valid[ids].all():
             torch.save(physical_snapshot(self.lane, self.history, self.starts.reward,
@@ -519,7 +595,12 @@ class PhysicalDagger:
         probability = args.teacher_probability * max(
             0.0, 1 - self.steps / max(1, args.teacher_decay_steps)
         )
-        teacher_rows = torch.rand(lane.count, generator=self.rng) < probability
+        if self.adaptive:
+            tracking = tracking_offsets(bank, state, clip, frame)
+            student_motion = reference_gripper_motion(student_motion, bank, clip, frame, gate)
+            teacher_rows = self.select_takeovers(tracking, clip, frame, valid, probability)
+        else:
+            teacher_rows = torch.rand(lane.count, generator=self.rng) < probability
         safe = self.teacher.decoder.action_center.cpu().expand_as(student_motion)
         motor = select_motor(
             torch.where(valid[:, None], teacher_motion, safe),
@@ -527,7 +608,8 @@ class PhysicalDagger:
             teacher_rows,
             bank.execution_spec,
         )
-        tracking_error = (bank.at(clip, frame)[:, :2] - state[:, :2]).norm(dim=-1)
+        tracking_error = (tracking[:, 0] if self.adaptive else
+                          (bank.at(clip, frame)[:, :2] - state[:, :2]).norm(dim=-1))
         before = self.monitor.before()
         start = perf_counter()
         following, reward_frame, done, switch, events, _ = lane.step(motor)
@@ -575,10 +657,30 @@ class PhysicalDagger:
             "frame": frame,
             "source": self.starts.source.clone(),
         }
+        coverage = {}
+        if self.adaptive:
+            relative_error = (tracking / self.recovery_limits).amax(-1)
+            recovered = self.finish_takeovers(teacher_rows & valid, ending, tracking)
+            batch.update(tracking=tracking,
+                         policy_version=torch.full_like(frame, self.policy_version),
+                         significant_deviation=relative_error > 1.,
+                         recoverable_window=(relative_error < 5.) & ~severe & (self.termination.age == 0))
+            online = valid & ~teacher_rows
+            coverage = {
+                "student_transitions": int(online.sum()),
+                "student_by_target": gate[online, TASK].bincount(minlength=4).tolist(),
+                "student_deviation": int((online & batch["significant_deviation"]).sum()),
+                "student_deviation_histogram": torch.bucketize(
+                    relative_error[online], relative_error.new_tensor([1., 1.5, 3., 5.]),
+                ).bincount(minlength=5).tolist(),
+                "student_recoverable_window": int((online & batch["recoverable_window"]).sum()),
+                "takeover_recoveries": recovered,
+                "takeover_budget": probability,
+            }
         replay_start = perf_counter()
         self.replay.add({k: v[valid] for k, v in batch.items()})
         replay_s = perf_counter() - replay_start
-        failures = valid & (done | severe) & ~events[-1]
+        failures = valid & (ending if self.adaptive else (done | severe)) & ~events[-1]
         self.starts.fail(clip[failures], frame[failures])
         stage = phases(bank, lane.reference, lane.frame, lane.gate)
         stamp = self.starts.key(lane.reference, lane.frame) * 8 + stage
@@ -610,6 +712,7 @@ class PhysicalDagger:
         eligible_capture = ~gate[:, PLACE].bool() & ~gate[:, RELEASED].bool() & ~gate[:, PLACED].bool() & ~gate[:, ASSIST_ACTIVE].bool()
         window = grasp_window & valid & eligible_capture
         result = {
+            **coverage,
             "grasp_window_count": int(window.sum()),
             "grasp_radius_count": int((window & radius_ok).sum()),
             "grasp_joint_eligibility_count": int((window & radius_ok & gap_ok & (jaw < ASSIST_OPENING_M)).sum()),
@@ -693,6 +796,7 @@ class PhysicalDagger:
             "length": self.length,
             "episode_placements": self.episode_placements,
             "termination": self.termination.state_dict(),
+            **({k: getattr(self, k) for k in self.TAKEOVER_STATE} if self.adaptive else {}),
         }
 
     def load_state_dict(self, state):
@@ -700,6 +804,9 @@ class PhysicalDagger:
         for k in ("last_snapshot", "length", "episode_placements"):
             getattr(self, k).copy_(state[k])
         self.termination.load_state_dict(state["termination"])
+        if self.adaptive:
+            for k in self.TAKEOVER_STATE:
+                getattr(self, k).copy_(state[k])
 
 
 def save_atomic(path, payload):
@@ -723,6 +830,17 @@ def train(args):
 def train_lane(args, original, lane, development):
     teacher, identity, _ = load_teacher(args.controller, args.teacher, lane, args.device)
     student = LatentStudent(teacher).to(args.device)
+    adaptive = bool(getattr(args, "adaptive_normal", None))
+    fixed = None
+    if adaptive:
+        from supermimic.sugarv2.student_dagger_adaptive import (
+            FixedPhysicalReplay, check_frozen, evaluate_motion, freeze_student_motion, motion_rank,
+        )
+    if adaptive or getattr(args, "expert_pool", None):
+        from supermimic.sugarv2.student_dagger_alignment import evaluate_alignment
+
+    if adaptive:
+        freeze_student_motion(student, teacher)
     if getattr(args, "warm_start", None):
         migration = warm_start_student(student, args.warm_start, identity)
         write_json(args.output / "migration.json", migration)
@@ -730,9 +848,16 @@ def train_lane(args, original, lane, development):
     optimizer = torch.optim.AdamW(trainable, lr=args.lr)
     history = ObservationHistory(lane.count)
     reward = ReferenceTrackingReward(lane)
-    starts = DifficultStarts(lane, history, reward, (0.3, 0.3, 0.4), decay=0.995)
+    start_mixture = (0.3, 0., 0.7) if adaptive else (0.3, 0.3, 0.4)
+    starts = DifficultStarts(lane, history, reward, start_mixture, decay=0.995,
+                             uniform_fraction=.3 if adaptive else 0.)
     references = paths_contract(lane.bank)
     pool_hash = load_pool(args.pool, starts, identity, references, student.contract)
+    if adaptive:
+        fixed = FixedPhysicalReplay(args.adaptive_normal, args.adaptive_disturbed, identity,
+                                    references, args.clean, args.seed)
+        if fixed.pool_sha256 != pool_hash:
+            raise ValueError("Disturbance experts and online reset must share the same physical RSI")
     replay = DaggerReplay(args.replay_capacity)
     sampler, behavior = (torch.Generator().manual_seed(args.seed + i) for i in (1, 2))
     collector = PhysicalDagger(args, lane, teacher, student, starts, replay, behavior)
@@ -795,6 +920,9 @@ def train_lane(args, original, lane, development):
     }
     if expert is not None:
         contract["expert"] = expert.reference | {"fraction": expert_fraction}
+    if adaptive:
+        contract["adaptive"] = {"version": 1, "pools": fixed.reference,
+                                "data_mix": [.3, .2, .5], "development": development_contract}
     iteration, spent, best, best_policy = 0, 0.0, None, None
     expert_start_iteration = None
     if args.resume:
@@ -839,13 +967,13 @@ def train_lane(args, original, lane, development):
         lane.io.write_control(lane.controls)
         collector.load_state_dict(saved["collector"])
         restore_rng(saved["rng"], lane, (sampler, behavior), torch.device(args.device))
-        if expert is not None and not initialize_expert:
+        if fixed is not None or (expert is not None and not initialize_expert):
             expert_rng.set_state(saved["expert_rng"])
         iteration, spent, best = saved["iteration"], saved["elapsed_s"], saved["best_score"]
         if expert is not None:
             expert_start_iteration = iteration if initialize_expert else saved["expert_start_iteration"]
         best_policy = saved["best_policy"]
-        same_development = bool(anchor_fraction) and saved.get("development_contract") == development_contract
+        same_development = (adaptive or bool(anchor_fraction)) and saved.get("development_contract") == development_contract
         if initialize_expert or (not same_development and getattr(args, "dev_per_count", 1) != 1):
             best, best_policy = None, None
         if best_policy is not None:
@@ -860,10 +988,13 @@ def train_lane(args, original, lane, development):
     # Decoder and expert are read-only. Exported Student policy includes the
     # frozen decoder, so evaluation needs only assets and Student checkpoint.
     teacher_weights = {k: v.detach().cpu().clone() for k, v in teacher.state_dict().items()}
+    frozen = {k: v.detach().cpu().clone() for k, v in student.state_dict().items()
+              if not k.startswith("encoder.")} if adaptive else None
     started = perf_counter()
+    overhead = 0.
 
     def elapsed():
-        return spent + perf_counter() - started
+        return spent + perf_counter() - started - overhead
 
     recovery_options = {
         "steps": args.severe_steps,
@@ -873,43 +1004,48 @@ def train_lane(args, original, lane, development):
     }
 
     def export(path):
+        metadata = {"motion_only": True, "training_stage": "adaptive_online"} if adaptive else {}
         save_student(path, student, identity, iteration=iteration, steps=collector.steps,
-                     recovery=recovery_options)
+                     recovery=recovery_options, **metadata)
 
     def log_overhead(name, started_at):
+        nonlocal overhead
+        seconds = perf_counter() - started_at
+        if adaptive:
+            overhead += seconds
         with (args.output / "overhead.jsonl").open("a") as log:
-            log.write(json.dumps({"iteration": iteration, "phase": name,
-                                  "seconds": perf_counter() - started_at}) + "\n")
+            log.write(json.dumps({"iteration": iteration, "phase": name, "seconds": seconds}) + "\n")
 
     def evaluate():
         nonlocal best, best_policy
         started_at = perf_counter()
+        train_seconds = elapsed()
         folder = args.output / f"development_{iteration:08d}"
         folder.mkdir()
         student.eval()
-        rows = physical_evaluate(
-            original,
-            student,
-            None,
-            development,
-            args.cpus,
-            folder,
-            args.eval_steps,
-            reference_gripper=True,
-            student_policy=True,
-            student_recovery=recovery_options,
-        )
-        ranked = student_rank(rows)
-        results = {"scenes": rows, "score": ranked, "elapsed_s": elapsed(),
-                   "steps": collector.steps, "iteration": iteration}
+        extra = {}
+        if adaptive:
+            rows = evaluate_motion(args, original, student, development, folder / "normal",
+                                   recovery_options=recovery_options)
+            disturbed = evaluate_motion(args, original, student, development, folder / "moderate",
+                                         strength=1., recovery_options=recovery_options)
+            validation = evaluate_alignment(student, fixed.validation, args.batch, args.device, motion_only=True)
+            ranked = motion_rank(rows, disturbed, validation["all"]["loss"])
+            extra = {"disturbed": disturbed, "expert_validation": validation}
+        else:
+            rows = physical_evaluate(
+                original, student, None, development, args.cpus, folder, args.eval_steps,
+                reference_gripper=True, student_policy=True, student_recovery=recovery_options,
+            )
+            ranked = student_rank(rows)
+        results = {"scenes": rows, "score": ranked, "elapsed_s": train_seconds if adaptive else elapsed(),
+                   "steps": collector.steps, "iteration": iteration} | extra
         if expert is not None:
-            from supermimic.sugarv2.student_dagger_alignment import evaluate_alignment
-
             results["expert_validation"] = evaluate_alignment(
                 student, expert.validation, args.batch, args.device
             )
         write_json(folder / "results.json", results)
-        if iteration != expert_start_iteration and (
+        if (not adaptive or iteration > 0) and iteration != expert_start_iteration and (
             best is None or tuple(best) < ranked
         ):
             best = ranked
@@ -921,8 +1057,11 @@ def train_lane(args, original, lane, development):
 
     def checkpoint():
         started_at = perf_counter()
+        saved_elapsed = elapsed()
         folder = args.output / f"checkpoint_{iteration:08d}"
         folder.mkdir()
+        if adaptive:
+            check_frozen(student, teacher, frozen, teacher_weights)
         if not all(
             torch.equal(v.cpu(), teacher_weights[k]) for k, v in teacher.state_dict().items()
         ):
@@ -947,13 +1086,13 @@ def train_lane(args, original, lane, development):
                 "collector": collector.state_dict(),
                 "rng": capture_rng(lane, (sampler, behavior), torch.device(args.device)),
                 "iteration": iteration,
-                "elapsed_s": elapsed(),
+                "elapsed_s": saved_elapsed if adaptive else elapsed(),
                 "best_score": best,
                 "best_policy": best_policy,
             } | ({
                 "expert_rng": expert_rng.get_state(),
                 "expert_start_iteration": expert_start_iteration,
-            } if expert is not None else {}),
+            } if expert is not None else ({"expert_rng": expert_rng.get_state()} if adaptive else {})),
         )
         link = args.output / "latest.tmp"
         link.symlink_to(folder.name)
@@ -970,10 +1109,13 @@ def train_lane(args, original, lane, development):
     migration_check = 60 * getattr(args, "migration_check_minutes", 0.)
     eval_interval = 60 * args.eval_every_minutes
     next_eval = (int(elapsed() // eval_interval) + 1) * eval_interval
+    save_interval = 60 * (getattr(args, "checkpoint_every_minutes", None) or args.eval_every_minutes)
+    next_save = (int(elapsed() // save_interval) + 1) * save_interval
     while iteration < stop_block and elapsed() < 60 * args.max_minutes and not (args.output / "stop_requested").exists():
         tick = perf_counter()
         cpu_tick = process_time()
         size_before = replay.clock
+        collector.policy_version = iteration
         collection = [collector.collect() for _ in range(args.collect_steps)]
         recent = replay.clock - size_before
         if not recent:
@@ -982,10 +1124,16 @@ def train_lane(args, original, lane, development):
         update_start = perf_counter()
         for _ in range(args.updates):
             sample_started = perf_counter()
-            sampled = replay.sample(args.batch - expert_count, recent, sampler, args.recent_fraction,
-                                    grasp_fraction=getattr(args, "grasp_fraction", 0.),
-                                    lift_release_fraction=getattr(args, "lift_release_fraction", 0.),
-                                    anchor=anchor, anchor_fraction=anchor_fraction)
+            if adaptive:
+                online = replay.sample_adaptive(args.batch - round(.3 * args.batch) - round(.2 * args.batch),
+                                                recent, sampler, args.recent_fraction, iteration)
+                sampled = fixed.mix(args.batch, expert_rng, online=online)
+                replay.last_sampling["pool_counts"] = sampled["data_pool"].bincount(minlength=3).tolist()
+            else:
+                sampled = replay.sample(args.batch - expert_count, recent, sampler, args.recent_fraction,
+                                        grasp_fraction=getattr(args, "grasp_fraction", 0.),
+                                        lift_release_fraction=getattr(args, "lift_release_fraction", 0.),
+                                        anchor=anchor, anchor_fraction=anchor_fraction)
             if expert is not None:
                 sampled = expert.mix(sampled, expert_count, expert_rng)
                 replay.last_sampling.update(
@@ -994,7 +1142,8 @@ def train_lane(args, original, lane, development):
             sampling_seconds = perf_counter() - sample_started
             batch = {k: v.to(args.device) for k, v in sampled.items()}
             optimizer.zero_grad(set_to_none=True)
-            loss, terms = imitation_loss(student, batch, phase_metrics=True, latent_weight=latent_weight)
+            loss, terms = imitation_loss(student, batch, phase_metrics=True, latent_weight=latent_weight,
+                                         motion_only=adaptive)
             loss.backward()
             norm = torch.nn.utils.clip_grad_norm_(trainable, 1.0, error_if_nonfinite=True)
             optimizer.step()
@@ -1004,8 +1153,9 @@ def train_lane(args, original, lane, development):
                    "sampling_seconds": sampling_seconds,
                    "sampling_phase_distribution": {str(i): int(terms[f"phase_{i}_count"]) for i in range(-1, 8)}}
                 | ({"anchor_loss": 0., "online_loss": float(loss.detach())}
-                   if anchor is None and expert is None else {})
+                   if anchor is None and expert is None and not adaptive else {})
             )
+        update_end = perf_counter()
         iteration += 1
         starts.decay_statistics()
         if iteration % 25 == 0:
@@ -1031,6 +1181,8 @@ def train_lane(args, original, lane, development):
             "valid_samples_s": recent / seconds,
             "end_to_end_steps_s": args.envs * args.collect_steps / seconds,
             "reset_seconds": starts.reset_seconds,
+            **({"collection_seconds": update_start - tick,
+                "optimization_seconds": update_end - update_start} if adaptive else {}),
             "cpu_core_equivalents": (process_time() - cpu_tick) / max(1e-9, seconds),
             "updates_per_s": args.updates / max(1e-9, perf_counter() - update_start),
             "peak_cuda_mib": torch.cuda.max_memory_allocated() / 2**20
@@ -1073,13 +1225,19 @@ def train_lane(args, original, lane, development):
             if not passed:
                 raise RuntimeError("Migration check found no capture or improvement in reference coverage")
             migration_check = 0.
-        elif elapsed() >= next_eval:
-            evaluate()
-            checkpoint()
+        elif elapsed() >= min(next_eval, next_save):
+            evaluate_now = elapsed() >= next_eval
+            if evaluate_now:
+                evaluate()
+                next_eval = (int(elapsed() // eval_interval) + 1) * eval_interval
+            if elapsed() >= next_save or (best_policy is not None and best_policy["iteration"] == iteration):
+                checkpoint()
+                if elapsed() >= next_save:
+                    next_save = (int(elapsed() // save_interval) + 1) * save_interval
             sampling = starts.report()
             write_json(args.output / "sampling.json", sampling)
-            write_json(args.output / f"development_{iteration:08d}" / "sampling.json", sampling)
-            next_eval = (int(elapsed() // eval_interval) + 1) * eval_interval
+            if evaluate_now:
+                write_json(args.output / f"development_{iteration:08d}" / "sampling.json", sampling)
     if not (args.output / f"checkpoint_{iteration:08d}").exists():
         evaluate()
         checkpoint()
@@ -1093,6 +1251,7 @@ def train_lane(args, original, lane, development):
             "valid_labels": replay.clock,
             "elapsed_s": elapsed(),
             "best_score": best,
+            **({"overhead_s": overhead, "frozen_verified": True} if adaptive else {}),
         },
     )
 
@@ -1134,6 +1293,7 @@ def load_student(args, original, scene, output):
         student.load_state_dict(saved["student"])
         student.recovery_options = saved.get("recovery", {})
         student.teacher_identity = saved["identity"]
+        student.motion_only = saved.get("motion_only", False)
         return student.to(args.device).eval()
     finally:
         lane.close()
@@ -1183,7 +1343,7 @@ def evaluate_rsi(args, original, student, output):
             args.steps,
             reference_gripper=True,
             student_policy=True,
-            oracle_gripper=args.oracle_gripper,
+            oracle_gripper=args.oracle_gripper or student.motion_only,
             student_recovery=student.recovery_options,
             initial_snapshot=snapshot,
             traces=args.traces,
@@ -1210,6 +1370,7 @@ def evaluate_student(args):
         if args.mode != "play":
             output.mkdir(parents=True, exist_ok=False)
         student = load_student(args, original, rows[0], output)
+        oracle_gripper = args.oracle_gripper or student.motion_only
         results = []
         if args.rsi_pool:
             results = evaluate_rsi(args, original, student, output)
@@ -1225,7 +1386,7 @@ def evaluate_student(args):
                     args.steps,
                     reference_gripper=True,
                     student_policy=True,
-                    oracle_gripper=args.oracle_gripper,
+                    oracle_gripper=oracle_gripper,
                     student_recovery=student.recovery_options,
                     traces=args.traces,
                     video=args.traces,
@@ -1235,7 +1396,7 @@ def evaluate_student(args):
         summary = {
             "assistance": True,
             "oracle_command": True,
-            "oracle_gripper": args.oracle_gripper,
+            "oracle_gripper": oracle_gripper,
             "rsi_diagnostic": args.rsi_pool is not None,
             "scenes": results,
         }

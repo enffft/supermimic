@@ -1174,10 +1174,16 @@ def train_lane(args, original, lane, development, *, catalog=None, gait_resource
     initial_rows = evaluate(baseline=initialize_turn_entries or initialize_gait)
     checkpoint()
     migration_check = 60 * getattr(args, "migration_check_minutes", 0.)
+    interval_origin = spent if getattr(args, "interval_from_resume", False) else 0.0
+
+    def next_interval(interval):
+        periods = (elapsed() - interval_origin) // interval
+        return interval_origin + (periods + 1) * interval
+
     eval_interval = 60 * args.eval_every_minutes
-    next_eval = (int(elapsed() // eval_interval) + 1) * eval_interval
+    next_eval = next_interval(eval_interval)
     save_interval = 60 * (getattr(args, "checkpoint_every_minutes", None) or args.eval_every_minutes)
-    next_save = (int(elapsed() // save_interval) + 1) * save_interval
+    next_save = next_interval(save_interval)
     while iteration < stop_block and elapsed() < 60 * args.max_minutes and not (args.output / "stop_requested").exists():
         tick = perf_counter()
         cpu_tick = process_time()
@@ -1313,11 +1319,11 @@ def train_lane(args, original, lane, development, *, catalog=None, gait_resource
             evaluate_now = elapsed() >= next_eval
             if evaluate_now:
                 evaluate()
-                next_eval = (int(elapsed() // eval_interval) + 1) * eval_interval
+                next_eval = next_interval(eval_interval)
             if elapsed() >= next_save or (best_policy is not None and best_policy["iteration"] == iteration):
                 checkpoint()
                 if elapsed() >= next_save:
-                    next_save = (int(elapsed() // save_interval) + 1) * save_interval
+                    next_save = next_interval(save_interval)
             sampling = starts.report()
             write_json(args.output / "sampling.json", sampling)
             if evaluate_now:

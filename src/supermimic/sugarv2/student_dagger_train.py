@@ -497,6 +497,7 @@ class PhysicalDagger:
         self.length = torch.zeros_like(lane.rows)
         self.episode_placements = torch.zeros_like(lane.rows)
         self.adaptive = bool(getattr(args, "adaptive_normal", None))
+        self.gait = None
         self.policy_version = 0
         if self.adaptive:
             from supermimic.sugarv2.student_dagger_adaptive import RECOVERY
@@ -546,6 +547,8 @@ class PhysicalDagger:
         self.last_snapshot[ids] = -1
         self.length[ids] = 0
         self.episode_placements[ids] = 0
+        if self.gait is not None:
+            self.gait.history.clear(ids, reset=True)
         if self.adaptive:
             self.takeover_age[ids] = 0
             self.takeover_bin[ids] = -1
@@ -573,6 +576,8 @@ class PhysicalDagger:
                 torch.save(physical_snapshot(lane, self.history, self.starts.reward, bad), path)
             self.reset(bad)
             pre_valid = self.pre_valid()
+        if self.gait is not None:
+            old_history, old_ready = self.history.window, self.history.ready.clone()
         state, clip, frame, gate, host_inputs = packed_inputs(
             lane, self.history, args.device, host=True
         )
@@ -601,6 +606,13 @@ class PhysicalDagger:
             teacher_rows = self.select_takeovers(tracking, clip, frame, valid, probability)
         else:
             teacher_rows = torch.rand(lane.count, generator=self.rng) < probability
+        gait_fields, gait_stats = {}, {}
+        if self.gait is not None:
+            gait_events, gait_fields, gait_stats = self.gait.observe(
+                lane, self.starts.reward, self.history, old_history, old_ready, host_inputs, state,
+                clip, frame, gate, student_motion, teacher_motion, teacher_z, tracking,
+                valid & ~teacher_rows & (self.termination.age == 0),
+            )
         safe = self.teacher.decoder.action_center.cpu().expand_as(student_motion)
         motor = select_motor(
             torch.where(valid[:, None], teacher_motion, safe),
@@ -656,6 +668,7 @@ class PhysicalDagger:
             "clip": clip,
             "frame": frame,
             "source": self.starts.source.clone(),
+            **gait_fields,
         }
         coverage = {}
         if self.adaptive:
@@ -679,6 +692,9 @@ class PhysicalDagger:
             }
         replay_start = perf_counter()
         self.replay.add({k: v[valid] for k, v in batch.items()})
+        if self.gait is not None:
+            self.gait.history.record(self.replay, valid, gait_events)
+            self.gait.history.clear((switch & ~ending).nonzero().flatten())
         replay_s = perf_counter() - replay_start
         failures = valid & (ending if self.adaptive else (done | severe)) & ~events[-1]
         self.starts.fail(clip[failures], frame[failures])
@@ -713,6 +729,7 @@ class PhysicalDagger:
         window = grasp_window & valid & eligible_capture
         result = {
             **coverage,
+            **gait_stats,
             "grasp_window_count": int(window.sum()),
             "grasp_radius_count": int((window & radius_ok).sum()),
             "grasp_joint_eligibility_count": int((window & radius_ok & gap_ok & (jaw < ASSIST_OPENING_M)).sum()),
@@ -821,13 +838,16 @@ def train(args):
     development = balanced_layouts(args.clean, "validation", getattr(args, "dev_per_count", 1), args.seed)
     args.output.mkdir(parents=True, exist_ok=False)
     lane = open_lane(args, original, catalog, args.output / "scene.xml", args.envs)
+    gait = []
     try:
-        train_lane(args, original, lane, development)
+        train_lane(args, original, lane, development, catalog=catalog, gait_resources=gait)
     finally:
+        for recovery in gait:
+            recovery.close()
         lane.close()
 
 
-def train_lane(args, original, lane, development):
+def train_lane(args, original, lane, development, *, catalog=None, gait_resources=None):
     teacher, identity, _ = load_teacher(args.controller, args.teacher, lane, args.device)
     student = LatentStudent(teacher).to(args.device)
     adaptive = bool(getattr(args, "adaptive_normal", None))
@@ -866,6 +886,13 @@ def train_lane(args, original, lane, development):
     replay = DaggerReplay(args.replay_capacity)
     sampler, behavior = (torch.Generator().manual_seed(args.seed + i) for i in (1, 2))
     collector = PhysicalDagger(args, lane, teacher, student, starts, replay, behavior)
+    gait = None
+    if getattr(args, "gait_recovery", False):
+        from supermimic.sugarv2.student_gait_recovery import GaitRecovery, RECOVERY_CONTRACT
+
+        gait = collector.gait = GaitRecovery(lane, replay, args.seed)
+        gait_resources.append(gait)
+    initialize_gait = False
     latent_weight = 0. if getattr(args, "diagnostic_latent_ablation", False) else .1
     anchor_fraction = getattr(args, "anchor_fraction", 0.)
     anchor, anchor_reference = None, None
@@ -930,6 +957,8 @@ def train_lane(args, original, lane, development):
                                 "data_mix": [.3, .2, .5], "development": development_contract}
     if turn_entries is not None:
         contract["turn_entry_sampling"] = turn_entries.contract | {"fraction_per_pool": turn_fraction}
+    if gait is not None:
+        contract["gait_recovery"] = RECOVERY_CONTRACT
     iteration, spent, best, best_policy = 0, 0.0, None, None
     expert_start_iteration = None
     if args.resume:
@@ -957,6 +986,14 @@ def train_lane(args, original, lane, development):
             }
             if initialize_turn_entries:
                 source_contract["turn_entry_sampling"] = contract["turn_entry_sampling"]
+        if gait is not None and "gait_recovery" not in source_contract:
+            prior = source_contract.get("turn_entry_sampling")
+            if prior != {"version": 1, "half_window_frames": 10, "yaw_threshold_rad_s": .20,
+                         "fraction_per_pool": .10}:
+                raise ValueError("Expected the verified turn-entry checkpoint for gait recovery initialization")
+            initialize_gait = True
+            source_contract.pop("turn_entry_sampling")
+            source_contract["gait_recovery"] = RECOVERY_CONTRACT
         if source_contract != contract:
             raise ValueError("Student resume requires the same Teacher, RSI and training contract")
         student.load_learned_state(saved["student"])
@@ -964,6 +1001,11 @@ def train_lane(args, original, lane, development):
         starts.load_state_dict(saved["starts"])
         replay.load_state_dict(saved["replay"])
         replay.migrate_metadata()
+        if gait is not None:
+            if initialize_gait:
+                gait.migrate_replay()
+            else:
+                gait.load_state_dict(saved["gait_recovery"])
         if initialize_anchor:
             anchor, anchor_reference = AnchorReplay.create(
                 replay, args.output, path, saved["iteration"], contract)
@@ -987,15 +1029,17 @@ def train_lane(args, original, lane, development):
             expert_start_iteration = iteration if initialize_expert else saved["expert_start_iteration"]
         best_policy = saved["best_policy"]
         same_development = (adaptive or bool(anchor_fraction)) and saved.get("development_contract") == development_contract
-        if initialize_turn_entries:
+        if initialize_turn_entries or initialize_gait:
             restored = physical_snapshot(lane, history, reward, lane.rows)
             for key in ("qpos", "qvel", "gate", "frame", "controls", "observation_history", "history_ready"):
                 torch.testing.assert_close(restored[key], saved["physical"][key], rtol=0, atol=1e-6)
-            write_json(args.output / "turn_entry_migration.json", {
+            name = "gait_recovery" if initialize_gait else "turn_entry"
+            write_json(args.output / f"{name}_migration.json", {
                 "source": str(path.resolve()), "source_sha256": digest(path), "source_iteration": iteration,
-                "source_elapsed_s": spent, "sampling": contract["turn_entry_sampling"], "restore_verified": True,
+                "source_elapsed_s": spent, "sampling": contract[
+                    "gait_recovery" if initialize_gait else "turn_entry_sampling"], "restore_verified": True,
             })
-        if initialize_expert or initialize_turn_entries or (
+        if initialize_expert or initialize_turn_entries or initialize_gait or (
                 not same_development and getattr(args, "dev_per_count", 1) != 1):
             best, best_policy = None, None
         if best_policy is not None:
@@ -1114,7 +1158,8 @@ def train_lane(args, original, lane, development):
             } | ({
                 "expert_rng": expert_rng.get_state(),
                 "expert_start_iteration": expert_start_iteration,
-            } if expert is not None else ({"expert_rng": expert_rng.get_state()} if adaptive else {})),
+            } if expert is not None else ({"expert_rng": expert_rng.get_state()} if adaptive else {}))
+            | ({"gait_recovery": gait.state_dict()} if gait is not None else {}),
         )
         link = args.output / "latest.tmp"
         link.symlink_to(folder.name)
@@ -1126,7 +1171,7 @@ def train_lane(args, original, lane, development):
         log_overhead("checkpoint", started_at)
 
     stop_block = iteration + getattr(args, "additional_blocks", 0) if getattr(args, "additional_blocks", None) else float("inf")
-    initial_rows = evaluate(baseline=initialize_turn_entries)
+    initial_rows = evaluate(baseline=initialize_turn_entries or initialize_gait)
     checkpoint()
     migration_check = 60 * getattr(args, "migration_check_minutes", 0.)
     eval_interval = 60 * args.eval_every_minutes
@@ -1142,6 +1187,9 @@ def train_lane(args, original, lane, development):
         recent = replay.clock - size_before
         if not recent:
             raise RuntimeError("No valid online DAgger supervision in collection block")
+        gait_collection = {}
+        if gait is not None and iteration % RECOVERY_CONTRACT["branch_interval"] == 0:
+            gait_collection = gait.collect_teacher(args, original, catalog, teacher, iteration)
         losses = []
         update_start = perf_counter()
         turn_mask = None
@@ -1152,7 +1200,9 @@ def train_lane(args, original, lane, development):
             })
         for _ in range(args.updates):
             sample_started = perf_counter()
-            if adaptive:
+            if gait is not None:
+                sampled = gait.mix(fixed, replay, recent, sampler, expert_rng, args.recent_fraction, iteration)
+            elif adaptive:
                 online = replay.sample_adaptive(args.batch - round(.3 * args.batch) - round(.2 * args.batch),
                                                 recent, sampler, args.recent_fraction, iteration,
                                                 turn_entry=turn_mask, turn_fraction=turn_fraction)
@@ -1216,6 +1266,7 @@ def train_lane(args, original, lane, development):
             "reset_seconds": starts.reset_seconds,
             **({"collection_seconds": update_start - tick,
                 "optimization_seconds": update_end - update_start} if adaptive else {}),
+            **({"gait_teacher_collection": gait_collection} if gait_collection else {}),
             "cpu_core_equivalents": (process_time() - cpu_tick) / max(1e-9, seconds),
             "updates_per_s": args.updates / max(1e-9, perf_counter() - update_start),
             "peak_cuda_mib": torch.cuda.max_memory_allocated() / 2**20

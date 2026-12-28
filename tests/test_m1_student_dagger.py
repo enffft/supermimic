@@ -82,6 +82,34 @@ def test_turn_entry_quota_keeps_low_error_rows_and_excludes_teacher_execution():
     assert batch["turn_entry"].sum() >= 10
 
 
+def test_gait_history_marks_only_the_current_environment_and_target():
+    from supermimic.sugarv2.student_gait_recovery import EventHistory
+
+    replay = DaggerReplay(32)
+    history = EventHistory(2)
+    valid = torch.tensor([True, True])
+    for tick in range(6):
+        if tick == 2:
+            history.clear(torch.tensor([0]))
+        event = history.detect(torch.tensor([tick >= 2, False]))
+        replay.add({"history": torch.ones(2, 1), "gait_window": history.until >= history.tick})
+        history.record(replay, valid, event)
+    assert torch.equal(replay.data["gait_window"][:12].nonzero().flatten(), torch.tensor([4, 6, 8, 10]))
+
+
+def test_gait_quota_selects_low_error_window_without_teacher_rows():
+    ring = DaggerReplay(16)
+    ids = torch.arange(16)
+    ring.add({"history": ids[:, None], "teacher_executed": ids == 3,
+              "recoverable_window": ids != 4, "significant_deviation": ids > 8,
+              "policy_version": ids // 8, "target": ids % 4, "gait_window": ids < 7})
+    batch = ring.sample_adaptive(10, 4, torch.Generator().manual_seed(8), .5, 2, gait_quota=6)
+    assert int(batch["gait_sample"].sum()) == 5
+    assert batch["gait_window"][batch["gait_sample"]].all()
+    assert not batch["teacher_executed"].any()
+    assert batch["recoverable_window"].all()
+
+
 def test_adaptive_rsi_probability_stays_bounded_and_normalized():
     lane = SimpleNamespace(count=1, bank=SimpleNamespace(length=torch.tensor([5000])))
     starts = DifficultStarts(lane, None, None, (.3, 0., .7), decay=.995, uniform_fraction=.3)

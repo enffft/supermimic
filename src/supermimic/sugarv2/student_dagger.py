@@ -204,6 +204,13 @@ def imitation_loss(student, batch, *, phase_metrics=False, latent_weight=0.1, mo
             count = rows.sum().clamp_min(1)
             terms["turn_entry_action"] = (per_action.detach() * rows).sum() / count
             terms["turn_entry_latent"] = (per_latent.detach() * rows).sum() / count
+        if "recovery_source" in batch:
+            per_leg = error[:, list(ACTION_GROUPS["leg"])].square().mean(-1)
+            for code, name in ((2, "ordinary"), (3, "gait_window"), (4, "teacher_recovery")):
+                rows = batch["recovery_source"] == code
+                count = rows.sum().clamp_min(1)
+                for key, value in (("leg", per_leg), ("latent", per_latent), ("action", per_action)):
+                    terms[f"{name}_{key}"] = (value.detach() * rows).sum() / count
         if "data_pool" in batch:
             for i, name in enumerate(("normal", "disturbed", "online")):
                 mask = batch["data_pool"] == i
@@ -355,7 +362,7 @@ class DaggerReplay:
         return {"clock": self.clock, "data": {k: v[: self.size] for k, v in self.data.items()}}
 
     def sample_adaptive(self, count, recent, rng, recent_fraction, version, *,
-                        turn_entry=None, turn_fraction=0.):
+                        turn_entry=None, turn_fraction=0., gait_quota=0):
         chronological = torch.arange(self.clock - self.size, self.clock)
         indices = chronological % self.capacity
         eligible = ~self.data["teacher_executed"][indices] & self.data["recoverable_window"][indices]
@@ -364,6 +371,12 @@ class DaggerReplay:
         deviation = self.data["significant_deviation"][indices]
         recent_rows = chronological >= self.clock - recent
         draws = []
+        gait_count = 0
+        if gait_quota:
+            candidates = indices[eligible & self.data["gait_window"][indices]]
+            gait_count = min(count, gait_quota, len(candidates))
+            draws.append(candidates[torch.randperm(len(candidates), generator=rng)[:gait_count]])
+            count -= gait_count
         fresh = round(count * recent_fraction)
         preferred_draws = 0
         priority = turn_entry[indices] & eligible if turn_fraction else eligible & False
@@ -392,6 +405,8 @@ class DaggerReplay:
                                   mean_policy_age=float((version - self.data["policy_version"][index]).float().mean()),
                                   by_target=self.data["target"][index].bincount(minlength=4).tolist())
         batch = {key: value[index] for key, value in self.data.items()}
+        if gait_quota:
+            batch["gait_sample"] = torch.arange(len(index)) < gait_count
         if turn_fraction:
             batch["turn_entry"] = turn_entry[index]
             self.last_sampling["turn_entry_reserved"] = preferred_draws

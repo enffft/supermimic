@@ -10,7 +10,27 @@
 
 固定命令速度统计使用第 2–10 秒。启停包络的非零命令使用参考恒速段。速度完成率先按工况计算实际平均速度与目标速度之比，再对六档取等权平均。RMSE 为逐次时间序列误差的均方根，再按试验和档位平均。关节位置误差使用共同恒速时段内的 H32 窗口，每 8 帧取一个起点，按同一相位匹配关节和有效轮速。接触交替统计要求两组对角轮各连续接地至少两帧（40 ms）。
 
-## 固定命令表现
+## 前进、后退与站立
+
+纵向命令为 ±0.30 m/s。固定命令取第 2–10 秒，启停包络取 4.42 秒恒速段。两种模式下，两个检查点的前进和后退均保持四轮接地。
+
+| Actor 更新 | 命令模式 | 前进实测 vx (m/s) | 前进 RMSE (m/s) | 后退实测 vx (m/s) | 后退 RMSE (m/s) |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 3000 | 固定 | +0.2944 | 0.0058 | −0.3134 | 0.0135 |
+| 3000 | 启停包络 | +0.2934 | 0.0074 | −0.3148 | 0.0150 |
+| 6000 | 固定 | +0.2958 | 0.0043 | −0.3063 | 0.0067 |
+| 6000 | 启停包络 | +0.2944 | 0.0057 | −0.3042 | 0.0044 |
+
+零速命令下，两组试验都保持站立。下表列出每组 3 次试验的平均速度。
+
+| Actor 更新 | 命令模式 | vx (m/s) | vy (m/s) | wz (rad/s) |
+| ---: | --- | ---: | ---: | ---: |
+| 3000 | 固定 | −0.0032 | −0.0008 | −0.0034 |
+| 3000 | 启停包络 | −0.0029 | −0.0008 | −0.0033 |
+| 6000 | 固定 | +0.0006 | −0.0009 | +0.0005 |
+| 6000 | 启停包络 | +0.0005 | −0.0009 | +0.0009 |
+
+## 侧移与旋转固定命令表现
 
 | 指标 | 3000 次更新 | 6000 次更新 |
 | --- | ---: | ---: |
@@ -33,7 +53,7 @@
 | wz ±0.20 rad/s | −0.187 / +0.208 | −0.173 / +0.163 |
 | wz ±0.40 rad/s | −0.396 / +0.405 | −0.370 / +0.371 |
 
-6000 次更新时，纵向 ±0.30 m/s 的实测为 −0.306 / +0.296 m/s，零命令下平均速度为 (0.0006, −0.0009, 0.0005)，单位依次为 m/s、m/s、rad/s。旋转平均 RMSE 略降，但低速档的平均角速度更偏离目标。按完成率衡量，3000 次检查点的旋转表现更好。
+旋转平均 RMSE 略降，但低速档的平均角速度更偏离目标。按完成率衡量，3000 次检查点的旋转表现更好。
 
 启停包络下，侧移完成率从 52.4% 提升至 90.5%，旋转从 86.5% 降至 77.1%。两种评测下均未观察到符合上述持续时间条件的对角交替。[3000 次逐次记录](data/phase_invariant_3000_results.json) · [6000 次逐次记录](data/phase_invariant_6000_results.json) · [3000 次关节跟踪](data/phase_invariant_3000_reference_tracking.csv) · [6000 次关节跟踪](data/phase_invariant_6000_reference_tracking.csv)
 
@@ -45,12 +65,12 @@
 
 ## 对比视频
 
-从左到右为运动学参考、固定命令闭环、启停包络闭环。每个视频包含六档命令，按两倍速播放，显示三轴速度、轮地接触及抬轮高度。
+从左到右为运动学参考、固定命令闭环、启停包络闭环。纵向视频依次展示站立、前进和后退。侧移与旋转视频各包含六档命令。所有视频按两倍速播放，显示三轴速度、轮地接触及抬轮高度。
 
-| 有效 Actor 更新 | 侧移 | 旋转 |
-| --- | --- | --- |
-| 3000 | [视频](media/phase_invariant_3000_vy.mp4) | [视频](media/phase_invariant_3000_wz.mp4) |
-| 6000 | [视频](media/phase_invariant_6000_vy.mp4) | [视频](media/phase_invariant_6000_wz.mp4) |
+| 有效 Actor 更新 | 站立、前进与后退 | 侧移 | 旋转 |
+| --- | --- | --- | --- |
+| 3000 | [视频](media/phase_invariant_3000_vx.mp4) | [视频](media/phase_invariant_3000_vy.mp4) | [视频](media/phase_invariant_3000_wz.mp4) |
+| 6000 | [视频](media/phase_invariant_6000_vx.mp4) | [视频](media/phase_invariant_6000_vy.mp4) | [视频](media/phase_invariant_6000_wz.mp4) |
 
 ## 复核
 
@@ -64,5 +84,8 @@
 ```bash
 for step in 3300 6300; do
   python tools/go2w_reference/evaluate_reference_tracking.py     --reference ../go2w-supermimic-reference --motion-bank data/go2w_motion_bank     --checkpoint "$RUN_ROOT/checkpoints/model_${step}.pt"     --repeats 3 --seconds 10 --seed 2026 --output "$OUT/eval_${step}"
+  PYTHONPATH="$PWD" MUJOCO_GL=egl python tools/go2w_reference/render_reference_tracking.py \
+    --visual-model ../go2w-supermimic-reference/go2w_supermimic/robot/model/go2w.xml \
+    --evaluation "$OUT/eval_${step}" --output "$OUT/media_${step}" --axes vx vy wz
 done
 ```

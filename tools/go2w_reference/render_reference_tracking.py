@@ -66,7 +66,10 @@ def render(args):
     font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 11)
     dt = float(data["dt"])
     args.output.mkdir(parents=True, exist_ok=True)
-    for axis, targets in ((1, (-.05, .05, -.10, .10, -.20, .20)), (2, (-.10, .10, -.20, .20, -.40, .40))):
+    targets_by_axis = {"vx": (0., .30, -.30), "vy": (-.05, .05, -.10, .10, -.20, .20),
+                       "wz": (-.10, .10, -.20, .20, -.40, .40)}
+    for name in args.axes:
+        axis, targets = AXES.index(name), targets_by_axis[name]
         output = args.output / f"huber_comparison_{AXES[axis]}.mp4"
         with (
             mujoco.Renderer(model, height=HEIGHT, width=WIDTH) as renderer,
@@ -115,4 +118,6 @@ if __name__ == "__main__":
     parser.add_argument("--visual-model", type=Path, required=True)
     parser.add_argument("--evaluation", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--axes", nargs="+", choices=AXES, default=("vy", "wz"),
+                        help="Include vx to render standing, forward and backward motion")
     render(parser.parse_args())

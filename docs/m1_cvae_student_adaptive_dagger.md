@@ -148,3 +148,13 @@ ffplay "logs/m1_multiball/cvae_student_adaptive_20261228_162612/assessment/dagge
 现有 Student 的 Task 可表明放置模式，History 含关节和机身状态。轮足接触掩码用于诊断。Teacher 的未来参考包含腿部运动和参考相对航向，可提供换脚线索。当前实验定位了腿部支撑链路和早期干预窗口。持球、旋转方向、进入转向时的姿态与运动历史仍然相关，无法从这些分支独立判定哪项造成 Prior 的预测偏差。优先检验从持球运输进入旋转时的第一组抬腿和连续换腿，并用同一快照和后续投放作为验收。当前结果尚不足以判断需要独立 Student 强化学习。
 
 [同状态分支与逐段原始指标](results/m1_cvae_student_adaptive/turn_730481.json) · [轮足接触时序](results/m1_cvae_student_adaptive/turn_730481_contact.png) · [航向与 TCP 曲线](results/m1_cvae_student_adaptive/turn_730481_tracking.png)
+
+### 目标切换与纠偏采样追查
+
+在 730481 的 Student 出生回放逐步读取实际输入，将 `Task` 的三维机身坐标反变换到世界系，再和球心及该球的规划放置点比较。第 598 帧辅助抓持已生效，仍处在确认抬升阶段。第 612 帧 `PLACE` 从 0 切为 1，目标同步从球心切至 `[0.265, -1.280, 0.340] m`。Teacher 在第 611 帧使用同一个放置点。两条回放全部校验步的目标坐标与当前 Gate 定义一致，世界坐标最大绝对误差小于 1 μm。Student 从第 612 帧到终止一直读取该放置点；第 914 帧发生漏抬腿时，目标已切换约 6 秒。同一回放上，训练输入构造和评估构造的当前 Command 逐元素一致。 [目标切换代码](../src/supermimic/sugarv2/dynamic_reference.py#L711) · [Task 和 Command 构造](../src/supermimic/sugarv2/command_latent.py#L231)
+
+在第 904–924 帧，Student 在线训练后在自己的实际状态上的腿部目标 RMSE 为 0.133 rad，首次空爪转向相近窗口第 64–84 帧为 0.060 rad。把相同持球参考帧放到 Teacher 的实际回放状态上，误差为 0.0075 rad。扰动监督 Best 在 Student 的实际状态上也有 0.121 rad 的误差。在第 904–975 帧连续 72 步中，没有一步超过在线优先采样的 XY、yaw、TCP 跟踪阈值。当前优先规则会在支撑切换失配累积为底盘或 TCP 偏差后才提高抽样概率。 [在线优先采样](../src/supermimic/sugarv2/student_dagger.py#L352)
+
+按持球参考段的第一组计划对角支撑前后 10 帧统计，正常专家池有 806 条起步样本，扰动专家池有 248 条。最终在线环中的 1,516 条持球转向起步样本只有 21 条属于高偏离优先集合。以最终环和最后一个采集块计算，每个 2,048 条混合 batch 预计抽到约 395 条持球旋转样本，其中约 14 条落在这个启动窗口。持球稳态旋转已有覆盖，启动时相和抬腿失配暂未被单独调度。这个采样缺口已量化，改变窗口采样能否改善闭环仍需要配对实验。
+
+[逐帧目标、动作误差和最后采样窗口统计](results/m1_cvae_student_adaptive/target_handoff_730481.json)

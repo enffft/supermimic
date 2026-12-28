@@ -45,4 +45,6 @@ def aligned_source(reference, *, accelerated=False, optimization_config=None, mo
         if motion_estimation_config is not None:
             subprocess.run(["git", "apply", str(TOOL_DIR / "motion_estimation.patch")], cwd=root, check=True)
             subprocess.run(["git", "apply", str(TOOL_DIR / "reference_tracking.patch")], cwd=root, check=True)
+            shutil.copyfile(TOOL_DIR / "phase_invariant_tracking.py",
+                            root / "go2w_supermimic/core/phase_invariant_tracking.py")
         yield root

@@ -243,6 +243,201 @@ class ReferenceTrackingTest(unittest.TestCase):
         self.assertGreater(float(cost), float(bad_axis * DT * future))
 
 
+
+class PhaseInvariantTrackingTest(unittest.TestCase):
+    def setUp(self):
+        from types import SimpleNamespace
+
+        from go2w_supermimic.core import reference_tracking as reference
+        from go2w_supermimic.core.phase_invariant_tracking import PhaseWindows
+
+        self.ref = reference
+        self.cfg = json.loads((TOOL_DIR / "reference_tracking_phase_invariant_config.json").read_text())
+        data = torch.zeros(3, 180, reference.FEATURE_DIM)
+        data[:, :, reference.WHEEL_VALID] = 1.
+        commands = torch.tensor([[0., .05, 0.], [0., -.05, 0.], [0., 0., 0.]])
+        data[..., reference.COMMAND] = commands[:, None]
+        data[..., reference.BASE_LIN][..., :2] = commands[:, None, :2]
+        time = torch.arange(180)
+        # Two phase-coupled diagonal groups. Wheel speed encodes the same phase.
+        q = data[0, :, reference.LEG_Q]
+        q[:, :6] = .2 * torch.sin(time[:, None] * .22)
+        q[:, 6:] = -.2 * torch.sin(time[:, None] * .22)
+        data[0, :, reference.WHEEL_QD] = .5 * torch.sin(time[:, None] * .22)
+        data[1, :, reference.LEG_Q] = q.flip(1)
+        data[0, :17, reference.COMMAND] *= .5
+        data[0, 147:, reference.COMMAND] = 0.
+        self.bank = SimpleNamespace(data=data, commands=commands, lengths=torch.tensor([166, 180, 151]))
+        self.matcher = PhaseWindows(self.bank, self.cfg, DT)
+        self.weight = torch.ones(1, 32)
+        self.ids = torch.tensor([0])
+        self.anchor = torch.tensor([65])
+
+    def prediction(self, start, ids=None):
+        return self.matcher.targets(self.ids if ids is None else ids, torch.tensor([start]))[..., :16].clone()
+
+    def test_one_contiguous_phase_for_all_coordinates(self):
+        shifted = self.prediction(76)
+        terms, phase = self.matcher.loss(shifted, self.ids, self.anchor, self.weight)
+        self.assertEqual(phase.item(), 76)
+        torch.testing.assert_close(terms, torch.zeros_like(terms))
+        # Every frame is a legal bank frame in isolation. The reversed
+        # sequence still cannot obtain a zero score.
+        reverse = shifted.flip(1)
+        wrong_groups = shifted.clone()
+        wrong_groups[..., 6:12] = self.prediction(65)[..., 6:12]
+        wrong_wheels = shifted.clone()
+        wrong_wheels[..., 12:16] = self.prediction(65)[..., 12:16]
+        for wrong in (reverse, wrong_groups, wrong_wheels):
+            cost, selected = self.matcher.loss(wrong, self.ids, self.anchor, self.weight)
+            self.assertGreater(float(cost.sum()), 1e-4)
+            self.assertLessEqual(abs(int(selected - self.anchor)), 15)
+        other_direction = self.prediction(76, torch.tensor([1]))
+        wrong_cost, _ = self.matcher.loss(other_direction, self.ids, self.anchor, self.weight)
+        self.assertGreater(float(wrong_cost.sum()), .01)
+
+    def test_sparse_motion_cannot_match_stationary_window_during_swing(self):
+        from go2w_supermimic.core.phase_invariant_tracking import PhaseWindows
+
+        self.bank.data[0, :, self.ref.LEG_Q] = 0.
+        self.bank.data[0, :, self.ref.WHEEL_QD] = 0.
+        self.bank.data[0, 65:70, 9] = torch.tensor([.12, .24, .32, .24, .12])
+        self.matcher = PhaseWindows(self.bank, self.cfg, DT)
+        stationary = torch.zeros(1, 32, 16)
+        terms, phase = self.matcher.loss(stationary, self.ids, self.anchor, self.weight)
+        self.assertGreater(float(terms[0, 1]), .01)
+        self.assertGreater(float(self.matcher.activity[0, phase]), 0.)
+        coast = torch.tensor([102])
+        coast_terms, _ = self.matcher.loss(stationary, self.ids, coast, self.weight)
+        torch.testing.assert_close(coast_terms, torch.zeros_like(coast_terms))
+        next_anchor = self.anchor + 32
+        _, later = self.matcher.loss(stationary, self.ids, next_anchor, self.weight)
+        self.assertGreater(int(later), int(phase))
+
+    def test_envelope_boundaries_and_validity(self):
+        for frame, ids in ((4, self.ids), (136, self.ids), (160, self.ids), (90, torch.tensor([2]))):
+            target = self.matcher.targets(ids, torch.tensor([frame]))[..., :16]
+            losses, chosen = self.matcher.loss(target, ids, torch.tensor([frame]), self.weight)
+            self.assertEqual(chosen.item(), frame)
+            torch.testing.assert_close(losses, torch.zeros_like(losses))
+
+        weight = self.weight.clone()
+        weight[:, 8:] = 0.
+        base = self.prediction(65)
+        after_reset = base.clone()
+        after_reset[:, 8:] = torch.nan
+        cost, phase = self.matcher.loss(after_reset, self.ids, self.anchor, weight)
+        self.assertEqual(phase.item(), int(self.anchor))
+        torch.testing.assert_close(cost, torch.zeros_like(cost))
+
+    def test_relative_motion_and_non_target_axis(self):
+        from go2w_supermimic.core.phase_invariant_tracking import body_losses
+
+        target = self.bank.data[0, 65].expand(5, -1).clone()
+        state = torch.zeros(5, 38)
+        state[:, 3] = -1.
+        state[:, 5] = torch.linspace(0., .05, 5)
+        state.requires_grad_()
+        losses, _ = body_losses(state, target, torch.zeros(5, 3), self.cfg)
+        linear = losses["base_linear_velocity"]
+        self.assertTrue(bool((linear.diff() < 0.).all()))
+        gradient = torch.autograd.grad(linear.sum(), state)[0]
+        self.assertTrue(bool((gradient[:-1, 5] < 0.).all()))
+        torch.testing.assert_close(linear[-1], torch.zeros(()))
+        stationary = state.detach().clone()
+        stationary[:, 5] = 0.
+        stopped = self.bank.data[2, 65].expand(5, -1)
+        stand, _ = body_losses(stationary, stopped, torch.zeros(5, 3), self.cfg)
+        torch.testing.assert_close(stand["base_linear_velocity"], torch.zeros(5))
+        turning = target.clone()
+        turning[:, self.ref.COMMAND] = torch.tensor([0., 0., .40])
+        turning[:, self.ref.BASE_LIN] = 0.
+        stationary[:, 4] = torch.tensor([0., -.05, -.20, -1., -2.])
+        stationary.requires_grad_()
+        drift, _ = body_losses(stationary, turning, torch.zeros(5, 3), self.cfg)
+        loss = drift["base_linear_velocity"]
+        self.assertTrue(bool((loss.diff() > 0.).all()))
+        self.assertTrue(bool((torch.autograd.grad(loss.sum(), stationary)[0][1:, 4] < 0.).all()))
+
+    def test_window_change_penalizes_static_mean_and_backpropagates(self):
+        prediction = self.prediction(74)
+        centered = prediction[..., :12].mean(1, keepdim=True)
+        previous = float("inf")
+        for ratio in (0., .25, .5, .75, 1.):
+            q = (centered + ratio * (prediction[..., :12] - centered)).clone().requires_grad_()
+            motion = torch.cat((q, prediction[..., 12:]), -1)
+            terms, _ = self.matcher.loss(motion, self.ids, self.anchor, self.weight)
+            if ratio < 1.:
+                gradient = torch.autograd.grad(terms[0, 1], q)[0]
+                self.assertTrue(bool(torch.isfinite(gradient).all()))
+                self.assertGreater(float(gradient.norm()), .001)
+            if ratio != 0.:
+                self.assertLess(float(terms[0, 1].detach()), previous)
+            previous = float(terms[0, 1].detach())
+        self.assertLess(previous, 1e-9)
+
+    def test_auxiliary_changes_actor_gradient_without_changing_td_target(self):
+        from go2w_supermimic.core.imagine import rollout
+        from go2w_supermimic.core.policy import Actor
+
+        # Simulate the output contract of the compiled imagination step. All
+        # frame-local rewards are identical to expose any leakage into TD.
+        actor = Actor(hidden=(16,))
+        state = torch.zeros(1, 38)
+        history = torch.zeros(1, 245)
+        target_frames = self.bank.data[self.ids[:, None], self.anchor[:, None] - 1 + torch.arange(33)]
+        seed = dict(state=state, previous=torch.zeros(1, 16), history=history, command=target_frames[:, 0, :3],
+                    context=torch.zeros(1, 7), bias=torch.zeros(1, 12), world_pose=torch.zeros(1, 3),
+                    reference=target_frames, reference_id=self.ids[:, None],
+                    reference_frame=self.anchor[:, None] - 1, reference_nominal=self.bank.commands[self.ids],
+                    reference_origin_pose=torch.zeros(1, 3), reference_error=torch.zeros(1, 3),
+                    reference_remaining=torch.tensor([[10]]))
+        constants = dict(reference_tracking=self.cfg, phase_windows=self.matcher)
+
+        def step(state, previous, history, pose, scan, ground, command, context, bias, motion_error, **kwargs):
+            remaining = kwargs["reference_remaining"]
+            action = actor(history)
+            nxt = torch.cat((state[:, :10], .5 * state[:, 10:22] + action[:, :12], state[:, 22:]), -1)
+            reward, cont = (remaining > 1).float() * .02, (remaining > 2).float()
+            return (nxt, action, history, pose, scan, ground, reward, cont, motion_error,
+                    kwargs["reference_error"], torch.zeros_like(reward))
+
+        def run(settings):
+            return rollout(None, actor, lambda x: torch.zeros_like(x[..., :1]), seed, settings,
+                           {}, list(range(16)), horizon=32, step_fn=step)
+
+        weights = dict(self.cfg["weights"], leg_position=0., leg_motion=0., wheel_velocity=0.)
+        body_only, _, expected_targets = run(dict(constants, reference_tracking=dict(self.cfg, weights=weights)))
+        full, _, actual_targets = run(constants)
+        torch.testing.assert_close(actual_targets, expected_targets)
+        self.assertEqual(int(actual_targets[..., 1].sum()), 9)
+        self.assertGreater(float((full - body_only).detach()), 0.)
+        gradients = torch.autograd.grad(full, tuple(actor.parameters()))
+        self.assertGreater(sum(float(grad.norm()) for grad in gradients), 1e-4)
+
+    def test_real_window_uses_same_loss_and_stops_at_reset(self):
+        from go2w_supermimic.core.phase_invariant_tracking import PhysicalPhaseWindows
+
+        monitor = PhysicalPhaseWindows(self.matcher, 1, .99, 1)
+        prediction = self.prediction(72)
+        state = torch.zeros(1, 32, 38)
+        state[..., 10:22] = prediction[..., :12]
+        state[..., 34:38] = prediction[..., 12:]
+        state[:, 16:] = torch.nan
+        for tick in range(32):
+            frame = self.anchor - 1 + tick
+            valid = torch.tensor([tick != 16])
+            monitor.append(state[:, tick], self.ids, frame, valid)
+        discount = .99 ** self.matcher.frames
+        weight = discount[None] * (self.matcher.frames < 16)
+        terms, _ = self.matcher.loss(prediction, self.ids, self.anchor, weight)
+        row = monitor.report()
+        result = torch.tensor(list(row["unweighted_loss"].values()))
+        torch.testing.assert_close(result, terms[0] / weight.sum())
+        self.assertEqual(row["physical_windows"], 1)
+        self.assertEqual(monitor.report()["physical_windows"], 0)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reference", type=Path, required=True)

@@ -1,0 +1,139 @@
+{
+  "mode": "reference_tracking",
+  "rsi_fraction": 0.4,
+  "reference_horizon": 32,
+  "weights": {
+    "base_linear_velocity": 0.25,
+    "base_angular_velocity": 0.15,
+    "se2_motion": 0.15,
+    "leg_position": 0.25,
+    "leg_motion": 0.15,
+    "wheel_velocity": 0.05
+  },
+  "failure_weight": 20.0,
+  "reference_statuses": [
+    "qualified",
+    "candidate"
+  ],
+  "critic_condition": [
+    "command",
+    "nominal_command",
+    "reference_error",
+    "time_remaining"
+  ],
+  "loss": "phase_invariant_huber",
+  "fine_weight": 0.3,
+  "huber_scales": {
+    "horizontal_velocity": [
+      0.015,
+      0.25,
+      0.25
+    ],
+    "yaw_rate": [
+      0.04,
+      0.4,
+      0.4
+    ],
+    "translation": [
+      0.025,
+      0.15,
+      0.15
+    ],
+    "yaw": [
+      0.05,
+      0.25,
+      0.25
+    ],
+    "leg_position": [
+      0.12,
+      0.35,
+      0.35
+    ],
+    "wheel_velocity": [
+      1.0,
+      5.0,
+      5.0
+    ],
+    "leg_motion": [
+      0.6,
+      3.0,
+      3.0
+    ],
+    "relative_velocity": [
+      0.1,
+      0.5,
+      0.8
+    ]
+  },
+  "reference_error_tau": 3.0,
+  "failure_rate": 3.0,
+  "regularization": {
+    "action_rate_l2": 0.01,
+    "joint_soft_limit": 0.1
+  },
+  "episode": {
+    "terminal_hold_seconds": 0.5,
+    "standing_seconds": 3.0
+  },
+  "category_weights": {
+    "forward_backward": 0.25,
+    "lateral": 0.3,
+    "yaw": 0.3,
+    "standing": 0.15
+  },
+  "speed_ranges": {
+    "A": {
+      "forward_backward": [
+        0.05,
+        0.5
+      ],
+      "lateral": [
+        0.05,
+        0.2
+      ],
+      "yaw": [
+        0.1,
+        0.4
+      ]
+    },
+    "B": {
+      "forward_backward": [
+        0.01,
+        0.75
+      ],
+      "lateral": [
+        0.01,
+        0.3
+      ],
+      "yaw": [
+        0.01,
+        0.7
+      ]
+    },
+    "C": {
+      "forward_backward": [
+        0.01,
+        1.0
+      ],
+      "lateral": [
+        0.01,
+        0.4
+      ],
+      "yaw": [
+        0.01,
+        1.0
+      ]
+    }
+  },
+  "replay_transition_weight": 2.0,
+  "gradient_diagnostics_interval": 500,
+  "linear_relative_floor": 0.02,
+  "yaw_relative_floor": 0.05,
+  "velocity_relative_weight": 0.6,
+  "phase_search": {
+    "radius_frames": 15,
+    "candidate_chunk": 8,
+    "min_candidate_activity_fraction": 0.7
+  },
+  "relative_tail_start": 1.0
+}

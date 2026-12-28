@@ -20,7 +20,7 @@ index 678d59e..e503cdc 100644
      """Endpoint targets: contact flags4, net wheel forces12 in base frame (N).
  
 diff --git a/go2w_supermimic/core/imagine.py b/go2w_supermimic/core/imagine.py
-index 8556edd..e758506 100644
+index 8556edd..07e2d59 100644
 --- a/go2w_supermimic/core/imagine.py
 +++ b/go2w_supermimic/core/imagine.py
 @@ -129,7 +129,8 @@ def make_imagined_step(model, actor, constants, weights, env_action_order,
@@ -109,12 +109,18 @@ index 8556edd..e758506 100644
    """Actor: full discounted return + terminal value. Critic: detached TD(lambda).
  
    Caller freezes dynamics and target critic weights, preserving state gradients.
-@@ -221,13 +251,24 @@ def rollout(model, actor, target_critic, seed, constants, weights, env_action_or
+@@ -221,13 +251,30 @@ def rollout(model, actor, target_critic, seed, constants, weights, env_action_or
    motion_error = seed.get('motion_error')
    if motion_error is None:
      motion_error = state.new_zeros((len(state), 3))
 -  def value_input(s, prev, scan, error):
 -    base = critic_input(s, command, context, prev)
++  phase_windows = constants.get("phase_windows")
++  nominal = seed.get("reference_nominal")
++  if (constants.get("reference_tracking") or {}).get("loss") == "phase_invariant_huber":
++    from .phase_invariant_tracking import WINDOW_LOSSES, motion_features
++    if phase_windows is None or nominal is None or horizon != phase_windows.horizon:
++      raise ValueError("Phase-invariant imagination requires the matching window and its nominal command")
 +  references = seed.get("reference")
 +  if constants.get("reference_tracking") is not None and references is None:
 +    raise ValueError("Reference tracking imagination requires Replay reference frames")
@@ -132,19 +138,19 @@ index 8556edd..e758506 100644
      if constants.get('precision_optimization') is not None:
        parts.append(error)
 +    if reference is not None:
-+      parts.append(reference_condition(reference, ref_error, ref_remaining))
++      parts.append(reference_condition(reference, ref_error, ref_remaining, nominal))
      return torch.cat(parts, -1)
    if step_fn is None:
      step_fn = make_imagined_step(model, actor, constants, weights, env_action_order,
-@@ -235,6 +276,7 @@ def rollout(model, actor, target_critic, seed, constants, weights, env_action_or
+@@ -235,6 +282,7 @@ def rollout(model, actor, target_critic, seed, constants, weights, env_action_or
    shared_inputs = getattr(target_critic, "_share_rollout_inputs", False)
    returns = getattr(target_critic, "_lambda_returns", lambda_returns)
    rewards, continuations, inputs, next_inputs = [], [], [], []
-+  reference_masks, regularizers = [], []
++  reference_masks, regularizers, motion = [], [], []
    if field is None:
      scan, ground_base = None, None
    else:
-@@ -246,31 +288,59 @@ def rollout(model, actor, target_critic, seed, constants, weights, env_action_or
+@@ -246,31 +294,72 @@ def rollout(model, actor, target_critic, seed, constants, weights, env_action_or
    else:
      course_args = ()
    recurrent = seed.get("recurrent")
@@ -178,6 +184,8 @@ index 8556edd..e758506 100644
 +      remaining = (remaining - 1).clamp_min(0)
 +      if regularizer_diagnostics:
 +        regularizers.append(regularization)
++    if phase_windows is not None:
++      motion.append(motion_features(state))
      rewards.append(reward)
      continuations.append(cont)
 -    endpoint = value_input(state, previous, scan, motion_error)
@@ -195,6 +203,17 @@ index 8556edd..e758506 100644
 +  # differentiating through early failure.
 +  actor_continuation = c if remaining is None else c.detach()
 +  objective = discounted_objective(r, actor_continuation, final_value, gamma)
++  if phase_windows is not None:
++    # Finite-window Actor loss. TD(lambda) and terminal bootstrap estimate
++    # only the additive body/safety return.
++    alive = torch.cat((torch.ones_like(c[:1]), actor_continuation[:-1].cumprod(dim=0)))
++    discounts = gamma ** phase_windows.frames[:, None]
++    time_weight = (alive * discounts * torch.stack(reference_masks)).T
++    terms, _ = phase_windows.loss(torch.stack(motion, dim=1), seed["reference_id"].flatten().long(),
++                                 seed["reference_frame"].flatten().long() + 1, time_weight)
++    motion_weights = terms.new_tensor([constants["reference_tracking"]["weights"][name]
++                                       for name in WINDOW_LOSSES])
++    objective = objective - dt * (terms * motion_weights).sum(-1)
    with torch.no_grad():
      stacked = torch.stack(inputs)
      next_batch = stacked[1:] if shared_inputs else torch.stack(next_inputs)
@@ -210,10 +229,10 @@ index 8556edd..e758506 100644
 +  return result
 diff --git a/go2w_supermimic/core/reference_tracking.py b/go2w_supermimic/core/reference_tracking.py
 new file mode 100644
-index 0000000..67f0ad5
+index 0000000..8e374ac
 --- /dev/null
 +++ b/go2w_supermimic/core/reference_tracking.py
-@@ -0,0 +1,633 @@
+@@ -0,0 +1,640 @@
 +"""GPU reference-bank access and pure Go2W reference tracking reward.
 +
 +The bank is kinematic-only data. It is used as a target and reset state, never
@@ -252,6 +271,7 @@ index 0000000..67f0ad5
 +HEIGHT = 64
 +ROLL_PITCH = slice(65, 67)
 +CRITIC_REFERENCE_DIM = 8
++PHASE_CRITIC_REFERENCE_DIM = 10
 +
 +
 +def _wrap(angle):
@@ -266,8 +286,10 @@ index 0000000..67f0ad5
 +    return torch.stack((roll, pitch), -1)
 +
 +
-+def reference_condition(reference, motion_error=None, remaining=None):
++def reference_condition(reference, motion_error=None, remaining=None, nominal=None):
 +    """Training-side Critic condition, kept out of the Actor and Estimator."""
++    if nominal is not None:
++        return torch.cat((reference[..., COMMAND], nominal, motion_error, remaining[..., None] / 1750.), -1)
 +    contact = reference[..., CONTACT]
 +    phase = reference[..., PHASE].float().argmax(-1, keepdim=True) / 2.
 +    condition = (reference[..., COMMAND], contact, phase)
@@ -360,7 +382,7 @@ index 0000000..67f0ad5
 +
 +
 +def tracking_reward(state, pose, origin_pose, reference, default_q, *,
-+                    wheel_centers=None, contact_probability, survival_prob=None, config=None,
++                    wheel_centers=None, contact_probability=None, survival_prob=None, config=None,
 +                    reference_error=None):
 +    """Return pure reference reward and normalized component scores.
 +
@@ -371,6 +393,10 @@ index 0000000..67f0ad5
 +    cfg = config or {}
 +    scales = cfg.get("scales", {})
 +    weights = cfg.get("weights", {})
++    if cfg.get("loss") == "phase_invariant_huber":
++        from .phase_invariant_tracking import body_losses
++        losses, _ = body_losses(state, reference, reference_error, cfg)
++        return 1. - sum(weights[name] * value for name, value in losses.items()), losses
 +    if cfg.get("loss") == "dual_huber":
 +        if wheel_centers is None:
 +            wheel_centers = wheel_centers_from_state(state, default_q)
@@ -768,7 +794,7 @@ index 0000000..67f0ad5
 +        self.motion.index_add_(0, groups, torch.where(valid[:, None], vals, 0.))
 +        self.events += torch.stack((reference_end.sum(), (ended & ~reference_end & ~fall & ~severe & ~invalid).sum(),
 +                                    fall.sum(), severe.sum(), invalid.sum(), (length * ended).sum(), ended.sum()))
-+        self.loss += torch.where(valid[:, None], torch.stack(tuple(losses.values()), -1), 0.).sum(0)
++        self.loss[:len(losses)] += torch.where(valid[:, None], torch.stack(tuple(losses.values()), -1), 0.).sum(0)
 +        self.hip_saturation += (raw_action[:, :12:3].abs() >= .99).sum(0)
 +        self.wheel_lift_peak.copy_(torch.maximum(self.wheel_lift_peak, torch.where(valid, lift, 0.).amax()))
 +
@@ -935,63 +961,70 @@ index 0d2f4d1..8e55b23 100644
        return self.sample(batch, window, keys)
      if self.archive is None:
 diff --git a/go2w_supermimic/core/train.py b/go2w_supermimic/core/train.py
-index e2a167a..ea0e875 100644
+index e2a167a..3f5a379 100644
 --- a/go2w_supermimic/core/train.py
 +++ b/go2w_supermimic/core/train.py
-@@ -23,6 +23,10 @@ from .replay import Replay
+@@ -23,6 +23,12 @@ from .replay import Replay
  from .imagine import frozen, rollout, make_imagined_step
  from .recovery import recover_invalid_envs
  from .precision_optimization import load_config, adapt_critic_state
++from .phase_invariant_tracking import PHASE_LOSS, PhaseWindows, PhysicalPhaseWindows
 +from .reference_tracking import (
++  PHASE_CRITIC_REFERENCE_DIM,
 +  ReferenceBank, ReferenceMetrics, ReferenceVelocityCommandCfg, tracking_reward, tracking_regularizers,
 +  reference_condition, reference_error_step, reference_finished, failure_cost, FEATURE_DIM, CRITIC_REFERENCE_DIM,
 +)
  from .training_acceleration import initialize_learner
  from .training_accumulation import accumulated_actor, accumulated_dynamics, capture_rng, restore_rng
  
-@@ -104,6 +108,10 @@ class Learner:
+@@ -104,6 +110,12 @@ class Learner:
      self.args, self.field = args, field
      self.precision_config = (load_config(args.precision_optimization_config)
                               if args.precision_optimization_config else None)
 +    self.reference_tracking = None
 +    if getattr(args, "reference_tracking_config", ""):
 +      self.reference_tracking = json.loads(Path(args.reference_tracking_config).read_text())
-+    self.bounded_reference = (self.reference_tracking or {}).get("loss") == "dual_huber"
++    reference_loss = (self.reference_tracking or {}).get("loss")
++    self.phase_invariant = reference_loss == PHASE_LOSS
++    self.bounded_reference = reference_loss in ("dual_huber", PHASE_LOSS)
      self.format = POLICY_FORMAT
      self.model_class = Go2WWorldModel
      extra = 0
-@@ -144,7 +152,9 @@ class Learner:
+@@ -144,7 +156,10 @@ class Learner:
      self.actor = Actor(args.history, tuple(args.actor_hidden),
                         actor_wheel_vel=getattr(args, "actor_observe_wheel_velocity", False),
                         scan_dim=extra if teacher else 0, motion_estimation=self.actor_estimator is not None).to(args.device)
 -    self.critic = Network(CRITIC_DIM + extra + (3 if self.precision_config is not None else 0),
 +    self.critic = Network(CRITIC_DIM + extra + (3 if self.precision_config is not None else 0)
-+                          + (CRITIC_REFERENCE_DIM if self.reference_tracking is not None else 0)
-+                          + (4 if self.bounded_reference else 0),
++                          + (PHASE_CRITIC_REFERENCE_DIM if self.phase_invariant else
++                             (CRITIC_REFERENCE_DIM + 4 * self.bounded_reference
++                              if self.reference_tracking is not None else 0)),
                            1, tuple(args.critic_hidden)).to(args.device)
      self.target = copy.deepcopy(self.critic)
      self.optimizers = [torch.optim.Adam(module.parameters(), lr=args.lr)
-@@ -167,7 +177,7 @@ class Learner:
+@@ -167,7 +182,7 @@ class Learner:
      if self.estimator is not None:
        self.execution_modes["estimator_step_compiled"] = self.motion_cfg["compile_estimator"]
  
 -  def critic_input(self, state, command, context, previous, pose, motion_error=None):
-+  def critic_input(self, state, command, context, previous, pose, motion_error=None, reference=None, reference_error=None, reference_remaining=None):
++  def critic_input(self, state, command, context, previous, pose, motion_error=None, reference=None, reference_error=None, reference_remaining=None, reference_nominal=None):
      x = critic_input(state, command, context, previous)
      pieces = [x]
      if self.field is not None:
-@@ -176,6 +186,10 @@ class Learner:
+@@ -176,6 +191,12 @@ class Learner:
        if motion_error is None:
          motion_error = state.new_zeros((len(state), 3))
        pieces.append(motion_error)
 +    if self.reference_tracking is not None:
++      if self.phase_invariant and reference_nominal is None:
++        raise ValueError("Phase-invariant Critic requires the clip's nominal command")
 +      if reference is None:
 +        reference = state.new_zeros((len(state), FEATURE_DIM))
-+      pieces.append(reference_condition(reference, reference_error, reference_remaining))
++      pieces.append(reference_condition(reference, reference_error, reference_remaining, reference_nominal))
      return torch.cat(pieces, -1)
  
    def fit(self, b):
-@@ -270,7 +284,7 @@ class Learner:
+@@ -270,7 +291,7 @@ class Learner:
              self.skipped_updates += 1
              return None, None
            self.optimizer_steps["actor"] += 1
@@ -1000,7 +1033,7 @@ index e2a167a..ea0e875 100644
      critic_losses = []
      for _ in range(args.critic_epochs):
        order = torch.randperm(len(x),device=x.device)
-@@ -312,6 +326,9 @@ class Learner:
+@@ -312,6 +333,9 @@ class Learner:
        "target_critic_updates": self.target_critic_updates,
        "env_action_order": list(env_order), "dt": dt,
        "adaptive_sampler": self.adaptive_sampler.state_dict(),
@@ -1010,7 +1043,7 @@ index e2a167a..ea0e875 100644
      }
      metadata = {
        "observation_schema": actor_observation_schema(self.actor.history, self.actor.actor_wheel_vel),
-@@ -365,6 +382,10 @@ class Learner:
+@@ -365,6 +389,10 @@ class Learner:
  
    def load(self, path, env_order, dt):
      ckpt = torch.load(path, map_location=self.args.device, weights_only=True)
@@ -1021,7 +1054,7 @@ index e2a167a..ea0e875 100644
      if ckpt.get("initialization", {}).get("kind") == "actor_warm_start":
        raise ValueError("Actor warm starts require --init-actor and a new optimizer")
      if ckpt.get("format") != self.format:
-@@ -448,7 +469,7 @@ class Learner:
+@@ -448,7 +476,7 @@ class Learner:
      self.rng_state = ckpt.get("rng_state")
      self.terrain_state = ckpt.get("terrain_state")
      self.curriculum_state = (None if migration_from_v7 else ckpt.get("curriculum_state"))
@@ -1030,7 +1063,7 @@ index e2a167a..ea0e875 100644
        if self.terrain_state is None or self.curriculum_state is None:
          raise ValueError("V8 resume checkpoint is missing terrain or curriculum state")
        if "stats" not in self.curriculum_state or self.curriculum_state["stats"].ndim != 3:
-@@ -513,6 +534,10 @@ def parser():
+@@ -513,6 +541,10 @@ def parser():
    p.add_argument("--resume", default="")
    p.add_argument("--precision-optimization-config", default="")
    p.add_argument("--motion-estimation-config", default="")
@@ -1041,7 +1074,7 @@ index e2a167a..ea0e875 100644
    p.add_argument("--estimator-pretrain-only", action="store_true")
    p.add_argument("--init-estimator", default="")
    p.add_argument("--replay-prefill-steps", type=int, default=0, help="Extra physical collection at the first iteration for bounded engineering benchmarks")
-@@ -528,6 +553,15 @@ def parser():
+@@ -528,6 +560,18 @@ def parser():
  def main(argv=None):
    p = parser()
    args = p.parse_args(argv)
@@ -1049,7 +1082,10 @@ index e2a167a..ea0e875 100644
 +  if bool(args.reference_tracking_config) != bool(args.motion_bank):
 +    p.error("--reference-tracking-config and --motion-bank must be supplied together")
 +  reference_config = json.loads(Path(args.reference_tracking_config).read_text()) if reference_mode else {}
-+  bounded_reference = reference_config.get("loss") == "dual_huber"
++  phase_invariant = reference_config.get("loss") == PHASE_LOSS
++  bounded_reference = reference_config.get("loss") in ("dual_huber", PHASE_LOSS)
++  if phase_invariant and args.horizon != reference_config["reference_horizon"]:
++    raise ValueError("Phase-invariant tracking requires imagination and reference windows of equal length")
 +  if bounded_reference and not (args.prioritized_replay and args.imag_micro_batch):
 +    p.error("Bounded reference tracking requires prioritized Replay and imagination micro-batching")
 +  if reference_mode and not args.motion_estimation_config:
@@ -1057,7 +1093,7 @@ index e2a167a..ea0e875 100644
    if args.motion_estimation_config:
      from .motion_estimator import load_config as load_motion_config
      motion_cfg = load_motion_config(args.motion_estimation_config)
-@@ -551,6 +585,10 @@ def main(argv=None):
+@@ -551,6 +595,10 @@ def main(argv=None):
      p.error("Choose WM warm-start or Critic warm-start, not both")
    precision_config = (load_config(args.precision_optimization_config)
                        if args.precision_optimization_config else None)
@@ -1068,7 +1104,7 @@ index e2a167a..ea0e875 100644
    if args.command_transition_trace and precision_config is None:
      p.error("Command transition tracing requires the precision optimization task")
    if args.physics_validation_only and not (args.command_transition_trace and args.resume
-@@ -589,7 +627,7 @@ def main(argv=None):
+@@ -589,7 +637,7 @@ def main(argv=None):
    if not args.terrain or args.terrain_revision not in (7, 8) or args.teacher_task:
      p.error("Acceleration options require the Blind terrain training task")
    queued = args.execution == "queued"
@@ -1077,7 +1113,7 @@ index e2a167a..ea0e875 100644
    collision_targets = args.terrain_revision >= 7 and not args.teacher_task
    positive = (args.archive_size, args.critic_minibatches, args.lr_decay_iterations, args.num_steps_per_env, args.num_envs, args.iterations, args.buffer_len, args.history, args.wm_window,
                args.wm_batch, args.wm_updates, args.imag_batch, args.horizon, args.critic_epochs,
-@@ -627,6 +665,21 @@ def main(argv=None):
+@@ -627,6 +675,21 @@ def main(argv=None):
      cfg = go2w_velocity_terrain_env_cfg(history=args.history, seed=args.seed, revision=args.terrain_revision,
          actor_wheel_vel=args.actor_observe_wheel_velocity,
          disable_front_sensor_collision=bool(precision_config and precision_config['collision'].get('disable_front_sensor_collision',False)))
@@ -1099,7 +1135,7 @@ index e2a167a..ea0e875 100644
    else:
      cfg = go2w_velocity_flat_env_cfg(history=args.history, actor_wheel_vel=args.actor_observe_wheel_velocity)
    if args.command_curriculum:
-@@ -634,7 +687,7 @@ def main(argv=None):
+@@ -634,7 +697,7 @@ def main(argv=None):
        p.error("command-curriculum requires terrain revision >=4")
      from .command_curriculum import set_command_stage
      set_command_stage(cfg.commands["twist"], 0)
@@ -1108,7 +1144,7 @@ index e2a167a..ea0e875 100644
      command_cfg = cfg.commands['twist']
      settings = precision_config['commands']
      course_settings = precision_config['course']
-@@ -698,6 +751,15 @@ def main(argv=None):
+@@ -698,6 +761,15 @@ def main(argv=None):
    cfg.scene.num_envs = args.num_envs
    args.physics_decimation = int(cfg.decimation)
    env = ManagerBasedRlEnv(cfg=cfg, device=args.device)
@@ -1124,7 +1160,7 @@ index e2a167a..ea0e875 100644
    try:
      args.control_dt = float(env.step_dt)
      if precision_config is not None:
-@@ -744,7 +806,8 @@ def main(argv=None):
+@@ -744,7 +816,8 @@ def main(argv=None):
        env._precision_trace_sign = trace_sign
        env._precision_trace_ids = torch.stack(selected).long()
        env._precision_validation_selected_ids = env._precision_trace_ids.clone()
@@ -1134,12 +1170,13 @@ index e2a167a..ea0e875 100644
      field = None
      if args.terrain:
        from .terrain import TerrainField, TerrainBridge
-@@ -764,7 +827,27 @@ def main(argv=None):
+@@ -764,7 +837,32 @@ def main(argv=None):
          env._precision_wheel_body_ids = wheel_body_ids
      else:
        bridge = Go2WBridge(env)
 +    reference_bank = None
 +    reference_metrics = None
++    phase_windows = physical_phase = None
 +    if reference_mode:
 +      reference_bank = ReferenceBank.load(args.motion_bank, bridge.robot.data.default_joint_pos[0, bridge.legs], args.device)
 +      reference_term = env.command_manager.get_term("twist")
@@ -1149,6 +1186,10 @@ index e2a167a..ea0e875 100644
 +      if bounded_reference:
 +        reference_error = torch.zeros(args.num_envs, 3, device=args.device)
 +        reference_metrics = ReferenceMetrics(reference_bank, reference_term, env.step_dt)
++      if phase_invariant:
++        phase_windows = PhaseWindows(reference_bank, reference_config, env.step_dt,
++                                     compile_search=args.compile_imagination)
++        physical_phase = PhysicalPhaseWindows(phase_windows, args.num_envs, args.gamma, args.imag_micro_batch)
 +      obs, _ = env.reset()
 +      reference_origin_pose = reference_bank.origin_pose(
 +          reference_term.reference_id, reference_term.frame_index, bridge.pose())
@@ -1162,18 +1203,20 @@ index e2a167a..ea0e875 100644
      terrain_warmstart = None
      if args.estimator_pretrain_only:
        learner.actor.requires_grad_(False)
-@@ -826,6 +909,10 @@ def main(argv=None):
+@@ -826,6 +924,12 @@ def main(argv=None):
          if key in learner.motion_cfg:
            learner.precision_config[key] = learner.motion_cfg[key]
      constants = constants_from_bridge(bridge)
 +    if reference_mode:
 +      constants["reference_tracking"] = learner.reference_tracking
++      if phase_windows is not None:
++        constants["phase_windows"] = phase_windows
 +      constants["reference_bank_identity"] = reference_bank.manifest_identity
 +      constants["reference_gamma"] = args.gamma
      if precision_config is not None:
        constants['precision_optimization'] = precision_config
        rolling_settings = precision_config['rolling_gate']
-@@ -839,7 +926,7 @@ def main(argv=None):
+@@ -839,7 +943,7 @@ def main(argv=None):
      history_dim = learner.actor.net[0].in_features - learner.actor.scan_dim - (5 if learner.actor_estimator is not None else 0)
      replay = Replay(args.buffer_len, args.num_envs, args.device, history_dim,
                      terrain=args.terrain, contacts=contact_targets, courses=stair_training, collisions=collision_targets,
@@ -1182,7 +1225,7 @@ index e2a167a..ea0e875 100644
      if learner.estimator is not None:
        from .motion_estimator import MotionReplay, latest_frame, actor_features, horizontal_velocity, error_step
        replay.motion = MotionReplay(replay, learner.motion_cfg)
-@@ -870,7 +957,7 @@ def main(argv=None):
+@@ -870,7 +974,7 @@ def main(argv=None):
                          stage=(precision_config['commands']['stage'] if precision_config is not None else
                                 int(learner.curriculum_state['stage']) if learner.curriculum_state else 0)
                          if stair_training else None)
@@ -1191,7 +1234,7 @@ index e2a167a..ea0e875 100644
        terrain = env.scene.terrain
        levels = learner.terrain_state["levels"].to(args.device)
        types = learner.terrain_state["types"].to(args.device)
-@@ -997,6 +1084,15 @@ def main(argv=None):
+@@ -997,6 +1101,15 @@ def main(argv=None):
              history = obs["actor"].clone()
              state, pose, context = bridge.state(), bridge.pose(), bridge.context()
              command = env.command_manager.get_command("twist").clone()
@@ -1207,7 +1250,7 @@ index e2a167a..ea0e875 100644
              previous_motion_command=(env._precision_previous_command.clone()
                                       if precision_config is not None else None)
              error_before_command_reset=(env._precision_motion_error.clone()
-@@ -1053,7 +1149,10 @@ def main(argv=None):
+@@ -1053,7 +1166,11 @@ def main(argv=None):
              if not args.physics_validation_only and not args.estimator_pretrain_only:
                learner.critic.norm.update(learner.critic_input(
                    state, command, context, previous, pose,
@@ -1215,11 +1258,12 @@ index e2a167a..ea0e875 100644
 +                  env._precision_motion_error if precision_config is not None else None,
 +                  reference_current if reference_mode else None,
 +                  reference_error_before if bounded_reference else None,
-+                  reference_remaining if bounded_reference else None))
++                  reference_remaining if bounded_reference else None,
++                  reference_bank.commands[reference_id_before] if phase_invariant else None))
                learner.target.norm.load_state_dict(learner.critic.norm.state_dict())
              if precision_config is None:
                ou = 0.95 * ou + (1 - 0.95**2)**0.5 * torch.randn_like(ou)
-@@ -1097,18 +1196,58 @@ def main(argv=None):
+@@ -1097,18 +1214,60 @@ def main(argv=None):
                                    if precision_config is not None else None)
              obs, real_reward, terminated, truncated, _ = env.step(bridge.env_action(action))
              terminated, truncated = terminated.clone(), truncated.clone()
@@ -1243,7 +1287,7 @@ index e2a167a..ea0e875 100644
 +                                                  reference_target, env.step_dt, reference_config["reference_error_tau"])
 +              physical_score, reference_losses = tracking_reward(
 +                  nxt, new_pose, reference_origin_before, reference_target,
-+                  constants["default_q"], wheel_centers=bridge.wheel_centers(),
++                  constants["default_q"], wheel_centers=None if phase_invariant else bridge.wheel_centers(),
 +                  contact_probability=step_contacts[:, :4], config=learner.reference_tracking,
 +                  reference_error=next_error if bounded_reference else None)
 +              if bounded_reference:
@@ -1253,6 +1297,8 @@ index e2a167a..ea0e875 100644
 +                loss_names = tuple(reference_losses) + tuple(regularizers)
 +                failure = failure_cost(reference_config, (reference_remaining - 2).clamp_min(0), args.gamma)
 +                reference_error = torch.where(valid[:, None], next_error, 0.)
++                if physical_phase is not None:
++                  physical_phase.append(nxt, reference_id_before, reference_frame_before, valid)
 +                from .motion_estimator import horizontal_velocity
 +                velocity = torch.cat((horizontal_velocity(nxt), nxt[:, 9:10]), -1)
 +                wheel_z = env.sim.data.geom_xpos[:, bridge.geoms, 2]
@@ -1279,7 +1325,7 @@ index e2a167a..ea0e875 100644
              if precision_config is not None:
                error_after_reward=env._precision_motion_error.clone()
                ended = terminated | truncated | bad
-@@ -1240,7 +1379,14 @@ def main(argv=None):
+@@ -1240,7 +1399,14 @@ def main(argv=None):
                         next=nxt, pose=delta, valid=valid[:, None], history=history,
                         command=command, bias=bias, **({"world_pose": pose} if args.terrain else {}),
                         **({"motion_error": start_motion_error} if precision_config is not None else {}),
@@ -1295,7 +1341,7 @@ index e2a167a..ea0e875 100644
              if args.command_transition_trace and env._precision_trace_ids.numel():
                trace_ids=env._precision_trace_ids
                frame=(env._precision_motion_trace_frames[trace_reward_frame_index]
-@@ -1329,15 +1475,21 @@ def main(argv=None):
+@@ -1329,15 +1495,21 @@ def main(argv=None):
            for _ in range(args.wm_updates):
              batch = (replay.sample_world_model(args.wm_batch, args.wm_window, capacity=args.archive_size)
                       if args.prioritized_replay else replay.sample(args.wm_batch, args.wm_window))
@@ -1319,19 +1365,21 @@ index e2a167a..ea0e875 100644
                adaptive_candidate_skill_counts += adaptive_metrics['candidate_skill_counts']
                adaptive_candidate_valid_skill_counts += adaptive_metrics['candidate_valid_skill_counts']
                adaptive_uniform_skill_counts += adaptive_metrics.get(
-@@ -1354,6 +1506,11 @@ def main(argv=None):
+@@ -1354,6 +1526,13 @@ def main(argv=None):
              else:
                seed = {k:v[:,0] for k,v in replay.sample(args.imag_batch,1,keys, locations=learner.actor_estimator is not None).items()}
                adaptive_metrics=None
 +            if reference_mode:
 +              ids, frames = seed["reference_id"][:, 0].long(), seed["reference_frame"][:, 0].long()
 +              seed["reference"] = reference_bank.sequence(ids, frames, args.horizon + 1)
++              if phase_invariant:
++                seed["reference_nominal"] = reference_bank.commands[ids]
 +              if bounded_reference:
 +                reference_metrics.imagination(ids, reference_bank.transition_window[ids, frames], adaptive_metrics)
              if precision_config is not None:
                seed_actual = torch.cat((seed['state'][:, 4:6], seed['state'][:, 9:10]), -1)
                seed_counts, _, _ = low_speed_tracking(seed['command'], seed_actual)
-@@ -1439,7 +1596,13 @@ def main(argv=None):
+@@ -1439,7 +1618,15 @@ def main(argv=None):
              row['terrain_distribution_warm_start'] = terrain_warmstart
            if collision_targets:
              row['nonwheel_terminations'] = int(nonwheel_terminations)
@@ -1339,6 +1387,8 @@ index e2a167a..ea0e875 100644
 +          if bounded_reference:
 +            row["reference_tracking"] = reference_metrics.report(interval_steps, loss_names, reference_config)
 +            row["reference_tracking"]["stage"] = args.reference_stage
++            if physical_phase is not None:
++              row["reference_tracking"]["phase_windows"] = physical_phase.report()
 +            gradients = getattr(learner, "last_reference_gradients", None)
 +            if gradients is not None:
 +              row["reference_tracking"]["gradients"] = gradients

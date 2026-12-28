@@ -1,0 +1,66 @@
+{
+  "batch": 4096,
+  "micro_batch": 1024,
+  "horizon": 32,
+  "fp32": true,
+  "gpu": "NVIDIA GeForce RTX 4070 SUPER",
+  "wall_seconds": 35.82220293499995,
+  "micro_batch_seconds": [
+    35.575015071081,
+    0.08221982198301703,
+    0.08194773201830685,
+    0.08209607494063675
+  ],
+  "peak_memory_allocated_mib": 1331.5634765625,
+  "peak_memory_reserved_mib": 1404.0,
+  "new_peak_growth_mib": 1059.61328125,
+  "huber_peak_growth_mib": 1029.72265625,
+  "huber_micro_batch_seconds": [
+    2.9628540030680597,
+    0.07950877805706114
+  ],
+  "eager_loss_absolute_difference": 0.0,
+  "eager_gradient_relative_l2": 0.00011401043593650684,
+  "physical_window_probe": {
+    "physical_windows": 2048,
+    "weighted_frames": 56324.03125,
+    "mean_abs_shift_frames": 9.75,
+    "unweighted_loss": {
+      "leg_position": 0.06644994765520096,
+      "leg_motion": 0.10026974976062775,
+      "wheel_velocity": 0.05329824239015579
+    },
+    "weighted_contribution": {
+      "leg_position": -0.01661248691380024,
+      "leg_motion": -0.015040462464094162,
+      "wheel_velocity": -0.0026649121195077897
+    }
+  },
+  "columns": [
+    "actor_loss",
+    "gradient_norm",
+    "critic_loss"
+  ],
+  "micro_batches": [
+    [
+      -0.34267687797546387,
+      0.7481313943862915,
+      0.0719950720667839
+    ],
+    [
+      -0.34227997064590454,
+      0.7372099161148071,
+      0.07188545167446136
+    ],
+    [
+      -0.34275686740875244,
+      0.7465576529502869,
+      0.0719575434923172
+    ],
+    [
+      -0.3425522446632385,
+      0.7313896417617798,
+      0.07194638252258301
+    ]
+  ]
+}

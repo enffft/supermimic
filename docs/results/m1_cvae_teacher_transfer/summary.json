@@ -1,0 +1,1127 @@
+{
+  "checkpoints": {
+    "source": "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/cvae_teacher_rl_20261226_143320/checkpoints/block_00010149/teacher.pt",
+    "repaired": "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/cvae_teacher_transfer_20261228_104101/repair/teacher.pt",
+    "best": "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/cvae_teacher_transfer_20261228_104101/rl/checkpoints/block_00006237",
+    "final": "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/cvae_teacher_transfer_20261228_104101/rl/checkpoints/block_00012215"
+  },
+  "training": {
+    "counts": {
+      "real": 25016320,
+      "real_valid": 25016320,
+      "cycles": 12215,
+      "wm_windows": 100007936,
+      "wm_predictions": 800063488,
+      "wm_valid": 798759535,
+      "wm_updates": 48832,
+      "wm_empty_samples": 0,
+      "actor_starts": 48803840,
+      "imagined": 1561722880,
+      "imagined_valid": 1549985693,
+      "actor_updates": 11915,
+      "critic_updates": 238300,
+      "target_updates": 11915
+    },
+    "iterations": 12215,
+    "origin_iteration": 0,
+    "origin_real": 0,
+    "local_elapsed_s": 10800.82383483299,
+    "replay_bytes": 993001472,
+    "preparation_s": 27.8974235530477,
+    "wm_warmup_s": 163.1384178349981,
+    "elapsed_s": 10800.823845832958,
+    "best_score": null
+  },
+  "candidates": {
+    "block_00002241": [
+      20,
+      50,
+      20,
+      0,
+      0,
+      20,
+      -0.02148046391173203
+    ],
+    "block_00004240": [
+      20,
+      50,
+      20,
+      0,
+      0,
+      20,
+      -0.021357831053489356
+    ],
+    "block_00006237": [
+      20,
+      50,
+      20,
+      0,
+      0,
+      20,
+      -0.019462189043708597
+    ],
+    "block_00008235": [
+      19,
+      49,
+      20,
+      0,
+      0,
+      20,
+      -0.02134946667283582
+    ],
+    "block_00010234": [
+      19,
+      49,
+      20,
+      0,
+      0,
+      20,
+      -0.018129390574563163
+    ],
+    "block_00012215": [
+      20,
+      50,
+      20,
+      0,
+      0,
+      20,
+      -0.020053186501479307
+    ]
+  },
+  "closed_loop": {
+    "old": {
+      "source": {
+        "count": 20,
+        "success": 20,
+        "placements": 50,
+        "falls": 0,
+        "drops": 0,
+        "tracking": {
+          "base_xy_m": 0.007020937061156621,
+          "base_yaw_rad": 0.0032535947115078837,
+          "tcp_m": 0.007995755344837182,
+          "leg_rad": 0.00905940222809325,
+          "arm_rad": 0.004849535950672236
+        },
+        "per_target": {
+          "1": {
+            "scenes": 20,
+            "assisted_capture": 20,
+            "lift": 20,
+            "placed": 20
+          },
+          "2": {
+            "scenes": 15,
+            "assisted_capture": 15,
+            "lift": 15,
+            "placed": 15
+          },
+          "3": {
+            "scenes": 10,
+            "assisted_capture": 10,
+            "lift": 10,
+            "placed": 10
+          },
+          "4": {
+            "scenes": 5,
+            "assisted_capture": 5,
+            "lift": 5,
+            "placed": 5
+          }
+        },
+        "turn_gait": {
+          "diagonal_fraction": 0.6019536115203231,
+          "four_wheel_fraction": 0.30588698816353327,
+          "lateral_slip_rms_m_s": 0.018218081817030905
+        },
+        "mean_duration_s": 100.828,
+        "same_state_latent_mse": 0.9167183637619019
+      },
+      "repaired": {
+        "count": 20,
+        "success": 20,
+        "placements": 50,
+        "falls": 0,
+        "drops": 0,
+        "tracking": {
+          "base_xy_m": 0.007020937061156621,
+          "base_yaw_rad": 0.0032535947115078837,
+          "tcp_m": 0.007995755344837182,
+          "leg_rad": 0.00905940222809325,
+          "arm_rad": 0.004849535950672236
+        },
+        "per_target": {
+          "1": {
+            "scenes": 20,
+            "assisted_capture": 20,
+            "lift": 20,
+            "placed": 20
+          },
+          "2": {
+            "scenes": 15,
+            "assisted_capture": 15,
+            "lift": 15,
+            "placed": 15
+          },
+          "3": {
+            "scenes": 10,
+            "assisted_capture": 10,
+            "lift": 10,
+            "placed": 10
+          },
+          "4": {
+            "scenes": 5,
+            "assisted_capture": 5,
+            "lift": 5,
+            "placed": 5
+          }
+        },
+        "turn_gait": {
+          "diagonal_fraction": 0.6019536115203231,
+          "four_wheel_fraction": 0.30588698816353327,
+          "lateral_slip_rms_m_s": 0.018218081817030905
+        },
+        "mean_duration_s": 100.828,
+        "same_state_latent_mse": 0.0034641954422113485
+      },
+      "best": {
+        "count": 20,
+        "success": 20,
+        "placements": 50,
+        "falls": 0,
+        "drops": 0,
+        "tracking": {
+          "base_xy_m": 0.011028881639210255,
+          "base_yaw_rad": 0.002710837601241,
+          "tcp_m": 0.011008099305426542,
+          "leg_rad": 0.013697650721218948,
+          "arm_rad": 0.009024340543873084
+        },
+        "per_target": {
+          "1": {
+            "scenes": 20,
+            "assisted_capture": 20,
+            "lift": 20,
+            "placed": 20
+          },
+          "2": {
+            "scenes": 15,
+            "assisted_capture": 15,
+            "lift": 15,
+            "placed": 15
+          },
+          "3": {
+            "scenes": 10,
+            "assisted_capture": 10,
+            "lift": 10,
+            "placed": 10
+          },
+          "4": {
+            "scenes": 5,
+            "assisted_capture": 5,
+            "lift": 5,
+            "placed": 5
+          }
+        },
+        "turn_gait": {
+          "diagonal_fraction": 0.6210890234511037,
+          "four_wheel_fraction": 0.2754708441071951,
+          "lateral_slip_rms_m_s": 0.02550034262239933
+        },
+        "mean_duration_s": 100.929,
+        "same_state_latent_mse": 0.04350217822939158
+      },
+      "final": {
+        "count": 20,
+        "success": 19,
+        "placements": 48,
+        "falls": 0,
+        "drops": 0,
+        "tracking": {
+          "base_xy_m": 0.01183800047348148,
+          "base_yaw_rad": 0.0029778624367200824,
+          "tcp_m": 0.01145783176306914,
+          "leg_rad": 0.015088489314464451,
+          "arm_rad": 0.009778563264948546
+        },
+        "per_target": {
+          "1": {
+            "scenes": 20,
+            "assisted_capture": 20,
+            "lift": 20,
+            "placed": 20
+          },
+          "2": {
+            "scenes": 15,
+            "assisted_capture": 15,
+            "lift": 15,
+            "placed": 15
+          },
+          "3": {
+            "scenes": 10,
+            "assisted_capture": 10,
+            "lift": 10,
+            "placed": 9
+          },
+          "4": {
+            "scenes": 5,
+            "assisted_capture": 4,
+            "lift": 4,
+            "placed": 4
+          }
+        },
+        "turn_gait": {
+          "diagonal_fraction": 0.6410264390049762,
+          "four_wheel_fraction": 0.25022512520048973,
+          "lateral_slip_rms_m_s": 0.026089175138622522
+        },
+        "mean_duration_s": 98.61600000000001,
+        "same_state_latent_mse": 0.029001260176301003
+      },
+      "best_prior": {
+        "count": 20,
+        "success": 0,
+        "placements": 0,
+        "falls": 0,
+        "drops": 0,
+        "tracking": {
+          "base_xy_m": 0.5419451614500148,
+          "base_yaw_rad": 0.5564674526721395,
+          "tcp_m": 0.8670949865658517,
+          "leg_rad": 0.23489123469149611,
+          "arm_rad": 0.3440615069455267
+        },
+        "per_target": {
+          "1": {
+            "scenes": 20,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          },
+          "2": {
+            "scenes": 15,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          },
+          "3": {
+            "scenes": 10,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          },
+          "4": {
+            "scenes": 5,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          }
+        },
+        "turn_gait": {
+          "diagonal_fraction": 0.3211056741719871,
+          "four_wheel_fraction": 0.44783101573533507,
+          "lateral_slip_rms_m_s": 0.05100927732008345
+        },
+        "mean_duration_s": 14.604,
+        "same_state_latent_mse": 1.214703980088234
+      },
+      "final_prior": {
+        "count": 20,
+        "success": 0,
+        "placements": 0,
+        "falls": 0,
+        "drops": 0,
+        "tracking": {
+          "base_xy_m": 0.5768041221014688,
+          "base_yaw_rad": 0.5684346725856562,
+          "tcp_m": 0.8987136436066214,
+          "leg_rad": 0.2254713760534181,
+          "arm_rad": 0.27468774754329944
+        },
+        "per_target": {
+          "1": {
+            "scenes": 20,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          },
+          "2": {
+            "scenes": 15,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          },
+          "3": {
+            "scenes": 10,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          },
+          "4": {
+            "scenes": 5,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          }
+        },
+        "turn_gait": {
+          "diagonal_fraction": 0.30408540363149195,
+          "four_wheel_fraction": 0.5463823404014905,
+          "lateral_slip_rms_m_s": 0.02460741065442562
+        },
+        "mean_duration_s": 14.604,
+        "same_state_latent_mse": 1.1123588800430297
+      }
+    },
+    "new": {
+      "source": {
+        "count": 20,
+        "success": 18,
+        "placements": 48,
+        "falls": 0,
+        "drops": 0,
+        "tracking": {
+          "base_xy_m": 0.008169801588569958,
+          "base_yaw_rad": 0.004337576286521696,
+          "tcp_m": 0.010320735578061114,
+          "leg_rad": 0.009973229390072242,
+          "arm_rad": 0.008473111827911207
+        },
+        "per_target": {
+          "1": {
+            "scenes": 20,
+            "assisted_capture": 20,
+            "lift": 20,
+            "placed": 20
+          },
+          "2": {
+            "scenes": 15,
+            "assisted_capture": 15,
+            "lift": 15,
+            "placed": 15
+          },
+          "3": {
+            "scenes": 10,
+            "assisted_capture": 10,
+            "lift": 10,
+            "placed": 10
+          },
+          "4": {
+            "scenes": 5,
+            "assisted_capture": 5,
+            "lift": 5,
+            "placed": 3
+          }
+        },
+        "turn_gait": {
+          "diagonal_fraction": 0.5958773011461327,
+          "four_wheel_fraction": 0.3127327465335611,
+          "lateral_slip_rms_m_s": 0.019360438268631697
+        },
+        "mean_duration_s": 109.112,
+        "same_state_latent_mse": 0.9037268429994583
+      },
+      "repaired": {
+        "count": 20,
+        "success": 18,
+        "placements": 48,
+        "falls": 0,
+        "drops": 0,
+        "tracking": {
+          "base_xy_m": 0.008169801588569958,
+          "base_yaw_rad": 0.004337576286521696,
+          "tcp_m": 0.010320735578061114,
+          "leg_rad": 0.009973229390072242,
+          "arm_rad": 0.008473111827911207
+        },
+        "per_target": {
+          "1": {
+            "scenes": 20,
+            "assisted_capture": 20,
+            "lift": 20,
+            "placed": 20
+          },
+          "2": {
+            "scenes": 15,
+            "assisted_capture": 15,
+            "lift": 15,
+            "placed": 15
+          },
+          "3": {
+            "scenes": 10,
+            "assisted_capture": 10,
+            "lift": 10,
+            "placed": 10
+          },
+          "4": {
+            "scenes": 5,
+            "assisted_capture": 5,
+            "lift": 5,
+            "placed": 3
+          }
+        },
+        "turn_gait": {
+          "diagonal_fraction": 0.5958773011461327,
+          "four_wheel_fraction": 0.3127327465335611,
+          "lateral_slip_rms_m_s": 0.019360438268631697
+        },
+        "mean_duration_s": 109.112,
+        "same_state_latent_mse": 8.778945139056304e-05
+      },
+      "best": {
+        "count": 20,
+        "success": 20,
+        "placements": 50,
+        "falls": 0,
+        "drops": 0,
+        "tracking": {
+          "base_xy_m": 0.006146128063233754,
+          "base_yaw_rad": 0.0026287561024254218,
+          "tcp_m": 0.007553557951736766,
+          "leg_rad": 0.0074948000304078085,
+          "arm_rad": 0.004505240610026349
+        },
+        "per_target": {
+          "1": {
+            "scenes": 20,
+            "assisted_capture": 20,
+            "lift": 20,
+            "placed": 20
+          },
+          "2": {
+            "scenes": 15,
+            "assisted_capture": 15,
+            "lift": 15,
+            "placed": 15
+          },
+          "3": {
+            "scenes": 10,
+            "assisted_capture": 10,
+            "lift": 10,
+            "placed": 10
+          },
+          "4": {
+            "scenes": 5,
+            "assisted_capture": 5,
+            "lift": 5,
+            "placed": 5
+          }
+        },
+        "turn_gait": {
+          "diagonal_fraction": 0.6057279710955338,
+          "four_wheel_fraction": 0.31552722109880016,
+          "lateral_slip_rms_m_s": 0.01899613095447421
+        },
+        "mean_duration_s": 109.078,
+        "same_state_latent_mse": 0.039558633044362065
+      },
+      "final": {
+        "count": 20,
+        "success": 20,
+        "placements": 50,
+        "falls": 0,
+        "drops": 0,
+        "tracking": {
+          "base_xy_m": 0.005618958687197797,
+          "base_yaw_rad": 0.003259981398855741,
+          "tcp_m": 0.0068569417286397,
+          "leg_rad": 0.009094407734968531,
+          "arm_rad": 0.0042069269909690175
+        },
+        "per_target": {
+          "1": {
+            "scenes": 20,
+            "assisted_capture": 20,
+            "lift": 20,
+            "placed": 20
+          },
+          "2": {
+            "scenes": 15,
+            "assisted_capture": 15,
+            "lift": 15,
+            "placed": 15
+          },
+          "3": {
+            "scenes": 10,
+            "assisted_capture": 10,
+            "lift": 10,
+            "placed": 10
+          },
+          "4": {
+            "scenes": 5,
+            "assisted_capture": 5,
+            "lift": 5,
+            "placed": 5
+          }
+        },
+        "turn_gait": {
+          "diagonal_fraction": 0.6151900403821615,
+          "four_wheel_fraction": 0.30305702921627187,
+          "lateral_slip_rms_m_s": 0.021182541269809008
+        },
+        "mean_duration_s": 109.082,
+        "same_state_latent_mse": 0.023435965273529293
+      },
+      "best_prior": {
+        "count": 20,
+        "success": 0,
+        "placements": 0,
+        "falls": 0,
+        "drops": 0,
+        "tracking": {
+          "base_xy_m": 0.4370100999131731,
+          "base_yaw_rad": 0.518316315585044,
+          "tcp_m": 0.7318249654267635,
+          "leg_rad": 0.22981073496078083,
+          "arm_rad": 0.3577499434775774
+        },
+        "per_target": {
+          "1": {
+            "scenes": 20,
+            "assisted_capture": 1,
+            "lift": 0,
+            "placed": 0
+          },
+          "2": {
+            "scenes": 15,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          },
+          "3": {
+            "scenes": 10,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          },
+          "4": {
+            "scenes": 5,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          }
+        },
+        "turn_gait": {
+          "diagonal_fraction": 0.4763559234446718,
+          "four_wheel_fraction": 0.3064339698364296,
+          "lateral_slip_rms_m_s": 0.04947846434596512
+        },
+        "mean_duration_s": 17.02,
+        "same_state_latent_mse": 1.206971400976181
+      },
+      "final_prior": {
+        "count": 20,
+        "success": 0,
+        "placements": 0,
+        "falls": 0,
+        "drops": 0,
+        "tracking": {
+          "base_xy_m": 0.5383894091224242,
+          "base_yaw_rad": 0.5866273335243145,
+          "tcp_m": 0.8659706373290275,
+          "leg_rad": 0.2468617837629045,
+          "arm_rad": 0.3007700459864799
+        },
+        "per_target": {
+          "1": {
+            "scenes": 20,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          },
+          "2": {
+            "scenes": 15,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          },
+          "3": {
+            "scenes": 10,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          },
+          "4": {
+            "scenes": 5,
+            "assisted_capture": 0,
+            "lift": 0,
+            "placed": 0
+          }
+        },
+        "turn_gait": {
+          "diagonal_fraction": 0.15653615202009485,
+          "four_wheel_fraction": 0.6540480098032199,
+          "lateral_slip_rms_m_s": 0.023532768659707572
+        },
+        "mean_duration_s": 17.052,
+        "same_state_latent_mse": 1.0777003049850464
+      }
+    }
+  },
+  "representation": {
+    "source": {
+      "all": {
+        "posterior_reconstruction": 0.04393106698989868,
+        "prior_reconstruction": 0.0038414401933550835,
+        "posterior_reconstruction_groups": {
+          "leg_position": 0.03150623291730881,
+          "leg_velocity": 0.034196577966213226,
+          "wheel_speed": 0.04279783368110657,
+          "arm_position": 0.12857408821582794,
+          "arm_velocity": 0.007123669143766165,
+          "jaw": 0.11512462049722672,
+          "projected_gravity": 0.002689443528652191,
+          "heading_linear_velocity": 0.03234383091330528,
+          "body_angular_velocity": 0.003553183516487479,
+          "base_height": 0.04465775936841965,
+          "heading_error": 0.06761658191680908,
+          "relative_yaw": 0.01698899082839489
+        },
+        "prior_reconstruction_groups": {
+          "leg_position": 0.0028108025435358286,
+          "leg_velocity": 0.0036521328147500753,
+          "wheel_speed": 0.013517700135707855,
+          "arm_position": 0.0031773766968399286,
+          "arm_velocity": 0.0011187107302248478,
+          "jaw": 0.00235746125690639,
+          "projected_gravity": 3.76650168618653e-05,
+          "heading_linear_velocity": 0.009696243330836296,
+          "body_angular_velocity": 0.0005385830299928784,
+          "base_height": 0.0018793594790622592,
+          "heading_error": 0.004537324886769056,
+          "relative_yaw": 0.002773921238258481
+        },
+        "kl_per_dim": 176.49301147460938,
+        "latent_mse": 0.9105280637741089,
+        "action_rmse": {
+          "leg": 0.13236156105995178,
+          "wheel": 3.0268301963806152,
+          "arm": 0.11137944459915161
+        },
+        "posterior": {
+          "latent_variance": 0.26789966225624084,
+          "log_std_mean": -1.1828429698944092,
+          "log_std_min": -5.0,
+          "log_std_max": 1.0
+        },
+        "prior": {
+          "latent_variance": 0.4903494119644165,
+          "log_std_mean": -1.3240469694137573,
+          "log_std_min": -4.081615924835205,
+          "log_std_max": 1.0
+        },
+        "samples": 16384
+      },
+      "second_approach_to_grasp": {
+        "posterior_reconstruction": 0.04480218142271042,
+        "prior_reconstruction": 0.0036326011177152395,
+        "posterior_reconstruction_groups": {
+          "leg_position": 0.025873806327581406,
+          "leg_velocity": 0.04764069244265556,
+          "wheel_speed": 0.026932142674922943,
+          "arm_position": 0.06339184939861298,
+          "arm_velocity": 0.0030570244416594505,
+          "jaw": 0.21337880194187164,
+          "projected_gravity": 0.0036974234972149134,
+          "heading_linear_velocity": 0.020382164046168327,
+          "body_angular_velocity": 0.004226821940392256,
+          "base_height": 0.05067929998040199,
+          "heading_error": 0.05895497277379036,
+          "relative_yaw": 0.019411122426390648
+        },
+        "prior_reconstruction_groups": {
+          "leg_position": 0.002947680652141571,
+          "leg_velocity": 0.0024806514848023653,
+          "wheel_speed": 0.012507344596087933,
+          "arm_position": 0.0023171750362962484,
+          "arm_velocity": 0.0005941882263869047,
+          "jaw": 0.0005212094401940703,
+          "projected_gravity": 7.048462430248037e-05,
+          "heading_linear_velocity": 0.00961136445403099,
+          "body_angular_velocity": 0.0005191564559936523,
+          "base_height": 0.003955773077905178,
+          "heading_error": 0.004808706231415272,
+          "relative_yaw": 0.003257476957514882
+        },
+        "kl_per_dim": 162.2126922607422,
+        "latent_mse": 0.8478389978408813,
+        "action_rmse": {
+          "leg": 0.1476885974407196,
+          "wheel": 1.5650147199630737,
+          "arm": 0.05575227737426758
+        },
+        "posterior": {
+          "latent_variance": 0.24081072211265564,
+          "log_std_mean": -1.5783658027648926,
+          "log_std_min": -5.0,
+          "log_std_max": 1.0
+        },
+        "prior": {
+          "latent_variance": 0.169939324259758,
+          "log_std_mean": -1.3080254793167114,
+          "log_std_min": -4.081615924835205,
+          "log_std_max": 1.0
+        },
+        "samples": 2847,
+        "nearest_cross_layout": {
+          "rows": 712,
+          "distance_p25": 0.04425148293375969,
+          "latent_rms": 0.021594984456896782,
+          "action_rms": {
+            "leg": 0.006820772774517536,
+            "wheel": 0.13596434891223907,
+            "arm": 0.0030811510514467955
+          }
+        }
+      }
+    },
+    "repaired": {
+      "all": {
+        "posterior_reconstruction": 3.717714571394026e-05,
+        "prior_reconstruction": 5.414485349319875e-05,
+        "posterior_reconstruction_groups": {
+          "leg_position": 9.998498717322946e-05,
+          "leg_velocity": 0.00019551794684957713,
+          "wheel_speed": 4.1964452975662425e-05,
+          "arm_position": 9.675976798462216e-06,
+          "arm_velocity": 1.0380954336142167e-05,
+          "jaw": 2.04222906177165e-05,
+          "projected_gravity": 4.1696392827361706e-07,
+          "heading_linear_velocity": 2.1411642592283897e-05,
+          "body_angular_velocity": 1.863972829596605e-05,
+          "base_height": 3.750346650122083e-06,
+          "heading_error": 1.2972923286724836e-05,
+          "relative_yaw": 1.098755637940485e-05
+        },
+        "prior_reconstruction_groups": {
+          "leg_position": 0.00013345554179977626,
+          "leg_velocity": 0.0002832553582265973,
+          "wheel_speed": 7.924366946099326e-05,
+          "arm_position": 1.1459412235126365e-05,
+          "arm_velocity": 1.2927647730975877e-05,
+          "jaw": 2.28289845836116e-05,
+          "projected_gravity": 4.850531922784285e-07,
+          "heading_linear_velocity": 4.675895252148621e-05,
+          "body_angular_velocity": 2.3505313947680406e-05,
+          "base_height": 4.725575763586676e-06,
+          "heading_error": 1.712425182631705e-05,
+          "relative_yaw": 1.3968498933536466e-05
+        },
+        "kl_per_dim": 0.004139922559261322,
+        "latent_mse": 6.258958455873653e-05,
+        "action_rmse": {
+          "leg": 0.001313286367803812,
+          "wheel": 0.023137252777814865,
+          "arm": 0.0007424638024531305
+        },
+        "posterior": {
+          "latent_variance": 0.26789966225624084,
+          "log_std_mean": -1.1828429698944092,
+          "log_std_min": -5.0,
+          "log_std_max": 1.0
+        },
+        "prior": {
+          "latent_variance": 0.2680285573005676,
+          "log_std_mean": -1.179013729095459,
+          "log_std_min": -5.0,
+          "log_std_max": 1.0
+        },
+        "samples": 16384
+      },
+      "second_approach_to_grasp": {
+        "posterior_reconstruction": 3.723702684510499e-05,
+        "prior_reconstruction": 4.8421392421005294e-05,
+        "posterior_reconstruction_groups": {
+          "leg_position": 0.00010748326167231426,
+          "leg_velocity": 0.00021188256505411118,
+          "wheel_speed": 3.675699917948805e-05,
+          "arm_position": 7.0024439082772005e-06,
+          "arm_velocity": 6.526046490762383e-06,
+          "jaw": 1.5923718819976784e-05,
+          "projected_gravity": 3.8558272308364394e-07,
+          "heading_linear_velocity": 1.8960727174999192e-05,
+          "body_angular_velocity": 1.4523909158015158e-05,
+          "base_height": 3.1918129934638273e-06,
+          "heading_error": 1.48683011502726e-05,
+          "relative_yaw": 9.338962627225555e-06
+        },
+        "prior_reconstruction_groups": {
+          "leg_position": 0.00012706818233709782,
+          "leg_velocity": 0.0002819266519509256,
+          "wheel_speed": 5.594698086497374e-05,
+          "arm_position": 7.862616257625632e-06,
+          "arm_velocity": 8.133225492201746e-06,
+          "jaw": 2.094193951052148e-05,
+          "projected_gravity": 4.4648160724136687e-07,
+          "heading_linear_velocity": 3.2467964047100395e-05,
+          "body_angular_velocity": 1.544640508654993e-05,
+          "base_height": 3.963326889788732e-06,
+          "heading_error": 1.692111254669726e-05,
+          "relative_yaw": 9.931830390996765e-06
+        },
+        "kl_per_dim": 0.00548839895054698,
+        "latent_mse": 4.300380533095449e-05,
+        "action_rmse": {
+          "leg": 0.0011166319018229842,
+          "wheel": 0.0210791677236557,
+          "arm": 0.0004490549035836011
+        },
+        "posterior": {
+          "latent_variance": 0.24081072211265564,
+          "log_std_mean": -1.5783658027648926,
+          "log_std_min": -5.0,
+          "log_std_max": 1.0
+        },
+        "prior": {
+          "latent_variance": 0.24081912636756897,
+          "log_std_mean": -1.5730594396591187,
+          "log_std_min": -5.0,
+          "log_std_max": 1.0
+        },
+        "samples": 2847,
+        "nearest_cross_layout": {
+          "rows": 712,
+          "distance_p25": 0.04425148293375969,
+          "latent_rms": 0.021594984456896782,
+          "action_rms": {
+            "leg": 0.006820772774517536,
+            "wheel": 0.13596434891223907,
+            "arm": 0.0030811510514467955
+          }
+        }
+      }
+    },
+    "best": {
+      "all": {
+        "posterior_reconstruction": 0.0003147069364786148,
+        "prior_reconstruction": 0.006035756319761276,
+        "posterior_reconstruction_groups": {
+          "leg_position": 0.0011948987375944853,
+          "leg_velocity": 0.0007934452733024955,
+          "wheel_speed": 0.0004513148742262274,
+          "arm_position": 0.00016186868015211076,
+          "arm_velocity": 0.0001099369692383334,
+          "jaw": 0.0003447899071034044,
+          "projected_gravity": 4.223071755404817e-06,
+          "heading_linear_velocity": 0.00029040666413493454,
+          "body_angular_velocity": 0.00011015407653758302,
+          "base_height": 6.999038305366412e-05,
+          "heading_error": 0.00017225339252036065,
+          "relative_yaw": 7.320092845475301e-05
+        },
+        "prior_reconstruction_groups": {
+          "leg_position": 0.005470710340887308,
+          "leg_velocity": 0.0050934781320393085,
+          "wheel_speed": 0.022096121683716774,
+          "arm_position": 0.0018389902543276548,
+          "arm_velocity": 0.0009718657238408923,
+          "jaw": 0.005075498949736357,
+          "projected_gravity": 2.6041208911919966e-05,
+          "heading_linear_velocity": 0.011069687083363533,
+          "body_angular_velocity": 0.01135507132858038,
+          "base_height": 0.0005754497251473367,
+          "heading_error": 0.002686764346435666,
+          "relative_yaw": 0.0061693983152508736
+        },
+        "kl_per_dim": 0.2826501727104187,
+        "latent_mse": 0.039394311606884,
+        "action_rmse": {
+          "leg": 0.030931439250707626,
+          "wheel": 0.6151975393295288,
+          "arm": 0.038520775735378265
+        },
+        "posterior": {
+          "latent_variance": 0.2775190472602844,
+          "log_std_mean": 0.9999934434890747,
+          "log_std_min": 0.8955629467964172,
+          "log_std_max": 1.0
+        },
+        "prior": {
+          "latent_variance": 0.29884493350982666,
+          "log_std_mean": 0.8988574743270874,
+          "log_std_min": -1.1231247186660767,
+          "log_std_max": 1.0
+        },
+        "samples": 16384
+      },
+      "second_approach_to_grasp": {
+        "posterior_reconstruction": 0.000332837225869298,
+        "prior_reconstruction": 0.0056460341438651085,
+        "posterior_reconstruction_groups": {
+          "leg_position": 0.0012231675209477544,
+          "leg_velocity": 0.000928686757106334,
+          "wheel_speed": 0.0005056284717284143,
+          "arm_position": 0.00014223578909877688,
+          "arm_velocity": 6.400361598934978e-05,
+          "jaw": 0.00035018191556446254,
+          "projected_gravity": 4.954682481184136e-06,
+          "heading_linear_velocity": 0.00033223035279661417,
+          "body_angular_velocity": 0.00010637936065904796,
+          "base_height": 7.724753231741488e-05,
+          "heading_error": 0.0001884683151729405,
+          "relative_yaw": 7.086237019393593e-05
+        },
+        "prior_reconstruction_groups": {
+          "leg_position": 0.005630484316498041,
+          "leg_velocity": 0.006298481486737728,
+          "wheel_speed": 0.017187291756272316,
+          "arm_position": 0.0005069008329883218,
+          "arm_velocity": 0.000346069602528587,
+          "jaw": 0.007858507335186005,
+          "projected_gravity": 3.2694075343897566e-05,
+          "heading_linear_velocity": 0.007133196573704481,
+          "body_angular_velocity": 0.012793517671525478,
+          "base_height": 0.0004103776882402599,
+          "heading_error": 0.002331857569515705,
+          "relative_yaw": 0.00722302682697773
+        },
+        "kl_per_dim": 0.6170703172683716,
+        "latent_mse": 0.03886786103248596,
+        "action_rmse": {
+          "leg": 0.028643552213907242,
+          "wheel": 0.6247767806053162,
+          "arm": 0.03622615337371826
+        },
+        "posterior": {
+          "latent_variance": 0.2619253695011139,
+          "log_std_mean": 0.9999916553497314,
+          "log_std_min": 0.9211936593055725,
+          "log_std_max": 1.0
+        },
+        "prior": {
+          "latent_variance": 0.28123942017555237,
+          "log_std_mean": 0.7612653374671936,
+          "log_std_min": -1.1231248378753662,
+          "log_std_max": 1.0
+        },
+        "samples": 2847,
+        "nearest_cross_layout": {
+          "rows": 712,
+          "distance_p25": 0.04425148293375969,
+          "latent_rms": 0.02969350852072239,
+          "action_rms": {
+            "leg": 0.010390755720436573,
+            "wheel": 0.1577679067850113,
+            "arm": 0.0032745522912591696
+          }
+        }
+      }
+    },
+    "final": {
+      "all": {
+        "posterior_reconstruction": 0.00023199955467134714,
+        "prior_reconstruction": 0.0018150139367207885,
+        "posterior_reconstruction_groups": {
+          "leg_position": 0.0008613304817117751,
+          "leg_velocity": 0.00070086499908939,
+          "wheel_speed": 0.0002700890472624451,
+          "arm_position": 0.0001165719295386225,
+          "arm_velocity": 9.344080899609253e-05,
+          "jaw": 0.0002465168945491314,
+          "projected_gravity": 3.3559570056240773e-06,
+          "heading_linear_velocity": 0.00016850190877448767,
+          "body_angular_velocity": 7.841869228286669e-05,
+          "base_height": 5.089088881504722e-05,
+          "heading_error": 0.0001440369087504223,
+          "relative_yaw": 4.997611904400401e-05
+        },
+        "prior_reconstruction_groups": {
+          "leg_position": 0.004307767376303673,
+          "leg_velocity": 0.0026107104495167732,
+          "wheel_speed": 0.004644942935556173,
+          "arm_position": 0.0007374721462838352,
+          "arm_velocity": 0.00044502323726192117,
+          "jaw": 0.0020347691606730223,
+          "projected_gravity": 8.368900125788059e-06,
+          "heading_linear_velocity": 0.002385511063039303,
+          "body_angular_velocity": 0.002362858736887574,
+          "base_height": 0.0002467758022248745,
+          "heading_error": 0.0006883391179144382,
+          "relative_yaw": 0.0013076286995783448
+        },
+        "kl_per_dim": 0.011466728523373604,
+        "latent_mse": 0.024945005774497986,
+        "action_rmse": {
+          "leg": 0.029470006003975868,
+          "wheel": 0.6467541456222534,
+          "arm": 0.02651231922209263
+        },
+        "posterior": {
+          "latent_variance": 0.2820954918861389,
+          "log_std_mean": 1.0,
+          "log_std_min": 1.0,
+          "log_std_max": 1.0
+        },
+        "prior": {
+          "latent_variance": 0.29169631004333496,
+          "log_std_mean": 0.9916256666183472,
+          "log_std_min": -0.1965600550174713,
+          "log_std_max": 1.0
+        },
+        "samples": 16384
+      },
+      "second_approach_to_grasp": {
+        "posterior_reconstruction": 0.0002546469331718981,
+        "prior_reconstruction": 0.0023936585057526827,
+        "posterior_reconstruction_groups": {
+          "leg_position": 0.0009369857725687325,
+          "leg_velocity": 0.0008347562397830188,
+          "wheel_speed": 0.00030652948771603405,
+          "arm_position": 8.447175059700385e-05,
+          "arm_velocity": 4.849786273553036e-05,
+          "jaw": 0.0002866654540412128,
+          "projected_gravity": 3.3136448109871708e-06,
+          "heading_linear_velocity": 0.00019375915871933103,
+          "body_angular_velocity": 8.177648851415142e-05,
+          "base_height": 5.3322397434385493e-05,
+          "heading_error": 0.00017538030806463212,
+          "relative_yaw": 5.0304472097195685e-05
+        },
+        "prior_reconstruction_groups": {
+          "leg_position": 0.0034643758554011583,
+          "leg_velocity": 0.0035148479510098696,
+          "wheel_speed": 0.006547262892127037,
+          "arm_position": 0.00043998382170684636,
+          "arm_velocity": 0.00021960855519864708,
+          "jaw": 0.003958729561418295,
+          "projected_gravity": 1.191510909848148e-05,
+          "heading_linear_velocity": 0.003040752839297056,
+          "body_angular_velocity": 0.004137767478823662,
+          "base_height": 0.00016077786858659238,
+          "heading_error": 0.0009433207451365888,
+          "relative_yaw": 0.0022845580242574215
+        },
+        "kl_per_dim": 0.018098007887601852,
+        "latent_mse": 0.02679954282939434,
+        "action_rmse": {
+          "leg": 0.02890823967754841,
+          "wheel": 0.6498416066169739,
+          "arm": 0.022614633664488792
+        },
+        "posterior": {
+          "latent_variance": 0.27313604950904846,
+          "log_std_mean": 1.0,
+          "log_std_min": 1.0,
+          "log_std_max": 1.0
+        },
+        "prior": {
+          "latent_variance": 0.28754866123199463,
+          "log_std_mean": 0.9810807108879089,
+          "log_std_min": -0.19655922055244446,
+          "log_std_max": 1.0
+        },
+        "samples": 2847,
+        "nearest_cross_layout": {
+          "rows": 712,
+          "distance_p25": 0.04425148293375969,
+          "latent_rms": 0.03549301251769066,
+          "action_rms": {
+            "leg": 0.012314680963754654,
+            "wheel": 0.18687810003757477,
+            "arm": 0.0035421065986156464
+          }
+        }
+      }
+    }
+  }
+}

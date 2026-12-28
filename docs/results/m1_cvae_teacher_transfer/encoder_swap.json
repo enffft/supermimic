@@ -1,0 +1,3320 @@
+{
+  "swaps": {
+    "best2400_new": {
+      "source": {
+        "encoder": {
+          "path": "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/cvae_student_fixed_correction_20261228_090635/fit/mixed/best.pt",
+          "sha256": "17472aa8e8fbc7e4858c833c9be8d7b2abe2e3a01acb839578eec7af0b7f15f7"
+        },
+        "decoder": {
+          "path": "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/cvae_teacher_transfer_20261228_104101/rl/checkpoints/block_00012215/teacher.pt",
+          "sha256": "f846acfa34a5811a77a4ab871fce2ee3356ff6054231f1638f416c30b067f60e"
+        },
+        "source_teacher": {
+          "path": "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/cvae_teacher_rl_20261226_143320/checkpoints/block_00010149/teacher.pt",
+          "sha256": "409c90706c39a862d6b0f98be37f868f377d2c1f8ed0ceea5c26671cd1301e35"
+        },
+        "encoder_input": "history_task_command",
+        "latent": "tanh_student_mean",
+        "jaw": "reference",
+        "seed": 731
+      },
+      "score": [
+        1,
+        1,
+        7,
+        0,
+        0,
+        7,
+        -0.8558372478694267
+      ],
+      "end_reasons": {
+        "basket_heading_timeout": 6,
+        "grasp_end_timeout": 13,
+        "task_completed": 1
+      },
+      "scenes": [
+        {
+          "episode_id": 730733,
+          "ball_count": 1,
+          "success": false,
+          "placements": 0,
+          "end_reason": "basket_heading_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.09140983215373691,
+            "base_yaw_rad": 0.2879317148254546,
+            "base_height_m": 0.026318432467321618,
+            "base_tilt_rad": 0.0351200450153659,
+            "leg_rad": 0.11841144546887326,
+            "arm_rad": 0.19017711581165703,
+            "tcp_m": 0.19528583183909973,
+            "wheel_center_body_m": 0.046169184740321195
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.8026536703109741,
+            "action_rmse": {
+              "leg": 0.12139645218849182,
+              "wheel": 1.8747936487197876,
+              "arm": 0.2929345369338989
+            }
+          }
+        },
+        {
+          "episode_id": 730503,
+          "ball_count": 1,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.18393713878681897,
+            "base_yaw_rad": 0.2162294011197957,
+            "base_height_m": 0.019658795165736234,
+            "base_tilt_rad": 0.027376266476850344,
+            "leg_rad": 0.09673896794565676,
+            "arm_rad": 0.17429188685365452,
+            "tcp_m": 0.2540247075918259,
+            "wheel_center_body_m": 0.04073154906925131
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.7909836173057556,
+            "action_rmse": {
+              "leg": 0.122324138879776,
+              "wheel": 3.2864279747009277,
+              "arm": 0.26436516642570496
+            }
+          }
+        },
+        {
+          "episode_id": 730263,
+          "ball_count": 1,
+          "success": true,
+          "placements": 1,
+          "end_reason": "task_completed",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.11552532606801147,
+            "base_yaw_rad": 0.11636100225664184,
+            "base_height_m": 0.009332874628572126,
+            "base_tilt_rad": 0.01494530570788587,
+            "leg_rad": 0.16411939082402197,
+            "arm_rad": 0.13257793223791198,
+            "tcp_m": 0.11604671755956347,
+            "wheel_center_body_m": 0.06398399883796846
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.6907758712768555,
+            "action_rmse": {
+              "leg": 0.1272260844707489,
+              "wheel": 2.001368284225464,
+              "arm": 0.24350517988204956
+            }
+          }
+        },
+        {
+          "episode_id": 730643,
+          "ball_count": 1,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.15131755534636732,
+            "base_yaw_rad": 0.18857841670168007,
+            "base_height_m": 0.017674411340208467,
+            "base_tilt_rad": 0.02493078281971232,
+            "leg_rad": 0.11768749710985371,
+            "arm_rad": 0.20861177731109873,
+            "tcp_m": 0.2181609670338027,
+            "wheel_center_body_m": 0.051947621726322675
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.8189430832862854,
+            "action_rmse": {
+              "leg": 0.1178596168756485,
+              "wheel": 3.1601195335388184,
+              "arm": 0.2791021764278412
+            }
+          }
+        },
+        {
+          "episode_id": 730850,
+          "ball_count": 1,
+          "success": false,
+          "placements": 0,
+          "end_reason": "basket_heading_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.10998980235874653,
+            "base_yaw_rad": 0.6328287935524801,
+            "base_height_m": 0.02137933027946556,
+            "base_tilt_rad": 0.026189929794946422,
+            "leg_rad": 0.17293319316647138,
+            "arm_rad": 0.11062265363931256,
+            "tcp_m": 0.3389552415015336,
+            "wheel_center_body_m": 0.07298471805329396
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.5057985186576843,
+            "action_rmse": {
+              "leg": 0.09980440884828568,
+              "wheel": 2.493666887283325,
+              "arm": 0.20735014975070953
+            }
+          }
+        },
+        {
+          "episode_id": 730481,
+          "ball_count": 2,
+          "success": false,
+          "placements": 0,
+          "end_reason": "basket_heading_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.10639581868702112,
+            "base_yaw_rad": 0.695134219788793,
+            "base_height_m": 0.04723144300877744,
+            "base_tilt_rad": 0.08931361346487804,
+            "leg_rad": 0.20750094041778586,
+            "arm_rad": 0.2401700537337768,
+            "tcp_m": 0.3925006623456539,
+            "wheel_center_body_m": 0.09018268884291561
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.7147075533866882,
+            "action_rmse": {
+              "leg": 0.13103753328323364,
+              "wheel": 1.8700462579727173,
+              "arm": 0.21267567574977875
+            }
+          }
+        },
+        {
+          "episode_id": 730460,
+          "ball_count": 2,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.31472989047434224,
+            "base_yaw_rad": 0.3479461573570945,
+            "base_height_m": 0.06404617611555503,
+            "base_tilt_rad": 0.14966972667761735,
+            "leg_rad": 0.25558154983843867,
+            "arm_rad": 0.2921504917886766,
+            "tcp_m": 0.5108716900986731,
+            "wheel_center_body_m": 0.11585565987379703
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.720297634601593,
+            "action_rmse": {
+              "leg": 0.12927855551242828,
+              "wheel": 2.5718395709991455,
+              "arm": 0.2995873689651489
+            }
+          }
+        },
+        {
+          "episode_id": 730578,
+          "ball_count": 2,
+          "success": false,
+          "placements": 0,
+          "end_reason": "basket_heading_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.14346831502729968,
+            "base_yaw_rad": 0.891945108814432,
+            "base_height_m": 0.04912120545056726,
+            "base_tilt_rad": 0.09391848261154612,
+            "leg_rad": 0.21188199234374844,
+            "arm_rad": 0.2562603467755648,
+            "tcp_m": 0.48495321602118235,
+            "wheel_center_body_m": 0.09066681670427115
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.713553249835968,
+            "action_rmse": {
+              "leg": 0.13034188747406006,
+              "wheel": 1.9987212419509888,
+              "arm": 0.23096096515655518
+            }
+          }
+        },
+        {
+          "episode_id": 730744,
+          "ball_count": 2,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.1380262589171072,
+            "base_yaw_rad": 0.07834508518853127,
+            "base_height_m": 0.036850001296527914,
+            "base_tilt_rad": 0.05640105692306706,
+            "leg_rad": 0.19041281999395981,
+            "arm_rad": 0.31913970091804184,
+            "tcp_m": 0.2442989020616118,
+            "wheel_center_body_m": 0.07044156520857706
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.6766213178634644,
+            "action_rmse": {
+              "leg": 0.10377056151628494,
+              "wheel": 3.587773323059082,
+              "arm": 0.35595229268074036
+            }
+          }
+        },
+        {
+          "episode_id": 730665,
+          "ball_count": 2,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.10250823540374543,
+            "base_yaw_rad": 0.1258002085773198,
+            "base_height_m": 0.016211200068299503,
+            "base_tilt_rad": 0.02262632325424797,
+            "leg_rad": 0.1309749188979742,
+            "arm_rad": 0.1468717616263345,
+            "tcp_m": 0.15297118198268567,
+            "wheel_center_body_m": 0.045609162697577685
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.6719183921813965,
+            "action_rmse": {
+              "leg": 0.13442538678646088,
+              "wheel": 2.6669869422912598,
+              "arm": 0.25271493196487427
+            }
+          }
+        },
+        {
+          "episode_id": 730686,
+          "ball_count": 3,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.29537008374301904,
+            "base_yaw_rad": 0.38541495242004215,
+            "base_height_m": 0.06580747234968815,
+            "base_tilt_rad": 0.15048313476711472,
+            "leg_rad": 0.24387626719785946,
+            "arm_rad": 0.31044127212141903,
+            "tcp_m": 0.5175993622840276,
+            "wheel_center_body_m": 0.11311513371208293
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.7018471956253052,
+            "action_rmse": {
+              "leg": 0.12998773157596588,
+              "wheel": 2.2695322036743164,
+              "arm": 0.3055382966995239
+            }
+          }
+        },
+        {
+          "episode_id": 730877,
+          "ball_count": 3,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.324726641730945,
+            "base_yaw_rad": 0.3487566941187217,
+            "base_height_m": 0.0632579997244477,
+            "base_tilt_rad": 0.14926682206089473,
+            "leg_rad": 0.2398619243320019,
+            "arm_rad": 0.28664771019932256,
+            "tcp_m": 0.5173533547200688,
+            "wheel_center_body_m": 0.11437019613002093
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.6954028010368347,
+            "action_rmse": {
+              "leg": 0.1281331479549408,
+              "wheel": 2.5562314987182617,
+              "arm": 0.2904774248600006
+            }
+          }
+        },
+        {
+          "episode_id": 730561,
+          "ball_count": 3,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.29586351114621323,
+            "base_yaw_rad": 0.3411343393011582,
+            "base_height_m": 0.06072692313682763,
+            "base_tilt_rad": 0.14542642613754747,
+            "leg_rad": 0.24287552690548045,
+            "arm_rad": 0.26998950899643537,
+            "tcp_m": 0.4866775111502292,
+            "wheel_center_body_m": 0.11320347178918437
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.7005881667137146,
+            "action_rmse": {
+              "leg": 0.12695379555225372,
+              "wheel": 2.488562822341919,
+              "arm": 0.2799212634563446
+            }
+          }
+        },
+        {
+          "episode_id": 730881,
+          "ball_count": 3,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.38208017664394867,
+            "base_yaw_rad": 0.38559002440461915,
+            "base_height_m": 0.07202384926398885,
+            "base_tilt_rad": 0.161857643281755,
+            "leg_rad": 0.25519599099832047,
+            "arm_rad": 0.3680332363451928,
+            "tcp_m": 0.6005471110897819,
+            "wheel_center_body_m": 0.11966396113702137
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.7321794033050537,
+            "action_rmse": {
+              "leg": 0.13238395750522614,
+              "wheel": 2.674283981323242,
+              "arm": 0.33992624282836914
+            }
+          }
+        },
+        {
+          "episode_id": 730917,
+          "ball_count": 3,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.04818262724625207,
+            "base_yaw_rad": 0.13396251197435385,
+            "base_height_m": 0.028367265974771665,
+            "base_tilt_rad": 0.035921151858590454,
+            "leg_rad": 0.15729682028742512,
+            "arm_rad": 0.24481819053109488,
+            "tcp_m": 0.17611720173013448,
+            "wheel_center_body_m": 0.0631994809471771
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.5680449604988098,
+            "action_rmse": {
+              "leg": 0.10804776102304459,
+              "wheel": 2.2771260738372803,
+              "arm": 0.2725904583930969
+            }
+          }
+        },
+        {
+          "episode_id": 730200,
+          "ball_count": 4,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.13137095825586187,
+            "base_yaw_rad": 0.07284717979200085,
+            "base_height_m": 0.02055580132626326,
+            "base_tilt_rad": 0.028342984943820735,
+            "leg_rad": 0.1198164496783852,
+            "arm_rad": 0.21035489689711842,
+            "tcp_m": 0.17408447495376164,
+            "wheel_center_body_m": 0.04807372262771712
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.5339164137840271,
+            "action_rmse": {
+              "leg": 0.09270112216472626,
+              "wheel": 3.536917209625244,
+              "arm": 0.2328142374753952
+            }
+          }
+        },
+        {
+          "episode_id": 730053,
+          "ball_count": 4,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.35898451263310077,
+            "base_yaw_rad": 0.395939422780753,
+            "base_height_m": 0.07124030837619413,
+            "base_tilt_rad": 0.15943304384364476,
+            "leg_rad": 0.24734702494922275,
+            "arm_rad": 0.3674850062539937,
+            "tcp_m": 0.5858239646679145,
+            "wheel_center_body_m": 0.11705693969679344
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.7399662137031555,
+            "action_rmse": {
+              "leg": 0.13129180669784546,
+              "wheel": 2.6761581897735596,
+              "arm": 0.33873775601387024
+            }
+          }
+        },
+        {
+          "episode_id": 730821,
+          "ball_count": 4,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.0961594471572276,
+            "base_yaw_rad": 0.14498643935859687,
+            "base_height_m": 0.01469004116583402,
+            "base_tilt_rad": 0.020652474709095012,
+            "leg_rad": 0.07483700516427577,
+            "arm_rad": 0.13001819590427943,
+            "tcp_m": 0.16494457108277935,
+            "wheel_center_body_m": 0.03222645302087072
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.68735671043396,
+            "action_rmse": {
+              "leg": 0.1132083311676979,
+              "wheel": 2.352816581726074,
+              "arm": 0.22607141733169556
+            }
+          }
+        },
+        {
+          "episode_id": 730960,
+          "ball_count": 4,
+          "success": false,
+          "placements": 0,
+          "end_reason": "basket_heading_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.11276437405068848,
+            "base_yaw_rad": 0.8483928531607059,
+            "base_height_m": 0.049075277920163876,
+            "base_tilt_rad": 0.09117624170915514,
+            "leg_rad": 0.20633478715586628,
+            "arm_rad": 0.26940674976113693,
+            "tcp_m": 0.439416572531148,
+            "wheel_center_body_m": 0.08902441050691412
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.7116981148719788,
+            "action_rmse": {
+              "leg": 0.1304035782814026,
+              "wheel": 2.035867929458618,
+              "arm": 0.24261662364006042
+            }
+          }
+        },
+        {
+          "episode_id": 730979,
+          "ball_count": 4,
+          "success": false,
+          "placements": 0,
+          "end_reason": "basket_heading_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.09192772397836585,
+            "base_yaw_rad": 0.7144120288835097,
+            "base_height_m": 0.04686269194909788,
+            "base_tilt_rad": 0.08920451989698144,
+            "leg_rad": 0.2146318850304687,
+            "arm_rad": 0.23828964404134081,
+            "tcp_m": 0.3872681457316749,
+            "wheel_center_body_m": 0.09153101772800055
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.7144505381584167,
+            "action_rmse": {
+              "leg": 0.13192452490329742,
+              "wheel": 1.7981157302856445,
+              "arm": 0.20939795672893524
+            }
+          }
+        }
+      ]
+    },
+    "best8467_best": {
+      "source": {
+        "encoder": {
+          "path": "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/cvae_student_expert_20261227_202544/train/best.pt",
+          "sha256": "cc7b81a687353319673e5fffe144dd7575b5b3f999ded3337012e59508d9d737"
+        },
+        "decoder": {
+          "path": "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/cvae_teacher_transfer_20261228_104101/rl/checkpoints/block_00006237/teacher.pt",
+          "sha256": "1b230d15ca146055eedc6defc1cc45758db7e526cf0a34f537b8b572a3db98ce"
+        },
+        "source_teacher": {
+          "path": "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/cvae_teacher_rl_20261226_143320/checkpoints/block_00010149/teacher.pt",
+          "sha256": "409c90706c39a862d6b0f98be37f868f377d2c1f8ed0ceea5c26671cd1301e35"
+        },
+        "encoder_input": "history_task_command",
+        "latent": "tanh_student_mean",
+        "jaw": "reference",
+        "seed": 731
+      },
+      "score": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        -0.7014221637526413
+      ],
+      "end_reasons": {
+        "grasp_end_timeout": 20
+      },
+      "scenes": [
+        {
+          "episode_id": 730733,
+          "ball_count": 1,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.12867820437705993,
+            "base_yaw_rad": 0.07892279464664076,
+            "base_height_m": 0.020091880522222647,
+            "base_tilt_rad": 0.02298986295913315,
+            "leg_rad": 0.08325661018565526,
+            "arm_rad": 0.2437065755873702,
+            "tcp_m": 0.1900584150153574,
+            "wheel_center_body_m": 0.030602739830667837
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.7617630362510681,
+            "action_rmse": {
+              "leg": 0.11494511365890503,
+              "wheel": 2.093127489089966,
+              "arm": 0.26259908080101013
+            }
+          }
+        },
+        {
+          "episode_id": 730503,
+          "ball_count": 1,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.17918987182849036,
+            "base_yaw_rad": 0.17591726074925812,
+            "base_height_m": 0.013571395577732973,
+            "base_tilt_rad": 0.02048006680378609,
+            "leg_rad": 0.10888393006696773,
+            "arm_rad": 0.16597581463261502,
+            "tcp_m": 0.21129737454889852,
+            "wheel_center_body_m": 0.04725552466942385
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.6625434160232544,
+            "action_rmse": {
+              "leg": 0.11339911073446274,
+              "wheel": 2.6187291145324707,
+              "arm": 0.21534700691699982
+            }
+          }
+        },
+        {
+          "episode_id": 730263,
+          "ball_count": 1,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.09494933561243338,
+            "base_yaw_rad": 0.052739561190142,
+            "base_height_m": 0.0174878694786093,
+            "base_tilt_rad": 0.024828817318630785,
+            "leg_rad": 0.21584602864288693,
+            "arm_rad": 0.1908428666419707,
+            "tcp_m": 0.16817478931668695,
+            "wheel_center_body_m": 0.08390907151691136
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.759113609790802,
+            "action_rmse": {
+              "leg": 0.09790271520614624,
+              "wheel": 2.1070969104766846,
+              "arm": 0.16642269492149353
+            }
+          }
+        },
+        {
+          "episode_id": 730643,
+          "ball_count": 1,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.12193289230857038,
+            "base_yaw_rad": 0.13512891257831455,
+            "base_height_m": 0.019152354742741066,
+            "base_tilt_rad": 0.029006588985348525,
+            "leg_rad": 0.1619695560442999,
+            "arm_rad": 0.20070542689961188,
+            "tcp_m": 0.15812883556193685,
+            "wheel_center_body_m": 0.06848889051012925
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.7063682079315186,
+            "action_rmse": {
+              "leg": 0.11151159554719925,
+              "wheel": 2.866974115371704,
+              "arm": 0.2624720335006714
+            }
+          }
+        },
+        {
+          "episode_id": 730850,
+          "ball_count": 1,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.12139532062740216,
+            "base_yaw_rad": 0.048465531134128194,
+            "base_height_m": 0.016884363202913612,
+            "base_tilt_rad": 0.019600485907385133,
+            "leg_rad": 0.06258294805442575,
+            "arm_rad": 0.22622432378094987,
+            "tcp_m": 0.16668244496648138,
+            "wheel_center_body_m": 0.02517295242679915
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.5445915460586548,
+            "action_rmse": {
+              "leg": 0.09035172313451767,
+              "wheel": 2.727465867996216,
+              "arm": 0.2580444812774658
+            }
+          }
+        },
+        {
+          "episode_id": 730481,
+          "ball_count": 2,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.09420221245221386,
+            "base_yaw_rad": 0.2076104886672092,
+            "base_height_m": 0.01682682673760864,
+            "base_tilt_rad": 0.022434330184441895,
+            "leg_rad": 0.17403071555153707,
+            "arm_rad": 0.13613310661325762,
+            "tcp_m": 0.16420627245712924,
+            "wheel_center_body_m": 0.07178182555234969
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.4005616009235382,
+            "action_rmse": {
+              "leg": 0.08958366513252258,
+              "wheel": 2.1708199977874756,
+              "arm": 0.15145131945610046
+            }
+          }
+        },
+        {
+          "episode_id": 730460,
+          "ball_count": 2,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.3497166084028407,
+            "base_yaw_rad": 0.5227182734384903,
+            "base_height_m": 0.03536972843461055,
+            "base_tilt_rad": 0.06802738249392803,
+            "leg_rad": 0.22854532813927833,
+            "arm_rad": 0.2538535675293846,
+            "tcp_m": 0.6105840267109603,
+            "wheel_center_body_m": 0.08810322660631016
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.8123253583908081,
+            "action_rmse": {
+              "leg": 0.138465017080307,
+              "wheel": 1.912960171699524,
+              "arm": 0.2131013572216034
+            }
+          }
+        },
+        {
+          "episode_id": 730578,
+          "ball_count": 2,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.11808556609316596,
+            "base_yaw_rad": 0.26105267732179704,
+            "base_height_m": 0.01987824709717747,
+            "base_tilt_rad": 0.026563894952170715,
+            "leg_rad": 0.18536293047799582,
+            "arm_rad": 0.13483822765011497,
+            "tcp_m": 0.1976787923260909,
+            "wheel_center_body_m": 0.07578558137854906
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.4304380714893341,
+            "action_rmse": {
+              "leg": 0.10749869048595428,
+              "wheel": 2.02205228805542,
+              "arm": 0.14526762068271637
+            }
+          }
+        },
+        {
+          "episode_id": 730744,
+          "ball_count": 2,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.22932530643614454,
+            "base_yaw_rad": 0.23723387604999788,
+            "base_height_m": 0.026213020087754023,
+            "base_tilt_rad": 0.0320387508845249,
+            "leg_rad": 0.19255721176225923,
+            "arm_rad": 0.24627235907966413,
+            "tcp_m": 0.35257082761883646,
+            "wheel_center_body_m": 0.06912367874626345
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.8782804012298584,
+            "action_rmse": {
+              "leg": 0.14384979009628296,
+              "wheel": 1.4494812488555908,
+              "arm": 0.26166343688964844
+            }
+          }
+        },
+        {
+          "episode_id": 730665,
+          "ball_count": 2,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.09165235353711608,
+            "base_yaw_rad": 0.1026038159690298,
+            "base_height_m": 0.011673554526960277,
+            "base_tilt_rad": 0.0129461603463687,
+            "leg_rad": 0.18942379239867702,
+            "arm_rad": 0.1435513573117214,
+            "tcp_m": 0.12995118878336162,
+            "wheel_center_body_m": 0.0740662361613661
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.4669865369796753,
+            "action_rmse": {
+              "leg": 0.09021607041358948,
+              "wheel": 2.2191991806030273,
+              "arm": 0.14526310563087463
+            }
+          }
+        },
+        {
+          "episode_id": 730686,
+          "ball_count": 3,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.18867012524875962,
+            "base_yaw_rad": 0.31612699470306077,
+            "base_height_m": 0.02604743181199615,
+            "base_tilt_rad": 0.038640490230330754,
+            "leg_rad": 0.17085563889227265,
+            "arm_rad": 0.21752452867669803,
+            "tcp_m": 0.34136192021356365,
+            "wheel_center_body_m": 0.06135576705205237
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.8631969094276428,
+            "action_rmse": {
+              "leg": 0.14626552164554596,
+              "wheel": 1.6379327774047852,
+              "arm": 0.2195376604795456
+            }
+          }
+        },
+        {
+          "episode_id": 730877,
+          "ball_count": 3,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.35900088209264397,
+            "base_yaw_rad": 0.5024602409680369,
+            "base_height_m": 0.034761746653689474,
+            "base_tilt_rad": 0.06733606720068755,
+            "leg_rad": 0.17197910031913935,
+            "arm_rad": 0.24959058769987805,
+            "tcp_m": 0.6089438932037514,
+            "wheel_center_body_m": 0.07420603518738329
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.8076985478401184,
+            "action_rmse": {
+              "leg": 0.135984405875206,
+              "wheel": 1.7211941480636597,
+              "arm": 0.20580515265464783
+            }
+          }
+        },
+        {
+          "episode_id": 730561,
+          "ball_count": 3,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.3413712258344396,
+            "base_yaw_rad": 0.5148392858088516,
+            "base_height_m": 0.03414836985325137,
+            "base_tilt_rad": 0.065975230081831,
+            "leg_rad": 0.17826840067248206,
+            "arm_rad": 0.26479780234596156,
+            "tcp_m": 0.6031223000913193,
+            "wheel_center_body_m": 0.07527709701448555
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.8505825400352478,
+            "action_rmse": {
+              "leg": 0.13964113593101501,
+              "wheel": 1.7120709419250488,
+              "arm": 0.21133871376514435
+            }
+          }
+        },
+        {
+          "episode_id": 730881,
+          "ball_count": 3,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.26213932502678905,
+            "base_yaw_rad": 0.30256981866528493,
+            "base_height_m": 0.02667981540937863,
+            "base_tilt_rad": 0.024370114897394716,
+            "leg_rad": 0.1878775395488212,
+            "arm_rad": 0.17992629840110952,
+            "tcp_m": 0.40665956872510617,
+            "wheel_center_body_m": 0.06785924921859882
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.804201602935791,
+            "action_rmse": {
+              "leg": 0.13791365921497345,
+              "wheel": 1.4562944173812866,
+              "arm": 0.19573290646076202
+            }
+          }
+        },
+        {
+          "episode_id": 730917,
+          "ball_count": 3,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.12992642825724227,
+            "base_yaw_rad": 0.28011134355030914,
+            "base_height_m": 0.02065901322221934,
+            "base_tilt_rad": 0.02742586838172517,
+            "leg_rad": 0.1842187178153619,
+            "arm_rad": 0.13951033039693675,
+            "tcp_m": 0.21860207637158227,
+            "wheel_center_body_m": 0.07526902116779878
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.47403737902641296,
+            "action_rmse": {
+              "leg": 0.11098725348711014,
+              "wheel": 1.988310694694519,
+              "arm": 0.1653670221567154
+            }
+          }
+        },
+        {
+          "episode_id": 730200,
+          "ball_count": 4,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.2259809148738674,
+            "base_yaw_rad": 0.23175959929045276,
+            "base_height_m": 0.016701713604429732,
+            "base_tilt_rad": 0.020708859830349924,
+            "leg_rad": 0.13126511752253442,
+            "arm_rad": 0.19283992580397,
+            "tcp_m": 0.32373780631499316,
+            "wheel_center_body_m": 0.047393788214497114
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.8715010285377502,
+            "action_rmse": {
+              "leg": 0.13535599410533905,
+              "wheel": 1.6270347833633423,
+              "arm": 0.1953977793455124
+            }
+          }
+        },
+        {
+          "episode_id": 730053,
+          "ball_count": 4,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.21704655265083378,
+            "base_yaw_rad": 0.2321972808775808,
+            "base_height_m": 0.01484397672289117,
+            "base_tilt_rad": 0.01764098933515366,
+            "leg_rad": 0.13415724574462265,
+            "arm_rad": 0.17890650572754171,
+            "tcp_m": 0.3010003613373586,
+            "wheel_center_body_m": 0.05006277848732395
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.8376767635345459,
+            "action_rmse": {
+              "leg": 0.13824580609798431,
+              "wheel": 1.514060139656067,
+              "arm": 0.17762883007526398
+            }
+          }
+        },
+        {
+          "episode_id": 730821,
+          "ball_count": 4,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.1034859343159043,
+            "base_yaw_rad": 0.23827339315505955,
+            "base_height_m": 0.019138704889571728,
+            "base_tilt_rad": 0.025215179282494078,
+            "leg_rad": 0.16462448073883013,
+            "arm_rad": 0.14577792816589316,
+            "tcp_m": 0.17565634961353396,
+            "wheel_center_body_m": 0.07072988009073193
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.46689870953559875,
+            "action_rmse": {
+              "leg": 0.09578089416027069,
+              "wheel": 2.501622200012207,
+              "arm": 0.17501619458198547
+            }
+          }
+        },
+        {
+          "episode_id": 730960,
+          "ball_count": 4,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.16635638705500055,
+            "base_yaw_rad": 0.2978363653317737,
+            "base_height_m": 0.02377374938355558,
+            "base_tilt_rad": 0.031004474326007725,
+            "leg_rad": 0.18930586467511912,
+            "arm_rad": 0.15118844037240747,
+            "tcp_m": 0.27015406604988584,
+            "wheel_center_body_m": 0.07815575119712574
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.430839478969574,
+            "action_rmse": {
+              "leg": 0.0985078513622284,
+              "wheel": 1.6592620611190796,
+              "arm": 0.12625089287757874
+            }
+          }
+        },
+        {
+          "episode_id": 730979,
+          "ball_count": 4,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.08273616019478061,
+            "base_yaw_rad": 0.19153660740276138,
+            "base_height_m": 0.016447031637751578,
+            "base_tilt_rad": 0.021478719627956035,
+            "leg_rad": 0.17537651731253817,
+            "arm_rad": 0.14176821005253148,
+            "tcp_m": 0.14260790508439158,
+            "wheel_center_body_m": 0.07204462912395958
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.41041916608810425,
+            "action_rmse": {
+              "leg": 0.08677288144826889,
+              "wheel": 2.2987966537475586,
+              "arm": 0.1640588939189911
+            }
+          }
+        }
+      ]
+    },
+    "best8467_new": {
+      "source": {
+        "encoder": {
+          "path": "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/cvae_student_expert_20261227_202544/train/best.pt",
+          "sha256": "cc7b81a687353319673e5fffe144dd7575b5b3f999ded3337012e59508d9d737"
+        },
+        "decoder": {
+          "path": "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/cvae_teacher_transfer_20261228_104101/rl/checkpoints/block_00012215/teacher.pt",
+          "sha256": "f846acfa34a5811a77a4ab871fce2ee3356ff6054231f1638f416c30b067f60e"
+        },
+        "source_teacher": {
+          "path": "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/cvae_teacher_rl_20261226_143320/checkpoints/block_00010149/teacher.pt",
+          "sha256": "409c90706c39a862d6b0f98be37f868f377d2c1f8ed0ceea5c26671cd1301e35"
+        },
+        "encoder_input": "history_task_command",
+        "latent": "tanh_student_mean",
+        "jaw": "reference",
+        "seed": 731
+      },
+      "score": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        -1.126093002378499
+      ],
+      "end_reasons": {
+        "grasp_end_timeout": 20
+      },
+      "scenes": [
+        {
+          "episode_id": 730733,
+          "ball_count": 1,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.2575182457749363,
+            "base_yaw_rad": 0.04354547224646438,
+            "base_height_m": 0.019717368096830598,
+            "base_tilt_rad": 0.02719143481287856,
+            "leg_rad": 0.09968781625529688,
+            "arm_rad": 0.19358473885353303,
+            "tcp_m": 0.2421263752455378,
+            "wheel_center_body_m": 0.03290952572305439
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.6919330954551697,
+            "action_rmse": {
+              "leg": 0.11741144210100174,
+              "wheel": 4.203245639801025,
+              "arm": 0.29884278774261475
+            }
+          }
+        },
+        {
+          "episode_id": 730503,
+          "ball_count": 1,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.3212391558278407,
+            "base_yaw_rad": 0.13748069361544027,
+            "base_height_m": 0.02511283836282643,
+            "base_tilt_rad": 0.034664209528248766,
+            "leg_rad": 0.11251653735292232,
+            "arm_rad": 0.22581485625514516,
+            "tcp_m": 0.34066109199953865,
+            "wheel_center_body_m": 0.04614791191179773
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.8897526264190674,
+            "action_rmse": {
+              "leg": 0.1301790177822113,
+              "wheel": 4.6506524085998535,
+              "arm": 0.2810860276222229
+            }
+          }
+        },
+        {
+          "episode_id": 730263,
+          "ball_count": 1,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.10348990333139145,
+            "base_yaw_rad": 0.08830685758548093,
+            "base_height_m": 0.011524516036587584,
+            "base_tilt_rad": 0.015160003354767445,
+            "leg_rad": 0.2100761189342745,
+            "arm_rad": 0.16155470113856618,
+            "tcp_m": 0.12152457633578334,
+            "wheel_center_body_m": 0.07224690978306718
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.4936051070690155,
+            "action_rmse": {
+              "leg": 0.10487855970859528,
+              "wheel": 2.813835859298706,
+              "arm": 0.23053042590618134
+            }
+          }
+        },
+        {
+          "episode_id": 730643,
+          "ball_count": 1,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.2952423106594773,
+            "base_yaw_rad": 0.16666757022769493,
+            "base_height_m": 0.03149201401095201,
+            "base_tilt_rad": 0.04644587679954888,
+            "leg_rad": 0.16399599413279745,
+            "arm_rad": 0.267323448870305,
+            "tcp_m": 0.3495030744662008,
+            "wheel_center_body_m": 0.06625954763119483
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.911129891872406,
+            "action_rmse": {
+              "leg": 0.12547646462917328,
+              "wheel": 3.9893271923065186,
+              "arm": 0.3003532588481903
+            }
+          }
+        },
+        {
+          "episode_id": 730850,
+          "ball_count": 1,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.24212605621869232,
+            "base_yaw_rad": 0.05970489806470201,
+            "base_height_m": 0.02511597005671165,
+            "base_tilt_rad": 0.034281705579142445,
+            "leg_rad": 0.12991571365357588,
+            "arm_rad": 0.27423959270314363,
+            "tcp_m": 0.25632542678060494,
+            "wheel_center_body_m": 0.04152522208956506
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.8273564577102661,
+            "action_rmse": {
+              "leg": 0.1177891418337822,
+              "wheel": 4.109251976013184,
+              "arm": 0.36149832606315613
+            }
+          }
+        },
+        {
+          "episode_id": 730481,
+          "ball_count": 2,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.19394573775964716,
+            "base_yaw_rad": 0.3125602721218166,
+            "base_height_m": 0.020124144085677306,
+            "base_tilt_rad": 0.02314563497757141,
+            "leg_rad": 0.19152297628248793,
+            "arm_rad": 0.14594354921277272,
+            "tcp_m": 0.3596612974534748,
+            "wheel_center_body_m": 0.07436005041671286
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.5906773209571838,
+            "action_rmse": {
+              "leg": 0.09351301193237305,
+              "wheel": 1.6002709865570068,
+              "arm": 0.21154874563217163
+            }
+          }
+        },
+        {
+          "episode_id": 730460,
+          "ball_count": 2,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.5708377698079449,
+            "base_yaw_rad": 0.7139596792748856,
+            "base_height_m": 0.06338248185901553,
+            "base_tilt_rad": 0.13483996876796206,
+            "leg_rad": 0.2983170060320114,
+            "arm_rad": 0.29525339428108227,
+            "tcp_m": 0.8733559092351616,
+            "wheel_center_body_m": 0.12423039100760055
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.5062093138694763,
+            "action_rmse": {
+              "leg": 0.08868955820798874,
+              "wheel": 2.6171646118164062,
+              "arm": 0.251397967338562
+            }
+          }
+        },
+        {
+          "episode_id": 730578,
+          "ball_count": 2,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.27967151226564796,
+            "base_yaw_rad": 0.36576196601896815,
+            "base_height_m": 0.014224707185676646,
+            "base_tilt_rad": 0.01919437768041867,
+            "leg_rad": 0.18148006615101778,
+            "arm_rad": 0.10352538864824389,
+            "tcp_m": 0.4430517953111169,
+            "wheel_center_body_m": 0.07253952404759315
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.645656406879425,
+            "action_rmse": {
+              "leg": 0.11438971012830734,
+              "wheel": 1.8323866128921509,
+              "arm": 0.18043768405914307
+            }
+          }
+        },
+        {
+          "episode_id": 730744,
+          "ball_count": 2,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.3126925642565386,
+            "base_yaw_rad": 0.12205678792607198,
+            "base_height_m": 0.028260384331202294,
+            "base_tilt_rad": 0.038578371883622856,
+            "leg_rad": 0.18111446461200656,
+            "arm_rad": 0.26914470778560007,
+            "tcp_m": 0.3447634593525764,
+            "wheel_center_body_m": 0.061394370452577236
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.9380890130996704,
+            "action_rmse": {
+              "leg": 0.14744994044303894,
+              "wheel": 3.9717729091644287,
+              "arm": 0.31535235047340393
+            }
+          }
+        },
+        {
+          "episode_id": 730665,
+          "ball_count": 2,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.15893860781249416,
+            "base_yaw_rad": 0.22523514325385247,
+            "base_height_m": 0.014311840895750388,
+            "base_tilt_rad": 0.01717984939386818,
+            "leg_rad": 0.191106195458467,
+            "arm_rad": 0.11666181768228083,
+            "tcp_m": 0.2898677889390772,
+            "wheel_center_body_m": 0.07482628784639492
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.5566015243530273,
+            "action_rmse": {
+              "leg": 0.09785375744104385,
+              "wheel": 1.6657311916351318,
+              "arm": 0.20928235352039337
+            }
+          }
+        },
+        {
+          "episode_id": 730686,
+          "ball_count": 3,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.5224369282834845,
+            "base_yaw_rad": 0.7671888224900161,
+            "base_height_m": 0.06310418343780605,
+            "base_tilt_rad": 0.13122972757824683,
+            "leg_rad": 0.28227631009591636,
+            "arm_rad": 0.2922076019033056,
+            "tcp_m": 0.8535521318798877,
+            "wheel_center_body_m": 0.1195092033676855
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.48593905568122864,
+            "action_rmse": {
+              "leg": 0.08770640194416046,
+              "wheel": 2.45694637298584,
+              "arm": 0.24142616987228394
+            }
+          }
+        },
+        {
+          "episode_id": 730877,
+          "ball_count": 3,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.5767826535437114,
+            "base_yaw_rad": 0.7073503715371516,
+            "base_height_m": 0.06288859446135403,
+            "base_tilt_rad": 0.1381264425337901,
+            "leg_rad": 0.2597532657037871,
+            "arm_rad": 0.28735657834290923,
+            "tcp_m": 0.8804742584382527,
+            "wheel_center_body_m": 0.11886338506108589
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.4632006585597992,
+            "action_rmse": {
+              "leg": 0.08284424990415573,
+              "wheel": 2.3569774627685547,
+              "arm": 0.24118834733963013
+            }
+          }
+        },
+        {
+          "episode_id": 730561,
+          "ball_count": 3,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.5355509126217577,
+            "base_yaw_rad": 0.7163426674217455,
+            "base_height_m": 0.06049566668797233,
+            "base_tilt_rad": 0.13258696268409806,
+            "leg_rad": 0.26653302412413526,
+            "arm_rad": 0.2723276308464519,
+            "tcp_m": 0.8430434705786617,
+            "wheel_center_body_m": 0.11833310616337504
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.4661163091659546,
+            "action_rmse": {
+              "leg": 0.08523712307214737,
+              "wheel": 2.3969738483428955,
+              "arm": 0.2288379669189453
+            }
+          }
+        },
+        {
+          "episode_id": 730881,
+          "ball_count": 3,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.6672177811803732,
+            "base_yaw_rad": 0.7286976410372707,
+            "base_height_m": 0.07209024359237753,
+            "base_tilt_rad": 0.13797953443813055,
+            "leg_rad": 0.30232808821224744,
+            "arm_rad": 0.3951154101402824,
+            "tcp_m": 0.966780382438536,
+            "wheel_center_body_m": 0.12818506527904203
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.5660373568534851,
+            "action_rmse": {
+              "leg": 0.0927046686410904,
+              "wheel": 2.875702142715454,
+              "arm": 0.318246990442276
+            }
+          }
+        },
+        {
+          "episode_id": 730917,
+          "ball_count": 3,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.30512083593877565,
+            "base_yaw_rad": 0.4567397879252705,
+            "base_height_m": 0.026225342840081083,
+            "base_tilt_rad": 0.031112388541056024,
+            "leg_rad": 0.20139578911160771,
+            "arm_rad": 0.17204000490774915,
+            "tcp_m": 0.5389170178607338,
+            "wheel_center_body_m": 0.08132039765685736
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.6578176021575928,
+            "action_rmse": {
+              "leg": 0.10747812688350677,
+              "wheel": 1.6031279563903809,
+              "arm": 0.22655054926872253
+            }
+          }
+        },
+        {
+          "episode_id": 730200,
+          "ball_count": 4,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.3621877944658546,
+            "base_yaw_rad": 0.4992903181079304,
+            "base_height_m": 0.04598248825685617,
+            "base_tilt_rad": 0.08658848963708676,
+            "leg_rad": 0.23457012699321939,
+            "arm_rad": 0.2686122454458261,
+            "tcp_m": 0.6070962721849875,
+            "wheel_center_body_m": 0.09563919037361182
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.8291711807250977,
+            "action_rmse": {
+              "leg": 0.14312760531902313,
+              "wheel": 2.2991511821746826,
+              "arm": 0.23289811611175537
+            }
+          }
+        },
+        {
+          "episode_id": 730053,
+          "ball_count": 4,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.6100838405144385,
+            "base_yaw_rad": 0.7640756173002217,
+            "base_height_m": 0.06864980649003052,
+            "base_tilt_rad": 0.1408511636824273,
+            "leg_rad": 0.2882841324519086,
+            "arm_rad": 0.3398232533054197,
+            "tcp_m": 0.9334020262137871,
+            "wheel_center_body_m": 0.12401227641383737
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.5152034163475037,
+            "action_rmse": {
+              "leg": 0.08846449106931686,
+              "wheel": 2.5924134254455566,
+              "arm": 0.2759850323200226
+            }
+          }
+        },
+        {
+          "episode_id": 730821,
+          "ball_count": 4,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.23865480017911886,
+            "base_yaw_rad": 0.3420471936044924,
+            "base_height_m": 0.013204816984827535,
+            "base_tilt_rad": 0.01716666876154556,
+            "leg_rad": 0.1563499297222033,
+            "arm_rad": 0.10252633682006253,
+            "tcp_m": 0.39783009173655937,
+            "wheel_center_body_m": 0.06626467881165385
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.646681547164917,
+            "action_rmse": {
+              "leg": 0.10661222040653229,
+              "wheel": 1.9925084114074707,
+              "arm": 0.17306527495384216
+            }
+          }
+        },
+        {
+          "episode_id": 730960,
+          "ball_count": 4,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.33464305606378764,
+            "base_yaw_rad": 0.44781366267654704,
+            "base_height_m": 0.08302771967224075,
+            "base_tilt_rad": 0.10108487339055497,
+            "leg_rad": 0.31884874247318185,
+            "arm_rad": 0.3231694852632687,
+            "tcp_m": 0.593766228236,
+            "wheel_center_body_m": 0.12904041875387104
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.7917293310165405,
+            "action_rmse": {
+              "leg": 0.10818946361541748,
+              "wheel": 2.445697784423828,
+              "arm": 0.18168120086193085
+            }
+          }
+        },
+        {
+          "episode_id": 730979,
+          "ball_count": 4,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.1954350394648686,
+            "base_yaw_rad": 0.3245718798636916,
+            "base_height_m": 0.08774144793826336,
+            "base_tilt_rad": 0.10788370699173838,
+            "leg_rad": 0.36091800633481597,
+            "arm_rad": 0.28945719852237667,
+            "tcp_m": 0.41119086366359225,
+            "wheel_center_body_m": 0.13557589511205406
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.7640538811683655,
+            "action_rmse": {
+              "leg": 0.10691612213850021,
+              "wheel": 2.5866501331329346,
+              "arm": 0.1381484568119049
+            }
+          }
+        }
+      ]
+    },
+    "best8467_original": {
+      "source": {
+        "encoder": {
+          "path": "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/cvae_student_expert_20261227_202544/train/best.pt",
+          "sha256": "cc7b81a687353319673e5fffe144dd7575b5b3f999ded3337012e59508d9d737"
+        },
+        "decoder": {
+          "path": "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/cvae_teacher_rl_20261226_143320/checkpoints/block_00010149/teacher.pt",
+          "sha256": "409c90706c39a862d6b0f98be37f868f377d2c1f8ed0ceea5c26671cd1301e35"
+        },
+        "source_teacher": {
+          "path": "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/cvae_teacher_rl_20261226_143320/checkpoints/block_00010149/teacher.pt",
+          "sha256": "409c90706c39a862d6b0f98be37f868f377d2c1f8ed0ceea5c26671cd1301e35"
+        },
+        "encoder_input": "history_task_command",
+        "latent": "tanh_student_mean",
+        "jaw": "reference",
+        "seed": 731
+      },
+      "score": [
+        3,
+        3,
+        5,
+        0,
+        -2,
+        5,
+        -0.2004620480115502
+      ],
+      "end_reasons": {
+        "task_completed": 3,
+        "grasp_end_timeout": 15,
+        "assist_drop": 2
+      },
+      "scenes": [
+        {
+          "episode_id": 730733,
+          "ball_count": 1,
+          "success": true,
+          "placements": 1,
+          "end_reason": "task_completed",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.05921031502012746,
+            "base_yaw_rad": 0.041694773290982194,
+            "base_height_m": 0.005672822631254194,
+            "base_tilt_rad": 0.01036143565277942,
+            "leg_rad": 0.07960541354066915,
+            "arm_rad": 0.01772260042792546,
+            "tcp_m": 0.07405430614586035,
+            "wheel_center_body_m": 0.03540236677785951
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.11066032201051712,
+            "action_rmse": {
+              "leg": 0.08503973484039307,
+              "wheel": 0.9406998157501221,
+              "arm": 0.032792169600725174
+            }
+          }
+        },
+        {
+          "episode_id": 730503,
+          "ball_count": 1,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.19471970843996284,
+            "base_yaw_rad": 0.16537400740292865,
+            "base_height_m": 0.004735932763136483,
+            "base_tilt_rad": 0.006988824625719324,
+            "leg_rad": 0.09232668200829737,
+            "arm_rad": 0.02301870744334309,
+            "tcp_m": 0.23317986764148896,
+            "wheel_center_body_m": 0.03633843318203096
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.4371892213821411,
+            "action_rmse": {
+              "leg": 0.12511134147644043,
+              "wheel": 2.389115810394287,
+              "arm": 0.0652812048792839
+            }
+          }
+        },
+        {
+          "episode_id": 730263,
+          "ball_count": 1,
+          "success": true,
+          "placements": 1,
+          "end_reason": "task_completed",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.05316602003403002,
+            "base_yaw_rad": 0.045200844430437086,
+            "base_height_m": 0.003244498070260648,
+            "base_tilt_rad": 0.009737303999736331,
+            "leg_rad": 0.10338226615200762,
+            "arm_rad": 0.02135424871376435,
+            "tcp_m": 0.0689559279498286,
+            "wheel_center_body_m": 0.04266750076401951
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.1584642231464386,
+            "action_rmse": {
+              "leg": 0.08119450509548187,
+              "wheel": 1.2757267951965332,
+              "arm": 0.03337206318974495
+            }
+          }
+        },
+        {
+          "episode_id": 730643,
+          "ball_count": 1,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.08668717219738459,
+            "base_yaw_rad": 0.11867537979015948,
+            "base_height_m": 0.0043559735896349094,
+            "base_tilt_rad": 0.006809287034893099,
+            "leg_rad": 0.1238220690225521,
+            "arm_rad": 0.018223158779957956,
+            "tcp_m": 0.121116124777676,
+            "wheel_center_body_m": 0.047513830913522306
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.32428088784217834,
+            "action_rmse": {
+              "leg": 0.11063580960035324,
+              "wheel": 1.6070595979690552,
+              "arm": 0.05858850106596947
+            }
+          }
+        },
+        {
+          "episode_id": 730850,
+          "ball_count": 1,
+          "success": true,
+          "placements": 1,
+          "end_reason": "task_completed",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.019896940191692344,
+            "base_yaw_rad": 0.01634339031210192,
+            "base_height_m": 0.0038373526969561946,
+            "base_tilt_rad": 0.004496915667540477,
+            "leg_rad": 0.05187351438614796,
+            "arm_rad": 0.0259220090284355,
+            "tcp_m": 0.026984950032688658,
+            "wheel_center_body_m": 0.022247418045566972
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.10255938768386841,
+            "action_rmse": {
+              "leg": 0.07015639543533325,
+              "wheel": 0.6484231352806091,
+              "arm": 0.03909091651439667
+            }
+          }
+        },
+        {
+          "episode_id": 730481,
+          "ball_count": 2,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.04392573283982455,
+            "base_yaw_rad": 0.03126916223141521,
+            "base_height_m": 0.003080662385816029,
+            "base_tilt_rad": 0.005315846865825192,
+            "leg_rad": 0.0704203928116311,
+            "arm_rad": 0.013816439849121552,
+            "tcp_m": 0.04944302063033718,
+            "wheel_center_body_m": 0.02750696375138408
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.19967558979988098,
+            "action_rmse": {
+              "leg": 0.08835351467132568,
+              "wheel": 1.281375765800476,
+              "arm": 0.0403846837580204
+            }
+          }
+        },
+        {
+          "episode_id": 730460,
+          "ball_count": 2,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.04823973678225138,
+            "base_yaw_rad": 0.03882135689014786,
+            "base_height_m": 0.0034165696374816655,
+            "base_tilt_rad": 0.011032533749122157,
+            "leg_rad": 0.1349052229548786,
+            "arm_rad": 0.020166777093313767,
+            "tcp_m": 0.05602685079616802,
+            "wheel_center_body_m": 0.04726822664530309
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.1642506867647171,
+            "action_rmse": {
+              "leg": 0.07512188702821732,
+              "wheel": 0.9022974967956543,
+              "arm": 0.03654467687010765
+            }
+          }
+        },
+        {
+          "episode_id": 730578,
+          "ball_count": 2,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.05208646978804487,
+            "base_yaw_rad": 0.029124699100806603,
+            "base_height_m": 0.0026489871662906425,
+            "base_tilt_rad": 0.006073965460796616,
+            "leg_rad": 0.07348244832880098,
+            "arm_rad": 0.016347875204577696,
+            "tcp_m": 0.05881943425051609,
+            "wheel_center_body_m": 0.02805471426143477
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.1565750688314438,
+            "action_rmse": {
+              "leg": 0.08314931392669678,
+              "wheel": 1.1790270805358887,
+              "arm": 0.030721697956323624
+            }
+          }
+        },
+        {
+          "episode_id": 730744,
+          "ball_count": 2,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.04871912496863095,
+            "base_yaw_rad": 0.036039880322352974,
+            "base_height_m": 0.002771947466952907,
+            "base_tilt_rad": 0.007719177359611425,
+            "leg_rad": 0.14071756801853974,
+            "arm_rad": 0.02641151347344698,
+            "tcp_m": 0.054787847446273796,
+            "wheel_center_body_m": 0.04925319285145439
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.17688998579978943,
+            "action_rmse": {
+              "leg": 0.06917200237512589,
+              "wheel": 0.9308533668518066,
+              "arm": 0.04648909345269203
+            }
+          }
+        },
+        {
+          "episode_id": 730665,
+          "ball_count": 2,
+          "success": false,
+          "placements": 0,
+          "end_reason": "assist_drop",
+          "falls": 0,
+          "drops": 1,
+          "tracking": {
+            "base_xy_m": 0.060084894259888326,
+            "base_yaw_rad": 0.036428792005106715,
+            "base_height_m": 0.0052934184651758625,
+            "base_tilt_rad": 0.007907537292376341,
+            "leg_rad": 0.09562209505296455,
+            "arm_rad": 0.014070989279383297,
+            "tcp_m": 0.0699517628461856,
+            "wheel_center_body_m": 0.040680440685597584
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.15445668995380402,
+            "action_rmse": {
+              "leg": 0.08354341238737106,
+              "wheel": 1.1593416929244995,
+              "arm": 0.022053595632314682
+            }
+          }
+        },
+        {
+          "episode_id": 730686,
+          "ball_count": 3,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.04807026091902481,
+            "base_yaw_rad": 0.06448860608671243,
+            "base_height_m": 0.005147756803893774,
+            "base_tilt_rad": 0.01861870669771375,
+            "leg_rad": 0.13728031620618092,
+            "arm_rad": 0.016843496992245133,
+            "tcp_m": 0.06878309759020257,
+            "wheel_center_body_m": 0.0474709776506236
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.1330510526895523,
+            "action_rmse": {
+              "leg": 0.08669581264257431,
+              "wheel": 0.8810247182846069,
+              "arm": 0.023166796192526817
+            }
+          }
+        },
+        {
+          "episode_id": 730877,
+          "ball_count": 3,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.05129696043304136,
+            "base_yaw_rad": 0.035695763658492835,
+            "base_height_m": 0.0028002097759626888,
+            "base_tilt_rad": 0.008736000887259782,
+            "leg_rad": 0.06637859422499268,
+            "arm_rad": 0.02317760346008595,
+            "tcp_m": 0.05652542114742838,
+            "wheel_center_body_m": 0.02767224589298406
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.11215115338563919,
+            "action_rmse": {
+              "leg": 0.05918172374367714,
+              "wheel": 1.0598584413528442,
+              "arm": 0.029582800343632698
+            }
+          }
+        },
+        {
+          "episode_id": 730561,
+          "ball_count": 3,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.04763097139673796,
+            "base_yaw_rad": 0.03681331633806561,
+            "base_height_m": 0.0030542932827141347,
+            "base_tilt_rad": 0.0070503410932401004,
+            "leg_rad": 0.0712406202650119,
+            "arm_rad": 0.015267904752828697,
+            "tcp_m": 0.052830002676507865,
+            "wheel_center_body_m": 0.029058177044155368
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.10421611368656158,
+            "action_rmse": {
+              "leg": 0.060626253485679626,
+              "wheel": 1.0089153051376343,
+              "arm": 0.024711335077881813
+            }
+          }
+        },
+        {
+          "episode_id": 730881,
+          "ball_count": 3,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.05528791432196279,
+            "base_yaw_rad": 0.037238398695350894,
+            "base_height_m": 0.003611946092031478,
+            "base_tilt_rad": 0.010327789679496142,
+            "leg_rad": 0.1284644252996144,
+            "arm_rad": 0.018917802300429245,
+            "tcp_m": 0.06123955421311218,
+            "wheel_center_body_m": 0.04528910980115089
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.16269788146018982,
+            "action_rmse": {
+              "leg": 0.08307508379220963,
+              "wheel": 0.9323251843452454,
+              "arm": 0.03162519261240959
+            }
+          }
+        },
+        {
+          "episode_id": 730917,
+          "ball_count": 3,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.062052175858346235,
+            "base_yaw_rad": 0.02718145601854479,
+            "base_height_m": 0.004061095575701096,
+            "base_tilt_rad": 0.006324934298546515,
+            "leg_rad": 0.06403251438454831,
+            "arm_rad": 0.01580951422057434,
+            "tcp_m": 0.0659451589406057,
+            "wheel_center_body_m": 0.026261326033200517
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.1268392950296402,
+            "action_rmse": {
+              "leg": 0.07796583324670792,
+              "wheel": 1.3006374835968018,
+              "arm": 0.03355148062109947
+            }
+          }
+        },
+        {
+          "episode_id": 730200,
+          "ball_count": 4,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.0581874806812503,
+            "base_yaw_rad": 0.08281789146207576,
+            "base_height_m": 0.00682642917847707,
+            "base_tilt_rad": 0.024528729880111313,
+            "leg_rad": 0.15433243064990823,
+            "arm_rad": 0.02268333102447312,
+            "tcp_m": 0.08846218111922116,
+            "wheel_center_body_m": 0.05586806901085137
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.1324680745601654,
+            "action_rmse": {
+              "leg": 0.0686335638165474,
+              "wheel": 0.7697655558586121,
+              "arm": 0.033651404082775116
+            }
+          }
+        },
+        {
+          "episode_id": 730053,
+          "ball_count": 4,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.050911701380030525,
+            "base_yaw_rad": 0.044999043971787334,
+            "base_height_m": 0.004210536011571883,
+            "base_tilt_rad": 0.015765088271527755,
+            "leg_rad": 0.1306711814155204,
+            "arm_rad": 0.019273740006150578,
+            "tcp_m": 0.06215256262874635,
+            "wheel_center_body_m": 0.04530302698680011
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.15498846769332886,
+            "action_rmse": {
+              "leg": 0.08651021867990494,
+              "wheel": 0.8770002722740173,
+              "arm": 0.028972091153264046
+            }
+          }
+        },
+        {
+          "episode_id": 730821,
+          "ball_count": 4,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.048190934613854784,
+            "base_yaw_rad": 0.028656141922521645,
+            "base_height_m": 0.0032921304832969262,
+            "base_tilt_rad": 0.005678103007759424,
+            "leg_rad": 0.07936916165923827,
+            "arm_rad": 0.01460532580426823,
+            "tcp_m": 0.053718371314896575,
+            "wheel_center_body_m": 0.030374356172959346
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.2515588402748108,
+            "action_rmse": {
+              "leg": 0.10474852472543716,
+              "wheel": 1.3069736957550049,
+              "arm": 0.04776080325245857
+            }
+          }
+        },
+        {
+          "episode_id": 730960,
+          "ball_count": 4,
+          "success": false,
+          "placements": 0,
+          "end_reason": "grasp_end_timeout",
+          "falls": 0,
+          "drops": 0,
+          "tracking": {
+            "base_xy_m": 0.06400014577712497,
+            "base_yaw_rad": 0.0294252024318033,
+            "base_height_m": 0.0033590262919593154,
+            "base_tilt_rad": 0.005907880573620784,
+            "leg_rad": 0.06250563339238918,
+            "arm_rad": 0.0150654911389969,
+            "tcp_m": 0.06925469051914941,
+            "wheel_center_body_m": 0.024862190028534865
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.15109047293663025,
+            "action_rmse": {
+              "leg": 0.0796779990196228,
+              "wheel": 1.3353970050811768,
+              "arm": 0.034560516476631165
+            }
+          }
+        },
+        {
+          "episode_id": 730979,
+          "ball_count": 4,
+          "success": false,
+          "placements": 0,
+          "end_reason": "assist_drop",
+          "falls": 0,
+          "drops": 1,
+          "tracking": {
+            "base_xy_m": 0.054770321244698404,
+            "base_yaw_rad": 0.03724827722790688,
+            "base_height_m": 0.004724509367001994,
+            "base_tilt_rad": 0.009772370990641212,
+            "leg_rad": 0.08787942707256206,
+            "arm_rad": 0.012645016427059843,
+            "tcp_m": 0.06570426656892579,
+            "wheel_center_body_m": 0.03750080634411555
+          },
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ],
+          "cvae_same_state": {
+            "latent_mse": 0.18163645267486572,
+            "action_rmse": {
+              "leg": 0.10262197256088257,
+              "wheel": 1.1506065130233765,
+              "arm": 0.026430748403072357
+            }
+          }
+        }
+      ]
+    }
+  },
+  "fixed_inputs": {
+    "all": {
+      "samples": 8192,
+      "old_student_vs_old_posterior_latent_mse": 0.003689942415803671,
+      "old_student_vs_new_posterior_latent_mse": 0.05449522286653519,
+      "old_vs_new_posterior_latent_mse": 0.050930093973875046,
+      "prior_vs_new_posterior_latent_mse": 0.025037458166480064,
+      "original_student_vs_old_posterior_action_rms": {
+        "leg": 0.011292991228401661,
+        "wheel": 0.22106315195560455,
+        "arm": 0.004825848154723644
+      },
+      "swapped_student_vs_new_posterior_action_rms": {
+        "leg": 0.03659283369779587,
+        "wheel": 0.7205654978752136,
+        "arm": 0.032587867230176926
+      },
+      "decoder_only_change_with_student_latent_action_rms": {
+        "leg": 0.030529791489243507,
+        "wheel": 0.9257025122642517,
+        "arm": 0.04122051224112511
+      },
+      "native_prior_vs_new_posterior_action_rms": {
+        "leg": 0.029713544994592667,
+        "wheel": 0.6413674354553223,
+        "arm": 0.026132136583328247
+      }
+    },
+    "second_ball": {
+      "samples": 2625,
+      "old_student_vs_old_posterior_latent_mse": 0.0034329670015722513,
+      "old_student_vs_new_posterior_latent_mse": 0.05516360327601433,
+      "old_vs_new_posterior_latent_mse": 0.05182605981826782,
+      "prior_vs_new_posterior_latent_mse": 0.02487391047179699,
+      "original_student_vs_old_posterior_action_rms": {
+        "leg": 0.010397950187325478,
+        "wheel": 0.22506378591060638,
+        "arm": 0.004653994459658861
+      },
+      "swapped_student_vs_new_posterior_action_rms": {
+        "leg": 0.03754075989127159,
+        "wheel": 0.7378004193305969,
+        "arm": 0.032113004475831985
+      },
+      "decoder_only_change_with_student_latent_action_rms": {
+        "leg": 0.03053056262433529,
+        "wheel": 0.93768709897995,
+        "arm": 0.04095835983753204
+      },
+      "native_prior_vs_new_posterior_action_rms": {
+        "leg": 0.029471512883901596,
+        "wheel": 0.648796558380127,
+        "arm": 0.025802571326494217
+      }
+    }
+  }
+}

@@ -242,7 +242,7 @@ def main():
              and after["posterior_reconstruction"] < before["posterior_reconstruction"]
              and after["kl_per_dim"] < before["kl_per_dim"])
     report.extend(["", f"Best Prior 在新布局完成 {prior['success']}/{prior['count']} 场。该评测沿用参考夹爪及当前仿真任务接口。",
-                   "本次蒸馏准入检查要求旧验证完整成功最多下降 2 场、新验证成功和投放至少达到零样本水平，"
+                   "专家 Teacher 检查要求旧验证完整成功最多下降 2 场、新验证成功和投放至少达到零样本水平，"
                    "且 Posterior 重建与 KL 均改善。" + ("本次通过该检查。" if ready else "本次结果尚未达到该标准。"),
                    "", "[逐球、步态、近邻和表征明细](summary.json) · [训练曲线](training_curves.png)",
                    "", "实际训练命令保存于运行目录的 `train.command.sh`，迁移记录保存于 `rl/migration.json`。"])

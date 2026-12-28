@@ -1,0 +1,125 @@
+{
+  "identity": {
+    "controller": "a47b4c02b6531186281984d95ebcee2bed5e357a6a1e48e2785b86802c81d4b7",
+    "control": "12c25ec5f2d105783038bf76dbb981cbcaf0aee14344bffd3223c6c922e1d1be",
+    "execution": "m1_motion23_pure_pd",
+    "gripper": "reference_jaw_early_connect",
+    "policy_action": "m1_generator_stance_joint_offsets",
+    "teacher_sha256": "409c90706c39a862d6b0f98be37f868f377d2c1f8ed0ceea5c26671cd1301e35"
+  },
+  "student_sha256": "cc7b81a687353319673e5fffe144dd7575b5b3f999ded3337012e59508d9d737",
+  "tensor_counts": {
+    "named_parameters": 8,
+    "named_buffers": 10
+  },
+  "decoder_equal": true,
+  "tolerance": 1e-07,
+  "recovery": {
+    "steps": 20,
+    "xy": 0.35,
+    "orientation": 0.75,
+    "tcp": 0.3
+  },
+  "references": [
+    [
+      "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/ppo_b120.QMkruPLP/train/references/e7eaee7d9066-ff576bae4ca8-1-00000000000643dd",
+      "4cc0ed0972f91b64755172d327195a9f101313e2d189088e8abab5c47428f596",
+      "1fa311cc0cbac48e694686422157346f23fa52e8cc9204836a7f04cc56687a61"
+    ],
+    [
+      "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/ppo_b120.QMkruPLP/train/references/9ec1463f2459-1a63fb3410c5-000000000000003d",
+      "9bed023d20ebb6e53c070602fcf2e1d77c44c83444fb412a84c87ab5655d6b45",
+      "660ac8449e99a60b0dc3b8fa0ce77939e3478595065e494d8dcd8bd78262eb64"
+    ],
+    [
+      "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/ppo_b120.QMkruPLP/train/references/e7eaee7d9066-ff576bae4ca8-1-0000000000064520",
+      "83e2c76baa52cd3bb04e345ddc98a64c5e7bf16e88ae26107692827f4dfa1df7",
+      "72cdeb46d62c5c4d9cdd28198eaa9a1c7f74748bd7a0d5f6fa29d4e140191eef"
+    ],
+    [
+      "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/ppo_b120.QMkruPLP/train/references/e7eaee7d9066-ff576bae4ca8-1-00000000000644d9",
+      "23e3dd254edc49f245b1611f502f4623dd6b139ce847cdc2dcb553227508bf5d",
+      "40066e4cb4c1cb0723094fa2b0ef2201e37a04766f1dbc7fd8d7d8ddc958ee27"
+    ],
+    [
+      "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/ppo_b120.QMkruPLP/train/references/e7eaee7d9066-4eb5ec88097a-1-00000000000641b5",
+      "349c4aba775e86a3fd067785167b01c74d5c08c0b665268ff007c80fbb964c93",
+      "d22b76c776f37e008d096daa5a3069ece4bb4e23e5b7d4810a2d77132178853b"
+    ],
+    [
+      "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/ppo_b120.QMkruPLP/train/references/e7eaee7d9066-ff576bae4ca8-2-000000000006441a",
+      "880cd69157a20723f55abc82cca616ecda443ac54a06e277385fb74faffe3ea9",
+      "2196d78a98d159b5a50334645028c1d2c4254f51af2a6bb3e74188c3268ce40f"
+    ],
+    [
+      "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/ppo_b120.QMkruPLP/train/references/e7eaee7d9066-ff576bae4ca8-2-00000000000644da",
+      "c1b2c29aab2c60e5997c8faab6f057c4eeb4bbb7b1faafa08e7edd372d78835b",
+      "7238cf9e127d3780e278fdd5cda568a10a46b5e619ee5c4ef2196d212b5c15d1"
+    ],
+    [
+      "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/ppo_b120.QMkruPLP/train/references/e7eaee7d9066-ff576bae4ca8-2-00000000000644cb",
+      "194763ac275a3f590395f7d4786763e2d68eb34d4b9e9f85b74f5c1f36ee7b55",
+      "5d2da5e9805f010718a1c6be82b9f5ee22cadb68ece4fbdb21ff0969a22771f4"
+    ],
+    [
+      "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/ppo_b120.QMkruPLP/train/references/e7eaee7d9066-ff576bae4ca8-2-0000000000064411",
+      "38361bf816a67082e095d8fdcac9a975dbda247a2f3d032bd4ebed1f73e527c9",
+      "46705311396f8fed589c037fad8888333bb44dac32a58b6892e66893d20879a8"
+    ],
+    [
+      "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/ppo_b120.QMkruPLP/train/references/e7eaee7d9066-ff576bae4ca8-2-0000000000064554",
+      "df8941b5aab956f58e16e31f84336ea420bd1d0bee04c3909f8e73545c1b9e53",
+      "0ea542c89429184d814a29ab3682f0e4cb9593a4401255bacfeb625b33888416"
+    ],
+    [
+      "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/ppo_b120.QMkruPLP/train/references/e7eaee7d9066-4eb5ec88097a-3-00000000000642f8",
+      "86a2fca8d76d2f1a9f5d0e159f34504c586bf6eb1231a5237ee69317281808e9",
+      "8652adc646442d018d7f42e9811fe988d1f885c98410855027312ffba3b3f2ef"
+    ],
+    [
+      "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/ppo_b120.QMkruPLP/train/references/e7eaee7d9066-4eb5ec88097a-3-00000000000642f9",
+      "00fc7b1485f65e1a2e8e98bd19c236921b01bf4d36e28deef240e4f680869252",
+      "65205729d020e16dc9d8bc89ca7ec9b1a60e03bef2b88cc63b1e86673250ea04"
+    ],
+    [
+      "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/ppo_b120.QMkruPLP/train/references/e7eaee7d9066-4eb5ec88097a-3-000000000006419a",
+      "2e165158cdc16e307bbb848efbd3f819f19cd48436834d10c84e892d65e37a7b",
+      "97ef7a724002681f602e79f44845815c0db7ed14ee2ff490db9b9bf4d610b118"
+    ],
+    [
+      "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/ppo_b120.QMkruPLP/train/references/e7eaee7d9066-4eb5ec88097a-3-000000000006431e",
+      "83df5d97c252c0579b7c92cdc194d73dc0a67a3c04532faba5d078aa1c56007e",
+      "5435cc7904cc43fa2c56109595b0b6f2f03b991167026d50e75a54a1b21374da"
+    ],
+    [
+      "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/ppo_b120.QMkruPLP/train/references/e7eaee7d9066-4eb5ec88097a-3-00000000000641ff",
+      "2a9094774196af4f1e8c1b8c9c0976d6969992e9e89cf340e328317f5156c3cc",
+      "14425446bfd1382585c2116438e954518b8f22434ec3d99ec3bfd0e8e211809c"
+    ],
+    [
+      "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/ppo_b120.QMkruPLP/train/references/e7eaee7d9066-ff576bae4ca8-4-0000000000064514",
+      "3869cb7c4a302f01ed1221a2ff17ff0955b5d28771be44aaf990d300a540026e",
+      "e9071bd12a79305c91afb8541e98a4ea28313ca8ad2bb162d903db90f3da37a7"
+    ],
+    [
+      "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/ppo_b120.QMkruPLP/train/references/e7eaee7d9066-ff576bae4ca8-4-00000000000645c0",
+      "1c21ecf31963844c016eee3465bf4197059731b994f19aaf200eccbd9cf4b219",
+      "eac8de6b446c8f28efab71c01beefbca3f6a7733b0220269016e4ebabb2bffab"
+    ],
+    [
+      "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/ppo_b120.QMkruPLP/train/references/e7eaee7d9066-ff576bae4ca8-4-00000000000643bc",
+      "6e101c81610edd8e63b06679b0970de50d9851a82aae005cbbc2c28adb3326b4",
+      "c2491f87a7c4dd0704875c44903b3a238365a946bffd6a90417216fc8ecc8801"
+    ],
+    [
+      "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/ppo_b120.QMkruPLP/train/references/e7eaee7d9066-4eb5ec88097a-4-0000000000064195",
+      "0815be65814b6b1ebaae25947ba7bc040bf2d3af763b950fc8f7951363c657d1",
+      "b15d1a932cab27b992f30a17a776a924daa5e67f0e5e7117ae6046b1856d20c4"
+    ],
+    [
+      "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/ppo_b120.QMkruPLP/train/references/e7eaee7d9066-4eb5ec88097a-4-00000000000641e2",
+      "7e2d06e13de646ce132f8c323fd53804ab32020c10f8f3df0b6b47b8c30a3c61",
+      "2bb6bf901312609d9e8fee56411f7ea07232105c22c45c94ecb11465de2cb832"
+    ]
+  ]
+}

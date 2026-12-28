@@ -1,0 +1,26 @@
+{
+  "threshold_latent_mse": 0.0009140209876932204,
+  "low_latent_student_frames": 161,
+  "expert_action_p95_per_step_rmse": {
+    "leg": 0.009534597536953023,
+    "wheel": 0.1802265230179038,
+    "arm": 0.00645960131325029,
+    "jaw": 0.15168637493047957
+  },
+  "above_action_p95_among_low_latent": {
+    "leg": 0,
+    "wheel": 4,
+    "arm": 0,
+    "jaw": 0
+  },
+  "examples": {
+    "wheel": {
+      "episode": 740,
+      "tick": 5,
+      "phase": 0,
+      "task": 1,
+      "latent_mse": 0.0007998162182047963,
+      "action_step_rmse": 0.2385447919368744
+    }
+  }
+}

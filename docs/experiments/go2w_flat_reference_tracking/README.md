@@ -51,3 +51,7 @@ The corrected run resumed from iteration 5,300 and completed 45,000 iterations. 
 The follow-up keeps the V9 blind Actor and the original Motion Bank. It introduces [dual-Huber tracking](reward_redesign.md) and [clip-length episodes with speed stages](sampling_correction.md). The Phase A scratch configuration is `tools/go2w_reference/v9_reference_huber_training_config.json`. See the [training command and GPU validation](training_report.md#huber-版完整链路验证).
 
 The Phase A scratch run is complete. Ordinary-stand evaluation shows stable longitudinal rolling and substantial yaw progress, with lateral movement and repeatable diagonal support still missing. See the [closed-loop evaluation, videos and WM intervention measurements](evaluation_report.md).
+
+## Phase-invariant reference tracking
+
+The Phase A scratch run reached 6000 Actor updates. See the [training and closed-loop evaluation report](phase_invariant_evaluation.md) for the 3000/6000 comparison, contact counts and videos. The [design](phase_invariant_tracking_design.md) and [offline reward validation](phase_invariant_reward_validation.md) document the objective.

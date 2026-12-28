@@ -103,9 +103,10 @@ class TrackingCheckpoints:
         with TemporaryDirectory(prefix=".writing_", dir=self.directory) as temporary:
             stage = Path(temporary) / "complete"
             stage.mkdir()
+            teacher = pair["teacher"]
             torch.save(state | {
                 "schema": CHECKPOINT_SCHEMA, "revision": 1,
-                "input_contract": INPUT_CONTRACT, "network_contract": NETWORK_CONTRACT,
+                "input_contract": teacher["input_contract"], "network_contract": teacher["network_contract"],
             }, stage / "state.pt")
             write_pair(stage, pair)
             write_json(stage / "clock.json", {"elapsed_s": elapsed()})

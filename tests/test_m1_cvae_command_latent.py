@@ -91,3 +91,23 @@ def test_log_std_is_bounded_before_kl():
     assert posterior[1].amax() <= 1
     assert prior[1].amin() >= -5
     assert prior[1].amax() <= 1
+
+
+def test_real_replay_auxiliary_gradient_ownership(monkeypatch):
+    from supermimic.sugarv2 import tracking_model_learning as learning
+
+    model = actor()
+    history, task, command, reference = (x.requires_grad_() for x in inputs())
+    monkeypatch.setattr(learning, "reference_conditions", lambda *args: (task * 1, command * 1, reference * 1))
+    seed = dict(history=history, state=task, clip=None, frame=None, gate=None)
+    learner = SimpleNamespace(actor=model, imagination=SimpleNamespace(bank=None),
+                              clock=learning.LearningClock(actor_updates=1000),
+                              cvae_auxiliary=dict(reconstruction=1., kl_start=.0001, kl_end=.001, kl_warmup_updates=2000))
+    recon, kl, _, weight = learning.TrackingLearner.cvae_objective(learner, seed)
+    assert weight == pytest.approx(.00055)
+    parameters = list(model.named_parameters())
+    for objective, modules in ((recon, {"posterior", "motion_decoder"}), (kl, {"posterior", "prior"})):
+        gradients = torch.autograd.grad(objective, [p for _,p in parameters], retain_graph=True, allow_unused=True)
+        assert {name.split(".")[0] for (name, _), grad in zip(parameters, gradients) if grad is not None} == modules
+    (recon + kl).backward()
+    assert all(x.grad is None for x in (history, task, command, reference))

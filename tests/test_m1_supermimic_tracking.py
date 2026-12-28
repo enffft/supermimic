@@ -598,6 +598,30 @@ def test_process_only_actor_keeps_critic_targets_and_ignores_bootstrap_gradient(
     assert metrics["terminal_bootstrap"] == pytest.approx(float(terminal.detach()))
 
 
+def test_cvae_joint_actor_update_keeps_full_batch_weights_and_other_models_frozen():
+    from supermimic.sugarv2.command_latent_cvae import CVAECommandLatentTeacher
+
+    imagination, seed = fixture()
+    imagination.actor = CVAECommandLatentTeacher(imagination.actor.decoder)
+    args = SimpleNamespace(actor_lr=6e-5, actor_ramp=1, actor_hold=0, actor_decay=0,
+                           actor_micro=5, actor_bootstrap_weight=0.,
+                           cvae_auxiliary=dict(reconstruction=.25, kl_start=.0001, kl_end=.001,
+                                               kl_warmup_updates=2000))
+    full = TrackingLearner(imagination, args, torch.device("cpu"))
+    micro = copy.deepcopy(full)
+    micro.args.actor_micro = 2
+    before = {name: copy.deepcopy(module.state_dict()) for name, module in full.models.items() if name != "actor"}
+    _, reported = full.actor_update(seed, gradient_diagnostics=True)
+    _, split = micro.actor_update(seed)
+    for key in ("motion", "kl", "weighted_reconstruction", "weighted_kl"):
+        assert reported["cvae"][key] == pytest.approx(split["cvae"][key], abs=1e-6)
+    torch.testing.assert_close(gradients(full.actor), gradients(micro.actor), atol=2e-6, rtol=4e-5)
+    assert all(value > 0 for value in reported["cvae_parameter_update_norm"].values())
+    for name, values in before.items():
+        assert all(p.grad is None for p in full.models[name].parameters())
+        assert all(torch.equal(tensor, full.models[name].state_dict()[key]) for key, tensor in values.items())
+
+
 def test_reference_coverage_penalizes_stalled_and_terminated_prefix(tmp_path):
     from supermimic.sugarv2.command_latent_rollout import reference_coverage_metrics
 

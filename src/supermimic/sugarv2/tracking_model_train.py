@@ -42,6 +42,7 @@ from supermimic.sugarv2.dynamic_train import process_resources
 from supermimic.sugarv2.dynamic_wheels import wheel_geometry
 from supermimic.sugarv2.learned_dynamics_data import write_json
 from supermimic.sugarv2.tracking_checkpoint import (
+    CHECKPOINT_SCHEMA,
     TrackingCheckpoints,
     capture_rng,
     restore_rng,
@@ -134,6 +135,47 @@ def read_teacher(path, actor, identity, *, allow_historical=False):
         raise ValueError("Teacher normalization or motion coordinates differ")
     actor.load_state_dict(saved["actor"])
     return saved
+
+
+def transfer_cvae_world_model(origin, actor, repaired, model, identity, catalog_sha):
+    """A weight-only transfer. Trajectory identities are rebuilt by the new lane."""
+    path = origin / "state.pt" if origin.is_dir() else origin
+    source = torch.load(path, map_location="cpu", weights_only=True, mmap=True)
+    before = source["contract"]
+    if ((source.get("schema"), source.get("revision")) != (CHECKPOINT_SCHEMA, 1)
+            or before.get("architecture_id") != actor.architecture_id
+            or before.get("assets") != identity or before.get("model_contract") != MODEL_CONTRACT
+            or before.get("normalization_source") != NORMALIZATION_SOURCE
+            or repaired.get("normalization_source") != NORMALIZATION_SOURCE):
+        raise ValueError("CVAE transfer source has incompatible control, architecture or world model")
+    teacher_path = path.with_name("teacher.pt")
+    teacher_sha = digest(teacher_path)
+    report = repaired.get("representation_repair", {})
+    if (report.get("provenance", {}).get("teacher_sha256") != teacher_sha
+            or report.get("provenance", {}).get("catalog_sha256") != catalog_sha
+            or report.get("frozen_tensors_equal") is not True or report.get("deterministic_actions_equal") is not True):
+        raise ValueError("Repair provenance does not match the source Teacher and new catalog")
+    export = torch.load(teacher_path, map_location="cpu", weights_only=True, mmap=True)
+    original = source["models"]["actor"]
+    adapted = actor.state_dict()
+    if (export.get("input_contract") != actor.input_contract or export.get("network_contract") != actor.network_contract
+            or export.get("identity") != identity or export.get("architecture_id") != actor.architecture_id
+            or original.keys() != export["actor"].keys()
+            or any(not torch.equal(value, export["actor"][key]) for key, value in original.items())
+            or any(not torch.equal(adapted[key].cpu(), value) for key, value in original.items()
+                   if not key.startswith(("prior.", "motion_decoder.")))):
+        raise ValueError("Full source Actor, source export and repaired frozen tensors disagree")
+    weights = source["models"]["world_model"]
+    physical_buffers = ("motor_center", "motor_scale", "positions", "servo_order", "velocity_units",
+                        "state_norm.floor", "delta_norm.floor")
+    current = model.state_dict()
+    if any(name not in weights or not torch.equal(current[name].cpu(), weights[name]) for name in physical_buffers):
+        raise ValueError("Source World Model physical buffers differ")
+    model.load_state_dict(weights)
+    return dict(source_state=str(path.resolve()), source_state_sha256=digest(path),
+                source_teacher_sha256=teacher_sha, source_counts=source["counts"],
+                frozen_control_tensors_verified=True, world_model_loaded=True,
+                catalog_sha256=catalog_sha)
 
 
 def bank_on(bank, device):
@@ -372,15 +414,26 @@ def train_loop(args, original, lane, development, preparation_start):
         else new_pd_actor(bank.execution_spec, device)
     )
     cvae_init = getattr(args, "cvae_init", None)
+    cvae_transfer = getattr(args, "cvae_transfer", None)
+    repaired = None
     if cvae_init is not None:
         if getattr(args, "actor_architecture", "deterministic") != "cvae":
             raise ValueError("--cvae-init requires --actor-architecture cvae")
-        payload = torch.load(cvae_init, map_location="cpu", weights_only=True)
-        load_cvae_state(actor, payload)
+        if cvae_transfer:
+            repaired = read_teacher(cvae_init, actor, identity)
+        else:
+            load_cvae_state(actor, torch.load(cvae_init, map_location="cpu", weights_only=True))
     actor_cpu = deepcopy(actor).cpu()
     model = TrackingWorldModel(
         bank.execution_spec, lane.floor, TcpKinematics(lane, device), joint_limits=True
     ).to(device)
+    migration = None
+    if cvae_transfer:
+        migration = transfer_cvae_world_model(cvae_transfer, actor, repaired, model, identity,
+                                              digest(args.clean / "episodes.jsonl"))
+        migration["repaired_teacher_sha256"] = digest(cvae_init)
+        write_json(args.output / "migration.json", migration)
+        del repaired
     reward = ReferenceTrackingReward(lane, REWARD_CONFIGS[args.reward_version])
     imagined_reward = copy(reward)
     imagined_reward.bank = bank
@@ -436,6 +489,7 @@ def train_loop(args, original, lane, development, preparation_start):
             "initialize",
             "resume",
             "bank_warm_start",
+            "cvae_transfer",
             "iterations",
             "max_minutes",
             "checkpoint_every",
@@ -451,6 +505,8 @@ def train_loop(args, original, lane, development, preparation_start):
             "selection", "eval_every_minutes", "eval_at_start", "eval_at_end", "checkpoint_keep",
         )
     }
+    if contract.get("cvae_auxiliary") is None:
+        contract.pop("cvae_auxiliary", None)
     contract["actor_architecture"] = getattr(args, "actor_architecture", "deterministic")
     contract["architecture_id"] = getattr(actor, "architecture_id", "m1_command_latent_deterministic_v1")
     if contract["actor_architecture"] == "deterministic":
@@ -508,8 +564,12 @@ def train_loop(args, original, lane, development, preparation_start):
                 raise ValueError("Bank warm start requires the audited C reward contract")
         actor_input_contract = getattr(actor, "input_contract", INPUT_CONTRACT)
         actor_network_contract = getattr(actor, "network_contract", NETWORK_CONTRACT)
-        if (source_contract != expected_contract or saved["input_contract"] != actor_input_contract
-                or saved["network_contract"] != actor_network_contract):
+        legacy_cvae_export = (contract.get("actor_architecture") == "cvae"
+                              and source_contract.get("architecture_id") == CVAE_ARCHITECTURE_ID
+                              and source_contract.get("cvae_auxiliary") is None
+                              and saved["input_contract"] == INPUT_CONTRACT and saved["network_contract"] == NETWORK_CONTRACT)
+        if (source_contract != expected_contract or (not legacy_cvae_export and (
+                saved["input_contract"] != actor_input_contract or saved["network_contract"] != actor_network_contract))):
             differences = sorted(key for key in expected_contract.keys() | source_contract.keys()
                                  if expected_contract.get(key) != source_contract.get(key))
             raise ValueError(f"Incompatible SuperMimic initialization/resume: {differences}")
@@ -525,6 +585,9 @@ def train_loop(args, original, lane, development, preparation_start):
         if path.with_name("clock.json").exists():
             spent = json.loads(path.with_name("clock.json").read_text())["elapsed_s"]
         learner.clock = LearningClock(**saved["counts"])
+        migration = saved.get("migration")
+        if migration is not None:
+            write_json(args.output / "migration.json", migration)
         if args.resume or bank_warm_start:
             critic_calibrated = saved.get("critic_calibrated", True)
         actor_ready_cycle = saved.get("actor_ready_cycle", args.warmup)
@@ -548,6 +611,7 @@ def train_loop(args, original, lane, development, preparation_start):
                 "source": str(path), "inherited": ["models", "optimizers", "normalization", "learning_counts"],
                 "fresh": ["replay", "physical_lanes", "reference_clock", "history", "noise", "rng", "difficulty"],
                 "actor_ready_cycle": actor_ready_cycle,
+                **({"migration": migration} if migration is not None else {}),
                 "old_references": saved["contract"]["references"], "new_references": contract["references"],
             })
         else:
@@ -764,7 +828,8 @@ def train_loop(args, original, lane, development, preparation_start):
         })
     if args.eval_at_start or (args.resume is None and 0 in args.checkpoint_at):
         evaluate_development()
-    if args.eval_at_start or ((checkpoint_interval or 0 in args.checkpoint_at) and args.resume is None):
+    initial_checkpoint = 0 in args.checkpoint_at or (checkpoint_interval > 0 and migration is None)
+    if args.eval_at_start or (initial_checkpoint and args.resume is None):
         last_saved = save()
 
     while (iteration < args.iterations and elapsed() < 60 * args.max_minutes
@@ -827,6 +892,7 @@ def train_loop(args, original, lane, development, preparation_start):
             try:
                 critic_batch, metrics = learner.actor_update(
                     seed, gradient_diagnostics=(args.gradient_diagnostics or
+                        bool(learner.cvae_auxiliary and clock.actor_updates == 0) or
                         bool(args.gradient_diagnostics_every and cycle % args.gradient_diagnostics_every == 0))
                 )
             except (FloatingPointError, RuntimeError) as exc:
@@ -861,9 +927,10 @@ def train_loop(args, original, lane, development, preparation_start):
         ):
             development_score = evaluate_development()
             last_eval_slot = eval_slot
-        for mark in MILESTONES:
-            if real_before < mark <= clock.real:
-                checkpoints.milestone(mark, diagnostic_pair())
+        if migration is None:
+            for mark in MILESTONES:
+                if real_before < mark <= clock.real:
+                    checkpoints.milestone(mark, diagnostic_pair())
         row = {
             "iteration": iteration,
             "counts": asdict(clock),
@@ -968,6 +1035,8 @@ def evaluation_actor(args, original, scene, output):
 
 def evaluate(args):
     catalog = balanced_layouts(args.clean, args.split, args.per_count, args.seed)
+    if getattr(args, "episode_id", None) is not None:
+        catalog = [row for row in catalog if row["episode_id"] == args.episode_id]
     if not catalog:
         raise ValueError(f"No scenes in the {args.split} split")
     original = assets(args.controller)
@@ -985,11 +1054,15 @@ def evaluate(args):
                 args.output,
                 args.steps,
                 reference_gripper=True,
+                prior_policy=getattr(args, "prior_policy", False),
+                cvae_diagnostics=getattr(args, "cvae_diagnostics", False),
+                traces=getattr(args, "traces", False),
             )
         )
     write_json(
         args.output / "results.json",
-        {"control": PD_CONTROL, "gripper": GRIPPER_CONTROL, "score": development_rank(rows), "scenes": rows}
+        {"control": PD_CONTROL, "gripper": GRIPPER_CONTROL,
+         "policy": "prior" if getattr(args, "prior_policy", False) else "posterior", "score": development_rank(rows), "scenes": rows}
     )
 
 

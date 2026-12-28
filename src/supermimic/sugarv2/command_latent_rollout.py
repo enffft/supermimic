@@ -9,6 +9,7 @@ import torch
 
 from supermimic.sugarv2.ball_teacher import BALL, CONTACT, TCP, Q
 from supermimic.sugarv2.command_latent import (
+    ACTION_GROUPS,
     INPUT_CLIP,
     INPUT_CONTRACT,
     ObservationHistory,
@@ -146,8 +147,10 @@ def reference_coverage_metrics(ep, row):
 def physical_evaluate(
     scenes, actor, dynamics, rows, cpus, output, steps, *, video=False, traces=False, viewer=False,
     reference_gripper=False, student_policy=False, oracle_gripper=False,
-    initial_snapshot=None, student_recovery=None,
+    initial_snapshot=None, student_recovery=None, prior_policy=False, cvae_diagnostics=False,
 ):
+    if (prior_policy or cvae_diagnostics) and (student_policy or not hasattr(actor, "encode_prior")):
+        raise ValueError("CVAE evaluation requires a CVAE Teacher and the Teacher control protocol")
     path = output / "scene.xml"
     lane = scenes.open([Path(row["path"]) for row in rows], path, cpus, with_tables=False)
     bank = lane.bank
@@ -193,7 +196,9 @@ def physical_evaluate(
             history_device, task_device, command_device, ref = (
                 value.to(device) for value in (history, task, command_si, ref)
             )
-            if hasattr(actor, "encode_posterior"):
+            if prior_policy:
+                latent = actor.encode_prior(history_device, task_device, command_device)[0].tanh()
+            elif hasattr(actor, "encode_posterior"):
                 _, _, latent = actor.encode_posterior(
                     history_device, task_device, command_device, ref, sample=False
                 )
@@ -231,6 +236,16 @@ def physical_evaluate(
             "motion": motion,
             "last_motor": lane.last.clone(),
         }
+        if cvae_diagnostics:
+            posterior, prior = actor.distributions(history_device, task_device, command_device, ref)
+            zp, zq = prior[0].tanh(), posterior[2]
+            current = history_device, task_device, command_device
+            ap = actor.decoder.motion(actor.decoder.logits(*current, zp))
+            aq = actor.decoder.motion(actor.decoder.logits(*current, zq))
+            _, clearance, lateral = bank.wheel_contact(state)
+            diagnostics.update(cvae_latent_mse=(zp - zq).square().mean(-1).cpu(),
+                               cvae_motion_error=(ap - aq).cpu(), cvae_turn=target[:, 12].abs() >= .20,
+                               cvae_clearance=clearance, cvae_lateral_slip=lateral)
         if reference_gripper:
             knee = bank.legs[2::3]
             diagnostics["knee_error"] = (state[:, Q] - target[:, JOINTS])[:, knee]
@@ -253,7 +268,7 @@ def physical_evaluate(
         if traces and reference_gripper:
             _, clearance, _ = bank.wheel_contact(state)
             diagnostics["wheel_clearance"] = clearance
-        if not (video or traces):
+        if not (video or traces or cvae_diagnostics):
             diagnostics = {
                 k: diagnostics[k]
                 for k in (
@@ -296,6 +311,24 @@ def physical_evaluate(
                 ep["event"][-1, 4] = False
                 n -= 1
             metrics = episode_metrics(ep, bank)
+            if cvae_diagnostics:
+                delta = ep["cvae_motion_error"]
+                metrics["cvae_same_state"] = dict(
+                    latent_mse=float(ep["cvae_latent_mse"].mean()),
+                    action_rmse={name: float(np.sqrt(np.mean(delta[:, group]**2)))
+                                 for name, group in ACTION_GROUPS.items() if name != "jaw"},
+                )
+                stance = ep["pre_wheel_contact"].astype(bool)
+                turn = ep["cvae_turn"].astype(bool)
+                diagonal = ((stance[:, 0] == stance[:, 3]) & (stance[:, 1] == stance[:, 2])
+                            & (stance.sum(-1) == 2))
+                metrics["turn_gait"] = dict(frames=int(turn.sum()),
+                    diagonal_fraction=float(diagonal[turn].mean()) if turn.any() else None,
+                    four_wheel_fraction=float((stance[turn].sum(-1) == 4).mean()) if turn.any() else None,
+                    wheel_clearance_m=float(ep["cvae_clearance"][turn].max()) if turn.any() else None)
+                slipping = stance & turn[:, None]
+                metrics["turn_gait"]["lateral_slip_rms_m_s"] = (
+                    float(np.sqrt(np.mean(ep["cvae_lateral_slip"][slipping]**2))) if slipping.any() else None)
             if reference_gripper:
                 metrics["gripper_control"] = ("student_position" if student_policy and not oracle_gripper
                                                else GRIPPER_CONTROL)

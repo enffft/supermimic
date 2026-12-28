@@ -214,6 +214,8 @@ def cvae_losses(actor, history, task, command, reference, *, kl_weight=1e-4, sam
         "posterior_log_std_max": posterior_log_std.detach().max(),
         "prior_log_std_min": prior_log_std.detach().min(),
         "prior_log_std_max": prior_log_std.detach().max(),
+        "posterior_latent_variance": posterior_mu.detach().tanh().var(dim=0, unbiased=False).mean(),
+        "prior_latent_variance": prior_mu.detach().tanh().var(dim=0, unbiased=False).mean(),
         **{f"motion_{name}": value for name, value in groups.items()},
     }
 

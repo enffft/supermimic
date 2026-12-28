@@ -32,6 +32,7 @@ def parse_args(argv=None):
     source.add_argument("--initialize", type=Path)
     source.add_argument("--resume", type=Path)
     source.add_argument("--bank-warm-start", type=Path)
+    source.add_argument("--cvae-transfer", type=Path, help="Copy a compatible final Teacher's WM into a fresh new-bank run")
     train.add_argument("--envs", type=int, default=2048)
     train.add_argument("--steps-per-env", type=int, default=1)
     train.add_argument("--replay-frames", type=int, default=512)
@@ -47,6 +48,10 @@ def parse_args(argv=None):
         help="CVAE representation pretraining checkpoint used to initialize a CVAE actor",
     )
     train.add_argument("--actor-ramp", type=int, default=1000)
+    train.add_argument("--cvae-reconstruction-weight", type=float)
+    train.add_argument("--cvae-kl-start", type=float, default=1e-4)
+    train.add_argument("--cvae-kl-end", type=float, default=1e-3)
+    train.add_argument("--cvae-kl-warmup-updates", type=int, default=2000)
     train.add_argument("--actor-hold", type=int, default=20000)
     train.add_argument(
         "--actor-decay",
@@ -109,6 +114,10 @@ def parse_args(argv=None):
         command.add_argument("--split", choices=("train", "validation", "test") if command is evaluate else ("validation", "test"), default="test")
         command.add_argument("--steps", type=int, default=11100)
     evaluate.add_argument("--batch", type=int, default=20)
+    evaluate.add_argument("--prior-policy", action="store_true")
+    evaluate.add_argument("--cvae-diagnostics", action="store_true")
+    evaluate.add_argument("--traces", action="store_true")
+    evaluate.add_argument("--episode-id", type=int)
     play.add_argument("--episode-id", type=int, help="Play this episode ID from the selected split")
     diagnose.add_argument("--probes", type=int, default=12)
     diagnose.add_argument("--amplitudes", type=float, nargs=4,
@@ -121,6 +130,22 @@ def parse_args(argv=None):
         parser.error("--per-count must be positive")
     if args.mode == "train":
         args.selection = args.selection or ("tracking" if args.reward_version == "tracking_only_v1" else "task")
+        args.cvae_auxiliary = None
+        if args.cvae_reconstruction_weight is not None:
+            if (args.actor_architecture != "cvae" or args.cvae_kl_warmup_updates < 1
+                    or not all(math.isfinite(v) and v > 0 for v in (
+                        args.cvae_reconstruction_weight, args.cvae_kl_start, args.cvae_kl_end))
+                    or args.cvae_kl_start > args.cvae_kl_end):
+                parser.error("CVAE auxiliary training requires a CVAE actor and positive finite weights and warmup")
+            args.cvae_auxiliary = dict(reconstruction=args.cvae_reconstruction_weight, kl_start=args.cvae_kl_start,
+                                       kl_end=args.cvae_kl_end, kl_warmup_updates=args.cvae_kl_warmup_updates)
+        for key in ("cvae_reconstruction_weight", "cvae_kl_start", "cvae_kl_end", "cvae_kl_warmup_updates"):
+            delattr(args, key)
+        if args.cvae_transfer is not None and (args.cvae_init is None or args.snapshots is not None
+                                                or not args.cvae_auxiliary
+                                                or args.reward_version != "tracking_only_v1"
+                                                or args.actor_bootstrap_weight != 0.):
+            parser.error("CVAE transfer requires the repaired actor, auxiliary losses, tracking-only reward, and fresh RSI")
         if args.cvae_init is not None and args.actor_architecture != "cvae":
             parser.error("--cvae-init requires --actor-architecture cvae")
         if args.initialize is not None and args.reward_version == "baseline":

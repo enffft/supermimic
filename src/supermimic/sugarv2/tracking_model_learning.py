@@ -7,6 +7,8 @@ from time import perf_counter
 
 import torch
 
+from supermimic.sugarv2.command_latent import reference_conditions
+from supermimic.sugarv2.command_latent_cvae import cvae_losses
 from supermimic.sugarv2.tracking_imagination import lambda_returns
 from supermimic.sugarv2.tracking_world_model import (
     EVENT_GROUPS,
@@ -114,6 +116,7 @@ class TrackingLearner:
         self.staging = {}
         self.failure_context = {}
         self.anomaly_hook = None
+        self.cvae_auxiliary = getattr(args, "cvae_auxiliary", None)
 
     def synchronize(self):
         if self.device.type == "cuda":
@@ -174,6 +177,18 @@ class TrackingLearner:
             "valid": valid,
         }
 
+    def cvae_objective(self, seed):
+        settings = self.cvae_auxiliary
+        progress = min(1., self.clock.actor_updates / settings["kl_warmup_updates"])
+        kl_weight = settings["kl_start"] + progress * (settings["kl_end"] - settings["kl_start"])
+        with torch.no_grad():
+            task, command, reference = reference_conditions(
+                self.imagination.bank, seed["state"], seed["clip"], seed["frame"], seed["gate"]
+            )
+        _, terms = cvae_losses(self.actor, seed["history"].detach(), task, command, reference,
+                               kl_weight=kl_weight, sample=False)
+        return settings["reconstruction"] * terms["motion"], kl_weight * terms["kl"], terms, kl_weight
+
     def actor_gradient_diagnostics(self, seed, parameters):
         # A compiled backward may donate buffers. Diagnose the same objective
         # on a small independent eager graph without retaining the compiled
@@ -201,7 +216,7 @@ class TrackingLearner:
         p, b, c = flat(process, True), flat(terminal, True), flat(core, False)
         weight = getattr(self.args, "actor_bootstrap_weight", 1.)
         full = p + weight * b
-        return {
+        metrics = {
             "gradient_diagnostic_samples": len(sample["state"]),
             "reward_gradient_norm": float(p.norm()),
             "bootstrap_gradient_norm": float(b.norm()),
@@ -209,6 +224,21 @@ class TrackingLearner:
             "process_core_cosine": float(torch.nn.functional.cosine_similarity(p, c, dim=0)),
             "full_core_cosine": float(torch.nn.functional.cosine_similarity(full, c, dim=0)),
         }
+        if self.cvae_auxiliary:
+            reconstruction, kl, _, _ = self.cvae_objective(sample)
+            r, k = flat(reconstruction, True), flat(kl, False)
+            offset = 0
+            groups = {}
+            for name, parameter in self.actor.named_parameters():
+                block = slice(offset, offset + parameter.numel())
+                groups.setdefault(name.split(".")[0], []).append(block)
+                offset = block.stop
+            for name, blocks in groups.items():
+                metrics[f"cvae_{name}_gradient"] = {
+                    key: float(torch.cat([value[block] for block in blocks]).norm())
+                    for key, value in (("rl", full), ("weighted_reconstruction", r), ("weighted_kl", k))
+                }
+        return metrics
 
     def actor_update(self, seed, *, gradient_diagnostics=False):
         self.failure_context = {"stage": "actor", "seed": seed}
@@ -229,6 +259,9 @@ class TrackingLearner:
         cpu_times = []
         actor_parameters = list(self.actor.parameters())
         diagnostics = self.actor_gradient_diagnostics(seed, actor_parameters) if gradient_diagnostics else {}
+        before = ({name: value.detach().clone() for name, value in self.actor.named_parameters()}
+                  if gradient_diagnostics and self.cvae_auxiliary else {})
+        auxiliary = {}
         for start in range(0, batch, args.actor_micro):
             part = {name: tensor[start : start + args.actor_micro] for name, tensor in seed.items()}
             if self.device.type == "cuda":
@@ -250,6 +283,19 @@ class TrackingLearner:
             bootstrap_weight = getattr(args, "actor_bootstrap_weight", 1.0)
             objective = process + terminal if bootstrap_weight == 1.0 else process
             (-objective * fraction).backward()
+            if self.cvae_auxiliary:
+                reconstruction, kl, terms, kl_weight = self.cvae_objective(part)
+                ((reconstruction + kl) * fraction).backward()
+                terms = {key: value for key, value in terms.items() if key != "total"}
+                terms.update(weighted_reconstruction=reconstruction, weighted_kl=kl)
+                for key, value in terms.items():
+                    value = value.detach()
+                    if key.endswith("_min"):
+                        auxiliary[key] = torch.minimum(auxiliary.get(key, value), value)
+                    elif key.endswith("_max"):
+                        auxiliary[key] = torch.maximum(auxiliary.get(key, value), value)
+                    else:
+                        auxiliary[key] = auxiliary.get(key, 0.) + value * fraction
             if events:
                 marks[2].record()
             cpu_times[-1].append(perf_counter())
@@ -262,6 +308,13 @@ class TrackingLearner:
         if not torch.isfinite(process_mean + terminal_mean):
             raise FloatingPointError("Non-finite imagined Actor return")
         norm = optimizer_step(optimizer, actor_parameters, 0.1, diagnostic=self.anomaly_hook)
+        if before:
+            with torch.no_grad():
+                deltas = {}
+                for name, parameter in self.actor.named_parameters():
+                    module = name.split(".")[0]
+                    deltas[module] = deltas.get(module, 0.) + (parameter - before[name]).square().sum()
+                diagnostics["cvae_parameter_update_norm"] = {key: float(value.sqrt()) for key, value in deltas.items()}
         self.synchronize()
         timings = (
             [sum(mark[i].elapsed_time(mark[i + 1]) for mark in events) / 1000 for i in range(2)]
@@ -284,6 +337,8 @@ class TrackingLearner:
             "backward_s": timings[1],
         }
         metrics.update(diagnostics)
+        if auxiliary:
+            metrics["cvae"] = {key: float(value) for key, value in auxiliary.items()} | {"kl_weight": kl_weight}
         return (x, y, w), metrics
 
     def fit_critic(self, batch):

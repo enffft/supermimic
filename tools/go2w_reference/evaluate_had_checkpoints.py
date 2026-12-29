@@ -216,27 +216,40 @@ def main():
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--allow-interrupted", action="store_true",
                         help="Evaluate complete checkpoints already saved by a stopped run")
+    parser.add_argument("--actor-updates", type=int,
+                        help="Select a saved checkpoint by Actor updates since --baseline")
     args = parser.parse_args()
     manifest = json.loads((args.checkpoints / "checkpoint_manifest.json").read_text())
-    staged = sorted((row for row in manifest["checkpoints"] if "wall_clock" in row),
-                    key=lambda row: row["global_iteration"])
-    schedule = [row["wall_clock"]["scheduled_seconds"] for row in staged]
-    expected = [[0.], [600.], [1200.], [1800.]]
-    completed = schedule == expected and staged[-1]["wall_clock"]["final"]
-    interrupted = (args.allow_interrupted and 2 <= len(staged) < len(expected)
-                   and schedule == expected[:len(staged)] and not staged[-1]["wall_clock"]["final"])
-    if not (completed or interrupted):
-        parser.error("Expected complete HAD checkpoints at 0, 10, 20 and 30 minutes")
+    if args.actor_updates is not None:
+        if args.actor_updates <= 0 or args.allow_interrupted:
+            parser.error("Use a positive Actor update count or the interrupted wall-clock schedule")
+        baseline = torch.load(args.baseline, map_location="cpu", weights_only=True)
+        starting_updates = baseline["optimizer_steps"]["actor"]
+        staged = [row for row in manifest["checkpoints"]
+                  if row["actor_optimizer_updates"] - starting_updates == args.actor_updates]
+        if len(staged) != 1:
+            parser.error(f"Expected one checkpoint at {args.actor_updates} Actor updates, found {len(staged)}")
+        selections = [(staged[0], f"updates_{args.actor_updates}", staged[0].get("wall_clock", {}).get("elapsed_seconds"))]
+    else:
+        staged = sorted((row for row in manifest["checkpoints"] if "wall_clock" in row),
+                        key=lambda row: row["global_iteration"])
+        schedule = [row["wall_clock"]["scheduled_seconds"] for row in staged]
+        expected = [[0.], [600.], [1200.], [1800.]]
+        completed = schedule == expected and staged[-1]["wall_clock"]["final"]
+        interrupted = (args.allow_interrupted and 2 <= len(staged) < len(expected)
+                       and schedule == expected[:len(staged)] and not staged[-1]["wall_clock"]["final"])
+        if not (completed or interrupted):
+            parser.error("Expected complete HAD checkpoints at 0, 10, 20 and 30 minutes")
+        starting_updates = staged[0]["actor_optimizer_updates"]
+        selections = [(row, f"minute_{int(row['wall_clock']['scheduled_seconds'][0] / 60):02d}",
+                       row["wall_clock"]["elapsed_seconds"]) for row in staged[1:]]
     for row in staged:
         if sha256(args.checkpoints / row["file"]) != row["sha256"]:
             parser.error(f"Checkpoint hash mismatch for {row['file']}")
     args.output.mkdir(parents=True, exist_ok=False)
     rows = evaluate(args, args.baseline, "before", 0., 0)
-    starting_updates = staged[0]["actor_optimizer_updates"]
-    for row in staged[1:]:
-        clock = row["wall_clock"]
-        name = f"minute_{int(clock['scheduled_seconds'][0] / 60):02d}"
-        rows.extend(evaluate(args, args.checkpoints / row["file"], name, clock["elapsed_seconds"],
+    for row, name, elapsed_seconds in selections:
+        rows.extend(evaluate(args, args.checkpoints / row["file"], name, elapsed_seconds,
                              row["actor_optimizer_updates"] - starting_updates))
     rows.extend(native_expert_rows(args.motion_bank))
     with aligned_source(args.reference, accelerated=True,

@@ -1,0 +1,555 @@
+diff --git a/go2w_supermimic/core/imagine.py b/go2w_supermimic/core/imagine.py
+index 33b73c7..32986c9 100644
+--- a/go2w_supermimic/core/imagine.py
++++ b/go2w_supermimic/core/imagine.py
+@@ -124,7 +124,8 @@ def discounted_objective(rewards, continuation, terminal_value, gamma=.99):
+
+
+ def make_imagined_step(model, actor, constants, weights, env_action_order,
+-                       dt=.02, noise=True, field=None, estimator=None, dynamics=None):
++                       dt=.02, noise=True, field=None, estimator=None, dynamics=None,
++                       objective_diagnostics=False):
+   """Pure single-step graph, shared by eager and compiled execution."""
+   teacher = bool(getattr(actor, "scan_dim", 0))
+   actor_wheel_vel = getattr(actor, "actor_wheel_vel", False)
+@@ -207,6 +208,8 @@ def make_imagined_step(model, actor, constants, weights, env_action_order,
+         active = reference_remaining > 1
+         failure = failure_cost(config, (reference_remaining - 2).clamp_min(0), constants["reference_gamma"])
+         reward = torch.where(active, dt * (track - regularization - failure * (1. - cont)), 0.)
++        if objective_diagnostics:
++          failure_penalty = torch.where(active, dt * failure * (1. - cont), 0.)
+         regularization = torch.where(active, dt * regularization, 0.)
+         cont = torch.where(reference_remaining > 2, cont, 0.)
+       else:
+@@ -235,6 +238,8 @@ def make_imagined_step(model, actor, constants, weights, env_action_order,
+       recurrent, _, _ = estimator(latest, recurrent, torch.zeros_like(command[:, 0]))
+       result = (*result, recurrent)
+     if reference_error is not None:
++      if objective_diagnostics:
++        result = (*result, failure_penalty)
+       result = (*result, next_reference_error, regularization)
+     return result
+   return step
+@@ -242,7 +247,9 @@ def make_imagined_step(model, actor, constants, weights, env_action_order,
+
+ def rollout(model, actor, target_critic, seed, constants, weights, env_action_order,
+             horizon=16, dt=0.02, gamma=0.99, lam=0.95, noise=True, field=None,
+-            step_fn=None, noise_draws=None, estimator=None, regularizer_diagnostics=False):
++            step_fn=None, noise_draws=None, estimator=None, regularizer_diagnostics=False,
++            segment_boundary=None, segment_length=None, objective_diagnostics=False, phase_override=None,
++            continuation_override=None, action_observer=None, motion_predecessor_override=None):
+   """Actor: full discounted return + terminal value. Critic: detached TD(lambda).
+
+   Caller freezes dynamics and target critic weights, preserving state gradients.
+@@ -255,6 +262,8 @@ def rollout(model, actor, target_critic, seed, constants, weights, env_action_or
+   if motion_error is None:
+     motion_error = state.new_zeros((len(state), 3))
+   phase_windows = constants.get("phase_windows")
++  motion_value = constants.get("motion_value", "window")
++  causal = motion_value != "window"
+   nominal = seed.get("reference_nominal")
+   if (constants.get("reference_tracking") or {}).get("loss") == "phase_invariant_huber":
+     from .phase_invariant_tracking import WINDOW_LOSSES, motion_features
+@@ -267,7 +276,13 @@ def rollout(model, actor, target_critic, seed, constants, weights, env_action_or
+   remaining = seed.get("reference_remaining")
+   if remaining is not None:
+     remaining = remaining[:, 0].long()
+-  def value_input(s, prev, scan, error, reference=None, ref_error=None, ref_remaining=None):
++  if causal:
++    ids = seed["reference_id"].flatten().long()
++    frames = seed["reference_frame"].flatten().long()
++    hint = seed["reference_phase_hint"].flatten().long()
++    causal_targets, causal_condition = phase_windows.causal_targets(ids, frames, hint)
++    initial_motion = motion_features(state)
++  def value_input(s, prev, scan, error, reference=None, ref_error=None, ref_remaining=None, tick=0):
+     from .reference_tracking import COMMAND, reference_condition
+     frame_command = command if reference is None else reference[:, COMMAND]
+     base = critic_input(s, frame_command, context, prev)
+@@ -278,14 +293,16 @@ def rollout(model, actor, target_critic, seed, constants, weights, env_action_or
+       parts.append(error)
+     if reference is not None:
+       parts.append(reference_condition(reference, ref_error, ref_remaining, nominal))
++    if causal:
++      parts.append(causal_condition[:, tick])
+     return torch.cat(parts, -1)
+   if step_fn is None:
+     step_fn = make_imagined_step(model, actor, constants, weights, env_action_order,
+-                                 dt, noise, field, estimator)
++                                 dt, noise, field, estimator, objective_diagnostics=objective_diagnostics)
+   shared_inputs = getattr(target_critic, "_share_rollout_inputs", False)
+   returns = getattr(target_critic, "_lambda_returns", lambda_returns)
+   rewards, continuations, inputs, next_inputs = [], [], [], []
+-  reference_masks, regularizers, motion = [], [], []
++  reference_masks, regularizers, failures, motion = [], [], [], []
+   if field is None:
+     scan, ground_base = None, None
+   else:
+@@ -300,11 +317,15 @@ def rollout(model, actor, target_critic, seed, constants, weights, env_action_or
+   if references is not None:
+     from .reference_tracking import COMMAND
+   for t in range(horizon):
++    if segment_boundary is not None:
++      (state, previous, history, pose, scan, ground_base, motion_error, recurrent,
++       reference_error) = segment_boundary(t, (state, previous, history, pose, scan,
++                                                ground_base, motion_error, recurrent, reference_error))
+     noise_args = {} if noise_draws is None else {"noise_draws": tuple(x[t] for x in noise_draws)}
+     if not shared_inputs or t == 0:
+       inputs.append(value_input(state, previous, scan, motion_error,
+                                 None if references is None else references[:, t],
+-                                reference_error, remaining).detach())
++                                reference_error, remaining, t).detach())
+     if estimator is not None:
+       noise_args["recurrent"] = recurrent
+     if references is not None:
+@@ -319,19 +340,23 @@ def rollout(model, actor, target_critic, seed, constants, weights, env_action_or
+       state, previous, history, pose, scan, ground_base, command, context, bias, motion_error,
+       *course_args, **noise_args)
+     state, previous, history, pose, scan, ground_base, reward, cont, motion_error = result[:9]
++    if action_observer is not None:
++      action_observer(previous)
+     if estimator is not None:
+       recurrent = result[9]
+     if remaining is not None:
+       reference_error, regularization = result[-2:]
+       remaining = (remaining - 1).clamp_min(0)
+-      if regularizer_diagnostics:
++      if regularizer_diagnostics or objective_diagnostics:
+         regularizers.append(regularization)
++      if objective_diagnostics:
++        failures.append(result[-3])
+     if phase_windows is not None:
+       motion.append(motion_features(state))
+     rewards.append(reward)
+     continuations.append(cont)
+     endpoint = value_input(state, previous, scan, motion_error,
+-                           None if references is None else references[:, t + 1], reference_error, remaining)
++                           None if references is None else references[:, t + 1], reference_error, remaining, t + 1)
+     if shared_inputs:
+       inputs.append(endpoint.detach())
+     else:
+@@ -342,28 +367,70 @@ def rollout(model, actor, target_critic, seed, constants, weights, env_action_or
+   # discount gate so the Actor cannot erase negative future rewards by
+   # differentiating through early failure.
+   actor_continuation = c if remaining is None else c.detach()
++  if continuation_override is not None:
++    actor_continuation = continuation_override
+   objective = discounted_objective(r, actor_continuation, final_value, gamma)
++  td_reward = r
+   if phase_windows is not None:
+-    # Finite-window Actor loss. TD(lambda) and terminal bootstrap estimate
+-    # only the additive body/safety return.
+     alive = torch.cat((torch.ones_like(c[:1]), actor_continuation[:-1].cumprod(dim=0)))
+     discounts = gamma ** phase_windows.frames[:, None]
+     time_weight = (alive * discounts * torch.stack(reference_masks)).T
+     hint = seed.get("reference_phase_hint")
+-    terms, _ = phase_windows.loss(torch.stack(motion, dim=1), seed["reference_id"].flatten().long(),
+-                                 seed["reference_frame"].flatten().long() + 1, time_weight,
+-                                 None if hint is None else hint.flatten().long())
+-    motion_weights = terms.new_tensor([constants["reference_tracking"]["weights"][name]
+-                                       for name in WINDOW_LOSSES])
+-    objective = objective - dt * (terms * motion_weights).sum(-1)
++    prediction = torch.stack(motion, dim=1)
++    ids = seed["reference_id"].flatten().long()
++    from .phase_invariant_tracking import motion_costs, window_cost
++    motion_weights = prediction.new_tensor([constants["reference_tracking"]["weights"][name]
++                                            for name in WINDOW_LOSSES])
++    cuts = None
++    if segment_length is not None:
++      cuts = (phase_windows.frames.remainder(segment_length) == 0) & (phase_windows.frames > 0)
++    options = dict(detach_predecessor=cuts, predecessor_override=motion_predecessor_override)
++    active = time_weight > 0
++    if causal:
++      # At t=0 the physical Replay seed supplies the real predecessor.
++      active = torch.cat((active[:, :1], active), -1)
++      prediction = torch.cat((initial_motion[:, None], prediction), 1)
++      if cuts is not None:
++        options["detach_predecessor"] = torch.nn.functional.pad(cuts, (1, 0))
++      step_cost = motion_costs(prediction, causal_targets, active, phase_windows.config, dt,
++                               phase_windows.scales(ids), **options)[:, 1:]
++      motion_cost = dt * ((step_cost * motion_weights).sum(-1) * time_weight).sum(-1)
++      if motion_value == "causal_shared":
++        td_reward = r - dt * (step_cost * motion_weights).sum(-1).T
++      phase = hint
++    else:
++      phase = phase_override
++      if phase is None:
++        phase = phase_windows.choose(prediction.detach(), ids, seed["reference_frame"].flatten().long() + 1,
++                                     time_weight, None if hint is None else hint.flatten().long())
++      target_motion = phase_windows.targets(ids, phase)
++      terms = window_cost(prediction, target_motion, time_weight, phase_windows.config, dt,
++                          phase_windows.scales(ids), **options)
++      motion_cost = dt * (terms * motion_weights).sum(-1)
++      if objective_diagnostics:
++        step_cost = motion_costs(prediction, target_motion, active, phase_windows.config, dt,
++                                 phase_windows.scales(ids), **options)
++    objective = objective - motion_cost
+   with torch.no_grad():
+     stacked = torch.stack(inputs)
+     next_batch = stacked[1:] if shared_inputs else torch.stack(next_inputs)
+     next_values = target_critic(next_batch).squeeze(-1)
+-    targets = returns(r.detach(), c.detach(), next_values, gamma, lam)
++    targets = returns(td_reward.detach(), c.detach(), next_values, gamma, lam)
+     if reference_masks:
+-      targets = torch.stack((targets, torch.stack(reference_masks).to(targets.dtype)), -1)
++      mask = active[:, 1:].T if causal else torch.stack(reference_masks)
++      targets = torch.stack((targets, mask.to(targets.dtype)), -1)
+   result = (-objective.mean(), stacked[:-1] if shared_inputs else stacked, targets)
++  if objective_diagnostics:
++    zeros = torch.zeros_like(final_value)
++    failure_cost = discounted_objective(failures, actor_continuation, zeros, gamma)
++    reg_cost = discounted_objective(regularizers, actor_continuation, zeros, gamma)
++    body_reward = discounted_objective(r, actor_continuation, zeros, gamma) + reg_cost + failure_cost
++    bootstrap = discounted_objective(torch.zeros_like(r), actor_continuation, final_value, gamma)
++    components = dict(body=-body_reward, motion=motion_cost, bootstrap=-bootstrap,
++                      failure=failure_cost, regularization=reg_cost)
++    result = (*result, dict(components=components, phase=phase, prediction=prediction.detach(),
++                            continuation=actor_continuation,
++                            motion_step_loss=dt * (step_cost * motion_weights).sum(-1) * time_weight))
+   if regularizer_diagnostics:
+     reg_cost = discounted_objective(regularizers, actor_continuation, torch.zeros_like(final_value), gamma).mean()
+     return (*result, reg_cost)
+diff --git a/go2w_supermimic/core/precision_optimization.py b/go2w_supermimic/core/precision_optimization.py
+index b60073a..09cadf7 100644
+--- a/go2w_supermimic/core/precision_optimization.py
++++ b/go2w_supermimic/core/precision_optimization.py
+@@ -515,18 +515,18 @@ def low_speed_tracking(command, actual):
+     return counts, error, signs
+
+
+-def adapt_critic_state(source, target):
+-    """Copy a V7 critic into the expanded input, leaving error weights zero."""
++def adapt_critic_state(source, target, extra_columns=3):
++    """Copy the original value function into a network with extra inputs."""
+     adapted = {key: value.clone() for key, value in target.items()}
+     for key, value in source.items():
+         if key not in adapted:
+             continue
+         if adapted[key].shape == value.shape:
+             adapted[key].copy_(value)
+-        elif key == "net.0.weight" and adapted[key].shape[0] == value.shape[0] and adapted[key].shape[1] == value.shape[1] + 3:
++        elif key == "net.0.weight" and adapted[key].shape[0] == value.shape[0] and adapted[key].shape[1] == value.shape[1] + extra_columns:
+             adapted[key].zero_()
+             adapted[key][:, :value.shape[1]].copy_(value)
+-        elif key in ("norm.mean", "norm.var") and adapted[key].numel() == value.numel() + 3:
++        elif key in ("norm.mean", "norm.var") and adapted[key].numel() == value.numel() + extra_columns:
+             adapted[key][:value.numel()].copy_(value)
+             adapted[key][value.numel():].fill_(0.0 if key.endswith("mean") else 1.0)
+         else:
+diff --git a/go2w_supermimic/core/train.py b/go2w_supermimic/core/train.py
+index 47f14b1..6340f26 100644
+--- a/go2w_supermimic/core/train.py
++++ b/go2w_supermimic/core/train.py
+@@ -23,7 +23,7 @@ from .replay import Replay
+ from .imagine import frozen, rollout, make_imagined_step
+ from .recovery import recover_invalid_envs
+ from .precision_optimization import load_config, adapt_critic_state
+-from .phase_invariant_tracking import PHASE_LOSS, PhaseWindows, PhysicalPhaseWindows
++from .phase_invariant_tracking import MOTION_CRITIC_DIM, PHASE_LOSS, PhaseWindows, PhysicalPhaseWindows
+ from .reference_tracking import (
+   PHASE_CRITIC_REFERENCE_DIM,
+   ReferenceBank, ReferenceMetrics, ReferenceVelocityCommandCfg, tracking_reward, tracking_regularizers,
+@@ -159,7 +159,8 @@ class Learner:
+     self.critic = Network(CRITIC_DIM + extra + (3 if self.precision_config is not None else 0)
+                           + (PHASE_CRITIC_REFERENCE_DIM if self.phase_invariant else
+                              (CRITIC_REFERENCE_DIM + 4 * self.bounded_reference
+-                              if self.reference_tracking is not None else 0)),
++                              if self.reference_tracking is not None else 0))
++                          + (MOTION_CRITIC_DIM if args.motion_value != "window" else 0),
+                           1, tuple(args.critic_hidden)).to(args.device)
+     self.target = copy.deepcopy(self.critic)
+     self.optimizers = [torch.optim.Adam(module.parameters(), lr=args.lr)
+@@ -293,6 +294,14 @@ class Learner:
+             return None, None
+           self.optimizer_steps["actor"] += 1
+     x, y = inputs.flatten(0, 1).detach(), targets.flatten(0, 1).detach()
++    if args.motion_value != "window" and not update_actor:
++      # Exclude a stride through both time and lanes from Critic fitting.
++      holdout = torch.arange(len(x), device=x.device) % 31 == 0
++      validation_x, validation_y = x[holdout], y[holdout]
++      x, y = x[~holdout], y[~holdout]
++      with torch.no_grad():
++        validation_indices = torch.arange(len(validation_x), device=x.device)
++        validation_before = self.critic_loss(self.critic, validation_x, validation_y, validation_indices)
+     critic_losses = []
+     for _ in range(args.critic_epochs):
+       order = torch.randperm(len(x),device=x.device)
+@@ -310,6 +319,16 @@ class Learner:
+       # Running normalization is a coordinate system, not an EMA weight.
+       self.target.norm.load_state_dict(self.critic.norm.state_dict())
+       self.target_critic_updates += 1
++      if args.motion_value != "window" and not update_actor:
++        validation_after = self.critic_loss(self.critic, validation_x, validation_y, validation_indices)
++        active = validation_y[:, 1] > 0
++        predicted = self.critic(validation_x).squeeze(-1)[active]
++        expected = validation_y[:, 0][active]
++        if not len(expected) or not torch.isfinite(predicted).all() or not torch.isfinite(expected).all():
++          raise RuntimeError("Motion Critic calibration has no finite valid holdout")
++        self.motion_critic_calibration = dict(samples=len(expected), td_mse_before=float(validation_before),
++                                              td_mse_after=float(validation_after), prediction_mean=float(predicted.mean()),
++                                              td_target_mean=float(expected.mean()))
+     if update_actor:
+       self.policy_updates += 1
+     return self.metric(actor_loss), self.metric(torch.stack(critic_losses).mean())
+@@ -338,6 +357,8 @@ class Learner:
+       "reference_bank": getattr(self, "reference_bank_identity", None),
+       "reference_tracking_config": self.reference_tracking,
+     }
++    if hasattr(self, "motion_critic_calibration"):
++      checkpoint["motion_critic_calibration"] = self.motion_critic_calibration
+     metadata = {
+       "observation_schema": actor_observation_schema(self.actor.history, self.actor.actor_wheel_vel),
+       "global_iteration": int(step),
+@@ -393,8 +414,18 @@ class Learner:
+   def load(self, path, env_order, dt):
+     ckpt = torch.load(path, map_location=self.args.device, weights_only=True)
+     self.previous_wall_checkpoint = ckpt.get("wall_clock")
+-    if self.args.dynamics_backend == "had" and ckpt["config"].get("dynamics_backend") != "had":
++    if ((self.args.dynamics_backend == "had" and ckpt["config"].get("dynamics_backend") != "had")
++        or (self.args.lateral_wm_control and not ckpt["config"].get("lateral_wm_control"))):
+       self.previous_wall_checkpoint = None
++    source_value = ckpt["config"].get("motion_value", "window")
++    if source_value != self.args.motion_value and source_value != "window":
++      raise ValueError("Start motion-value control and treatment from the same original V9 checkpoint")
++    new_motion_critic = source_value == "window" and self.args.motion_value != "window"
++    if new_motion_critic and not (self.args.motion_critic_warmup or self.args.critic_warm_start_only or
++                                  self.args.rollout_preflight or self.args.rollout_gradient_audit or self.args.rollout_repeat_audit):
++      raise ValueError("A migrated motion Critic needs a frozen-Actor warmup")
++    if self.args.motion_value != "window" and not new_motion_critic and ckpt.get("motion_critic_calibration"):
++      self.motion_critic_calibration = ckpt["motion_critic_calibration"]
+     if ckpt.get("reference_tracking_config") != self.reference_tracking:
+       raise ValueError("Resume requires the same reference tracking objective and episode settings")
+     if ckpt.get("reference_bank") != getattr(self, "reference_bank_identity", None):
+@@ -453,9 +484,16 @@ class Learner:
+       elif (source_revision, target_revision) == (8, 8):
+         if len(ckpt["optimizers"]) != len(self.optimizers):
+           raise ValueError("V8 checkpoint optimizer count differs from this learner")
+-        self.critic.load_state_dict(ckpt["critic"])
+-        self.target.load_state_dict(ckpt["target_critic"])
+-        optimizer_pairs = zip(self.optimizers, ckpt["optimizers"])
++        if new_motion_critic:
++          state = adapt_critic_state(ckpt["critic"], self.critic.state_dict(), MOTION_CRITIC_DIM)
++          self.critic.load_state_dict(state)
++          self.target.load_state_dict(state)
++          optimizer_pairs = zip(self.optimizers[:2], ckpt["optimizers"][:2])
++          print("Migrated Critic with zero new input weights, synchronized target and new Critic Adam", flush=True)
++        else:
++          self.critic.load_state_dict(ckpt["critic"])
++          self.target.load_state_dict(ckpt["target_critic"])
++          optimizer_pairs = zip(self.optimizers, ckpt["optimizers"])
+       else:
+         raise ValueError(f"Unsupported precision resume revision {source_revision} -> {target_revision}; expected V7 -> V8 migration or V8 -> V8 resume")
+     for optimizer, data in optimizer_pairs:
+@@ -554,8 +592,18 @@ def parser():
+   p.add_argument("--expert-reference-smoke", action="store_true",
+                  help="Exercise verified partial-coverage data in a fresh engineering run of at most 400 iterations")
+   p.add_argument("--dynamics-backend", choices=("world_model", "had"), default="world_model")
+-  p.add_argument("--rollout-preflight", action="store_true",
+-                 help="Collect Replay and run one full HAD rollout/backward at frozen weights")
++  p.add_argument("--lateral-wm-control", action="store_true")
++  p.add_argument("--had-bptt-segment", type=int, choices=(4, 8, 16, 32), default=32)
++  p.add_argument("--motion-value", choices=("window", "causal_body", "causal_shared"), default="window")
++  p.add_argument("--motion-critic-warmup", type=int, default=0,
++                 help="Frozen-Actor Critic fitting iterations after Replay prefill")
++  had_audit = p.add_mutually_exclusive_group()
++  had_audit.add_argument("--rollout-gradient-audit", action="store_true",
++                         help="Compare segmented gradients on real Replay starts at frozen weights")
++  had_audit.add_argument("--rollout-repeat-audit", action="store_true",
++                         help="Compare Warp determinism modes in forward-only Replay rollouts")
++  had_audit.add_argument("--rollout-preflight", action="store_true",
++                         help="Collect Replay and run one full HAD rollout/backward at frozen weights")
+   p.add_argument("--wall-seconds", type=float, help="Stop after this much monotonic training time")
+   p.add_argument("--checkpoint-seconds", type=float, help="Save at monotonic wall-time training boundaries")
+   p.add_argument("--estimator-pretrain-only", action="store_true")
+@@ -597,18 +645,28 @@ def main(argv=None):
+   phase_invariant = reference_config.get("loss") == PHASE_LOSS
+   bounded_reference = reference_config.get("loss") in ("dual_huber", PHASE_LOSS)
+   use_had = args.dynamics_backend == "had"
++  lateral_experiment = use_had or args.lateral_wm_control
++  if args.lateral_wm_control and (use_had or not phase_invariant or not args.resume or args.reference_stage != "C"):
++    p.error("The WM control needs the original V9 checkpoint and the qualified lateral reference bank")
++  causal_motion = args.motion_value != "window"
++  if causal_motion and not (use_had and reference_config.get("phase_search", {}).get("mode") == "cycle"):
++    p.error("A causal motion Critic requires HAD and cyclic reference matching")
++  if args.motion_critic_warmup < 0 or (args.motion_critic_warmup and not causal_motion):
++    p.error("Motion Critic warmup requires a nonnegative causal-motion budget")
++  replay_audit = args.rollout_gradient_audit or args.rollout_repeat_audit
++  frozen_rollout = args.rollout_preflight or replay_audit
+   if use_had:
+     if not (phase_invariant and args.resume and args.motion_estimation_config
+             and args.reference_stage == "C" and args.terrain and args.terrain_revision == 8):
+       p.error("HAD needs a V9 full checkpoint, an admitted Stage C bank and the flat reference model")
+     if args.compile_imagination:
+       p.error("HAD uses eager autograd across Warp substeps")
+-    if args.rollout_preflight and (wall_checkpoint or args.effective_joint_iterations
++    if frozen_rollout and (wall_checkpoint or args.effective_joint_iterations
+                                    or args.wm_warm_start_only or args.critic_warm_start_only
+                                    or args.physics_validation_only or args.estimator_pretrain_only):
+       p.error("A rollout preflight runs once at frozen weights and has no training schedule")
+-  elif args.rollout_preflight:
+-    p.error("The rollout preflight requires the HAD backend")
++  elif frozen_rollout or args.had_bptt_segment != 32:
++    p.error("The requested rollout option requires the HAD backend")
+   if phase_invariant and args.horizon != reference_config["reference_horizon"]:
+     raise ValueError("Phase-invariant tracking requires imagination and reference windows of equal length")
+   if bounded_reference and not (args.prioritized_replay and args.imag_micro_batch):
+@@ -888,7 +946,7 @@ def main(argv=None):
+       reference_term = env.command_manager.get_term("twist")
+       if bounded_reference:
+         reference_bank.configure_episodes(reference_config, args.reference_stage, args.horizon, env.step_dt)
+-      if use_had:
++      if lateral_experiment:
+         from .had_training import HADRollout, PhysicsReplay, use_lateral_bank
+         use_lateral_bank(reference_bank)
+       reference_term.bind(reference_bank, bridge, reference_config["rsi_fraction"], args.horizon)
+@@ -975,6 +1033,7 @@ def main(argv=None):
+       constants["reference_tracking"] = learner.reference_tracking
+       if phase_windows is not None:
+         constants["phase_windows"] = phase_windows
++        constants["motion_value"] = args.motion_value
+       constants["reference_bank_identity"] = reference_bank.manifest_identity
+       constants["reference_gamma"] = args.gamma
+     if precision_config is not None:
+@@ -1006,8 +1065,8 @@ def main(argv=None):
+       motion_episode = torch.zeros(args.num_envs, dtype=torch.long, device=args.device)
+     replay.queued = queued
+     if use_had:
+-      physics_replay = PhysicsReplay(replay, env.sim.data)
+-      learner.had_rollout = HADRollout(env, bridge)
++      physics_replay = PhysicsReplay(replay, env.sim.data, audit_contacts=replay_audit)
++      learner.had_rollout = HADRollout(env, bridge, args.had_bptt_segment)
+     start = learner.load(args.resume, bridge.to_env, env.step_dt) if args.resume else 0
+     recurrent_version = learner.estimator_updates
+     if precision_config is not None and args.actor_schedule_start < 0:
+@@ -1141,7 +1200,8 @@ def main(argv=None):
+     print(f"Go2W replay storage: {sum(t.numel() * t.element_size() for t in replay.data.values()) / 2**20:.1f} MiB", flush=True)
+     if args.resume and learner.rng_state is not None:
+       restore_rng(learner.rng_state, args.device)
+-    checkpoint_origin = start + (args.warmup if not args.wm_warm_start_only else 0)
++    actor_start = args.warmup + args.motion_critic_warmup
++    checkpoint_origin = start + (actor_start if not args.wm_warm_start_only else 0)
+     joint_budget = args.effective_joint_iterations
+     joint_actor_steps = 0
+     iteration_limit = args.iterations
+@@ -1157,10 +1217,10 @@ def main(argv=None):
+       for step in range(start, iteration_limit):
+         actor_update_enabled = (not args.physics_validation_only and not args.estimator_pretrain_only
+                                 and not args.wm_warm_start_only and not args.critic_warm_start_only
+-                                and step - start >= args.warmup)
+-        if use_had and checkpoint_clock is not None and step - start == args.warmup:
++                                and step - start >= actor_start)
++        if lateral_experiment and checkpoint_clock is not None and step - start == actor_start:
+           checkpoint_clock.started = time.monotonic()
+-        if actor_update_enabled and not use_had:
++        if actor_update_enabled and not lateral_experiment:
+           stage_local_actor_steps=(learner.optimizer_steps["actor"]
+                                    - learner.actor_stage_origin_updates) if joint_budget else 0
+           schedule_iteration = (args.actor_schedule_start + stage_local_actor_steps
+@@ -1235,16 +1295,21 @@ def main(argv=None):
+               if learner.actor_estimator is not None:
+                 actor_obs = actor_features(history, recurrent)
+             if not (args.estimator_pretrain_only or args.wm_warm_start_only or args.critic_warm_start_only
+-                    or args.physics_validation_only):
++                    or args.physics_validation_only or frozen_rollout or (causal_motion and not actor_update_enabled)):
+               learner.actor.norm.update(actor_obs)
+-            if not args.physics_validation_only and not args.estimator_pretrain_only:
+-              learner.critic.norm.update(learner.critic_input(
++            if not args.physics_validation_only and not args.estimator_pretrain_only and not frozen_rollout:
++              real_critic_input = learner.critic_input(
+                   state, command, context, previous, pose,
+                   env._precision_motion_error if precision_config is not None else None,
+                   reference_current if reference_mode else None,
+                   reference_error_before if bounded_reference else None,
+                   reference_remaining if bounded_reference else None,
+-                  reference_bank.commands[reference_id_before] if phase_invariant else None))
++                  reference_bank.commands[reference_id_before] if phase_invariant else None)
++              if causal_motion:
++                real_hint = physical_phase.hint(reference_id_before, reference_frame_before + 1)
++                _, condition = phase_windows.causal_targets(reference_id_before, reference_frame_before, real_hint, steps=0)
++                real_critic_input = torch.cat((real_critic_input, condition[:, 0]), -1)
++              learner.critic.norm.update(real_critic_input)
+               learner.target.norm.load_state_dict(learner.critic.norm.state_dict())
+             if precision_config is None:
+               ou = 0.95 * ou + (1 - 0.95**2)**0.5 * torch.randn_like(ou)
+@@ -1287,7 +1352,8 @@ def main(argv=None):
+             terrain_level_before=(env.scene.terrain.terrain_levels.clone()
+                                   if precision_config is not None else None)
+             if use_had:
+-              physics_replay.store(replay.cursor, env.sim.data)
++              physics_replay.store(replay.cursor, env.sim.data,
++                                   bridge.contacts()[:, :4] if replay_audit else None)
+             obs, real_reward, terminated, truncated, _ = env.step(bridge.env_action(action))
+             terminated, truncated = terminated.clone(), truncated.clone()
+             if bounded_reference:
+@@ -1548,7 +1614,7 @@ def main(argv=None):
+                 })
+             # Reuse one compact index for all normalizer inputs.
+             rows = valid.nonzero(as_tuple=True)[0] if queued else valid
+-            if not use_had and (rows.numel() if queued else valid.any()):
++            if not lateral_experiment and (rows.numel() if queued else valid.any()):
+               ground_base=None
+               if field is None:
+                 model_context=context
+@@ -1573,11 +1639,11 @@ def main(argv=None):
+               previous[~valid], ou[~valid] = 0., 0.
+           learner.env_steps += 1
+         wm_loss = actor_loss = critic_loss = None
+-        if (not args.rollout_preflight and learner.estimator is not None and not args.physics_validation_only
++        if (not frozen_rollout and learner.estimator is not None and not args.physics_validation_only
+             and replay.size >= learner.motion_cfg["burn_in"] + learner.motion_cfg["sequence_length"]):
+           learner.fit_estimator(replay.motion)
+         if replay.size >= args.wm_window and not args.physics_validation_only and not args.estimator_pretrain_only:
+-          for _ in range(0 if use_had else args.wm_updates):
++          for _ in range(0 if lateral_experiment else args.wm_updates):
+             batch = (replay.sample_world_model(args.wm_batch, args.wm_window, capacity=args.archive_size)
+                      if args.prioritized_replay else replay.sample(args.wm_batch, args.wm_window))
+             if bounded_reference:
+@@ -1636,11 +1702,19 @@ def main(argv=None):
+               (output / "rollout_preflight.json").write_text(json.dumps(summary, indent=2) + "\n")
+               print("Completed frozen HAD rollout preflight: " + json.dumps(summary), flush=True)
+               return
++            if replay_audit:
++              from .had_training import audit_actor_gradients
++              summary = audit_actor_gradients(learner, seed, constants, weights, bridge.to_env, env.step_dt)
++              name = "rollout_repeat_audit.json" if args.rollout_repeat_audit else "rollout_gradient_audit.json"
++              (output / name).write_text(json.dumps(summary, indent=2, allow_nan=False) + "\n")
++              return
++            if causal_motion and actor_update_enabled and not hasattr(learner, "motion_critic_calibration"):
++              raise RuntimeError("The causal-motion Critic needs finite holdout results before Actor updates")
+             actor_loss, critic_loss = learner.improve(
+                 seed, constants, weights, bridge.to_env, env.step_dt,
+-                update_actor=not args.critic_warm_start_only)
+-            if use_had and (actor_loss is None or critic_loss is None):
+-              raise RuntimeError("HAD Actor or Critic optimizer rejected the update")
++                update_actor=actor_update_enabled)
++            if lateral_experiment and (actor_loss is None or critic_loss is None):
++              raise RuntimeError("Actor or Critic optimizer rejected the lateral experiment update")
+         actor_advanced = False
+         if joint_budget and actor_update_enabled:
+           completed = learner.optimizer_steps["actor"] - learner.joint_actor_origin_updates
+@@ -1711,6 +1785,8 @@ def main(argv=None):
+               row["motion_estimator"]["anchor_age_max"] = replay.motion.seed_age.max().item()
+           row['execution_modes'] = dict(getattr(learner, 'execution_modes', {}))
+           row['execution_calls'] = dict(learner.execution_counts)
++          if hasattr(learner, "motion_critic_calibration"):
++            row["motion_critic_calibration"] = dict(learner.motion_critic_calibration)
+           if terrain_warmstart is not None and step + 1 == args.log_interval:
+             row['terrain_distribution_warm_start'] = terrain_warmstart
+           if collision_targets:
+@@ -1964,7 +2040,7 @@ def main(argv=None):
+         if joint_budget:
+           save_checkpoint = actor_advanced and joint_actor_steps % args.save_interval == 0
+         wall_entry = (checkpoint_clock.due() if checkpoint_clock is not None and
+-                      (not use_had or step - start >= args.warmup) else None)
++                      (not lateral_experiment or step - start >= actor_start) else None)
+         if checkpoint_clock is not None:
+           save_checkpoint = wall_entry is not None
+           learner.wall_checkpoint = wall_entry
+@@ -1972,6 +2048,8 @@ def main(argv=None):
+           print("Timed checkpoint: " + json.dumps({
+               **wall_entry, "global_iteration": step + 1, "actor_optimizer_updates": learner.optimizer_steps["actor"],
+           }), flush=True)
++        if frozen_rollout and finished:
++          raise RuntimeError("Iteration budget ended before the frozen rollout could sample eligible Replay")
+         if (save_checkpoint or finished) and not args.physics_validation_only:
+           if args.terrain:
+             learner.terrain_state = {"levels": env.scene.terrain.terrain_levels.cpu().clone(),

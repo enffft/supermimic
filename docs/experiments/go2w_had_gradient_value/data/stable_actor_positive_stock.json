@@ -1,0 +1,1622 @@
+{
+  "world_model_0": {
+    "actor_objective": -1.5676276683807373,
+    "physical": {
+      "standing": {
+        "mean_vy_m_s": 0.00018036612891592085,
+        "vy_rmse": 0.0001804605999495834,
+        "roll_rms_deg": 0.15601566433906555,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 0.0,
+        "diagonal_frame_fraction": 0.0,
+        "peak_lift_mm": 0.0,
+        "four_support_motion_share": null,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5478692054748535,
+          "motion": 7.25219797459431e-05,
+          "bootstrap": -0.9445144534111023,
+          "failure": 0.03520390763878822,
+          "regularization": 2.46308884399582e-09
+        }
+      },
+      "shallow_lateral": {
+        "mean_vy_m_s": 0.0493689700961113,
+        "vy_rmse": 0.00530173908919096,
+        "roll_rms_deg": 1.3644425868988037,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 20.0,
+        "diagonal_frame_fraction": 0.125,
+        "peak_lift_mm": 3.240086078643799,
+        "four_support_motion_share": 0.4428947561794946,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5436971187591553,
+          "motion": 0.03834516927599907,
+          "bootstrap": -1.2100369930267334,
+          "failure": 0.04477944225072861,
+          "regularization": 0.00568686006590724
+        }
+      },
+      "diagonal_lateral": {
+        "mean_vy_m_s": 0.41184404492378235,
+        "vy_rmse": 0.02904190495610237,
+        "roll_rms_deg": 5.26024055480957,
+        "diagonal_alternations": 5,
+        "diagonal_alternations_hz": 7.8125,
+        "diagonal_max_hold_ms": 100.0,
+        "diagonal_frame_fraction": 0.6875,
+        "peak_lift_mm": 14.864243507385254,
+        "four_support_motion_share": 0.0,
+        "alternation_interval_cv": 0.0,
+        "costs": {
+          "body": -0.5412585735321045,
+          "motion": 0.06774797290563583,
+          "bootstrap": -1.209354043006897,
+          "failure": 0.047244276851415634,
+          "regularization": 0.004696682561188936
+        }
+      },
+      "expert_rsi": {
+        "mean_vy_m_s": 0.04940576106309891,
+        "vy_rmse": 0.010600716806948185,
+        "roll_rms_deg": 1.0674829483032227,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 20.0,
+        "diagonal_frame_fraction": 0.0625,
+        "peak_lift_mm": 2.3582651615142822,
+        "four_support_motion_share": 0.5885643352954544,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5376991629600525,
+          "motion": 0.03614932298660278,
+          "bootstrap": -1.060166597366333,
+          "failure": 0.039500642567873,
+          "regularization": 0.004658549092710018
+        }
+      }
+    }
+  },
+  "world_model_1": {
+    "actor_objective": -1.5666853189468384,
+    "physical": {
+      "standing": {
+        "mean_vy_m_s": 7.877509779063985e-05,
+        "vy_rmse": 8.811490260995924e-05,
+        "roll_rms_deg": 0.1498935967683792,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 0.0,
+        "diagonal_frame_fraction": 0.0,
+        "peak_lift_mm": 0.0,
+        "four_support_motion_share": null,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5478108525276184,
+          "motion": 7.363040640484542e-05,
+          "bootstrap": -0.9444662928581238,
+          "failure": 0.03520390763878822,
+          "regularization": 1.0743440270744031e-07
+        }
+      },
+      "shallow_lateral": {
+        "mean_vy_m_s": 0.0411045178771019,
+        "vy_rmse": 0.010145207867026329,
+        "roll_rms_deg": 1.1281347274780273,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 20.0,
+        "diagonal_frame_fraction": 0.125,
+        "peak_lift_mm": 2.5594382286071777,
+        "four_support_motion_share": 0.4435828462443357,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5390447378158569,
+          "motion": 0.03777338191866875,
+          "bootstrap": -1.2099194526672363,
+          "failure": 0.04473245143890381,
+          "regularization": 0.005035790614783764
+        }
+      },
+      "diagonal_lateral": {
+        "mean_vy_m_s": 0.3906322121620178,
+        "vy_rmse": 0.03073909506201744,
+        "roll_rms_deg": 4.4535603523254395,
+        "diagonal_alternations": 5,
+        "diagonal_alternations_hz": 7.8125,
+        "diagonal_max_hold_ms": 100.0,
+        "diagonal_frame_fraction": 0.6875,
+        "peak_lift_mm": 15.279054641723633,
+        "four_support_motion_share": 0.0,
+        "alternation_interval_cv": 0.1666666666666667,
+        "costs": {
+          "body": -0.5417776703834534,
+          "motion": 0.06643689423799515,
+          "bootstrap": -1.210296869277954,
+          "failure": 0.04666075110435486,
+          "regularization": 0.004717683885246515
+        }
+      },
+      "expert_rsi": {
+        "mean_vy_m_s": 0.0412093922495842,
+        "vy_rmse": 0.01431297417730093,
+        "roll_rms_deg": 0.8662021160125732,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 20.0,
+        "diagonal_frame_fraction": 0.0625,
+        "peak_lift_mm": 2.442873954772949,
+        "four_support_motion_share": 0.5447790218387147,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5323623418807983,
+          "motion": 0.0354275107383728,
+          "bootstrap": -1.0607713460922241,
+          "failure": 0.039470210671424866,
+          "regularization": 0.0041757612489163876
+        }
+      }
+    }
+  },
+  "world_model_2": {
+    "actor_objective": -1.5702431201934814,
+    "physical": {
+      "standing": {
+        "mean_vy_m_s": 0.00038254738319665194,
+        "vy_rmse": 0.00040525951771996915,
+        "roll_rms_deg": 0.16834862530231476,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 0.0,
+        "diagonal_frame_fraction": 0.0,
+        "peak_lift_mm": 0.0,
+        "four_support_motion_share": null,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5478106737136841,
+          "motion": 7.381484465440735e-05,
+          "bootstrap": -0.9444767236709595,
+          "failure": 0.03520390763878822,
+          "regularization": 2.346603906744349e-07
+        }
+      },
+      "shallow_lateral": {
+        "mean_vy_m_s": 0.04672234505414963,
+        "vy_rmse": 0.006016965955495834,
+        "roll_rms_deg": 1.1182595491409302,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 20.0,
+        "diagonal_frame_fraction": 0.09375,
+        "peak_lift_mm": 3.0819103717803955,
+        "four_support_motion_share": 0.39185181700578614,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5435935854911804,
+          "motion": 0.037780627608299255,
+          "bootstrap": -1.2106261253356934,
+          "failure": 0.044732432812452316,
+          "regularization": 0.0052752988412976265
+        }
+      },
+      "diagonal_lateral": {
+        "mean_vy_m_s": 0.4073140025138855,
+        "vy_rmse": 0.027148988097906113,
+        "roll_rms_deg": 3.9490115642547607,
+        "diagonal_alternations": 4,
+        "diagonal_alternations_hz": 6.25,
+        "diagonal_max_hold_ms": 100.0,
+        "diagonal_frame_fraction": 0.78125,
+        "peak_lift_mm": 17.422563552856445,
+        "four_support_motion_share": 0.0,
+        "alternation_interval_cv": 0.0,
+        "costs": {
+          "body": -0.5426017642021179,
+          "motion": 0.06637873500585556,
+          "bootstrap": -1.2110800743103027,
+          "failure": 0.04656589776277542,
+          "regularization": 0.004493041895329952
+        }
+      },
+      "expert_rsi": {
+        "mean_vy_m_s": 0.04629793390631676,
+        "vy_rmse": 0.009893136098980904,
+        "roll_rms_deg": 0.794491708278656,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 20.0,
+        "diagonal_frame_fraction": 0.0625,
+        "peak_lift_mm": 2.7768239974975586,
+        "four_support_motion_share": 0.476210819788151,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5388377904891968,
+          "motion": 0.03486381843686104,
+          "bootstrap": -1.0610060691833496,
+          "failure": 0.03945155441761017,
+          "regularization": 0.004240641836076975
+        }
+      }
+    }
+  },
+  "world_model_3": {
+    "actor_objective": -1.5704232454299927,
+    "physical": {
+      "standing": {
+        "mean_vy_m_s": 0.0006485126214101911,
+        "vy_rmse": 0.0006984032806940377,
+        "roll_rms_deg": 0.18618911504745483,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 0.0,
+        "diagonal_frame_fraction": 0.0,
+        "peak_lift_mm": 0.0,
+        "four_support_motion_share": null,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.547832190990448,
+          "motion": 7.401183393085375e-05,
+          "bootstrap": -0.9445152878761292,
+          "failure": 0.03520390763878822,
+          "regularization": 4.008382745723793e-07
+        }
+      },
+      "shallow_lateral": {
+        "mean_vy_m_s": 0.05043861269950867,
+        "vy_rmse": 0.006171497516334057,
+        "roll_rms_deg": 1.1866989135742188,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 20.0,
+        "diagonal_frame_fraction": 0.0625,
+        "peak_lift_mm": 3.0871033668518066,
+        "four_support_motion_share": 0.38091692454269,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.543419361114502,
+          "motion": 0.037960976362228394,
+          "bootstrap": -1.210272192955017,
+          "failure": 0.04475318640470505,
+          "regularization": 0.0057321153581142426
+        }
+      },
+      "diagonal_lateral": {
+        "mean_vy_m_s": 0.4037759006023407,
+        "vy_rmse": 0.02731562964618206,
+        "roll_rms_deg": 3.693859100341797,
+        "diagonal_alternations": 4,
+        "diagonal_alternations_hz": 6.25,
+        "diagonal_max_hold_ms": 120.0,
+        "diagonal_frame_fraction": 0.8125,
+        "peak_lift_mm": 21.392621994018555,
+        "four_support_motion_share": 0.0,
+        "alternation_interval_cv": 0.07443229275647875,
+        "costs": {
+          "body": -0.5414353013038635,
+          "motion": 0.06677212566137314,
+          "bootstrap": -1.210699200630188,
+          "failure": 0.04641713947057724,
+          "regularization": 0.0038883460219949484
+        }
+      },
+      "expert_rsi": {
+        "mean_vy_m_s": 0.049289025366306305,
+        "vy_rmse": 0.008009147830307484,
+        "roll_rms_deg": 0.7822363972663879,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 20.0,
+        "diagonal_frame_fraction": 0.03125,
+        "peak_lift_mm": 3.1756088733673096,
+        "four_support_motion_share": 0.45920580292149193,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5413154363632202,
+          "motion": 0.03454725444316864,
+          "bootstrap": -1.0616328716278076,
+          "failure": 0.03944789245724678,
+          "regularization": 0.004631360061466694
+        }
+      }
+    }
+  },
+  "had_h32_0": {
+    "actor_objective": -1.5676097869873047,
+    "physical": {
+      "standing": {
+        "mean_vy_m_s": 0.00018042082956526428,
+        "vy_rmse": 0.00018050899961963296,
+        "roll_rms_deg": 0.15601898729801178,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 0.0,
+        "diagonal_frame_fraction": 0.0,
+        "peak_lift_mm": 0.0,
+        "four_support_motion_share": null,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5478692054748535,
+          "motion": 7.252163777593523e-05,
+          "bootstrap": -0.9445145130157471,
+          "failure": 0.03520390763878822,
+          "regularization": 2.462951620429976e-09
+        }
+      },
+      "shallow_lateral": {
+        "mean_vy_m_s": 0.04938431829214096,
+        "vy_rmse": 0.005302694626152515,
+        "roll_rms_deg": 1.3643114566802979,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 20.0,
+        "diagonal_frame_fraction": 0.125,
+        "peak_lift_mm": 3.2375528812408447,
+        "four_support_motion_share": 0.4428696742080031,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5436979532241821,
+          "motion": 0.038342926651239395,
+          "bootstrap": -1.2100383043289185,
+          "failure": 0.04477944225072861,
+          "regularization": 0.00568664725869894
+        }
+      },
+      "diagonal_lateral": {
+        "mean_vy_m_s": 0.4116990566253662,
+        "vy_rmse": 0.028943538665771484,
+        "roll_rms_deg": 5.263260841369629,
+        "diagonal_alternations": 5,
+        "diagonal_alternations_hz": 7.8125,
+        "diagonal_max_hold_ms": 100.0,
+        "diagonal_frame_fraction": 0.6875,
+        "peak_lift_mm": 14.86190414428711,
+        "four_support_motion_share": 0.0,
+        "alternation_interval_cv": 0.0,
+        "costs": {
+          "body": -0.5412636399269104,
+          "motion": 0.06779402494430542,
+          "bootstrap": -1.209352731704712,
+          "failure": 0.0472467765212059,
+          "regularization": 0.004698651842772961
+        }
+      },
+      "expert_rsi": {
+        "mean_vy_m_s": 0.04936932027339935,
+        "vy_rmse": 0.010607988573610783,
+        "roll_rms_deg": 1.0675792694091797,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 20.0,
+        "diagonal_frame_fraction": 0.0625,
+        "peak_lift_mm": 2.3592636585235596,
+        "four_support_motion_share": 0.5885014197417378,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5376881957054138,
+          "motion": 0.036164820194244385,
+          "bootstrap": -1.0601648092269897,
+          "failure": 0.039500642567873,
+          "regularization": 0.00465952605009079
+        }
+      }
+    }
+  },
+  "had_h32_1": {
+    "actor_objective": -1.56967031955719,
+    "physical": {
+      "standing": {
+        "mean_vy_m_s": 0.00028652025503106415,
+        "vy_rmse": 0.0002981856814585626,
+        "roll_rms_deg": 0.16205576062202454,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 0.0,
+        "diagonal_frame_fraction": 0.0,
+        "peak_lift_mm": 0.0,
+        "four_support_motion_share": null,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5478575825691223,
+          "motion": 7.115546031855047e-05,
+          "bootstrap": -0.9445084929466248,
+          "failure": 0.03520390763878822,
+          "regularization": 2.6609432879354245e-08
+        }
+      },
+      "shallow_lateral": {
+        "mean_vy_m_s": 0.04638589173555374,
+        "vy_rmse": 0.005531067494302988,
+        "roll_rms_deg": 1.2630064487457275,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 20.0,
+        "diagonal_frame_fraction": 0.09375,
+        "peak_lift_mm": 2.3824870586395264,
+        "four_support_motion_share": 0.45419157348517436,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5435753464698792,
+          "motion": 0.03825496509671211,
+          "bootstrap": -1.2099839448928833,
+          "failure": 0.044758256524801254,
+          "regularization": 0.005064439959824085
+        }
+      },
+      "diagonal_lateral": {
+        "mean_vy_m_s": 0.41355589032173157,
+        "vy_rmse": 0.02977956272661686,
+        "roll_rms_deg": 4.504520416259766,
+        "diagonal_alternations": 4,
+        "diagonal_alternations_hz": 6.25,
+        "diagonal_max_hold_ms": 100.0,
+        "diagonal_frame_fraction": 0.71875,
+        "peak_lift_mm": 16.490943908691406,
+        "four_support_motion_share": 0.0,
+        "alternation_interval_cv": 0.07443229275647875,
+        "costs": {
+          "body": -0.5423399209976196,
+          "motion": 0.06550487875938416,
+          "bootstrap": -1.2109178304672241,
+          "failure": 0.0469135120511055,
+          "regularization": 0.004425074439495802
+        }
+      },
+      "expert_rsi": {
+        "mean_vy_m_s": 0.046611785888671875,
+        "vy_rmse": 0.010544327087700367,
+        "roll_rms_deg": 0.9442198276519775,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 20.0,
+        "diagonal_frame_fraction": 0.0625,
+        "peak_lift_mm": 2.2238566875457764,
+        "four_support_motion_share": 0.5915980788567434,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5379930138587952,
+          "motion": 0.03542337194085121,
+          "bootstrap": -1.0605933666229248,
+          "failure": 0.039471015334129333,
+          "regularization": 0.0039976523257792
+        }
+      }
+    }
+  },
+  "had_h32_2": {
+    "actor_objective": -1.5672457218170166,
+    "physical": {
+      "standing": {
+        "mean_vy_m_s": 0.0007458030013367534,
+        "vy_rmse": 0.0007681851275265217,
+        "roll_rms_deg": 0.18847797811031342,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 0.0,
+        "diagonal_frame_fraction": 0.0,
+        "peak_lift_mm": 0.0,
+        "four_support_motion_share": null,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5478625297546387,
+          "motion": 7.070104766171426e-05,
+          "bootstrap": -0.9445282816886902,
+          "failure": 0.03520390763878822,
+          "regularization": 7.055435702341128e-08
+        }
+      },
+      "shallow_lateral": {
+        "mean_vy_m_s": 0.0461997464299202,
+        "vy_rmse": 0.0070391129702329636,
+        "roll_rms_deg": 1.4907535314559937,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 0.0,
+        "diagonal_frame_fraction": 0.0,
+        "peak_lift_mm": 1.9540414810180664,
+        "four_support_motion_share": 0.4364136124399155,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5421675443649292,
+          "motion": 0.04032251238822937,
+          "bootstrap": -1.2078590393066406,
+          "failure": 0.04483167827129364,
+          "regularization": 0.0043169306591153145
+        }
+      },
+      "diagonal_lateral": {
+        "mean_vy_m_s": 0.42329680919647217,
+        "vy_rmse": 0.03717144578695297,
+        "roll_rms_deg": 4.111471652984619,
+        "diagonal_alternations": 4,
+        "diagonal_alternations_hz": 6.25,
+        "diagonal_max_hold_ms": 120.0,
+        "diagonal_frame_fraction": 0.78125,
+        "peak_lift_mm": 23.280658721923828,
+        "four_support_motion_share": 0.0,
+        "alternation_interval_cv": 0.07443229275647875,
+        "costs": {
+          "body": -0.5387743711471558,
+          "motion": 0.06644914299249649,
+          "bootstrap": -1.2097610235214233,
+          "failure": 0.047182586044073105,
+          "regularization": 0.0037607906851917505
+        }
+      },
+      "expert_rsi": {
+        "mean_vy_m_s": 0.046743787825107574,
+        "vy_rmse": 0.010434286668896675,
+        "roll_rms_deg": 0.9647617936134338,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 0.0,
+        "diagonal_frame_fraction": 0.0,
+        "peak_lift_mm": 2.2973194122314453,
+        "four_support_motion_share": 0.5037283915878832,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5384418964385986,
+          "motion": 0.03529355302453041,
+          "bootstrap": -1.0594974756240845,
+          "failure": 0.03946428373456001,
+          "regularization": 0.00301286019384861
+        }
+      }
+    }
+  },
+  "had_h32_3": {
+    "actor_objective": -1.5652780532836914,
+    "physical": {
+      "standing": {
+        "mean_vy_m_s": 0.0012525314232334495,
+        "vy_rmse": 0.0012656423496082425,
+        "roll_rms_deg": 0.22034186124801636,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 0.0,
+        "diagonal_frame_fraction": 0.0,
+        "peak_lift_mm": 0.0,
+        "four_support_motion_share": null,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5478752851486206,
+          "motion": 7.610149623360485e-05,
+          "bootstrap": -0.9445803761482239,
+          "failure": 0.03520390763878822,
+          "regularization": 2.0806537293083238e-07
+        }
+      },
+      "shallow_lateral": {
+        "mean_vy_m_s": 0.051084380596876144,
+        "vy_rmse": 0.007769192568957806,
+        "roll_rms_deg": 1.6608036756515503,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 0.0,
+        "diagonal_frame_fraction": 0.0,
+        "peak_lift_mm": 2.877697467803955,
+        "four_support_motion_share": 0.5126470024747984,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5408247709274292,
+          "motion": 0.041688814759254456,
+          "bootstrap": -1.2057764530181885,
+          "failure": 0.04489126056432724,
+          "regularization": 0.004153477028012276
+        }
+      },
+      "diagonal_lateral": {
+        "mean_vy_m_s": 0.40469008684158325,
+        "vy_rmse": 0.04700916260480881,
+        "roll_rms_deg": 4.115720272064209,
+        "diagonal_alternations": 4,
+        "diagonal_alternations_hz": 6.25,
+        "diagonal_max_hold_ms": 140.0,
+        "diagonal_frame_fraction": 0.78125,
+        "peak_lift_mm": 33.47676086425781,
+        "four_support_motion_share": 0.028054073639804226,
+        "alternation_interval_cv": 0.4714045207910317,
+        "costs": {
+          "body": -0.5353679060935974,
+          "motion": 0.06554409116506577,
+          "bootstrap": -1.208757758140564,
+          "failure": 0.04750267043709755,
+          "regularization": 0.003489910624921322
+        }
+      },
+      "expert_rsi": {
+        "mean_vy_m_s": 0.05191953480243683,
+        "vy_rmse": 0.010270723141729832,
+        "roll_rms_deg": 1.02702796459198,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 0.0,
+        "diagonal_frame_fraction": 0.0,
+        "peak_lift_mm": 2.7417242527008057,
+        "four_support_motion_share": 0.5652800695133091,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5385583639144897,
+          "motion": 0.03470390662550926,
+          "bootstrap": -1.0586066246032715,
+          "failure": 0.03947344422340393,
+          "regularization": 0.002507653785869479
+        }
+      }
+    }
+  },
+  "had_h4_0": {
+    "actor_objective": -1.5676324367523193,
+    "physical": {
+      "standing": {
+        "mean_vy_m_s": 0.00018008096958510578,
+        "vy_rmse": 0.00018017266120295972,
+        "roll_rms_deg": 0.15602554380893707,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 0.0,
+        "diagonal_frame_fraction": 0.0,
+        "peak_lift_mm": 0.0,
+        "four_support_motion_share": null,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5478691458702087,
+          "motion": 7.252303475979716e-05,
+          "bootstrap": -0.9445144534111023,
+          "failure": 0.03520390763878822,
+          "regularization": 2.4645354645969064e-09
+        }
+      },
+      "shallow_lateral": {
+        "mean_vy_m_s": 0.049410853534936905,
+        "vy_rmse": 0.005296222399920225,
+        "roll_rms_deg": 1.3639861345291138,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 20.0,
+        "diagonal_frame_fraction": 0.125,
+        "peak_lift_mm": 3.2371654510498047,
+        "four_support_motion_share": 0.4429631097023605,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5437004566192627,
+          "motion": 0.03833796828985214,
+          "bootstrap": -1.2100355625152588,
+          "failure": 0.04477944225072861,
+          "regularization": 0.005686240736395121
+        }
+      },
+      "diagonal_lateral": {
+        "mean_vy_m_s": 0.4117678105831146,
+        "vy_rmse": 0.028996989130973816,
+        "roll_rms_deg": 5.262184143066406,
+        "diagonal_alternations": 5,
+        "diagonal_alternations_hz": 7.8125,
+        "diagonal_max_hold_ms": 100.0,
+        "diagonal_frame_fraction": 0.6875,
+        "peak_lift_mm": 14.864161491394043,
+        "four_support_motion_share": 0.0,
+        "alternation_interval_cv": 0.0,
+        "costs": {
+          "body": -0.5412637591362,
+          "motion": 0.06777023524045944,
+          "bootstrap": -1.209352970123291,
+          "failure": 0.047246053814888,
+          "regularization": 0.0046976488083601
+        }
+      },
+      "expert_rsi": {
+        "mean_vy_m_s": 0.049413539469242096,
+        "vy_rmse": 0.010579351335763931,
+        "roll_rms_deg": 1.0680638551712036,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 20.0,
+        "diagonal_frame_fraction": 0.0625,
+        "peak_lift_mm": 2.358391761779785,
+        "four_support_motion_share": 0.5884026945815303,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5377283692359924,
+          "motion": 0.036147069185972214,
+          "bootstrap": -1.0601654052734375,
+          "failure": 0.039500642567873,
+          "regularization": 0.004658492747694254
+        }
+      }
+    }
+  },
+  "had_h4_1": {
+    "actor_objective": -1.5680264234542847,
+    "physical": {
+      "standing": {
+        "mean_vy_m_s": 0.0003207430709153414,
+        "vy_rmse": 0.00032284349435940385,
+        "roll_rms_deg": 0.16435940563678741,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 0.0,
+        "diagonal_frame_fraction": 0.0,
+        "peak_lift_mm": 0.0,
+        "four_support_motion_share": null,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5478740334510803,
+          "motion": 7.23314587958157e-05,
+          "bootstrap": -0.9445264935493469,
+          "failure": 0.03520390763878822,
+          "regularization": 3.5627711891805802e-09
+        }
+      },
+      "shallow_lateral": {
+        "mean_vy_m_s": 0.04749637469649315,
+        "vy_rmse": 0.005304343067109585,
+        "roll_rms_deg": 1.3758680820465088,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 20.0,
+        "diagonal_frame_fraction": 0.09375,
+        "peak_lift_mm": 2.59441876411438,
+        "four_support_motion_share": 0.43125577153073175,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5437051653862,
+          "motion": 0.03824937716126442,
+          "bootstrap": -1.2096495628356934,
+          "failure": 0.044783249497413635,
+          "regularization": 0.005448183510452509
+        }
+      },
+      "diagonal_lateral": {
+        "mean_vy_m_s": 0.4068274199962616,
+        "vy_rmse": 0.027158062905073166,
+        "roll_rms_deg": 5.231614589691162,
+        "diagonal_alternations": 5,
+        "diagonal_alternations_hz": 7.8125,
+        "diagonal_max_hold_ms": 100.0,
+        "diagonal_frame_fraction": 0.6875,
+        "peak_lift_mm": 15.171557426452637,
+        "four_support_motion_share": 0.0,
+        "alternation_interval_cv": 0.11785113019775796,
+        "costs": {
+          "body": -0.5411909222602844,
+          "motion": 0.06676555424928665,
+          "bootstrap": -1.2092803716659546,
+          "failure": 0.04724685102701187,
+          "regularization": 0.004563463386148214
+        }
+      },
+      "expert_rsi": {
+        "mean_vy_m_s": 0.04778984934091568,
+        "vy_rmse": 0.0107249291613698,
+        "roll_rms_deg": 1.0780344009399414,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 20.0,
+        "diagonal_frame_fraction": 0.03125,
+        "peak_lift_mm": 2.095736503601074,
+        "four_support_motion_share": 0.5514761278428565,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5376752018928528,
+          "motion": 0.035860802978277206,
+          "bootstrap": -1.0602723360061646,
+          "failure": 0.0394977368414402,
+          "regularization": 0.004377139266580343
+        }
+      }
+    }
+  },
+  "had_h4_2": {
+    "actor_objective": -1.567923903465271,
+    "physical": {
+      "standing": {
+        "mean_vy_m_s": 0.000904648972209543,
+        "vy_rmse": 0.0009168432443402708,
+        "roll_rms_deg": 0.19948378205299377,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 0.0,
+        "diagonal_frame_fraction": 0.0,
+        "peak_lift_mm": 0.0,
+        "four_support_motion_share": null,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5478798151016235,
+          "motion": 7.247964822454378e-05,
+          "bootstrap": -0.9445425271987915,
+          "failure": 0.03520390763878822,
+          "regularization": 3.322909947200969e-08
+        }
+      },
+      "shallow_lateral": {
+        "mean_vy_m_s": 0.054093532264232635,
+        "vy_rmse": 0.007410409394651651,
+        "roll_rms_deg": 1.5747631788253784,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 20.0,
+        "diagonal_frame_fraction": 0.0625,
+        "peak_lift_mm": 2.754338026046753,
+        "four_support_motion_share": 0.4346082139201374,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5422306060791016,
+          "motion": 0.03929583728313446,
+          "bootstrap": -1.208414077758789,
+          "failure": 0.044830601662397385,
+          "regularization": 0.005207775626331568
+        }
+      },
+      "diagonal_lateral": {
+        "mean_vy_m_s": 0.4234253466129303,
+        "vy_rmse": 0.03416202962398529,
+        "roll_rms_deg": 5.3876214027404785,
+        "diagonal_alternations": 4,
+        "diagonal_alternations_hz": 6.25,
+        "diagonal_max_hold_ms": 80.0,
+        "diagonal_frame_fraction": 0.65625,
+        "peak_lift_mm": 16.04236602783203,
+        "four_support_motion_share": 0.0,
+        "alternation_interval_cv": 0.0,
+        "costs": {
+          "body": -0.5419727563858032,
+          "motion": 0.06585688143968582,
+          "bootstrap": -1.2091385126113892,
+          "failure": 0.047429244965314865,
+          "regularization": 0.004449604079127312
+        }
+      },
+      "expert_rsi": {
+        "mean_vy_m_s": 0.05327951908111572,
+        "vy_rmse": 0.009825039654970169,
+        "roll_rms_deg": 1.2185852527618408,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 20.0,
+        "diagonal_frame_fraction": 0.03125,
+        "peak_lift_mm": 2.0775868892669678,
+        "four_support_motion_share": 0.5825625914685397,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5397054553031921,
+          "motion": 0.03635849431157112,
+          "bootstrap": -1.0600377321243286,
+          "failure": 0.03951162472367287,
+          "regularization": 0.004009326919913292
+        }
+      }
+    }
+  },
+  "had_h4_3": {
+    "actor_objective": -1.5687633752822876,
+    "physical": {
+      "standing": {
+        "mean_vy_m_s": 0.0011519889812916517,
+        "vy_rmse": 0.0011640231823548675,
+        "roll_rms_deg": 0.21567906439304352,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 0.0,
+        "diagonal_frame_fraction": 0.0,
+        "peak_lift_mm": 0.0,
+        "four_support_motion_share": null,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5478764176368713,
+          "motion": 7.356747664744034e-05,
+          "bootstrap": -0.9445639252662659,
+          "failure": 0.03520509973168373,
+          "regularization": 7.192181783466367e-08
+        }
+      },
+      "shallow_lateral": {
+        "mean_vy_m_s": 0.04955752193927765,
+        "vy_rmse": 0.00639358488842845,
+        "roll_rms_deg": 1.6158580780029297,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 20.0,
+        "diagonal_frame_fraction": 0.0625,
+        "peak_lift_mm": 1.8779113292694092,
+        "four_support_motion_share": 0.4834446348216232,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5432772636413574,
+          "motion": 0.04117912799119949,
+          "bootstrap": -1.207804799079895,
+          "failure": 0.04484317824244499,
+          "regularization": 0.0045983511954545975
+        }
+      },
+      "diagonal_lateral": {
+        "mean_vy_m_s": 0.4221731722354889,
+        "vy_rmse": 0.034781984984874725,
+        "roll_rms_deg": 4.979830265045166,
+        "diagonal_alternations": 4,
+        "diagonal_alternations_hz": 6.25,
+        "diagonal_max_hold_ms": 100.0,
+        "diagonal_frame_fraction": 0.71875,
+        "peak_lift_mm": 14.958850860595703,
+        "four_support_motion_share": 0.0,
+        "alternation_interval_cv": 0.0,
+        "costs": {
+          "body": -0.5428226590156555,
+          "motion": 0.06495188921689987,
+          "bootstrap": -1.210437536239624,
+          "failure": 0.04710030555725098,
+          "regularization": 0.004115855786949396
+        }
+      },
+      "expert_rsi": {
+        "mean_vy_m_s": 0.051545679569244385,
+        "vy_rmse": 0.009438876993954182,
+        "roll_rms_deg": 1.187917947769165,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 0.0,
+        "diagonal_frame_fraction": 0.0,
+        "peak_lift_mm": 2.120360851287842,
+        "four_support_motion_share": 0.588458067312269,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5402410626411438,
+          "motion": 0.03638387843966484,
+          "bootstrap": -1.0593613386154175,
+          "failure": 0.039504390209913254,
+          "regularization": 0.0033756413031369448
+        }
+      }
+    }
+  },
+  "had_h8_0": {
+    "actor_objective": -1.567600965499878,
+    "physical": {
+      "standing": {
+        "mean_vy_m_s": 0.00018033949891105294,
+        "vy_rmse": 0.00018042957526631653,
+        "roll_rms_deg": 0.1560218632221222,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 0.0,
+        "diagonal_frame_fraction": 0.0,
+        "peak_lift_mm": 0.0,
+        "four_support_motion_share": null,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5478692054748535,
+          "motion": 7.252117939060554e-05,
+          "bootstrap": -0.9445144534111023,
+          "failure": 0.03520390763878822,
+          "regularization": 2.464000115054432e-09
+        }
+      },
+      "shallow_lateral": {
+        "mean_vy_m_s": 0.04934520646929741,
+        "vy_rmse": 0.0053033079020679,
+        "roll_rms_deg": 1.3645390272140503,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 20.0,
+        "diagonal_frame_fraction": 0.125,
+        "peak_lift_mm": 3.2402424812316895,
+        "four_support_motion_share": 0.44281599179979086,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5436988472938538,
+          "motion": 0.03835033252835274,
+          "bootstrap": -1.210029125213623,
+          "failure": 0.04477944225072861,
+          "regularization": 0.005686508025974035
+        }
+      },
+      "diagonal_lateral": {
+        "mean_vy_m_s": 0.41166412830352783,
+        "vy_rmse": 0.028927043080329895,
+        "roll_rms_deg": 5.264291763305664,
+        "diagonal_alternations": 5,
+        "diagonal_alternations_hz": 7.8125,
+        "diagonal_max_hold_ms": 100.0,
+        "diagonal_frame_fraction": 0.6875,
+        "peak_lift_mm": 14.8648099899292,
+        "four_support_motion_share": 0.0,
+        "alternation_interval_cv": 0.0,
+        "costs": {
+          "body": -0.541268527507782,
+          "motion": 0.06779689341783524,
+          "bootstrap": -1.2093523740768433,
+          "failure": 0.0472479984164238,
+          "regularization": 0.004699061159044504
+        }
+      },
+      "expert_rsi": {
+        "mean_vy_m_s": 0.0493316724896431,
+        "vy_rmse": 0.010610953904688358,
+        "roll_rms_deg": 1.0688403844833374,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 20.0,
+        "diagonal_frame_fraction": 0.0625,
+        "peak_lift_mm": 2.359800100326538,
+        "four_support_motion_share": 0.5883913826140812,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5376800298690796,
+          "motion": 0.0361662283539772,
+          "bootstrap": -1.0601558685302734,
+          "failure": 0.0395011268556118,
+          "regularization": 0.0046607269905507565
+        }
+      }
+    }
+  },
+  "had_h8_1": {
+    "actor_objective": -1.5681564807891846,
+    "physical": {
+      "standing": {
+        "mean_vy_m_s": 0.00036375049967318773,
+        "vy_rmse": 0.0003678977082017809,
+        "roll_rms_deg": 0.16717784106731415,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 0.0,
+        "diagonal_frame_fraction": 0.0,
+        "peak_lift_mm": 0.0,
+        "four_support_motion_share": null,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5478728413581848,
+          "motion": 7.18157971277833e-05,
+          "bootstrap": -0.9445213675498962,
+          "failure": 0.03520390763878822,
+          "regularization": 4.517653806601629e-09
+        }
+      },
+      "shallow_lateral": {
+        "mean_vy_m_s": 0.04695785045623779,
+        "vy_rmse": 0.005560506135225296,
+        "roll_rms_deg": 1.357225775718689,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 20.0,
+        "diagonal_frame_fraction": 0.09375,
+        "peak_lift_mm": 2.510450839996338,
+        "four_support_motion_share": 0.4703631650745241,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5435704588890076,
+          "motion": 0.038157060742378235,
+          "bootstrap": -1.2097314596176147,
+          "failure": 0.044776059687137604,
+          "regularization": 0.005425296723842621
+        }
+      },
+      "diagonal_lateral": {
+        "mean_vy_m_s": 0.3996829688549042,
+        "vy_rmse": 0.027800483629107475,
+        "roll_rms_deg": 5.112518310546875,
+        "diagonal_alternations": 5,
+        "diagonal_alternations_hz": 7.8125,
+        "diagonal_max_hold_ms": 100.0,
+        "diagonal_frame_fraction": 0.65625,
+        "peak_lift_mm": 14.854974746704102,
+        "four_support_motion_share": 0.0,
+        "alternation_interval_cv": 0.1666666666666667,
+        "costs": {
+          "body": -0.541503369808197,
+          "motion": 0.06708721816539764,
+          "bootstrap": -1.2091721296310425,
+          "failure": 0.04716731235384941,
+          "regularization": 0.00452395947650075
+        }
+      },
+      "expert_rsi": {
+        "mean_vy_m_s": 0.047934237867593765,
+        "vy_rmse": 0.010370706208050251,
+        "roll_rms_deg": 1.0648804903030396,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 20.0,
+        "diagonal_frame_fraction": 0.03125,
+        "peak_lift_mm": 2.206474542617798,
+        "four_support_motion_share": 0.5904717373793806,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5382165312767029,
+          "motion": 0.03570789098739624,
+          "bootstrap": -1.0599908828735352,
+          "failure": 0.03949390724301338,
+          "regularization": 0.004338490776717663
+        }
+      }
+    }
+  },
+  "had_h8_2": {
+    "actor_objective": -1.5679346323013306,
+    "physical": {
+      "standing": {
+        "mean_vy_m_s": 0.0009286706335842609,
+        "vy_rmse": 0.0009421994909644127,
+        "roll_rms_deg": 0.20154088735580444,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 0.0,
+        "diagonal_frame_fraction": 0.0,
+        "peak_lift_mm": 0.0,
+        "four_support_motion_share": null,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5478808879852295,
+          "motion": 7.168436422944069e-05,
+          "bootstrap": -0.9445374608039856,
+          "failure": 0.03520390763878822,
+          "regularization": 4.3606970479004303e-08
+        }
+      },
+      "shallow_lateral": {
+        "mean_vy_m_s": 0.05404374748468399,
+        "vy_rmse": 0.007662384770810604,
+        "roll_rms_deg": 1.5391868352890015,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 20.0,
+        "diagonal_frame_fraction": 0.0625,
+        "peak_lift_mm": 1.8705501556396484,
+        "four_support_motion_share": 0.47830894988684186,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5420850515365601,
+          "motion": 0.0397685244679451,
+          "bootstrap": -1.2081278562545776,
+          "failure": 0.04482395201921463,
+          "regularization": 0.005146194249391556
+        }
+      },
+      "diagonal_lateral": {
+        "mean_vy_m_s": 0.41191917657852173,
+        "vy_rmse": 0.027107838541269302,
+        "roll_rms_deg": 5.081850528717041,
+        "diagonal_alternations": 4,
+        "diagonal_alternations_hz": 6.25,
+        "diagonal_max_hold_ms": 100.0,
+        "diagonal_frame_fraction": 0.6875,
+        "peak_lift_mm": 15.234380722045898,
+        "four_support_motion_share": 0.0,
+        "alternation_interval_cv": 0.0,
+        "costs": {
+          "body": -0.5433135628700256,
+          "motion": 0.06672562658786774,
+          "bootstrap": -1.2097530364990234,
+          "failure": 0.047214724123477936,
+          "regularization": 0.004302418325096369
+        }
+      },
+      "expert_rsi": {
+        "mean_vy_m_s": 0.05571828782558441,
+        "vy_rmse": 0.010813910514116287,
+        "roll_rms_deg": 1.1983774900436401,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 20.0,
+        "diagonal_frame_fraction": 0.03125,
+        "peak_lift_mm": 2.3384690284729004,
+        "four_support_motion_share": 0.5530908665675814,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5386781096458435,
+          "motion": 0.03580577298998833,
+          "bootstrap": -1.0600061416625977,
+          "failure": 0.03950706869363785,
+          "regularization": 0.004073547199368477
+        }
+      }
+    }
+  },
+  "had_h8_3": {
+    "actor_objective": -1.5697352886199951,
+    "physical": {
+      "standing": {
+        "mean_vy_m_s": 0.0008764795493334532,
+        "vy_rmse": 0.0008847161661833525,
+        "roll_rms_deg": 0.20053787529468536,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 0.0,
+        "diagonal_frame_fraction": 0.0,
+        "peak_lift_mm": 0.0,
+        "four_support_motion_share": null,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5478781461715698,
+          "motion": 7.151575846364722e-05,
+          "bootstrap": -0.9445556998252869,
+          "failure": 0.03520390763878822,
+          "regularization": 7.290912407142969e-08
+        }
+      },
+      "shallow_lateral": {
+        "mean_vy_m_s": 0.04743311554193497,
+        "vy_rmse": 0.006761482916772366,
+        "roll_rms_deg": 1.4958148002624512,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 20.0,
+        "diagonal_frame_fraction": 0.0625,
+        "peak_lift_mm": 2.0743608474731445,
+        "four_support_motion_share": 0.5078385949646763,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5427513718605042,
+          "motion": 0.03998345881700516,
+          "bootstrap": -1.2081844806671143,
+          "failure": 0.04481440782546997,
+          "regularization": 0.0045821163803339005
+        }
+      },
+      "diagonal_lateral": {
+        "mean_vy_m_s": 0.3981868624687195,
+        "vy_rmse": 0.026406221091747284,
+        "roll_rms_deg": 4.4139084815979,
+        "diagonal_alternations": 4,
+        "diagonal_alternations_hz": 6.25,
+        "diagonal_max_hold_ms": 100.0,
+        "diagonal_frame_fraction": 0.71875,
+        "peak_lift_mm": 16.238122940063477,
+        "four_support_motion_share": 0.0,
+        "alternation_interval_cv": 0.0,
+        "costs": {
+          "body": -0.5436944365501404,
+          "motion": 0.06515973806381226,
+          "bootstrap": -1.2104402780532837,
+          "failure": 0.046909112483263016,
+          "regularization": 0.003933161962777376
+        }
+      },
+      "expert_rsi": {
+        "mean_vy_m_s": 0.049630824476480484,
+        "vy_rmse": 0.008599302731454372,
+        "roll_rms_deg": 1.101138710975647,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 0.0,
+        "diagonal_frame_fraction": 0.0,
+        "peak_lift_mm": 2.2580623626708984,
+        "four_support_motion_share": 0.5926773482054367,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5408608913421631,
+          "motion": 0.03560996428132057,
+          "bootstrap": -1.0596510171890259,
+          "failure": 0.03948521614074707,
+          "regularization": 0.003322045551612973
+        }
+      }
+    }
+  },
+  "had_h16_0": {
+    "actor_objective": -1.567619800567627,
+    "physical": {
+      "standing": {
+        "mean_vy_m_s": 0.00018027049372904003,
+        "vy_rmse": 0.00018034153617918491,
+        "roll_rms_deg": 0.15600982308387756,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 0.0,
+        "diagonal_frame_fraction": 0.0,
+        "peak_lift_mm": 0.0,
+        "four_support_motion_share": null,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5478692054748535,
+          "motion": 7.252051000250503e-05,
+          "bootstrap": -0.9445145130157471,
+          "failure": 0.03520390763878822,
+          "regularization": 2.461231662920227e-09
+        }
+      },
+      "shallow_lateral": {
+        "mean_vy_m_s": 0.049323126673698425,
+        "vy_rmse": 0.005309154745191336,
+        "roll_rms_deg": 1.3651121854782104,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 20.0,
+        "diagonal_frame_fraction": 0.125,
+        "peak_lift_mm": 3.2381937503814697,
+        "four_support_motion_share": 0.44284821777653627,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5436883568763733,
+          "motion": 0.03835655748844147,
+          "bootstrap": -1.2100316286087036,
+          "failure": 0.04478013142943382,
+          "regularization": 0.005688515026122332
+        }
+      },
+      "diagonal_lateral": {
+        "mean_vy_m_s": 0.41169729828834534,
+        "vy_rmse": 0.028943955898284912,
+        "roll_rms_deg": 5.263143062591553,
+        "diagonal_alternations": 5,
+        "diagonal_alternations_hz": 7.8125,
+        "diagonal_max_hold_ms": 100.0,
+        "diagonal_frame_fraction": 0.6875,
+        "peak_lift_mm": 14.864556312561035,
+        "four_support_motion_share": 0.0,
+        "alternation_interval_cv": 0.0,
+        "costs": {
+          "body": -0.5412642955780029,
+          "motion": 0.06779278814792633,
+          "bootstrap": -1.2093528509140015,
+          "failure": 0.047246191650629044,
+          "regularization": 0.004698510747402906
+        }
+      },
+      "expert_rsi": {
+        "mean_vy_m_s": 0.04943273216485977,
+        "vy_rmse": 0.010586394928395748,
+        "roll_rms_deg": 1.0670207738876343,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 20.0,
+        "diagonal_frame_fraction": 0.0625,
+        "peak_lift_mm": 2.361088991165161,
+        "four_support_motion_share": 0.5885423199775947,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.537720799446106,
+          "motion": 0.03613622114062309,
+          "bootstrap": -1.0601706504821777,
+          "failure": 0.03950017690658569,
+          "regularization": 0.0046574752777814865
+        }
+      }
+    }
+  },
+  "had_h16_1": {
+    "actor_objective": -1.5690617561340332,
+    "physical": {
+      "standing": {
+        "mean_vy_m_s": 0.00031758053228259087,
+        "vy_rmse": 0.00032220399589277804,
+        "roll_rms_deg": 0.16423718631267548,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 0.0,
+        "diagonal_frame_fraction": 0.0,
+        "peak_lift_mm": 0.0,
+        "four_support_motion_share": null,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5478722453117371,
+          "motion": 7.137900684028864e-05,
+          "bootstrap": -0.9445231556892395,
+          "failure": 0.03520390763878822,
+          "regularization": 5.612744935490355e-09
+        }
+      },
+      "shallow_lateral": {
+        "mean_vy_m_s": 0.04600631445646286,
+        "vy_rmse": 0.005842787679284811,
+        "roll_rms_deg": 1.3289175033569336,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 20.0,
+        "diagonal_frame_fraction": 0.09375,
+        "peak_lift_mm": 2.4055018424987793,
+        "four_support_motion_share": 0.4435514500890392,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.54329514503479,
+          "motion": 0.037859488278627396,
+          "bootstrap": -1.2095520496368408,
+          "failure": 0.04477137327194214,
+          "regularization": 0.0052345129661262035
+        }
+      },
+      "diagonal_lateral": {
+        "mean_vy_m_s": 0.4059484601020813,
+        "vy_rmse": 0.026505373418331146,
+        "roll_rms_deg": 4.796292781829834,
+        "diagonal_alternations": 4,
+        "diagonal_alternations_hz": 6.25,
+        "diagonal_max_hold_ms": 100.0,
+        "diagonal_frame_fraction": 0.6875,
+        "peak_lift_mm": 14.38337516784668,
+        "four_support_motion_share": 0.0,
+        "alternation_interval_cv": 0.0,
+        "costs": {
+          "body": -0.542464017868042,
+          "motion": 0.06602562963962555,
+          "bootstrap": -1.2101938724517822,
+          "failure": 0.04698404297232628,
+          "regularization": 0.004488644190132618
+        }
+      },
+      "expert_rsi": {
+        "mean_vy_m_s": 0.046742990612983704,
+        "vy_rmse": 0.010928147472441196,
+        "roll_rms_deg": 0.9972968101501465,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 0.0,
+        "diagonal_frame_fraction": 0.0,
+        "peak_lift_mm": 2.3601202964782715,
+        "four_support_motion_share": 0.5601604734163481,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5374760031700134,
+          "motion": 0.035457365214824677,
+          "bootstrap": -1.0605888366699219,
+          "failure": 0.03948241472244263,
+          "regularization": 0.004139635246247053
+        }
+      }
+    }
+  },
+  "had_h16_2": {
+    "actor_objective": -1.5692312717437744,
+    "physical": {
+      "standing": {
+        "mean_vy_m_s": 0.0006971596740186214,
+        "vy_rmse": 0.0007024544756859541,
+        "roll_rms_deg": 0.18703439831733704,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 0.0,
+        "diagonal_frame_fraction": 0.0,
+        "peak_lift_mm": 0.0,
+        "four_support_motion_share": null,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5478789806365967,
+          "motion": 7.381996692856774e-05,
+          "bootstrap": -0.9445697665214539,
+          "failure": 0.03520390763878822,
+          "regularization": 7.709910221365135e-08
+        }
+      },
+      "shallow_lateral": {
+        "mean_vy_m_s": 0.049560435116291046,
+        "vy_rmse": 0.005858911667019129,
+        "roll_rms_deg": 1.5327917337417603,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 20.0,
+        "diagonal_frame_fraction": 0.03125,
+        "peak_lift_mm": 2.3804454803466797,
+        "four_support_motion_share": 0.49832841664594923,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5432687997817993,
+          "motion": 0.03911697492003441,
+          "bootstrap": -1.2078938484191895,
+          "failure": 0.04482463747262955,
+          "regularization": 0.00490298168733716
+        }
+      },
+      "diagonal_lateral": {
+        "mean_vy_m_s": 0.41467180848121643,
+        "vy_rmse": 0.031395088881254196,
+        "roll_rms_deg": 4.7908430099487305,
+        "diagonal_alternations": 4,
+        "diagonal_alternations_hz": 6.25,
+        "diagonal_max_hold_ms": 100.0,
+        "diagonal_frame_fraction": 0.71875,
+        "peak_lift_mm": 20.11531639099121,
+        "four_support_motion_share": 0.031178119534466992,
+        "alternation_interval_cv": 0.1360827634879544,
+        "costs": {
+          "body": -0.5423773527145386,
+          "motion": 0.06484416127204895,
+          "bootstrap": -1.2104520797729492,
+          "failure": 0.04742508754134178,
+          "regularization": 0.003894008928909898
+        }
+      },
+      "expert_rsi": {
+        "mean_vy_m_s": 0.052462946623563766,
+        "vy_rmse": 0.009470549412071705,
+        "roll_rms_deg": 1.1682875156402588,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 0.0,
+        "diagonal_frame_fraction": 0.0,
+        "peak_lift_mm": 2.389632225036621,
+        "four_support_motion_share": 0.6130169970531715,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5400503873825073,
+          "motion": 0.03562090918421745,
+          "bootstrap": -1.059382438659668,
+          "failure": 0.03949608653783798,
+          "regularization": 0.00354615761898458
+        }
+      }
+    }
+  },
+  "had_h16_3": {
+    "actor_objective": -1.567552924156189,
+    "physical": {
+      "standing": {
+        "mean_vy_m_s": 0.0010394364362582564,
+        "vy_rmse": 0.0010458148317411542,
+        "roll_rms_deg": 0.20843815803527832,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 0.0,
+        "diagonal_frame_fraction": 0.0,
+        "peak_lift_mm": 0.0,
+        "four_support_motion_share": null,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5478633046150208,
+          "motion": 7.755310798529536e-05,
+          "bootstrap": -0.9445791840553284,
+          "failure": 0.03520591929554939,
+          "regularization": 1.902821935573229e-07
+        }
+      },
+      "shallow_lateral": {
+        "mean_vy_m_s": 0.05071735382080078,
+        "vy_rmse": 0.007786312140524387,
+        "roll_rms_deg": 1.6255184412002563,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 0.0,
+        "diagonal_frame_fraction": 0.0,
+        "peak_lift_mm": 2.3698136806488037,
+        "four_support_motion_share": 0.5702498939823888,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.5413733124732971,
+          "motion": 0.04101518914103508,
+          "bootstrap": -1.2067246437072754,
+          "failure": 0.04485972970724106,
+          "regularization": 0.004354106727987528
+        }
+      },
+      "diagonal_lateral": {
+        "mean_vy_m_s": 0.3996649384498596,
+        "vy_rmse": 0.034625325351953506,
+        "roll_rms_deg": 4.434284687042236,
+        "diagonal_alternations": 4,
+        "diagonal_alternations_hz": 6.25,
+        "diagonal_max_hold_ms": 120.0,
+        "diagonal_frame_fraction": 0.78125,
+        "peak_lift_mm": 22.6385440826416,
+        "four_support_motion_share": 0.0633086650548782,
+        "alternation_interval_cv": 0.23570226039551587,
+        "costs": {
+          "body": -0.5408415198326111,
+          "motion": 0.06453624367713928,
+          "bootstrap": -1.2098956108093262,
+          "failure": 0.0475788488984108,
+          "regularization": 0.0034822651650756598
+        }
+      },
+      "expert_rsi": {
+        "mean_vy_m_s": 0.051151424646377563,
+        "vy_rmse": 0.010380922816693783,
+        "roll_rms_deg": 1.1139174699783325,
+        "diagonal_alternations": 0,
+        "diagonal_alternations_hz": 0.0,
+        "diagonal_max_hold_ms": 0.0,
+        "diagonal_frame_fraction": 0.0,
+        "peak_lift_mm": 2.0216479301452637,
+        "four_support_motion_share": 0.6223500653194671,
+        "alternation_interval_cv": null,
+        "costs": {
+          "body": -0.538644015789032,
+          "motion": 0.03453006595373154,
+          "bootstrap": -1.0582451820373535,
+          "failure": 0.03948330134153366,
+          "regularization": 0.002831794787198305
+        }
+      }
+    }
+  }
+}

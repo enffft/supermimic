@@ -11,6 +11,7 @@ from .world_model import ANG_VEL, LEG_POS, WHEEL_VEL
 
 WINDOW_LOSSES = ("leg_position", "leg_motion", "wheel_velocity")
 PHASE_LOSS = "phase_invariant_huber"
+MOTION_CRITIC_DIM = 23
 
 
 def body_losses(state, reference, reference_error, config):
@@ -60,17 +61,35 @@ def motion_features(state):
     return torch.cat((state[..., LEG_POS], state[..., WHEEL_VEL]), -1)
 
 
-def window_cost(prediction, target, time_weight, config, dt, normalizers=None):
+def window_cost(prediction, target, time_weight, config, dt, normalizers=None, *,
+                detach_predecessor=None, predecessor_override=None):
     """Discounted losses on [batch, ..., time, features], in reward-rate units."""
+    per_step = motion_costs(prediction, target, time_weight > 0, config, dt, normalizers,
+                            detach_predecessor=detach_predecessor, predecessor_override=predecessor_override)
+    return torch.stack(((per_step[..., 0] * time_weight).sum(-1),
+                        (per_step[..., 1:, 1] * time_weight[..., 1:]).sum(-1),
+                        (per_step[..., 2] * time_weight).sum(-1)), -1)
+
+
+def motion_costs(prediction, target, active, config, dt, normalizers=None, *,
+                 detach_predecessor=None, predecessor_override=None):
+    """Per-frame costs, with a change penalty only after a valid predecessor."""
     scales, fine = config["huber_scales"], config["fine_weight"]
     q_error = prediction[..., :12] - target[..., :12]
     # Zero-weight frames can be beyond the current physical episode. Prevent
     # their values from entering either the loss or neighboring differences.
-    active = time_weight > 0
     q_error = torch.where(active.unsqueeze(-1), q_error, 0.)
     leg = dual_huber(q_error, scales["leg_position"], fine).mean(-1)
-    rate_weight = time_weight[..., 1:] * active[..., :-1]
-    changes = q_error.diff(dim=-2) / dt
+    if detach_predecessor is None:
+        changes = q_error.diff(dim=-2) / dt
+    else:
+        prior = q_error[..., :-1, :]
+        prior_fixed = prior.detach()
+        if predecessor_override is not None:
+            prior_fixed = predecessor_override[..., :-1, :12] - target[..., :-1, :12]
+            prior_fixed = torch.where(active[..., :-1, None], prior_fixed, 0.)
+        prior = torch.where(detach_predecessor[1:, None], prior_fixed, prior)
+        changes = (q_error[..., 1:, :] - prior) / dt
     rate = dual_huber(changes, scales["leg_motion"], fine).mean(-1)
     if normalizers is not None:
         position_scale, rate_scale, dynamic = normalizers
@@ -83,8 +102,8 @@ def window_cost(prediction, target, time_weight, config, dt, normalizers=None):
     wheel = dual_huber(wheel_error, scales["wheel_velocity"], fine)
     valid = target[..., 16:20]
     wheel = (wheel * valid).sum(-1) / valid.sum(-1).clamp_min(1.)
-    return torch.stack(((leg * time_weight).sum(-1), (rate * rate_weight).sum(-1),
-                        (wheel * time_weight).sum(-1)), -1)
+    rate = torch.nn.functional.pad(torch.where(active[..., 1:] & active[..., :-1], rate, 0.), (1, 0))
+    return torch.stack((leg, rate, wheel), -1)
 
 
 class PhaseWindows:
@@ -114,6 +133,7 @@ class PhaseWindows:
         frame = torch.arange(self.features.shape[1], device=self.features.device)
         plateau = ((bank.data[..., COMMAND] - bank.commands[:, None]).abs().amax(-1) <= 1e-6)
         plateau &= (frame < bank.lengths[:, None]) & (bank.commands.abs().amax(-1, keepdim=True) > 1e-6)
+        self.plateau = plateau
         stop = (frame + self.horizon).clamp_max(len(frame))
         prefix = torch.nn.functional.pad(plateau.long().cumsum(-1), (1, 0))
         self.plateau_windows = (prefix[:, stop] - prefix[:, frame]) == self.horizon
@@ -195,6 +215,23 @@ class PhaseWindows:
             ids = ids.unsqueeze(-1)
         return self.features[ids, index.clamp_min(0).minimum(limit)]
 
+    @torch.no_grad()
+    def causal_targets(self, ids, frames, hint, *, steps=None):
+        """Use only the Replay hint for the first successor and advance from there."""
+        offsets = torch.arange((self.horizon if steps is None else steps) + 1, device=ids.device)
+        scheduled = (frames[:, None] + offsets).clamp_min(0).minimum(self.lengths[ids, None] - 1)
+        start = self.cycle_start[ids, None]
+        period = self.cycle_period[ids, None]
+        from_history = (hint[:, None] >= start) & (hint[:, None] < start + period)
+        valid_cycle = from_history & self.plateau[ids[:, None], scheduled]
+        projected = self.project(ids[:, None], hint[:, None], offsets - 1)
+        index = torch.where(valid_cycle, projected, scheduled)
+        target = self.features[ids[:, None], index]
+        angle = (index - start) * (2 * torch.pi) / period.clamp_min(1)
+        phase = torch.stack((angle.sin(), angle.cos()), -1).masked_fill(~valid_cycle[..., None], 0.)
+        condition = torch.cat((target, phase, valid_cycle[..., None]), -1)
+        return target, condition
+
     def _search_cost(self, prediction, ids, starts, time_weight):
         return window_cost(prediction[:, None], self.targets(ids, starts),
                            time_weight[:, None], self.config, self.dt, self.scales(ids, multiple=True))
@@ -253,9 +290,10 @@ class PhaseWindows:
                 best, matched = update(starts, best, matched, cyclic)
         return matched
 
-    def loss(self, prediction, ids, anchors, time_weight, hint=None):
+    def loss(self, prediction, ids, anchors, time_weight, hint=None, **cost_options):
         phase = self.choose(prediction.detach(), ids, anchors, time_weight, hint)
-        terms = window_cost(prediction, self.targets(ids, phase), time_weight, self.config, self.dt, self.scales(ids))
+        terms = window_cost(prediction, self.targets(ids, phase), time_weight, self.config, self.dt,
+                            self.scales(ids), **cost_options)
         return terms, phase
 
 

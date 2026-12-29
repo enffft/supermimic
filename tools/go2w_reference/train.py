@@ -111,8 +111,9 @@ def run(args, training_args):
         if args.motion_estimation_config is not None:
             fingerprint_files += ("motion_estimation.patch", "reference_tracking.patch", "phase_invariant_tracking.py",
                                   "expert_reference_training.patch", "expert_bank_admission.py", "checkpoint_clock.py")
-        if args.dynamics_backend == "had":
-            fingerprint_files += ("had_rollout.patch", "had_training.patch", "had_physics.py", "had_training.py")
+        if args.dynamics_backend == "had" or args.lateral_wm_control:
+            fingerprint_files += ("had_rollout.patch", "had_training.patch", "had_gradient.patch",
+                                  "had_physics.py", "had_training.py")
         audit_versions = {}
         for name in ("unilab", "unisim-core", "mjbatch-uni"):
             try:
@@ -627,6 +628,8 @@ def main():
     parser.add_argument("--motion-estimation-config", type=Path)
     parser.add_argument("--dynamics-backend", choices=("world_model", "had"), default="world_model",
                         help="Use the existing WM or the isolated HAD build for Actor dynamics")
+    parser.add_argument("--lateral-wm-control", action="store_true",
+                        help="Use the HAD lateral distribution and fixed checkpoint WM for the control")
     parser.add_argument("--imagination", choices=("config", "eager", "compiled"), default="config")
     parser.add_argument("--debug-wm", action="store_true", help="Record early WM loss and normalizer diagnostics")
     parser.add_argument("--value-diagnostics", action="store_true",
@@ -664,6 +667,10 @@ def main():
     if options.value_diagnostics:
         training_args.append("--value-diagnostics")
     training_args.extend(sys.argv[split + 1:])
+    if options.lateral_wm_control:
+        if options.dynamics_backend != "world_model" or not options.aligned or options.motion_estimation_config is None:
+            parser.error("The lateral WM control requires the aligned V9 world_model backend")
+        training_args.append("--lateral-wm-control")
     if options.dynamics_backend == "had":
         if not options.aligned or options.motion_estimation_config is None or options.imagination == "compiled":
             parser.error("HAD needs the aligned V9 stack and eager imagination")
@@ -709,7 +716,7 @@ def main():
         with aligned_source(options.reference, accelerated=options.accelerated,
                             optimization_config=options.optimization_config,
                             motion_estimation_config=options.motion_estimation_config,
-                            dynamics_backend=options.dynamics_backend) as source:
+                            dynamics_backend=options.dynamics_backend, lateral_wm_control=options.lateral_wm_control) as source:
             options.reference = source
             if options.optimization_config is not None:
                 training_args.extend(("--precision-optimization-config",

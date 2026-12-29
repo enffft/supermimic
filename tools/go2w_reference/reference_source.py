@@ -14,14 +14,15 @@ TOOL_DIR = Path(__file__).resolve().parent
 
 @contextlib.contextmanager
 def aligned_source(reference, *, accelerated=False, optimization_config=None, motion_estimation_config=None,
-                   dynamics_backend="world_model", had_probe=False):
+                   dynamics_backend="world_model", had_probe=False, lateral_wm_control=False):
     """Use committed upstream files even if the supplied clone has local edits."""
     if optimization_config is not None and not accelerated:
         raise ValueError("Precision post-training requires the accelerated training stack")
     if motion_estimation_config is not None and optimization_config is None:
         raise ValueError("V9 requires the V8 precision task")
     use_had = dynamics_backend == "had"
-    if (use_had or had_probe) and motion_estimation_config is None:
+    experiment_training = use_had or lateral_wm_control
+    if (experiment_training or had_probe) and motion_estimation_config is None:
         raise ValueError("The HAD rollout needs the V9 reference objective")
     archive = subprocess.check_output(
         ["git", "-C", str(reference.resolve()), "archive", REFERENCE_SHA, "LICENSE", "go2w_supermimic", "scripts/play_keyboard.py"]
@@ -52,10 +53,13 @@ def aligned_source(reference, *, accelerated=False, optimization_config=None, mo
             subprocess.run(["git", "apply", str(TOOL_DIR / "expert_reference_training.patch")], cwd=root, check=True)
             for module in ("phase_invariant_tracking.py", "expert_bank_admission.py", "checkpoint_clock.py"):
                 shutil.copyfile(TOOL_DIR / module, root / "go2w_supermimic/core" / module)
-        if had_probe or use_had:
+        if had_probe or experiment_training:
             subprocess.run(["git", "apply", str(TOOL_DIR / "had_rollout.patch")], cwd=root, check=True)
-        if use_had:
+        if experiment_training:
             subprocess.run(["git", "apply", str(TOOL_DIR / "had_training.patch")], cwd=root, check=True)
+        if had_probe or experiment_training:
             for module in ("had_physics.py", "had_training.py"):
                 shutil.copyfile(TOOL_DIR / module, root / "go2w_supermimic/core" / module)
+            includes = [] if experiment_training else ["--include=go2w_supermimic/core/imagine.py"]
+            subprocess.run(["git", "apply", *includes, str(TOOL_DIR / "had_gradient.patch")], cwd=root, check=True)
         yield root

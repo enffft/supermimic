@@ -1,0 +1,34 @@
+{
+  "num_envs": 32,
+  "horizon": 32,
+  "segment_length": 8,
+  "imag_batch": 64,
+  "imag_micro_batch": 32,
+  "micro_batches": [
+    32,
+    32
+  ],
+  "gamma": 0.99,
+  "lam": 0.95,
+  "warmup": 150,
+  "actor_loss": -1.3876965045928955,
+  "gradient_norm": 0.21415022015571594,
+  "elapsed_seconds": 10.524569747969508,
+  "forward_seconds": [
+    2.812070550979115,
+    1.3606398870470002
+  ],
+  "critic_inputs_shape": [
+    32,
+    64,
+    373
+  ],
+  "critic_targets_shape": [
+    32,
+    64,
+    2
+  ],
+  "optimizer_updates": 0,
+  "torch_peak_allocated_mib": 291.95263671875,
+  "torch_peak_reserved_mib": 394.0
+}

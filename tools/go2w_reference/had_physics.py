@@ -9,6 +9,12 @@ import torch
 from torch.autograd.function import once_differentiable
 
 
+def deterministic_constraints(model, mjw):
+    """Set stable contact and constraint ordering on an isolated model copy."""
+    model.opt = copy(model.opt)
+    model.opt.deterministic = mjw.DeterminismType.CONTACTS | mjw.DeterminismType.CONSTRAINT
+
+
 @dataclass(frozen=True)
 class PhysicsState:
     qpos: torch.Tensor

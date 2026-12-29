@@ -1,6 +1,8 @@
 """Frozen H32 Actor directional derivatives from captured Go2W physics states."""
 
 import argparse
+from copy import deepcopy
+from dataclasses import fields
 import json
 from pathlib import Path
 import sys
@@ -16,6 +18,7 @@ from validate_had_physics import CASES, STATE_FIELDS, make_env
 
 def run(args, checkpoint, snapshot, env, commands):
     from go2w_supermimic.core.bridge import pose_delta
+    from go2w_supermimic.core.had_training import HADRollout
     from go2w_supermimic.core.imagine import frozen, make_imagined_step, rollout
     from go2w_supermimic.core.motion_estimator import latest_frame
     from go2w_supermimic.core.phase_invariant_tracking import PhaseWindows
@@ -63,7 +66,12 @@ def run(args, checkpoint, snapshot, env, commands):
                 reference_remaining=bank.episode_steps(ids, frames)[:, None],
                 reference_origin_pose=bank.origin_pose(ids, frames, pose),
                 reference_error=state.new_zeros((len(state), 3)))
-    physics = None if args.replay_actions else HADPhysics(env)
+    seed.update({f"physics_{item.name}": getattr(initial, item.name) for item in fields(initial)})
+    seed["physics_env_ids"] = torch.arange(len(state), device=args.device)
+    replay_only = args.replay_actions is not None or args.replay_actors is not None
+    physics = None if replay_only or args.segments else HADPhysics(env)
+    segmented = HADRollout(env, bridge, stable_order=args.stable_constraints) if args.segments and not replay_only else None
+    methods = ("world_model", *(f"had_h{n}" for n in args.segments)) if args.segments else ("world_model", "had")
     model = env.sim.mj_model
     world_geometry = torch.as_tensor(model.body_rootid[model.geom_bodyid] != bridge.base.item(),
                                      device=args.device)
@@ -105,8 +113,9 @@ def run(args, checkpoint, snapshot, env, commands):
             lift = (env.sim.data.geom_xpos[:, bridge.geoms, 2] - .026 * axle_z.abs()
                     - .086 * (1. - axle_z.square()).clamp_min(0.).sqrt())
             from go2w_supermimic.core.motion_estimator import horizontal_velocity
+            roll = torch.atan2(-next_state[:, 2], -next_state[:, 3])
             measurements.append(torch.cat((horizontal_velocity(next_state)[:, 1:2],
-                                           bridge.contacts()[:, :4], lift), dim=-1))
+                                           bridge.contacts()[:, :4], lift, roll[:, None]), dim=-1))
             return next_state, pose_delta(old_pose, bridge.pose()), None, None
 
         if backend == "physical_reference":
@@ -117,23 +126,36 @@ def run(args, checkpoint, snapshot, env, commands):
                 getattr(env.sim.data, key).copy_(value)
             env.sim.forward()
             env.sim.sense()
+        rollout_kwargs = dict(horizon=32, dt=env.step_dt, gamma=config["gamma"], lam=config["lam"],
+                              field=field, estimator=estimator, noise=False)
+        if backend.startswith("had_h"):
+            segmented.segment_length = int(backend.removeprefix("had_h"))
+            loss, _, _ = segmented(wm, policy, critic, seed, constants, {}, bridge.to_env, **rollout_kwargs)
+            return loss, None
         dynamics = {"had": had_step, "world_model": None, "physical_reference": real_step}[backend]
+        measure_objective = backend == "physical_reference" and bool(args.segments)
         step = make_imagined_step(wm, policy, constants, {}, bridge.to_env, dt=env.step_dt,
                                   noise=False, field=field, estimator=estimator,
-                                  dynamics=dynamics)
-        loss, _, _ = rollout(wm, policy, critic, seed, constants, {}, bridge.to_env, horizon=32,
-                             dt=env.step_dt, gamma=config["gamma"], lam=config["lam"],
-                             field=field, step_fn=step, estimator=estimator)
+                                  dynamics=dynamics, objective_diagnostics=measure_objective)
+        result = rollout(wm, policy, critic, seed, constants, {}, bridge.to_env,
+                         step_fn=step, objective_diagnostics=measure_objective, **rollout_kwargs)
+        loss = result[0]
         unsafe = bool(torch.stack(safety_flags).any().item()) if backend == "had" else None
         if backend == "physical_reference":
             from evaluate_had_checkpoints import support_metrics
 
             trace = torch.stack(measurements).cpu().numpy()
             unsafe = {
-                name: dict(mean_vy_m_s=float(column[:, 0].mean()), **support_metrics(
-                    column[:, 1:5] > .5, column[:, 0], column[:, 5:], env.step_dt, float(command[1])))
+                name: dict(mean_vy_m_s=float(column[:, 0].mean()),
+                           vy_rmse=float(np.sqrt(np.mean((column[:, 0] - float(command[1]))**2))),
+                           roll_rms_deg=float(np.rad2deg(np.sqrt(np.mean(column[:, 9]**2)))),
+                           **support_metrics(column[:, 1:5] > .5, column[:, 0], column[:, 5:9],
+                                             env.step_dt, float(command[1])))
                 for name, column, command in zip(CASES, trace.transpose(1, 0, 2), commands.cpu(), strict=True)
             }
+            if measure_objective:
+                for lane, name in enumerate(CASES):
+                    unsafe[name]["costs"] = {k: float(v[lane]) for k, v in result[3]["components"].items()}
         return loss, unsafe
 
     class ActionSequence:
@@ -157,12 +179,23 @@ def run(args, checkpoint, snapshot, env, commands):
         args.output.write_text(json.dumps(trajectories, indent=2, allow_nan=False) + "\n")
         return
 
+    if args.replay_actors is not None:
+        trajectories = {}
+        models = torch.load(args.replay_actors, map_location="cpu", weights_only=True)
+        with torch.no_grad():
+            for name, weights in models.items():
+                actor.load_state_dict(weights)
+                score, measures = evaluate(actor, "physical_reference")
+                trajectories[name] = dict(actor_objective=float(score), physical=measures)
+        args.output.write_text(json.dumps(trajectories, indent=2, allow_nan=False) + "\n")
+        return
+
     if args.optimization_steps:
         trajectories, results = {}, {}
         base_actions = torch.as_tensor(snapshot["actions"], device=args.device)
         trajectories["initial"] = base_actions.cpu().numpy()
         with frozen(wm, critic, estimator):
-            for backend in ("world_model", "had"):
+            for backend in methods:
                 actions = torch.nn.Parameter(base_actions.clone())
                 optimizer = torch.optim.Adam([actions], lr=.003)
                 results[backend] = []
@@ -183,6 +216,42 @@ def run(args, checkpoint, snapshot, env, commands):
         np.savez_compressed(args.output.with_suffix(".npz"), **trajectories)
         return
 
+    if args.actor_optimization_steps:
+        from go2w_supermimic.core.train import finish_update
+
+        results, models = {}, {}
+        start = deepcopy(actor.state_dict())
+        params = tuple(actor.parameters())
+        with frozen(wm, critic, estimator):
+            for backend in methods:
+                actor.load_state_dict(start)
+                optimizer = torch.optim.Adam(params)
+                if not args.fresh_actor_adam:
+                    optimizer.load_state_dict(deepcopy(checkpoint["optimizers"][1]))
+                else:
+                    optimizer.param_groups[0]["lr"] = checkpoint["scheduler_state"]["actor_lr"]
+                results[backend] = []
+                for iteration in range(args.actor_optimization_steps + 1):
+                    models[f"{backend}_{iteration}"] = {name: value.detach().cpu().clone()
+                                                          for name, value in actor.state_dict().items()}
+                    row = dict(iteration=iteration)
+                    results[backend].append(row)
+                    if iteration == args.actor_optimization_steps:
+                        break
+                    optimizer.zero_grad(set_to_none=True)
+                    objective, _ = evaluate(actor, backend)
+                    objective.backward()
+                    gradient = [p.grad.detach().flatten().clone() for p in params]
+                    before = [p.detach().clone() for p in params]
+                    if not finish_update(optimizer, params, config["actor_grad_clip_element"]):
+                        raise RuntimeError(f"{backend} optimizer rejected a probe update")
+                    update = torch.cat([(p.detach() - value).flatten() for p, value in zip(params, before, strict=True)])
+                    row.update(training_loss=float(objective.detach()), update_norm=float(update.norm()),
+                               descent_cosine=float(torch.nn.functional.cosine_similarity(-torch.cat(gradient), update, dim=0)))
+        args.output.write_text(json.dumps(results, indent=2, allow_nan=False) + "\n")
+        torch.save(models, args.output.with_suffix(".pt"))
+        return
+
     directions = []
     weight = actor.net[-1].weight
     rng = torch.Generator(device=args.device).manual_seed(args.seed)
@@ -193,7 +262,7 @@ def run(args, checkpoint, snapshot, env, commands):
     results = {}
     try:
         with frozen(wm, critic, estimator):
-            for backend in ("world_model", "had"):
+            for backend in methods:
                 loss, unsafe = evaluate(actor, backend)
                 gradient = torch.autograd.grad(loss, weight)[0]
                 projected = torch.stack([(gradient * direction).sum() for direction in directions])
@@ -232,16 +301,32 @@ def main():
     parser.add_argument("--device", default="cuda:0")
     parser.add_argument("--seed", type=int, default=2026)
     parser.add_argument("--directions", type=int, default=4)
+    parser.add_argument("--segments", nargs="+", type=int, choices=(4, 8, 16, 32))
+    parser.add_argument("--fresh-actor-adam", action="store_true")
+    parser.add_argument("--stable-constraints", action="store_true",
+                        help="Probe canonical contact and constraint ordering in the isolated HAD workspace")
     probe_mode = parser.add_mutually_exclusive_group()
     probe_mode.add_argument("--optimization-steps", type=int, default=0)
+    probe_mode.add_argument("--actor-optimization-steps", type=int, default=0)
     probe_mode.add_argument("--replay-actions", type=Path)
+    probe_mode.add_argument("--replay-actors", type=Path)
     args = parser.parse_args()
-    if args.output.exists() or args.directions < 2 or args.optimization_steps < 0:
+    if args.output.exists() or args.directions < 2 or min(args.optimization_steps, args.actor_optimization_steps) < 0:
         parser.error("Use a new report path and at least two random directions")
+    if (args.actor_optimization_steps or args.replay_actors) and not args.segments:
+        parser.error("Use --segments for the controlled Actor update and replay probes")
+    if args.segments and not (args.actor_optimization_steps or args.optimization_steps or
+                             args.replay_actions or args.replay_actors):
+        parser.error("Use the trainer's Replay gradient audit for segmented finite differences")
+    if args.stable_constraints and not (args.segments and (args.actor_optimization_steps or args.optimization_steps)):
+        parser.error("Stable ordering is a diagnostic option for the optimization probes")
     args.surface = "training"
+    args.lateral_sign = 1
     checkpoint = torch.load(args.checkpoint, map_location="cpu", weights_only=True)
     with np.load(args.snapshot, allow_pickle=False) as file:
         snapshot = dict(file)
+    if "commands" in snapshot:
+        args.lateral_sign = int(np.sign(snapshot["commands"][1, 1]))
     if "start_recurrent" not in snapshot:
         parser.error("Capture fresh stock trajectories including the Estimator recurrent state")
     with aligned_source(args.reference, accelerated=True, had_probe=True,

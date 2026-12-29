@@ -1,6 +1,7 @@
 """Record MJLab Go2W transitions and test a pinned HAD build against them."""
 
 import argparse
+from copy import copy
 import gc
 import json
 from pathlib import Path
@@ -14,7 +15,7 @@ import torch
 import warp as wp
 
 from benchmark_tracking import BatchCommands, sha256
-from had_physics import Go2WActuatorTargets, Go2WState, HADPhysics, PhysicsState
+from had_physics import Go2WActuatorTargets, Go2WState, HADPhysics, PhysicsState, deterministic_constraints
 from reference_source import TOOL_DIR, aligned_source
 from training_acceleration import ordered_physics
 
@@ -60,7 +61,7 @@ def make_env(args, checkpoint):
         cfg.scene.terrain.terrain_generator = None
     cfg.terminations.pop("course_exit", None)
     control = BatchCommands()
-    control.value = torch.tensor([[0., v, 0.] for v in (0., .05, .40, .05)], device=args.device)
+    control.value = torch.tensor([[0., args.lateral_sign * v, 0.] for v in (0., .05, .40, .05)], device=args.device)
     cfg.commands["twist"] = control.config()
     return ManagerBasedRlEnv(cfg=cfg, device=args.device), control.value
 
@@ -180,7 +181,8 @@ def run_mjlab(env, bridge, commands, args, ckpt, baseline):
     result.update(start_obs=start_obs.cpu().numpy(), frames=frames.cpu().numpy(),
                   motion_terms=motion_terms.cpu().numpy(), phases=phases.cpu().numpy(),
                   qadr=qadr, vadr=vadr, ctrl_order=np.asarray(bridge.to_env),
-                  observation_errors=observation_errors, contact_pairs=sorted(contact_pairs))
+                  observation_errors=observation_errors, contact_pairs=sorted(contact_pairs),
+                  commands=commands.cpu().numpy())
     if start_recurrent is not None:
         result["start_recurrent"] = start_recurrent
     for field, tensor in zip(STATE_FIELDS, vars(saved).values(), strict=True):
@@ -217,9 +219,10 @@ def compare(a, b):
     return result
 
 
-def test_vjp(env, bridge, commands, baseline, args):
+def test_vjp(env, bridge, commands, baseline, args, physics=None):
     device = args.device
-    physics = HADPhysics(env)
+    if physics is None:
+        physics = HADPhysics(env)
     state = PhysicsState(*(torch.as_tensor(baseline["start_" + k], device=device) for k in STATE_FIELDS))
     hmax = max(args.horizons)
     if args.observables == "go2w":
@@ -293,6 +296,87 @@ def test_vjp(env, bridge, commands, baseline, args):
     return dict(observables=names, horizons=records)
 
 
+def audit_solver(env, bridge, commands, baseline, args):
+    """Audit Warp controls and convergence on identical saved MJLab steps."""
+    from mujoco_warp._src.support import mul_m
+
+    model = env.sim.mj_model
+    if int(model.opt.integrator) not in (int(mujoco.mjtIntegrator.mjINT_EULER),
+                                        int(mujoco.mjtIntegrator.mjINT_IMPLICITFAST)):
+        raise ValueError("The residual requires the pre-integration mass matrix and forces")
+    physics = HADPhysics(env)
+    physics.model = copy(physics.model)
+    if args.stable_constraints:
+        deterministic_constraints(physics.model, mjw)
+    else:
+        physics.model.opt = copy(physics.model.opt)
+    physics.model.opt.warn_overflow = 0
+    data = physics.outputs
+    initial = PhysicsState(*(torch.as_tensor(baseline["start_" + key], device=args.device)
+                             for key in STATE_FIELDS))
+    controls = torch.as_tensor(baseline["controls"], device=args.device)
+    controls = controls.reshape(-1, physics.decimation, len(CASES), model.nu)
+    stock_qpos = torch.as_tensor(baseline["qpos"], device=args.device)
+    stock_qvel = torch.as_tensor(baseline["qvel"], device=args.device)
+    with physics.stream():
+        ma = wp.empty_like(data.qacc)
+    ls_limit = int(mjw.OverflowType.LS_ITERATIONS)
+    iteration_limit = int(mjw.OverflowType.ITERATIONS)
+    results = {}
+    base_qpos, base_qvel = None, None
+    for iterations in args.solver_audit:
+        physics.model.opt.iterations = iterations
+        states, records = [], []
+        with torch.no_grad(), physics.stream():
+            state = initial
+            for step in controls:
+                for control in step:
+                    state = physics.substep(state, control)
+                    mul_m(physics.model, data, ma, data.qacc)
+                    smooth = wp.to_torch(data.qfrc_smooth)
+                    constraint = wp.to_torch(data.qfrc_constraint)
+                    residual = (wp.to_torch(ma) - smooth - constraint).norm(dim=-1)
+                    relative = residual / (smooth.norm(dim=-1) + constraint.norm(dim=-1)).clamp_min(1.)
+                    records.append(torch.stack((residual, relative, wp.to_torch(data.solver_niter),
+                                                wp.to_torch(data.overflow)), -1))
+                states.append((state.qpos, state.qvel))
+            qpos, qvel = (torch.stack(values) for values in zip(*states, strict=True))
+            if base_qpos is None:
+                base_qpos, base_qvel = qpos, qvel
+            residual, relative, used, overflow = torch.stack(records).unbind(-1)
+            overflow = overflow.long()
+            timing = []
+            for _ in range(3):
+                torch.cuda.synchronize(args.device)
+                start = perf_counter()
+                state = initial
+                for step in controls:
+                    for control in step:
+                        state = physics.substep(state, control)
+                torch.cuda.synchronize(args.device)
+                timing.append((perf_counter() - start) / len(controls))
+            results[str(iterations)] = dict(
+                residual_median=residual.median(0).values.tolist(), residual_max=residual.amax(0).tolist(),
+                relative_residual_median=relative.median(0).values.tolist(),
+                relative_residual_max=relative.amax(0).tolist(),
+                mean_iterations=used.mean(0).tolist(),
+                fraction_at_newton_budget=(used >= iterations).float().mean(0).tolist(),
+                fraction_newton_warning=((overflow & iteration_limit) != 0).float().mean(0).tolist(),
+                fraction_linesearch_warning=((overflow & ls_limit) != 0).float().mean(0).tolist(),
+                qpos_max_delta=(qpos - base_qpos).abs().amax(dim=(0, 2)).tolist(),
+                qvel_max_delta=(qvel - base_qvel).abs().amax(dim=(0, 2)).tolist(),
+                stock_base_position_max_m=(qpos[..., :3] - stock_qpos[..., :3]).norm(dim=-1).amax(0).tolist(),
+                stock_joint_position_max_rad=(qpos[..., 7:] - stock_qpos[..., 7:]).abs().amax(dim=(0, 2)).tolist(),
+                stock_qvel_max_delta=(qvel - stock_qvel).abs().amax(dim=(0, 2)).tolist(),
+                control_step_seconds=timing,
+            )
+        results[str(iterations)]["gradients"] = test_vjp(env, bridge, commands, baseline, args, physics)
+        summary = dict(cases=CASES, baseline_iterations=args.solver_audit[0],
+                       linesearch_iterations=int(model.opt.ls_iterations),
+                       determinism_bits=int(physics.model.opt.deterministic), iterations=results)
+        (args.output / "solver_audit.json").write_text(json.dumps(summary, indent=2, allow_nan=False) + "\n")
+
+
 def benchmark(env, baseline, args):
     """Time mechanical H32 BPTT with identical starting lanes and controls."""
     dt = env.step_dt
@@ -345,21 +429,29 @@ def main():
     parser.add_argument("--baseline", type=Path)
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--gradient-probe", action="store_true")
+    modes.add_argument("--solver-audit", type=int, nargs="+", choices=(10, 20, 50))
     modes.add_argument("--benchmark", type=int, nargs="+", choices=(16, 32, 64, 128))
     parser.add_argument("--observables", choices=("raw", "go2w"), default="raw")
     parser.add_argument("--horizons", type=int, nargs="+", choices=(1, 4, 8, 16, 32), default=(1, 4))
+    parser.add_argument("--stable-constraints", action="store_true",
+                        help="Compare canonical constraint ordering in the isolated solver audit")
     parser.add_argument("--directions", type=int, default=12)
     parser.add_argument("--surface", choices=("training", "plane"), default="training")
     parser.add_argument("--device", default="cuda:0")
     parser.add_argument("--seed", type=int, default=2026)
+    parser.add_argument("--lateral-sign", type=int, choices=(-1, 1), default=1)
     args = parser.parse_args()
-    if (args.gradient_probe or args.benchmark) and args.baseline is None:
+    if (args.gradient_probe or args.benchmark or args.solver_audit) and args.baseline is None:
         parser.error("HAD diagnostic modes require --baseline")
+    if args.stable_constraints and not args.solver_audit:
+        parser.error("Stable constraint ordering is an option of --solver-audit")
     if args.directions < 2:
         parser.error("Use at least two gradient probe directions")
     args.output.mkdir(parents=True, exist_ok=False)
     ckpt = torch.load(args.checkpoint, map_location="cpu", weights_only=True)
     baseline = dict(np.load(args.baseline, allow_pickle=False)) if args.baseline else None
+    if baseline is not None and "commands" in baseline:
+        args.lateral_sign = int(np.sign(baseline["commands"][1, 1]))
     with aligned_source(args.reference, accelerated=True,
                         optimization_config=TOOL_DIR / "precision_post_training_config.json",
                         motion_estimation_config=TOOL_DIR / "motion_estimation_config.json") as source:
@@ -402,6 +494,8 @@ def main():
                 if args.gradient_probe:
                     gradients = test_vjp(env, bridge, commands, baseline, args)
                     (args.output / "gradients.json").write_text(json.dumps(gradients, indent=2, allow_nan=False) + "\n")
+                if args.solver_audit:
+                    audit_solver(env, bridge, commands, baseline, args)
                 if args.benchmark:
                     benchmark(env, baseline, args)
             finally:

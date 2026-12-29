@@ -509,6 +509,76 @@ class PhaseInvariantTrackingTest(unittest.TestCase):
         next_cost, _ = matcher.loss(stationary, self.ids, torch.tensor([67]), self.weight, hint)
         self.assertGreater(float(next_cost.sum()), .01)
 
+    def test_segmented_motion_difference_keeps_forward_and_cuts_predecessor(self):
+        from go2w_supermimic.core.phase_invariant_tracking import motion_costs, window_cost
+
+        target = self.matcher.targets(self.ids, self.anchor)
+        prediction = target[..., :16].clone()
+        prediction[:, 8:, :12] += .01
+        prediction.requires_grad_()
+        weight = (.99 ** self.matcher.frames)[None]
+        cuts = self.matcher.frames == 8
+        expected = window_cost(prediction, target, weight, self.cfg, DT)
+        segmented = window_cost(prediction, target, weight, self.cfg, DT, detach_predecessor=cuts)
+        torch.testing.assert_close(segmented, expected, atol=0., rtol=0.)
+        step = motion_costs(prediction, target, weight > 0, self.cfg, DT, detach_predecessor=cuts)
+        gradient = torch.autograd.grad(step[:, 8, 1].sum(), prediction)[0]
+        self.assertEqual(float(gradient[:, :8].abs().max()), 0.)
+        self.assertGreater(float(gradient[:, 8, :12].norm()), 0.)
+
+    def test_causal_target_wraps_only_during_the_command_plateau(self):
+        from go2w_supermimic.core.phase_invariant_tracking import MOTION_CRITIC_DIM, PhaseWindows
+
+        cfg = json.loads((TOOL_DIR / "reference_tracking_expert_config.json").read_text())
+        supports = torch.tensor([[1, 0, 0, 1], [0, 1, 1, 0]])
+        self.bank.data[0, :, self.ref.CONTACT] = supports[(torch.arange(180) // 10) % 2]
+        matcher = PhaseWindows(self.bank, cfg, DT)
+        self.assertEqual(int(matcher.cycle_period[0]), 20)
+        hint = matcher.cycle_start[self.ids] + 19
+        target, condition = matcher.causal_targets(self.ids, torch.tensor([144]), hint)
+        self.assertEqual(condition.shape, (1, 33, MOTION_CRITIC_DIM))
+        torch.testing.assert_close(target[0, :3], matcher.features[0, hint + torch.tensor([-1, 0, -19])])
+        torch.testing.assert_close(target[0, 3], matcher.features[0, 147])
+        self.assertEqual(int(condition[..., -1].sum()), 3)
+        without_history, idle_condition = matcher.causal_targets(self.ids, torch.tensor([144]), -torch.ones_like(hint))
+        torch.testing.assert_close(without_history[0, 1], matcher.features[0, 145])
+        self.assertEqual(int(idle_condition[..., -1].sum()), 0)
+
+    def test_causal_shared_critic_counts_motion_once(self):
+        from go2w_supermimic.core.imagine import rollout
+        from go2w_supermimic.core.phase_invariant_tracking import PhaseWindows
+        from go2w_supermimic.core.policy import Actor
+
+        cfg = json.loads((TOOL_DIR / "reference_tracking_expert_config.json").read_text())
+        matcher = PhaseWindows(self.bank, cfg, DT)
+        actor = Actor(hidden=(16,))
+        target_frames = self.bank.data[self.ids[:, None], self.anchor[:, None] + torch.arange(33)]
+        seed = dict(state=torch.zeros(1, 38), previous=torch.zeros(1, 16), history=torch.zeros(1, 245),
+                    command=self.bank.commands[self.ids], context=torch.zeros(1, 7), bias=torch.zeros(1, 12),
+                    world_pose=torch.zeros(1, 3), reference=target_frames, reference_id=self.ids[:, None],
+                    reference_frame=self.anchor[:, None], reference_nominal=self.bank.commands[self.ids],
+                    reference_origin_pose=torch.zeros(1, 3), reference_error=torch.zeros(1, 3),
+                    reference_phase_hint=torch.tensor([[-1]]), reference_remaining=torch.tensor([[10]]))
+
+        def step(state, previous, history, pose, scan, ground, command, context, bias, motion_error, **kwargs):
+            remaining = kwargs["reference_remaining"]
+            return (state, previous, history, pose, scan, ground, (remaining > 1).float() * .02,
+                    (remaining > 2).float(), motion_error, kwargs["reference_error"], torch.zeros_like(remaining))
+
+        def run(mode):
+            return rollout(None, actor, lambda x: torch.zeros_like(x[..., :1]), seed,
+                           dict(reference_tracking=cfg, phase_windows=matcher, motion_value=mode),
+                           {}, list(range(16)), horizon=32, step_fn=step, gamma=1., lam=1.)
+
+        control, inputs, body_td = run("causal_body")
+        treatment, shared_inputs, shared_td = run("causal_shared")
+        torch.testing.assert_close(treatment, control)
+        torch.testing.assert_close(inputs, shared_inputs)
+        torch.testing.assert_close(shared_td[..., 1], body_td[..., 1])
+        self.assertEqual(int(shared_td[..., 1].sum()), 9)
+        torch.testing.assert_close(-treatment, shared_td[0, 0, 0])
+        self.assertGreater(float(body_td[0, 0, 0] - shared_td[0, 0, 0]), 0.)
+
 
 class CheckpointClockTest(unittest.TestCase):
     def test_monotonic_boundaries_and_resumption(self):
@@ -539,6 +609,6 @@ if __name__ == "__main__":
     args, unittest_args = parser.parse_known_args()
     with aligned_source(args.reference, accelerated=True,
                         optimization_config=TOOL_DIR / "precision_optimization_config.json",
-                        motion_estimation_config=TOOL_DIR / "motion_estimation_config.json") as source:
+                        motion_estimation_config=TOOL_DIR / "motion_estimation_config.json", had_probe=True) as source:
         sys.path.insert(0, str(source))
         unittest.main(argv=[sys.argv[0], *unittest_args])

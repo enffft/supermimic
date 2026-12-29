@@ -1,0 +1,63 @@
+{
+  "checkpoints": [
+    {
+      "file": "model_21824.pt",
+      "sha256": "96a630ca938893362d7f43c1b47049d9fddaa215fd366a6bdbfaea6cab994d73",
+      "observation_schema": {
+        "layout": "term_major_oldest_first",
+        "history": 5,
+        "frame_dim": 53,
+        "terms": [
+          {
+            "name": "base_ang_vel",
+            "width": 3
+          },
+          {
+            "name": "projected_gravity",
+            "width": 3
+          },
+          {
+            "name": "joint_pos",
+            "width": 12
+          },
+          {
+            "name": "joint_vel",
+            "width": 12
+          },
+          {
+            "name": "wheel_vel",
+            "width": 4
+          },
+          {
+            "name": "actions",
+            "width": 16
+          },
+          {
+            "name": "command",
+            "width": 3
+          }
+        ],
+        "wheel_velocity": {
+          "joint_order": [
+            "FL",
+            "FR",
+            "RL",
+            "RR"
+          ],
+          "units": "rad/s",
+          "scale": 0.05,
+          "deployment_validation": "pending"
+        }
+      },
+      "global_iteration": 21824,
+      "effective_joint_iteration": 21374,
+      "actor_optimizer_updates": 21374,
+      "wm_optimizer_updates": 86664,
+      "critic_optimizer_updates": 427480,
+      "target_critic_updates": 21374,
+      "actor_learning_rate": 5.944480232815134e-05,
+      "policy_updates": 21374,
+      "skipped_updates": 0
+    }
+  ]
+}

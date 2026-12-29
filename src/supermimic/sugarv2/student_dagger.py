@@ -227,11 +227,12 @@ def imitation_loss(student, batch, *, phase_metrics=False, latent_weight=0.1, mo
             per_total = per_action + latent_weight * per_latent
             if not motion_only:
                 per_total = per_total + per_jaw
-            leg_square = (motion[:, list(ACTION_GROUPS["leg"])] -
-                          batch["teacher_motion"][:, list(ACTION_GROUPS["leg"])]).square().mean(-1)
             denominator = mask.sum().clamp_min(1)
             terms["anchor_loss"] = (per_total.detach() * mask).sum() / denominator
-            terms["anchor_leg_rmse"] = ((leg_square.detach() * mask).sum() / denominator).sqrt()
+            physical_square = (motion.detach() - batch["teacher_motion"]).square()
+            for group in ("leg", "wheel", "arm"):
+                group_square = physical_square[:, list(ACTION_GROUPS[group])].mean(-1)
+                terms[f"anchor_{group}_rmse"] = ((group_square * mask).sum() / denominator).sqrt()
             terms["anchor_latent_mse"] = (per_latent.detach() * mask).sum() / denominator
             terms["online_loss"] = (per_total.detach() * ~mask).sum() / (~mask).sum().clamp_min(1)
         for stage in range(-1, 8):

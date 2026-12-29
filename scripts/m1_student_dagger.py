@@ -118,6 +118,8 @@ def parse_args(argv=None):
     training.add_argument("--checkpoint-every-minutes", type=float)
     training.add_argument("--interval-from-resume", action="store_true",
                           help="Measure periodic evaluation and checkpoint intervals from the resumed state")
+    training.add_argument("--restart-interval-clock", action="store_true",
+                          help="Set the Student RSI interval origin to this checkpoint's elapsed time")
     training.add_argument("--eval-env-batch", type=int,
                           help="Parallel physical environments per adaptive development evaluation")
     training.add_argument("--gait-coverage", action="store_true",
@@ -184,6 +186,8 @@ def parse_args(argv=None):
             parser.error("--gait-coverage requires --gait-recovery")
         if args.interval_from_resume and not args.resume:
             parser.error("Intervals measured from a resumed state require --resume")
+        if args.restart_interval_clock and not (args.interval_from_resume and args.student_rsi):
+            parser.error("--restart-interval-clock requires --student-rsi and --interval-from-resume")
         if args.gait_recovery and (not args.adaptive_normal or not args.resume or args.batch != 2048
                                    or args.turn_entry_fraction):
             parser.error("Gait recovery requires an adaptive resume with batch 2048 and no entry-only quota")

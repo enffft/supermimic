@@ -577,6 +577,8 @@ class PhysicalDagger:
             path = args.output / "first_pre_invalid.pt"
             if not path.exists():
                 torch.save(physical_snapshot(lane, self.history, self.starts.reward, bad), path)
+            if self.starts.student is not None:
+                self.starts.student.interrupt(bad, "invalid")
             self.reset(bad)
             pre_valid = self.pre_valid()
         if self.gait is not None:
@@ -983,7 +985,7 @@ def train_lane(args, original, lane, development, *, catalog=None, gait_resource
         if anchor_count:
             contract["gait_anchor"] = {"version": 1, "quota": anchor_count, "sampling": "ball_then_phase"}
     if getattr(args, "student_rsi", False):
-        from supermimic.sugarv2.student_rsi import STUDENT_RSI_CONTRACT, StudentStarts
+        from supermimic.sugarv2.student_rsi import STUDENT_RSI_CONTRACT, STUDENT_RSI_V1, StudentStarts
 
         if gait is None or args.online_pool or not args.resume:
             raise ValueError("Student RSI requires a gait checkpoint and the legacy online pool disabled")
@@ -1001,6 +1003,8 @@ def train_lane(args, original, lane, development, *, catalog=None, gait_resource
         saved = torch.load(path, map_location="cpu", weights_only=True, mmap=True)
         source_contract = {"latent_weight": .1, "anchor_fraction": 0.} | saved["contract"]
         initialize_student_rsi = starts.student is not None and "student_rsi" not in source_contract
+        migrate_student_rsi = (starts.student is not None and
+                               source_contract.get("student_rsi") == STUDENT_RSI_V1)
         initialize_anchor = getattr(args, "anchor_init_from_resume", False)
         if starts.student is not None or (gait is not None and anchor_count):
             # Check the exact legacy gait contract before permitting only the
@@ -1010,12 +1014,14 @@ def train_lane(args, original, lane, development, *, catalog=None, gait_resource
                 expected.pop("student_rsi")
                 if saved["starts"]["online_length"] or "student_rsi" in saved:
                     raise ValueError("Student RSI migration expects the reference-only gait pool")
+            elif migrate_student_rsi:
+                expected["student_rsi"] = STUDENT_RSI_V1
             if initialize_anchor:
                 expected.pop("gait_anchor", None)
                 expected["anchor_fraction"] = 0.
             if saved["contract"] != expected:
                 raise ValueError("Student RSI/Anchor migration requires the same complete gait training contract")
-            if initialize_student_rsi:
+            if initialize_student_rsi or migrate_student_rsi:
                 source_contract["student_rsi"] = STUDENT_RSI_CONTRACT
         if source_contract.get("collection_contract") == 2:
             source_contract = source_contract | {"collection_contract": 3, "sampling": contract["sampling"]}
@@ -1057,7 +1063,7 @@ def train_lane(args, original, lane, development, *, catalog=None, gait_resource
                 starts.source[starts.source > 0] = 1
                 starts.student.refresh()
             else:
-                starts.student.load_state_dict(saved["student_rsi"])
+                starts.student.load_state_dict(saved["student_rsi"], migrate_v1=migrate_student_rsi)
         replay.load_state_dict(saved["replay"])
         replay.migrate_metadata()
         if gait is not None:
@@ -1085,7 +1091,9 @@ def train_lane(args, original, lane, development, *, catalog=None, gait_resource
             expert_rng.set_state(saved["expert_rng"])
         iteration, spent, best = saved["iteration"], saved["elapsed_s"], saved["best_score"]
         if getattr(args, "interval_from_resume", False):
-            interval_origin = saved.get("student_rsi_interval_origin", spent) if starts.student is not None else spent
+            interval_origin = spent
+            if starts.student is not None and not getattr(args, "restart_interval_clock", False):
+                interval_origin = saved.get("student_rsi_interval_origin", spent)
         if expert is not None:
             expert_start_iteration = iteration if initialize_expert else saved["expert_start_iteration"]
         best_policy = saved["best_policy"]
@@ -1108,6 +1116,7 @@ def train_lane(args, original, lane, development, *, catalog=None, gait_resource
         if starts.student is not None:
             write_json(args.output / "student_rsi_resume.json", {
                 "source_iteration": iteration, "initialized": initialize_student_rsi,
+                "migrated_v1": migrate_student_rsi,
                 "interval_origin_s": interval_origin, "source_elapsed_s": spent,
                 "student_rsi": starts.student.report(), "anchor_reference": anchor_reference,
                 "training_layout_ids": [row["episode_id"] for row in catalog],

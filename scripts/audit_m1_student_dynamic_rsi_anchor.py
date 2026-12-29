@@ -200,6 +200,8 @@ def evaluation(directory, since, expected_ids):
                 "iteration": iteration,
                 "additional_s": eval_data["elapsed_s"] - since,
                 "checkpoint": str(checkpoint),
+                "score": eval_data["score"],
+                "first_assisted_capture": sum(row["first_assisted_capture"] for row in rows),
                 "success": sum(row["success"] for row in rows),
                 "placement_count": sum(row["placements"] for row in rows),
                 "per_target_possible_lift_placed": targets.tolist(),

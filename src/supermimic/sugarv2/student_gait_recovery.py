@@ -212,13 +212,13 @@ class GaitRecovery:
             self.lane = open_lane(args, original, catalog, args.output / "gait_recovery.xml",
                                   RECOVERY_CONTRACT["branch_envs"])
         lane = self.lane
+        queued = sum(map(len, self.student_rsi.pending.values())) if self.student_rsi is not None else 0
         jobs = (self.student_rsi.take_jobs(lane.count, self.rng)
                 if self.student_rsi is not None and not any(self.pending) else [])
         while len(jobs) < lane.count and any(self.pending):
             for queue in self.pending:
                 if queue and len(jobs) < lane.count:
                     jobs.append(queue.pop(0))
-        self.pending = [[], [], [], []]
         count = len(jobs)
         padded = (jobs * lane.count)[:lane.count]
         snapshot = {key: torch.cat([job["snapshot"][key] for job in padded]) for key in jobs[0]["snapshot"]}
@@ -296,8 +296,11 @@ class GaitRecovery:
         gait_pass = reached & (alternations >= 2) & (ticks >= 25) & (speed_error <= .16)
         task_pass = recovered_task | ((final_frame - snapshot["frame"] >= 25) & (consecutive >= 12))
         accepted = ~invalid & torch.where(needs_gait, gait_pass, task_pass)
-        admissions = [self.student_rsi.teacher_result(job, bool(accepted[i]))
-                      if self.student_rsi is not None and "trigger" in job else None for i, job in enumerate(jobs)]
+        admissions, evictions = [], []
+        for i, job in enumerate(jobs):
+            dynamic = self.student_rsi is not None and "trigger" in job
+            admissions.append(self.student_rsi.teacher_result(job, bool(accepted[i])) if dynamic else None)
+            evictions.append(self.student_rsi.last_eviction if dynamic else None)
         admitted = 0
         labels_per_case = torch.zeros(lane.count, dtype=torch.long)
         for ids, batch in data:
@@ -313,9 +316,13 @@ class GaitRecovery:
             "min_yaw": float(yaw_min[i]) if yaw_min[i].isfinite() else None,
             "admitted_rows": int(labels_per_case[i]),
             "failure_rsi_id": admissions[i],
+            "eviction": evictions[i],
         } for i, job in enumerate(jobs)]
         stats = {"iteration": iteration, "cases": cases, "collected": count, "accepted": int(accepted[:count].sum()),
                  "new_labels": admitted, "pool_rows": self.pool.size, "seconds": perf_counter() - start}
+        if self.student_rsi is not None:
+            stats.update(pending_before=queued, pending_retained=sum(map(len, self.student_rsi.pending.values())),
+                         branch_capacity=lane.count, candidate_tick=self.student_rsi.tick)
         with (args.output / "teacher_gait_recovery.jsonl").open("a") as file:
             file.write(json.dumps(stats, allow_nan=False) + "\n")
         return {k: v for k, v in stats.items() if k != "cases"}

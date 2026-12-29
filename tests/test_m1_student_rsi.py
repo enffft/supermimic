@@ -10,7 +10,12 @@ from supermimic.sugarv2.dynamic_reference import TASK
 from supermimic.sugarv2.student_dagger import AnchorReplay, DaggerReplay
 from supermimic.sugarv2.student_dagger_alignment import LABEL_SHAPES
 from supermimic.sugarv2.student_gait_recovery import GaitRecovery
-from supermimic.sugarv2.student_rsi import RecoveryWindow, StudentStarts, verify_labels
+from supermimic.sugarv2.student_rsi import (
+    STUDENT_RSI_CONTRACT,
+    RecoveryWindow,
+    StudentStarts,
+    verify_labels,
+)
 from supermimic.sugarv2.tracking_rsi import DifficultStarts
 
 
@@ -20,7 +25,16 @@ def make_pools():
         ball_count=torch.tensor([1, 3]),
         paths=[Path("a"), Path("b")],
     )
-    lane = SimpleNamespace(bank=bank, count=2, rng=torch.Generator().manual_seed(731))
+    lane = SimpleNamespace(
+        bank=bank,
+        count=2,
+        rng=torch.Generator().manual_seed(731),
+        robot_q=torch.arange(7, 31),
+        robot_v=torch.arange(6, 30),
+        ball_q=torch.arange(31, 43).reshape(4, 3),
+        ball_v=torch.arange(30, 42).reshape(4, 3),
+        frame=torch.zeros(2, dtype=torch.long),
+    )
     starts = DifficultStarts(lane, None, None, (0.3, 0.0, 0.7), decay=0.995, uniform_fraction=0.3)
     return starts, StudentStarts(starts)
 
@@ -28,16 +42,25 @@ def make_pools():
 def job(frame, *, clip=1, target=1, phase=4):
     gate = torch.zeros(1, TASK + 1, dtype=torch.long)
     gate[0, TASK] = target
+    qpos = torch.zeros(1, 43)
+    qpos[0, 3] = 1.0
     return {
         "clip": clip,
         "frame": frame,
         "target": target,
         "phase": phase,
         "spin": False,
+        "trigger": "tracking",
         "snapshot": {
             "gate": gate,
             "reference": torch.tensor([clip]),
             "frame": torch.tensor([frame]),
+            "qpos": qpos,
+            "qvel": torch.zeros(1, 42),
+            "completed_balls": torch.zeros(1, 4, dtype=torch.bool),
+            "history_ready": torch.ones(1, dtype=torch.bool),
+            "eq_active": torch.zeros(1, 4, dtype=torch.bool),
+            "observation_history": torch.zeros(1, 10, 78),
         },
         "first_z": torch.full((1, 64), frame, dtype=torch.float32),
         "first_motion": torch.full((1, 23), frame, dtype=torch.float32),
@@ -63,6 +86,113 @@ def test_student_window_independent_of_full_reference_window_and_bounded():
     assert dynamic.teacher_checks[:, 12].tolist() == [2, 1]
 
 
+def test_same_reference_frame_requires_physical_similarity():
+    _, dynamic = make_pools()
+    first = job(31)
+    serial = dynamic.teacher_result(first, True)
+    dynamic.entries[1][serial].update(starts=10, results=2, failures=2)
+    near = job(31)
+    near["snapshot"]["qpos"][0, 0] = 0.001
+    near["snapshot"]["qpos"][0, 3] = -1.0  # same orientation
+    assert dynamic.teacher_result(near, True) == serial
+    assert dynamic.entries[1][serial]["failures"] == 2
+    different = job(31)
+    different["snapshot"]["qpos"][0, 7] = 0.20
+    second = dynamic.teacher_result(different, True)
+    assert second != serial
+    yaw = job(31)
+    yaw["snapshot"]["qpos"][0, [3, 6]] = torch.tensor([0.995, 0.099875])
+    third = dynamic.teacher_result(yaw, True)
+    assert len({serial, second, third}) == 3
+    assert len(dynamic.entries[1]) == 3
+    for field, value in (("qvel", 0.4), ("observation_history", 0.2), ("eq_active", True)):
+        candidate = job(31)
+        candidate["snapshot"][field].fill_(value)
+        assert not dynamic.similar(first, candidate)
+    assert not dynamic.similar(first | {"contacts": 6}, first | {"contacts": 9})
+    displaced = job(31)
+    displaced["snapshot"]["qpos"][0, 31] = 0.05
+    assert not dynamic.similar(first, displaced)
+
+
+def test_eviction_preserves_active_and_hard_states_and_admits_novel_cases(monkeypatch):
+    _, dynamic = make_pools()
+    monkeypatch.setitem(STUDENT_RSI_CONTRACT, "per_target_phase", [96, 3])
+    hard, mastered, active = [dynamic.teacher_result(job(i), True) for i in (10, 60, 110)]
+    dynamic.entries[1][hard].update(starts=9, results=8, failures=8)
+    dynamic.entries[1][mastered].update(starts=13, results=12, failures=1)
+    dynamic.entries[1][active].update(starts=10, results=9)
+    dynamic.origin[0] = active
+    fresh = dynamic.teacher_result(job(160), True)
+    assert set(dynamic.entries[1]) == {hard, active, fresh}
+    assert dynamic.last_eviction["id"] == mastered
+    assert dynamic.last_eviction["rank"] == 0
+    dynamic.entries[1][fresh].update(starts=10, results=10, failures=9)
+    assert dynamic.teacher_result(job(210), True) is None
+    dynamic.tick = 5000
+    while int(dynamic.teacher_checks[1, 12]) % 8 != 7:
+        dynamic.teacher_checks[1, 12] += 1
+    assert dynamic.teacher_result(job(210), True) is not None
+    assert active in dynamic.entries[1]
+    assert len(dynamic.entries[1]) == 3
+
+
+def test_pending_keeps_waiting_candidates_and_serialized_order(tmp_path):
+    starts, dynamic = make_pools()
+    for phase in (0, 1, 2, 3):
+        for frame in (31, 52, 73):
+            dynamic.queue(job(frame, phase=phase))
+    dynamic.tick = 4
+    dynamic.queue(job(121, phase=0) | {"signal": 1.0})
+    assert dynamic.pending[8][0]["frame"] == 31
+    assert sum(map(len, dynamic.pending.values())) == 12
+    selected = dynamic.take_jobs(3, starts.lane.rng)
+    assert len(selected) == 3 and len({j["phase"] for j in selected}) == 3
+    assert len([j for q in dynamic.pending.values() for j in q]) == 9
+    path = tmp_path / "pending.pt"
+    torch.save(dynamic.state_dict(), path)
+    _, restored = make_pools()
+    restored.load_state_dict(torch.load(path, weights_only=True))
+    a, b = (torch.Generator().manual_seed(11) for _ in range(2))
+    assert [(j["phase"], j["frame"]) for j in restored.take_jobs(9, a)] == [
+        (j["phase"], j["frame"]) for j in dynamic.take_jobs(9, b)
+    ]
+    assert not restored.pending
+
+
+def test_invalid_and_teacher_interrupted_windows_are_censored():
+    starts, dynamic = make_pools()
+    starts.lane.gate = torch.zeros(2, 20)
+    starts.source.fill_(3)
+    serial = dynamic.teacher_result(job(31), True)
+    dynamic.entries[1][serial]["starts"] = 2
+    dynamic.origin.fill_(serial)
+    dynamic.active_cell.fill_(12)
+    no = torch.zeros(2, dtype=torch.bool)
+    dynamic.finish(
+        {
+            "target": torch.ones(2, dtype=torch.long),
+            "phase": torch.full((2,), 4),
+            "teacher_executed": torch.tensor([False, True]),
+            "gate": starts.lane.gate,
+            "clip": torch.ones(2, dtype=torch.long),
+        },
+        torch.tensor([False, True]),
+        torch.tensor([True, False]),
+        no,
+        (no,) * 5,
+    )
+    entry = dynamic.entries[1][serial]
+    assert [entry[k] for k in ("starts", "results", "failures", "invalid", "takeovers")] == [
+        2,
+        0,
+        0,
+        1,
+        1,
+    ]
+    assert dynamic.origin.tolist() == [-1, -1]
+
+
 def test_student_weights_and_saved_sampling_are_reproducible(tmp_path):
     starts, dynamic = make_pools()
     entries = [dynamic.teacher_result(job(frame), True) for frame in (10, 25, 60)]
@@ -73,6 +203,8 @@ def test_student_weights_and_saved_sampling_are_reproducible(tmp_path):
     neutral = torch.zeros_like(starts.error)
     probabilities = dynamic.probabilities(1, entries, neutral)
     assert probabilities[0] > probabilities[2] > probabilities[1] >= 0.30 / len(entries)
+    failed["starts"] = 100
+    torch.testing.assert_close(dynamic.probabilities(1, entries, neutral), probabilities)
     starts.fail(torch.tensor([1]), torch.tensor([75]))
     _, weights = starts.weights()
     assert weights[int(starts.key(torch.tensor(1), torch.tensor(25)))] > neutral[0]

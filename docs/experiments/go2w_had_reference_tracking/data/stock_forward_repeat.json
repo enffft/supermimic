@@ -1,0 +1,181 @@
+{
+  "checkpoint_sha256": "1d3f94895a8a8254e68ee0222261ade987c59ea0d4b2244059bc4246ac1c41b1",
+  "mujoco": "3.16.0",
+  "warp": "1.18.0",
+  "mjwarp_path": "/home/yifeiy/miniconda3/envs/supermimic/lib/python3.12/site-packages/mujoco_warp/__init__.py",
+  "torch": "2.11.0+cu126",
+  "cuda_torch": "12.6",
+  "physics_dt": 0.005,
+  "decimation": 4,
+  "cases": [
+    "standing",
+    "shallow_lateral",
+    "diagonal_lateral",
+    "expert_rsi"
+  ],
+  "surface": "training",
+  "contact_pairs": [
+    [
+      "mjGEOM_CYLINDER",
+      "mjGEOM_BOX"
+    ]
+  ],
+  "actuator_mapping_max_error": 0.0,
+  "solver": 2,
+  "integrator": 3,
+  "cone": 1,
+  "iterations": 10,
+  "linesearch_iterations": 20,
+  "fraction_at_solver_iteration_limit": [
+    0.0,
+    0.0078125,
+    0.0078125,
+    0.0078125
+  ],
+  "forward": {
+    "standing": {
+      "1": {
+        "base_position_m": 0.0,
+        "base_angle_rad": 0.0,
+        "joint_position_rad": 0.0,
+        "base_velocity_m_s": 0.0,
+        "base_angular_velocity_rad_s": 0.0,
+        "joint_velocity_rad_s": 0.0,
+        "wheel_velocity_rad_s": 0.0,
+        "contact_disagreement": 0.0,
+        "passed": true
+      },
+      "8": {
+        "base_position_m": 0.0,
+        "base_angle_rad": 2.3283064365386963e-10,
+        "joint_position_rad": 0.0,
+        "base_velocity_m_s": 2.117303665727377e-09,
+        "base_angular_velocity_rad_s": 4.249159246683121e-09,
+        "joint_velocity_rad_s": 1.4493707567453384e-08,
+        "wheel_velocity_rad_s": 1.862645149230957e-08,
+        "contact_disagreement": 0.0,
+        "passed": true
+      },
+      "32": {
+        "base_position_m": 1.4528632164001465e-07,
+        "base_angle_rad": 5.073413831269136e-07,
+        "joint_position_rad": 5.960464477539062e-07,
+        "base_velocity_m_s": 6.4635241869837046e-06,
+        "base_angular_velocity_rad_s": 2.8241018299013376e-05,
+        "joint_velocity_rad_s": 4.907281254418194e-05,
+        "wheel_velocity_rad_s": 9.059347212314606e-05,
+        "contact_disagreement": 0.0,
+        "passed": true
+      }
+    },
+    "shallow_lateral": {
+      "1": {
+        "base_position_m": 0.0,
+        "base_angle_rad": 4.165001232792065e-09,
+        "joint_position_rad": 7.450580596923828e-09,
+        "base_velocity_m_s": 3.3527612686157227e-08,
+        "base_angular_velocity_rad_s": 4.153698682785034e-07,
+        "joint_velocity_rad_s": 5.755573511123657e-07,
+        "wheel_velocity_rad_s": 2.980232238769531e-07,
+        "contact_disagreement": 0.0,
+        "passed": true
+      },
+      "8": {
+        "base_position_m": 2.9355287551879883e-06,
+        "base_angle_rad": 2.1948984795017168e-05,
+        "joint_position_rad": 0.00011777877807617188,
+        "base_velocity_m_s": 8.36104154586792e-05,
+        "base_angular_velocity_rad_s": 0.0007112789899110794,
+        "joint_velocity_rad_s": 0.0031955987215042114,
+        "wheel_velocity_rad_s": 0.0024187564849853516,
+        "contact_disagreement": 0.0,
+        "passed": true
+      },
+      "32": {
+        "base_position_m": 2.6702880859375e-05,
+        "base_angle_rad": 7.065256068017334e-05,
+        "joint_position_rad": 0.0001531168818473816,
+        "base_velocity_m_s": 9.769201278686523e-05,
+        "base_angular_velocity_rad_s": 0.0009227888658642769,
+        "joint_velocity_rad_s": 0.0053555890917778015,
+        "wheel_velocity_rad_s": 0.0024187564849853516,
+        "contact_disagreement": 0.0,
+        "passed": true
+      }
+    },
+    "diagonal_lateral": {
+      "1": {
+        "base_position_m": 0.0,
+        "base_angle_rad": 3.754281330259346e-09,
+        "joint_position_rad": 5.960464477539063e-08,
+        "base_velocity_m_s": 1.4901161193847656e-08,
+        "base_angular_velocity_rad_s": 3.2782554626464844e-07,
+        "joint_velocity_rad_s": 2.980232238769531e-07,
+        "wheel_velocity_rad_s": 1.7881393432617188e-07,
+        "contact_disagreement": 0.0,
+        "passed": true
+      },
+      "8": {
+        "base_position_m": 1.7881393432617188e-07,
+        "base_angle_rad": 4.738096322398633e-06,
+        "joint_position_rad": 2.154707908630371e-05,
+        "base_velocity_m_s": 6.327405571937561e-06,
+        "base_angular_velocity_rad_s": 0.00010603666305541992,
+        "joint_velocity_rad_s": 0.0005395412445068359,
+        "wheel_velocity_rad_s": 0.00011545419692993164,
+        "contact_disagreement": 0.0,
+        "passed": true
+      },
+      "32": {
+        "base_position_m": 2.0384788513183594e-05,
+        "base_angle_rad": 0.00020554460934363306,
+        "joint_position_rad": 0.0004949718713760376,
+        "base_velocity_m_s": 0.00025647319853305817,
+        "base_angular_velocity_rad_s": 0.0021506547927856445,
+        "joint_velocity_rad_s": 0.006765604019165039,
+        "wheel_velocity_rad_s": 0.002236306667327881,
+        "contact_disagreement": 0.0,
+        "passed": true
+      }
+    },
+    "expert_rsi": {
+      "1": {
+        "base_position_m": 0.0,
+        "base_angle_rad": 2.837623469531536e-09,
+        "joint_position_rad": 7.450580596923828e-09,
+        "base_velocity_m_s": 7.450580596923828e-09,
+        "base_angular_velocity_rad_s": 2.086162567138672e-07,
+        "joint_velocity_rad_s": 2.384185791015625e-07,
+        "wheel_velocity_rad_s": 4.172325134277344e-07,
+        "contact_disagreement": 0.0,
+        "passed": true
+      },
+      "8": {
+        "base_position_m": 2.9802322387695312e-08,
+        "base_angle_rad": 6.202288318490901e-07,
+        "joint_position_rad": 8.940696716308594e-07,
+        "base_velocity_m_s": 1.341104507446289e-06,
+        "base_angular_velocity_rad_s": 3.082305192947388e-05,
+        "joint_velocity_rad_s": 4.220008850097656e-05,
+        "wheel_velocity_rad_s": 1.6927719116210938e-05,
+        "contact_disagreement": 0.0,
+        "passed": true
+      },
+      "32": {
+        "base_position_m": 1.9073486328125e-05,
+        "base_angle_rad": 0.00010348777141189203,
+        "joint_position_rad": 0.0001169443130493164,
+        "base_velocity_m_s": 9.73045825958252e-05,
+        "base_angular_velocity_rad_s": 0.0016332902014255524,
+        "joint_velocity_rad_s": 0.006850904785096645,
+        "wheel_velocity_rad_s": 0.001184225082397461,
+        "contact_disagreement": 0.0,
+        "passed": true
+      }
+    }
+  },
+  "ctrl_max_error": 0.0,
+  "force_max_error": 0.017181396484375,
+  "observation_max_error": 0.0021507740020751953,
+  "motion_terms_max_error": 0.0014405250549316406
+}

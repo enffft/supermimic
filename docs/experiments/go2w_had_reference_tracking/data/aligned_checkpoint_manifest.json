@@ -1,0 +1,280 @@
+{
+  "checkpoints": [
+    {
+      "file": "model_21673.pt",
+      "sha256": "094e939ff1fbb65b24611764c5c87dbfe4a563311dd659f33325f0cbc6641321",
+      "observation_schema": {
+        "layout": "term_major_oldest_first",
+        "history": 5,
+        "frame_dim": 53,
+        "terms": [
+          {
+            "name": "base_ang_vel",
+            "width": 3
+          },
+          {
+            "name": "projected_gravity",
+            "width": 3
+          },
+          {
+            "name": "joint_pos",
+            "width": 12
+          },
+          {
+            "name": "joint_vel",
+            "width": 12
+          },
+          {
+            "name": "wheel_vel",
+            "width": 4
+          },
+          {
+            "name": "actions",
+            "width": 16
+          },
+          {
+            "name": "command",
+            "width": 3
+          }
+        ],
+        "wheel_velocity": {
+          "joint_order": [
+            "FL",
+            "FR",
+            "RL",
+            "RR"
+          ],
+          "units": "rad/s",
+          "scale": 0.05,
+          "deployment_validation": "pending"
+        }
+      },
+      "global_iteration": 21673,
+      "effective_joint_iteration": 21373,
+      "actor_optimizer_updates": 21373,
+      "wm_optimizer_updates": 86664,
+      "critic_optimizer_updates": 427460,
+      "target_critic_updates": 21373,
+      "actor_learning_rate": 5.944480232815134e-05,
+      "policy_updates": 21373,
+      "skipped_updates": 0,
+      "wall_clock": {
+        "elapsed_seconds": 0.0,
+        "scheduled_seconds": [
+          0.0
+        ],
+        "next_index": 1,
+        "final": false,
+        "save_interval_seconds": 600.0,
+        "budget_seconds": 1800.0
+      }
+    },
+    {
+      "file": "model_22008.pt",
+      "sha256": "4e4431c85968fe2ac487c157825a7d7db1cada0bf23f8b49dcad879f320ab063",
+      "observation_schema": {
+        "layout": "term_major_oldest_first",
+        "history": 5,
+        "frame_dim": 53,
+        "terms": [
+          {
+            "name": "base_ang_vel",
+            "width": 3
+          },
+          {
+            "name": "projected_gravity",
+            "width": 3
+          },
+          {
+            "name": "joint_pos",
+            "width": 12
+          },
+          {
+            "name": "joint_vel",
+            "width": 12
+          },
+          {
+            "name": "wheel_vel",
+            "width": 4
+          },
+          {
+            "name": "actions",
+            "width": 16
+          },
+          {
+            "name": "command",
+            "width": 3
+          }
+        ],
+        "wheel_velocity": {
+          "joint_order": [
+            "FL",
+            "FR",
+            "RL",
+            "RR"
+          ],
+          "units": "rad/s",
+          "scale": 0.05,
+          "deployment_validation": "pending"
+        }
+      },
+      "global_iteration": 22008,
+      "effective_joint_iteration": 21408,
+      "actor_optimizer_updates": 21408,
+      "wm_optimizer_updates": 86664,
+      "critic_optimizer_updates": 428160,
+      "target_critic_updates": 21408,
+      "actor_learning_rate": 5.944480232815134e-05,
+      "policy_updates": 21408,
+      "skipped_updates": 0,
+      "wall_clock": {
+        "elapsed_seconds": 608.4829093380831,
+        "scheduled_seconds": [
+          600.0
+        ],
+        "next_index": 2,
+        "final": false,
+        "save_interval_seconds": 600.0,
+        "budget_seconds": 1800.0
+      }
+    },
+    {
+      "file": "model_22043.pt",
+      "sha256": "998b691652a7e58dacf62279365247b495604218e16d0cce21f65214558fe958",
+      "observation_schema": {
+        "layout": "term_major_oldest_first",
+        "history": 5,
+        "frame_dim": 53,
+        "terms": [
+          {
+            "name": "base_ang_vel",
+            "width": 3
+          },
+          {
+            "name": "projected_gravity",
+            "width": 3
+          },
+          {
+            "name": "joint_pos",
+            "width": 12
+          },
+          {
+            "name": "joint_vel",
+            "width": 12
+          },
+          {
+            "name": "wheel_vel",
+            "width": 4
+          },
+          {
+            "name": "actions",
+            "width": 16
+          },
+          {
+            "name": "command",
+            "width": 3
+          }
+        ],
+        "wheel_velocity": {
+          "joint_order": [
+            "FL",
+            "FR",
+            "RL",
+            "RR"
+          ],
+          "units": "rad/s",
+          "scale": 0.05,
+          "deployment_validation": "pending"
+        }
+      },
+      "global_iteration": 22043,
+      "effective_joint_iteration": 21443,
+      "actor_optimizer_updates": 21443,
+      "wm_optimizer_updates": 86664,
+      "critic_optimizer_updates": 428860,
+      "target_critic_updates": 21443,
+      "actor_learning_rate": 5.944480232815134e-05,
+      "policy_updates": 21443,
+      "skipped_updates": 0,
+      "wall_clock": {
+        "elapsed_seconds": 1200.412601383985,
+        "scheduled_seconds": [
+          1200.0
+        ],
+        "next_index": 3,
+        "final": false,
+        "save_interval_seconds": 600.0,
+        "budget_seconds": 1800.0
+      }
+    },
+    {
+      "file": "model_22079.pt",
+      "sha256": "bc2bd19072e0fbef08122d6860069c946de1e956fef0c77060c1db29aff19e67",
+      "observation_schema": {
+        "layout": "term_major_oldest_first",
+        "history": 5,
+        "frame_dim": 53,
+        "terms": [
+          {
+            "name": "base_ang_vel",
+            "width": 3
+          },
+          {
+            "name": "projected_gravity",
+            "width": 3
+          },
+          {
+            "name": "joint_pos",
+            "width": 12
+          },
+          {
+            "name": "joint_vel",
+            "width": 12
+          },
+          {
+            "name": "wheel_vel",
+            "width": 4
+          },
+          {
+            "name": "actions",
+            "width": 16
+          },
+          {
+            "name": "command",
+            "width": 3
+          }
+        ],
+        "wheel_velocity": {
+          "joint_order": [
+            "FL",
+            "FR",
+            "RL",
+            "RR"
+          ],
+          "units": "rad/s",
+          "scale": 0.05,
+          "deployment_validation": "pending"
+        }
+      },
+      "global_iteration": 22079,
+      "effective_joint_iteration": 21479,
+      "actor_optimizer_updates": 21479,
+      "wm_optimizer_updates": 86664,
+      "critic_optimizer_updates": 429580,
+      "target_critic_updates": 21479,
+      "actor_learning_rate": 5.944480232815134e-05,
+      "policy_updates": 21479,
+      "skipped_updates": 0,
+      "wall_clock": {
+        "elapsed_seconds": 1807.9940858270274,
+        "scheduled_seconds": [
+          1800.0
+        ],
+        "next_index": 3,
+        "final": true,
+        "save_interval_seconds": 600.0,
+        "budget_seconds": 1800.0
+      }
+    }
+  ]
+}

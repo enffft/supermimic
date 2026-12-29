@@ -28,3 +28,28 @@
 - [x] 机械 H32 在 16、32、64、128 lanes 均完成前后向，无非有限梯度。该测试使用重复快照，完整训练吞吐单独记录。
 
 生产基线中存在部分 Newton 和线搜索上限告警。有限差分中应将短时有稳定方向的结果与跨接触事件的长时结果结合解读。
+
+[原版重复对拍](data/stock_forward_repeat.json) · [G1 固定提交对拍](data/g1_pinned_forward.json) · [当前 PR 对拍](data/pr1535_forward.json) · [H1–H32 方向导数](data/pr1535_gradients.json) · [Go2W 物理指标方向导数](data/go2w_gradient_probe.json) · [Actor 闭环方向导数](data/closed_loop_gradient.json) · [原版模拟器动作重评分](data/action_optimization_stock.json) · [并行度短测](data/had_batch_benchmark.json)
+
+## 复现命令
+
+在[隔离环境](implementation.md#隔离环境)安装后，从 `supermimic-go2w-had` 运行。下面的基线录制使用原版 MJLab 动力学，两个 HAD 探针读取同一物理快照。
+
+```bash
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 MUJOCO_GL=egl
+WORKSPACE="$(realpath ..)"
+STOCK=/home/yifeiy/miniconda3/envs/supermimic/bin/python
+HAD="$WORKSPACE/research/go2w_had"
+OUT="$(mktemp -d "$WORKSPACE/runs/go2w_had_validation.XXXXXX")"
+COMMON=(
+  --reference "$WORKSPACE/go2w-supermimic-reference"
+  --checkpoint "$WORKSPACE/runs/go2w_mpc_wbc_reference_20261229_formal/checkpoints/model_21673.pt"
+  --motion-bank "$WORKSPACE/supermimic-target/data/go2w_motion_bank"
+)
+"$STOCK" tools/go2w_reference/validate_had_physics.py "${COMMON[@]}" --output "$OUT/stock"
+PYTHONPATH="$HAD/pr1535" "$HAD/modern-venv/bin/python" tools/go2w_reference/validate_had_physics.py \
+  "${COMMON[@]}" --baseline "$OUT/stock/trajectory.npz" --output "$OUT/pr1535" \
+  --gradient-probe --horizons 1 4 8 16 32 --directions 12
+PYTHONPATH="$HAD/pr1535" "$HAD/modern-venv/bin/python" tools/go2w_reference/probe_had_actor.py \
+  "${COMMON[@]}" --snapshot "$OUT/stock/trajectory.npz" --output "$OUT/actor_gradient.json"
+```

@@ -1,0 +1,6 @@
+# Go2W HAD 侧移实验
+
+- [训练结果、逐档侧移数据和复现命令](training_results.md)
+- [前向一致性、梯度验证及 WM 对照](migration_validation.md)
+- [动力学后端、版本和隔离环境](implementation.md)
+- [正侧面视频](media/had_vy_side.mp4) · [斜上方视频](media/had_vy_oblique.mp4)

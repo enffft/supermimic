@@ -26,3 +26,27 @@ PR 引用的 arXiv:2404.02887 当前版本题为 *Learning Deployable Locomotion
 硬件为 RTX 4070 SUPER 12 GiB，驱动 535.230.02，设备报告 CUDA 12.2。Warp 的 CUDA 12 构建报告工具包 12.9。标准 PyPI 的 Warp 1.20.0 使用 CUDA 13，当前驱动下实测只枚举 CPU。隔离环境安装 NVIDIA GitHub Release 的 `1.20.0+cu12` 后，成功枚举 CUDA GPU。校验的 CUDA 12 wheel SHA-256 为 `85bca209cfc45db06ecbcc0cdb84cd5bf15da3db4a837de5fb78fdbc5be464fa`。[Warp CUDA 12 wheel](https://github.com/NVIDIA/warp/releases/tag/v1.20.0)
 
 G1 对照已包含作者 `357a75d` 后的两项第三方修复，分别纠正金字塔接触活动行检查和执行器限幅伴随。Go2W 使用椭圆摩擦锥，执行器限幅修复仍相关。当前 PR 使用自己的碰撞几何反向传播与执行器限幅分支。两套外部提交分别在隔离环境运行，未叠加本地外部源码补丁。[第三方固定提交与安装说明](https://github.com/saucesaft/differential_policies/tree/20c0c4c33fc5e8aaf3bca0a4da388ad78df0c2ad#mujoCo-warp-backend-optional) · [执行器限幅补丁](https://github.com/rakhimovv/mujoco_warp/commit/4af093f02a3f48f0009ca7c916674b928136f310)
+
+## 隔离环境
+
+从已有的 SuperMimic Python 环境建立隔离 venv，共用原 MJLab 与 PyTorch。正式训练通过进程作用域的 `PYTHONPATH` 使用固定的 MJWarp PR 源码。评测使用原始 Python 环境。
+
+```bash
+WORKSPACE=/home/yifeiy/ws_go2_unilab
+STOCK=/home/yifeiy/miniconda3/envs/supermimic/bin/python
+HAD="$WORKSPACE/research/go2w_had"
+PIN=123c93fdcb3effc6bd96bb9e9d0749a7c9d28707
+WHEEL='warp_lang-1.20.0+cu12-py3-none-manylinux_2_28_x86_64.whl'
+
+mkdir -p "$HAD/pr1535"
+"$STOCK" -m venv --system-site-packages "$HAD/modern-venv"
+curl -fL "https://codeload.github.com/google-deepmind/mujoco_warp/tar.gz/$PIN" \
+  -o "$HAD/mjwarp-pinned.tar.gz"
+tar -xzf "$HAD/mjwarp-pinned.tar.gz" --strip-components=1 -C "$HAD/pr1535"
+curl -fL "https://github.com/NVIDIA/warp/releases/download/v1.20.0/$WHEEL" -o "$HAD/$WHEEL"
+printf '%s  %s\n' 85bca209cfc45db06ecbcc0cdb84cd5bf15da3db4a837de5fb78fdbc5be464fa "$HAD/$WHEEL" \
+  | sha256sum -c -
+"$HAD/modern-venv/bin/python" -m pip install --no-deps 'mujoco-core==4.2.0' "$HAD/$WHEEL"
+PYTHONPATH="$HAD/pr1535" "$HAD/modern-venv/bin/python" -c \
+  'import mujoco, mujoco_warp, warp; print(mujoco.__version__, mujoco_warp.__file__); warp.init(); assert warp.is_cuda_available()'
+```

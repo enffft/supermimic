@@ -246,7 +246,7 @@ def main():
         score_tracking(args, rows)
     keys = list(dict.fromkeys(key for row in rows for key in row))
     with (args.output / "lateral_trials.csv").open("w", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=keys)
+        writer = csv.DictWriter(stream, fieldnames=keys, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
 

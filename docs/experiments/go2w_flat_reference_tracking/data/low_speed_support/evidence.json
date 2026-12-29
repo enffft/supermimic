@@ -1,0 +1,80 @@
+{
+  "checkpoint": "model_21673.pt",
+  "checkpoint_sha256": "1d3f94895a8a8254e68ee0222261ade987c59ea0d4b2244059bc4246ac1c41b1",
+  "training_project_commit": "1f79baba3aea17ba69009f48e236f572eb667ec6",
+  "upstream_commit": "9d15569a8e7d688eda27b3ed2ae14315ea90bbd2",
+  "training_source_sha256": {
+    "train.py": "c2bd8c3d1c77b2d139305aba74656ec7d1c2bfb0ae50cac7b64bc0b6e6d1cfed",
+    "reference_source.py": "b469d9e48562d4caa241c67ce5a7f7487dd8b16fac9541cd83d193daec627b9f",
+    "aligned_training.patch": "2eee54a9580b4cf963dbbd3c2e7bff65fb860893235805d31bc5b4de13f50bc7",
+    "training_accumulation.py": "19d6f453c13fd0b6ad2dd24e21d04e3146573d382e5960ca4c996a402b192928",
+    "blind_training_config.json": "8a33409d9d52b7531b7da155f5cfc6b9edff9e22e4397a9b08029eb5afc0c6aa",
+    "accelerated_training.patch": "230a1196914c7465bac731e9ed32155ab9a84bc7a436f982b09522284ce26985",
+    "training_acceleration.py": "ef30d7fdee26b902c163cbfa34cb05b07c846ba1182867a5caeec0bd46ff0bba",
+    "post_training.patch": "9613f12c57587f222a97bfd2f7be89fc8eaf8cb3629cb283598ad15e1235441c",
+    "actor_observation.patch": "a70d1d7cf4ebe6cda6990c810f785946d5d90697129fc8f5b5aa8bd7dc109211",
+    "precision_post_training_config.json": "871521f907b3c011098f1757923617cb1ded4f6fbe970fad1478bcf5a634375b",
+    "motion_estimation.patch": "c95d6d66d6254d352075a22f1afe9314475dadcc27eb31c13b1ab5f642215455",
+    "reference_tracking.patch": "8cb9e26789e90de1c5578c095cfa89ef2d9aafafcd1db46e6c167bd542af0c43",
+    "phase_invariant_tracking.py": "a20b59d32405895abaa09f86c3d9b48b77b4b8f7de0cf456cbc3fa853542aeaa",
+    "expert_reference_training.patch": "66acb5b7cc5ecc5b56144f9e6729fd6b053499bbe74945d4e574c8df197d356d",
+    "expert_bank_admission.py": "e9d4100ffe465e1236277ce9543c656c2132106b579db26372ee914cd1ed0519",
+    "checkpoint_clock.py": "b8a04dffb3e21605b0d32eb101501d5f857ba63421e56486a6bbda8ccaeb00c0"
+  },
+  "normal_run_seed": 2026,
+  "final_training_log_window": [
+    21100,
+    21650
+  ],
+  "sampling_edges_inclusive": [
+    0,
+    0.02,
+    0.05,
+    0.1,
+    0.2,
+    0.4,
+    null
+  ],
+  "sampling_counts": {
+    "lateral": {
+      "valid_nonzero_command_physics_steps": [
+        0,
+        53213,
+        40571,
+        37319,
+        80199,
+        165408,
+        0
+      ],
+      "actor_imagination_seeds": [
+        0,
+        111446,
+        91622,
+        95812,
+        195700,
+        409628,
+        0
+      ]
+    },
+    "yaw": {
+      "valid_nonzero_command_physics_steps": [
+        0,
+        25552,
+        30477,
+        14488,
+        26743,
+        64840,
+        185871
+      ],
+      "actor_imagination_seeds": [
+        0,
+        47595,
+        61500,
+        34403,
+        70362,
+        151011,
+        495853
+      ]
+    }
+  }
+}

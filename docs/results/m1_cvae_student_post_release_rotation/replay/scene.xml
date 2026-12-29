@@ -1,0 +1,362 @@
+<mujoco model="mjlab scene">
+  <compiler angle="radian" />
+
+  <option timestep="0.005" integrator="implicitfast" iterations="10" ls_iterations="20" ccd_iterations="50"><flag nativeccd="disable" /></option>
+
+  <visual>
+    <global azimuth="135" elevation="-25" offwidth="1920" offheight="1080" />
+    <quality shadowsize="8192" />
+    <headlight ambient="0.3 0.3 0.3" diffuse="0.6 0.6 0.6" specular="0 0 0" />
+    <scale forcewidth="0.25" contactwidth="0.4" contactheight="0.15" framelength="5" framewidth="0.3" />
+    <rgba haze="0.15 0.25 0.35 1" force="1 0 0 1" />
+  </visual>
+
+  <asset>
+    <texture type="2d" colorspace="auto" name="groundplane" builtin="checker" mark="edge" rgb1="0.2 0.3 0.4" rgb2="0.1 0.2 0.3" markrgb="0.8 0.8 0.8" width="300" height="300" />
+    <material name="groundplane" texture="groundplane" texrepeat="4 4" texuniform="true" reflectance="0.2" />
+    <mesh name="robot/IMU_ICM42688_LINK" content_type="model/stl" file="/home/yifeiy/AMP-LOCO-M1/resources/robots/zg_m1_piper_x/meshes/zg_m1/IMU_ICM42688_LINK.STL" />
+    <mesh name="robot/IMU_LUA300C_LINK" content_type="model/stl" file="/home/yifeiy/AMP-LOCO-M1/resources/robots/zg_m1_piper_x/meshes/zg_m1/IMU_LUA300C_LINK.STL" />
+    <mesh name="robot/F_AIRY_LINK" content_type="model/stl" file="/home/yifeiy/AMP-LOCO-M1/resources/robots/zg_m1_piper_x/meshes/zg_m1/F_AIRY_LINK.STL" />
+    <mesh name="robot/F_IMX415_LINK" content_type="model/stl" file="/home/yifeiy/AMP-LOCO-M1/resources/robots/zg_m1_piper_x/meshes/zg_m1/F_IMX415_LINK.STL" />
+    <mesh name="robot/FAR_LIHGT_LINK" content_type="model/stl" file="/home/yifeiy/AMP-LOCO-M1/resources/robots/zg_m1_piper_x/meshes/zg_m1/FAR_LIHGT_LINK.STL" />
+    <mesh name="robot/FBL_LIHGT_LINK" content_type="model/stl" file="/home/yifeiy/AMP-LOCO-M1/resources/robots/zg_m1_piper_x/meshes/zg_m1/FBL_LIHGT_LINK.STL" />
+    <mesh name="robot/R_AIRY_LINK" content_type="model/stl" file="/home/yifeiy/AMP-LOCO-M1/resources/robots/zg_m1_piper_x/meshes/zg_m1/R_AIRY_LINK.STL" />
+    <mesh name="robot/R_IMX415_LINK" content_type="model/stl" file="/home/yifeiy/AMP-LOCO-M1/resources/robots/zg_m1_piper_x/meshes/zg_m1/R_IMX415_LINK.STL" />
+    <mesh name="robot/RAR_LIHGT_LINK" content_type="model/stl" file="/home/yifeiy/AMP-LOCO-M1/resources/robots/zg_m1_piper_x/meshes/zg_m1/RAR_LIHGT_LINK.STL" />
+    <mesh name="robot/RBL_LIHGT_LINK" content_type="model/stl" file="/home/yifeiy/AMP-LOCO-M1/resources/robots/zg_m1_piper_x/meshes/zg_m1/RBL_LIHGT_LINK.STL" />
+    <mesh name="robot/FAR_RADARA22_LINK" content_type="model/stl" file="/home/yifeiy/AMP-LOCO-M1/resources/robots/zg_m1_piper_x/meshes/zg_m1/FAR_RADARA22_LINK.STL" />
+    <mesh name="robot/FBL_RADARA22_LINK" content_type="model/stl" file="/home/yifeiy/AMP-LOCO-M1/resources/robots/zg_m1_piper_x/meshes/zg_m1/FBL_RADARA22_LINK.STL" />
+    <mesh name="robot/FAR_ABAD_LINK" content_type="model/stl" file="/home/yifeiy/AMP-LOCO-M1/resources/robots/zg_m1_piper_x/meshes/zg_m1/FAR_ABAD_LINK.STL" />
+    <mesh name="robot/FBL_ABAD_LINK" content_type="model/stl" file="/home/yifeiy/AMP-LOCO-M1/resources/robots/zg_m1_piper_x/meshes/zg_m1/FBL_ABAD_LINK.STL" />
+    <mesh name="robot/RAR_ABAD_LINK" content_type="model/stl" file="/home/yifeiy/AMP-LOCO-M1/resources/robots/zg_m1_piper_x/meshes/zg_m1/RAR_ABAD_LINK.STL" />
+    <mesh name="robot/RBL_ABAD_LINK" content_type="model/stl" file="/home/yifeiy/AMP-LOCO-M1/resources/robots/zg_m1_piper_x/meshes/zg_m1/RBL_ABAD_LINK.STL" />
+    <mesh name="robot/base_link" content_type="model/stl" file="/home/yifeiy/AMP-LOCO-M1/resources/robots/zg_m1_piper_x/meshes/piper_x/base_link.STL" />
+    <mesh name="robot/Link1" content_type="model/stl" file="/home/yifeiy/AMP-LOCO-M1/resources/robots/zg_m1_piper_x/meshes/piper_x/Link1.STL" />
+    <mesh name="robot/Link2" content_type="model/stl" file="/home/yifeiy/AMP-LOCO-M1/resources/robots/zg_m1_piper_x/meshes/piper_x/Link2.STL" />
+    <mesh name="robot/Link3" content_type="model/stl" file="/home/yifeiy/AMP-LOCO-M1/resources/robots/zg_m1_piper_x/meshes/piper_x/Link3.STL" />
+    <mesh name="robot/Link4" content_type="model/stl" file="/home/yifeiy/AMP-LOCO-M1/resources/robots/zg_m1_piper_x/meshes/piper_x/Link4.STL" />
+    <mesh name="robot/Link5" content_type="model/stl" file="/home/yifeiy/AMP-LOCO-M1/resources/robots/zg_m1_piper_x/meshes/piper_x/Link5.STL" />
+    <mesh name="robot/Link6" content_type="model/stl" file="/home/yifeiy/AMP-LOCO-M1/resources/robots/zg_m1_piper_x/meshes/piper_x/Link6.STL" />
+    <mesh name="robot/visual_mesh_0607a1bce879" content_type="model/obj" file="/home/yifeiy/.cache/supermimic/dae_visuals/BASE_LINK_bc29515532efde3c.obj" smoothnormal="true" />
+    <mesh name="robot/visual_mesh_559a260697c7" content_type="model/stl" file="/home/yifeiy/AMP-LOCO-M1/resources/robots/zg_m1_piper_x/meshes/zg_m1/FAR_ABAD_LINK.STL" smoothnormal="true" />
+    <mesh name="robot/visual_mesh_127044a13ae8" content_type="model/stl" file="/home/yifeiy/AMP-LOCO-M1/resources/robots/zg_m1_piper_x/meshes/zg_m1/FAR_HIP_LINK.STL" smoothnormal="true" />
+    <mesh name="robot/visual_mesh_1471c4c1a0ac" content_type="model/stl" file="/home/yifeiy/AMP-LOCO-M1/resources/robots/zg_m1_piper_x/meshes/zg_m1/FAR_KNEE_LINK.STL" smoothnormal="true" />
+    <mesh name="robot/visual_mesh_b5704707a34d" content_type="model/stl" file="/home/yifeiy/AMP-LOCO-M1/resources/robots/zg_m1_piper_x/meshes/zg_m1/FAR_FOOT_LINK.STL" smoothnormal="true" />
+    <mesh name="robot/visual_mesh_5c518c93cd22" content_type="model/stl" file="/home/yifeiy/AMP-LOCO-M1/resources/robots/zg_m1_piper_x/meshes/zg_m1/FBL_ABAD_LINK.STL" smoothnormal="true" />
+    <mesh name="robot/visual_mesh_67c1d900e47b" content_type="model/stl" file="/home/yifeiy/AMP-LOCO-M1/resources/robots/zg_m1_piper_x/meshes/zg_m1/FBL_HIP_LINK.STL" smoothnormal="true" />
+    <mesh name="robot/visual_mesh_d130b17fe6cb" content_type="model/stl" file="/home/yifeiy/AMP-LOCO-M1/resources/robots/zg_m1_piper_x/meshes/zg_m1/FBL_KNEE_LINK.STL" smoothnormal="true" />
+    <mesh name="robot/visual_mesh_d8f280b22d15" content_type="model/stl" file="/home/yifeiy/AMP-LOCO-M1/resources/robots/zg_m1_piper_x/meshes/zg_m1/FBL_FOOT_LINK.STL" smoothnormal="true" />
+    <mesh name="robot/visual_mesh_7743aa4e31e0" content_type="model/stl" file="/home/yifeiy/AMP-LOCO-M1/resources/robots/zg_m1_piper_x/meshes/zg_m1/RAR_ABAD_LINK.STL" smoothnormal="true" />
+    <mesh name="robot/visual_mesh_cbdba1c9238d" content_type="model/stl" file="/home/yifeiy/AMP-LOCO-M1/resources/robots/zg_m1_piper_x/meshes/zg_m1/RAR_HIP_LINK.STL" smoothnormal="true" />
+    <mesh name="robot/visual_mesh_72ebb48bc591" content_type="model/stl" file="/home/yifeiy/AMP-LOCO-M1/resources/robots/zg_m1_piper_x/meshes/zg_m1/RAR_KNEE_LINK.STL" smoothnormal="true" />
+    <mesh name="robot/visual_mesh_23a4fc9cd8b1" content_type="model/stl" file="/home/yifeiy/AMP-LOCO-M1/resources/robots/zg_m1_piper_x/meshes/zg_m1/RAR_FOOT_LINK.STL" smoothnormal="true" />
+    <mesh name="robot/visual_mesh_8e529396c0d6" content_type="model/stl" file="/home/yifeiy/AMP-LOCO-M1/resources/robots/zg_m1_piper_x/meshes/zg_m1/RBL_ABAD_LINK.STL" smoothnormal="true" />
+    <mesh name="robot/visual_mesh_2590e9f802c2" content_type="model/stl" file="/home/yifeiy/AMP-LOCO-M1/resources/robots/zg_m1_piper_x/meshes/zg_m1/RBL_HIP_LINK.STL" smoothnormal="true" />
+    <mesh name="robot/visual_mesh_a959c9d35b92" content_type="model/stl" file="/home/yifeiy/AMP-LOCO-M1/resources/robots/zg_m1_piper_x/meshes/zg_m1/RBL_KNEE_LINK.STL" smoothnormal="true" />
+    <mesh name="robot/visual_mesh_961efa704f78" content_type="model/stl" file="/home/yifeiy/AMP-LOCO-M1/resources/robots/zg_m1_piper_x/meshes/zg_m1/RBL_FOOT_LINK.STL" smoothnormal="true" />
+    <mesh name="robot/visual_mesh_d90c15174627" content_type="model/stl" file="/home/yifeiy/AMP-LOCO-M1/resources/robots/zg_m1_piper_x/meshes/piper_x/base_link.STL" smoothnormal="true" />
+    <mesh name="robot/visual_mesh_6bd93421757f" content_type="model/stl" file="/home/yifeiy/AMP-LOCO-M1/resources/robots/zg_m1_piper_x/meshes/piper_x/Link1.STL" smoothnormal="true" />
+    <mesh name="robot/visual_mesh_7363ed134c34" content_type="model/stl" file="/home/yifeiy/AMP-LOCO-M1/resources/robots/zg_m1_piper_x/meshes/piper_x/Link2.STL" smoothnormal="true" />
+    <mesh name="robot/visual_mesh_cabb5d54cdef" content_type="model/stl" file="/home/yifeiy/AMP-LOCO-M1/resources/robots/zg_m1_piper_x/meshes/piper_x/Link3.STL" smoothnormal="true" />
+    <mesh name="robot/visual_mesh_dc8c7beafba2" content_type="model/stl" file="/home/yifeiy/AMP-LOCO-M1/resources/robots/zg_m1_piper_x/meshes/piper_x/Link4.STL" smoothnormal="true" />
+    <mesh name="robot/visual_mesh_2adce97cd53e" content_type="model/stl" file="/home/yifeiy/AMP-LOCO-M1/resources/robots/zg_m1_piper_x/meshes/piper_x/Link5.STL" smoothnormal="true" />
+    <mesh name="robot/visual_mesh_f2764705854c" content_type="model/stl" file="/home/yifeiy/AMP-LOCO-M1/resources/robots/zg_m1_piper_x/meshes/piper_x/Link6.STL" smoothnormal="true" />
+    <mesh name="robot/visual_mesh_480a427e3050" content_type="model/obj" file="/home/yifeiy/.cache/supermimic/dae_visuals/gripper_base_100_v2_1c49df08052e6c17.obj" scale="0.8 0.8 0.8" smoothnormal="true" />
+    <mesh name="robot/visual_mesh_df19ffd8027e" content_type="model/obj" file="/home/yifeiy/.cache/supermimic/dae_visuals/J7_e3613caedb0ffca9.obj" smoothnormal="true" />
+    <mesh name="robot/visual_mesh_cfe614d8953f" content_type="model/obj" file="/home/yifeiy/.cache/supermimic/dae_visuals/J8_26171cb90cb687ed.obj" smoothnormal="true" />
+    <mesh name="robot/J7_contact" content_type="model/obj" file="/home/yifeiy/.cache/supermimic/dae_visuals/J7_e3613caedb0ffca9.obj" />
+    <mesh name="robot/J8_contact" content_type="model/obj" file="/home/yifeiy/.cache/supermimic/dae_visuals/J8_26171cb90cb687ed.obj" />
+  </asset>
+
+  <worldbody>
+    <light name="sun" pos="0 0 1.5" type="directional" />
+    <body name="terrain">
+      <geom name="terrain" size="0 0 0.01" type="plane" conaffinity="5" material="groundplane" pos="0 0 0.0" />
+    </body>
+    <body name="robot/BASE_LINK">
+      <inertial pos="-0.000763 0.013198 -0.013019" quat="0.00344623 0.707247 0.00516822 0.706939" mass="20.846" diaginertia="0.90593 0.862408 0.117011" />
+      <joint name="robot/root" type="free" />
+      <geom name="robot/BASE_LINK_collision_0" size="0.03 0.075 0.085" pos="0.42 0 0" type="box" group="3" />
+      <geom name="robot/BASE_LINK_collision_1" size="0.03 0.075 0.085" pos="-0.42 0 0" type="box" group="3" />
+      <geom name="robot/BASE_LINK_collision_2" size="0.27 0.0675 0.085" type="box" group="3" />
+      <geom name="robot/BASE_LINK_collision_3" size="0.27 0.02 0.0375" pos="0 0.098 0" type="box" group="3" />
+      <geom name="robot/BASE_LINK_collision_4" size="0.27 0.02 0.0375" pos="0 -0.098 0" type="box" group="3" />
+      <geom name="robot/BASE_LINK_collision_5" size="0.27 0.005 0.025" pos="0 0.08935 0.06087" quat="0.939754 0.34185 0 0" type="box" group="3" />
+      <geom name="robot/BASE_LINK_collision_6" size="0.27 0.005 0.025" pos="0 -0.08935 0.06087" quat="0.939754 -0.34185 0 0" type="box" group="3" />
+      <geom name="robot/BASE_LINK_collision_7" size="0.27 0.005 0.025" pos="0 0.09331 -0.06319" quat="0.958862 -0.283872 0 0" type="box" group="3" />
+      <geom name="robot/BASE_LINK_collision_8" size="0.27 0.005 0.025" pos="0 -0.09331 -0.06319" quat="0.958862 0.283872 0 0" type="box" group="3" />
+      <geom name="robot/BASE_LINK_collision_9" size="0.05 0.025 0.08" pos="0.325 0 0" type="box" group="3" />
+      <geom name="robot/BASE_LINK_collision_10" size="0.05 0.025 0.08" pos="-0.325 0 0" type="box" group="3" />
+      <geom name="robot/BASE_LINK_collision_11" pos="0 0 0.0362" quat="1 0 0 0" type="mesh" group="3" mesh="robot/IMU_ICM42688_LINK" />
+      <geom name="robot/BASE_LINK_collision_12" pos="0 0 0.00569" quat="1 0 0 0" type="mesh" group="3" mesh="robot/IMU_LUA300C_LINK" />
+      <geom name="robot/BASE_LINK_collision_13" pos="0.404 0 -0.0377" quat="1 0 0 0" type="mesh" group="3" mesh="robot/F_AIRY_LINK" />
+      <geom name="robot/BASE_LINK_collision_14" pos="0.4123 0 0.0378" quat="1 0 0 0" type="mesh" group="3" mesh="robot/F_IMX415_LINK" />
+      <geom name="robot/BASE_LINK_collision_15" pos="0.4203 -0.0309 0.0283" type="mesh" group="3" mesh="robot/FAR_LIHGT_LINK" />
+      <geom name="robot/BASE_LINK_collision_16" pos="0.4203 0.0309 0.0283" type="mesh" group="3" mesh="robot/FBL_LIHGT_LINK" />
+      <geom name="robot/BASE_LINK_collision_17" pos="-0.404 0 -0.0377" quat="1 0 0 0" type="mesh" group="3" mesh="robot/R_AIRY_LINK" />
+      <geom name="robot/BASE_LINK_collision_18" pos="-0.4123 0 0.0378" quat="1 0 0 0" type="mesh" group="3" mesh="robot/R_IMX415_LINK" />
+      <geom name="robot/BASE_LINK_collision_19" pos="-0.4203 -0.0309 0.0283" type="mesh" group="3" mesh="robot/RAR_LIHGT_LINK" />
+      <geom name="robot/BASE_LINK_collision_20" pos="-0.4203 0.0309 0.0283" type="mesh" group="3" mesh="robot/RBL_LIHGT_LINK" />
+      <geom name="robot/BASE_LINK_collision_21" pos="0.1792 -0.1002 0.05" quat="1 0 0 0" type="mesh" group="3" mesh="robot/FAR_RADARA22_LINK" />
+      <geom name="robot/BASE_LINK_collision_22" pos="0.1792 0.1002 0.05" quat="1 0 0 0" type="mesh" group="3" mesh="robot/FBL_RADARA22_LINK" />
+      <geom name="robot/visual_BASE_LINK_0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.75294 0.75294 0.75294 1" mass="0" mesh="robot/visual_mesh_0607a1bce879" />
+      <body name="robot/FAR_ABAD_LINK" pos="0.272 -0.065 0.0002">
+        <inertial pos="0.024312 -0.023386 0" quat="0.628786 0.628786 0.323463 0.323463" mass="1.032" diaginertia="0.00223992 0.002088 0.000646081" />
+        <joint name="robot/FAR_ABAD_JOINT" range="-0.697 0.523" actuatorfrcrange="-180 180" axis="1 0 0" />
+        <geom name="robot/FAR_ABAD_LINK_collision" pos="0 0 0" quat="1 0 0 0" type="mesh" group="3" mesh="robot/FAR_ABAD_LINK" />
+        <geom name="robot/visual_FAR_ABAD_LINK_0" pos="0 0 0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="1 0.94902 0.89804 1" mass="0" mesh="robot/visual_mesh_559a260697c7" />
+        <body name="robot/FAR_HIP_LINK" pos="0.0575 -0.039 0">
+          <inertial pos="0.000143 -0.06114 -0.12204" quat="0.699073 -0.0425169 0.044442 0.7124" mass="1.86" diaginertia="0.0277658 0.0271748 0.00171431" />
+          <joint name="robot/FAR_HIP_JOINT" range="-2.443 2.443" actuatorfrcrange="-180 180" axis="0 1 0" />
+          <geom name="robot/FAR_HIP_LINK_collision_0" size="0.048 0.04" pos="0 -0.04 0" quat="0.707388 0.706825 0 0" type="cylinder" group="3" />
+          <geom name="robot/FAR_HIP_LINK_collision_1" size="0.03 0.015 0.075" pos="0 -0.057 -0.125" type="box" group="3" />
+          <geom name="robot/FAR_HIP_LINK_collision_2" size="0.048 0.015" pos="0 -0.057 -0.26" quat="0.707388 0.706825 0 0" type="cylinder" group="3" />
+          <geom name="robot/visual_FAR_HIP_LINK_0" pos="0 0 0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.698039 0.698039 0.698039 1" mass="0" mesh="robot/visual_mesh_127044a13ae8" />
+          <body name="robot/FAR_KNEE_LINK" pos="0 -0.0442 -0.26">
+            <inertial pos="5.3e-05 -0.022347 -0.154737" quat="0.999976 -0.00620599 -0.000278403 -0.00304472" mass="1.4131" diaginertia="0.018788 0.0187697 0.00144833" />
+            <joint name="robot/FAR_KNEE_JOINT" range="-2.801 2.801" actuatorfrcrange="-180 180" axis="0 1 0" />
+            <geom name="robot/FAR_KNEE_LINK_collision_0" size="0.048 0.02" pos="0 -0.065 0" quat="0.707388 0.706825 0 0" type="cylinder" group="3" />
+            <geom name="robot/FAR_KNEE_LINK_collision_1" size="0.04 0.005" pos="0 0.01 0" quat="0.707388 0.706825 0 0" type="cylinder" group="3" />
+            <geom name="robot/FAR_KNEE_LINK_collision_2" size="0.02 0.005 0.05" pos="0 0.01 -0.1" type="box" group="3" />
+            <geom name="robot/FAR_KNEE_LINK_collision_3" size="0.02 0.005 0.05" pos="0 -0.035 -0.1" type="box" group="3" />
+            <geom name="robot/FAR_KNEE_LINK_collision_4" size="0.02 0.015 0.04" pos="0 -0.012 -0.19" type="box" group="3" />
+            <geom name="robot/FAR_KNEE_LINK_collision_5" size="0.045 0.014" pos="0 -0.01 -0.28" quat="0.707388 0.706825 0 0" type="cylinder" group="3" />
+            <geom name="robot/visual_FAR_KNEE_LINK_0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.75294 0.75294 0.75294 1" mass="0" mesh="robot/visual_mesh_1471c4c1a0ac" />
+            <body name="robot/FAR_FOOT_LINK" pos="0 -0.0592 -0.28">
+              <inertial pos="0 -0.003799 0" quat="0.707107 0 0 0.707107" mass="0.8051" diaginertia="0.003702 0.002018 0.002018" />
+              <joint name="robot/FAR_FOOT_JOINT" range="-99999 99999" actuatorfrcrange="-28.68 28.68" axis="0 1 0" />
+              <geom name="robot/FAR_FOOT_LINK_collision" size="0.0975 0.0235" pos="0 -0.007 0" quat="0.707107 0.707107 0 0" type="cylinder" group="3" />
+              <geom name="robot/visual_FAR_FOOT_LINK_0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.29804 0.29804 0.29804 1" mass="0" mesh="robot/visual_mesh_b5704707a34d" />
+            </body>
+            <body name="robot/FAR_FOOT_rotor_LINK" pos="0 -0.037066 -0.28">
+              <inertial pos="0 0 0" quat="0.5 0.5 0.5 0.5" mass="0.0657" diaginertia="3.403e-05 1.821e-05 1.817e-05" />
+            </body>
+          </body>
+          <body name="robot/FAR_KNEE_rotor_LINK" pos="0 -0.066334 -0.26">
+            <inertial pos="0 0 0" quat="0.5 0.5 0.5 0.5" mass="0.0657" diaginertia="3.403e-05 1.821e-05 1.817e-05" />
+          </body>
+        </body>
+        <body name="robot/FAR_HIP_rotor_LINK" pos="0.0575 -0.061134 0">
+          <inertial pos="0 0 0" quat="0.5 0.5 0.5 0.5" mass="0.0657" diaginertia="3.403e-05 1.821e-05 1.817e-05" />
+        </body>
+      </body>
+      <body name="robot/FAR_ABAD_rotor_LINK" pos="0.249866 -0.065 0.0002">
+        <inertial pos="0 0 0" mass="0.0657" diaginertia="3.403e-05 1.821e-05 1.817e-05" />
+      </body>
+      <body name="robot/FBL_ABAD_LINK" pos="0.272 0.065 0.0002">
+        <inertial pos="0.024312 0.023386 0" quat="0.323463 0.323463 0.628786 0.628786" mass="1.032" diaginertia="0.00223992 0.002088 0.000646081" />
+        <joint name="robot/FBL_ABAD_JOINT" range="-0.523 0.697" actuatorfrcrange="-180 180" axis="1 0 0" />
+        <geom name="robot/FBL_ABAD_LINK_collision" quat="1 0 0 0" type="mesh" group="3" mesh="robot/FBL_ABAD_LINK" />
+        <geom name="robot/visual_FBL_ABAD_LINK_0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="1 0.94902 0.89804 1" mass="0" mesh="robot/visual_mesh_5c518c93cd22" />
+        <body name="robot/FBL_HIP_LINK" pos="0.0575 0.039 0">
+          <inertial pos="-0.000143 0.06114 -0.12204" quat="0.717947 0.0437478 -0.0432284 0.693376" mass="1.86" diaginertia="0.0277663 0.0271743 0.00171432" />
+          <joint name="robot/FBL_HIP_JOINT" range="-2.443 2.443" actuatorfrcrange="-180 180" axis="0 1 0" />
+          <geom name="robot/FBL_HIP_LINK_collision_0" size="0.048 0.04" pos="0 0.04 0" quat="0.707388 0.706825 0 0" type="cylinder" group="3" />
+          <geom name="robot/FBL_HIP_LINK_collision_1" size="0.03 0.015 0.075" pos="0 0.057 -0.125" type="box" group="3" />
+          <geom name="robot/FBL_HIP_LINK_collision_2" size="0.048 0.015" pos="0 0.057 -0.26" quat="0.707388 0.706825 0 0" type="cylinder" group="3" />
+          <geom name="robot/visual_FBL_HIP_LINK_0" pos="0 0 0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.69804 0.69804 0.69804 1" mass="0" mesh="robot/visual_mesh_67c1d900e47b" />
+          <body name="robot/FBL_KNEE_LINK" pos="0 0.0442 -0.26">
+            <inertial pos="-5.3e-05 0.022347 -0.154737" quat="0.999976 0.00620599 0.000278403 -0.00304472" mass="1.4131" diaginertia="0.018788 0.0187697 0.00144833" />
+            <joint name="robot/FBL_KNEE_JOINT" range="-2.801 2.801" actuatorfrcrange="-180 180" axis="0 1 0" />
+            <geom name="robot/FBL_KNEE_LINK_collision_0" size="0.048 0.02" pos="0 0.065 0" quat="0.707388 0.706825 0 0" type="cylinder" group="3" />
+            <geom name="robot/FBL_KNEE_LINK_collision_1" size="0.04 0.005" pos="0 -0.01 0" quat="0.707388 0.706825 0 0" type="cylinder" group="3" />
+            <geom name="robot/FBL_KNEE_LINK_collision_2" size="0.02 0.005 0.05" pos="0 -0.01 -0.1" type="box" group="3" />
+            <geom name="robot/FBL_KNEE_LINK_collision_3" size="0.02 0.005 0.05" pos="0 0.035 -0.1" type="box" group="3" />
+            <geom name="robot/FBL_KNEE_LINK_collision_4" size="0.02 0.015 0.04" pos="0 0.012 -0.19" type="box" group="3" />
+            <geom name="robot/FBL_KNEE_LINK_collision_5" size="0.045 0.014" pos="0 0.01 -0.28" quat="0.707388 0.706825 0 0" type="cylinder" group="3" />
+            <geom name="robot/visual_FBL_KNEE_LINK_0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.75294 0.75294 0.75294 1" mass="0" mesh="robot/visual_mesh_d130b17fe6cb" />
+            <body name="robot/FBL_FOOT_LINK" pos="0 0.0592 -0.28">
+              <inertial pos="0 0.003799 0" quat="0.707107 0 0 0.707107" mass="0.8051" diaginertia="0.003702 0.002018 0.002018" />
+              <joint name="robot/FBL_FOOT_JOINT" range="-99999 99999" actuatorfrcrange="-28.68 28.68" axis="0 1 0" />
+              <geom name="robot/FBL_FOOT_LINK_collision" size="0.0975 0.0235" pos="0 0.007 0" quat="0.707107 0.707107 0 0" type="cylinder" group="3" />
+              <geom name="robot/visual_FBL_FOOT_LINK_0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.29804 0.29804 0.29804 1" mass="0" mesh="robot/visual_mesh_d8f280b22d15" />
+            </body>
+            <body name="robot/FBL_FOOT_rotor_LINK" pos="0 0.037066 -0.28">
+              <inertial pos="0 0 0" quat="0.5 0.5 0.5 0.5" mass="0.0657" diaginertia="3.403e-05 1.821e-05 1.817e-05" />
+            </body>
+          </body>
+          <body name="robot/FBL_KNEE_rotor_LINK" pos="0 0.066334 -0.26">
+            <inertial pos="0 0 0" quat="0.5 0.5 0.5 0.5" mass="0.0657" diaginertia="3.403e-05 1.821e-05 1.817e-05" />
+          </body>
+        </body>
+        <body name="robot/FBL_HIP_rotor_LINK" pos="0.0575 0.061134 0">
+          <inertial pos="0 0 0" quat="0.5 0.5 0.5 0.5" mass="0.0657" diaginertia="3.403e-05 1.821e-05 1.817e-05" />
+        </body>
+      </body>
+      <body name="robot/FBL_ABAD_rotor_LINK" pos="0.249866 0.065 0.0002">
+        <inertial pos="0 0 0" mass="0.0657" diaginertia="3.403e-05 1.821e-05 1.817e-05" />
+      </body>
+      <body name="robot/RAR_ABAD_LINK" pos="-0.272 -0.065 0.0002">
+        <inertial pos="-0.024312 -0.023386 0" quat="0.323463 0.323463 0.628786 0.628786" mass="1.032" diaginertia="0.00223992 0.002088 0.000646081" />
+        <joint name="robot/RAR_ABAD_JOINT" range="-0.697 0.523" actuatorfrcrange="-180 180" axis="1 0 0" />
+        <geom name="robot/RAR_ABAD_LINK_collision" pos="0 0 0" quat="1 0 0 0" type="mesh" group="3" mesh="robot/RAR_ABAD_LINK" />
+        <geom name="robot/visual_RAR_ABAD_LINK_0" pos="0 0 0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="1 0.94902 0.89804 1" mass="0" mesh="robot/visual_mesh_7743aa4e31e0" />
+        <body name="robot/RAR_HIP_LINK" pos="-0.0575 -0.039 0">
+          <inertial pos="-0.000143 -0.06114 -0.12204" quat="0.699073 -0.0425169 0.044442 0.7124" mass="1.86" diaginertia="0.0277658 0.0271748 0.00171431" />
+          <joint name="robot/RAR_HIP_JOINT" range="-2.443 2.443" actuatorfrcrange="-180 180" axis="0 1 0" />
+          <geom name="robot/RAR_HIP_LINK_collision_0" size="0.048 0.04" pos="0 -0.04 0" quat="0.707388 0.706825 0 0" type="cylinder" group="3" />
+          <geom name="robot/RAR_HIP_LINK_collision_1" size="0.03 0.015 0.075" pos="0 -0.057 -0.125" type="box" group="3" />
+          <geom name="robot/RAR_HIP_LINK_collision_2" size="0.048 0.015" pos="0 -0.057 -0.26" quat="0.707388 0.706825 0 0" type="cylinder" group="3" />
+          <geom name="robot/visual_RAR_HIP_LINK_0" pos="0 0 0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.69804 0.69804 0.69804 1" mass="0" mesh="robot/visual_mesh_cbdba1c9238d" />
+          <body name="robot/RAR_KNEE_LINK" pos="0 -0.0442 -0.26">
+            <inertial pos="5.3e-05 -0.022347 -0.154737" quat="0.999976 -0.00620599 -0.000278403 -0.00304472" mass="1.4131" diaginertia="0.018788 0.0187697 0.00144833" />
+            <joint name="robot/RAR_KNEE_JOINT" range="-2.801 2.801" actuatorfrcrange="-180 180" axis="0 1 0" />
+            <geom name="robot/RAR_KNEE_LINK_collision_0" size="0.048 0.02" pos="0 -0.065 0" quat="0.707388 0.706825 0 0" type="cylinder" group="3" />
+            <geom name="robot/RAR_KNEE_LINK_collision_1" size="0.04 0.005" pos="0 0.01 0" quat="0.707388 0.706825 0 0" type="cylinder" group="3" />
+            <geom name="robot/RAR_KNEE_LINK_collision_2" size="0.02 0.005 0.05" pos="0 0.01 -0.1" type="box" group="3" />
+            <geom name="robot/RAR_KNEE_LINK_collision_3" size="0.02 0.005 0.05" pos="0 -0.035 -0.1" type="box" group="3" />
+            <geom name="robot/RAR_KNEE_LINK_collision_4" size="0.02 0.015 0.04" pos="0 -0.012 -0.19" type="box" group="3" />
+            <geom name="robot/RAR_KNEE_LINK_collision_5" size="0.045 0.014" pos="0 -0.01 -0.28" quat="0.707388 0.706825 0 0" type="cylinder" group="3" />
+            <geom name="robot/visual_RAR_KNEE_LINK_0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.75294 0.75294 0.75294 1" mass="0" mesh="robot/visual_mesh_72ebb48bc591" />
+            <body name="robot/RAR_FOOT_LINK" pos="0 -0.0592 -0.28">
+              <inertial pos="0 -0.003799 0" quat="0.707107 0 0 0.707107" mass="0.8051" diaginertia="0.003702 0.002018 0.002018" />
+              <joint name="robot/RAR_FOOT_JOINT" range="-99999 99999" actuatorfrcrange="-28.68 28.68" axis="0 1 0" />
+              <geom name="robot/RAR_FOOT_LINK_collision" size="0.0975 0.0235" pos="0 -0.007 0" quat="0.707107 0.707107 0 0" type="cylinder" group="3" />
+              <geom name="robot/visual_RAR_FOOT_LINK_0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.29804 0.29804 0.29804 1" mass="0" mesh="robot/visual_mesh_23a4fc9cd8b1" />
+            </body>
+            <body name="robot/RAR_FOOT_rotor_LINK" pos="0 -0.037066 -0.28">
+              <inertial pos="0 0 0" quat="0.5 0.5 0.5 0.5" mass="0.0657" diaginertia="3.403e-05 1.821e-05 1.817e-05" />
+            </body>
+          </body>
+          <body name="robot/RAR_KNEE_rotor_LINK" pos="0 -0.066334 -0.26">
+            <inertial pos="0 0 0" quat="0.5 0.5 0.5 0.5" mass="0.0657" diaginertia="3.403e-05 1.821e-05 1.817e-05" />
+          </body>
+        </body>
+        <body name="robot/RAR_HIP_rotor_LINK" pos="-0.0575 -0.061134 0">
+          <inertial pos="0 0 0" quat="0.5 0.5 0.5 0.5" mass="0.0657" diaginertia="3.403e-05 1.821e-05 1.817e-05" />
+        </body>
+      </body>
+      <body name="robot/RAR_ABAD_rotor_LINK" pos="-0.249866 -0.065 0.0002">
+        <inertial pos="0 0 0" mass="0.0657" diaginertia="3.403e-05 1.821e-05 1.817e-05" />
+      </body>
+      <body name="robot/RBL_ABAD_LINK" pos="-0.272 0.065 0.0002">
+        <inertial pos="-0.024312 0.023386 0" quat="0.628786 0.628786 0.323463 0.323463" mass="1.032" diaginertia="0.00223992 0.002088 0.000646081" />
+        <joint name="robot/RBL_ABAD_JOINT" range="-0.523 0.697" actuatorfrcrange="-180 180" axis="1 0 0" />
+        <geom name="robot/RBL_ABAD_LINK_collision" pos="0 0 0" quat="1 0 0 0" type="mesh" group="3" mesh="robot/RBL_ABAD_LINK" />
+        <geom name="robot/visual_RBL_ABAD_LINK_0" pos="0 0 0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="1 1 1 1" mass="0" mesh="robot/visual_mesh_8e529396c0d6" />
+        <body name="robot/RBL_HIP_LINK" pos="-0.0575 0.039 0">
+          <inertial pos="-0.000143 0.06114 -0.12204" quat="0.699073 0.0425169 -0.044442 0.7124" mass="1.86" diaginertia="0.0277658 0.0271748 0.00171431" />
+          <joint name="robot/RBL_HIP_JOINT" range="-2.443 2.443" actuatorfrcrange="-180 180" axis="0 1 0" />
+          <geom name="robot/RBL_HIP_LINK_collision_0" size="0.048 0.04" pos="0 0.04 0" quat="0.707388 0.706825 0 0" type="cylinder" group="3" />
+          <geom name="robot/RBL_HIP_LINK_collision_1" size="0.03 0.015 0.075" pos="0 0.057 -0.125" type="box" group="3" />
+          <geom name="robot/RBL_HIP_LINK_collision_2" size="0.048 0.015" pos="0 0.057 -0.26" quat="0.707388 0.706825 0 0" type="cylinder" group="3" />
+          <geom name="robot/visual_RBL_HIP_LINK_0" pos="0 0 0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.69804 0.69804 0.69804 1" mass="0" mesh="robot/visual_mesh_2590e9f802c2" />
+          <body name="robot/RBL_KNEE_LINK" pos="0 0.0442 -0.26">
+            <inertial pos="5.3e-05 0.022347 -0.154737" quat="0.999976 0.00620599 0.000278403 -0.00304472" mass="1.4131" diaginertia="0.018788 0.0187697 0.00144833" />
+            <joint name="robot/RBL_KNEE_JOINT" range="-2.801 2.801" actuatorfrcrange="-180 180" axis="0 1 0" />
+            <geom name="robot/RBL_KNEE_LINK_collision_0" size="0.048 0.02" pos="0 0.065 0" quat="0.707388 0.706825 0 0" type="cylinder" group="3" />
+            <geom name="robot/RBL_KNEE_LINK_collision_1" size="0.04 0.005" pos="0 -0.01 0" quat="0.707388 0.706825 0 0" type="cylinder" group="3" />
+            <geom name="robot/RBL_KNEE_LINK_collision_2" size="0.02 0.005 0.05" pos="0 -0.01 -0.1" type="box" group="3" />
+            <geom name="robot/RBL_KNEE_LINK_collision_3" size="0.02 0.005 0.05" pos="0 0.035 -0.1" type="box" group="3" />
+            <geom name="robot/RBL_KNEE_LINK_collision_4" size="0.02 0.015 0.04" pos="0 0.012 -0.19" type="box" group="3" />
+            <geom name="robot/RBL_KNEE_LINK_collision_5" size="0.045 0.014" pos="0 0.01 -0.28" quat="0.707388 0.706825 0 0" type="cylinder" group="3" />
+            <geom name="robot/visual_RBL_KNEE_LINK_0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.75294 0.75294 0.75294 1" mass="0" mesh="robot/visual_mesh_a959c9d35b92" />
+            <body name="robot/RBL_FOOT_LINK" pos="0 0.0592 -0.28">
+              <inertial pos="0 0.003799 0" quat="0.707107 0 0 0.707107" mass="0.8051" diaginertia="0.003702 0.002018 0.002018" />
+              <joint name="robot/RBL_FOOT_JOINT" range="-99999 99999" actuatorfrcrange="-28.68 28.68" axis="0 1 0" />
+              <geom name="robot/RBL_FOOT_LINK_collision" size="0.0975 0.0235" pos="0 0.007 0" quat="0.707107 0.707107 0 0" type="cylinder" group="3" />
+              <geom name="robot/visual_RBL_FOOT_LINK_0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.29804 0.29804 0.29804 1" mass="0" mesh="robot/visual_mesh_961efa704f78" />
+            </body>
+            <body name="robot/RBL_FOOT_rotor_LINK" pos="0 0.037066 -0.28">
+              <inertial pos="0 0 0" quat="0.5 0.5 0.5 0.5" mass="0.0657" diaginertia="3.403e-05 1.821e-05 1.817e-05" />
+            </body>
+          </body>
+          <body name="robot/RBL_KNEE_rotor_LINK" pos="0 0.066334 -0.26">
+            <inertial pos="0 0 0" quat="0.5 0.5 0.5 0.5" mass="0.0657" diaginertia="3.403e-05 1.821e-05 1.817e-05" />
+          </body>
+        </body>
+        <body name="robot/RBL_HIP_rotor_LINK" pos="-0.0575 0.061134 0">
+          <inertial pos="0 0 0" quat="0.5 0.5 0.5 0.5" mass="0.0657" diaginertia="3.403e-05 1.821e-05 1.817e-05" />
+        </body>
+      </body>
+      <body name="robot/RBL_ABAD_rotor_LINK" pos="-0.249866 0.065 0.0002">
+        <inertial pos="0 0 0" mass="0.0657" diaginertia="3.403e-05 1.821e-05 1.817e-05" />
+      </body>
+      <body name="robot/piper_x_base_link" pos="0.155 0 0.1">
+        <inertial pos="-0.00347 -0.00012 0.04283" quat="0.718537 -0.0265619 -0.030094 0.69433" mass="1.07" diaginertia="0.00312706 0.00300068 0.000917008" />
+        <geom name="robot/piper_x_base_link_collision" pos="0 0 0" quat="1 0 0 0" type="mesh" group="3" mesh="robot/base_link" />
+        <geom name="robot/visual_piper_x_base_link_0" pos="0 0 0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.59216 0.61961 0.65098 1" mass="0" mesh="robot/visual_mesh_d90c15174627" />
+        <body name="robot/piper_x_link1" pos="0 0 0.123">
+          <inertial pos="0.00065 6e-05 -0.00325" quat="0.718361 0.689117 -0.0565664 0.0766442" mass="0.71" diaginertia="0.000514614 0.000457723 0.000410713" />
+          <joint name="robot/piper_x_joint1" range="-2.618 2.618" actuatorfrcrange="-100 100" />
+          <geom name="robot/piper_x_link1_collision" quat="1 0 0 0" type="mesh" group="3" mesh="robot/Link1" />
+          <geom name="robot/visual_piper_x_link1_0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.59216 0.61961 0.65098 1" mass="0" mesh="robot/visual_mesh_6bd93421757f" />
+          <body name="robot/piper_x_link2" quat="-0.0479995 0.0479942 0.705477 0.705474">
+            <inertial pos="0.21854 -0.00853 0.00234" quat="0.408589 0.589234 0.396148 0.57352" mass="1.16" diaginertia="0.0676912 0.0676213 0.00104435" />
+            <joint name="robot/piper_x_joint2" range="0 3.14" actuatorfrcrange="-100 100" />
+            <geom name="robot/piper_x_link2_collision" pos="0 0 0" quat="1 0 0 0" type="mesh" group="3" mesh="robot/Link2" />
+            <geom name="robot/visual_piper_x_link2_0" pos="0 0 0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.7 0.7 0.7 1" mass="0" mesh="robot/visual_mesh_7363ed134c34" />
+            <body name="robot/piper_x_link3" pos="0.28503 0 0" quat="0.151362 0 0 0.988478">
+              <inertial pos="0.2019 -0.00415 -0.00114" quat="0.489607 0.514215 0.487521 0.508126" mass="0.67" diaginertia="0.0336064 0.0335699 0.000331954" />
+              <joint name="robot/piper_x_joint3" range="-2.9671 0" actuatorfrcrange="-100 100" />
+              <geom name="robot/piper_x_link3_collision" pos="0 0 0" quat="1 0 0 0" type="mesh" group="3" mesh="robot/Link3" />
+              <geom name="robot/visual_piper_x_link3_0" pos="0 0 0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.59216 0.61961 0.65098 1" mass="0" mesh="robot/visual_mesh_cabb5d54cdef" />
+              <body name="robot/piper_x_link4" pos="0.27264 0 0" quat="0.999295 0 0 0.0375557">
+                <inertial pos="0.06593 -0.04751 -0.00274" quat="0.564777 0.676972 0.20773 0.423773" mass="0.4" diaginertia="0.00310241 0.00307501 0.000195685" />
+                <joint name="robot/piper_x_joint4" range="-1.57 1.57" actuatorfrcrange="-100 100" />
+                <geom name="robot/piper_x_link4_collision" pos="0 0 0" quat="1 0 0 0" type="mesh" group="3" mesh="robot/Link4" />
+                <geom name="robot/visual_piper_x_link4_0" pos="0 0 0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.69804 0.69804 0.69804 0.875" mass="0" mesh="robot/visual_mesh_dc8c7beafba2" />
+                <body name="robot/piper_x_link5" pos="0.076857 0.00062395 0" quat="0.707105 -0.707108 0 0">
+                  <inertial pos="5e-05 0 -0.00417" quat="0.724649 0.689115 0.000743364 0.00197725" mass="0.35" diaginertia="0.000226601 0.000194293 0.000177357" />
+                  <joint name="robot/piper_x_joint5" range="-1.57 1.57" actuatorfrcrange="-100 100" />
+                  <geom name="robot/piper_x_link5_collision" type="mesh" group="3" mesh="robot/Link5" />
+                  <geom name="robot/visual_piper_x_link5_0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.59216 0.61961 0.65098 1" mass="0" mesh="robot/visual_mesh_2adce97cd53e" />
+                  <body name="robot/piper_x_link6" pos="0.035 0 0" quat="0.499998 0.5 0.500002 0.5">
+                    <inertial pos="0 0 -0.00351" quat="0.5 0.5 -0.5 0.5" mass="0.007" diaginertia="1.06e-06 6.4e-07 6.4e-07" />
+                    <joint name="robot/piper_x_joint6" range="-3.14 3.14" actuatorfrcrange="-100 100" />
+                    <geom name="robot/piper_x_link6_collision" pos="0 0 -0.035" quat="1 0 0 0" type="mesh" group="3" mesh="robot/Link6" />
+                    <geom name="robot/visual_piper_x_link6_0" pos="0 0 -0.035" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.898039 0.917647 0.929412 1" mass="0" mesh="robot/visual_mesh_f2764705854c" />
+                    <body name="robot/piper_x_gripper_base">
+                      <inertial pos="-6e-05 -3e-05 0.0321437" quat="0.708664 0.000737353 -0.000751051 0.705545" mass="0.52" diaginertia="0.00162327 0.00151445 0.000307274" />
+                      <geom name="robot/visual_piper_x_gripper_base_0" pos="0.002 0.0078 0.06" quat="0.000563312 -0.000562864 -0.706825 0.707388" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.006434 0.00639 0.00639 1" mass="0" mesh="robot/visual_mesh_480a427e3050" />
+                      <body name="robot/piper_x_link7" pos="0 0 0.13503" quat="0.499998 0.5 0.500002 0.5">
+                        <inertial pos="0.000277817 -0.0467674 -0.0092103" quat="0.553273 0.439968 -0.46134 0.536174" mass="0.0264822" diaginertia="1.45133e-05 1.0004e-05 5.87021e-06" />
+                        <joint name="robot/piper_x_joint7" type="slide" range="0 0.05" armature="0.0005" damping="0.4" axis="3.67321e-06 -3.67321e-06 -1" limited="true" />
+                        <geom name="robot/visual_piper_x_link7_0" pos="0 0 0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.7 0.7 0.7 1" mass="0" mesh="robot/visual_mesh_df19ffd8027e" />
+                        <geom name="robot/piper_x_link7_pad" pos="0 0 0" quat="1 0 0 0" type="mesh" contype="4" conaffinity="0" group="3" friction="1 0.01 0.001" mesh="robot/J7_contact" />
+                      </body>
+                      <body name="robot/piper_x_link8" pos="0 0 0.13503" quat="0.499998 -0.5 -0.500002 0.5">
+                        <inertial pos="0.000277817 0.0467674 -0.0092103" quat="0.553273 0.439968 -0.46134 0.536174" mass="0.0264822" diaginertia="1.45133e-05 1.0004e-05 5.87021e-06" />
+                        <joint name="robot/piper_x_joint8" type="slide" range="0 0.05" armature="0.0005" damping="0.4" axis="-3.67321e-06 3.67321e-06 -1" limited="true" />
+                        <geom name="robot/visual_piper_x_link8_0" pos="0 0 0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="1" rgba="0.792157 0.819608 0.933333 1" mass="0" mesh="robot/visual_mesh_cfe614d8953f" />
+                        <geom name="robot/piper_x_link8_pad" pos="0 0 0" quat="1 0 0 0" type="mesh" contype="4" conaffinity="0" group="3" friction="1 0.01 0.001" mesh="robot/J8_contact" />
+                      </body>
+                    </body>
+                  </body>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+    <geom name="basket_0" type="box" pos="0.15 -1.35 0.0075" size="0.24 0.19 0.0075" rgba=".12 .54 .77 1" contype="2" conaffinity="5" /><geom name="basket_1" type="box" pos="-0.08250000000000002 -1.35 0.09" size="0.0075 0.175 0.09" rgba=".12 .54 .77 1" contype="2" conaffinity="5" /><geom name="basket_2" type="box" pos="0.15 -1.5325000000000002 0.09" size="0.24 0.0075 0.09" rgba=".12 .54 .77 1" contype="2" conaffinity="5" /><geom name="basket_3" type="box" pos="0.3825 -1.35 0.09" size="0.0075 0.175 0.09" rgba=".12 .54 .77 1" contype="2" conaffinity="5" /><geom name="basket_4" type="box" pos="0.15 -1.1675 0.09" size="0.24 0.0075 0.09" rgba=".12 .54 .77 1" contype="2" conaffinity="5" /><body name="ball_0" pos="100.0 -100.0 0.027499999850988388"><geom name="ball_0" type="sphere" size="0.0275" rgba=".45 .87 .12 1" contype="4" conaffinity="5" friction=".8 .01 .001" /><inertial pos="0 0 0" mass="0.05" diaginertia="1.5125000000000002e-05 1.5125000000000002e-05 1.5125000000000002e-05" /><freejoint name="ball_0" /></body><body name="ball_1" pos="101.0 -100.0 0.027499999850988388"><geom name="ball_1" type="sphere" size="0.0275" rgba=".45 .87 .12 1" contype="4" conaffinity="5" friction=".8 .01 .001" /><inertial pos="0 0 0" mass="0.05" diaginertia="1.5125000000000002e-05 1.5125000000000002e-05 1.5125000000000002e-05" /><freejoint name="ball_1" /></body><body name="ball_2" pos="102.0 -100.0 0.027499999850988388"><geom name="ball_2" type="sphere" size="0.0275" rgba=".45 .87 .12 1" contype="4" conaffinity="5" friction=".8 .01 .001" /><inertial pos="0 0 0" mass="0.05" diaginertia="1.5125000000000002e-05 1.5125000000000002e-05 1.5125000000000002e-05" /><freejoint name="ball_2" /></body><body name="ball_3" pos="103.0 -100.0 0.027499999850988388"><geom name="ball_3" type="sphere" size="0.0275" rgba=".45 .87 .12 1" contype="4" conaffinity="5" friction=".8 .01 .001" /><inertial pos="0 0 0" mass="0.05" diaginertia="1.5125000000000002e-05 1.5125000000000002e-05 1.5125000000000002e-05" /><freejoint name="ball_3" /></body></worldbody>
+
+  <actuator>
+    <general name="robot/FAR_ABAD_JOINT" joint="robot/FAR_ABAD_JOINT" ctrlrange="-1.417 1.243" ctrllimited="false" forcelimited="true" forcerange="-180 180" biastype="affine" gainprm="250" biasprm="0 -250 -9" />
+    <general name="robot/FAR_HIP_JOINT" joint="robot/FAR_HIP_JOINT" ctrlrange="-3.163 3.163" ctrllimited="false" forcelimited="true" forcerange="-180 180" biastype="affine" gainprm="250" biasprm="0 -250 -9" />
+    <general name="robot/FAR_KNEE_JOINT" joint="robot/FAR_KNEE_JOINT" ctrlrange="-3.521 3.521" ctrllimited="false" forcelimited="true" forcerange="-180 180" biastype="affine" gainprm="250" biasprm="0 -250 -9" />
+    <general name="robot/FBL_ABAD_JOINT" joint="robot/FBL_ABAD_JOINT" ctrlrange="-1.243 1.417" ctrllimited="false" forcelimited="true" forcerange="-180 180" biastype="affine" gainprm="250" biasprm="0 -250 -9" />
+    <general name="robot/FBL_HIP_JOINT" joint="robot/FBL_HIP_JOINT" ctrlrange="-3.163 3.163" ctrllimited="false" forcelimited="true" forcerange="-180 180" biastype="affine" gainprm="250" biasprm="0 -250 -9" />
+    <general name="robot/FBL_KNEE_JOINT" joint="robot/FBL_KNEE_JOINT" ctrlrange="-3.521 3.521" ctrllimited="false" forcelimited="true" forcerange="-180 180" biastype="affine" gainprm="250" biasprm="0 -250 -9" />
+    <general name="robot/RAR_ABAD_JOINT" joint="robot/RAR_ABAD_JOINT" ctrlrange="-1.417 1.243" ctrllimited="false" forcelimited="true" forcerange="-180 180" biastype="affine" gainprm="250" biasprm="0 -250 -9" />
+    <general name="robot/RAR_HIP_JOINT" joint="robot/RAR_HIP_JOINT" ctrlrange="-3.163 3.163" ctrllimited="false" forcelimited="true" forcerange="-180 180" biastype="affine" gainprm="250" biasprm="0 -250 -9" />
+    <general name="robot/RAR_KNEE_JOINT" joint="robot/RAR_KNEE_JOINT" ctrlrange="-3.521 3.521" ctrllimited="false" forcelimited="true" forcerange="-180 180" biastype="affine" gainprm="250" biasprm="0 -250 -9" />
+    <general name="robot/RBL_ABAD_JOINT" joint="robot/RBL_ABAD_JOINT" ctrlrange="-1.243 1.417" ctrllimited="false" forcelimited="true" forcerange="-180 180" biastype="affine" gainprm="250" biasprm="0 -250 -9" />
+    <general name="robot/RBL_HIP_JOINT" joint="robot/RBL_HIP_JOINT" ctrlrange="-3.163 3.163" ctrllimited="false" forcelimited="true" forcerange="-180 180" biastype="affine" gainprm="250" biasprm="0 -250 -9" />
+    <general name="robot/RBL_KNEE_JOINT" joint="robot/RBL_KNEE_JOINT" ctrlrange="-3.521 3.521" ctrllimited="false" forcelimited="true" forcerange="-180 180" biastype="affine" gainprm="250" biasprm="0 -250 -9" />
+    <general name="robot/FAR_FOOT_JOINT" joint="robot/FAR_FOOT_JOINT" ctrllimited="false" forcelimited="true" forcerange="-28.68 28.68" biastype="affine" gainprm="0.5" biasprm="0 0 -0.5" />
+    <general name="robot/FBL_FOOT_JOINT" joint="robot/FBL_FOOT_JOINT" ctrllimited="false" forcelimited="true" forcerange="-28.68 28.68" biastype="affine" gainprm="0.5" biasprm="0 0 -0.5" />
+    <general name="robot/RAR_FOOT_JOINT" joint="robot/RAR_FOOT_JOINT" ctrllimited="false" forcelimited="true" forcerange="-28.68 28.68" biastype="affine" gainprm="0.5" biasprm="0 0 -0.5" />
+    <general name="robot/RBL_FOOT_JOINT" joint="robot/RBL_FOOT_JOINT" ctrllimited="false" forcelimited="true" forcerange="-28.68 28.68" biastype="affine" gainprm="0.5" biasprm="0 0 -0.5" />
+    <general name="robot/piper_x_joint1" joint="robot/piper_x_joint1" ctrlrange="-5.743 5.743" ctrllimited="false" forcelimited="true" forcerange="-100 100" biastype="affine" gainprm="32" biasprm="0 -32 -1" />
+    <general name="robot/piper_x_joint2" joint="robot/piper_x_joint2" ctrlrange="-3.125 6.265" ctrllimited="false" forcelimited="true" forcerange="-100 100" biastype="affine" gainprm="32" biasprm="0 -32 -1" />
+    <general name="robot/piper_x_joint3" joint="robot/piper_x_joint3" ctrlrange="-6.0921 3.125" ctrllimited="false" forcelimited="true" forcerange="-100 100" biastype="affine" gainprm="32" biasprm="0 -32 -1" />
+    <general name="robot/piper_x_joint4" joint="robot/piper_x_joint4" ctrlrange="-4.695 4.695" ctrllimited="false" forcelimited="true" forcerange="-100 100" biastype="affine" gainprm="32" biasprm="0 -32 -1" />
+    <general name="robot/piper_x_joint5" joint="robot/piper_x_joint5" ctrlrange="-4.695 4.695" ctrllimited="false" forcelimited="true" forcerange="-100 100" biastype="affine" gainprm="32" biasprm="0 -32 -1" />
+    <general name="robot/piper_x_joint6" joint="robot/piper_x_joint6" ctrlrange="-6.265 6.265" ctrllimited="false" forcelimited="true" forcerange="-100 100" biastype="affine" gainprm="32" biasprm="0 -32 -1" />
+    <general name="robot/piper_x_joint7" joint="robot/piper_x_joint7" ctrlrange="-0.0176471 0.0676471" ctrllimited="false" forcelimited="true" forcerange="-15 15" biastype="affine" gainprm="850" biasprm="0 -850 -4" />
+    <general name="robot/piper_x_joint8" joint="robot/piper_x_joint8" ctrlrange="-0.0176471 0.0676471" ctrllimited="false" forcelimited="true" forcerange="-15 15" biastype="affine" gainprm="850" biasprm="0 -850 -4" />
+  </actuator>
+
+  <sensor><contact name="wheel_ground_0" geom1="robot/FAR_FOOT_LINK_collision" geom2="terrain" data="found" reduce="mindist" num="1" /><contact name="wheel_ground_1" geom1="robot/FBL_FOOT_LINK_collision" geom2="terrain" data="found" reduce="mindist" num="1" /><contact name="wheel_ground_2" geom1="robot/RAR_FOOT_LINK_collision" geom2="terrain" data="found" reduce="mindist" num="1" /><contact name="wheel_ground_3" geom1="robot/RBL_FOOT_LINK_collision" geom2="terrain" data="found" reduce="mindist" num="1" /><contact name="robot_basket_0" subtree1="robot/BASE_LINK" geom2="basket_0" data="found" reduce="mindist" num="1" /><contact name="robot_basket_1" subtree1="robot/BASE_LINK" geom2="basket_1" data="found" reduce="mindist" num="1" /><contact name="robot_basket_2" subtree1="robot/BASE_LINK" geom2="basket_2" data="found" reduce="mindist" num="1" /><contact name="robot_basket_3" subtree1="robot/BASE_LINK" geom2="basket_3" data="found" reduce="mindist" num="1" /><contact name="robot_basket_4" subtree1="robot/BASE_LINK" geom2="basket_4" data="found" reduce="mindist" num="1" /><contact name="grip_0_0" geom1="robot/piper_x_link7_pad" geom2="ball_0" data="force" reduce="maxforce" num="1" /><contact name="grip_0_1" geom1="robot/piper_x_link8_pad" geom2="ball_0" data="force" reduce="maxforce" num="1" /><contact name="floor_0" geom1="ball_0" geom2="basket_0" data="found" reduce="mindist" num="1" /><contact name="grip_1_0" geom1="robot/piper_x_link7_pad" geom2="ball_1" data="force" reduce="maxforce" num="1" /><contact name="grip_1_1" geom1="robot/piper_x_link8_pad" geom2="ball_1" data="force" reduce="maxforce" num="1" /><contact name="floor_1" geom1="ball_1" geom2="basket_0" data="found" reduce="mindist" num="1" /><contact name="grip_2_0" geom1="robot/piper_x_link7_pad" geom2="ball_2" data="force" reduce="maxforce" num="1" /><contact name="grip_2_1" geom1="robot/piper_x_link8_pad" geom2="ball_2" data="force" reduce="maxforce" num="1" /><contact name="floor_2" geom1="ball_2" geom2="basket_0" data="found" reduce="mindist" num="1" /><contact name="grip_3_0" geom1="robot/piper_x_link7_pad" geom2="ball_3" data="force" reduce="maxforce" num="1" /><contact name="grip_3_1" geom1="robot/piper_x_link8_pad" geom2="ball_3" data="force" reduce="maxforce" num="1" /><contact name="floor_3" geom1="ball_3" geom2="basket_0" data="found" reduce="mindist" num="1" /></sensor><equality><connect name="hold_0" body1="robot/piper_x_gripper_base" body2="ball_0" anchor="0 0 0" active="false" solref=".015 1" /><connect name="hold_1" body1="robot/piper_x_gripper_base" body2="ball_1" anchor="0 0 0" active="false" solref=".015 1" /><connect name="hold_2" body1="robot/piper_x_gripper_base" body2="ball_2" anchor="0 0 0" active="false" solref=".015 1" /><connect name="hold_3" body1="robot/piper_x_gripper_base" body2="ball_3" anchor="0 0 0" active="false" solref=".015 1" /></equality></mujoco>

@@ -17,7 +17,7 @@ from supermimic.sugarv2.command_latent import unified_task
 from supermimic.sugarv2.command_latent_rollout import capture, capture_reward, restore, restore_reward
 from supermimic.sugarv2.control import TCP_BODY
 from supermimic.sugarv2.dynamic_reference import (
-    ASSIST_ACTIVE, GRASP_END, IMPACT, LIFT, LOST, PLACE, REF_TCP, RELEASE, RELEASED, TASK,
+    ASSIST_ACTIVE, COMMAND, GRASP_END, IMPACT, LIFT, LOST, PLACE, REF_TCP, RELEASE, RELEASED, TASK,
 )
 from supermimic.sugarv2.learned_dynamics import ARMS
 
@@ -174,6 +174,8 @@ class DifficultStarts:
         self.takeovers = torch.zeros_like(self.visits)
         self.recovered = torch.zeros_like(self.visits)
         self.rsi_targets = torch.zeros(4, dtype=torch.long)
+        self.gait_coverage = None
+        self.gait_start_counts = torch.zeros(33, dtype=torch.long)
 
     def key(self, clip, frame):
         return self.bin_offsets[clip] + frame // BIN_SIZE
@@ -346,6 +348,15 @@ class DifficultStarts:
             self.stage_counts += torch.bincount(torch.tensor([p for p, _, _ in restored]), minlength=len(PHASES))
             if self.uniform_fraction:
                 self.rsi_targets += lane.gate[target, TASK].bincount(minlength=4)
+            if self.gait_coverage is not None:
+                from supermimic.sugarv2.student_gait_coverage import stage_key
+
+                gate = lane.gate[target]
+                clip, frame = lane.reference[target], lane.frame[target]
+                stage = torch.tensor([phase for phase, _, _ in restored])
+                key = stage_key(gate[:, TASK], stage, gate[:, PLACE, None].expand(-1, 4),
+                                lane.bank.at(clip, frame)[:, COMMAND])
+                self.gait_start_counts += torch.tensor(self.gait_coverage.count("rsi_starts", key, clip))
         self.source[rows] = mode
         if self.decay is not None:
             keys = self.key(lane.reference[rows], lane.frame[rows])

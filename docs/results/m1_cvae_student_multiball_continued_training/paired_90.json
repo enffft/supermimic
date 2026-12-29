@@ -1,0 +1,2606 @@
+[
+  {
+    "episode": 730481,
+    "policy": "student120",
+    "condition": "pre",
+    "source": "student120",
+    "turn": {
+      "first": 2077,
+      "last": 2415,
+      "sign": 1
+    },
+    "clip": 0,
+    "file": "730481/paired/730481_pre_student120_student120.npz",
+    "reason": "severe_tracking",
+    "initial_frame": 2067,
+    "restore_wheel_sensor_changed": false,
+    "steps": 231,
+    "nominal_turn": {
+      "first": 2077,
+      "last": 2415,
+      "sign": 1
+    },
+    "first_swing": 2091,
+    "task": [
+      -1.5606344938278198,
+      1.2918826341629028,
+      -0.4068055748939514,
+      0.0
+    ],
+    "first_command": [
+      -0.0,
+      0.0,
+      0.1816052943468094,
+      0.4528476893901825,
+      1.9371509552001953e-06,
+      0.24903243780136108
+    ],
+    "yaw_error_deg": 2.2570905685424805,
+    "body_height_m": 0.42660245299339294,
+    "base_quaternion_wxyz": [
+      0.7141735553741455,
+      0.0022394522093236446,
+      -0.004057297948747873,
+      -0.6999533176422119
+    ],
+    "last_action": [
+      0.2233314961194992,
+      0.0022977457847446203,
+      0.014295361004769802,
+      0.10280673205852509,
+      -0.2903689444065094,
+      -0.0017633507959544659,
+      0.01604602299630642,
+      -0.20971280336380005,
+      0.28488361835479736,
+      -0.021562689915299416,
+      0.002212217776104808,
+      0.1919623464345932,
+      -0.04793510586023331,
+      -0.001604451797902584,
+      -0.02111879549920559,
+      -0.12581342458724976,
+      -0.002157901879400015,
+      -0.010815059766173363,
+      -0.07376880943775177,
+      -0.023679697886109352,
+      0.0030449542682617903,
+      0.0005596664268523455,
+      1.0
+    ],
+    "first_leg_target_rmse_rad": 0.028057551011443138,
+    "given_pose_target_height_mm": [
+      [
+        5.3801798820495605,
+        -42.58778381347656,
+        -47.878963470458984,
+        -5.577087879180908
+      ],
+      [
+        0.884098470211029,
+        -52.24591827392578,
+        -48.865638732910156,
+        -2.9370594024658203
+      ]
+    ],
+    "initial_wheels": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "planned_wheels": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "all": {
+      "frames": [
+        2077,
+        2297
+      ],
+      "steps": 221,
+      "command_range_rad_s": [
+        0.20126590132713318,
+        0.4000803828239441
+      ],
+      "command_mean_rad_s": 0.3439423441886902,
+      "actual_mean_rad_s": 0.13480637967586517,
+      "yaw_rate_rmse_rad_s": 0.24806588888168335,
+      "yaw_error_rmse_deg": 21.943443298339844,
+      "yaw_error_max_deg": 50.64931869506836,
+      "max_planar_command_m_s": 0.0,
+      "four_contact": 0.9547511312217195,
+      "diagonal": 0.004524886877828055,
+      "planned_diagonal_steps": 172,
+      "same_pair_fraction_given_planned": 0.005813953488372093,
+      "opposite_pair_fraction_given_planned": 0.0,
+      "alternations": 0,
+      "longest_alternating_run": 0,
+      "max_actual_clearance_mm": [
+        0.2482536882162094,
+        0.2700234651565552,
+        0.15676021575927734,
+        0.04110555350780487
+      ],
+      "teacher_leg_target_rmse_rad": 0.0879114493727684,
+      "lateral_slip_mm_s": 52.74589157104492,
+      "gate_zero_with_raw_turn_steps": 0,
+      "reversed_command_steps": 0,
+      "command_raw_max_delta": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gate_masked_future_samples": 0
+    },
+    "first_2s": {
+      "frames": [
+        2077,
+        2176
+      ],
+      "steps": 100,
+      "command_range_rad_s": [
+        0.20126590132713318,
+        0.3614845275878906
+      ],
+      "command_mean_rad_s": 0.28866133093833923,
+      "actual_mean_rad_s": 0.20326896011829376,
+      "yaw_rate_rmse_rad_s": 0.0950024425983429,
+      "yaw_error_rmse_deg": 3.221001386642456,
+      "yaw_error_max_deg": 7.57619571685791,
+      "max_planar_command_m_s": 0.0,
+      "four_contact": 0.95,
+      "diagonal": 0.0,
+      "planned_diagonal_steps": 71,
+      "same_pair_fraction_given_planned": 0.0,
+      "opposite_pair_fraction_given_planned": 0.0,
+      "alternations": 0,
+      "longest_alternating_run": 0,
+      "max_actual_clearance_mm": [
+        0.2482536882162094,
+        0.2700234651565552,
+        0.07028086483478546,
+        0.04110555350780487
+      ],
+      "teacher_leg_target_rmse_rad": 0.11666765064001083,
+      "lateral_slip_mm_s": 47.113746643066406,
+      "gate_zero_with_raw_turn_steps": 0,
+      "reversed_command_steps": 0,
+      "command_raw_max_delta": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gate_masked_future_samples": 0
+    },
+    "later": {
+      "frames": [
+        2177,
+        2297
+      ],
+      "steps": 121,
+      "command_range_rad_s": [
+        0.36256009340286255,
+        0.4000803828239441
+      ],
+      "command_mean_rad_s": 0.38962915539741516,
+      "actual_mean_rad_s": 0.0782257542014122,
+      "yaw_rate_rmse_rad_s": 0.32393577694892883,
+      "yaw_error_rmse_deg": 29.510786056518555,
+      "yaw_error_max_deg": 50.64931869506836,
+      "max_planar_command_m_s": 0.0,
+      "four_contact": 0.9586776859504132,
+      "diagonal": 0.008264462809917356,
+      "planned_diagonal_steps": 101,
+      "same_pair_fraction_given_planned": 0.009900990099009901,
+      "opposite_pair_fraction_given_planned": 0.0,
+      "alternations": 0,
+      "longest_alternating_run": 0,
+      "max_actual_clearance_mm": [
+        -0.8700453042984009,
+        0.17120829224586487,
+        0.15676021575927734,
+        -0.8424026966094971
+      ],
+      "teacher_leg_target_rmse_rad": 0.05353977158665657,
+      "lateral_slip_mm_s": 56.98152160644531,
+      "gate_zero_with_raw_turn_steps": 0,
+      "reversed_command_steps": 0,
+      "command_raw_max_delta": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gate_masked_future_samples": 0
+    }
+  },
+  {
+    "episode": 730481,
+    "policy": "teacher",
+    "condition": "pre",
+    "source": "student120",
+    "turn": {
+      "first": 2077,
+      "last": 2415,
+      "sign": 1
+    },
+    "clip": 0,
+    "file": "730481/paired/730481_pre_student120_teacher.npz",
+    "reason": "diagnostic_turn_end",
+    "initial_frame": 2067,
+    "restore_wheel_sensor_changed": false,
+    "steps": 349,
+    "nominal_turn": {
+      "first": 2077,
+      "last": 2415,
+      "sign": 1
+    },
+    "first_swing": 2091,
+    "task": [
+      -1.5606344938278198,
+      1.2918826341629028,
+      -0.4068055748939514,
+      0.0
+    ],
+    "first_command": [
+      -0.0,
+      0.0,
+      0.1816052943468094,
+      0.4528476893901825,
+      1.9371509552001953e-06,
+      0.24903243780136108
+    ],
+    "yaw_error_deg": 2.2570905685424805,
+    "body_height_m": 0.42660245299339294,
+    "base_quaternion_wxyz": [
+      0.7141735553741455,
+      0.0022394522093236446,
+      -0.004057297948747873,
+      -0.6999533176422119
+    ],
+    "last_action": [
+      0.2233314961194992,
+      0.0022977457847446203,
+      0.014295361004769802,
+      0.10280673205852509,
+      -0.2903689444065094,
+      -0.0017633507959544659,
+      0.01604602299630642,
+      -0.20971280336380005,
+      0.28488361835479736,
+      -0.021562689915299416,
+      0.002212217776104808,
+      0.1919623464345932,
+      -0.04793510586023331,
+      -0.001604451797902584,
+      -0.02111879549920559,
+      -0.12581342458724976,
+      -0.002157901879400015,
+      -0.010815059766173363,
+      -0.07376880943775177,
+      -0.023679697886109352,
+      0.0030449542682617903,
+      0.0005596664268523455,
+      1.0
+    ],
+    "first_leg_target_rmse_rad": 0.028057551011443138,
+    "given_pose_target_height_mm": [
+      [
+        5.3801798820495605,
+        -42.58778381347656,
+        -47.878963470458984,
+        -5.577087879180908
+      ],
+      [
+        0.884098470211029,
+        -52.24591827392578,
+        -48.865638732910156,
+        -2.9370594024658203
+      ]
+    ],
+    "initial_wheels": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "planned_wheels": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "all": {
+      "frames": [
+        2077,
+        2376
+      ],
+      "steps": 300,
+      "command_range_rad_s": [
+        0.20126590132713318,
+        0.4000803828239441
+      ],
+      "command_mean_rad_s": 0.34060800075531006,
+      "actual_mean_rad_s": 0.33953362703323364,
+      "yaw_rate_rmse_rad_s": 0.021256888285279274,
+      "yaw_error_rmse_deg": 0.11491330713033676,
+      "yaw_error_max_deg": 0.5897594690322876,
+      "max_planar_command_m_s": 0.0,
+      "four_contact": 0.2833333333333333,
+      "diagonal": 0.6066666666666667,
+      "planned_diagonal_steps": 229,
+      "same_pair_fraction_given_planned": 0.7816593886462883,
+      "opposite_pair_fraction_given_planned": 0.0,
+      "alternations": 10,
+      "longest_alternating_run": 10,
+      "max_actual_clearance_mm": [
+        55.89128494262695,
+        56.42241287231445,
+        52.01545715332031,
+        57.080142974853516
+      ],
+      "teacher_leg_target_rmse_rad": 0.0,
+      "lateral_slip_mm_s": 23.30442237854004,
+      "gate_zero_with_raw_turn_steps": 0,
+      "reversed_command_steps": 0,
+      "command_raw_max_delta": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gate_masked_future_samples": 0
+    },
+    "first_2s": {
+      "frames": [
+        2077,
+        2176
+      ],
+      "steps": 100,
+      "command_range_rad_s": [
+        0.20126590132713318,
+        0.3614845275878906
+      ],
+      "command_mean_rad_s": 0.28866133093833923,
+      "actual_mean_rad_s": 0.28363150358200073,
+      "yaw_rate_rmse_rad_s": 0.023255212232470512,
+      "yaw_error_rmse_deg": 0.16747114062309265,
+      "yaw_error_max_deg": 0.5897594690322876,
+      "max_planar_command_m_s": 0.0,
+      "four_contact": 0.34,
+      "diagonal": 0.55,
+      "planned_diagonal_steps": 71,
+      "same_pair_fraction_given_planned": 0.7605633802816901,
+      "opposite_pair_fraction_given_planned": 0.0,
+      "alternations": 3,
+      "longest_alternating_run": 3,
+      "max_actual_clearance_mm": [
+        55.67593002319336,
+        56.42241287231445,
+        50.78675079345703,
+        57.080142974853516
+      ],
+      "teacher_leg_target_rmse_rad": 0.0,
+      "lateral_slip_mm_s": 27.87718391418457,
+      "gate_zero_with_raw_turn_steps": 0,
+      "reversed_command_steps": 0,
+      "command_raw_max_delta": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gate_masked_future_samples": 0
+    },
+    "later": {
+      "frames": [
+        2177,
+        2376
+      ],
+      "steps": 200,
+      "command_range_rad_s": [
+        0.27271121740341187,
+        0.4000803828239441
+      ],
+      "command_mean_rad_s": 0.36658135056495667,
+      "actual_mean_rad_s": 0.3674846887588501,
+      "yaw_rate_rmse_rad_s": 0.020183667540550232,
+      "yaw_error_rmse_deg": 0.0760546326637268,
+      "yaw_error_max_deg": 0.205110564827919,
+      "max_planar_command_m_s": 0.0,
+      "four_contact": 0.255,
+      "diagonal": 0.635,
+      "planned_diagonal_steps": 158,
+      "same_pair_fraction_given_planned": 0.7911392405063291,
+      "opposite_pair_fraction_given_planned": 0.0,
+      "alternations": 7,
+      "longest_alternating_run": 7,
+      "max_actual_clearance_mm": [
+        55.89128494262695,
+        55.842769622802734,
+        52.01545715332031,
+        54.820457458496094
+      ],
+      "teacher_leg_target_rmse_rad": 0.0,
+      "lateral_slip_mm_s": 20.456846237182617,
+      "gate_zero_with_raw_turn_steps": 0,
+      "reversed_command_steps": 0,
+      "command_raw_max_delta": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gate_masked_future_samples": 0
+    }
+  },
+  {
+    "episode": 730481,
+    "policy": "student120",
+    "condition": "early",
+    "source": "student120",
+    "turn": {
+      "first": 2077,
+      "last": 2415,
+      "sign": 1
+    },
+    "clip": 0,
+    "file": "730481/paired/730481_early_student120_student120.npz",
+    "reason": "severe_tracking",
+    "initial_frame": 2097,
+    "restore_wheel_sensor_changed": false,
+    "steps": 192,
+    "nominal_turn": {
+      "first": 2077,
+      "last": 2415,
+      "sign": 1
+    },
+    "first_swing": 2091,
+    "task": [
+      -1.4388492107391357,
+      1.4305897951126099,
+      -0.4019598364830017,
+      0.0
+    ],
+    "first_command": [
+      0.0,
+      0.0,
+      0.2397967427968979,
+      0.4528476595878601,
+      1.9073486328125e-06,
+      0.24903243780136108
+    ],
+    "yaw_error_deg": 0.21373026072978973,
+    "body_height_m": 0.425370454788208,
+    "base_quaternion_wxyz": [
+      0.7452368140220642,
+      0.001192361698485911,
+      -0.004761696793138981,
+      -0.6667818427085876
+    ],
+    "last_action": [
+      0.15948444604873657,
+      0.006862384267151356,
+      0.02332504652440548,
+      0.21991486847400665,
+      -0.35323554277420044,
+      0.010923480615019798,
+      -0.0024509632494300604,
+      -0.33556708693504333,
+      0.305592805147171,
+      -0.018463315442204475,
+      0.015811514109373093,
+      0.17895415425300598,
+      0.07608351856470108,
+      0.004365671891719103,
+      -0.03053314983844757,
+      -0.10956321656703949,
+      0.0036514848470687866,
+      -0.012779109179973602,
+      -0.07663798332214355,
+      -0.027185343205928802,
+      -0.0006774349603801966,
+      0.00038008089177310467,
+      1.0
+    ],
+    "first_leg_target_rmse_rad": 0.11998197436332703,
+    "given_pose_target_height_mm": [
+      [
+        28.882598876953125,
+        -55.56732177734375,
+        -54.18822479248047,
+        19.508989334106445
+      ],
+      [
+        -36.154335021972656,
+        -32.767967224121094,
+        -25.33222770690918,
+        -20.1295223236084
+      ]
+    ],
+    "initial_wheels": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "planned_wheels": [
+      false,
+      true,
+      true,
+      false
+    ],
+    "all": {
+      "frames": [
+        2097,
+        2288
+      ],
+      "steps": 192,
+      "command_range_rad_s": [
+        0.2397967427968979,
+        0.4000803828239441
+      ],
+      "command_mean_rad_s": 0.3551124632358551,
+      "actual_mean_rad_s": 0.12223698943853378,
+      "yaw_rate_rmse_rad_s": 0.26302793622016907,
+      "yaw_error_rmse_deg": 23.5300350189209,
+      "yaw_error_max_deg": 50.6585807800293,
+      "max_planar_command_m_s": 0.0,
+      "four_contact": 0.9739583333333334,
+      "diagonal": 0.0,
+      "planned_diagonal_steps": 157,
+      "same_pair_fraction_given_planned": 0.0,
+      "opposite_pair_fraction_given_planned": 0.0,
+      "alternations": 0,
+      "longest_alternating_run": 0,
+      "max_actual_clearance_mm": [
+        -0.8434160351753235,
+        0.06837490946054459,
+        -0.035111792385578156,
+        -0.7602276802062988
+      ],
+      "teacher_leg_target_rmse_rad": 0.08755438774824142,
+      "lateral_slip_mm_s": 51.074928283691406,
+      "gate_zero_with_raw_turn_steps": 0,
+      "reversed_command_steps": 0,
+      "command_raw_max_delta": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gate_masked_future_samples": 0
+    },
+    "first_2s": {
+      "frames": [
+        2097,
+        2196
+      ],
+      "steps": 100,
+      "command_range_rad_s": [
+        0.2397967427968979,
+        0.380258172750473
+      ],
+      "command_mean_rad_s": 0.3190881013870239,
+      "actual_mean_rad_s": 0.19387130439281464,
+      "yaw_rate_rmse_rad_s": 0.13422252237796783,
+      "yaw_error_rmse_deg": 6.745970726013184,
+      "yaw_error_max_deg": 13.800628662109375,
+      "max_planar_command_m_s": 0.0,
+      "four_contact": 0.97,
+      "diagonal": 0.0,
+      "planned_diagonal_steps": 82,
+      "same_pair_fraction_given_planned": 0.0,
+      "opposite_pair_fraction_given_planned": 0.0,
+      "alternations": 0,
+      "longest_alternating_run": 0,
+      "max_actual_clearance_mm": [
+        -0.8434160351753235,
+        -0.08470611274242401,
+        -0.057276804000139236,
+        -0.7602276802062988
+      ],
+      "teacher_leg_target_rmse_rad": 0.11297958344221115,
+      "lateral_slip_mm_s": 55.72789001464844,
+      "gate_zero_with_raw_turn_steps": 0,
+      "reversed_command_steps": 0,
+      "command_raw_max_delta": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gate_masked_future_samples": 0
+    },
+    "later": {
+      "frames": [
+        2197,
+        2288
+      ],
+      "steps": 92,
+      "command_range_rad_s": [
+        0.38104140758514404,
+        0.4000803828239441
+      ],
+      "command_mean_rad_s": 0.3942694067955017,
+      "actual_mean_rad_s": 0.04437360167503357,
+      "yaw_rate_rmse_rad_s": 0.3532719910144806,
+      "yaw_error_rmse_deg": 33.25664520263672,
+      "yaw_error_max_deg": 50.6585807800293,
+      "max_planar_command_m_s": 0.0,
+      "four_contact": 0.9782608695652174,
+      "diagonal": 0.0,
+      "planned_diagonal_steps": 75,
+      "same_pair_fraction_given_planned": 0.0,
+      "opposite_pair_fraction_given_planned": 0.0,
+      "alternations": 0,
+      "longest_alternating_run": 0,
+      "max_actual_clearance_mm": [
+        -0.9635193347930908,
+        0.06837490946054459,
+        -0.035111792385578156,
+        -0.8956687450408936
+      ],
+      "teacher_leg_target_rmse_rad": 0.04608466848731041,
+      "lateral_slip_mm_s": 45.49293518066406,
+      "gate_zero_with_raw_turn_steps": 0,
+      "reversed_command_steps": 0,
+      "command_raw_max_delta": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gate_masked_future_samples": 0
+    }
+  },
+  {
+    "episode": 730481,
+    "policy": "teacher",
+    "condition": "early",
+    "source": "student120",
+    "turn": {
+      "first": 2077,
+      "last": 2415,
+      "sign": 1
+    },
+    "clip": 0,
+    "file": "730481/paired/730481_early_student120_teacher.npz",
+    "reason": "diagnostic_turn_end",
+    "initial_frame": 2097,
+    "restore_wheel_sensor_changed": false,
+    "steps": 319,
+    "nominal_turn": {
+      "first": 2077,
+      "last": 2415,
+      "sign": 1
+    },
+    "first_swing": 2091,
+    "task": [
+      -1.4388492107391357,
+      1.4305897951126099,
+      -0.4019598364830017,
+      0.0
+    ],
+    "first_command": [
+      0.0,
+      0.0,
+      0.2397967427968979,
+      0.4528476595878601,
+      1.9073486328125e-06,
+      0.24903243780136108
+    ],
+    "yaw_error_deg": 0.21373026072978973,
+    "body_height_m": 0.425370454788208,
+    "base_quaternion_wxyz": [
+      0.7452368140220642,
+      0.001192361698485911,
+      -0.004761696793138981,
+      -0.6667818427085876
+    ],
+    "last_action": [
+      0.15948444604873657,
+      0.006862384267151356,
+      0.02332504652440548,
+      0.21991486847400665,
+      -0.35323554277420044,
+      0.010923480615019798,
+      -0.0024509632494300604,
+      -0.33556708693504333,
+      0.305592805147171,
+      -0.018463315442204475,
+      0.015811514109373093,
+      0.17895415425300598,
+      0.07608351856470108,
+      0.004365671891719103,
+      -0.03053314983844757,
+      -0.10956321656703949,
+      0.0036514848470687866,
+      -0.012779109179973602,
+      -0.07663798332214355,
+      -0.027185343205928802,
+      -0.0006774349603801966,
+      0.00038008089177310467,
+      1.0
+    ],
+    "first_leg_target_rmse_rad": 0.11998197436332703,
+    "given_pose_target_height_mm": [
+      [
+        28.882598876953125,
+        -55.56732177734375,
+        -54.18822479248047,
+        19.508989334106445
+      ],
+      [
+        -36.154335021972656,
+        -32.767967224121094,
+        -25.33222770690918,
+        -20.1295223236084
+      ]
+    ],
+    "initial_wheels": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "planned_wheels": [
+      false,
+      true,
+      true,
+      false
+    ],
+    "all": {
+      "frames": [
+        2097,
+        2396
+      ],
+      "steps": 300,
+      "command_range_rad_s": [
+        0.23601840436458588,
+        0.4000803828239441
+      ],
+      "command_mean_rad_s": 0.342872679233551,
+      "actual_mean_rad_s": 0.34247130155563354,
+      "yaw_rate_rmse_rad_s": 0.024148182943463326,
+      "yaw_error_rmse_deg": 0.13342799246311188,
+      "yaw_error_max_deg": 0.5736402273178101,
+      "max_planar_command_m_s": 0.0,
+      "four_contact": 0.26,
+      "diagonal": 0.6333333333333333,
+      "planned_diagonal_steps": 236,
+      "same_pair_fraction_given_planned": 0.788135593220339,
+      "opposite_pair_fraction_given_planned": 0.0,
+      "alternations": 10,
+      "longest_alternating_run": 10,
+      "max_actual_clearance_mm": [
+        55.86850357055664,
+        56.56850051879883,
+        52.02541732788086,
+        54.83728790283203
+      ],
+      "teacher_leg_target_rmse_rad": 0.0,
+      "lateral_slip_mm_s": 19.953208923339844,
+      "gate_zero_with_raw_turn_steps": 0,
+      "reversed_command_steps": 0,
+      "command_raw_max_delta": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gate_masked_future_samples": 0
+    },
+    "first_2s": {
+      "frames": [
+        2097,
+        2196
+      ],
+      "steps": 100,
+      "command_range_rad_s": [
+        0.2397967427968979,
+        0.380258172750473
+      ],
+      "command_mean_rad_s": 0.3190881013870239,
+      "actual_mean_rad_s": 0.31697484850883484,
+      "yaw_rate_rmse_rad_s": 0.03181465342640877,
+      "yaw_error_rmse_deg": 0.20351409912109375,
+      "yaw_error_max_deg": 0.5736402273178101,
+      "max_planar_command_m_s": 0.0,
+      "four_contact": 0.25,
+      "diagonal": 0.67,
+      "planned_diagonal_steps": 82,
+      "same_pair_fraction_given_planned": 0.7804878048780488,
+      "opposite_pair_fraction_given_planned": 0.0,
+      "alternations": 3,
+      "longest_alternating_run": 3,
+      "max_actual_clearance_mm": [
+        55.6248779296875,
+        56.56850051879883,
+        51.40426254272461,
+        54.53722381591797
+      ],
+      "teacher_leg_target_rmse_rad": 0.0,
+      "lateral_slip_mm_s": 21.012027740478516,
+      "gate_zero_with_raw_turn_steps": 0,
+      "reversed_command_steps": 0,
+      "command_raw_max_delta": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gate_masked_future_samples": 0
+    },
+    "later": {
+      "frames": [
+        2197,
+        2396
+      ],
+      "steps": 200,
+      "command_range_rad_s": [
+        0.23601840436458588,
+        0.4000803828239441
+      ],
+      "command_mean_rad_s": 0.3547649383544922,
+      "actual_mean_rad_s": 0.3552195429801941,
+      "yaw_rate_rmse_rad_s": 0.019199375063180923,
+      "yaw_error_rmse_deg": 0.07743095606565475,
+      "yaw_error_max_deg": 0.20270633697509766,
+      "max_planar_command_m_s": 0.0,
+      "four_contact": 0.265,
+      "diagonal": 0.615,
+      "planned_diagonal_steps": 154,
+      "same_pair_fraction_given_planned": 0.7922077922077922,
+      "opposite_pair_fraction_given_planned": 0.0,
+      "alternations": 6,
+      "longest_alternating_run": 6,
+      "max_actual_clearance_mm": [
+        55.86850357055664,
+        55.87395095825195,
+        52.02541732788086,
+        54.83728790283203
+      ],
+      "teacher_leg_target_rmse_rad": 0.0,
+      "lateral_slip_mm_s": 19.416898727416992,
+      "gate_zero_with_raw_turn_steps": 0,
+      "reversed_command_steps": 0,
+      "command_raw_max_delta": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gate_masked_future_samples": 0
+    }
+  },
+  {
+    "episode": 730578,
+    "policy": "student120",
+    "condition": "pre",
+    "source": "student120",
+    "turn": {
+      "first": 2126,
+      "last": 2353,
+      "sign": 1
+    },
+    "clip": 0,
+    "file": "730578/paired/730578_pre_student120_student120.npz",
+    "reason": "diagnostic_turn_end",
+    "initial_frame": 2116,
+    "restore_wheel_sensor_changed": false,
+    "steps": 238,
+    "nominal_turn": {
+      "first": 2126,
+      "last": 2353,
+      "sign": 1
+    },
+    "first_swing": 2148,
+    "task": [
+      -0.24496102333068848,
+      2.2068095207214355,
+      -0.4103749990463257,
+      0.0
+    ],
+    "first_command": [
+      0.0,
+      0.0,
+      0.17277464270591736,
+      0.4528476893901825,
+      1.9371509552001953e-06,
+      0.24903243780136108
+    ],
+    "yaw_error_deg": -0.29189494252204895,
+    "body_height_m": 0.42932817339897156,
+    "base_quaternion_wxyz": [
+      0.7409076690673828,
+      0.0011200993321835995,
+      -0.001593547174707055,
+      -0.6716040968894958
+    ],
+    "last_action": [
+      0.06432712078094482,
+      0.0008700664038769901,
+      0.012628171592950821,
+      0.07119575142860413,
+      -0.09910910576581955,
+      -0.002048143884167075,
+      0.025149213150143623,
+      -0.037104543298482895,
+      0.11411085724830627,
+      -0.009895747527480125,
+      -0.011175528168678284,
+      -0.0039870827458798885,
+      0.010724365711212158,
+      -0.0011403353419154882,
+      -0.01670624129474163,
+      -0.0024663095828145742,
+      -0.0029347555246204138,
+      -0.012119229882955551,
+      -0.0709068775177002,
+      -0.022096557542681694,
+      0.0024323000106960535,
+      0.00047799453022889793,
+      1.0
+    ],
+    "first_leg_target_rmse_rad": 0.10689779371023178,
+    "given_pose_target_height_mm": [
+      [
+        -16.9440860748291,
+        -55.17512893676758,
+        -48.40422439575195,
+        -13.23039436340332
+      ],
+      [
+        -24.39679527282715,
+        -23.099016189575195,
+        -12.423677444458008,
+        -18.115739822387695
+      ]
+    ],
+    "initial_wheels": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "planned_wheels": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "all": {
+      "frames": [
+        2126,
+        2353
+      ],
+      "steps": 228,
+      "command_range_rad_s": [
+        0.19915135204792023,
+        0.40033119916915894
+      ],
+      "command_mean_rad_s": 0.3286339044570923,
+      "actual_mean_rad_s": 0.3316529393196106,
+      "yaw_rate_rmse_rad_s": 0.06596488505601883,
+      "yaw_error_rmse_deg": 0.8198491930961609,
+      "yaw_error_max_deg": 2.0418848991394043,
+      "max_planar_command_m_s": 0.0,
+      "four_contact": 0.3815789473684211,
+      "diagonal": 0.40789473684210525,
+      "planned_diagonal_steps": 154,
+      "same_pair_fraction_given_planned": 0.06493506493506493,
+      "opposite_pair_fraction_given_planned": 0.2532467532467532,
+      "alternations": 7,
+      "longest_alternating_run": 7,
+      "max_actual_clearance_mm": [
+        22.42588233947754,
+        9.71137809753418,
+        16.109512329101562,
+        29.21055030822754
+      ],
+      "teacher_leg_target_rmse_rad": 0.13187381625175476,
+      "lateral_slip_mm_s": 58.413169860839844,
+      "gate_zero_with_raw_turn_steps": 0,
+      "reversed_command_steps": 0,
+      "command_raw_max_delta": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gate_masked_future_samples": 0
+    },
+    "first_2s": {
+      "frames": [
+        2126,
+        2225
+      ],
+      "steps": 100,
+      "command_range_rad_s": [
+        0.20206871628761292,
+        0.39678069949150085
+      ],
+      "command_mean_rad_s": 0.31975066661834717,
+      "actual_mean_rad_s": 0.3260389268398285,
+      "yaw_rate_rmse_rad_s": 0.06435291469097137,
+      "yaw_error_rmse_deg": 1.0742604732513428,
+      "yaw_error_max_deg": 2.0418848991394043,
+      "max_planar_command_m_s": 0.0,
+      "four_contact": 0.4,
+      "diagonal": 0.39,
+      "planned_diagonal_steps": 66,
+      "same_pair_fraction_given_planned": 0.030303030303030304,
+      "opposite_pair_fraction_given_planned": 0.30303030303030304,
+      "alternations": 3,
+      "longest_alternating_run": 3,
+      "max_actual_clearance_mm": [
+        14.037118911743164,
+        5.385591983795166,
+        10.12856388092041,
+        20.45269012451172
+      ],
+      "teacher_leg_target_rmse_rad": 0.13951343297958374,
+      "lateral_slip_mm_s": 63.11751174926758,
+      "gate_zero_with_raw_turn_steps": 0,
+      "reversed_command_steps": 0,
+      "command_raw_max_delta": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gate_masked_future_samples": 0
+    },
+    "later": {
+      "frames": [
+        2226,
+        2353
+      ],
+      "steps": 128,
+      "command_range_rad_s": [
+        0.19915135204792023,
+        0.40033119916915894
+      ],
+      "command_mean_rad_s": 0.3355739116668701,
+      "actual_mean_rad_s": 0.33603888750076294,
+      "yaw_rate_rmse_rad_s": 0.06719734519720078,
+      "yaw_error_rmse_deg": 0.5437661409378052,
+      "yaw_error_max_deg": 1.4810718297958374,
+      "max_planar_command_m_s": 0.0,
+      "four_contact": 0.3671875,
+      "diagonal": 0.421875,
+      "planned_diagonal_steps": 88,
+      "same_pair_fraction_given_planned": 0.09090909090909091,
+      "opposite_pair_fraction_given_planned": 0.2159090909090909,
+      "alternations": 3,
+      "longest_alternating_run": 3,
+      "max_actual_clearance_mm": [
+        22.42588233947754,
+        9.71137809753418,
+        16.109512329101562,
+        29.21055030822754
+      ],
+      "teacher_leg_target_rmse_rad": 0.12558241188526154,
+      "lateral_slip_mm_s": 54.36571502685547,
+      "gate_zero_with_raw_turn_steps": 0,
+      "reversed_command_steps": 0,
+      "command_raw_max_delta": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gate_masked_future_samples": 0
+    }
+  },
+  {
+    "episode": 730578,
+    "policy": "teacher",
+    "condition": "pre",
+    "source": "student120",
+    "turn": {
+      "first": 2126,
+      "last": 2353,
+      "sign": 1
+    },
+    "clip": 0,
+    "file": "730578/paired/730578_pre_student120_teacher.npz",
+    "reason": "diagnostic_turn_end",
+    "initial_frame": 2116,
+    "restore_wheel_sensor_changed": false,
+    "steps": 238,
+    "nominal_turn": {
+      "first": 2126,
+      "last": 2353,
+      "sign": 1
+    },
+    "first_swing": 2148,
+    "task": [
+      -0.24496102333068848,
+      2.2068095207214355,
+      -0.4103749990463257,
+      0.0
+    ],
+    "first_command": [
+      0.0,
+      0.0,
+      0.17277464270591736,
+      0.4528476893901825,
+      1.9371509552001953e-06,
+      0.24903243780136108
+    ],
+    "yaw_error_deg": -0.29189494252204895,
+    "body_height_m": 0.42932817339897156,
+    "base_quaternion_wxyz": [
+      0.7409076690673828,
+      0.0011200993321835995,
+      -0.001593547174707055,
+      -0.6716040968894958
+    ],
+    "last_action": [
+      0.06432712078094482,
+      0.0008700664038769901,
+      0.012628171592950821,
+      0.07119575142860413,
+      -0.09910910576581955,
+      -0.002048143884167075,
+      0.025149213150143623,
+      -0.037104543298482895,
+      0.11411085724830627,
+      -0.009895747527480125,
+      -0.011175528168678284,
+      -0.0039870827458798885,
+      0.010724365711212158,
+      -0.0011403353419154882,
+      -0.01670624129474163,
+      -0.0024663095828145742,
+      -0.0029347555246204138,
+      -0.012119229882955551,
+      -0.0709068775177002,
+      -0.022096557542681694,
+      0.0024323000106960535,
+      0.00047799453022889793,
+      1.0
+    ],
+    "first_leg_target_rmse_rad": 0.10689779371023178,
+    "given_pose_target_height_mm": [
+      [
+        -16.9440860748291,
+        -55.17512893676758,
+        -48.40422439575195,
+        -13.23039436340332
+      ],
+      [
+        -24.39679527282715,
+        -23.099016189575195,
+        -12.423677444458008,
+        -18.115739822387695
+      ]
+    ],
+    "initial_wheels": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "planned_wheels": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "all": {
+      "frames": [
+        2126,
+        2353
+      ],
+      "steps": 228,
+      "command_range_rad_s": [
+        0.19915135204792023,
+        0.40033119916915894
+      ],
+      "command_mean_rad_s": 0.3286339044570923,
+      "actual_mean_rad_s": 0.329367071390152,
+      "yaw_rate_rmse_rad_s": 0.018405063077807426,
+      "yaw_error_rmse_deg": 0.10135725140571594,
+      "yaw_error_max_deg": 0.3053230941295624,
+      "max_planar_command_m_s": 0.0,
+      "four_contact": 0.34210526315789475,
+      "diagonal": 0.5482456140350878,
+      "planned_diagonal_steps": 154,
+      "same_pair_fraction_given_planned": 0.7857142857142857,
+      "opposite_pair_fraction_given_planned": 0.006493506493506494,
+      "alternations": 6,
+      "longest_alternating_run": 6,
+      "max_actual_clearance_mm": [
+        56.63356018066406,
+        56.46199035644531,
+        52.08351516723633,
+        57.67905807495117
+      ],
+      "teacher_leg_target_rmse_rad": 0.0,
+      "lateral_slip_mm_s": 20.275484085083008,
+      "gate_zero_with_raw_turn_steps": 0,
+      "reversed_command_steps": 0,
+      "command_raw_max_delta": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gate_masked_future_samples": 0
+    },
+    "first_2s": {
+      "frames": [
+        2126,
+        2225
+      ],
+      "steps": 100,
+      "command_range_rad_s": [
+        0.20206871628761292,
+        0.39678069949150085
+      ],
+      "command_mean_rad_s": 0.31975066661834717,
+      "actual_mean_rad_s": 0.3202364444732666,
+      "yaw_rate_rmse_rad_s": 0.01847715489566326,
+      "yaw_error_rmse_deg": 0.1323309987783432,
+      "yaw_error_max_deg": 0.3053230941295624,
+      "max_planar_command_m_s": 0.0,
+      "four_contact": 0.34,
+      "diagonal": 0.53,
+      "planned_diagonal_steps": 66,
+      "same_pair_fraction_given_planned": 0.7727272727272727,
+      "opposite_pair_fraction_given_planned": 0.015151515151515152,
+      "alternations": 2,
+      "longest_alternating_run": 2,
+      "max_actual_clearance_mm": [
+        56.63356018066406,
+        56.46199035644531,
+        51.26097869873047,
+        57.67905807495117
+      ],
+      "teacher_leg_target_rmse_rad": 0.0,
+      "lateral_slip_mm_s": 23.55463409423828,
+      "gate_zero_with_raw_turn_steps": 0,
+      "reversed_command_steps": 0,
+      "command_raw_max_delta": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gate_masked_future_samples": 0
+    },
+    "later": {
+      "frames": [
+        2226,
+        2353
+      ],
+      "steps": 128,
+      "command_range_rad_s": [
+        0.19915135204792023,
+        0.40033119916915894
+      ],
+      "command_mean_rad_s": 0.3355739116668701,
+      "actual_mean_rad_s": 0.3365004062652588,
+      "yaw_rate_rmse_rad_s": 0.01834854483604431,
+      "yaw_error_rmse_deg": 0.06795916706323624,
+      "yaw_error_max_deg": 0.15246348083019257,
+      "max_planar_command_m_s": 0.0,
+      "four_contact": 0.34375,
+      "diagonal": 0.5625,
+      "planned_diagonal_steps": 88,
+      "same_pair_fraction_given_planned": 0.7954545454545454,
+      "opposite_pair_fraction_given_planned": 0.0,
+      "alternations": 3,
+      "longest_alternating_run": 3,
+      "max_actual_clearance_mm": [
+        55.78158950805664,
+        56.0296516418457,
+        52.08351516723633,
+        54.93915557861328
+      ],
+      "teacher_leg_target_rmse_rad": 0.0,
+      "lateral_slip_mm_s": 17.25250816345215,
+      "gate_zero_with_raw_turn_steps": 0,
+      "reversed_command_steps": 0,
+      "command_raw_max_delta": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gate_masked_future_samples": 0
+    }
+  },
+  {
+    "episode": 730578,
+    "policy": "student120",
+    "condition": "early",
+    "source": "student120",
+    "turn": {
+      "first": 2126,
+      "last": 2353,
+      "sign": 1
+    },
+    "clip": 0,
+    "file": "730578/paired/730578_early_student120_student120.npz",
+    "reason": "diagnostic_turn_end",
+    "initial_frame": 2154,
+    "restore_wheel_sensor_changed": false,
+    "steps": 200,
+    "nominal_turn": {
+      "first": 2126,
+      "last": 2353,
+      "sign": 1
+    },
+    "first_swing": 2148,
+    "task": [
+      0.10527431964874268,
+      2.2193477153778076,
+      -0.4094809591770172,
+      0.0
+    ],
+    "first_command": [
+      0.0,
+      0.0,
+      0.27990487217903137,
+      0.4528476893901825,
+      1.9073486328125e-06,
+      0.24903243780136108
+    ],
+    "yaw_error_deg": -1.1469389200210571,
+    "body_height_m": 0.42686477303504944,
+    "base_quaternion_wxyz": [
+      0.7915856242179871,
+      0.0010601725662127137,
+      -0.0021381748374551535,
+      -0.6110535860061646
+    ],
+    "last_action": [
+      0.17946995794773102,
+      0.007756918203085661,
+      0.02714063599705696,
+      0.15150995552539825,
+      -0.27163901925086975,
+      0.013880942948162556,
+      -0.01239482406526804,
+      -0.21265047788619995,
+      0.2012576460838318,
+      -0.022765442728996277,
+      0.02428813837468624,
+      0.13452334702014923,
+      -0.01274495106190443,
+      -0.0022975376341491938,
+      -0.03150096908211708,
+      -0.040347833186388016,
+      0.0004122236277908087,
+      -0.009813268668949604,
+      -0.07305251061916351,
+      -0.023675762116909027,
+      0.0012437344994395971,
+      0.0005147603806108236,
+      1.0
+    ],
+    "first_leg_target_rmse_rad": 0.08862373232841492,
+    "given_pose_target_height_mm": [
+      [
+        29.694942474365234,
+        -57.16389083862305,
+        -51.951698303222656,
+        27.088245391845703
+      ],
+      [
+        -19.776952743530273,
+        -41.098350524902344,
+        -32.20113754272461,
+        -13.882049560546875
+      ]
+    ],
+    "initial_wheels": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "planned_wheels": [
+      false,
+      true,
+      true,
+      false
+    ],
+    "all": {
+      "frames": [
+        2154,
+        2353
+      ],
+      "steps": 200,
+      "command_range_rad_s": [
+        0.19915135204792023,
+        0.40033119916915894
+      ],
+      "command_mean_rad_s": 0.3409893810749054,
+      "actual_mean_rad_s": 0.15452983975410461,
+      "yaw_rate_rmse_rad_s": 0.20835024118423462,
+      "yaw_error_rmse_deg": 22.207853317260742,
+      "yaw_error_max_deg": 43.65120315551758,
+      "max_planar_command_m_s": 0.0,
+      "four_contact": 0.935,
+      "diagonal": 0.01,
+      "planned_diagonal_steps": 148,
+      "same_pair_fraction_given_planned": 0.0,
+      "opposite_pair_fraction_given_planned": 0.006756756756756757,
+      "alternations": 0,
+      "longest_alternating_run": 0,
+      "max_actual_clearance_mm": [
+        -0.1615380495786667,
+        0.3642137050628662,
+        0.9179064035415649,
+        0.15777483582496643
+      ],
+      "teacher_leg_target_rmse_rad": 0.08436553925275803,
+      "lateral_slip_mm_s": 66.91527557373047,
+      "gate_zero_with_raw_turn_steps": 0,
+      "reversed_command_steps": 0,
+      "command_raw_max_delta": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gate_masked_future_samples": 0
+    },
+    "first_2s": {
+      "frames": [
+        2154,
+        2253
+      ],
+      "steps": 100,
+      "command_range_rad_s": [
+        0.27990487217903137,
+        0.40033119916915894
+      ],
+      "command_mean_rad_s": 0.36420443654060364,
+      "actual_mean_rad_s": 0.2525021433830261,
+      "yaw_rate_rmse_rad_s": 0.12723368406295776,
+      "yaw_error_rmse_deg": 6.87515115737915,
+      "yaw_error_max_deg": 13.643329620361328,
+      "max_planar_command_m_s": 0.0,
+      "four_contact": 0.9,
+      "diagonal": 0.02,
+      "planned_diagonal_steps": 82,
+      "same_pair_fraction_given_planned": 0.0,
+      "opposite_pair_fraction_given_planned": 0.012195121951219513,
+      "alternations": 0,
+      "longest_alternating_run": 0,
+      "max_actual_clearance_mm": [
+        -0.1615380495786667,
+        0.3642137050628662,
+        0.9179064035415649,
+        0.15777483582496643
+      ],
+      "teacher_leg_target_rmse_rad": 0.11194133758544922,
+      "lateral_slip_mm_s": 71.50164031982422,
+      "gate_zero_with_raw_turn_steps": 0,
+      "reversed_command_steps": 0,
+      "command_raw_max_delta": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gate_masked_future_samples": 0
+    },
+    "later": {
+      "frames": [
+        2254,
+        2353
+      ],
+      "steps": 100,
+      "command_range_rad_s": [
+        0.19915135204792023,
+        0.3962567150592804
+      ],
+      "command_mean_rad_s": 0.31777435541152954,
+      "actual_mean_rad_s": 0.056557513773441315,
+      "yaw_rate_rmse_rad_s": 0.26576536893844604,
+      "yaw_error_rmse_deg": 30.644899368286133,
+      "yaw_error_max_deg": 43.65120315551758,
+      "max_planar_command_m_s": 0.0,
+      "four_contact": 0.97,
+      "diagonal": 0.0,
+      "planned_diagonal_steps": 66,
+      "same_pair_fraction_given_planned": 0.0,
+      "opposite_pair_fraction_given_planned": 0.0,
+      "alternations": 0,
+      "longest_alternating_run": 0,
+      "max_actual_clearance_mm": [
+        -0.9848149418830872,
+        0.19499751925468445,
+        -0.019088272005319595,
+        -0.9613726139068604
+      ],
+      "teacher_leg_target_rmse_rad": 0.041282277554273605,
+      "lateral_slip_mm_s": 62.10647964477539,
+      "gate_zero_with_raw_turn_steps": 0,
+      "reversed_command_steps": 0,
+      "command_raw_max_delta": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gate_masked_future_samples": 0
+    }
+  },
+  {
+    "episode": 730578,
+    "policy": "teacher",
+    "condition": "early",
+    "source": "student120",
+    "turn": {
+      "first": 2126,
+      "last": 2353,
+      "sign": 1
+    },
+    "clip": 0,
+    "file": "730578/paired/730578_early_student120_teacher.npz",
+    "reason": "diagnostic_turn_end",
+    "initial_frame": 2154,
+    "restore_wheel_sensor_changed": false,
+    "steps": 200,
+    "nominal_turn": {
+      "first": 2126,
+      "last": 2353,
+      "sign": 1
+    },
+    "first_swing": 2148,
+    "task": [
+      0.10527431964874268,
+      2.2193477153778076,
+      -0.4094809591770172,
+      0.0
+    ],
+    "first_command": [
+      0.0,
+      0.0,
+      0.27990487217903137,
+      0.4528476893901825,
+      1.9073486328125e-06,
+      0.24903243780136108
+    ],
+    "yaw_error_deg": -1.1469389200210571,
+    "body_height_m": 0.42686477303504944,
+    "base_quaternion_wxyz": [
+      0.7915856242179871,
+      0.0010601725662127137,
+      -0.0021381748374551535,
+      -0.6110535860061646
+    ],
+    "last_action": [
+      0.17946995794773102,
+      0.007756918203085661,
+      0.02714063599705696,
+      0.15150995552539825,
+      -0.27163901925086975,
+      0.013880942948162556,
+      -0.01239482406526804,
+      -0.21265047788619995,
+      0.2012576460838318,
+      -0.022765442728996277,
+      0.02428813837468624,
+      0.13452334702014923,
+      -0.01274495106190443,
+      -0.0022975376341491938,
+      -0.03150096908211708,
+      -0.040347833186388016,
+      0.0004122236277908087,
+      -0.009813268668949604,
+      -0.07305251061916351,
+      -0.023675762116909027,
+      0.0012437344994395971,
+      0.0005147603806108236,
+      1.0
+    ],
+    "first_leg_target_rmse_rad": 0.08862373232841492,
+    "given_pose_target_height_mm": [
+      [
+        29.694942474365234,
+        -57.16389083862305,
+        -51.951698303222656,
+        27.088245391845703
+      ],
+      [
+        -19.776952743530273,
+        -41.098350524902344,
+        -32.20113754272461,
+        -13.882049560546875
+      ]
+    ],
+    "initial_wheels": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "planned_wheels": [
+      false,
+      true,
+      true,
+      false
+    ],
+    "all": {
+      "frames": [
+        2154,
+        2353
+      ],
+      "steps": 200,
+      "command_range_rad_s": [
+        0.19915135204792023,
+        0.40033119916915894
+      ],
+      "command_mean_rad_s": 0.3409893810749054,
+      "actual_mean_rad_s": 0.34635651111602783,
+      "yaw_rate_rmse_rad_s": 0.030517008155584335,
+      "yaw_error_rmse_deg": 0.20078665018081665,
+      "yaw_error_max_deg": 1.1806527376174927,
+      "max_planar_command_m_s": 0.0,
+      "four_contact": 0.3,
+      "diagonal": 0.6,
+      "planned_diagonal_steps": 148,
+      "same_pair_fraction_given_planned": 0.7905405405405406,
+      "opposite_pair_fraction_given_planned": 0.0,
+      "alternations": 6,
+      "longest_alternating_run": 6,
+      "max_actual_clearance_mm": [
+        56.63019561767578,
+        56.451019287109375,
+        52.10081100463867,
+        55.328102111816406
+      ],
+      "teacher_leg_target_rmse_rad": 0.0,
+      "lateral_slip_mm_s": 20.956161499023438,
+      "gate_zero_with_raw_turn_steps": 0,
+      "reversed_command_steps": 0,
+      "command_raw_max_delta": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gate_masked_future_samples": 0
+    },
+    "first_2s": {
+      "frames": [
+        2154,
+        2253
+      ],
+      "steps": 100,
+      "command_range_rad_s": [
+        0.27990487217903137,
+        0.40033119916915894
+      ],
+      "command_mean_rad_s": 0.36420443654060364,
+      "actual_mean_rad_s": 0.37452206015586853,
+      "yaw_rate_rmse_rad_s": 0.038894884288311005,
+      "yaw_error_rmse_deg": 0.27470022439956665,
+      "yaw_error_max_deg": 1.1806527376174927,
+      "max_planar_command_m_s": 0.0,
+      "four_contact": 0.24,
+      "diagonal": 0.66,
+      "planned_diagonal_steps": 82,
+      "same_pair_fraction_given_planned": 0.7804878048780488,
+      "opposite_pair_fraction_given_planned": 0.0,
+      "alternations": 3,
+      "longest_alternating_run": 3,
+      "max_actual_clearance_mm": [
+        56.63019561767578,
+        56.451019287109375,
+        52.10081100463867,
+        55.328102111816406
+      ],
+      "teacher_leg_target_rmse_rad": 0.0,
+      "lateral_slip_mm_s": 24.656185150146484,
+      "gate_zero_with_raw_turn_steps": 0,
+      "reversed_command_steps": 0,
+      "command_raw_max_delta": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gate_masked_future_samples": 0
+    },
+    "later": {
+      "frames": [
+        2254,
+        2353
+      ],
+      "steps": 100,
+      "command_range_rad_s": [
+        0.19915135204792023,
+        0.3962567150592804
+      ],
+      "command_mean_rad_s": 0.31777435541152954,
+      "actual_mean_rad_s": 0.3181909918785095,
+      "yaw_rate_rmse_rad_s": 0.01870197057723999,
+      "yaw_error_rmse_deg": 0.07190513610839844,
+      "yaw_error_max_deg": 0.15376120805740356,
+      "max_planar_command_m_s": 0.0,
+      "four_contact": 0.36,
+      "diagonal": 0.54,
+      "planned_diagonal_steps": 66,
+      "same_pair_fraction_given_planned": 0.803030303030303,
+      "opposite_pair_fraction_given_planned": 0.0,
+      "alternations": 2,
+      "longest_alternating_run": 2,
+      "max_actual_clearance_mm": [
+        55.800872802734375,
+        55.339813232421875,
+        52.011409759521484,
+        54.998191833496094
+      ],
+      "teacher_leg_target_rmse_rad": 0.0,
+      "lateral_slip_mm_s": 16.87474822998047,
+      "gate_zero_with_raw_turn_steps": 0,
+      "reversed_command_steps": 0,
+      "command_raw_max_delta": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gate_masked_future_samples": 0
+    }
+  },
+  {
+    "episode": 730744,
+    "policy": "student120",
+    "condition": "pre",
+    "source": "student120",
+    "turn": {
+      "first": 1976,
+      "last": 2204,
+      "sign": -1
+    },
+    "clip": 0,
+    "file": "730744/paired/730744_pre_student120_student120.npz",
+    "reason": "diagnostic_turn_end",
+    "initial_frame": 1966,
+    "restore_wheel_sensor_changed": false,
+    "steps": 239,
+    "nominal_turn": {
+      "first": 1976,
+      "last": 2204,
+      "sign": -1
+    },
+    "first_swing": 1983,
+    "task": [
+      -0.07051396369934082,
+      -2.2498509883880615,
+      -0.4043634235858917,
+      0.0
+    ],
+    "first_command": [
+      -0.0,
+      0.0,
+      -0.17357474565505981,
+      0.4528477191925049,
+      1.9073486328125e-06,
+      0.24903243780136108
+    ],
+    "yaw_error_deg": -4.252571105957031,
+    "body_height_m": 0.4290057122707367,
+    "base_quaternion_wxyz": [
+      -0.6238502264022827,
+      0.0006814555963501334,
+      -0.0001809462410164997,
+      0.7815436124801636
+    ],
+    "last_action": [
+      0.2406403124332428,
+      0.0006006304174661636,
+      0.03744946047663689,
+      -0.09990423172712326,
+      0.01830885000526905,
+      0.0038582778070122004,
+      0.0011337308678776026,
+      0.03271296247839928,
+      -0.0662720799446106,
+      -0.005785889457911253,
+      0.0038677072152495384,
+      -0.04309379681944847,
+      -0.21438607573509216,
+      -0.0015660501085221767,
+      -0.03303450345993042,
+      0.07545142620801926,
+      -0.0014152992516756058,
+      -0.011696724221110344,
+      -0.07283126562833786,
+      -0.023571930825710297,
+      0.0004588857991620898,
+      0.0007291056681424379,
+      1.0
+    ],
+    "first_leg_target_rmse_rad": 0.05790300294756889,
+    "given_pose_target_height_mm": [
+      [
+        -27.4382266998291,
+        11.870255470275879,
+        5.488694667816162,
+        -27.104398727416992
+      ],
+      [
+        -45.985591888427734,
+        -3.8840179443359375,
+        -0.13618922233581543,
+        -43.768245697021484
+      ]
+    ],
+    "initial_wheels": [
+      true,
+      true,
+      false,
+      true
+    ],
+    "planned_wheels": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "all": {
+      "frames": [
+        1976,
+        2204
+      ],
+      "steps": 229,
+      "command_range_rad_s": [
+        -0.3996295928955078,
+        -0.1997137814760208
+      ],
+      "command_mean_rad_s": -0.3284151256084442,
+      "actual_mean_rad_s": -0.3114328980445862,
+      "yaw_rate_rmse_rad_s": 0.07473205775022507,
+      "yaw_error_rmse_deg": 3.4481360912323,
+      "yaw_error_max_deg": 5.233700275421143,
+      "max_planar_command_m_s": 0.0,
+      "four_contact": 0.43231441048034935,
+      "diagonal": 0.4497816593886463,
+      "planned_diagonal_steps": 176,
+      "same_pair_fraction_given_planned": 0.045454545454545456,
+      "opposite_pair_fraction_given_planned": 0.4318181818181818,
+      "alternations": 7,
+      "longest_alternating_run": 7,
+      "max_actual_clearance_mm": [
+        11.468681335449219,
+        3.9727134704589844,
+        13.411298751831055,
+        13.835329055786133
+      ],
+      "teacher_leg_target_rmse_rad": 0.14332370460033417,
+      "lateral_slip_mm_s": 39.808414459228516,
+      "gate_zero_with_raw_turn_steps": 0,
+      "reversed_command_steps": 0,
+      "command_raw_max_delta": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gate_masked_future_samples": 0
+    },
+    "first_2s": {
+      "frames": [
+        1976,
+        2075
+      ],
+      "steps": 100,
+      "command_range_rad_s": [
+        -0.39588627219200134,
+        -0.2026040107011795
+      ],
+      "command_mean_rad_s": -0.31925100088119507,
+      "actual_mean_rad_s": -0.3212529420852661,
+      "yaw_rate_rmse_rad_s": 0.06955437362194061,
+      "yaw_error_rmse_deg": 3.901520013809204,
+      "yaw_error_max_deg": 5.233700275421143,
+      "max_planar_command_m_s": 0.0,
+      "four_contact": 0.34,
+      "diagonal": 0.51,
+      "planned_diagonal_steps": 78,
+      "same_pair_fraction_given_planned": 0.0,
+      "opposite_pair_fraction_given_planned": 0.5512820512820513,
+      "alternations": 3,
+      "longest_alternating_run": 3,
+      "max_actual_clearance_mm": [
+        11.468681335449219,
+        3.9727134704589844,
+        13.411298751831055,
+        13.835329055786133
+      ],
+      "teacher_leg_target_rmse_rad": 0.15072114765644073,
+      "lateral_slip_mm_s": 42.72768020629883,
+      "gate_zero_with_raw_turn_steps": 0,
+      "reversed_command_steps": 0,
+      "command_raw_max_delta": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gate_masked_future_samples": 0
+    },
+    "later": {
+      "frames": [
+        2076,
+        2204
+      ],
+      "steps": 129,
+      "command_range_rad_s": [
+        -0.3996295928955078,
+        -0.1997137814760208
+      ],
+      "command_mean_rad_s": -0.33551913499832153,
+      "actual_mean_rad_s": -0.3038204312324524,
+      "yaw_rate_rmse_rad_s": 0.07851116359233856,
+      "yaw_error_rmse_deg": 3.0506603717803955,
+      "yaw_error_max_deg": 4.923186302185059,
+      "max_planar_command_m_s": 0.0,
+      "four_contact": 0.5038759689922481,
+      "diagonal": 0.40310077519379844,
+      "planned_diagonal_steps": 98,
+      "same_pair_fraction_given_planned": 0.08163265306122448,
+      "opposite_pair_fraction_given_planned": 0.336734693877551,
+      "alternations": 3,
+      "longest_alternating_run": 3,
+      "max_actual_clearance_mm": [
+        11.127521514892578,
+        1.2489349842071533,
+        7.468706130981445,
+        11.678401947021484
+      ],
+      "teacher_leg_target_rmse_rad": 0.13731533288955688,
+      "lateral_slip_mm_s": 37.60640335083008,
+      "gate_zero_with_raw_turn_steps": 0,
+      "reversed_command_steps": 0,
+      "command_raw_max_delta": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gate_masked_future_samples": 0
+    }
+  },
+  {
+    "episode": 730744,
+    "policy": "teacher",
+    "condition": "pre",
+    "source": "student120",
+    "turn": {
+      "first": 1976,
+      "last": 2204,
+      "sign": -1
+    },
+    "clip": 0,
+    "file": "730744/paired/730744_pre_student120_teacher.npz",
+    "reason": "diagnostic_turn_end",
+    "initial_frame": 1966,
+    "restore_wheel_sensor_changed": false,
+    "steps": 239,
+    "nominal_turn": {
+      "first": 1976,
+      "last": 2204,
+      "sign": -1
+    },
+    "first_swing": 1983,
+    "task": [
+      -0.07051396369934082,
+      -2.2498509883880615,
+      -0.4043634235858917,
+      0.0
+    ],
+    "first_command": [
+      -0.0,
+      0.0,
+      -0.17357474565505981,
+      0.4528477191925049,
+      1.9073486328125e-06,
+      0.24903243780136108
+    ],
+    "yaw_error_deg": -4.252571105957031,
+    "body_height_m": 0.4290057122707367,
+    "base_quaternion_wxyz": [
+      -0.6238502264022827,
+      0.0006814555963501334,
+      -0.0001809462410164997,
+      0.7815436124801636
+    ],
+    "last_action": [
+      0.2406403124332428,
+      0.0006006304174661636,
+      0.03744946047663689,
+      -0.09990423172712326,
+      0.01830885000526905,
+      0.0038582778070122004,
+      0.0011337308678776026,
+      0.03271296247839928,
+      -0.0662720799446106,
+      -0.005785889457911253,
+      0.0038677072152495384,
+      -0.04309379681944847,
+      -0.21438607573509216,
+      -0.0015660501085221767,
+      -0.03303450345993042,
+      0.07545142620801926,
+      -0.0014152992516756058,
+      -0.011696724221110344,
+      -0.07283126562833786,
+      -0.023571930825710297,
+      0.0004588857991620898,
+      0.0007291056681424379,
+      1.0
+    ],
+    "first_leg_target_rmse_rad": 0.05790300294756889,
+    "given_pose_target_height_mm": [
+      [
+        -27.4382266998291,
+        11.870255470275879,
+        5.488694667816162,
+        -27.104398727416992
+      ],
+      [
+        -45.985591888427734,
+        -3.8840179443359375,
+        -0.13618922233581543,
+        -43.768245697021484
+      ]
+    ],
+    "initial_wheels": [
+      true,
+      true,
+      false,
+      true
+    ],
+    "planned_wheels": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "all": {
+      "frames": [
+        1976,
+        2204
+      ],
+      "steps": 229,
+      "command_range_rad_s": [
+        -0.3996295928955078,
+        -0.1997137814760208
+      ],
+      "command_mean_rad_s": -0.3284151256084442,
+      "actual_mean_rad_s": -0.32316043972969055,
+      "yaw_rate_rmse_rad_s": 0.029523150995373726,
+      "yaw_error_rmse_deg": 0.2583407759666443,
+      "yaw_error_max_deg": 1.4723155498504639,
+      "max_planar_command_m_s": 0.0,
+      "four_contact": 0.28820960698689957,
+      "diagonal": 0.6157205240174672,
+      "planned_diagonal_steps": 176,
+      "same_pair_fraction_given_planned": 0.7784090909090909,
+      "opposite_pair_fraction_given_planned": 0.0,
+      "alternations": 7,
+      "longest_alternating_run": 7,
+      "max_actual_clearance_mm": [
+        55.21669006347656,
+        57.152313232421875,
+        52.602237701416016,
+        55.45051574707031
+      ],
+      "teacher_leg_target_rmse_rad": 0.0,
+      "lateral_slip_mm_s": 20.637741088867188,
+      "gate_zero_with_raw_turn_steps": 0,
+      "reversed_command_steps": 0,
+      "command_raw_max_delta": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gate_masked_future_samples": 0
+    },
+    "first_2s": {
+      "frames": [
+        1976,
+        2075
+      ],
+      "steps": 100,
+      "command_range_rad_s": [
+        -0.39588627219200134,
+        -0.2026040107011795
+      ],
+      "command_mean_rad_s": -0.31925100088119507,
+      "actual_mean_rad_s": -0.30614158511161804,
+      "yaw_rate_rmse_rad_s": 0.03930503502488136,
+      "yaw_error_rmse_deg": 0.3602016270160675,
+      "yaw_error_max_deg": 1.4723155498504639,
+      "max_planar_command_m_s": 0.0,
+      "four_contact": 0.26,
+      "diagonal": 0.63,
+      "planned_diagonal_steps": 78,
+      "same_pair_fraction_given_planned": 0.7692307692307693,
+      "opposite_pair_fraction_given_planned": 0.0,
+      "alternations": 3,
+      "longest_alternating_run": 3,
+      "max_actual_clearance_mm": [
+        55.21669006347656,
+        56.388572692871094,
+        52.411109924316406,
+        55.206363677978516
+      ],
+      "teacher_leg_target_rmse_rad": 0.0,
+      "lateral_slip_mm_s": 23.435951232910156,
+      "gate_zero_with_raw_turn_steps": 0,
+      "reversed_command_steps": 0,
+      "command_raw_max_delta": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gate_masked_future_samples": 0
+    },
+    "later": {
+      "frames": [
+        2076,
+        2204
+      ],
+      "steps": 129,
+      "command_range_rad_s": [
+        -0.3996295928955078,
+        -0.1997137814760208
+      ],
+      "command_mean_rad_s": -0.33551913499832153,
+      "actual_mean_rad_s": -0.3363533318042755,
+      "yaw_rate_rmse_rad_s": 0.018700329586863518,
+      "yaw_error_rmse_deg": 0.13378596305847168,
+      "yaw_error_max_deg": 0.2901464104652405,
+      "max_planar_command_m_s": 0.0,
+      "four_contact": 0.31007751937984496,
+      "diagonal": 0.6046511627906976,
+      "planned_diagonal_steps": 98,
+      "same_pair_fraction_given_planned": 0.7857142857142857,
+      "opposite_pair_fraction_given_planned": 0.0,
+      "alternations": 4,
+      "longest_alternating_run": 4,
+      "max_actual_clearance_mm": [
+        55.12931823730469,
+        57.152313232421875,
+        52.602237701416016,
+        55.45051574707031
+      ],
+      "teacher_leg_target_rmse_rad": 0.0,
+      "lateral_slip_mm_s": 18.247713088989258,
+      "gate_zero_with_raw_turn_steps": 0,
+      "reversed_command_steps": 0,
+      "command_raw_max_delta": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gate_masked_future_samples": 0
+    }
+  },
+  {
+    "episode": 730744,
+    "policy": "student120",
+    "condition": "early",
+    "source": "student120",
+    "turn": {
+      "first": 1976,
+      "last": 2204,
+      "sign": -1
+    },
+    "clip": 0,
+    "file": "730744/paired/730744_early_student120_student120.npz",
+    "reason": "diagnostic_turn_end",
+    "initial_frame": 1989,
+    "restore_wheel_sensor_changed": false,
+    "steps": 216,
+    "nominal_turn": {
+      "first": 1976,
+      "last": 2204,
+      "sign": -1
+    },
+    "first_swing": 1983,
+    "task": [
+      0.14731311798095703,
+      -2.2490525245666504,
+      -0.40087589621543884,
+      0.0
+    ],
+    "first_command": [
+      -0.0,
+      0.0,
+      -0.23954223096370697,
+      0.4528477191925049,
+      1.9669532775878906e-06,
+      0.24903243780136108
+    ],
+    "yaw_error_deg": -4.2584452629089355,
+    "body_height_m": 0.42873382568359375,
+    "base_quaternion_wxyz": [
+      -0.5859423279762268,
+      -0.0009455013205297291,
+      -0.000573564728256315,
+      0.8103519678115845
+    ],
+    "last_action": [
+      0.27120256423950195,
+      0.011164233088493347,
+      0.010664823465049267,
+      -0.05196477100253105,
+      -0.13587357103824615,
+      0.0051850685849785805,
+      0.010112589225172997,
+      -0.0824035257101059,
+      0.06793053448200226,
+      -0.009539773687720299,
+      -0.0036306146066635847,
+      0.07860104739665985,
+      -0.21196752786636353,
+      -0.012252284213900566,
+      -0.0076247709803283215,
+      0.09485244750976562,
+      0.0012890211073681712,
+      -0.01396600529551506,
+      -0.07438468188047409,
+      -0.023119525983929634,
+      -7.027510491752764e-06,
+      0.00030269130365923047,
+      1.0
+    ],
+    "first_leg_target_rmse_rad": 0.09154033660888672,
+    "given_pose_target_height_mm": [
+      [
+        -51.48774337768555,
+        35.72869110107422,
+        38.98215103149414,
+        -45.83966827392578
+      ],
+      [
+        -45.99592971801758,
+        -16.06935691833496,
+        -3.5649375915527344,
+        -37.97630310058594
+      ]
+    ],
+    "initial_wheels": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "planned_wheels": [
+      true,
+      false,
+      false,
+      true
+    ],
+    "all": {
+      "frames": [
+        1989,
+        2204
+      ],
+      "steps": 216,
+      "command_range_rad_s": [
+        -0.3996295928955078,
+        -0.1997137814760208
+      ],
+      "command_mean_rad_s": -0.33495408296585083,
+      "actual_mean_rad_s": -0.3170619606971741,
+      "yaw_rate_rmse_rad_s": 0.07827356457710266,
+      "yaw_error_rmse_deg": 4.058167457580566,
+      "yaw_error_max_deg": 5.8797407150268555,
+      "max_planar_command_m_s": 0.0,
+      "four_contact": 0.4074074074074074,
+      "diagonal": 0.4675925925925926,
+      "planned_diagonal_steps": 170,
+      "same_pair_fraction_given_planned": 0.07058823529411765,
+      "opposite_pair_fraction_given_planned": 0.4294117647058823,
+      "alternations": 8,
+      "longest_alternating_run": 8,
+      "max_actual_clearance_mm": [
+        10.269295692443848,
+        1.5911784172058105,
+        11.070016860961914,
+        12.325597763061523
+      ],
+      "teacher_leg_target_rmse_rad": 0.1412552297115326,
+      "lateral_slip_mm_s": 44.41508483886719,
+      "gate_zero_with_raw_turn_steps": 0,
+      "reversed_command_steps": 0,
+      "command_raw_max_delta": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gate_masked_future_samples": 0
+    },
+    "first_2s": {
+      "frames": [
+        1989,
+        2088
+      ],
+      "steps": 100,
+      "command_range_rad_s": [
+        -0.39959385991096497,
+        -0.23954223096370697
+      ],
+      "command_mean_rad_s": -0.34247055649757385,
+      "actual_mean_rad_s": -0.3449028730392456,
+      "yaw_rate_rmse_rad_s": 0.06928145885467529,
+      "yaw_error_rmse_deg": 4.673791885375977,
+      "yaw_error_max_deg": 5.8797407150268555,
+      "max_planar_command_m_s": 0.0,
+      "four_contact": 0.26,
+      "diagonal": 0.51,
+      "planned_diagonal_steps": 82,
+      "same_pair_fraction_given_planned": 0.0,
+      "opposite_pair_fraction_given_planned": 0.524390243902439,
+      "alternations": 3,
+      "longest_alternating_run": 3,
+      "max_actual_clearance_mm": [
+        10.269295692443848,
+        1.2402783632278442,
+        11.070016860961914,
+        12.325597763061523
+      ],
+      "teacher_leg_target_rmse_rad": 0.15160033106803894,
+      "lateral_slip_mm_s": 33.779266357421875,
+      "gate_zero_with_raw_turn_steps": 0,
+      "reversed_command_steps": 0,
+      "command_raw_max_delta": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gate_masked_future_samples": 0
+    },
+    "later": {
+      "frames": [
+        2089,
+        2204
+      ],
+      "steps": 116,
+      "command_range_rad_s": [
+        -0.3996295928955078,
+        -0.1997137814760208
+      ],
+      "command_mean_rad_s": -0.3284743130207062,
+      "actual_mean_rad_s": -0.29306116700172424,
+      "yaw_rate_rmse_rad_s": 0.08526763319969177,
+      "yaw_error_rmse_deg": 3.440140962600708,
+      "yaw_error_max_deg": 5.605125904083252,
+      "max_planar_command_m_s": 0.0,
+      "four_contact": 0.5344827586206896,
+      "diagonal": 0.43103448275862066,
+      "planned_diagonal_steps": 88,
+      "same_pair_fraction_given_planned": 0.13636363636363635,
+      "opposite_pair_fraction_given_planned": 0.3409090909090909,
+      "alternations": 4,
+      "longest_alternating_run": 4,
+      "max_actual_clearance_mm": [
+        10.17162036895752,
+        1.5911784172058105,
+        5.186079025268555,
+        10.472050666809082
+      ],
+      "teacher_leg_target_rmse_rad": 0.13168634474277496,
+      "lateral_slip_mm_s": 51.06855010986328,
+      "gate_zero_with_raw_turn_steps": 0,
+      "reversed_command_steps": 0,
+      "command_raw_max_delta": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gate_masked_future_samples": 0
+    }
+  },
+  {
+    "episode": 730744,
+    "policy": "teacher",
+    "condition": "early",
+    "source": "student120",
+    "turn": {
+      "first": 1976,
+      "last": 2204,
+      "sign": -1
+    },
+    "clip": 0,
+    "file": "730744/paired/730744_early_student120_teacher.npz",
+    "reason": "diagnostic_turn_end",
+    "initial_frame": 1989,
+    "restore_wheel_sensor_changed": false,
+    "steps": 216,
+    "nominal_turn": {
+      "first": 1976,
+      "last": 2204,
+      "sign": -1
+    },
+    "first_swing": 1983,
+    "task": [
+      0.14731311798095703,
+      -2.2490525245666504,
+      -0.40087589621543884,
+      0.0
+    ],
+    "first_command": [
+      -0.0,
+      0.0,
+      -0.23954223096370697,
+      0.4528477191925049,
+      1.9669532775878906e-06,
+      0.24903243780136108
+    ],
+    "yaw_error_deg": -4.2584452629089355,
+    "body_height_m": 0.42873382568359375,
+    "base_quaternion_wxyz": [
+      -0.5859423279762268,
+      -0.0009455013205297291,
+      -0.000573564728256315,
+      0.8103519678115845
+    ],
+    "last_action": [
+      0.27120256423950195,
+      0.011164233088493347,
+      0.010664823465049267,
+      -0.05196477100253105,
+      -0.13587357103824615,
+      0.0051850685849785805,
+      0.010112589225172997,
+      -0.0824035257101059,
+      0.06793053448200226,
+      -0.009539773687720299,
+      -0.0036306146066635847,
+      0.07860104739665985,
+      -0.21196752786636353,
+      -0.012252284213900566,
+      -0.0076247709803283215,
+      0.09485244750976562,
+      0.0012890211073681712,
+      -0.01396600529551506,
+      -0.07438468188047409,
+      -0.023119525983929634,
+      -7.027510491752764e-06,
+      0.00030269130365923047,
+      1.0
+    ],
+    "first_leg_target_rmse_rad": 0.09154035151004791,
+    "given_pose_target_height_mm": [
+      [
+        -51.48774337768555,
+        35.728721618652344,
+        38.98215103149414,
+        -45.83970260620117
+      ],
+      [
+        -45.99592971801758,
+        -16.06935691833496,
+        -3.5649375915527344,
+        -37.97630310058594
+      ]
+    ],
+    "initial_wheels": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "planned_wheels": [
+      true,
+      false,
+      false,
+      true
+    ],
+    "all": {
+      "frames": [
+        1989,
+        2204
+      ],
+      "steps": 216,
+      "command_range_rad_s": [
+        -0.3996295928955078,
+        -0.1997137814760208
+      ],
+      "command_mean_rad_s": -0.33495408296585083,
+      "actual_mean_rad_s": -0.31836649775505066,
+      "yaw_rate_rmse_rad_s": 0.057843003422021866,
+      "yaw_error_rmse_deg": 0.7623705863952637,
+      "yaw_error_max_deg": 4.2584452629089355,
+      "max_planar_command_m_s": 0.0,
+      "four_contact": 0.2916666666666667,
+      "diagonal": 0.6203703703703703,
+      "planned_diagonal_steps": 170,
+      "same_pair_fraction_given_planned": 0.7764705882352941,
+      "opposite_pair_fraction_given_planned": 0.0058823529411764705,
+      "alternations": 7,
+      "longest_alternating_run": 7,
+      "max_actual_clearance_mm": [
+        55.12430191040039,
+        56.97769546508789,
+        52.490325927734375,
+        55.40282440185547
+      ],
+      "teacher_leg_target_rmse_rad": 0.0,
+      "lateral_slip_mm_s": 21.644155502319336,
+      "gate_zero_with_raw_turn_steps": 0,
+      "reversed_command_steps": 0,
+      "command_raw_max_delta": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gate_masked_future_samples": 0
+    },
+    "first_2s": {
+      "frames": [
+        1989,
+        2088
+      ],
+      "steps": 100,
+      "command_range_rad_s": [
+        -0.39959385991096497,
+        -0.23954223096370697
+      ],
+      "command_mean_rad_s": -0.34247055649757385,
+      "actual_mean_rad_s": -0.30507391691207886,
+      "yaw_rate_rmse_rad_s": 0.0825437605381012,
+      "yaw_error_rmse_deg": 1.1132475137710571,
+      "yaw_error_max_deg": 4.2584452629089355,
+      "max_planar_command_m_s": 0.0,
+      "four_contact": 0.25,
+      "diagonal": 0.64,
+      "planned_diagonal_steps": 82,
+      "same_pair_fraction_given_planned": 0.7560975609756098,
+      "opposite_pair_fraction_given_planned": 0.012195121951219513,
+      "alternations": 3,
+      "longest_alternating_run": 3,
+      "max_actual_clearance_mm": [
+        55.12430191040039,
+        56.28262710571289,
+        52.17937088012695,
+        55.30704879760742
+      ],
+      "teacher_leg_target_rmse_rad": 0.0,
+      "lateral_slip_mm_s": 26.463586807250977,
+      "gate_zero_with_raw_turn_steps": 0,
+      "reversed_command_steps": 0,
+      "command_raw_max_delta": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gate_masked_future_samples": 0
+    },
+    "later": {
+      "frames": [
+        2089,
+        2204
+      ],
+      "steps": 116,
+      "command_range_rad_s": [
+        -0.3996295928955078,
+        -0.1997137814760208
+      ],
+      "command_mean_rad_s": -0.3284743130207062,
+      "actual_mean_rad_s": -0.32982563972473145,
+      "yaw_rate_rmse_rad_s": 0.018879929557442665,
+      "yaw_error_rmse_deg": 0.11777818948030472,
+      "yaw_error_max_deg": 0.2658992409706116,
+      "max_planar_command_m_s": 0.0,
+      "four_contact": 0.3275862068965517,
+      "diagonal": 0.603448275862069,
+      "planned_diagonal_steps": 88,
+      "same_pair_fraction_given_planned": 0.7954545454545454,
+      "opposite_pair_fraction_given_planned": 0.0,
+      "alternations": 3,
+      "longest_alternating_run": 3,
+      "max_actual_clearance_mm": [
+        55.11852264404297,
+        56.97769546508789,
+        52.490325927734375,
+        55.40282440185547
+      ],
+      "teacher_leg_target_rmse_rad": 0.0,
+      "lateral_slip_mm_s": 16.642457962036133,
+      "gate_zero_with_raw_turn_steps": 0,
+      "reversed_command_steps": 0,
+      "command_raw_max_delta": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gate_masked_future_samples": 0
+    }
+  }
+]

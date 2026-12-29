@@ -14,6 +14,7 @@ from supermimic.sugarv2.dynamic_reference import PLACE, TASK
 from supermimic.sugarv2.dynamic_wheels import wheel_contact_kinematics
 from supermimic.sugarv2.student_dagger import DaggerReplay
 from supermimic.sugarv2.student_dagger_alignment import LABEL_SHAPES
+from supermimic.sugarv2.student_gait_coverage import GaitCoverage, stage_key
 from supermimic.sugarv2.student_dagger_train import (
     healthy,
     open_lane,
@@ -91,18 +92,21 @@ class EventHistory:
         self.until[event] = self.tick + RECOVERY_CONTRACT["suffix"]
         return event
 
-    def record(self, replay, valid, event):
+    def record(self, replay, valid, event, *, provenance=False):
         # Each serial is written only during this physical tick, even if other
         # environments were filtered out. Never mark a slot after ring overwrite.
         ids = valid.nonzero().flatten()
         serials = torch.arange(replay.clock - len(ids), replay.clock)
         previous = self.previous[:, event & valid].flatten()
         keep = (previous >= replay.clock-replay.size) & (previous < replay.clock)
-        replay.data["gait_window"][previous[keep] % replay.capacity] = True
+        backfill = previous[keep] % replay.capacity
+        newly_marked = backfill[~replay.data["gait_window"][backfill]] if provenance else None
+        replay.data["gait_window"][backfill] = True
         row = self.previous[self.tick % len(self.previous)]
         row.fill_(-1)
         row[ids] = serials
         self.tick += 1
+        return newly_marked
 
     def state_dict(self):
         return vars(self).copy()
@@ -112,7 +116,7 @@ class EventHistory:
 
 
 class GaitRecovery:
-    def __init__(self, lane, replay, seed):
+    def __init__(self, lane, replay, seed, *, coverage=False):
         self.windows = SwingWindows(lane.bank)
         self.history = EventHistory(lane.count)
         self.replay = replay
@@ -120,6 +124,7 @@ class GaitRecovery:
         self.pending = [[], [], [], []]
         self.rng = torch.Generator().manual_seed(seed + 41)
         self.lane = None
+        self.coverage = GaitCoverage(len(lane.bank.paths)) if coverage else None
 
     def migrate_replay(self):
         if self.replay.data:
@@ -146,6 +151,9 @@ class GaitRecovery:
         # Reserve a small queue per carry/direction group, with unique clips
         # within each collection interval.
         qualified = event & (tracking[:, 0] <= .13) & (tracking[:, 1] <= .21) & (tracking[:, 2] <= .14)
+        if self.coverage is not None:
+            self.predicates = {"planned_swing": pair >= 0, "detector_eligible": allowed & (pair >= 0),
+                               "wrong": wrong, "events": event, "qualified": qualified}
         group = gate[:, PLACE].bool().long() * 2 + (inputs[2][:, 2] < 0).long()
         for i, queue in enumerate(self.pending):
             available = qualified & (group == i)
@@ -183,6 +191,21 @@ class GaitRecovery:
                   "environment": lane.rows, "episode": self.history.episode.clone(),
                   "physical_tick": torch.full_like(lane.rows, self.history.tick)}
         return event, fields, stats
+
+    def record(self, batch, valid, events):
+        retro = self.history.record(self.replay, valid, events, provenance=self.coverage is not None)
+        if self.coverage is None:
+            return {}
+        def tally(name, rows, mask):
+            key = stage_key(*(rows[k][mask] for k in ("target", "phase", "task", "command")))
+            return self.coverage.count(name, key, rows["clip"][mask])
+        online = valid & ~batch["teacher_executed"]
+        counts = {name: tally(name, batch, online & mask) for name, mask in self.predicates.items()}
+        counts["visits"] = tally("visits", batch, online)
+        counts["gait_tagged"] = tally("gait_tagged", batch, online & batch["gait_window"])
+        for index, count in enumerate(tally("gait_tagged", self.replay.data, retro)):
+            counts["gait_tagged"][index] += count
+        return counts
 
     @torch.no_grad()
     def collect_teacher(self, args, original, catalog, teacher, iteration):
@@ -254,6 +277,7 @@ class GaitRecovery:
             if keep.any():
                 batch = {"history": inputs[0], "task": inputs[1], "command": inputs[2],
                          "teacher_latent": z, "teacher_motion": motion, "phase": phases(lane.bank, clip, frame, gate),
+                         "target": gate[:, TASK], "clip": clip, "frame": frame,
                          "teacher_executed": torch.ones_like(alive), "group": gate[:, PLACE].bool().long()*2 +
                          (inputs[2][:, 2] < 0).long()}
                 data.append((lane.rows[keep], {key: value[keep] for key, value in batch.items()}))
@@ -263,15 +287,19 @@ class GaitRecovery:
         speed_error = (sums / ticks.clamp_min(1)).sqrt()
         accepted = ~invalid & reached & (alternations >= 2) & (ticks >= 25) & (speed_error <= .16)
         admitted = 0
+        labels_per_case = torch.zeros(lane.count, dtype=torch.long)
         for ids, batch in data:
             keep = accepted[ids]
-            self.pool.add({key: value[keep] for key, value in batch.items()})
+            rows = {key: value[keep] for key, value in batch.items()}
+            self.pool.add(rows)
+            labels_per_case[ids[keep]] += 1
             admitted += int(keep.sum())
         cases = [{key: value for key, value in job.items()
                   if key not in ("snapshot", "first_z", "first_command")} | {
             "accepted": bool(accepted[i]), "alternations": int(alternations[i]),
             "yaw_rate_rmse": float(speed_error[i]), "spin_steps": int(ticks[i]), "invalid": bool(invalid[i]),
             "min_yaw": float(yaw_min[i]) if yaw_min[i].isfinite() else None,
+            "admitted_rows": int(labels_per_case[i]),
         } for i, job in enumerate(jobs)]
         stats = {"iteration": iteration, "cases": cases, "collected": count, "accepted": int(accepted[:count].sum()),
                  "new_labels": admitted, "pool_rows": self.pool.size, "seconds": perf_counter() - start}
@@ -284,16 +312,24 @@ class GaitRecovery:
         online = replay.sample_adaptive(
             1024 - teacher_count, recent, sampler, recent_fraction, version, gait_quota=256)
         priority = online.pop("gait_sample")
-        data = {key: online[key] for key in LABEL_SHAPES}
+        keys = (*LABEL_SHAPES, "target", "clip") if self.coverage is not None else LABEL_SHAPES
+        data = {key: online[key] for key in keys}
         if teacher_count:
             ids = torch.randint(self.pool.size, (teacher_count,), generator=expert_rng)
             assert self.pool.data["teacher_executed"][ids].all()
             data = {key: torch.cat((value, self.pool.data[key][ids])) for key, value in data.items()}
-        mixed = fixed.mix(2048, expert_rng, online=data)
+        mixed = fixed.mix(2048, expert_rng, online=data, provenance=self.coverage is not None)
         source = torch.tensor([0] * 614 + [1] * 410 + [2] * len(priority) + [4] * teacher_count)
         source[1024:1024+len(priority)][priority] = 3
         mixed["recovery_source"] = source
         replay.last_sampling["gait_pool_counts"] = source.bincount(minlength=5).tolist()
+        if self.coverage is not None:
+            key = stage_key(mixed.pop("target"), mixed["phase"], mixed["task"], mixed["command"])
+            clips = mixed.pop("clip")
+            replay.last_sampling["gait_stage_draws"] = [
+                self.coverage.count(f"draw_{i}", key[source == i], clips[source == i])
+                for i in range(5)
+            ]
         return mixed
 
     def state_dict(self):
@@ -303,6 +339,9 @@ class GaitRecovery:
     def load_state_dict(self, saved):
         self.history.load_state_dict(saved["history"])
         self.pool.load_state_dict(saved["pool"])
+        if self.pool.data:
+            for key in ("target", "clip", "frame"):
+                self.pool.data.setdefault(key, torch.full((self.pool.capacity,), -1, dtype=torch.long))
         self.pending = saved["pending"]
         self.rng.set_state(saved["rng"])
 

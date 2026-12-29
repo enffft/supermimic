@@ -693,7 +693,9 @@ class PhysicalDagger:
         replay_start = perf_counter()
         self.replay.add({k: v[valid] for k, v in batch.items()})
         if self.gait is not None:
-            self.gait.history.record(self.replay, valid, gait_events)
+            counts = self.gait.record(batch, valid, gait_events)
+            if counts:
+                gait_stats["gait_stage_collection"] = counts
             self.gait.history.clear((switch & ~ending).nonzero().flatten())
         replay_s = perf_counter() - replay_start
         failures = valid & (ending if self.adaptive else (done | severe)) & ~events[-1]
@@ -880,7 +882,8 @@ def train_lane(args, original, lane, development, *, catalog=None, gait_resource
         if turn_fraction:
             turn_entries = TurnEntryWindows(references)
         fixed = FixedPhysicalReplay(args.adaptive_normal, args.adaptive_disturbed, identity,
-                                    references, args.clean, args.seed, turn_entries=turn_entries)
+                                    references, args.clean, args.seed, turn_entries=turn_entries,
+                                    provenance=getattr(args, "gait_coverage", False))
         if fixed.pool_sha256 != pool_hash:
             raise ValueError("Disturbance experts and online reset must share the same physical RSI")
     replay = DaggerReplay(args.replay_capacity)
@@ -890,7 +893,9 @@ def train_lane(args, original, lane, development, *, catalog=None, gait_resource
     if getattr(args, "gait_recovery", False):
         from supermimic.sugarv2.student_gait_recovery import GaitRecovery, RECOVERY_CONTRACT
 
-        gait = collector.gait = GaitRecovery(lane, replay, args.seed)
+        gait = collector.gait = GaitRecovery(lane, replay, args.seed,
+                                             coverage=getattr(args, "gait_coverage", False))
+        starts.gait_coverage = gait.coverage
         gait_resources.append(gait)
     initialize_gait = False
     latent_weight = 0. if getattr(args, "diagnostic_latent_ablation", False) else .1
@@ -914,6 +919,7 @@ def train_lane(args, original, lane, development, *, catalog=None, gait_resource
         raise ValueError("Anchor initialization requires a positive fraction")
     development_contract = {"paths": [str(Path(r["path"]).resolve()) for r in development],
                             "steps": args.eval_steps}
+    eval_env_batch = getattr(args, "eval_env_batch", None)
     contract = {
         "anchor_fraction": anchor_fraction,
         "latent_weight": latent_weight,
@@ -959,6 +965,10 @@ def train_lane(args, original, lane, development, *, catalog=None, gait_resource
         contract["turn_entry_sampling"] = turn_entries.contract | {"fraction_per_pool": turn_fraction}
     if gait is not None:
         contract["gait_recovery"] = RECOVERY_CONTRACT
+    if eval_env_batch is not None:
+        # Keep the training reference contract and explicitly identify scores
+        # produced with a different evaluation batch size.
+        development_contract = development_contract | {"env_batch": eval_env_batch}
     iteration, spent, best, best_policy = 0, 0.0, None, None
     expert_start_iteration = None
     if args.resume:
@@ -1029,15 +1039,15 @@ def train_lane(args, original, lane, development, *, catalog=None, gait_resource
             expert_start_iteration = iteration if initialize_expert else saved["expert_start_iteration"]
         best_policy = saved["best_policy"]
         same_development = (adaptive or bool(anchor_fraction)) and saved.get("development_contract") == development_contract
-        if initialize_turn_entries or initialize_gait:
+        if initialize_turn_entries or initialize_gait or (gait is not None and gait.coverage is not None):
             restored = physical_snapshot(lane, history, reward, lane.rows)
             for key in ("qpos", "qvel", "gate", "frame", "controls", "observation_history", "history_ready"):
                 torch.testing.assert_close(restored[key], saved["physical"][key], rtol=0, atol=1e-6)
-            name = "gait_recovery" if initialize_gait else "turn_entry"
+            name = "gait_recovery" if initialize_gait else "turn_entry" if initialize_turn_entries else "gait_resume"
             write_json(args.output / f"{name}_migration.json", {
                 "source": str(path.resolve()), "source_sha256": digest(path), "source_iteration": iteration,
                 "source_elapsed_s": spent, "sampling": contract[
-                    "gait_recovery" if initialize_gait else "turn_entry_sampling"], "restore_verified": True,
+                    "turn_entry_sampling" if initialize_turn_entries else "gait_recovery"], "restore_verified": True,
             })
         if initialize_expert or initialize_turn_entries or initialize_gait or (
                 not same_development and getattr(args, "dev_per_count", 1) != 1):
@@ -1091,10 +1101,20 @@ def train_lane(args, original, lane, development, *, catalog=None, gait_resource
         student.eval()
         extra = {}
         if adaptive:
-            rows = evaluate_motion(args, original, student, development, folder / "normal",
-                                   recovery_options=recovery_options)
-            disturbed = evaluate_motion(args, original, student, development, folder / "moderate",
-                                         strength=1., recovery_options=recovery_options)
+            def run_condition(label, strength):
+                if eval_env_batch is None:
+                    return evaluate_motion(args, original, student, development, folder / label,
+                                           strength=strength, recovery_options=recovery_options)
+                measured = []
+                for start in range(0, len(development), eval_env_batch):
+                    measured.extend(evaluate_motion(
+                        args, original, student, development[start:start + eval_env_batch],
+                        folder / label / f"batch_{start:02d}", strength=strength,
+                        recovery_options=recovery_options))
+                return measured
+
+            rows = run_condition("normal", 0.)
+            disturbed = run_condition("moderate", 1.)
             validation = evaluate_alignment(student, fixed.validation, args.batch, args.device, motion_only=True)
             ranked = motion_rank(rows, disturbed, validation["all"]["loss"])
             extra = {"disturbed": disturbed, "expert_validation": validation}
@@ -1168,6 +1188,10 @@ def train_lane(args, original, lane, development, *, catalog=None, gait_resource
             best_link = args.output / "best_state.tmp"
             best_link.symlink_to(folder.name)
             best_link.replace(args.output / "best_state")
+        if gait is not None and gait.coverage is not None:
+            write_json(folder / "gait_coverage_layouts.json", {
+                "layouts": gait.coverage.layout_counts(), "rsi_starts_by_stage": starts.gait_start_counts.tolist(),
+            })
         log_overhead("checkpoint", started_at)
 
     stop_block = iteration + getattr(args, "additional_blocks", 0) if getattr(args, "additional_blocks", None) else float("inf")

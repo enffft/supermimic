@@ -116,6 +116,10 @@ def parse_args(argv=None):
     training.add_argument("--checkpoint-every-minutes", type=float)
     training.add_argument("--interval-from-resume", action="store_true",
                           help="Measure periodic evaluation and checkpoint intervals from the resumed state")
+    training.add_argument("--eval-env-batch", type=int,
+                          help="Parallel physical environments per adaptive development evaluation")
+    training.add_argument("--gait-coverage", action="store_true",
+                          help="Record ball-index and stage statistics without changing gait sampling")
     training.add_argument("--eval-steps", type=int, default=11100)
     for command in (evaluate, play):
         command.add_argument("--checkpoint", type=Path, required=True)
@@ -172,6 +176,10 @@ def parse_args(argv=None):
     if args.mode == "align" and args.replay_checkpoint and (not args.warm_start or args.batch < 2):
         parser.error("Corrective alignment requires --warm-start and a batch of at least two")
     if args.mode == "train":
+        if args.eval_env_batch is not None and (args.eval_env_batch < 1 or not args.adaptive_normal):
+            parser.error("--eval-env-batch requires a positive adaptive evaluation batch")
+        if args.gait_coverage and not args.gait_recovery:
+            parser.error("--gait-coverage requires --gait-recovery")
         if args.interval_from_resume and not args.resume:
             parser.error("Intervals measured from a resumed state require --resume")
         if args.gait_recovery and (not args.adaptive_normal or not args.resume or args.batch != 2048

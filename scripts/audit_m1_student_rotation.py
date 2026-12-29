@@ -95,7 +95,8 @@ def compare_state(lane, ids, snapshots, history, reward, severe):
 
 @torch.inference_mode()
 def simulate(
-    args, original, catalog, contracts, models, trials, plan, destination, *, snapshots=None
+    args, original, catalog, contracts, models, trials, plan, destination, *, snapshots=None,
+    capture_frames=None,
 ):
     destination.mkdir()
     lane = open_lane(args, original, catalog, destination / "scene.xml", len(trials))
@@ -124,7 +125,20 @@ def simulate(
         initial_frame = lane.frame.clone()
         for tick in range(args.max_steps):
             ids = alive.nonzero().flatten()
-            if snapshots is None:
+            if capture_frames is not None:
+                for i in ids.tolist():
+                    trial = trials[i]
+                    if int(lane.gate[i, TASK]) != 1 or not history.ready[i]:
+                        continue
+                    for name, frame in capture_frames[trial.episode].items():
+                        key = trial.episode, name
+                        if int(lane.frame[i]) == frame and key not in extracted:
+                            extracted[key] = (
+                                physical_snapshot(lane, history, reward, lane.rows[i : i + 1]),
+                                {k: v[i : i + 1].clone() for k, v in severe.state_dict().items()},
+                                lane.wheel_ground_contacts[i : i + 1].clone(),
+                            )
+            elif snapshots is None:
                 pre = lane.state()
                 for i in ids.tolist():
                     trial = trials[i]
@@ -236,7 +250,7 @@ def simulate(
             abort = severe_flag & students
             terminal = done | abort | ~valid
             outcome = torch.where(abort, 10, torch.where(~valid, 11, lane.end_reason)).clone()
-            completed = (frame >= ends) | switch
+            completed = (frame >= ends) | (switch if capture_frames is None else False)
             values |= {"events": torch.stack(events, -1), "valid": valid, "reason": outcome}
             saved_rows = {k: v[ids].numpy() for k, v in values.items()}
             for j, i in enumerate(ids.tolist()):

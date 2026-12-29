@@ -214,7 +214,8 @@ class TurnEntryWindows:
 
 
 class FixedPhysicalReplay:
-    def __init__(self, normal, disturbed, identity, references, clean, seed, *, turn_entries=None):
+    def __init__(self, normal, disturbed, identity, references, clean, seed, *, turn_entries=None,
+                 provenance=False):
         self.train = {}
         self.validation = []
         self.ends = {}
@@ -236,7 +237,8 @@ class FixedPhysicalReplay:
             self.reference[kind] = {"manifest": str(manifest), "sha256": digest(manifest)}
             if kind == "disturbed":
                 self.pool_sha256 = meta["pool_sha256"]
-            self.train[kind] = self.load_shards(root, meta["train"], turn_entries=turn_entries)
+            self.train[kind] = self.load_shards(root, meta["train"], turn_entries=turn_entries,
+                                                provenance=provenance)
             self.ends[kind] = torch.tensor([len(x["phase"]) for x in self.train[kind]]).cumsum(0)
             if turn_entries is not None:
                 indices = torch.cat([shard["turn_entry"] for shard in self.train[kind]]).nonzero().flatten()
@@ -254,7 +256,7 @@ class FixedPhysicalReplay:
                 self.validation = self.load_shards(root, meta["validation"], turn_entries=val_windows)
 
     @staticmethod
-    def load_shards(root, split, *, turn_entries=None):
+    def load_shards(root, split, *, turn_entries=None, provenance=False):
         result = []
         for shard in split["shards"]:
             path = root / shard["file"]
@@ -266,6 +268,8 @@ class FixedPhysicalReplay:
             ):
                 raise ValueError(f"Invalid expert data: {path}")
             values = {k: data[k] for k in LABEL_SHAPES}
+            if provenance:
+                values.update({k: data[k] for k in ("target", "clip")})
             if turn_entries is not None:
                 values["turn_entry"] = turn_entries.rows(data)
             result.append(values)
@@ -288,7 +292,7 @@ class FixedPhysicalReplay:
                 parts.append({k: v[local] for k, v in shard.items()})
         return {k: torch.cat([p[k] for p in parts]) for k in parts[0]}
 
-    def mix(self, count, generator, *, online=None, turn_fraction=0.):
+    def mix(self, count, generator, *, online=None, turn_fraction=0., provenance=False):
         normal = round(count * (0.5 if online is None else 0.3))
         disturbed = count - normal if online is None else round(count * 0.2)
         pieces = [
@@ -298,6 +302,8 @@ class FixedPhysicalReplay:
         if online is not None:
             pieces.append(online)
         parts = {k: torch.cat([p[k] for p in pieces]) for k in LABEL_SHAPES}
+        if provenance:
+            parts.update({k: torch.cat([p[k] for p in pieces]) for k in ("target", "clip")})
         if turn_fraction:
             parts["turn_entry"] = torch.cat([p["turn_entry"] for p in pieces])
         parts["data_pool"] = torch.repeat_interleave(

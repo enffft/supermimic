@@ -12,6 +12,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
+from summarize_m1_student_rotation import alternations
 
 PAIRS = np.asarray(((True, False, False, True), (False, True, True, False)))
 
@@ -37,11 +38,6 @@ def runs(mask):
     edges = np.r_[0, np.flatnonzero(mask[1:] != mask[:-1]) + 1, len(mask)]
     return [(int(edges[index]), int(edges[index + 1] - 1))
             for index in range(len(edges) - 1) if mask[edges[index]]]
-
-
-def alternations(values):
-    valid = values >= 0
-    return int(np.sum(valid[1:] & valid[:-1] & (values[1:] != values[:-1])))
 
 
 def analyze_trace(trace_path, reference_path):
@@ -73,8 +69,8 @@ def analyze_trace(trace_path, reference_path):
             "planned_actual_pair_match": float(
                 (actual[planned] == reference_pair[frames][planned]).mean()
             ) if planned.any() else None,
-            "actual_alternations": alternations(actual),
-            "planned_alternations": alternations(reference_pair[frames]),
+            "actual_alternations": alternations(trace["wheel_contact"][start : end + 1])[0],
+            "planned_alternations": alternations(reference["contact_mask"][frames])[0],
             "yaw_command_mean": float(yaw_command.mean()),
             "yaw_rate_rmse": float(np.sqrt(np.mean((actual_yaw - yaw_command) ** 2))),
             "knee_target_reference_rmse": float(np.sqrt(np.mean(knee_error ** 2))),
@@ -85,7 +81,6 @@ def analyze_trace(trace_path, reference_path):
         turn_rows.append(row)
 
     task_change = np.flatnonzero(trace["task"][1:] != trace["task"][:-1]) + 1
-    switch = int(task_change[0]) if len(task_change) else None
     first_turn = turn_rows[2] if len(turn_rows) >= 3 else None
     mismatch = np.sqrt(np.mean((trace["knee_target"] - trace["knee_reference"]) ** 2, axis=1))
     mismatch_rows = np.flatnonzero((np.arange(len(mismatch)) >= (first_turn or {"start_trace_frame": 0})["start_trace_frame"]) & (mismatch > 0.10))

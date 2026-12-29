@@ -1,0 +1,545 @@
+{
+  "horizon": 16,
+  "num_envs": 128,
+  "directions": 6,
+  "initial_cohorts": {
+    "negative_stand": 43,
+    "negative_rsi": 31,
+    "positive_stand": 37,
+    "positive_rsi": 17,
+    "low_speed": 84,
+    "mid_high_speed": 44
+  },
+  "baseline_boundaries": 0,
+  "scales": {
+    "0.0003": {
+      "all": {
+        "count": 768,
+        "cosine": 0.5347793102264404,
+        "batch_gradient_cosine": 0.7076650857925415,
+        "relative_l2_error": 0.8461402058601379,
+        "median_absolute_error": 0.0007863342761993408,
+        "p95_absolute_error": 0.007943511009216309
+      },
+      "same_signatures": {
+        "count": 124,
+        "cosine": 0.9999860525131226,
+        "batch_gradient_cosine": 0.9999847412109375,
+        "relative_l2_error": 0.005284879356622696,
+        "median_absolute_error": 0.0006193295121192932,
+        "p95_absolute_error": 0.003025119425728917
+      },
+      "changes": {
+        "episode": 0,
+        "phase": 23,
+        "contact": 57,
+        "solver_iteration": 641
+      },
+      "cohorts": {
+        "negative_stand": {
+          "count": 258,
+          "cosine": 0.9999779462814331,
+          "batch_gradient_cosine": 0.9999991059303284,
+          "relative_l2_error": 0.006753396708518267,
+          "median_absolute_error": 0.0010921955108642578,
+          "p95_absolute_error": 0.005959826055914164
+        },
+        "negative_rsi": {
+          "count": 186,
+          "cosine": 0.2384990006685257,
+          "batch_gradient_cosine": 0.4980561137199402,
+          "relative_l2_error": 0.9763163328170776,
+          "median_absolute_error": 0.00044423341751098633,
+          "p95_absolute_error": 2.384164333343506
+        },
+        "positive_stand": {
+          "count": 222,
+          "cosine": 0.9999676942825317,
+          "batch_gradient_cosine": 0.9999995231628418,
+          "relative_l2_error": 0.008048913441598415,
+          "median_absolute_error": 0.0010368973016738892,
+          "p95_absolute_error": 0.004713260103017092
+        },
+        "positive_rsi": {
+          "count": 102,
+          "cosine": 0.9985209107398987,
+          "batch_gradient_cosine": 0.9999041557312012,
+          "relative_l2_error": 0.054799795150756836,
+          "median_absolute_error": 0.0004213601350784302,
+          "p95_absolute_error": 0.04426966607570648
+        },
+        "low_speed": {
+          "count": 504,
+          "cosine": 0.9999285340309143,
+          "batch_gradient_cosine": 0.9999868869781494,
+          "relative_l2_error": 0.011977769434452057,
+          "median_absolute_error": 0.0011211037635803223,
+          "p95_absolute_error": 0.0064084092155098915
+        },
+        "mid_high_speed": {
+          "count": 264,
+          "cosine": -0.09314360469579697,
+          "batch_gradient_cosine": -0.5264340043067932,
+          "relative_l2_error": 1.0257107019424438,
+          "median_absolute_error": 0.00041140615940093994,
+          "p95_absolute_error": 0.05310380086302757
+        }
+      },
+      "largest_errors": [
+        {
+          "direction": 0,
+          "lane": 119,
+          "speed": -0.11999999731779099,
+          "rsi": true,
+          "analytic": -0.280338317155838,
+          "finite_difference": 4.940728187561035,
+          "changed": [
+            "phase",
+            "contact",
+            "solver_iteration"
+          ]
+        },
+        {
+          "direction": 3,
+          "lane": 119,
+          "speed": -0.11999999731779099,
+          "rsi": true,
+          "analytic": 0.2399403601884842,
+          "finite_difference": -4.97967004776001,
+          "changed": [
+            "phase",
+            "contact",
+            "solver_iteration"
+          ]
+        },
+        {
+          "direction": 5,
+          "lane": 119,
+          "speed": -0.11999999731779099,
+          "rsi": true,
+          "analytic": -0.23395928740501404,
+          "finite_difference": 4.984537601470947,
+          "changed": [
+            "phase",
+            "contact",
+            "solver_iteration"
+          ]
+        },
+        {
+          "direction": 1,
+          "lane": 119,
+          "speed": -0.11999999731779099,
+          "rsi": true,
+          "analytic": -0.15899044275283813,
+          "finite_difference": 5.0577521324157715,
+          "changed": [
+            "phase",
+            "contact",
+            "solver_iteration"
+          ]
+        },
+        {
+          "direction": 4,
+          "lane": 119,
+          "speed": -0.11999999731779099,
+          "rsi": true,
+          "analytic": -0.09824931621551514,
+          "finite_difference": 5.1146745681762695,
+          "changed": [
+            "phase",
+            "contact",
+            "solver_iteration"
+          ]
+        },
+        {
+          "direction": 2,
+          "lane": 119,
+          "speed": -0.11999999731779099,
+          "rsi": true,
+          "analytic": -0.044128239154815674,
+          "finite_difference": -5.250473499298096,
+          "changed": [
+            "phase",
+            "contact",
+            "solver_iteration"
+          ]
+        },
+        {
+          "direction": 0,
+          "lane": 57,
+          "speed": -0.18000000715255737,
+          "rsi": true,
+          "analytic": -0.2958955466747284,
+          "finite_difference": 2.092818260192871,
+          "changed": [
+            "contact",
+            "solver_iteration"
+          ]
+        },
+        {
+          "direction": 3,
+          "lane": 57,
+          "speed": -0.18000000715255737,
+          "rsi": true,
+          "analytic": 0.22999604046344757,
+          "finite_difference": -2.1582841873168945,
+          "changed": [
+            "contact",
+            "solver_iteration"
+          ]
+        }
+      ]
+    },
+    "0.001": {
+      "all": {
+        "count": 768,
+        "cosine": 0.8812906742095947,
+        "batch_gradient_cosine": 0.9892172813415527,
+        "relative_l2_error": 0.47273772954940796,
+        "median_absolute_error": 0.0005704760551452637,
+        "p95_absolute_error": 0.015656758099794388
+      },
+      "same_signatures": {
+        "count": 10,
+        "cosine": 0.9999994039535522,
+        "batch_gradient_cosine": 0.9999989867210388,
+        "relative_l2_error": 0.0010146487038582563,
+        "median_absolute_error": 0.0002625994384288788,
+        "p95_absolute_error": 0.0006212905282154679
+      },
+      "changes": {
+        "episode": 0,
+        "phase": 70,
+        "contact": 123,
+        "solver_iteration": 757
+      },
+      "cohorts": {
+        "negative_stand": {
+          "count": 258,
+          "cosine": 0.9477019906044006,
+          "batch_gradient_cosine": 0.9992072582244873,
+          "relative_l2_error": 0.3203912079334259,
+          "median_absolute_error": 0.0005970299243927002,
+          "p95_absolute_error": 0.005515428259968758
+        },
+        "negative_rsi": {
+          "count": 186,
+          "cosine": 0.7030963897705078,
+          "batch_gradient_cosine": 0.9865278005599976,
+          "relative_l2_error": 0.7160899043083191,
+          "median_absolute_error": 0.0004240274429321289,
+          "p95_absolute_error": 0.7187586426734924
+        },
+        "positive_stand": {
+          "count": 222,
+          "cosine": 0.9750867486000061,
+          "batch_gradient_cosine": 0.999407947063446,
+          "relative_l2_error": 0.2218366265296936,
+          "median_absolute_error": 0.0007115155458450317,
+          "p95_absolute_error": 0.004344569053500891
+        },
+        "positive_rsi": {
+          "count": 102,
+          "cosine": 0.9977949857711792,
+          "batch_gradient_cosine": 0.9998956322669983,
+          "relative_l2_error": 0.06749774515628815,
+          "median_absolute_error": 0.000506620854139328,
+          "p95_absolute_error": 0.03348011150956154
+        },
+        "low_speed": {
+          "count": 504,
+          "cosine": 0.9723987579345703,
+          "batch_gradient_cosine": 0.9974160194396973,
+          "relative_l2_error": 0.23371769487857819,
+          "median_absolute_error": 0.0007761865854263306,
+          "p95_absolute_error": 0.007529018446803093
+        },
+        "mid_high_speed": {
+          "count": 264,
+          "cosine": 0.2008572816848755,
+          "batch_gradient_cosine": -0.1607242226600647,
+          "relative_l2_error": 1.0158908367156982,
+          "median_absolute_error": 0.00029774010181427,
+          "p95_absolute_error": 0.7138615846633911
+        }
+      },
+      "largest_errors": [
+        {
+          "direction": 5,
+          "lane": 100,
+          "speed": -0.07000000029802322,
+          "rsi": false,
+          "analytic": -0.4906703531742096,
+          "finite_difference": -2.1124184131622314,
+          "changed": [
+            "phase",
+            "contact",
+            "solver_iteration"
+          ]
+        },
+        {
+          "direction": 0,
+          "lane": 100,
+          "speed": -0.07000000029802322,
+          "rsi": false,
+          "analytic": -0.3045556843280792,
+          "finite_difference": -1.9149482250213623,
+          "changed": [
+            "phase",
+            "contact",
+            "solver_iteration"
+          ]
+        },
+        {
+          "direction": 0,
+          "lane": 119,
+          "speed": -0.11999999731779099,
+          "rsi": true,
+          "analytic": -0.280338317155838,
+          "finite_difference": 1.2920498847961426,
+          "changed": [
+            "contact",
+            "solver_iteration"
+          ]
+        },
+        {
+          "direction": 3,
+          "lane": 119,
+          "speed": -0.11999999731779099,
+          "rsi": true,
+          "analytic": 0.2399403601884842,
+          "finite_difference": -1.329571008682251,
+          "changed": [
+            "phase",
+            "contact",
+            "solver_iteration"
+          ]
+        },
+        {
+          "direction": 5,
+          "lane": 119,
+          "speed": -0.11999999731779099,
+          "rsi": true,
+          "analytic": -0.23395928740501404,
+          "finite_difference": 1.3329386711120605,
+          "changed": [
+            "phase",
+            "contact",
+            "solver_iteration"
+          ]
+        },
+        {
+          "direction": 1,
+          "lane": 119,
+          "speed": -0.11999999731779099,
+          "rsi": true,
+          "analytic": -0.15899044275283813,
+          "finite_difference": 1.407623291015625,
+          "changed": [
+            "phase",
+            "contact",
+            "solver_iteration"
+          ]
+        },
+        {
+          "direction": 4,
+          "lane": 119,
+          "speed": -0.11999999731779099,
+          "rsi": true,
+          "analytic": -0.09824931621551514,
+          "finite_difference": 1.4646351337432861,
+          "changed": [
+            "phase",
+            "contact",
+            "solver_iteration"
+          ]
+        },
+        {
+          "direction": 2,
+          "lane": 119,
+          "speed": -0.11999999731779099,
+          "rsi": true,
+          "analytic": -0.044128239154815674,
+          "finite_difference": -1.6011297702789307,
+          "changed": [
+            "phase",
+            "contact",
+            "solver_iteration"
+          ]
+        }
+      ]
+    },
+    "0.004": {
+      "all": {
+        "count": 768,
+        "cosine": 0.8849444389343262,
+        "batch_gradient_cosine": 0.9938145875930786,
+        "relative_l2_error": 0.4864368438720703,
+        "median_absolute_error": 0.002422936260700226,
+        "p95_absolute_error": 0.23384685814380646
+      },
+      "same_signatures": null,
+      "changes": {
+        "episode": 0,
+        "phase": 183,
+        "contact": 291,
+        "solver_iteration": 768
+      },
+      "cohorts": {
+        "negative_stand": {
+          "count": 258,
+          "cosine": 0.8716763257980347,
+          "batch_gradient_cosine": 0.9951599836349487,
+          "relative_l2_error": 0.5579004287719727,
+          "median_absolute_error": 0.0030447542667388916,
+          "p95_absolute_error": 0.39793387055397034
+        },
+        "negative_rsi": {
+          "count": 186,
+          "cosine": 0.95719313621521,
+          "batch_gradient_cosine": 0.9981627464294434,
+          "relative_l2_error": 0.29433897137641907,
+          "median_absolute_error": 0.0015765586867928505,
+          "p95_absolute_error": 0.24318477511405945
+        },
+        "positive_stand": {
+          "count": 222,
+          "cosine": 0.9818328619003296,
+          "batch_gradient_cosine": 0.9998454451560974,
+          "relative_l2_error": 0.18995879590511322,
+          "median_absolute_error": 0.0027008578181266785,
+          "p95_absolute_error": 0.031631577759981155
+        },
+        "positive_rsi": {
+          "count": 102,
+          "cosine": 0.9874334335327148,
+          "batch_gradient_cosine": 0.9995187520980835,
+          "relative_l2_error": 0.15856465697288513,
+          "median_absolute_error": 0.0015958454459905624,
+          "p95_absolute_error": 0.06707720458507538
+        },
+        "low_speed": {
+          "count": 504,
+          "cosine": 0.8918192386627197,
+          "batch_gradient_cosine": 0.9885685443878174,
+          "relative_l2_error": 0.47801703214645386,
+          "median_absolute_error": 0.0025795698165893555,
+          "p95_absolute_error": 0.04083259031176567
+        },
+        "mid_high_speed": {
+          "count": 264,
+          "cosine": 0.7356348633766174,
+          "batch_gradient_cosine": 0.6309996843338013,
+          "relative_l2_error": 0.709291398525238,
+          "median_absolute_error": 0.002084791660308838,
+          "p95_absolute_error": 0.24285560846328735
+        }
+      },
+      "largest_errors": [
+        {
+          "direction": 0,
+          "lane": 87,
+          "speed": -0.019999999552965164,
+          "rsi": false,
+          "analytic": -1.0737848281860352,
+          "finite_difference": -3.3530220985412598,
+          "changed": [
+            "contact",
+            "solver_iteration"
+          ]
+        },
+        {
+          "direction": 1,
+          "lane": 9,
+          "speed": -0.019999999552965164,
+          "rsi": false,
+          "analytic": -1.0852700471878052,
+          "finite_difference": -3.0496344566345215,
+          "changed": [
+            "phase",
+            "contact",
+            "solver_iteration"
+          ]
+        },
+        {
+          "direction": 3,
+          "lane": 9,
+          "speed": -0.019999999552965164,
+          "rsi": false,
+          "analytic": 0.9286181926727295,
+          "finite_difference": 2.8865933418273926,
+          "changed": [
+            "phase",
+            "contact",
+            "solver_iteration"
+          ]
+        },
+        {
+          "direction": 4,
+          "lane": 9,
+          "speed": -0.019999999552965164,
+          "rsi": false,
+          "analytic": -0.5209953188896179,
+          "finite_difference": -2.4760663509368896,
+          "changed": [
+            "phase",
+            "contact",
+            "solver_iteration"
+          ]
+        },
+        {
+          "direction": 0,
+          "lane": 30,
+          "speed": -0.019999999552965164,
+          "rsi": false,
+          "analytic": -1.0462257862091064,
+          "finite_difference": -2.9956698417663574,
+          "changed": [
+            "phase",
+            "contact",
+            "solver_iteration"
+          ]
+        },
+        {
+          "direction": 0,
+          "lane": 9,
+          "speed": -0.019999999552965164,
+          "rsi": false,
+          "analytic": -1.0446122884750366,
+          "finite_difference": -2.9919073581695557,
+          "changed": [
+            "phase",
+            "contact",
+            "solver_iteration"
+          ]
+        },
+        {
+          "direction": 2,
+          "lane": 9,
+          "speed": -0.019999999552965164,
+          "rsi": false,
+          "analytic": 0.25179439783096313,
+          "finite_difference": 2.182997703552246,
+          "changed": [
+            "phase",
+            "contact",
+            "solver_iteration"
+          ]
+        },
+        {
+          "direction": 5,
+          "lane": 30,
+          "speed": -0.019999999552965164,
+          "rsi": false,
+          "analytic": -1.689985990524292,
+          "finite_difference": -3.599360466003418,
+          "changed": [
+            "phase",
+            "contact",
+            "solver_iteration"
+          ]
+        }
+      ]
+    }
+  }
+}

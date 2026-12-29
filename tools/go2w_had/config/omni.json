@@ -1,0 +1,25 @@
+{
+  "num_envs": 2048,
+  "horizon": 16,
+  "seed": 0,
+  "gamma": 0.99,
+  "gae_lambda": 0.95,
+  "actor_lr": 0.0003,
+  "critic_lr": 0.001,
+  "critic_epochs": 4,
+  "critic_minibatches": 4,
+  "target_decay": 0.995,
+  "gradient_clip": 1.0,
+  "action_noise": 0.1,
+  "rsi_fraction": 0.4,
+  "episode_steps": 500,
+  "stop_steps": 40,
+  "duration_seconds": 18000,
+  "checkpoint_seconds": 1800,
+  "task": "omni",
+  "switch_fraction": 0.2,
+  "switch_range_steps": [
+    200,
+    250
+  ]
+}

@@ -13,7 +13,7 @@ from mujoco import mjtGeom
 
 from .physics import PhysicsState, RolloutPhysics, stock_collision
 from .policy import HISTORY, actor_frame, append
-from .reference_tracking import ReferenceTracking, motion_features
+from .reference_tracking import CATEGORIES, ReferenceTracking, body_twist, motion_features
 
 
 @dataclass(kw_only=True)
@@ -48,7 +48,7 @@ class FixedCommand:
             heading_command=False,
             debug_vis=False,
             ranges=UniformVelocityCommandCfg.Ranges(
-                lin_vel_x=(0.0, 0.0), lin_vel_y=(-0.4, 0.4), ang_vel_z=(0.0, 0.0)
+                lin_vel_x=(-0.5, 1.0), lin_vel_y=(-0.4, 0.4), ang_vel_z=(-1.0, 1.0)
             ),
         )
 
@@ -118,6 +118,8 @@ class Episode(NamedTuple):
     reference_id: torch.Tensor
     age: torch.Tensor
     rsi: torch.Tensor
+    next_reference_id: torch.Tensor
+    switch_at: torch.Tensor
 
 
 class Transition(NamedTuple):
@@ -129,6 +131,8 @@ class Transition(NamedTuple):
     fall: torch.Tensor
     collision: torch.Tensor
     overflow: torch.Tensor
+    category: torch.Tensor
+    velocity_error: torch.Tensor
 
 
 def lanes(mask, fresh, old):
@@ -140,6 +144,9 @@ class Environment:
         self.device = device
         self.settings = settings
         self.num_envs = settings["num_envs"]
+        self.task = settings.get("task", "lateral")
+        self.switch_fraction = settings.get("switch_fraction", 0.0)
+        self.switch_range = settings.get("switch_range_steps", (200, 250))
         self.rng = torch.Generator(device=device).manual_seed(settings["seed"] + 1)
         self.env, self.bridge, _ = make_mjlab(
             self.num_envs, settings["seed"], device, settings["episode_steps"] * 0.02
@@ -151,7 +158,12 @@ class Environment:
         self.limits = robot.soft_joint_pos_limits[0, self.bridge.legs]
         self.physics = RolloutPhysics(self.env, self.bridge)
         self.reference = ReferenceTracking(
-            motion_bank, self.default_q, self.env.step_dt, device, compile_search=compile_search
+            motion_bank,
+            self.default_q,
+            self.env.step_dt,
+            device,
+            compile_search=compile_search,
+            task=self.task,
         )
         self.stand = PhysicsState.capture(self.env.sim.data)
         self.stand.qpos[:, :2] = self.env.scene.env_origins[:, :2]
@@ -166,11 +178,35 @@ class Environment:
         self.stop_at = settings["episode_steps"] - settings["stop_steps"]
         if not settings["stop_steps"]:
             self.stop_at += 1
+        self.episode_starts = torch.zeros(len(CATEGORIES), dtype=torch.long, device=device)
+        self.scheduled_episodes = torch.zeros((), dtype=torch.long, device=device)
+        if self.switch_fraction and (
+            self.task != "omni"
+            or not (150 <= self.switch_range[0] <= self.switch_range[1] <= self.stop_at - 150)
+        ):
+            raise ValueError("Command switches need at least 150 steps per main segment")
         self.current = self.reset(self.num_envs)
 
     @torch.no_grad()
     def reset(self, count, env_ids=None):
         ids = self.reference.sample(count, self.rng)
+        self.episode_starts.scatter_add_(0, self.reference.categories[ids], torch.ones_like(ids))
+        deadline = torch.full_like(ids, self.settings["episode_steps"] + 1)
+        next_ids = ids
+        if self.switch_fraction:
+            switched = (
+                torch.rand(count, device=self.device, generator=self.rng) < self.switch_fraction
+            )
+            ticks = torch.randint(
+                self.switch_range[0],
+                self.switch_range[1] + 1,
+                (count,),
+                device=self.device,
+                generator=self.rng,
+            )
+            next_ids = torch.where(switched, self.reference.sample_switch(ids, self.rng), ids)
+            deadline = torch.where(switched, ticks, deadline)
+            self.scheduled_episodes += switched.sum()
         use_rsi = (
             torch.rand(count, device=self.device, generator=self.rng)
             < self.settings["rsi_fraction"]
@@ -212,12 +248,15 @@ class Environment:
             ids,
             age,
             use_rsi,
+            next_ids,
+            deadline,
         )
 
     def active_reference(self, episode):
-        return torch.where(
-            episode.age >= self.stop_at, self.reference.stand_id, episode.reference_id
+        moving = torch.where(
+            episode.age >= episode.switch_at, episode.next_reference_id, episode.reference_id
         )
+        return torch.where(episode.age >= self.stop_at, self.reference.stand_id, moving)
 
     def critic_input(self, episode, state=None):
         if state is None:
@@ -229,16 +268,27 @@ class Environment:
         scale_motion = state.new_tensor([1.0] * 12 + [0.05] * 4)
         motion = episode.motion_history * scale_motion * valid[..., None]
         remaining = (self.stop_at - episode.age).clamp_min(0) / self.stop_at
-        return torch.cat(
-            (
-                episode.actor_history.flatten(1),
-                state * scale,
-                motion.flatten(1),
-                (count / self.reference.history)[:, None],
-                remaining[:, None],
-            ),
-            -1,
+        features = (
+            episode.actor_history.flatten(1),
+            state * scale,
+            motion.flatten(1),
+            (count / self.reference.history)[:, None],
+            remaining[:, None],
         )
+        if self.task == "omni":
+            pending = episode.age < episode.switch_at
+            before_stop = episode.switch_at < self.stop_at
+            future = torch.where(
+                pending & before_stop, episode.next_reference_id, self.reference.stand_id
+            )
+            until = (
+                episode.switch_at.minimum(torch.full_like(episode.age, self.stop_at)) - episode.age
+            ).clamp_min(0)
+            until = torch.where(
+                pending & before_stop, until, (self.stop_at - episode.age).clamp_min(0)
+            )
+            features += (self.reference.commands[future], (until / self.stop_at)[:, None])
+        return torch.cat(features, dim=-1)
 
     def transition(self, action, reset=True):
         current = self.current
@@ -250,6 +300,7 @@ class Environment:
         current_id = self.active_reference(current)
         motion = append(current.motion_history, motion_features(state))
         count = (current.motion_count + 1).clamp_max(self.reference.history)
+        velocity_error = body_twist(state) - self.reference.commands[current_id]
         reward, costs = self.reference.reward(
             state,
             motion,
@@ -260,8 +311,9 @@ class Environment:
             self.default_q,
             self.limits,
             failed,
+            velocity_error=velocity_error,
         )
-        next_id = torch.where(age >= self.stop_at, self.reference.stand_id, current.reference_id)
+        next_id = self.active_reference(current._replace(age=age))
         actor = append(
             current.actor_history,
             actor_frame(state, action, self.reference.commands[next_id], self.bias),
@@ -275,13 +327,24 @@ class Environment:
             current.reference_id,
             age,
             current.rsi,
+            current.next_reference_id,
+            current.switch_at,
         )
         next_value_input = self.critic_input(next_episode, state)
         self.current = next_episode
         if reset:
             self.reset_done(failed | truncated)
         return Transition(
-            reward, costs, next_value_input, failed, truncated, fall, collision, overflow
+            reward,
+            costs,
+            next_value_input,
+            failed,
+            truncated,
+            fall,
+            collision,
+            overflow,
+            self.reference.categories[current_id],
+            velocity_error,
         )
 
     def reset_done(self, done):

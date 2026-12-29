@@ -1,0 +1,120 @@
+{
+  "admission": {
+    "passed": true,
+    "manifest_sha256": "58e91b0c3cccaca5678c507e0a5fc39128d6873ba82d519077a55670d78cfcd2",
+    "available_verified": 431,
+    "categories": {
+      "forward_backward": 150,
+      "lateral": 80,
+      "yaw": 200,
+      "standing": 1
+    },
+    "issues": []
+  },
+  "forward_backward_short_test": {
+    "actor_updates": 20,
+    "critic_updates": 320,
+    "physical_steps": 655360,
+    "physics_substeps": 2621440,
+    "wall_seconds": 79.46919792704284,
+    "warm_update_median_seconds": 3.098810759955086,
+    "warm_control_steps_per_second": 10574.379185541145,
+    "invalid_physics": 0.0,
+    "gpu_peak_mib": 3863.88427734375,
+    "gpu_reserved_mib": 4606.0,
+    "category_episode_starts": {
+      "forward_backward": 1279,
+      "lateral": 1480,
+      "yaw": 1032,
+      "composite": 0,
+      "standing": 423
+    },
+    "category_control_steps": {
+      "forward_backward": 195574,
+      "lateral": 231469,
+      "yaw": 161600,
+      "composite": 0,
+      "standing": 66717
+    }
+  },
+  "checkpoint_restore": {
+    "state_exact": true,
+    "rng_exact": true,
+    "actor_updates": 20,
+    "critic_updates": 320,
+    "physical_steps": 655360
+  },
+  "first_resumed_run": {
+    "actor_updates": 22,
+    "critic_updates": 352,
+    "physical_steps": 720896,
+    "physics_substeps": 2883584,
+    "wall_seconds": 92.95548746804707,
+    "warm_update_median_seconds": 3.06165615899954,
+    "warm_control_steps_per_second": 10702.704124263133,
+    "invalid_physics": 0.0,
+    "gpu_peak_mib": 3814.54638671875,
+    "gpu_reserved_mib": 4098.0,
+    "category_episode_starts": {
+      "forward_backward": 0,
+      "lateral": 2,
+      "yaw": 0,
+      "composite": 0,
+      "standing": 0
+    },
+    "category_control_steps": {
+      "forward_backward": 19190,
+      "lateral": 21805,
+      "yaw": 16272,
+      "composite": 0,
+      "standing": 8269
+    }
+  },
+  "timed_resume": {
+    "actor_updates": 24,
+    "critic_updates": 384,
+    "physical_steps": 786432,
+    "physics_substeps": 3145728,
+    "wall_seconds": 99.0187565520173,
+    "warm_update_median_seconds": 3.0420040900353342,
+    "warm_control_steps_per_second": 10771.846135032443,
+    "invalid_physics": 0.0,
+    "gpu_peak_mib": 3853.08740234375,
+    "gpu_reserved_mib": 4100.0,
+    "category_episode_starts": {
+      "forward_backward": 1,
+      "lateral": 5,
+      "yaw": 2,
+      "composite": 0,
+      "standing": 1
+    },
+    "category_control_steps": {
+      "forward_backward": 38386,
+      "lateral": 43554,
+      "yaw": 32569,
+      "composite": 0,
+      "standing": 16563
+    },
+    "sampled_gpu_device_used_mib": 5669.3125
+  },
+  "timed_checkpoint_restore": {
+    "state_exact": true,
+    "rng_exact": true,
+    "actor_updates": 21,
+    "critic_updates": 336,
+    "physical_steps": 688128
+  },
+  "grouped_search_exhaustive_agreement": true,
+  "stock_smoke": {
+    "cases_per_policy": 27,
+    "rows_per_policy": 59,
+    "video": {
+      "codec_name": "h264",
+      "width": 1152,
+      "height": 272,
+      "duration": "7.000000",
+      "nb_frames": "175"
+    },
+    "training_curves_png": true
+  }
+}

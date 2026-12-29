@@ -47,11 +47,13 @@ class Actor(nn.Module):
 
 
 class Critic(nn.Module):
-    def __init__(self, motion_history):
+    def __init__(self, motion_history, scheduled=False):
         super().__init__()
         # Actor history, canonical 38D state, scaled motion window, valid
         # sample count, and time until the scheduled zero command.
-        self.net = mlp(HISTORY * FRAME + 38 + 16 * motion_history + 2, (256, 128, 64), 1)
+        # Scheduled command and time to switch are available to the Critic.
+        inputs = HISTORY * FRAME + 38 + 16 * motion_history + 2 + 4 * scheduled
+        self.net = mlp(inputs, (256, 128, 64), 1)
         nn.init.zeros_(self.net[-1].weight)
         nn.init.zeros_(self.net[-1].bias)
 

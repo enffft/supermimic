@@ -6,6 +6,7 @@ import torch
 from torch.nn import functional as F
 
 from .policy import Actor, Critic
+from .reference_tracking import CATEGORIES, MOTION_KEYS, VELOCITY_AXES, VELOCITY_KEYS
 
 
 def actor_returns(reward, values, failed, truncated, gamma):
@@ -41,13 +42,13 @@ class SHAC:
     def __init__(self, env, settings):
         self.env, self.settings = env, settings
         self.actor = Actor().to(env.device)
-        self.critic = Critic(env.reference.history).to(env.device)
+        self.critic = Critic(env.reference.history, scheduled=env.task == "omni").to(env.device)
         self.target = deepcopy(self.critic).requires_grad_(False)
         self.actor_opt = torch.optim.Adam(self.actor.parameters(), lr=settings["actor_lr"])
         self.critic_opt = torch.optim.Adam(self.critic.parameters(), lr=settings["critic_lr"])
         self.actor_updates = self.critic_updates = self.physical_steps = 0
 
-    def collect(self, horizon, explore=True, reset=True):
+    def collect(self, horizon, explore=True, reset=True, diagnostics=False):
         observations, transitions = [], []
         for _ in range(horizon):
             observations.append(self.env.critic_input(self.env.current).detach())
@@ -59,7 +60,18 @@ class SHAC:
             )
             transitions.append(self.env.transition(self.actor(history, noise), reset=reset))
         batch = [torch.stack(items) for items in zip(*transitions, strict=True)]
-        rewards, costs, next_observations, failed, truncated, falls, collisions, overflow = batch
+        (
+            rewards,
+            costs,
+            next_observations,
+            failed,
+            truncated,
+            falls,
+            collisions,
+            overflow,
+            categories,
+            velocity_error,
+        ) = batch
         values = self.target(next_observations)
         gamma = self.settings["gamma"]
         objective = actor_objective(rewards, values, failed, truncated, gamma)
@@ -85,11 +97,32 @@ class SHAC:
                 ),
             )
         )
-        return objective, torch.stack(observations), targets, stats
+        telemetry = None
+        if diagnostics:
+            with torch.no_grad():
+                rows = torch.cat(
+                    (
+                        torch.ones_like(rewards)[..., None],
+                        rewards[..., None],
+                        costs,
+                        velocity_error.square(),
+                        torch.stack((falls, collisions), -1),
+                    ),
+                    dim=-1,
+                ).flatten(0, 1)
+                by_category = torch.zeros((len(CATEGORIES), rows.shape[1]), device=rows.device)
+                by_category.index_add_(0, categories.flatten(), rows)
+                telemetry = (
+                    by_category,
+                    torch.stack((values.min(), values.max(), targets.min(), targets.max())),
+                )
+        return objective, torch.stack(observations), targets, stats, telemetry
 
     def update(self):
         cfg = self.settings
-        loss, observations, targets, stats = self.collect(cfg["horizon"])
+        loss, observations, targets, stats, telemetry = self.collect(
+            cfg["horizon"], diagnostics=True
+        )
         self.physical_steps += cfg["horizon"] * self.env.num_envs
         self.actor_opt.zero_grad(set_to_none=True)
         if stats[-1].item():
@@ -130,15 +163,67 @@ class SHAC:
                 self.target.parameters(), self.critic.parameters(), strict=True
             ):
                 target.lerp_(param, 1.0 - cfg["target_decay"])
-        return (
+        by_category, value_range = telemetry
+        global_values = (
             torch.cat(
                 (
                     loss.detach()[None],
                     actor_grad.detach()[None],
                     torch.stack(losses).mean()[None],
                     stats,
+                    value_range,
+                    self.env.scheduled_episodes.reshape(1),
                 )
             )
             .cpu()
             .tolist()
         )
+        global_keys = (
+            "actor_loss",
+            "actor_grad_norm",
+            "critic_mse",
+            "reward",
+            *MOTION_KEYS,
+            *VELOCITY_KEYS,
+            "failed",
+            "truncated",
+            "falls",
+            "collisions",
+            "solver_limit",
+            "bad_physics",
+            "target_value_min",
+            "target_value_max",
+            "td_lambda_min",
+            "td_lambda_max",
+            "scheduled_episodes",
+        )
+        metrics = dict(zip(global_keys, global_values, strict=True))
+        metrics["actor_gradient_clipped"] = metrics["actor_grad_norm"] > cfg["gradient_clip"]
+        starts = self.env.episode_starts.tolist()
+        total_starts = sum(starts)
+        metrics["categories"] = {}
+        for category, row, count in zip(CATEGORIES, by_category.tolist(), starts, strict=True):
+            steps, reward, *components, falls, collisions = row
+            costs, velocities = components[:5], components[5:]
+            metrics["categories"][category] = dict(
+                steps=int(steps),
+                command_fraction=steps / (cfg["horizon"] * self.env.num_envs),
+                episode_starts=count,
+                sampled_fraction=count / total_starts if total_starts else None,
+                reward=reward / steps if steps else None,
+                falls=int(falls),
+                collisions=int(collisions),
+                fall_rate=falls / steps if steps else None,
+                collision_rate=collisions / steps if steps else None,
+                tracking_cost={
+                    key: val / steps if steps else None
+                    for key, val in zip(MOTION_KEYS + VELOCITY_KEYS, costs, strict=True)
+                },
+                velocity_rmse={
+                    key: (val / steps) ** 0.5 if steps else None
+                    for key, val in zip(VELOCITY_AXES, velocities, strict=True)
+                },
+            )
+        self.env.episode_starts.zero_()
+        self.env.scheduled_episodes.zero_()
+        return metrics

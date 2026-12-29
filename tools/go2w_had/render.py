@@ -7,11 +7,14 @@ from pathlib import Path
 import imageio.v2 as imageio
 import mujoco
 import numpy as np
-from PIL import Image, ImageFont
+from PIL import Image, ImageDraw, ImageFont
 from scipy.spatial.transform import Rotation
 
 from tools.go2w_motion.viewer import Playback, camera_setup
 from tools.go2w_reference.render_reference_tracking import HEIGHT, WIDTH, caption, panel
+
+from .evaluate import fixed_name
+from .reference_tracking import command_key
 
 
 def load(path):
@@ -19,11 +22,19 @@ def load(path):
         return dict(data)
 
 
-def policy_clip(record, speed):
-    lane = np.flatnonzero(np.isclose(record["speeds"], speed))[0]
-    return {
-        k: v[:, lane] for k, v in record.items() if k not in ("ends", "failures", "speeds", "dt")
-    }, int(record["ends"][lane])
+def policy_clip(record, name, key):
+    select = (
+        record["case_names"] == name
+        if "case_names" in record
+        else (np.isclose(record["speeds"], key[1] / 100))
+    )
+    hits = np.flatnonzero(select)
+    if not len(hits):
+        raise ValueError(f"Missing evaluation case {name}")
+    lane = hits[0]
+    return {k: record[k][:, lane] for k in ("pose", "command", "velocity", "contact", "lift")}, int(
+        record["ends"][lane]
+    )
 
 
 def align(poses):
@@ -43,11 +54,43 @@ def render(args):
     if not np.isclose(dt, baseline["dt"]):
         raise ValueError("Playback control periods differ")
     manifest = json.loads((args.motion_bank / "manifest.json").read_text())
-    motion_ids = {
-        round(item["nominal_command"][1] * 100): item["motion_id"]
-        for item in manifest["motions"]
-        if item["nominal_command"][0] == 0 and item["nominal_command"][2] == 0
-    }
+    motion_ids = {command_key(item["nominal_command"]): item for item in manifest["motions"]}
+    cases = {}
+    if args.speeds:
+        cases.update(
+            {
+                fixed_name((0, round(speed * 100), 0)): (0, round(speed * 100), 0)
+                for speed in args.speeds
+            }
+        )
+    if args.commands:
+        cases.update(
+            {fixed_name(command_key(command)): command_key(command) for command in args.commands}
+        )
+    if not cases:
+        defaults = [(0, tick, 0) for tick in (-40, -20, -10, -5, 5, 10, 20, 40)]
+        if "case_names" in native:
+            defaults = [
+                (-50, 0, 0),
+                (5, 0, 0),
+                (50, 0, 0),
+                (0, -20, 0),
+                (0, -5, 0),
+                (0, 5, 0),
+                (0, 20, 0),
+                (0, 0, -40),
+                (0, 0, -5),
+                (0, 0, 5),
+                (0, 0, 40),
+                (0, 0, 0),
+            ]
+            defaults.extend(key for key in motion_ids if sum(x != 0 for x in key) > 1)
+            defaults = [key for key in defaults if fixed_name(key) in native["case_names"]]
+        if not args.cases:
+            cases.update({fixed_name(key): key for key in defaults})
+    cases.update({name: None for name in args.cases or []})
+    if not cases:
+        raise ValueError("No supported evaluation cases to render")
     playback = Playback(args.motion_bank, visual_model=args.visual_model)
     camera, options = mujoco.MjvCamera(), mujoco.MjvOption()
     camera_setup(camera, playback)
@@ -65,31 +108,65 @@ def render(args):
             args.output, fps=25, codec="libx264", macro_block_size=2, ffmpeg_log_level="error"
         ) as writer,
     ):
-        for speed in args.speeds:
-            playback.filter(motion_ids[round(speed * 100)])
-            clip = playback.clip
-            expert = dict(
-                pose=np.concatenate(
-                    [clip[key] for key in ("base_pos", "base_quat", "leg_q", "wheel_q")], -1
-                ),
-                command=clip["command"],
-                velocity=playback.reference,
-                contact=clip["contact_mask"],
-                lift=clip["contact_point"][..., 2],
-            )
-            start = int(np.flatnonzero(np.isclose(expert["command"][:, 1], speed))[0])
-            expert = {key: data[start:] for key, data in expert.items()}
-            old, old_end = policy_clip(baseline, speed)
-            new, new_end = policy_clip(native, speed)
+        for name, key in cases.items():
+            old, old_end = policy_clip(baseline, name, key)
+            new, new_end = policy_clip(native, name, key)
+            expert = None
+            expert_title = "MPC-WBC | steady"
+            seconds = round(args.seconds / dt)
+            if key is not None:
+                entry = motion_ids[key]
+                playback.filter(entry["motion_id"])
+                clip = playback.clip
+                mask = np.isclose(clip["command"], np.asarray(key) / 100, atol=1e-6, rtol=0.0).all(
+                    -1
+                )
+                indices = np.flatnonzero(mask)
+                bounds = np.split(indices, np.flatnonzero(np.diff(indices) > 1) + 1)
+                steady = max(bounds, key=len)
+                quat = Rotation.from_quat(clip["base_quat"][steady], scalar_first=True)
+                yaw = quat.as_euler("xyz")[:, 2]
+                vx, vy = clip["base_lin_vel"][steady, :2].T
+                wz = quat.inv().apply(clip["base_ang_vel"][steady])[:, 2]
+                expert = dict(
+                    pose=np.concatenate(
+                        [
+                            clip[field][steady]
+                            for field in ("base_pos", "base_quat", "leg_q", "wheel_q")
+                        ],
+                        -1,
+                    ),
+                    command=clip["command"][steady],
+                    contact=clip["contact_mask"][steady],
+                    velocity=np.stack(
+                        (
+                            np.cos(yaw) * vx + np.sin(yaw) * vy,
+                            -np.sin(yaw) * vx + np.cos(yaw) * vy,
+                            wz,
+                        ),
+                        -1,
+                    ),
+                    lift=clip["contact_point"][steady, :, 2],
+                )
+                if entry["source"]["type"] == "mpc_informed_generator":
+                    expert_title = "MPC-informed | steady"
+                seconds = min(seconds, len(steady))
+            else:
+                expert_title = "No recorded expert transition"
+                metadata = json.loads((args.had / "results.json").read_text())
+                seconds = sum(int(span) for _, span in metadata["cases"][name])
             panels = [
-                (expert, len(expert["pose"]), "MPC-WBC expert"),
+                (expert, len(expert["pose"]) if expert is not None else seconds, expert_title),
                 (old, old_end, "V9 | MJLab"),
                 (new, new_end, args.had_title),
             ]
-            poses = [align(trace["pose"]) for trace, _, _ in panels]
-            for step in range(0, min(round(args.seconds / dt), len(expert["pose"])), 2):
+            poses = [align(trace["pose"]) if trace is not None else None for trace, _, _ in panels]
+            for step in range(0, seconds, 2):
                 image = Image.new("RGB", (3 * WIDTH, HEIGHT))
                 for col, ((trace, end, title), pose) in enumerate(zip(panels, poses, strict=True)):
+                    if trace is None:
+                        ImageDraw.Draw(image).text((16, 15), title, fill="white", font=font)
+                        continue
                     t = min(step, end - 1)
                     pic = panel(
                         renderer,
@@ -125,10 +202,12 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--view", choices=("side", "oblique"), default="oblique")
     parser.add_argument("--seconds", type=float, default=5.0)
+    parser.add_argument("--speeds", type=float, nargs="+")
+    parser.add_argument("--command", dest="commands", type=float, nargs=3, action="append")
     parser.add_argument(
-        "--speeds", type=float, nargs="+", default=[-0.4, -0.2, -0.1, -0.05, 0.05, 0.1, 0.2, 0.4]
+        "--case", dest="cases", action="append", help="Show a recorded policy switch case"
     )
-    parser.add_argument("--had-title", default="HAD 120 min | MJLab")
+    parser.add_argument("--had-title", default="HAD | MJLab")
     render(parser.parse_args())
 
 

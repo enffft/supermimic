@@ -12,7 +12,7 @@ from mjlab.utils.lab_api.math import quat_apply_inverse
 
 from .env import Environment, make_mjlab
 from .physics import Go2WState, PhysicsState, RolloutPhysics
-from .reference_tracking import ReferenceTracking
+from .reference_tracking import CATEGORIES, ReferenceTracking
 from .shac import SHAC, actor_objective, actor_returns, td_lambda
 from .train import DEFAULT_CONFIG
 
@@ -27,7 +27,7 @@ def stock(args):
         env.reset(seed=17)
         decode = Go2WState(bridge)
         bank = ReferenceTracking(args.motion_bank, decode.default_q, env.step_dt, args.device)
-        ids = torch.tensor([bank.id_from_tick[i] for i in SPEEDS], device=args.device)
+        ids = torch.tensor([bank.id_from_tick[(0, i, 0)] for i in SPEEDS], device=args.device)
         commands.value[:] = bank.commands[ids]
         commands.value[0] = 0
         rng = torch.Generator(device=args.device).manual_seed(22)
@@ -214,9 +214,9 @@ def phase_and_reset(env):
     shape = env.reference.history
     phase = {}
     for tick in (-5, 5, -40, 40):
-        index = bank.id_from_tick[tick]
+        index = bank.id_from_tick[(0, tick, 0)]
         ids = torch.full((3,), index, device=env.device)
-        target = bank.windows[index, [1, 15, 23], :, :16]
+        target = bank.target_windows(ids, torch.tensor([1, 15, 23], device=env.device))[..., :16]
         still = target[2, -1:].expand_as(target[2])
         target = torch.stack((target[0], target[1], still))
         cost, _, _ = bank.match(target, ids, torch.full_like(ids, shape))
@@ -306,7 +306,7 @@ def gradient_probe(learner, horizons, directions):
 
 def cohort_gradient(args):
     """Compare lane-wise Actor VJPs with paired closed-loop perturbations."""
-    cfg = json.loads(DEFAULT_CONFIG.read_text())
+    cfg = json.loads(DEFAULT_CONFIG.with_name(f"{args.task}.json").read_text())
     cfg["num_envs"] = args.num_envs
     torch.manual_seed(0)
     env = Environment(cfg, args.motion_bank, args.device)
@@ -322,7 +322,9 @@ def cohort_gradient(args):
         vectors = torch.nn.functional.normalize(
             torch.randn(args.directions, 16, generator=rng, device=env.device), dim=-1
         )
-        speed = env.reference.commands[initial.reference_id, 1]
+        command = env.reference.commands[initial.reference_id]
+        dominant = command.abs().argmax(-1, keepdim=True)
+        speed = command.gather(-1, dominant).squeeze(-1)
         cohorts = {
             f"{sign}_{kind}": mask & (initial.rsi == rsi)
             for sign, mask in (("negative", speed < 0), ("positive", speed > 0))
@@ -330,6 +332,11 @@ def cohort_gradient(args):
         }
         cohorts["low_speed"] = speed.abs() <= 0.10
         cohorts["mid_high_speed"] = speed.abs() > 0.10
+        if args.task == "omni":
+            for index, name in enumerate(CATEGORIES):
+                cohort = env.reference.categories[initial.reference_id] == index
+                if cohort.any():
+                    cohorts[name] = cohort
         backend = env.physics.backend
         model = env.env.sim.mj_model
         sensor = env.env.scene["wheel_ground_contact"]
@@ -368,7 +375,7 @@ def cohort_gradient(args):
             for _ in range(horizon):
                 action = learner.actor(env.current.actor_history, delta)
                 steps.append(env.transition(action))
-            reward, _, obs, failed, truncated, _, _, _ = (
+            reward, _, obs, failed, truncated, *_ = (
                 torch.stack(items) for items in zip(*steps, strict=True)
             )
             values = learner.target(obs)
@@ -472,7 +479,7 @@ def cohort_gradient(args):
 def native(args):
     report = forward_parity(args)
     report["substep_gradient"] = substep_gradient(args)
-    cfg = json.loads(DEFAULT_CONFIG.read_text())
+    cfg = json.loads(DEFAULT_CONFIG.with_name("lateral.json").read_text())
     cfg.update(num_envs=args.num_envs, horizon=args.horizons[0])
     torch.manual_seed(0)
     env = Environment(cfg, args.motion_bank, args.device)
@@ -526,6 +533,7 @@ def main():
     parser.add_argument("--num-envs", type=int, default=16)
     parser.add_argument("--horizons", type=int, nargs="+", default=[8, 16, 32])
     parser.add_argument("--directions", type=int, default=4)
+    parser.add_argument("--task", choices=("lateral", "omni"), default="lateral")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     if args.mode == "stock":

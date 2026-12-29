@@ -1,5 +1,7 @@
 # Go2W 原生 HAD + SHAC 平地侧移
 
+[全向专家跟踪扩展、验收与待启动命令](omnidirectional.md)
+
 ## 当前训练状态
 
 按用户指令于第 390.29 秒停止 512/H8 的早期运行，同步停止其后续评测进程。日志保留了 575 次 Actor 更新、9,200 次 Critic 更新和 2,355,200 个物理控制步。停止发生在第一个 30 分钟 checkpoint 之前。待启动配置为 2048 环境、H16，正式训练处于停止状态。[停止记录](data/interrupted.json)
@@ -89,15 +91,15 @@ PYTHONPATH="$HAD/pr1535:$REF" "$HAD/modern-venv/bin/python" -m tools.go2w_had.va
 
 ```bash
 PYTHONPATH="$HAD/pr1535:$REF" "$HAD/modern-venv/bin/python" -u -m tools.go2w_had.train \
-  --motion-bank "$BANK" --output "$RUN"
+  --config tools/go2w_had/config/lateral.json --motion-bank "$BANK" --output "$RUN"
 
 EVAL="$RUN/evaluation"
 export PYTHONPATH="$REF"
-"$STOCK" -m tools.go2w_had.evaluate policy --motion-bank "$BANK" --checkpoint "$V9" \
+"$STOCK" -m tools.go2w_had.evaluate policy --suite lateral --motion-bank "$BANK" --checkpoint "$V9" \
   --legacy-source "$REF" --label v9 --output "$EVAL/v9"
 for seconds in 01800 03600 05400 07200; do
   minute="$(printf '%03d' "$((10#$seconds / 60))")"
-  "$STOCK" -m tools.go2w_had.evaluate policy --motion-bank "$BANK" \
+  "$STOCK" -m tools.go2w_had.evaluate policy --suite lateral --motion-bank "$BANK" \
     --checkpoint "$RUN/checkpoint_${seconds}s.pt" --label "had_$minute" --output "$EVAL/had_$minute"
 done
 "$STOCK" -m tools.go2w_had.evaluate compare "$EVAL/v9" "$EVAL/had_030" "$EVAL/had_060" \

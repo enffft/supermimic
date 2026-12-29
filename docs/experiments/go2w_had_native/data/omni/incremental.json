@@ -1,0 +1,304 @@
+{
+  "reference": {
+    "coverage": {
+      "forward_backward": {
+        "count": 150,
+        "source": {
+          "mpc_informed_generator": 150
+        },
+        "range": [
+          [
+            -0.5,
+            0.0,
+            0.0
+          ],
+          [
+            1.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "positive": [
+          100,
+          0,
+          0
+        ],
+        "negative": [
+          50,
+          0,
+          0
+        ],
+        "low_speed_count": 20,
+        "periods": {},
+        "max_candidates": 1
+      },
+      "lateral": {
+        "count": 80,
+        "source": {
+          "mpc_wbc_physical": 72,
+          "mpc_informed_generator": 8
+        },
+        "range": [
+          [
+            0.0,
+            -0.4,
+            0.0
+          ],
+          [
+            0.0,
+            0.4,
+            0.0
+          ]
+        ],
+        "positive": [
+          0,
+          40,
+          0
+        ],
+        "negative": [
+          0,
+          40,
+          0
+        ],
+        "low_speed_count": 20,
+        "periods": {
+          "32": 74,
+          "43": 2,
+          "59": 2,
+          "109": 2
+        },
+        "max_candidates": 109
+      },
+      "yaw": {
+        "count": 200,
+        "source": {
+          "mpc_wbc_physical": 102,
+          "mpc_informed_generator": 98
+        },
+        "range": [
+          [
+            0.0,
+            0.0,
+            -1.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "positive": [
+          0,
+          0,
+          100
+        ],
+        "negative": [
+          0,
+          0,
+          100
+        ],
+        "low_speed_count": 20,
+        "periods": {
+          "32": 154,
+          "34": 4,
+          "33": 2,
+          "36": 2,
+          "37": 2,
+          "38": 2,
+          "40": 2,
+          "42": 2,
+          "44": 2,
+          "43": 2,
+          "46": 2,
+          "49": 2,
+          "52": 2,
+          "57": 2,
+          "62": 2,
+          "69": 2,
+          "77": 2,
+          "89": 2,
+          "105": 2,
+          "129": 2,
+          "168": 2,
+          "248": 2
+        },
+        "max_candidates": 248
+      },
+      "composite": {
+        "count": 0,
+        "source": {},
+        "range": null,
+        "positive": [
+          0,
+          0,
+          0
+        ],
+        "negative": [
+          0,
+          0,
+          0
+        ],
+        "low_speed_count": 0,
+        "periods": {},
+        "max_candidates": 0
+      },
+      "standing": {
+        "count": 1,
+        "source": {
+          "mpc_informed_generator": 1
+        },
+        "range": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "positive": [
+          0,
+          0,
+          0
+        ],
+        "negative": [
+          0,
+          0,
+          0
+        ],
+        "low_speed_count": 0,
+        "periods": {},
+        "max_candidates": 1
+      }
+    },
+    "max_expert_self_cost": 0.0,
+    "static_cost": {
+      "(0, -5, 0)": 0.07905144989490509,
+      "(0, 5, 0)": 0.07932418584823608,
+      "(0, 0, -20)": 0.10825575143098831,
+      "(0, 0, 20)": 0.10825575143098831,
+      "(0, 0, -1)": 0.06735248118638992,
+      "(0, 0, 1)": 0.06735248863697052
+    },
+    "opposite_cost": {
+      "(0, -5, 0)": 0.06558188796043396,
+      "(0, 5, 0)": 0.06567341834306717,
+      "(0, 0, -20)": 0.10392521321773529,
+      "(0, 0, 20)": 0.10392521321773529,
+      "(0, 0, -1)": 0.14978453516960144,
+      "(0, 0, 1)": 0.14978452026844025
+    },
+    "primary_sample": {
+      "forward_backward": {
+        "count": 35843,
+        "fraction": 0.2986916666666667,
+        "positive": [
+          17892,
+          0,
+          0
+        ],
+        "negative": [
+          17951,
+          0,
+          0
+        ],
+        "low_speed": 21581
+      },
+      "lateral": {
+        "count": 43269,
+        "fraction": 0.360575,
+        "positive": [
+          0,
+          21678,
+          0
+        ],
+        "negative": [
+          0,
+          21591,
+          0
+        ],
+        "low_speed": 26071
+      },
+      "yaw": {
+        "count": 29039,
+        "fraction": 0.24199166666666666,
+        "positive": [
+          0,
+          0,
+          14598
+        ],
+        "negative": [
+          0,
+          0,
+          14441
+        ],
+        "low_speed": 17483
+      },
+      "composite": {
+        "count": 0,
+        "fraction": 0.0,
+        "positive": [
+          0,
+          0,
+          0
+        ],
+        "negative": [
+          0,
+          0,
+          0
+        ],
+        "low_speed": 0
+      },
+      "standing": {
+        "count": 11849,
+        "fraction": 0.09874166666666667,
+        "positive": [
+          0,
+          0,
+          0
+        ],
+        "negative": [
+          0,
+          0,
+          0
+        ],
+        "low_speed": 11849
+      }
+    }
+  },
+  "velocities": {
+    "gradient_vx_vy_wz": [
+      [
+        9.758878707885742,
+        0.2735999822616577,
+        0.18499994277954102
+      ],
+      [
+        0.5471999645233154,
+        7.129440784454346,
+        0.18499994277954102
+      ],
+      [
+        0.5471999645233154,
+        0.2735999822616577,
+        1.734799861907959
+      ],
+      [
+        0.5471999645233154,
+        0.2735999822616577,
+        0.18499994277954102
+      ]
+    ]
+  },
+  "environment": {
+    "rsi_lanes": 28,
+    "switches": 28,
+    "rsi_failures": 0,
+    "position_continuity_exact": true,
+    "previous_reward_uses_old_command": true,
+    "next_observation_uses_new_command": true
+  }
+}

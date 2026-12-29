@@ -1,4 +1,4 @@
-"""Run native HAD + SHAC on flat lateral commands."""
+"""Run native HAD + SHAC on flat velocity commands."""
 
 import argparse
 import json
@@ -13,10 +13,9 @@ import torch
 
 from .env import Environment, Episode
 from .physics import PhysicsState
-from .reference_tracking import MOTION_KEYS, VELOCITY_KEYS
 from .shac import SHAC
 
-DEFAULT_CONFIG = Path(__file__).with_name("config") / "lateral.json"
+DEFAULT_CONFIG = Path(__file__).with_name("config") / "omni.json"
 FORMAT = "go2w-native-shac"
 
 
@@ -75,12 +74,16 @@ def restore(path, learner, cfg):
     for key in ("actor_updates", "critic_updates", "physical_steps"):
         setattr(learner, key, ckpt[key])
     episode = ckpt["current_episode"]
+    episode.setdefault("next_reference_id", episode["reference_id"])
+    episode.setdefault("switch_at", torch.full_like(episode["age"], cfg["episode_steps"] + 1))
     episode["physics"] = PhysicsState(
         **{k: v.to(env.device) for k, v in episode["physics"].items()}
     )
     env.current = Episode(
         **{k: v if k == "physics" else v.to(env.device) for k, v in episode.items()}
     )
+    env.episode_starts.zero_()
+    env.scheduled_episodes.zero_()
     env.rng.set_state(ckpt["env_rng"])
     torch.set_rng_state(ckpt["torch_rng"])
     torch.cuda.set_rng_state(ckpt["cuda_rng"], env.device)
@@ -108,6 +111,7 @@ def main():
     if (
         not 0 <= cfg["stop_steps"] < cfg["episode_steps"]
         or not 0 <= cfg["rsi_fraction"] <= 1
+        or not 0 <= cfg.get("switch_fraction", 0.0) <= 1
         or min(
             cfg[k]
             for k in (
@@ -135,7 +139,9 @@ def main():
             "command": shlex.join([sys.executable, "-m", "tools.go2w_had.train", *sys.argv[1:]]),
             "motion_bank": str(args.motion_bank.resolve()),
             "manifest_sha256": env.reference.manifest_sha256,
-            "reference_periods_frames": env.reference.periods,
+            "reference_coverage": env.reference.coverage(),
+            "planned_category_probability": env.reference.category_probability,
+            "reference_history_frames": env.reference.history,
             "device": torch.cuda.get_device_name(args.device),
             "mujoco_warp": env.physics.backend.mjw.__file__,
             "warp": env.physics.backend.wp.__version__,
@@ -160,35 +166,31 @@ def main():
                 update_start = perf_counter()
                 values = learner.update()
                 elapsed = stamp()
-                names = (
-                    "actor_loss",
-                    "actor_grad_norm",
-                    "critic_mse",
-                    "reward",
-                    *MOTION_KEYS,
-                    *VELOCITY_KEYS,
-                    "failed",
-                    "truncated",
-                    "falls",
-                    "collisions",
-                    "solver_limit",
-                    "bad_physics",
-                )
+                update_seconds = perf_counter() - update_start
+                free_bytes, total_bytes = torch.cuda.mem_get_info(env.device)
                 row = dict(
-                    zip(names, values, strict=True),
+                    values,
+                    control_steps_per_second=cfg["num_envs"] * cfg["horizon"] / update_seconds,
                     wall_seconds=elapsed,
-                    update_seconds=perf_counter() - update_start,
+                    update_seconds=update_seconds,
                     actor_updates=learner.actor_updates,
                     critic_updates=learner.critic_updates,
                     physical_steps=learner.physical_steps,
                     physics_substeps=learner.physical_steps * 4,
-                    gpu_allocated_mib=torch.cuda.memory_allocated() / 2**20,
-                    gpu_peak_mib=torch.cuda.max_memory_allocated() / 2**20,
-                    gpu_reserved_mib=torch.cuda.max_memory_reserved() / 2**20,
+                    gpu_device_used_mib=(total_bytes - free_bytes) / 2**20,
+                    gpu_allocated_mib=torch.cuda.memory_allocated(env.device) / 2**20,
+                    gpu_peak_mib=torch.cuda.max_memory_allocated(env.device) / 2**20,
+                    gpu_reserved_mib=torch.cuda.max_memory_reserved(env.device) / 2**20,
                 )
                 stream.write(json.dumps(row, allow_nan=False) + "\n")
                 if learner.actor_updates == 1 or learner.actor_updates % 20 == 0:
-                    print(json.dumps(row, allow_nan=False), flush=True)
+                    print(
+                        json.dumps(
+                            {key: value for key, value in row.items() if key != "categories"},
+                            allow_nan=False,
+                        ),
+                        flush=True,
+                    )
                 if elapsed >= next_mark:
                     path = args.output / f"checkpoint_{next_mark:05d}s.pt"
                     save(path, learner, cfg, elapsed, next_mark)

@@ -1,18 +1,62 @@
-"""Causal continuous-window matching for the admitted lateral Go2W clips."""
+"""Causal continuous-window matching for the admitted Go2W clips."""
 
 import hashlib
 import json
+from collections import Counter, defaultdict
 from pathlib import Path
 
 import numpy as np
 import torch
 from go2w_supermimic.robot.config import LEG_JOINT_NAMES, WHEEL_JOINT_NAMES
+from torch.utils.checkpoint import checkpoint
 
 LEGACY_CONFIG = (
     Path(__file__).resolve().parents[1] / "go2w_reference/reference_tracking_expert_config.json"
 )
 MOTION_KEYS = ("leg_position", "leg_motion", "wheel_velocity")
 VELOCITY_KEYS = ("base_linear_velocity", "base_angular_velocity")
+CATEGORIES = ("forward_backward", "lateral", "yaw", "composite", "standing")
+CATEGORY_WEIGHTS = (0.25, 0.30, 0.20, 0.15, 0.10)
+STAND = (0, 0, 0)
+VELOCITY_AXES = ("vx", "vy", "wz")
+
+
+def command_key(command):
+    values = np.asarray(command, dtype=float)
+    if values.shape != (3,) or not np.isfinite(values).all():
+        raise ValueError("Expected a finite (vx, vy, wz) command")
+    ticks = np.rint(100 * values)
+    if not np.allclose(100 * values, ticks, atol=1e-5, rtol=0.0):
+        raise ValueError(f"Command {command} is off the expert grid")
+    return tuple(int(tick) for tick in ticks)
+
+
+def category(key):
+    axes = [i for i, tick in enumerate(key) if tick]
+    return CATEGORIES[axes[0]] if len(axes) == 1 else ("composite" if axes else "standing")
+
+
+def admitted_entries(manifest, task="omni"):
+    seen = set()
+    for entry in manifest["motions"]:
+        if entry["quality_status"] != "qualified" or not all(
+            entry["validation"].get(flag) is True
+            for flag in ("kinematic_passed", "physics_passed", "reference_physical_passed")
+        ):
+            continue
+        command = entry["nominal_command"]
+        key = command_key(command)
+        kind = category(key)
+        if task == "lateral" and kind not in ("lateral", "standing"):
+            continue
+        if key in seen or entry["motion_category"] != kind:
+            raise ValueError(f"Duplicate or miscategorized expert command {command}")
+        seen.add(key)
+        yield key, entry
+
+
+def body_twist(state):
+    return torch.cat((horizontal_velocity(state), state[..., 9:10]), dim=-1)
 
 
 def dual_huber(error, scales, fine_weight):
@@ -41,107 +85,112 @@ def motion_features(state):
     return torch.cat((state[..., 10:22], state[..., 34:38]), dim=-1)
 
 
-def expert_windows(contacts, plateau, minimum=16):
-    """Use one representative complete cycle, with continuous samples before it."""
+def expert_windows(contacts, plateau, features, minimum=16):
+    """Use a real contiguous cycle or a bounded set of steady windows."""
+    cuts = np.flatnonzero(np.diff(np.r_[False, plateau, False]))
+    if not len(cuts):
+        raise ValueError("Expert clip lacks a nominal-speed plateau")
+    lo, hi = max(zip(cuts[::2], cuts[1::2]), key=lambda run: run[1] - run[0])
+    if hi - lo < minimum:
+        raise ValueError("Expert clip lacks a continuous steady segment")
     code = contacts.astype(int) @ np.array([1, 2, 4, 8])
-    edges = np.r_[0, np.flatnonzero(np.diff(code)) + 1, len(code)]
+    edges = np.r_[lo, lo + np.flatnonzero(np.diff(code[lo:hi])) + 1, hi]
     events = [
-        (a, code[a])
-        for a, b in zip(edges[:-1], edges[1:])
-        if b - a >= 2 and code[a] in (6, 9) and plateau[a]
+        (a, b, code[a]) for a, b in zip(edges[:-1], edges[1:]) if b - a >= 2 and code[a] in (6, 9)
     ]
     cycles = [
         (a, c - a)
-        for (a, u), (_, v), (c, w) in zip(events, events[1:], events[2:])
-        if u == w and u != v and plateau[a:c].all()
+        for (a, _, u), (_, _, v), (c, _, w) in zip(events, events[1:], events[2:])
+        if u == w and u != v and hi - lo >= 2 * (c - a) - 1
     ]
     if cycles:
         typical = np.median([period for _, period in cycles])
-        lo = np.flatnonzero(plateau)[0]
-        clean = [(a, k) for a, k in cycles if a - k + 1 >= lo]
-        if clean:
-            end, length = min(clean, key=lambda row: abs(row[1] - typical))
-            return np.arange(end, end + length), length
-        start, length = min(cycles, key=lambda row: abs(row[1] - typical))
-        # Shift the phase endpoints by using the next same-pair event.
-        end = start + length
-        stop = np.flatnonzero(plateau)[-1] + 1
-        return np.arange(end - 1, min(end + length - 1, stop)), length
-    starts = np.flatnonzero(np.convolve(plateau, np.ones(minimum, dtype=int), "valid") == minimum)
-    if not len(starts):
-        raise ValueError("Expert clip lacks a continuous steady segment")
-    ends = starts + minimum - 1
-    return ends, minimum
+        start, length = min(
+            cycles, key=lambda row: (abs(row[1] - typical), row[0] < lo + row[1] - 1)
+        )
+        first_end = np.clip(start, lo + length - 1, hi - length)
+        return np.arange(first_end, first_end + length), int(length), True
+
+    variation = np.ptp(features[lo:hi, :16], axis=0)
+    if (code[lo:hi] == 15).all() and max(variation[:12]) < 0.002 and max(variation[12:]) < 0.01:
+        return np.array([(lo + hi + minimum - 1) // 2]), minimum, False
+
+    if events:
+        # A single observed support bout still carries motion evidence.
+        start, end = events[0][0], events[-1][1]
+        length = min(hi - lo, end - start + minimum)
+        first = max(lo + length - 1, end - 1)
+        last = min(hi - 1, start + length - 1)
+        ends = np.arange(first, last + 1)
+    else:
+        length = min(hi - lo, 2 * minimum)
+        ends = np.arange(lo + length - 1, hi)
+        activity = np.abs(np.diff(features[lo:hi, :12], axis=0)).mean(-1)
+        movement = np.convolve(activity, np.ones(length - 1), "valid")
+        ends = ends[movement >= 0.5 * movement.max()]
+    return ends[np.linspace(0, len(ends) - 1, min(len(ends), 8), dtype=int)], int(length), False
 
 
 class ReferenceTracking:
-    def __init__(self, root, default_q, dt, device, compile_search=False):
+    def __init__(self, root, default_q, dt, device, compile_search=False, task="omni"):
         manifest_path = Path(root) / "manifest.json"
         raw = manifest_path.read_bytes()
         manifest = json.loads(raw)
         if (
             not np.isclose(manifest["dt"], dt)
+            or not np.isclose(manifest["frequency_hz"] * dt, 1.0)
             or tuple(name.removeprefix("robot/") for name in manifest["leg_joint_names"])
             != LEG_JOINT_NAMES
             or tuple(name.removeprefix("robot/") for name in manifest["wheel_joint_names"])
             != WHEEL_JOINT_NAMES
+            or tuple(manifest["wheel_order"]) != ("FL", "FR", "RL", "RR")
             or manifest["quaternion_order"] not in ("wxyz", "w,x,y,z")
             or not manifest["expert_physical_validated"]
         ):
             raise ValueError("Incompatible expert motion manifest")
+        if task not in ("lateral", "omni"):
+            raise ValueError(f"Unknown reference task {task}")
+        self.task = task
         self.manifest_sha256 = hashlib.sha256(raw).hexdigest()
         self.config = config = json.loads(LEGACY_CONFIG.read_text())
         self.dt = dt
         self.device = torch.device(device)
         self.entries = {}
-        commands, clips, candidates, lengths, resets, stats = [], [], [], [], [], []
-        self.periods = {}
+        clips, contacts, candidates, resets, stats = [], [], [], [], []
+        self.periods, self.periodic = {}, {}
         nominal_q = default_q.detach().cpu().numpy()
-        for entry in manifest["motions"]:
-            vx, vy, wz = entry["nominal_command"]
-            if (
-                vx
-                or wz
-                or abs(vy) > 0.400001
-                or entry["quality_status"] != "qualified"
-                or not entry["validation"]["reference_physical_passed"]
-            ):
-                continue
+        for key, entry in admitted_entries(manifest, task):
+            command = entry["nominal_command"]
             path = manifest_path.parent / entry["file_path"]
-            key = round(vy * 100)
-            if key in self.entries or abs(vy - key / 100) > 1e-6:
-                raise ValueError(
-                    "Expected a unique reference per lateral speed on the original grid"
-                )
             self.entries[key] = (entry, path)
-            commands.append((vx, vy, wz))
             with np.load(path, allow_pickle=False) as data:
-                plateau = np.isclose(data["command"], [vx, vy, wz], atol=1e-6).all(-1)
+                plateau = np.isclose(data["command"], command, atol=1e-6, rtol=0.0).all(-1)
                 contact = data["contact_mask"]
                 q = data["leg_q"] - nominal_q
                 clip = np.concatenate((q, data["wheel_qd"], data["wheel_rate_valid"]), -1)
-                ends, length = expert_windows(contact, plateau)
-                if not vy:
-                    ends = ends[:1]  # Identical stand frames.
-                self.periods[key] = int(length)
+                ends, length, periodic = expert_windows(contact, plateau, clip)
+                self.periods[key] = length
+                self.periodic[key] = periodic
                 candidates.append(ends)
-                lengths.append(length)
                 clips.append(clip)
+                contacts.append(contact)
                 both = plateau[1:] & plateau[:-1]
-                cfg = config["motion_normalization"]
+                scale = config["motion_normalization"]
                 stats.append(
                     np.stack(
                         (
-                            np.maximum(np.ptp(q[plateau], axis=0) / 2, cfg["position_floor"]),
+                            np.maximum(np.ptp(q[plateau], axis=0) / 2, scale["position_floor"]),
                             np.maximum(
                                 np.sqrt(np.mean((np.diff(q, axis=0)[both] / dt) ** 2, 0)),
-                                cfg["motion_floor"],
+                                scale["motion_floor"],
                             ),
                         )
                     )
                 )
                 safe = plateau & contact.all(-1)
                 frames = np.flatnonzero(safe[:-2] & safe[1:-1] & safe[2:]) + 1
+                if not len(frames):
+                    raise ValueError(f"Expert {entry['motion_id']} lacks a safe steady reset")
                 resets.append(
                     np.concatenate(
                         (
@@ -158,50 +207,155 @@ class ReferenceTracking:
                     )
                 )
 
-        def tensor(data, **kwargs):
-            return torch.as_tensor(data, device=self.device, **kwargs)
-
-        if 0 not in self.entries or any(not len(rows) for rows in resets):
-            raise ValueError("Missing standing reference or safe expert reset states")
-        self.commands = tensor(commands, dtype=torch.float32)
+        if STAND not in self.entries:
+            raise ValueError("Missing qualified zero-speed reference")
         self.id_from_tick = {key: index for index, key in enumerate(self.entries)}
-        self.stand_id = self.id_from_tick[0]
-        self.history = max(lengths)
-        self.lengths = tensor(lengths)
-        self.stats = tensor(np.stack(stats), dtype=torch.float32)
-        width = max(map(len, candidates))
-        windows = np.empty((len(clips), width, self.history, 20), dtype=np.float32)
-        for i, (clip, ends) in enumerate(zip(clips, candidates)):
-            # Replication only pads the candidate axis. The validity mask
-            # later removes history beyond the real contiguous gait period.
-            ends = np.pad(ends, (0, width - len(ends)), mode="edge")
-            offsets = np.arange(1 - self.history, 1)
-            windows[i] = clip[np.maximum(ends[:, None] + offsets, 0)]
-        self.windows = tensor(windows)
-        self.lag = tensor(np.arange(self.history - 1, -1, -1))
-        self.reset_counts = tensor([len(rows) for rows in resets])
-        reset_width = max(map(len, resets))
-        self.resets = tensor(
-            np.stack(
-                [np.pad(row, ((0, reset_width - len(row)), (0, 0)), mode="edge") for row in resets]
-            ),
-            dtype=torch.float32,
-        )
-        pools = [
-            [i for key, i in self.id_from_tick.items() if lo < key * sign <= hi]
-            for lo, hi in ((0, 10), (10, 20), (20, 40))
-            for sign in (-1, 1)
-        ]
-        if any(not pool for pool in pools):
-            raise ValueError("The bank must cover both signs of all three lateral speed strata")
-        self.pools = tensor([row + [row[0]] * (max(map(len, pools)) - len(row)) for row in pools])
-        self.pool_sizes = tensor(list(map(len, pools)))
-        self.probability = tensor([0.30, 0.30, 0.125, 0.125, 0.075, 0.075])
+        self.stand_id = self.id_from_tick[STAND]
+        self.commands = self.tensor(np.array(list(self.entries)) / 100, dtype=torch.float32)
+        self.categories = self.tensor([CATEGORIES.index(category(key)) for key in self.entries])
+        self.history = max(self.periods.values())
+        self.lengths = self.tensor(list(self.periods.values()))
+        self.stats = self.tensor(np.stack(stats), dtype=torch.float32)
+        self.lag = self.tensor(np.arange(self.history - 1, -1, -1))
+        self.clips, _ = self.pad(clips, dtype=torch.float32)
+        self.contacts, _ = self.pad(contacts, dtype=torch.bool)
+        self.ends, self.candidate_counts = self.pad(candidates)
+        self.candidate_sizes = dict(zip(self.entries, map(len, candidates), strict=True))
+        self.resets, self.reset_counts = self.pad(resets, dtype=torch.float32)
         weights = [config["weights"][name] for name in MOTION_KEYS + VELOCITY_KEYS]
-        self.weights = tensor(np.array(weights, dtype=np.float32) / sum(weights))
-        self.search = (
-            torch.compile(self._search, fullgraph=True) if compile_search else self._search
+        self.weights = self.tensor(np.array(weights, dtype=np.float32) / sum(weights))
+        # Search only the candidate and history bounds for each reference.
+        # The two slowest yaw clips need a full 248-frame window. Dense
+        # padding to that size across all worlds would dominate GPU memory.
+        shape_keys = [
+            (1 << (length - 1).bit_length(), 1 << (len(ends) - 1).bit_length())
+            for length, ends in zip(self.periods.values(), candidates, strict=True)
+        ]
+        self.search_shapes = sorted(set(shape_keys))
+        self.search_groups = self.tensor([self.search_shapes.index(key) for key in shape_keys])
+        self.search_batch = (
+            torch.compile(self._search_batch, dynamic=True, fullgraph=True)
+            if (compile_search)
+            else self._search_batch
         )
+        self.make_sampling()
+
+    def tensor(self, data, **kwargs):
+        return torch.as_tensor(data, device=self.device, **kwargs)
+
+    def pad(self, rows, **kwargs):
+        sizes = [len(row) for row in rows]
+        width = max(sizes)
+        values = np.stack(
+            [
+                np.pad(row, ((0, width - len(row)),) + ((0, 0),) * (row.ndim - 1), mode="edge")
+                for row in rows
+            ]
+        )
+        return self.tensor(values, **kwargs), self.tensor(sizes)
+
+    def lookup(self, command):
+        key = command_key(command)
+        if key not in self.id_from_tick:
+            raise KeyError(
+                f"No qualified reference for command {tuple(value / 100 for value in key)}"
+            )
+        return self.id_from_tick[key]
+
+    def coverage(self):
+        result = {}
+        for kind in CATEGORIES:
+            keys = [key for key in self.entries if category(key) == kind]
+            values = np.asarray(keys) / 100
+            result[kind] = dict(
+                count=len(keys),
+                source=dict(Counter(self.entries[key][0]["source"]["type"] for key in keys)),
+                range=np.stack((values.min(0), values.max(0))).tolist() if keys else None,
+                positive=(values > 0).sum(0).tolist() if keys else [0] * 3,
+                negative=(values < 0).sum(0).tolist() if keys else [0] * 3,
+                low_speed_count=sum(0 < max(map(abs, key)) <= 10 for key in keys),
+                periods=dict(Counter(self.periods[key] for key in keys if self.periodic[key])),
+                max_candidates=max((self.candidate_sizes[key] for key in keys), default=0),
+            )
+        return result
+
+    def make_sampling(self):
+        keys = list(self.entries)
+
+        def size(key):
+            return max(map(abs, key))
+
+        def direction(key):
+            return tuple(np.sign(key))
+
+        pools, weights = [], []
+        self.category_probability = dict.fromkeys(CATEGORIES, 0.0)
+        moving = {
+            kind: [i for i, key in enumerate(keys) if category(key) == kind]
+            for kind in CATEGORIES[:-1]
+        }
+        normalizer = sum(w for w, group in zip(CATEGORY_WEIGHTS, moving.values()) if group)
+        if self.task == "omni" and not normalizer:
+            raise ValueError("The omnibus task requires admitted moving references")
+        for kind, requested in zip(CATEGORIES[:-1], CATEGORY_WEIGHTS):
+            group = moving[kind]
+            if not group:
+                continue
+            probability = 1.0 if self.task == "lateral" else 0.9 * requested / normalizer
+            self.category_probability[kind] = probability
+            directions = sorted({direction(keys[i]) for i in group})
+            for sign in directions:
+                bins = defaultdict(list)
+                for i in group:
+                    if direction(keys[i]) == sign:
+                        magnitude = size(keys[i])
+                        bins[0 if magnitude <= 10 else 1 if magnitude <= 20 else 2].append(i)
+                tier_weights = (0.60, 0.25, 0.15)
+                total = sum(tier_weights[tier] for tier in bins)
+                for tier, pool in bins.items():
+                    pools.append(np.asarray(pool))
+                    weights.append(probability / len(directions) * tier_weights[tier] / total)
+        if self.task == "omni":
+            self.category_probability["standing"] = 0.10
+            pools.append(np.asarray([self.stand_id]))
+            weights.append(0.10)
+        self.pools, self.pool_sizes = self.pad(pools)
+        self.probability = self.tensor(weights, dtype=torch.float32)
+
+        if self.task == "omni":
+            alternatives, cdfs = [], []
+            mass = np.zeros(len(keys))
+            for pool, weight in zip(pools, weights, strict=True):
+                mass[pool] += weight / len(pool)
+            moving_ids = [i for group in moving.values() for i in group]
+            for key in keys:
+                kind = category(key)
+                if key == STAND:
+                    options = [moving_ids] * 4
+                else:
+                    group = moving[kind]
+                    opposites = [
+                        i for i in group if direction(keys[i]) == direction(tuple(-x for x in key))
+                    ]
+                    exact = self.id_from_tick.get(tuple(-x for x in key))
+                    same = [i for i in group if direction(keys[i]) == direction(key)]
+                    low = [i for i in same if size(keys[i]) * 1.5 <= size(key)]
+                    high = [i for i in same if size(keys[i]) >= size(key) * 1.5]
+                    speed_change = high if size(key) <= 10 else low
+                    cross = [i for i in moving_ids if category(keys[i]) != kind]
+                    options = [
+                        [self.stand_id],
+                        [exact] if exact is not None else opposites,
+                        speed_change or low or high,
+                        cross,
+                    ]
+                    options = [pool or [self.stand_id] for pool in options]
+                for pool in options:
+                    alternatives.append(np.asarray(pool))
+                    cumulative = np.cumsum(mass[pool])
+                    cdfs.append(cumulative / cumulative[-1])
+            self.alternatives, _ = self.pad(alternatives)
+            self.alternative_cdf, _ = self.pad(cdfs, dtype=torch.float32)
 
     def sample(self, count, rng):
         strata = torch.multinomial(self.probability, count, replacement=True, generator=rng)
@@ -209,6 +363,13 @@ class ReferenceTracking:
             torch.rand(count, device=self.device, generator=rng) * self.pool_sizes[strata]
         ).long()
         return self.pools[strata, slots]
+
+    def sample_switch(self, ids, rng):
+        kind = torch.randint(4, ids.shape, device=self.device, generator=rng)
+        row = ids * 4 + kind
+        draw = torch.rand((*ids.shape, 1), device=self.device, generator=rng)
+        slot = torch.searchsorted(self.alternative_cdf[row], draw, right=True).squeeze(-1)
+        return self.alternatives[row, slot]
 
     def reset_sample(self, ids, rng):
         slots = (
@@ -244,50 +405,115 @@ class ReferenceTracking:
             -1,
         )
 
-    def _search(self, motion, ids, count):
-        valid = self.lag < torch.minimum(count, self.lengths[ids])[:, None]
+    def target_frames(self, ids, slots, lag):
+        return (self.ends[ids, slots][..., None] - lag).clamp_min(0)
+
+    def target_windows(self, ids, slots, lag=None):
+        lag = self.lag if lag is None else lag
+        return self.clips[ids[..., None], self.target_frames(ids, slots, lag)]
+
+    def _search_batch(self, motion, ids, count, slots, lag):
+        valid = lag < torch.minimum(count, self.lengths[ids])[:, None]
+        target = self.target_windows(ids[:, None], slots[None], lag)
         cost = self._cost(
             motion[:, None],
-            self.windows[ids],
+            target,
             self.stats[ids, None, None],
             valid[:, None],
             (ids != self.stand_id)[:, None, None],
         )
-        return (cost * self.weights[:3]).sum(-1).argmin(-1)
+        score = (cost * self.weights[:3]).sum(-1)
+        return score.masked_fill(slots >= self.candidate_counts[ids, None], torch.inf).argmin(-1)
+
+    @torch.no_grad()
+    def search(self, motion, ids, count):
+        phase = torch.zeros_like(ids)
+        groups = self.search_groups[ids]
+        for group, (history, candidates) in enumerate(self.search_shapes):
+            if candidates == 1:
+                continue
+            rows = (groups == group).nonzero().flatten()
+            if not len(rows):
+                continue
+            lag = self.lag[-history:]
+            slots = torch.arange(min(candidates, self.ends.shape[1]), device=self.device)
+            # Bound instantaneous work even if a batch concentrates on long clips.
+            limit = max(1, 2_000_000 // (len(lag) * len(slots)))
+            for lane in rows.split(limit):
+                phase[lane] = self.search_batch(
+                    motion[lane, -len(lag) :], ids[lane], count[lane], slots, lag
+                )
+        return phase
 
     def match(self, motion, ids, count):
         with torch.no_grad():
             phase = self.search(motion.detach(), ids, count)
         valid = self.lag < torch.minimum(count, self.lengths[ids])[:, None]
-        selected = self.windows[ids, phase]
-        costs = self._cost(
-            motion, selected, self.stats[ids, None], valid, (ids != self.stand_id)[:, None]
+        selected = self.target_windows(ids, phase)
+        args = (motion, selected, self.stats[ids, None], valid, (ids != self.stand_id)[:, None])
+        # Store the selected window and recompute only the PyTorch loss math.
+        # The complete motion history and HAD adjoint remain differentiable.
+        costs = (
+            checkpoint(self._cost, *args, use_reentrant=False, preserve_rng_state=False)
+            if (self.task == "omni" and motion.requires_grad and torch.is_grad_enabled())
+            else self._cost(*args)
         )
         return costs, selected, valid
 
-    def body_cost(self, state, command):
+    def _relative_cost(self, error, command, scale, floor):
         config = self.config
         scales, fine = config["huber_scales"], config["fine_weight"]
-        error = horizontal_velocity(state) - command[:, :2]
-        absolute = dual_huber(error, scales["horizontal_velocity"], fine)
-        floor = config["linear_relative_floor"]
-        denominator = command[:, :2].abs().clamp_min(floor)
+        absolute = dual_huber(error, scales[scale], fine)
+        denominator = command.abs().clamp_min(floor)
         ratio = error.abs() / denominator
         knee = config["relative_tail_start"]
         excess = (ratio - knee).clamp_min(0.0)
-        slope = (denominator / scales["horizontal_velocity"][2]).clamp_max(1.0)
+        slope = (denominator / scales[scale][2]).clamp_max(1.0)
         tail = knee + slope * excess + (1.0 - slope) * excess / (1.0 + excess)
         relative = dual_huber(
             torch.where(ratio <= knee, ratio, tail), scales["relative_velocity"], fine
         )
-        blend = config["velocity_relative_weight"] * (command[:, :2].abs() / floor).clamp_max(1.0)
-        linear = (0.5 * (1.0 - blend) * absolute + blend * relative).sum(-1)
-        yaw = dual_huber(state[:, 9] - command[:, 2], scales["yaw_rate"], fine)
-        return torch.stack((linear, yaw), -1)
+        blend = config["velocity_relative_weight"] * (command.abs() / floor).clamp_max(1.0)
+        return (1.0 - blend) * absolute, blend * relative
 
-    def reward(self, state, motion, ids, count, action, previous, default_q, limits, failed):
+    def body_cost(self, state, command, error=None):
+        error = body_twist(state) - command if error is None else error
+        absolute, relative = self._relative_cost(
+            error[:, :2],
+            command[:, :2],
+            "horizontal_velocity",
+            self.config["linear_relative_floor"],
+        )
+        linear = (0.5 * absolute + relative).sum(-1)
+        if self.task == "lateral":
+            angular = dual_huber(
+                error[:, 2], self.config["huber_scales"]["yaw_rate"], self.config["fine_weight"]
+            )
+        else:
+            yaw = self._relative_cost(
+                error[:, 2], command[:, 2], "yaw_rate", self.config["yaw_relative_floor"]
+            )
+            angular = yaw[0] + yaw[1]
+        return torch.stack((linear, angular), -1)
+
+    def reward(
+        self,
+        state,
+        motion,
+        ids,
+        count,
+        action,
+        previous,
+        default_q,
+        limits,
+        failed,
+        *,
+        velocity_error=None,
+    ):
         motion_cost, _, _ = self.match(motion, ids, count)
-        cost = torch.cat((motion_cost, self.body_cost(state, self.commands[ids])), -1)
+        cost = torch.cat(
+            (motion_cost, self.body_cost(state, self.commands[ids], velocity_error)), -1
+        )
         absolute_q = state[:, 10:22] + default_q
         violation = (limits[:, 0] - absolute_q).clamp_min(0) + (
             absolute_q - limits[:, 1]

@@ -71,6 +71,8 @@ def restore(lane, rows, snapshot, *, restart=False, history=None):
     lane.backend.set_state_tensor(rows, snapshot["qpos"], snapshot["qvel"])
     for name in SNAPSHOT_FIELDS:
         getattr(lane, name)[rows] = snapshot[name]
+    if "end_reason" in snapshot:
+        lane.end_reason[rows] = snapshot["end_reason"]
     if restart:
         lane.elapsed[rows] = 0
         lane.full_start[rows] = False

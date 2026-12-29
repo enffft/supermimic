@@ -106,6 +106,7 @@ class BallCollectionLane(Lane):
         self.grasp_wait_step = None
         self.basket_wait_step = None
         self.full_start = torch.ones(count, dtype=torch.bool)
+        self.end_reason = torch.zeros(count, dtype=torch.long)
         self.episode_assisted = torch.zeros(count, dtype=torch.bool)
         self.episode_grasps = torch.zeros(count, dtype=torch.long)
         if self.model.neq != (MAX_BALLS if self.assist else 0):
@@ -148,7 +149,7 @@ class BallCollectionLane(Lane):
             qpos[:, 3:7] = quat_mul(quat_from_yaw(perturbation[:, 2]), qpos[:, 3:7])
         for value in (self.gate, self.elapsed, self.last, self.stable_frames, self.tool_velocity,
                       self.completed_balls, self.held_2s, self.wait_released, self.seen_finger_contact,
-                      self.episode_assisted, self.episode_grasps):
+                      self.episode_assisted, self.episode_grasps, self.end_reason):
             value[ids] = 0
         if self.assist:
             self.eq_active[ids] = False

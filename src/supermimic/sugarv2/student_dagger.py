@@ -224,8 +224,15 @@ def imitation_loss(student, batch, *, phase_metrics=False, latent_weight=0.1, mo
                     terms[f"{source}_{label}"] = (value.detach() * rows).sum() / count.clamp_min(1)
         if "anchor_sample" in batch:
             mask = batch["anchor_sample"]
-            per_total = per_action + latent_weight * per_latent + per_jaw
-            terms["anchor_loss"] = (per_total.detach() * mask).sum() / mask.sum().clamp_min(1)
+            per_total = per_action + latent_weight * per_latent
+            if not motion_only:
+                per_total = per_total + per_jaw
+            leg_square = (motion[:, list(ACTION_GROUPS["leg"])] -
+                          batch["teacher_motion"][:, list(ACTION_GROUPS["leg"])]).square().mean(-1)
+            denominator = mask.sum().clamp_min(1)
+            terms["anchor_loss"] = (per_total.detach() * mask).sum() / denominator
+            terms["anchor_leg_rmse"] = ((leg_square.detach() * mask).sum() / denominator).sqrt()
+            terms["anchor_latent_mse"] = (per_latent.detach() * mask).sum() / denominator
             terms["online_loss"] = (per_total.detach() * ~mask).sum() / (~mask).sum().clamp_min(1)
         for stage in range(-1, 8):
             mask = batch["phase"] == stage
@@ -427,10 +434,16 @@ class DaggerReplay:
 class AnchorReplay:
     """Fixed CPU copy of the effective rows from a verified online replay."""
 
-    def __init__(self, data):
-        self._data = {key: value.detach().cpu().clone() for key, value in data.items()}
+    def __init__(self, data, *, balanced=False, copy=True):
+        self._data = {key: value.detach().cpu().clone() for key, value in data.items()} if copy else data
         if not self.size or any(len(value) != self.size for value in self._data.values()):
             raise ValueError("Anchor requires a nonempty, aligned replay")
+        self.groups = []
+        if balanced:
+            targets, phases = (self._data[key] for key in ("target", "phase"))
+            for target in targets.unique().tolist():
+                rows = (targets == target).nonzero().flatten()
+                self.groups.append([rows[phases[rows] == phase] for phase in phases[rows].unique().tolist()])
 
     @property
     def size(self):
@@ -446,12 +459,42 @@ class AnchorReplay:
                 for key, value in self._data.items()}
 
     def sample(self, count, rng):
-        index = torch.randint(self.size, (count,), generator=rng)
+        if self.groups:
+            slots = (torch.arange(count) + torch.randint(len(self.groups), (), generator=rng)) % len(self.groups)
+            parts = []
+            for target, phases in enumerate(self.groups):
+                number = int((slots == target).sum())
+                draw = torch.randint(len(phases), (number,), generator=rng)
+                for phase, rows in enumerate(phases):
+                    n = int((draw == phase).sum())
+                    parts.append(rows[torch.randint(len(rows), (n,), generator=rng)])
+            index = torch.cat(parts)
+        else:
+            index = torch.randint(self.size, (count,), generator=rng)
         return {key: value[index] for key, value in self._data.items()}, len(index.unique())
 
     @classmethod
-    def create(cls, replay, output, source, iteration, contract):
-        anchor = cls(replay.state_dict()["data"])
+    def create(cls, replay, output, source, iteration, contract, *, bank=None):
+        data = replay.state_dict()["data"]
+        audit = {}
+        if bank is not None:
+            from supermimic.sugarv2.tracking_validity import finite_rows
+
+            clip, frame, target, phase = (data[key] for key in ("clip", "frame", "target", "phase"))
+            if not ((clip >= 0) & (clip < len(contract["references"]))).all():
+                raise ValueError("Anchor replay contains a clip outside the ordered training catalogue")
+            valid = (~data["teacher_executed"] & data["recoverable_window"]
+                     & (frame >= 0) & (frame < bank.length[clip])
+                     & (target >= 0) & (target < bank.ball_count[clip]) & (phase >= 0) & (phase < 8))
+            for start in range(0, len(clip), 4096):
+                rows = slice(start, start + 4096)
+                valid[rows] &= finite_rows(*(data[key][rows] for key in (
+                    "history", "task", "command", "teacher_latent", "teacher_motion", "tracking")))
+            audit = {"source_rows": len(clip), "discarded_rows": int((~valid).sum()),
+                     "by_target_phase": (target[valid] * 8 + phase[valid]).bincount(minlength=32).reshape(4, 8).tolist(),
+                     "training_clips": clip[valid].unique().tolist()}
+            data = {key: value[valid] for key, value in data.items()}
+        anchor = cls(data, balanced=bank is not None, copy=bank is None)
         output = Path(output).resolve()
         path = output / "anchor_replay.pt"
         manifest_path = output / "anchor_manifest.json"
@@ -472,6 +515,8 @@ class AnchorReplay:
             "fields": anchor.fields,
             "data_sha256": digest(path),
             "data_file": path.name,
+            "selection": contract.get("gait_anchor"),
+            "audit": audit,
         }
         manifest_path.write_text(json.dumps(manifest, indent=2))
         reference = {"manifest": str(manifest_path), "sha256": digest(manifest_path)}
@@ -491,7 +536,10 @@ class AnchorReplay:
         path = manifest_path.parent / manifest["data_file"]
         if digest(path) != manifest["data_sha256"]:
             raise ValueError("Anchor data hash mismatch")
-        anchor = cls(torch.load(path, map_location="cpu", weights_only=True, mmap=True))
+        if manifest.get("selection") != contract.get("gait_anchor"):
+            raise ValueError("Anchor selection contract mismatch")
+        anchor = cls(torch.load(path, map_location="cpu", weights_only=True, mmap=True),
+                     balanced=bool(manifest.get("selection")), copy=False)
         if anchor.size != manifest["size"] or anchor.fields != manifest["fields"]:
             raise ValueError("Anchor fields or size mismatch")
         online = replay.state_dict()["data"]

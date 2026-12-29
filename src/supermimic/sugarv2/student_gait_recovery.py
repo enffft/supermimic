@@ -10,11 +10,12 @@ import torch
 from supermimic.sugarv2.command_latent import ACTION_GROUPS, ObservationHistory
 from supermimic.sugarv2.command_latent_rollout import restore, restore_reward
 from supermimic.sugarv2.dynamic_execution import motion_to_motor23
-from supermimic.sugarv2.dynamic_reference import PLACE, TASK
+from supermimic.sugarv2.dynamic_reference import ASSIST_ACTIVE, PLACE, RELEASED, TASK
 from supermimic.sugarv2.dynamic_wheels import wheel_contact_kinematics
 from supermimic.sugarv2.student_dagger import DaggerReplay
 from supermimic.sugarv2.student_dagger_alignment import LABEL_SHAPES
 from supermimic.sugarv2.student_gait_coverage import GaitCoverage, stage_key
+from supermimic.sugarv2.student_rsi import PAIRS, support_pair, verify_labels
 from supermimic.sugarv2.student_dagger_train import (
     healthy,
     open_lane,
@@ -28,18 +29,12 @@ from supermimic.sugarv2.tracking_rsi import phases
 from supermimic.sugarv2.tracking_validity import PhysicsMonitor, finite_rows
 
 LEGS = list(ACTION_GROUPS["leg"])
-PAIRS = torch.tensor([[True, False, False, True], [False, True, True, False]])
 RECOVERY_CONTRACT = {
     "version": 1, "prefix": 25, "suffix": 100, "confirmation": 3,
     "leg_rad": .08, "swing_rad": .10, "mismatch_swing_rad": .075,
     "branch_envs": 8, "branch_steps": 125, "branch_interval": 64, "branch_capacity": 16384,
     "batch_mix": [614, 410, 512, 256, 256],
 }
-
-
-def support_pair(mask):
-    matches = (mask[:, None, :] == PAIRS).all(-1)
-    return torch.where(matches.any(-1), matches.long().argmax(-1), -1)
 
 
 class SwingWindows:
@@ -124,6 +119,7 @@ class GaitRecovery:
         self.pending = [[], [], [], []]
         self.rng = torch.Generator().manual_seed(seed + 41)
         self.lane = None
+        self.student_rsi = None
         self.coverage = GaitCoverage(len(lane.bank.paths)) if coverage else None
 
     def migrate_replay(self):
@@ -155,7 +151,7 @@ class GaitRecovery:
             self.predicates = {"planned_swing": pair >= 0, "detector_eligible": allowed & (pair >= 0),
                                "wrong": wrong, "events": event, "qualified": qualified}
         group = gate[:, PLACE].bool().long() * 2 + (inputs[2][:, 2] < 0).long()
-        for i, queue in enumerate(self.pending):
+        for i, queue in enumerate(self.pending if self.student_rsi is None else ()):
             available = qualified & (group == i)
             ids = available.nonzero().flatten()
             if len(queue) >= 4 or not len(ids):
@@ -209,14 +205,15 @@ class GaitRecovery:
 
     @torch.no_grad()
     def collect_teacher(self, args, original, catalog, teacher, iteration):
-        if not any(self.pending):
+        if not any(self.pending) and not (self.student_rsi is not None and self.student_rsi.pending):
             return {}
         start = perf_counter()
         if self.lane is None:
             self.lane = open_lane(args, original, catalog, args.output / "gait_recovery.xml",
                                   RECOVERY_CONTRACT["branch_envs"])
         lane = self.lane
-        jobs = []
+        jobs = (self.student_rsi.take_jobs(lane.count, self.rng)
+                if self.student_rsi is not None and not any(self.pending) else [])
         while len(jobs) < lane.count and any(self.pending):
             for queue in self.pending:
                 if queue and len(jobs) < lane.count:
@@ -243,14 +240,18 @@ class GaitRecovery:
         sums, ticks = torch.zeros(lane.count), torch.zeros(lane.count)
         reached = torch.zeros_like(alive)
         yaw_min = torch.full((lane.count,), torch.inf)
+        needs_gait = torch.tensor([job.get("spin", True) for job in padded])
+        consecutive = torch.zeros_like(lane.rows)
+        recovered_task = torch.zeros_like(alive)
+        final_frame = snapshot["frame"].clone()
         data = []
         for step in range(RECOVERY_CONTRACT["branch_steps"]):
             state, clip, frame, gate, inputs = packed_inputs(lane, history, args.device, host=True)
             z, motion = query_teacher(teacher, lane.bank, tuple(x.to(args.device) for x in inputs), clip, frame, gate)
             if step == 0:
-                torch.testing.assert_close(z[:count], torch.cat([j["first_z"] for j in jobs]), rtol=0, atol=5e-5)
-                torch.testing.assert_close(inputs[2][:count], torch.cat([j["first_command"] for j in jobs]),
-                                           rtol=0, atol=1e-6)
+                for job_ids in ([(i, j) for i, j in enumerate(jobs) if "first_motion" in j],
+                                [(i, j) for i, j in enumerate(jobs) if "first_motion" not in j]):
+                    verify_labels(z, motion, inputs[2], job_ids)
             valid = finite_rows(*inputs, z, motion) & healthy(lane, state)
             active = alive & valid
             spinning = active & (inputs[2][:, 2].abs() >= .18)
@@ -261,6 +262,9 @@ class GaitRecovery:
             early_pair = torch.where(stable, current, early_pair)
             previous_pair = current
             tracking = tracking_offsets(lane.bank, state, clip, frame)
+            near = (tracking < tracking.new_tensor([.09, .12, .10])).all(-1)
+            consecutive = torch.where(active & near, consecutive + 1, 0)
+            final_frame = torch.where(active, frame, final_frame)
             if step >= 30:
                 sums += torch.where(spinning, (state[:, 12] - inputs[2][:, 2]).square(), 0.)
                 ticks += spinning
@@ -273,6 +277,10 @@ class GaitRecovery:
             warning, auto_reset = monitor.after(before)
             valid &= healthy(lane, following) & ~warning & ~auto_reset
             invalid |= alive & (~valid | (done & ~event[-1]))
+            progress = event[1] | event[3] | switch | event[-1]
+            for field in (ASSIST_ACTIVE, PLACE, RELEASED):
+                progress |= lane.gate[:, field].bool() & ~gate[:, field].bool()
+            recovered_task |= active & valid & progress
             keep = active & valid & ((step % 2) == 0)
             if keep.any():
                 batch = {"history": inputs[0], "task": inputs[1], "command": inputs[2],
@@ -285,7 +293,11 @@ class GaitRecovery:
             if not alive.any():
                 break
         speed_error = (sums / ticks.clamp_min(1)).sqrt()
-        accepted = ~invalid & reached & (alternations >= 2) & (ticks >= 25) & (speed_error <= .16)
+        gait_pass = reached & (alternations >= 2) & (ticks >= 25) & (speed_error <= .16)
+        task_pass = recovered_task | ((final_frame - snapshot["frame"] >= 25) & (consecutive >= 12))
+        accepted = ~invalid & torch.where(needs_gait, gait_pass, task_pass)
+        admissions = [self.student_rsi.teacher_result(job, bool(accepted[i]))
+                      if self.student_rsi is not None and "trigger" in job else None for i, job in enumerate(jobs)]
         admitted = 0
         labels_per_case = torch.zeros(lane.count, dtype=torch.long)
         for ids, batch in data:
@@ -295,11 +307,12 @@ class GaitRecovery:
             labels_per_case[ids[keep]] += 1
             admitted += int(keep.sum())
         cases = [{key: value for key, value in job.items()
-                  if key not in ("snapshot", "first_z", "first_command")} | {
+                  if key not in ("snapshot", "first_z", "first_motion", "first_command")} | {
             "accepted": bool(accepted[i]), "alternations": int(alternations[i]),
             "yaw_rate_rmse": float(speed_error[i]), "spin_steps": int(ticks[i]), "invalid": bool(invalid[i]),
             "min_yaw": float(yaw_min[i]) if yaw_min[i].isfinite() else None,
             "admitted_rows": int(labels_per_case[i]),
+            "failure_rsi_id": admissions[i],
         } for i, job in enumerate(jobs)]
         stats = {"iteration": iteration, "cases": cases, "collected": count, "accepted": int(accepted[:count].sum()),
                  "new_labels": admitted, "pool_rows": self.pool.size, "seconds": perf_counter() - start}
@@ -307,10 +320,11 @@ class GaitRecovery:
             file.write(json.dumps(stats, allow_nan=False) + "\n")
         return {k: v for k, v in stats.items() if k != "cases"}
 
-    def mix(self, fixed, replay, recent, sampler, expert_rng, recent_fraction, version):
+    def mix(self, fixed, replay, recent, sampler, expert_rng, recent_fraction, version, *,
+            anchor=None, anchor_count=0):
         teacher_count = min(256, self.pool.size)
         online = replay.sample_adaptive(
-            1024 - teacher_count, recent, sampler, recent_fraction, version, gait_quota=256)
+            1024 - teacher_count - anchor_count, recent, sampler, recent_fraction, version, gait_quota=256)
         priority = online.pop("gait_sample")
         keys = (*LABEL_SHAPES, "target", "clip") if self.coverage is not None else LABEL_SHAPES
         data = {key: online[key] for key in keys}
@@ -318,17 +332,30 @@ class GaitRecovery:
             ids = torch.randint(self.pool.size, (teacher_count,), generator=expert_rng)
             assert self.pool.data["teacher_executed"][ids].all()
             data = {key: torch.cat((value, self.pool.data[key][ids])) for key, value in data.items()}
+        if anchor_count:
+            historical, unique = anchor.sample(anchor_count, expert_rng)
+            data = {key: torch.cat((value, historical[key])) for key, value in data.items()}
         mixed = fixed.mix(2048, expert_rng, online=data, provenance=self.coverage is not None)
-        source = torch.tensor([0] * 614 + [1] * 410 + [2] * len(priority) + [4] * teacher_count)
+        source = torch.tensor([0] * 614 + [1] * 410 + [2] * len(priority) + [4] * teacher_count
+                              + [5] * anchor_count)
         source[1024:1024+len(priority)][priority] = 3
         mixed["recovery_source"] = source
-        replay.last_sampling["gait_pool_counts"] = source.bincount(minlength=5).tolist()
+        source_count = 6 if anchor_count else 5
+        replay.last_sampling["gait_pool_counts"] = source.bincount(minlength=source_count).tolist()
+        if anchor_count:
+            mixed["anchor_sample"] = source == 5
+            key = historical["target"] * 8 + historical["phase"]
+            replay.last_sampling.update(anchor_sample_count=anchor_count, anchor_fraction_actual=anchor_count / 2048,
+                                        anchor_unique_samples=unique,
+                                        anchor_by_target=historical["target"].bincount(minlength=4).tolist(),
+                                        anchor_by_phase=historical["phase"].bincount(minlength=8).tolist(),
+                                        anchor_by_target_phase=key.bincount(minlength=32).reshape(4, 8).tolist())
         if self.coverage is not None:
             key = stage_key(mixed.pop("target"), mixed["phase"], mixed["task"], mixed["command"])
             clips = mixed.pop("clip")
             replay.last_sampling["gait_stage_draws"] = [
                 self.coverage.count(f"draw_{i}", key[source == i], clips[source == i])
-                for i in range(5)
+                for i in range(source_count)
             ]
         return mixed
 

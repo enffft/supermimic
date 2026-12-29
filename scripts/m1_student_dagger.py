@@ -85,6 +85,8 @@ def parse_args(argv=None):
                           help="Explicitly resume a 0.1-latent-loss checkpoint with zero latent weight for a short diagnostic")
     training.add_argument("--anchor-fraction", type=float, default=0.)
     training.add_argument("--anchor-init-from-resume", action="store_true")
+    training.add_argument("--student-rsi", action="store_true",
+                          help="Collect bounded Student snapshots and resample Teacher-verified failures")
     training.add_argument("--expert-pool", type=Path)
     training.add_argument("--adaptive-normal", type=Path)
     training.add_argument("--adaptive-disturbed", type=Path)
@@ -185,13 +187,17 @@ def parse_args(argv=None):
         if args.gait_recovery and (not args.adaptive_normal or not args.resume or args.batch != 2048
                                    or args.turn_entry_fraction):
             parser.error("Gait recovery requires an adaptive resume with batch 2048 and no entry-only quota")
+        if args.student_rsi and (not args.gait_recovery or args.online_pool):
+            parser.error("--student-rsi requires --gait-recovery and --no-online-pool")
+        if args.gait_recovery and args.anchor_fraction and not 1 <= args.batch * args.anchor_fraction <= 512:
+            parser.error("Gait Anchor quota must fit within the 512 ordinary online rows")
         if not 0 <= args.turn_entry_fraction <= 1:
             parser.error("--turn-entry-fraction must be between 0 and 1")
         if args.turn_entry_fraction and (not args.adaptive_normal or not args.resume):
             parser.error("Turn-entry sampling requires an adaptive DAgger resume")
         if args.adaptive_normal or args.adaptive_disturbed:
             if (not args.adaptive_normal or not args.adaptive_disturbed or not (args.warm_start or args.resume)
-                    or args.batch < 4 or args.expert_pool or args.anchor_fraction or args.grasp_fraction
+                    or args.batch < 4 or args.expert_pool or (args.anchor_fraction and not args.gait_recovery) or args.grasp_fraction
                     or args.lift_release_fraction or args.diagnostic_latent_ablation or args.migration_check_minutes):
                 parser.error("Adaptive DAgger requires two fixed expert pools and a compatible trained or resume state")
         if args.checkpoint_every_minutes is not None and (not math.isfinite(args.checkpoint_every_minutes)

@@ -498,6 +498,37 @@ def test_sustained_severe_tracking_and_reset(native):
     assert tracking.age.eq(0).all()
 
 
+def test_student_rsi_restore_reproduces_native_teacher_labels(native, monkeypatch):
+    from supermimic.sugarv2.student_rsi import STUDENT_RSI_CONTRACT, StudentStarts, dynamic_snapshot
+
+    _, _, _, lane, teacher, _, _ = native
+    history = ObservationHistory(lane.count)
+    reward = ReferenceTrackingReward(lane)
+    starts = DifficultStarts(lane, history, reward, (.3, 0., .7), decay=.995)
+    dynamic = StudentStarts(starts)
+    monkeypatch.setitem(STUDENT_RSI_CONTRACT, "min_rows", 1)
+    for _ in range(2):
+        _, clip, frame, gate, inputs = packed_inputs(lane, history, "cpu")
+        _, motion = query_teacher(teacher, lane.bank, inputs, clip, frame, gate)
+        lane.step(motion_to_motor23(motion, lane.bank.execution_spec))
+    snap = dynamic_snapshot(lane, history, reward, lane.rows, history.window, history.ready)
+    _, clip, frame, gate, inputs = packed_inputs(lane, history, "cpu")
+    z, motion = query_teacher(teacher, lane.bank, inputs, clip, frame, gate)
+    job = dynamic._job(snap | {"phase": phases(lane.bank, clip, frame, gate), "first_z": z,
+                              "first_motion": motion, "first_command": inputs[2],
+                              "spin": torch.zeros_like(clip, dtype=torch.bool)}, "gait", 0)
+    dynamic.teacher_result(job, True)
+    lane.step(motion_to_motor23(motion, lane.bank.execution_spec))
+    starts.source.fill_(3)
+    dynamic.restore(lane.rows, starts.source.clone())
+    assert torch.equal(lane.frame, frame)
+    _, clip, frame, gate, restored = packed_inputs(lane, history, "cpu")
+    first_z, first_motion = query_teacher(teacher, lane.bank, restored, clip, frame, gate)
+    dynamic.first_labels(first_z, first_motion, restored[2])
+    torch.testing.assert_close(restored[0], inputs[0], rtol=0, atol=1e-6)
+    assert dynamic.verified_labels.tolist() == [0, 1]
+
+
 def test_student_checkpoint_task_rank():
     from supermimic.sugarv2.student_dagger_train import student_rank
 

@@ -176,6 +176,7 @@ class DifficultStarts:
         self.rsi_targets = torch.zeros(4, dtype=torch.long)
         self.gait_coverage = None
         self.gait_start_counts = torch.zeros(33, dtype=torch.long)
+        self.student = None
 
     def key(self, clip, frame):
         return self.bin_offsets[clip] + frame // BIN_SIZE
@@ -297,6 +298,8 @@ class DifficultStarts:
 
     def refresh_distribution(self):
         _, self.distribution = self.probabilities_by_group()
+        if self.student is not None:
+            self.student.refresh()
 
     def decay_statistics(self):
         if self.decay is not None:
@@ -306,20 +309,28 @@ class DifficultStarts:
     def __call__(self, rows):
         start = perf_counter()
         lane = self.lane
-        mode = torch.multinomial(self.probabilities, len(rows), replacement=True, generator=lane.rng)
+        probabilities = self.probabilities
+        if self.student is not None:
+            from supermimic.sugarv2.student_rsi import STUDENT_RSI_CONTRACT
+
+            probabilities = torch.tensor(STUDENT_RSI_CONTRACT["mixture"])
+        mode = torch.multinomial(probabilities, len(rows), replacement=True, generator=lane.rng)
         if not self.distribution:
             mode.zero_()
+        if self.student is not None:
+            self.student.restore(rows, mode)
         refs = lane.bank.sample(len(rows), lane.rng)
         birth = rows[mode == 0]
         if len(birth):
             lane.reset(birth, reference=refs[mode == 0], frame=torch.zeros_like(birth), jitter=False)
             self.history.reset(birth)
             self.reward.reset(birth)
-        if (mode > 0).any():
+        reference = mode > 0 if self.student is None else mode == 1
+        if reference.any():
             groups = self.distribution
             available = torch.tensor(sorted(groups))
             keys_and_row = []
-            positions = (mode > 0).nonzero(as_tuple=True)[0]
+            positions = reference.nonzero(as_tuple=True)[0]
             counts = available[torch.randint(len(available), (len(positions),), generator=lane.rng)]
             for count in available.tolist():
                 selected = positions[counts == count]
@@ -327,7 +338,7 @@ class DifficultStarts:
                 for source in (1, 2):
                     target = selected[mode[selected] == source]
                     if len(target):
-                        weights = prob if source == 2 else torch.ones_like(prob)
+                        weights = prob if source == 2 or self.student is not None else torch.ones_like(prob)
                         samples = ids[torch.multinomial(weights, len(target), replacement=True, generator=lane.rng)]
                         keys_and_row.extend(zip(samples.tolist(), target.tolist(), strict=True))
             restored = [
@@ -346,6 +357,9 @@ class DifficultStarts:
                 lane.controls[target] = batch["controls"]
                 lane.io.write_control(lane.controls)
             self.stage_counts += torch.bincount(torch.tensor([p for p, _, _ in restored]), minlength=len(PHASES))
+            if self.student is not None:
+                key = lane.gate[target, TASK] * 8 + torch.tensor([p for p, _, _ in restored])
+                self.student.source_cells[1] += key.bincount(minlength=32)
             if self.uniform_fraction:
                 self.rsi_targets += lane.gate[target, TASK].bincount(minlength=4)
             if self.gait_coverage is not None:
@@ -362,7 +376,12 @@ class DifficultStarts:
             keys = self.key(lane.reference[rows], lane.frame[rows])
             self.initializations.index_add_(0, keys, torch.ones_like(keys))
         self.signature[rows] = -1
-        self.start_counts += mode.bincount(minlength=len(STARTS))
+        if self.student is None:
+            self.start_counts += mode.bincount(minlength=len(STARTS))
+        else:
+            self.student.source_counts += mode.bincount(minlength=4)
+            self.student.source_cells[0, :8] += phases(
+                lane.bank, lane.reference[birth], lane.frame[birth], lane.gate[birth]).bincount(minlength=8)
         if self.recovery is not None:
             self.recovery.reset(rows)
         self.reset_seconds += perf_counter() - start
@@ -388,4 +407,5 @@ class DifficultStarts:
             for i, key in enumerate(range(start, end))
         ], "starts": dict(zip(STARTS, self.start_counts.tolist(), strict=True)),
             "rsi_phases": dict(zip(PHASES, self.stage_counts.tolist(), strict=True))}
-        | ({"rsi_targets": self.rsi_targets.tolist()} if self.uniform_fraction else {}))
+        | ({"rsi_targets": self.rsi_targets.tolist()} if self.uniform_fraction else {})
+        | ({"student_rsi": self.student.report()} if self.student is not None else {}))

@@ -55,6 +55,8 @@
 
 这轮结果确认了相同 rollout 批量下的 HAD 链路可运行，也确认了它能改变部分工况的轮腿运动。低速自主换撑、双向速度精度和参考分同时改善的目标尚未达到。若要识别动力学梯度来源本身的影响，后续对照需要从同一原始权重出发，固定侧移采样、rollout 配置、学习率和有效 Actor 更新数，并分别报告耗时。
 
+奖励目标的独立对照见 [HAD 与 SuperMimic 奖励分析](reward_objective_analysis.md)。
+
 ![各权重侧移指标对比](figures/checkpoint_comparison.png)
 
 [+0.05 m/s 接触、抬轮和速度时序](figures/lateral_05.png) · [+0.20 m/s 接触、抬轮和速度时序](figures/lateral_20.png) · [正侧面视频](media/had_vy_side.mp4) · [斜上方视频](media/had_vy_oblique.mp4)

@@ -437,6 +437,101 @@ class PhaseInvariantTrackingTest(unittest.TestCase):
         self.assertEqual(row["physical_windows"], 1)
         self.assertEqual(monitor.report()["physical_windows"], 0)
 
+    def test_expert_cycle_search_and_continuity(self):
+        from go2w_supermimic.core.phase_invariant_tracking import PhaseWindows, PhysicalPhaseWindows
+
+        cfg = json.loads((TOOL_DIR / "reference_tracking_expert_config.json").read_text())
+        tick = torch.arange(180)
+        diagonal = (tick // 10) % 2
+        supports = torch.tensor([[1, 0, 0, 1], [0, 1, 1, 0]])
+        self.bank.data[0, :, self.ref.CONTACT] = supports[diagonal]
+        self.bank.data[0, :, self.ref.LEG_Q] = .11 * torch.sin((tick[:, None] % 20)*torch.pi/10)
+        matcher = PhaseWindows(self.bank, cfg, DT)
+        self.assertEqual(int(matcher.cycle_period[0]), 20)
+        far_anchor = torch.tensor([87])
+        phase = matcher.cycle_start[self.ids] + 2
+        self.assertGreater(int(far_anchor-phase), 15)
+        shifted = matcher.targets(self.ids, phase)[..., :16].clone().requires_grad_()
+        costs, selected = matcher.loss(shifted, self.ids, far_anchor, self.weight)
+        torch.testing.assert_close(costs, torch.zeros_like(costs))
+        self.assertEqual(int(selected), int(phase))
+        cursor = matcher.project(self.ids, phase, 10)
+        costs, selected = matcher.loss(shifted, self.ids, far_anchor, self.weight, cursor)
+        self.assertGreater(float(costs.sum().detach()), 0.)
+        distance = (selected-cursor).remainder(20)
+        self.assertLessEqual(int(torch.minimum(distance, 20-distance)), matcher.continuity_radius)
+        self.assertGreater(float(torch.autograd.grad(costs.sum(), shifted)[0].norm()), 0.)
+
+        monitor = PhysicalPhaseWindows(matcher, 1, .99, 1)
+        monitor.last_ids[:] = self.ids
+        monitor.last_phase[:] = phase
+        monitor.next_anchor[:] = far_anchor
+        self.assertGreaterEqual(int(monitor.hint(self.ids, far_anchor)), 0)
+        monitor.append(torch.zeros(1, 38), self.ids, far_anchor - 1, torch.tensor([False]))
+        self.assertEqual(int(monitor.hint(self.ids, far_anchor + 1)), -1)
+
+    def test_expert_body_targets_ideal_and_preserves_se2_underdelivery(self):
+        from go2w_supermimic.core.phase_invariant_tracking import body_losses
+        from go2w_supermimic.core.motion_estimator import exp
+
+        cfg = json.loads((TOOL_DIR / "reference_tracking_expert_config.json").read_text())
+        target = self.bank.data[self.ids, self.anchor].clone()
+        target[:, self.ref.BASE_LIN] = torch.tensor([.3, -.3, .08])
+        state = torch.zeros(1, 38)
+        state[:, 3] = -1.
+        state[:, 5] = .05
+        command_delta = exp(target[:, self.ref.COMMAND] * DT)
+        zero = torch.zeros(1, 3)
+        correct = self.ref.reference_error_step(zero, command_delta, target, target, DT, 3., ideal_command=True)
+        track, _ = body_losses(state, target, correct, cfg)
+        torch.testing.assert_close(torch.stack(list(track.values())), torch.zeros(3, 1), atol=1e-9, rtol=0.)
+        still = zero
+        for _ in range(100):
+            still = self.ref.reference_error_step(still, zero, target, target, DT, 3., ideal_command=True)
+        self.assertGreater(float(still.norm()), .06)
+
+    def test_expert_intermittent_hold_does_not_allow_repeated_phase_restart(self):
+        from go2w_supermimic.core.phase_invariant_tracking import PhaseWindows
+
+        cfg = json.loads((TOOL_DIR / "reference_tracking_expert_config.json").read_text())
+        data = self.bank.data[0]
+        data[:, self.ref.LEG_Q] = 0.
+        data[:, self.ref.WHEEL_QD] = 0.
+        data[:, self.ref.CONTACT] = 1.
+        for start, diagonal in ((25, [0, 1, 1, 0]), (75, [1, 0, 0, 1]), (110, [0, 1, 1, 0])):
+            data[start:start+5, self.ref.CONTACT] = torch.tensor(diagonal)
+            data[start:start+5, self.ref.LEG_Q] = torch.tensor([.02, .17, .22, .17, .02])[:, None]
+        matcher = PhaseWindows(self.bank, cfg, DT)
+        stationary = torch.zeros(1, 32, 16)
+        holding, phase = matcher.loss(stationary, self.ids, torch.tensor([35]), self.weight)
+        self.assertEqual(float(holding.sum()), 0.)
+        hint = matcher.project(self.ids, phase, 32)
+        next_cost, _ = matcher.loss(stationary, self.ids, torch.tensor([67]), self.weight, hint)
+        self.assertGreater(float(next_cost.sum()), .01)
+
+
+class CheckpointClockTest(unittest.TestCase):
+    def test_monotonic_boundaries_and_resumption(self):
+        from go2w_supermimic.core.checkpoint_clock import CheckpointClock
+
+        now = [700.]
+        clock = CheckpointClock(18000., 1800., now=lambda: now[0])
+        now[0] += 1799.
+        self.assertIsNone(clock.due())
+        now[0] += 2.
+        first = clock.due()
+        self.assertEqual(first["elapsed_seconds"], 1801.)
+        self.assertEqual(first["scheduled_seconds"], [1800.])
+        clock = CheckpointClock(18000., 1800., elapsed_before=first["elapsed_seconds"],
+                                next_index=first["next_index"], now=lambda: now[0])
+        self.assertIsNone(clock.due())
+        now[0] += 3602.
+        self.assertEqual(clock.due()["scheduled_seconds"], [3600., 5400.])
+        now[0] += 12700.
+        last = clock.due()
+        self.assertTrue(last["final"])
+        self.assertEqual(last["scheduled_seconds"], list(range(7200, 18001, 1800)))
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)

@@ -52,11 +52,19 @@ def render(args):
     with np.load(args.evaluation / "telemetry.npz") as payload:
         data = {name: payload[name] for name in payload.files}
     result = json.loads((args.evaluation / "results.json").read_text())
+    baseline = None
+    if args.baseline_evaluation:
+        with np.load(args.baseline_evaluation / "telemetry.npz") as payload:
+            baseline = {name: payload[name] for name in ("values", "physical", "commands", "envelope", "first_done", "dt")}
+        if baseline["dt"] != data["dt"]:
+            raise ValueError("Both evaluations must use the same control period")
     manifest = json.loads((args.motion_bank / "manifest.json").read_text())
     index = {tuple(row["nominal_command"]): row["motion_id"] for row in manifest["motions"]}
     playback = Playback(args.motion_bank, visual_model=args.visual_model)
     camera = mujoco.MjvCamera()
     camera_setup(camera, playback)
+    if args.view == "side":
+        camera.azimuth, camera.elevation = 90., -11.
     options = mujoco.MjvOption()
     options.geomgroup[3] = 0
     options.geomgroup[2] = 1
@@ -70,7 +78,10 @@ def render(args):
                        "wz": (-.10, .10, -.20, .20, -.40, .40)}
     for name in args.axes:
         axis, targets = AXES.index(name), targets_by_axis[name]
-        output = args.output / f"huber_comparison_{AXES[axis]}.mp4"
+        if args.targets:
+            targets = args.targets
+        filename = f"huber_comparison_{name}.mp4" if baseline is None else f"had_{name}_{args.view}.mp4"
+        output = args.output / filename
         with (
             mujoco.Renderer(model, height=HEIGHT, width=WIDTH) as renderer,
             imageio.get_writer(output, fps=25, codec="libx264", macro_block_size=2) as writer,
@@ -80,15 +91,20 @@ def render(args):
                 command[axis] = target
                 playback.filter(index[tuple(command)])
                 ref = playback.clip
+                source_type = playback.row.get("source", {}).get("type")
+                reference_title = "MPC-WBC reference" if source_type == "mpc_wbc_physical" else "Kinematic reference"
                 ref_joints = np.concatenate((ref["leg_q"], ref["wheel_q"]), axis=-1)
                 variants = []
-                for mode in (False, True):
-                    selection = np.isclose(data["commands"], command).all(-1) & (data["envelope"] == mode)
+                choices = ((data, False, f"MJLab {result['iteration']:,}, fixed"),
+                           (data, True, f"MJLab {result['iteration']:,}, envelope"))
+                if baseline is not None:
+                    choices = ((baseline, False, "Before HAD"), (data, False, "After HAD"))
+                for record, mode, title in choices:
+                    selection = np.isclose(record["commands"], command).all(-1) & (record["envelope"] == mode)
                     col = int(np.flatnonzero(selection)[0])
-                    trace, physical = data["values"][:, col], data["physical"][:, col]
+                    trace, physical = record["values"][:, col], record["physical"][:, col]
                     variants.append((trace, physical, align_quaternion(physical[:, 3:7], trace[0, 5]),
-                                     int(data["first_done"][col])-1,
-                                     f"MJLab {result['iteration']:,}, {'envelope' if mode else 'fixed'}"))
+                                     int(record["first_done"][col])-1, title))
                 # 25 fps at twice recorded real time (stride four at 50 Hz).
                 for t in range(0, min(round(6/dt), len(ref["time"])-1), 4):
                     image = Image.new("RGB", (WIDTH*3, HEIGHT))
@@ -96,7 +112,7 @@ def render(args):
                     ref_pos = ref["base_pos"]
                     pic = panel(renderer, playback, camera, options, ref_pos[ref_index], ref["base_quat"][ref_index],
                                 ref_joints[ref_index], ref_pos[max(0, ref_index-120):ref_index+1:4])
-                    caption(pic, "Kinematic reference", ref_index*dt, ref["command"][ref_index],
+                    caption(pic, reference_title, ref_index*dt, ref["command"][ref_index],
                             playback.reference[ref_index], ref["contact_mask"][ref_index],
                             ref["contact_point"][ref_index, :, 2].max()*1000, "", font)
                     image.paste(pic, (0, 0))
@@ -118,6 +134,9 @@ if __name__ == "__main__":
     parser.add_argument("--visual-model", type=Path, required=True)
     parser.add_argument("--evaluation", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--baseline-evaluation", type=Path, help="Render reference, baseline and post-training")
+    parser.add_argument("--view", choices=("oblique", "side"), default="oblique")
+    parser.add_argument("--targets", type=float, nargs="+")
     parser.add_argument("--axes", nargs="+", choices=AXES, default=("vy", "wz"),
                         help="Include vx to render standing, forward and backward motion")
     render(parser.parse_args())

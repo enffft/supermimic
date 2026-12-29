@@ -1,0 +1,176 @@
+diff --git a/go2w_supermimic/core/train.py b/go2w_supermimic/core/train.py
+--- a/go2w_supermimic/core/train.py
++++ b/go2w_supermimic/core/train.py
+@@ -256,6 +256,7 @@
+ 
+   def improve(self, seed, constants, weights, env_order, dt, *, update_actor=True):
+     args = self.args
++    rollout_impl = getattr(self, "had_rollout", rollout)
+     if args.compile_imagination and self.imagined_step is None:
+       step = make_imagined_step(self.model,self.actor,constants,weights,env_order,
+                                 dt=dt,field=self.field,estimator=self.actor_estimator)
+@@ -269,7 +270,7 @@
+       self.execution_counts["lambda_return_calls"] += 1
+     with frozen(self.model, self.target, *([self.actor_estimator] if self.actor_estimator is not None else [])):
+       if args.imag_micro_batch:
+-        result = accumulated_actor(rollout, self, seed, constants, weights, env_order, dt,
++        result = accumulated_actor(rollout_impl, self, seed, constants, weights, env_order, dt,
+                                    finish_update, update_actor=update_actor)
+         if result is None:
+           self.skipped_updates += 1
+@@ -279,7 +280,7 @@
+           self.optimizer_steps["actor"] += 1
+       else:
+         with torch.set_grad_enabled(update_actor):
+-          actor_loss, inputs, targets = rollout(
++          actor_loss, inputs, targets = rollout_impl(
+             self.model, self.actor, self.target, seed, constants, weights, env_order,
+             horizon=args.horizon, dt=dt, gamma=args.gamma, lam=args.lam, field=self.field,
+             step_fn=self.imagined_step, estimator=self.actor_estimator)
+@@ -392,6 +393,8 @@
+   def load(self, path, env_order, dt):
+     ckpt = torch.load(path, map_location=self.args.device, weights_only=True)
+     self.previous_wall_checkpoint = ckpt.get("wall_clock")
++    if self.args.dynamics_backend == "had" and ckpt["config"].get("dynamics_backend") != "had":
++      self.previous_wall_checkpoint = None
+     if ckpt.get("reference_tracking_config") != self.reference_tracking:
+       raise ValueError("Resume requires the same reference tracking objective and episode settings")
+     if ckpt.get("reference_bank") != getattr(self, "reference_bank_identity", None):
+@@ -550,6 +553,7 @@
+                  help="Reference speed stage selected from physical evaluation; no iteration-based promotion")
+   p.add_argument("--expert-reference-smoke", action="store_true",
+                  help="Exercise verified partial-coverage data in a fresh engineering run of at most 400 iterations")
++  p.add_argument("--dynamics-backend", choices=("world_model", "had"), default="world_model")
+   p.add_argument("--wall-seconds", type=float, help="Stop after this much monotonic training time")
+   p.add_argument("--checkpoint-seconds", type=float, help="Save at monotonic wall-time training boundaries")
+   p.add_argument("--estimator-pretrain-only", action="store_true")
+@@ -590,6 +594,13 @@
+     p.error("Timed training needs both wall-time arguments and a training iteration budget")
+   phase_invariant = reference_config.get("loss") == PHASE_LOSS
+   bounded_reference = reference_config.get("loss") in ("dual_huber", PHASE_LOSS)
++  use_had = args.dynamics_backend == "had"
++  if use_had:
++    if not (phase_invariant and args.resume and args.motion_estimation_config
++            and args.reference_stage == "C" and args.terrain and args.terrain_revision == 8):
++      p.error("HAD needs a V9 full checkpoint, an admitted Stage C bank and the flat reference model")
++    if args.compile_imagination:
++      p.error("HAD uses eager autograd across Warp substeps")
+   if phase_invariant and args.horizon != reference_config["reference_horizon"]:
+     raise ValueError("Phase-invariant tracking requires imagination and reference windows of equal length")
+   if bounded_reference and not (args.prioritized_replay and args.imag_micro_batch):
+@@ -869,6 +880,9 @@
+       reference_term = env.command_manager.get_term("twist")
+       if bounded_reference:
+         reference_bank.configure_episodes(reference_config, args.reference_stage, args.horizon, env.step_dt)
++      if use_had:
++        from .had_training import HADRollout, PhysicsReplay, use_lateral_bank
++        use_lateral_bank(reference_bank)
+       reference_term.bind(reference_bank, bridge, reference_config["rsi_fraction"], args.horizon)
+       if bounded_reference:
+         reference_error = torch.zeros(args.num_envs, 3, device=args.device)
+@@ -983,6 +997,9 @@
+       gt_error = completed_delta.clone()
+       motion_episode = torch.zeros(args.num_envs, dtype=torch.long, device=args.device)
+     replay.queued = queued
++    if use_had:
++      physics_replay = PhysicsReplay(replay, env.sim.data)
++      learner.had_rollout = HADRollout(env, bridge)
+     start = learner.load(args.resume, bridge.to_env, env.step_dt) if args.resume else 0
+     recurrent_version = learner.estimator_updates
+     if precision_config is not None and args.actor_schedule_start < 0:
+@@ -1103,6 +1120,16 @@
+       checkpoint_clock = CheckpointClock(args.wall_seconds, args.checkpoint_seconds,
+                                           elapsed_before=saved_clock.get("elapsed_seconds", 0.),
+                                           next_index=saved_clock.get("next_index", 1))
++    if use_had:
++      learner.terrain_state = {"levels": env.scene.terrain.terrain_levels.cpu().clone(),
++                               "types": env.scene.terrain.terrain_types.cpu().clone()}
++      learner.wall_checkpoint = None
++      if checkpoint_clock is not None and checkpoint_clock.elapsed_before == 0.:
++        learner.wall_checkpoint = {"elapsed_seconds": 0., "scheduled_seconds": [0.],
++                                   "next_index": 1, "final": False,
++                                   "save_interval_seconds": args.checkpoint_seconds,
++                                   "budget_seconds": args.wall_seconds}
++        learner.save(output / f"model_{start}.pt", start, bridge.to_env, env.step_dt)
+     print(f"Go2W replay storage: {sum(t.numel() * t.element_size() for t in replay.data.values()) / 2**20:.1f} MiB", flush=True)
+     if args.resume and learner.rng_state is not None:
+       restore_rng(learner.rng_state, args.device)
+@@ -1123,7 +1150,9 @@
+         actor_update_enabled = (not args.physics_validation_only and not args.estimator_pretrain_only
+                                 and not args.wm_warm_start_only and not args.critic_warm_start_only
+                                 and step - start >= args.warmup)
+-        if actor_update_enabled:
++        if use_had and checkpoint_clock is not None and step - start == args.warmup:
++          checkpoint_clock.started = time.monotonic()
++        if actor_update_enabled and not use_had:
+           stage_local_actor_steps=(learner.optimizer_steps["actor"]
+                                    - learner.actor_stage_origin_updates) if joint_budget else 0
+           schedule_iteration = (args.actor_schedule_start + stage_local_actor_steps
+@@ -1249,6 +1278,8 @@
+                                  if precision_config is not None else None)
+             terrain_level_before=(env.scene.terrain.terrain_levels.clone()
+                                   if precision_config is not None else None)
++            if use_had:
++              physics_replay.store(replay.cursor, env.sim.data)
+             obs, real_reward, terminated, truncated, _ = env.step(bridge.env_action(action))
+             terminated, truncated = terminated.clone(), truncated.clone()
+             if bounded_reference:
+@@ -1289,7 +1320,11 @@
+                 from .motion_estimator import horizontal_velocity
+                 velocity = torch.cat((horizontal_velocity(nxt), nxt[:, 9:10]), -1)
+                 wheel_z = env.sim.data.geom_xpos[:, bridge.geoms, 2]
+-                axle_z = env.sim.data.geom_xmat[:, bridge.geoms].reshape(-1, 4, 3, 3)[..., 2, 2]
++                if use_had and hasattr(env.sim.wp_data, "geom_xquat"):
++                  from mjlab.utils.lab_api.math import matrix_from_quat
++                  axle_z = matrix_from_quat(env.sim.data.geom_xquat[:, bridge.geoms])[..., 2, 2]
++                else:
++                  axle_z = env.sim.data.geom_xmat[:, bridge.geoms].reshape(-1, 4, 3, 3)[..., 2, 2]
+                 lift = (wheel_z - .026 * axle_z.abs() - .086 * (1 - axle_z.square()).clamp_min(0.).sqrt()).amax(-1)
+                 reference_metrics.physical(
+                     reference_id_before, command, reference_current, reference_target, step_contacts[:, :4],
+@@ -1505,7 +1540,7 @@
+                 })
+             # Reuse one compact index for all normalizer inputs.
+             rows = valid.nonzero(as_tuple=True)[0] if queued else valid
+-            if (rows.numel() if queued else valid.any()):
++            if not use_had and (rows.numel() if queued else valid.any()):
+               ground_base=None
+               if field is None:
+                 model_context=context
+@@ -1533,7 +1568,7 @@
+         if learner.estimator is not None and not args.physics_validation_only and replay.size >= learner.motion_cfg["burn_in"]+learner.motion_cfg["sequence_length"]:
+           learner.fit_estimator(replay.motion)
+         if replay.size >= args.wm_window and not args.physics_validation_only and not args.estimator_pretrain_only:
+-          for _ in range(args.wm_updates):
++          for _ in range(0 if use_had else args.wm_updates):
+             batch = (replay.sample_world_model(args.wm_batch, args.wm_window, capacity=args.archive_size)
+                      if args.prioritized_replay else replay.sample(args.wm_batch, args.wm_window))
+             if bounded_reference:
+@@ -1580,12 +1615,17 @@
+               seed_counts, _, _ = low_speed_tracking(seed['command'], seed_actual)
+               replay_low_speed_counts += seed_counts
+               replay_zero_count += (seed['command'].abs().amax(-1) <= 1e-6).sum()
++            if use_had:
++              seed.update(physics_replay.sample(seed["_time"], seed["_env"]))
++              seed["physics_env_ids"] = seed["_env"]
+             if learner.actor_estimator is not None:
+               seed["recurrent"] = replay.motion.seed(learner.estimator, seed.pop("_time"), seed.pop("_env"),
+                                                      learner.estimator_updates, learner.estimator_step)
+             actor_loss, critic_loss = learner.improve(
+                 seed, constants, weights, bridge.to_env, env.step_dt,
+                 update_actor=not args.critic_warm_start_only)
++            if use_had and (actor_loss is None or critic_loss is None):
++              raise RuntimeError("HAD Actor or Critic optimizer rejected the update")
+         actor_advanced = False
+         if joint_budget and actor_update_enabled:
+           completed = learner.optimizer_steps["actor"] - learner.joint_actor_origin_updates
+@@ -1908,7 +1948,8 @@
+                            and effective_save_iteration % args.save_interval == 0)
+         if joint_budget:
+           save_checkpoint = actor_advanced and joint_actor_steps % args.save_interval == 0
+-        wall_entry = checkpoint_clock.due() if checkpoint_clock is not None else None
++        wall_entry = (checkpoint_clock.due() if checkpoint_clock is not None and
++                      (not use_had or step - start >= args.warmup) else None)
+         if checkpoint_clock is not None:
+           save_checkpoint = wall_entry is not None
+           learner.wall_checkpoint = wall_entry

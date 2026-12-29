@@ -1,0 +1,143 @@
+"""Evaluate the HAD time checkpoints using the unchanged stock MJLab physics."""
+
+import argparse
+import csv
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+import numpy as np
+from scipy.spatial.transform import Rotation
+
+from benchmark_tracking import sha256
+
+
+TARGETS = (-.40, -.20, -.10, -.05, .05, .10, .20, .40)
+EVALUATOR = Path(__file__).with_name("evaluate_reference_tracking.py")
+
+
+def support_metrics(contacts, vy, lift, dt, speed):
+    code = contacts.astype(int) @ np.array([1, 2, 4, 8])
+    starts = np.r_[0, np.flatnonzero(np.diff(code)) + 1, len(code)]
+    blocks = [(a, b) for a, b in zip(starts[:-1], starts[1:]) if code[a] in (6, 9)]
+    stable = [(a, int(code[a])) for a, b in blocks if b - a >= 2]
+    alternating = [n for (_, prev), (n, current) in zip(stable, stable[1:]) if prev != current]
+    periods = np.diff(alternating) * dt
+    four = code == 15
+    signed = np.sign(speed) * vy
+    return dict(
+        diagonal_alternations=len(alternating),
+        diagonal_alternations_hz=len(alternating) / (len(code) * dt),
+        diagonal_max_hold_ms=max((b - a for a, b in blocks), default=0) * dt * 1000.,
+        diagonal_frame_fraction=float(np.isin(code, [6, 9]).mean()),
+        peak_lift_mm=float(max(0., lift.max()) * 1000.),
+        four_support_motion_share=float(signed[four].sum() / signed.sum()) if signed.mean() > 1e-4 else None,
+        alternation_interval_cv=float(periods.std() / periods.mean()) if len(periods) > 1 else None,
+    )
+
+
+def evaluate(args, checkpoint, label, elapsed, updates):
+    output = args.output / label
+    command = [sys.executable, "-u", str(EVALUATOR), "--reference", str(args.reference),
+               "--motion-bank", str(args.motion_bank), "--tracking-config", str(args.tracking_config),
+               "--checkpoint", str(checkpoint), "--output", str(output), "--device", args.device,
+               "--seconds", str(args.seconds), "--seed", str(args.seed), "--repeats", str(args.repeats)]
+    for target in TARGETS:
+        command.extend(("--case", "vy", str(target)))
+    with (args.output / f"{label}.log").open("w") as log:
+        subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, check=True)
+    report = json.loads((output / "results.json").read_text())
+    with np.load(output / "telemetry.npz", allow_pickle=False) as data:
+        dt = float(data["dt"])
+        values, physical, ends = (data[key] for key in ("values", "physical", "first_done"))
+    rows = []
+    for trial in report["trials"]:
+        if trial["mode"] != "fixed":
+            continue
+        lane, speed = trial["sample"], trial["target"]
+        trial_end = min(round(args.seconds / dt), int(ends[lane]))
+        measure = slice(round(2. / dt), trial_end)
+        trace = values[measure, lane]
+        row = dict(policy=label, elapsed_seconds=elapsed, effective_actor_updates=updates,
+                   speed=speed, trial=trial["trial"], source="stock_MJLab", fall=trial["fall"],
+                   collision=trial["severe_collision"], early_stop=trial["first_done_s"] is not None,
+                   target_axis_mean_m_s=None, target_axis_rmse_m_s=None, target_axis_bias_m_s=None)
+        if len(trace):
+            attitude = Rotation.from_quat(physical[measure, lane, 3:7], scalar_first=True).as_euler("xyz")
+            row.update(target_axis_mean_m_s=float(trace[:, 1].mean()),
+                       target_axis_rmse_m_s=trial["velocity_rmse"][1],
+                       target_axis_bias_m_s=float(trace[:, 1].mean() - speed),
+                       target_axis_error_std_m_s=float(trace[:, 1].std()),
+                       target_axis_h32_rmse_m_s=(trial.get("h32_velocity_rmse") or [None, None])[1],
+                       mean_vx_m_s=float(trace[:, 0].mean()), mean_wz_rad_s=float(trace[:, 2].mean()),
+                       roll_rms_rad=float(np.sqrt(np.mean(attitude[:, 0]**2))),
+                       pitch_rms_rad=float(np.sqrt(np.mean(attitude[:, 1]**2))),
+                       phase_matched_joint_rmse_rad=trial.get("phase_matched_joint_rmse_rad"),
+                       phase_matched_joint_rate_rmse_rad_s=trial.get("phase_matched_joint_rate_rmse_rad_s"),
+                       phase_matched_support_wheel_rmse_rad_s=trial.get("phase_matched_support_wheel_rmse_rad_s"),
+                       support_axial_slip_m_s=trial.get("axial_support_slip_mean_m_s"),
+                       **support_metrics(trace[:, 6:10] > .5, trace[:, 1], trace[:, 10:14], dt, speed))
+        rows.append(row)
+    return rows
+
+
+def native_expert_rows(motion_bank):
+    manifest = json.loads((motion_bank / "manifest.json").read_text())
+    dt = manifest["dt"]
+    for item in manifest["motions"]:
+        vx, vy, wz = map(float, item["nominal_command"])
+        if vx or wz or not any(np.isclose(vy, target) for target in TARGETS):
+            continue
+        with np.load(motion_bank / item["file_path"], allow_pickle=False) as data:
+            steady = np.isclose(data["command"][:, 1], vy)
+            orientation = Rotation.from_quat(data["base_quat"][steady], scalar_first=True)
+            yaw = orientation.as_euler("xyz")[:, 2]
+            x, y = data["base_lin_vel"][steady, :2].T
+            speed = -np.sin(yaw) * x + np.cos(yaw) * y
+            contacts = data["contact_mask"][steady].astype(bool)
+            lift = np.asarray(data["contact_point"][steady, :, 2])
+            yield dict(policy="expert", speed=vy, trial=0, source=item["source"]["type"],
+                       target_axis_mean_m_s=float(speed.mean()),
+                       target_axis_bias_m_s=float(speed.mean() - vy),
+                       target_axis_rmse_m_s=float(np.sqrt(np.mean((speed - vy)**2))),
+                       target_axis_error_std_m_s=float(speed.std()),
+                       **support_metrics(contacts, speed, lift, dt, vy))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for path in ("reference", "motion-bank", "tracking-config", "checkpoints", "baseline", "output"):
+        parser.add_argument(f"--{path}", type=Path, required=True)
+    parser.add_argument("--device", default="cuda:0")
+    parser.add_argument("--seed", type=int, default=2026)
+    parser.add_argument("--seconds", type=float, default=10.)
+    parser.add_argument("--repeats", type=int, default=3)
+    args = parser.parse_args()
+    manifest = json.loads((args.checkpoints / "checkpoint_manifest.json").read_text())
+    staged = sorted((row for row in manifest["checkpoints"] if "wall_clock" in row),
+                    key=lambda row: row["global_iteration"])
+    schedule = [row["wall_clock"]["scheduled_seconds"] for row in staged]
+    if schedule != [[0.], [600.], [1200.], [1800.]] or not staged[-1]["wall_clock"]["final"]:
+        parser.error("Expected complete HAD checkpoints at 0, 10, 20 and 30 minutes")
+    for row in staged:
+        if sha256(args.checkpoints / row["file"]) != row["sha256"]:
+            parser.error(f"Checkpoint hash mismatch for {row['file']}")
+    args.output.mkdir(parents=True, exist_ok=False)
+    rows = evaluate(args, args.baseline, "before", 0., 0)
+    starting_updates = staged[0]["actor_optimizer_updates"]
+    for row in staged[1:]:
+        clock = row["wall_clock"]
+        name = f"minute_{int(clock['scheduled_seconds'][0] / 60):02d}"
+        rows.extend(evaluate(args, args.checkpoints / row["file"], name, clock["elapsed_seconds"],
+                             row["actor_optimizer_updates"] - starting_updates))
+    rows.extend(native_expert_rows(args.motion_bank))
+    keys = list(dict.fromkeys(key for row in rows for key in row))
+    with (args.output / "lateral_trials.csv").open("w", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=keys)
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+if __name__ == "__main__":
+    main()

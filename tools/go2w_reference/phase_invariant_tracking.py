@@ -1,10 +1,11 @@
 """V9 reference-only body reward and finite-horizon joint trajectory objective."""
 
+import numpy as np
 import torch
 
 from .motion_estimator import horizontal_velocity
 from .training_acceleration import compile_kernel
-from .reference_tracking import BASE_ANG, BASE_LIN, COMMAND, LEG_Q, WHEEL_QD, WHEEL_VALID, dual_huber
+from .reference_tracking import BASE_ANG, BASE_LIN, COMMAND, CONTACT, LEG_Q, WHEEL_QD, WHEEL_VALID, dual_huber
 from .world_model import ANG_VEL, LEG_POS, WHEEL_VEL
 
 
@@ -15,7 +16,8 @@ PHASE_LOSS = "phase_invariant_huber"
 def body_losses(state, reference, reference_error, config):
     """Fixed-envelope targets. Relative normalization applies only to the active axis."""
     velocity = torch.cat((horizontal_velocity(state), state[..., ANG_VEL][..., 2:3]), -1)
-    target = torch.cat((reference[..., BASE_LIN][..., :2], reference[..., BASE_ANG][..., 2:3]), -1)
+    target = (reference[..., COMMAND] if config.get("ideal_body_command", False) else
+              torch.cat((reference[..., BASE_LIN][..., :2], reference[..., BASE_ANG][..., 2:3]), -1))
     error = velocity - target
     scales = config["huber_scales"]
     fine = config["fine_weight"]
@@ -58,7 +60,7 @@ def motion_features(state):
     return torch.cat((state[..., LEG_POS], state[..., WHEEL_VEL]), -1)
 
 
-def window_cost(prediction, target, time_weight, config, dt):
+def window_cost(prediction, target, time_weight, config, dt, normalizers=None):
     """Discounted losses on [batch, ..., time, features], in reward-rate units."""
     scales, fine = config["huber_scales"], config["fine_weight"]
     q_error = prediction[..., :12] - target[..., :12]
@@ -68,7 +70,15 @@ def window_cost(prediction, target, time_weight, config, dt):
     q_error = torch.where(active.unsqueeze(-1), q_error, 0.)
     leg = dual_huber(q_error, scales["leg_position"], fine).mean(-1)
     rate_weight = time_weight[..., 1:] * active[..., :-1]
-    rate = dual_huber(q_error.diff(dim=-2) / dt, scales["leg_motion"], fine).mean(-1)
+    changes = q_error.diff(dim=-2) / dt
+    rate = dual_huber(changes, scales["leg_motion"], fine).mean(-1)
+    if normalizers is not None:
+        position_scale, rate_scale, dynamic = normalizers
+        normalized = config["motion_normalization"]
+        relative_leg = dual_huber(q_error / position_scale, normalized["position_huber"], fine).mean(-1)
+        relative_rate = dual_huber(changes / rate_scale, normalized["motion_huber"], fine).mean(-1)
+        leg = torch.where(dynamic, leg.lerp(relative_leg, normalized["position_mix"]), leg)
+        rate = torch.where(dynamic, rate.lerp(relative_rate, normalized["motion_mix"]), rate)
     wheel_error = torch.where(active.unsqueeze(-1), prediction[..., 12:16] - target[..., 12:16], 0.)
     wheel = dual_huber(wheel_error, scales["wheel_velocity"], fine)
     valid = target[..., 16:20]
@@ -78,7 +88,7 @@ def window_cost(prediction, target, time_weight, config, dt):
 
 
 class PhaseWindows:
-    """Search contiguous, same-clip plateau windows within a bounded shift."""
+    """Search contiguous same-clip windows, optionally through a complete gait cycle."""
 
     def __init__(self, bank, config, dt, compile_search=False):
         self.config, self.dt = config, dt
@@ -87,6 +97,9 @@ class PhaseWindows:
         self.radius = settings["radius_frames"]
         self.chunk = settings["candidate_chunk"]
         self.minimum_activity = settings["min_candidate_activity_fraction"]
+        self.cycle_mode = settings.get("mode", "radius") == "cycle"
+        self.continuity_radius = int(settings.get("continuity_radius_frames", 4))
+        self.refine_radius = int(settings.get("refine_radius_frames", 7))
         if (self.horizon < 2 or not 0 < 2 * self.radius < self.horizon or self.chunk < 1
                 or not 0. < self.minimum_activity <= 1.):
             raise ValueError("Invalid phase window search settings")
@@ -107,7 +120,72 @@ class PhaseWindows:
         motion = self.features[..., :12].diff(dim=1).abs().mean(-1)
         prefix = torch.nn.functional.pad(motion.cumsum(-1), (1, 0))
         self.activity = prefix[:, (stop - 1).clamp_min(0)] - prefix[:, frame]
+        self.normalizers = None
+        if "motion_normalization" in config:
+            scales = config["motion_normalization"]
+            if not scales["position_floor"] > 0 or not scales["motion_floor"] > 0:
+                raise ValueError("Motion normalization floors must be positive")
+            if not all(0 <= scales[name] <= 1 for name in ("position_mix", "motion_mix")):
+                raise ValueError("Motion normalization mixtures must be in [0, 1]")
+            q = self.features[..., :12]
+            # Compute one physical scale per joint and clip, not per candidate.
+            # A phase cannot manipulate its loss by selecting a large denominator.
+            normal_q = .5 * (q.masked_fill(~plateau[..., None], -torch.inf).amax(1)
+                             - q.masked_fill(~plateau[..., None], torch.inf).amin(1))
+            difference = q.diff(dim=1).abs() / dt
+            both_active = plateau[:, 1:] & plateau[:, :-1]
+            active_count = both_active.sum(1, keepdim=True).clamp_min(1)
+            normal_rate = ((difference.square() * both_active[..., None]).sum(1) / active_count).sqrt()
+            dynamic = (bank.commands[:, 1:].abs().amax(-1) > 1e-6) & plateau.any(-1)
+            self.normalizers = (normal_q.clamp_min(scales["position_floor"]),
+                                normal_rate.clamp_min(scales["motion_floor"]), dynamic)
+        if self.cycle_mode:
+            self._prepare_cycles(bank, int(settings["cycle_candidates"]))
         self.search_cost = compile_kernel(self._search_cost) if compile_search else self._search_cost
+
+    def _prepare_cycles(self, bank, count):
+        if count < 4 or count % self.chunk or not 0 < self.continuity_radius <= self.refine_radius:
+            raise ValueError("Cycle candidates must fill search chunks and support a positive continuity radius")
+        occupancy = (bank.data[..., CONTACT].detach().cpu().numpy() > .5) @ np.array([1, 2, 4, 8])
+        valid_windows = self.plateau_windows.detach().cpu().numpy()
+        lengths = bank.lengths.detach().cpu().tolist()
+        starts, periods, candidates = [], [], []
+        for mode, legal, length in zip(occupancy, valid_windows, lengths):
+            mode = mode[:length]
+            changes = np.r_[0, np.flatnonzero(np.diff(mode)) + 1, length]
+            events = [(int(a), int(mode[a])) for a, b in zip(changes[:-1], changes[1:])
+                      if mode[a] in (6, 9) and b-a >= 2 and legal[a]]
+            cycles = [(a, c-a) for (a, u), (_, v), (c, w) in zip(events, events[1:], events[2:])
+                      if u == w and u != v and legal[a:c].all()]
+            if cycles:
+                typical = np.median([period for _, period in cycles])
+                start, period = min(cycles, key=lambda row: abs(row[1]-typical))
+            else:
+                start, period = 0, 0
+            starts.append(start)
+            periods.append(period)
+            candidates.append((start + np.arange(count) * period // count).tolist())
+        def device_tensor(values):
+            return torch.as_tensor(values, device=self.features.device, dtype=torch.long)
+        self.cycle_start = device_tensor(starts)
+        self.cycle_period = device_tensor(periods)
+        self.cycle_candidates = device_tensor(candidates)
+        self.cycle_period.masked_fill_(self.activity.gather(1, self.cycle_candidates).amax(-1) <= 1e-6, 0)
+        nearby = list(range(-self.refine_radius, self.refine_radius + 1))
+        self.cycle_near = device_tensor(nearby + [0] * (-len(nearby) % self.chunk))
+
+    def project(self, ids, phase, steps):
+        start = self.cycle_start[ids]
+        period = self.cycle_period[ids].clamp_min(1)
+        return start + (phase - start + steps).remainder(period)
+
+    def scales(self, ids, multiple=False):
+        if self.normalizers is None:
+            return None
+        q, rate, dynamic = self.normalizers
+        if multiple:
+            return q[ids, None, None], rate[ids, None, None], dynamic[ids, None, None]
+        return q[ids, None], rate[ids, None], dynamic[ids, None]
 
     def targets(self, ids, starts):
         index = starts.unsqueeze(-1) + self.frames
@@ -119,39 +197,65 @@ class PhaseWindows:
 
     def _search_cost(self, prediction, ids, starts, time_weight):
         return window_cost(prediction[:, None], self.targets(ids, starts),
-                           time_weight[:, None], self.config, self.dt)
+                           time_weight[:, None], self.config, self.dt, self.scales(ids, multiple=True))
 
     @torch.no_grad()
-    def choose(self, prediction, ids, anchors, time_weight):
+    def choose(self, prediction, ids, anchors, time_weight, hint=None):
         # Only complete plateau windows search. Starts/stops, standing, short
         # tails and incomplete clips use the scheduled window and validity mask.
         anchors = anchors.clamp_min(0).minimum(self.lengths[ids] - 1)
         can_shift = self.plateau_windows[ids, anchors] & (time_weight > 0).all(-1)
         anchor_activity = self.activity[ids, anchors]
         weights = prediction.new_tensor([self.config["weights"][name] for name in WINDOW_LOSSES])
-        best = (window_cost(prediction, self.targets(ids, anchors), time_weight, self.config, self.dt)
+        best = (window_cost(prediction, self.targets(ids, anchors), time_weight, self.config, self.dt, self.scales(ids))
                 * weights).sum(-1)
         matched = anchors
-        for offsets in self.shifts.split(self.chunk):
-            starts = anchors[:, None] + offsets
+        required = self.minimum_activity * anchor_activity
+        starts_list = anchors[:, None] + self.shifts
+        if self.cycle_mode:
+            cyclic = can_shift & (self.cycle_period[ids] > 0)
+            near = anchors.new_full(anchors.shape, -1) if hint is None else hint
+            period = self.cycle_period[ids].clamp_min(1)
+            required = torch.where(cyclic, 0., required)
+            continuous = cyclic & (near >= 0)
+            cycle_starts = self.cycle_candidates[ids]
+            cycle_count = cycle_starts.shape[-1]
+            pad = max(0, cycle_count - starts_list.shape[-1])
+            starts_list = torch.nn.functional.pad(starts_list, (0, pad), mode="replicate")[:, :cycle_count]
+            starts_list = torch.where(cyclic[:, None], cycle_starts, starts_list)
+            best = torch.where(cyclic, torch.inf, best)
+
+        def update(starts, prior, selected, active):
             indices = starts.clamp_min(0).minimum(self.lengths[ids, None] - 1)
-            eligible = can_shift[:, None] & (indices == starts) & self.plateau_windows[ids[:, None], indices]
-            # Sparse gait references may remain supported for seconds. During
-            # scheduled movement opportunities, search only windows with
-            # comparable joint travel. The scheduled candidate is always legal.
-            eligible &= self.activity[ids[:, None], indices] + 1e-6 >= self.minimum_activity * anchor_activity[:, None]
+            eligible = active[:, None] & (indices == starts) & self.plateau_windows[ids[:, None], indices]
+            eligible &= self.activity[ids[:, None], indices] + 1e-6 >= required[:, None]
+            if self.cycle_mode:
+                gap = (indices - near[:, None]).remainder(period[:, None])
+                gap = torch.minimum(gap, period[:, None]-gap)
+                eligible &= ~continuous[:, None] | (gap <= self.continuity_radius)
             loss = (self.search_cost(prediction, ids, indices, time_weight) * weights).sum(-1)
             score, index = loss.masked_fill(~eligible, torch.inf).min(-1)
             candidate = indices.gather(-1, index[:, None]).squeeze(-1)
-            # Equal losses favor smallest change from the scheduled start.
-            better = (score < best) | ((score == best) & ((candidate - anchors).abs() < (matched - anchors).abs()))
-            best = torch.where(better, score, best)
-            matched = torch.where(better, candidate, matched)
+            tie = torch.where(continuous, near, matched) if self.cycle_mode else anchors
+            better = torch.isfinite(score) & (
+                (score < prior) | ((score == prior) & ((candidate-tie).abs() < (selected-tie).abs())))
+            return torch.where(better, score, prior), torch.where(better, candidate, selected)
+
+        for starts in starts_list.split(self.chunk, dim=-1):
+            best, matched = update(starts, best, matched, can_shift)
+        if self.cycle_mode:
+            # Refine the coarse search off the attached reference clock. A
+            # tracked clip advances the previous phase even through a long
+            # valid four-wheel hold.
+            center = torch.where(continuous, near, matched)
+            fine = self.project(ids[:, None], center[:, None], self.cycle_near)
+            for starts in fine.split(self.chunk, dim=-1):
+                best, matched = update(starts, best, matched, cyclic)
         return matched
 
-    def loss(self, prediction, ids, anchors, time_weight):
-        phase = self.choose(prediction.detach(), ids, anchors, time_weight)
-        terms = window_cost(prediction, self.targets(ids, phase), time_weight, self.config, self.dt)
+    def loss(self, prediction, ids, anchors, time_weight, hint=None):
+        phase = self.choose(prediction.detach(), ids, anchors, time_weight, hint)
+        terms = window_cost(prediction, self.targets(ids, phase), time_weight, self.config, self.dt, self.scales(ids))
         return terms, phase
 
 
@@ -166,9 +270,22 @@ class PhysicalPhaseWindows:
         self.totals = self.prediction.new_zeros(6)
         self.discount = gamma ** matcher.frames
         self.count = 0
+        self.last_phase = torch.full((num_envs,), -1, dtype=torch.long, device=self.prediction.device)
+        self.last_ids = self.last_phase.clone()
+        self.next_anchor = self.last_phase.clone()
+
+    def hint(self, ids, starts):
+        offset = starts - self.next_anchor
+        same = (self.last_ids == ids) & (self.last_phase >= 0) & (offset >= 0) & (offset < self.matcher.horizon)
+        phase = self.matcher.project(ids, self.last_phase, self.matcher.horizon + offset)
+        return torch.where(same, phase, -1)
 
     @torch.no_grad()
     def append(self, state, ids, frame, valid):
+        if self.matcher.cycle_mode:
+            # A same-command autoreset can land near the old phase's frame
+            # range under RSI. Discard the hint on the reset tick itself.
+            self.last_phase.masked_fill_(~valid, -1)
         if self.count == 0:
             self.ids = ids
             self.anchors = frame + 1
@@ -179,10 +296,20 @@ class PhysicalPhaseWindows:
             return
         # An autoreset cuts the original window. Never score the new clip's observations.
         time_weight = self.discount * self.valid.cumprod(-1)
+        hint = self.hint(self.ids, self.anchors) if self.matcher.cycle_mode else None
+        if hint is not None:
+            self.last_ids.copy_(self.ids)
+            self.next_anchor.copy_(self.anchors + self.matcher.horizon)
         for start in range(0, len(ids), self.max_batch):
             part = slice(start, start + self.max_batch)
             terms, phase = self.matcher.loss(self.prediction[part], self.ids[part],
-                                             self.anchors[part], time_weight[part])
+                                             self.anchors[part], time_weight[part],
+                                             None if hint is None else hint[part])
+            if hint is not None:
+                selected = self.ids[part]
+                cycle_start = self.matcher.cycle_start[selected]
+                in_cycle = (phase >= cycle_start) & (phase < cycle_start + self.matcher.cycle_period[selected])
+                self.last_phase[part] = torch.where(in_cycle & self.valid[part].all(-1), phase, -1)
             self.totals[:3] += terms.sum(0)
             self.totals[3] += time_weight[part].sum()
             self.totals[4] += ((phase - self.anchors[part]).abs() * self.valid[part, 0]).sum()

@@ -1,0 +1,270 @@
+diff --git a/go2w_supermimic/core/reference_tracking.py b/go2w_supermimic/core/reference_tracking.py
+--- a/go2w_supermimic/core/reference_tracking.py
++++ b/go2w_supermimic/core/reference_tracking.py
+@@ -1,7 +1,7 @@
+ """GPU reference-bank access and pure Go2W reference tracking reward.
+ 
+-The bank is kinematic-only data. It is used as a target and reset state, never
+-as a World Model transition or an Estimator supervision label.
++The bank supplies reference targets and reset states. World Model transitions
++and Estimator supervision come from live simulator interactions.
+ """
+ 
+ from dataclasses import dataclass
+@@ -94,8 +94,9 @@
+     return (fine_weight * huber(fine) + (1 - fine_weight) * huber(coarse)) / unit
+ 
+ 
+-def reference_error_step(error, actual_delta, current, target, dt, tau):
+-    reference_delta = pose_delta(current[..., REL_POSE], target[..., REL_POSE])
++def reference_error_step(error, actual_delta, current, target, dt, tau, ideal_command=False):
++    reference_delta = (exp((current[..., COMMAND] + target[..., COMMAND]) * (.5 * dt))
++                       if ideal_command else pose_delta(current[..., REL_POSE], target[..., REL_POSE]))
+     return compose(compose(inverse(actual_delta), exp(log(error) * math.exp(-dt / tau))), reference_delta)
+ 
+ 
+@@ -513,7 +514,7 @@
+     names = ("forward", "backward", "left", "right", "yaw_positive", "yaw_negative", "standing")
+     directions = (1, 0, 3, 2, 5, 4, 6)
+ 
+-    def __init__(self, bank, term, dt):
++    def __init__(self, bank, term, dt, speed_diagnostics=False):
+         self.bank, self.term, self.dt = bank, term, dt
+         device = bank.data.device
+         self.motion = torch.zeros(8, 11, device=device)
+@@ -530,6 +531,12 @@
+         self.last_pair = torch.zeros(term.num_envs, device=device, dtype=torch.long)
+         self.stable_pair = torch.zeros_like(self.last_pair)
+         self.wheel_lift_peak = torch.zeros((), device=device)
++        self.speed_counts = None
++        if speed_diagnostics:
++            speed = bank.commands.abs().amax(-1)
++            bins = torch.bucketize(speed, speed.new_tensor([0., .02, .05, .10, .20, .40]))
++            self.speed_counts = torch.zeros(2, 4, 7, dtype=torch.long, device=device)
++            self.speed_groups = bank.category_ids * 7 + bins
+ 
+     def physical(self, ids, command, current, target, contact, velocity, valid,
+                  ended, reference_end, fall, severe, invalid, length, lift, raw_action, losses):
+@@ -557,6 +564,8 @@
+                             (current[:, CONTACT] != target[:, CONTACT]).any(-1),
+                             target_axis * ~zero, cross_axis * ~zero, actual_motion, ref_motion, changed), -1)
+         self.motion.index_add_(0, groups, torch.where(valid[:, None], vals, 0.))
++        if self.speed_counts is not None:
++            self.speed_counts[0].view(-1).scatter_add_(0, self.speed_groups[ids], (valid & ~zero).long())
+         self.events += torch.stack((reference_end.sum(), (ended & ~reference_end & ~fall & ~severe & ~invalid).sum(),
+                                     fall.sum(), severe.sum(), invalid.sum(), (length * ended).sum(), ended.sum()))
+         self.loss[:len(losses)] += torch.where(valid[:, None], torch.stack(tuple(losses.values()), -1), 0.).sum(0)
+@@ -583,6 +592,9 @@
+     def imagination(self, ids, target_window, adaptive):
+         groups = self.bank.direction_group[ids]
+         self.actor_seeds.scatter_add_(0, groups, torch.ones_like(groups, dtype=self.actor_seeds.dtype))
++        if self.speed_counts is not None:
++            speed_groups = self.speed_groups[ids]
++            self.speed_counts[1].view(-1).scatter_add_(0, speed_groups, torch.ones_like(speed_groups))
+         self.seed_stats += torch.stack((len(ids) * self.seed_stats.new_ones(()), target_window.sum(),
+                                        (self.bank.standing[ids]).sum()))
+         if adaptive is not None:
+@@ -629,6 +641,14 @@
+                                     non_target_axis_mae=cross/nonzero, actual_diagonal_alternations=int(alternating),
+                                     cumulative_motion_ratio=actual_distance/reference_distance if reference_distance else None)
+         row["directions"] = directions
++        if self.speed_counts is not None:
++            physical_counts, imagination_counts = self.speed_counts.tolist()
++            row["nominal_speed_sampling"] = {
++                "upper_edges_inclusive": [0., .02, .05, .10, .20, .40, None],
++                "valid_nonzero_command_physics_steps": dict(zip(self.bank.category_names, physical_counts)),
++                "actor_imagination_seeds": dict(zip(self.bank.category_names, imagination_counts)),
++            }
++            self.speed_counts.zero_()
+         row["unweighted_loss"] = dict(zip(loss_names, (self.loss / total).tolist()))
+         weights = config["weights"] | config["regularization"]
+         row["weighted_reward_contribution"] = {name: -weights[name] * value
+diff --git a/go2w_supermimic/core/replay.py b/go2w_supermimic/core/replay.py
+--- a/go2w_supermimic/core/replay.py
++++ b/go2w_supermimic/core/replay.py
+@@ -57,7 +57,7 @@
+   def sample_actor(self,batch,config,skill_sampler,reference_bank=None,transition_weight=1.):
+     """Mix valid uniform starts with capped, skill-weighted Replay starts."""
+     keys=tuple(k for k in ('state','previous','history','command','context','bias',
+-                           'world_pose','motion_error','course','reference_id','reference_frame','reference_valid','reference_origin_pose','reference_error','reference_remaining','valid') if k in self.data)
++                           'world_pose','motion_error','course','reference_id','reference_frame','reference_valid','reference_origin_pose','reference_error','reference_remaining','reference_phase_hint','valid') if k in self.data)
+     uniform_n=round(batch*config['uniform_fraction'])
+     adaptive_n=batch-uniform_n
+     candidates=self.sample(max(batch*4,batch),1,keys, locations=hasattr(self, "motion"))
+diff --git a/go2w_supermimic/core/imagine.py b/go2w_supermimic/core/imagine.py
+--- a/go2w_supermimic/core/imagine.py
++++ b/go2w_supermimic/core/imagine.py
+@@ -195,7 +195,8 @@
+       config = constants["reference_tracking"]
+       if reference_error is not None:
+         next_reference_error = reference_error_step(
+-            reference_error, delta, reference_current, reference_target, dt, config["reference_error_tau"])
++            reference_error, delta, reference_current, reference_target, dt, config["reference_error_tau"],
++            ideal_command=config.get("ideal_body_command", False))
+         track, _ = tracking_reward(
+             nxt, pose, reference_origin_pose, reference_target, constants["default_q"],
+             contact_probability=wheel_contacts, reference_error=next_reference_error, config=config)
+@@ -346,8 +347,10 @@
+     alive = torch.cat((torch.ones_like(c[:1]), actor_continuation[:-1].cumprod(dim=0)))
+     discounts = gamma ** phase_windows.frames[:, None]
+     time_weight = (alive * discounts * torch.stack(reference_masks)).T
++    hint = seed.get("reference_phase_hint")
+     terms, _ = phase_windows.loss(torch.stack(motion, dim=1), seed["reference_id"].flatten().long(),
+-                                 seed["reference_frame"].flatten().long() + 1, time_weight)
++                                 seed["reference_frame"].flatten().long() + 1, time_weight,
++                                 None if hint is None else hint.flatten().long())
+     motion_weights = terms.new_tensor([constants["reference_tracking"]["weights"][name]
+                                        for name in WINDOW_LOSSES])
+     objective = objective - dt * (terms * motion_weights).sum(-1)
+diff --git a/go2w_supermimic/core/train.py b/go2w_supermimic/core/train.py
+--- a/go2w_supermimic/core/train.py
++++ b/go2w_supermimic/core/train.py
+@@ -349,6 +349,8 @@
+       "policy_updates": int(self.policy_updates),
+       "skipped_updates": int(self.skipped_updates),
+     }
++    if getattr(self, "wall_checkpoint", None) is not None:
++      metadata["wall_clock"] = self.wall_checkpoint
+     if self.args.effective_joint_iterations:
+       metadata.update(
+         joint_actor_origin_updates=self.joint_actor_origin_updates,
+@@ -389,6 +391,7 @@
+ 
+   def load(self, path, env_order, dt):
+     ckpt = torch.load(path, map_location=self.args.device, weights_only=True)
++    self.previous_wall_checkpoint = ckpt.get("wall_clock")
+     if ckpt.get("reference_tracking_config") != self.reference_tracking:
+       raise ValueError("Resume requires the same reference tracking objective and episode settings")
+     if ckpt.get("reference_bank") != getattr(self, "reference_bank_identity", None):
+@@ -545,6 +548,10 @@
+   p.add_argument("--motion-bank", default="", help="Existing Go2W Motion Bank directory or manifest")
+   p.add_argument("--reference-stage", choices=("A", "B", "C"), default="A",
+                  help="Reference speed stage selected from physical evaluation; no iteration-based promotion")
++  p.add_argument("--expert-reference-smoke", action="store_true",
++                 help="Exercise verified partial-coverage data in a fresh engineering run of at most 400 iterations")
++  p.add_argument("--wall-seconds", type=float, help="Stop after this much monotonic training time")
++  p.add_argument("--checkpoint-seconds", type=float, help="Save at monotonic wall-time training boundaries")
+   p.add_argument("--estimator-pretrain-only", action="store_true")
+   p.add_argument("--init-estimator", default="")
+   p.add_argument("--replay-prefill-steps", type=int, default=0, help="Extra physical collection at the first iteration for bounded engineering benchmarks")
+@@ -564,6 +571,23 @@
+   if bool(args.reference_tracking_config) != bool(args.motion_bank):
+     p.error("--reference-tracking-config and --motion-bank must be supplied together")
+   reference_config = json.loads(Path(args.reference_tracking_config).read_text()) if reference_mode else {}
++  expert_admission = reference_config.get("require_expert_admission", False)
++  if args.expert_reference_smoke and (not expert_admission or args.resume or args.iterations > 400):
++    p.error("--expert-reference-smoke requires expert admission, scratch initialization and at most 400 iterations")
++  if expert_admission:
++    from .expert_bank_admission import validate_manifest
++    bank_path = Path(args.motion_bank)
++    bank_manifest = bank_path / "manifest.json" if bank_path.is_dir() else bank_path
++    admission = validate_manifest(bank_manifest.parent, json.loads(bank_manifest.read_text()),
++                                  full_grid=not args.expert_reference_smoke, check_arrays=True)
++    if not admission["passed"]:
++      p.error("Expert Motion Bank admission failed: " + "; ".join(admission["issues"]))
++    print("Expert Motion Bank admission: " + json.dumps(
++        {key: admission[key] for key in ("available_verified", "categories", "missing_by_category")}), flush=True)
++  wall_checkpoint = args.wall_seconds is not None or args.checkpoint_seconds is not None
++  if wall_checkpoint and (args.wall_seconds is None or args.checkpoint_seconds is None
++                          or args.physics_validation_only or args.effective_joint_iterations):
++    p.error("Timed training needs both wall-time arguments and a training iteration budget")
+   phase_invariant = reference_config.get("loss") == PHASE_LOSS
+   bounded_reference = reference_config.get("loss") in ("dual_huber", PHASE_LOSS)
+   if phase_invariant and args.horizon != reference_config["reference_horizon"]:
+@@ -848,7 +872,8 @@
+       reference_term.bind(reference_bank, bridge, reference_config["rsi_fraction"], args.horizon)
+       if bounded_reference:
+         reference_error = torch.zeros(args.num_envs, 3, device=args.device)
+-        reference_metrics = ReferenceMetrics(reference_bank, reference_term, env.step_dt)
++        reference_metrics = ReferenceMetrics(reference_bank, reference_term, env.step_dt,
++                                             speed_diagnostics=expert_admission)
+       if phase_invariant:
+         phase_windows = PhaseWindows(reference_bank, reference_config, env.step_dt,
+                                      compile_search=args.compile_imagination)
+@@ -944,6 +969,9 @@
+     replay = Replay(args.buffer_len, args.num_envs, args.device, history_dim,
+                     terrain=args.terrain, contacts=contact_targets, courses=stair_training, collisions=collision_targets,
+                     motion_error=precision_config is not None, reference=reference_mode, bounded_reference=bounded_reference)
++    use_reference_hint = physical_phase is not None and phase_windows.cycle_mode
++    if use_reference_hint:
++      replay.data["reference_phase_hint"] = torch.full_like(replay.data["reference_frame"], -1.)
+     if learner.estimator is not None:
+       from .motion_estimator import MotionReplay, latest_frame, actor_features, horizontal_velocity, error_step
+       replay.motion = MotionReplay(replay, learner.motion_cfg)
+@@ -1066,6 +1094,15 @@
+     nonwheel_terminations = torch.zeros((), device=args.device, dtype=torch.int64) if queued else 0
+     invalid_env_resets = torch.zeros_like(nonwheel_terminations) if queued else 0
+     began = time.monotonic()
++    checkpoint_clock = None
++    if wall_checkpoint:
++      from .checkpoint_clock import CheckpointClock
++      saved_clock = getattr(learner, "previous_wall_checkpoint", None) or {}
++      if saved_clock and saved_clock["save_interval_seconds"] != args.checkpoint_seconds:
++        raise ValueError("Resume uses a different timed-checkpoint interval")
++      checkpoint_clock = CheckpointClock(args.wall_seconds, args.checkpoint_seconds,
++                                          elapsed_before=saved_clock.get("elapsed_seconds", 0.),
++                                          next_index=saved_clock.get("next_index", 1))
+     print(f"Go2W replay storage: {sum(t.numel() * t.element_size() for t in replay.data.values()) / 2**20:.1f} MiB", flush=True)
+     if args.resume and learner.rng_state is not None:
+       restore_rng(learner.rng_state, args.device)
+@@ -1231,7 +1268,8 @@
+               reference_target = reference_bank.frame(reference_id_before, next_reference_frame)
+               if bounded_reference:
+                 next_error = reference_error_step(reference_error_before, delta, reference_current,
+-                                                  reference_target, env.step_dt, reference_config["reference_error_tau"])
++                                                  reference_target, env.step_dt, reference_config["reference_error_tau"],
++                                                  ideal_command=reference_config.get("ideal_body_command", False))
+               physical_score, reference_losses = tracking_reward(
+                   nxt, new_pose, reference_origin_before, reference_target,
+                   constants["default_q"], wheel_centers=None if phase_invariant else bridge.wheel_centers(),
+@@ -1244,6 +1282,8 @@
+                 loss_names = tuple(reference_losses) + tuple(regularizers)
+                 failure = failure_cost(reference_config, (reference_remaining - 2).clamp_min(0), args.gamma)
+                 reference_error = torch.where(valid[:, None], next_error, 0.)
++                if use_reference_hint:
++                  reference_phase_hint = physical_phase.hint(reference_id_before, reference_frame_before + 1)
+                 if physical_phase is not None:
+                   physical_phase.append(nxt, reference_id_before, reference_frame_before, valid)
+                 from .motion_estimator import horizontal_velocity
+@@ -1404,6 +1444,7 @@
+                            "reference_frame": reference_frame_before[:, None].float(),
+                            "reference_valid": valid[:, None],
+                            "reference_origin_pose": reference_origin_before} if reference_mode else {}),
++                       **({"reference_phase_hint": reference_phase_hint[:, None].float()} if use_reference_hint else {}),
+                        **({"reference_error": reference_error_before,
+                            "reference_remaining": reference_remaining[:, None]} if bounded_reference else {}),
+                        **course_data)
+@@ -1504,6 +1545,7 @@
+                     *(('motion_error', 'course') if precision_config is not None else ()),
+                     *(('reference_id', 'reference_frame', 'reference_valid', 'reference_origin_pose')
+                       if reference_mode else ()),
++                    *(('reference_phase_hint',) if use_reference_hint else ()),
+                     *(('reference_error', 'reference_remaining') if bounded_reference else ())) if queued else None
+             if (precision_config is not None
+                 and precision_config['adaptive_sampling'].get('enabled',False)):
+@@ -1866,6 +1908,14 @@
+                            and effective_save_iteration % args.save_interval == 0)
+         if joint_budget:
+           save_checkpoint = actor_advanced and joint_actor_steps % args.save_interval == 0
++        wall_entry = checkpoint_clock.due() if checkpoint_clock is not None else None
++        if checkpoint_clock is not None:
++          save_checkpoint = wall_entry is not None
++          learner.wall_checkpoint = wall_entry
++        if wall_entry is not None:
++          print("Timed checkpoint: " + json.dumps({
++              **wall_entry, "global_iteration": step + 1, "actor_optimizer_updates": learner.optimizer_steps["actor"],
++          }), flush=True)
+         if (save_checkpoint or finished) and not args.physics_validation_only:
+           if args.terrain:
+             learner.terrain_state = {"levels": env.scene.terrain.terrain_levels.cpu().clone(),
+@@ -1876,6 +1926,10 @@
+             learner.curriculum_state = dict(stage=command_stage, velocity_ema=velocity_ema,
+                                              stats=env._stair_stats.detach().cpu().clone())
+           learner.save(output / f"model_{step + 1}.pt", step + 1, bridge.to_env, env.step_dt)
++        if wall_entry is not None and wall_entry["final"]:
++          break
++        if checkpoint_clock is not None and finished:
++          raise RuntimeError("Iteration limit reached before the requested wall-time budget")
+     if args.command_transition_trace:
+       if trace_record_frames:
+         from .precision_optimization import update_real_motion_error

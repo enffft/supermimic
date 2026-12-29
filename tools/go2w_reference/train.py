@@ -109,7 +109,10 @@ def run(args, training_args):
         if args.optimization_config is not None:
             fingerprint_files += ("post_training.patch", "actor_observation.patch", "precision_post_training_config.json")
         if args.motion_estimation_config is not None:
-            fingerprint_files += ("motion_estimation.patch", "reference_tracking.patch", "phase_invariant_tracking.py")
+            fingerprint_files += ("motion_estimation.patch", "reference_tracking.patch", "phase_invariant_tracking.py",
+                                  "expert_reference_training.patch", "expert_bank_admission.py", "checkpoint_clock.py")
+        if args.dynamics_backend == "had":
+            fingerprint_files += ("had_rollout.patch", "had_training.patch", "had_physics.py", "had_training.py")
         audit_versions = {}
         for name in ("unilab", "unisim-core", "mjbatch-uni"):
             try:
@@ -471,7 +474,7 @@ def run(args, training_args):
         result = original_save(learner, *call_args, **call_kwargs)
         save_count += 1
         snapshot(False)
-        if args.seconds is not None:
+        if args.seconds is not None and args.checkpoint_seconds is None:
             measured = perf_counter() - started
             if first_policy_s is not None:
                 measured -= first_policy_s
@@ -622,6 +625,8 @@ def main():
     parser.add_argument("--optimization-config", type=Path,
                         help="Opt into the isolated V7-to-V8 precision post-training patch")
     parser.add_argument("--motion-estimation-config", type=Path)
+    parser.add_argument("--dynamics-backend", choices=("world_model", "had"), default="world_model",
+                        help="Use the existing WM or the isolated HAD build for Actor dynamics")
     parser.add_argument("--imagination", choices=("config", "eager", "compiled"), default="config")
     parser.add_argument("--debug-wm", action="store_true", help="Record early WM loss and normalizer diagnostics")
     parser.add_argument("--value-diagnostics", action="store_true",
@@ -630,7 +635,9 @@ def main():
     parser.add_argument("--sync-after", choices=("physical_step", "state_read", "replay_add", "replay_wm_sample", "wm_forward",
                         "wm_backward", "wm_optimizer", "imagination_rollout", "actor_backward",
                         "actor_optimizer", "critic_minibatch"), help="Synchronize one diagnostic phase only")
-    parser.add_argument("--seconds", type=float, help="Stop at the first checkpoint after this time")
+    parser.add_argument("--seconds", type=float, help="Training time budget in seconds")
+    parser.add_argument("--checkpoint-seconds", type=float,
+                        help="Save at iteration boundaries after each elapsed interval (V9)")
     parser.add_argument("--lateral-cap", type=float,
                         help="Rescale only pure lateral commands on flat terrain to this range")
     split = sys.argv.index("--") if "--" in sys.argv else len(sys.argv)
@@ -657,6 +664,11 @@ def main():
     if options.value_diagnostics:
         training_args.append("--value-diagnostics")
     training_args.extend(sys.argv[split + 1:])
+    if options.dynamics_backend == "had":
+        if not options.aligned or options.motion_estimation_config is None or options.imagination == "compiled":
+            parser.error("HAD needs the aligned V9 stack and eager imagination")
+        options.imagination = "eager"
+        training_args.extend(("--dynamics-backend", "had"))
     if options.imagination != "config":
         training_args = [arg for arg in training_args if arg != "--compile-imagination"]
         if options.imagination == "compiled":
@@ -680,6 +692,12 @@ def main():
         if not options.motion_estimation_config.is_file() or options.optimization_config is None:
             parser.error("V9 requires an existing motion configuration and V8 optimization configuration")
         training_args.extend(("--motion-estimation-config", str(options.motion_estimation_config)))
+    if options.checkpoint_seconds is not None:
+        if (not options.aligned or options.motion_estimation_config is None or options.seconds is None
+                or not 0 < options.checkpoint_seconds <= options.seconds):
+            parser.error("--checkpoint-seconds requires aligned V9 and a positive interval within --seconds")
+        training_args.extend(("--wall-seconds", str(options.seconds),
+                              "--checkpoint-seconds", str(options.checkpoint_seconds)))
     if options.accelerated:
         if not options.aligned:
             parser.error("Acceleration options require --aligned")
@@ -690,7 +708,8 @@ def main():
             parser.error("The aligned baseline uses the reference command distribution")
         with aligned_source(options.reference, accelerated=options.accelerated,
                             optimization_config=options.optimization_config,
-                            motion_estimation_config=options.motion_estimation_config) as source:
+                            motion_estimation_config=options.motion_estimation_config,
+                            dynamics_backend=options.dynamics_backend) as source:
             options.reference = source
             if options.optimization_config is not None:
                 training_args.extend(("--precision-optimization-config",

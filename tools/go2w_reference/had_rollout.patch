@@ -1,0 +1,15 @@
+diff --git a/go2w_supermimic/core/imagine.py b/go2w_supermimic/core/imagine.py
+--- a/go2w_supermimic/core/imagine.py
++++ b/go2w_supermimic/core/imagine.py
+@@ -125,3 +125,3 @@
+ def make_imagined_step(model, actor, constants, weights, env_action_order,
+-                       dt=.02, noise=True, field=None, estimator=None):
++                       dt=.02, noise=True, field=None, estimator=None, dynamics=None):
+   """Pure single-step graph, shared by eager and compiled execution."""
+@@ -144,3 +144,5 @@
+     collision_prob = None
+-    if constants.get('nonwheel_collision', False):
++    if dynamics is not None:
++      nxt, delta, contacts, collision_prob = dynamics(action, pose)
++    elif constants.get('nonwheel_collision', False):
+       if constants.get('precision_optimization') is not None:

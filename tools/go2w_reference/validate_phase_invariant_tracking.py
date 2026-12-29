@@ -273,6 +273,7 @@ def frozen_diagnostics(args):
     )
     from go2w_supermimic.core.reference_tracking import (
         ReferenceBank, BASE_LIN, failure_cost, tracking_reward, tracking_regularizers, dual_huber,
+        reference_error_step,
     )
     from go2w_supermimic.core.terrain import TerrainField
     from go2w_supermimic.core.terrain_world_model import TerrainWorldModel
@@ -286,11 +287,12 @@ def frozen_diagnostics(args):
     ckpt = torch.load(raw["checkpoint"], weights_only=True, map_location=args.device)
     constants = raw["constants"]
     old = ckpt["reference_tracking_config"]
-    new = config("_phase_invariant")
+    expert = args.expert_config is not None
+    new = json.loads(args.expert_config.read_text()) if expert else config("_phase_invariant")
     precision = load_config(TOOL_DIR / "precision_post_training_config.json")
     constants.update(reference_gamma=GAMMA, precision_optimization=precision)
     bank = ReferenceBank.load(args.bank, constants["default_q"], args.device)
-    bank.configure_episodes(new, "A", HORIZON, DT)
+    bank.configure_episodes(new, "C" if expert else "A", HORIZON, DT)
     matcher = PhaseWindows(bank, new, DT, compile_search=args.mode == "gpu")
     field = TerrainField(torch.zeros((2, 2), device=args.device), (-100., -100.), 200.)
     adapter = StatefulActor(ckpt, args.device)
@@ -316,9 +318,29 @@ def frozen_diagnostics(args):
         error, _ = motion_error_step(error, data["pose"][t], data["delta"][t], command, DT, precision)
         last_command = command
     precision_error = torch.stack(precision_error)
+    if expert:
+        # The retained trajectory's IDs refer to a different bank. Restrict
+        # the audit to exact nominal commands available in this bank.
+        remapped = [bank.lookup_table.get(tuple(command.tolist()), -1) for command in raw["command"].cpu()]
+        matched_ids = torch.tensor(remapped, device=args.device)
+        safe_ids = matched_ids.clamp_min(0)
+        frames = raw["starts"].clone()
+        references = bank.sequence(safe_ids, frames, len(data["delta"]) + 1)
+        expert_errors, fixed_errors = [], []
+        error = torch.zeros_like(data["delta"][0])
+        fixed_error = torch.zeros_like(error)
+        for t in range(len(data["delta"])):
+            expert_errors.append(error)
+            fixed_errors.append(fixed_error)
+            error = reference_error_step(error, data["delta"][t], references[:, t], references[:, t+1],
+                                         DT, new["reference_error_tau"], ideal_command=True)
+            fixed_error = reference_error_step(fixed_error, data["delta"][t], references[:, t], references[:, t+1],
+                                               DT, old["reference_error_tau"])
+        expert_errors = torch.stack(expert_errors)
+        fixed_errors = torch.stack(fixed_errors)
 
     def make_seed(t, cols):
-        ids = raw["ids"][cols]
+        ids = (matched_ids if expert else raw["ids"])[cols]
         frame = raw["starts"][cols] + t
         seed = {k: data[k][t, cols].clone() for k in
                 ("state", "previous", "history", "context", "bias", "recurrent", "reference_error", "command")}
@@ -457,8 +479,17 @@ def frozen_diagnostics(args):
             if diagonal:
                 t, c = torch.stack(diagonal).T
                 cases.append(("measured_diagonal", tuple(t.tolist()), tuple(c.tolist())))
+            if expert:
+                axis_index = 1 if axis == "vy" else 2
+                starts = tuple(i for i in range(26) if remapped[i] >= 0 and raw["command"][i, axis_index] != 0)
+                if not starts:
+                    continue
+                cases = [("ordinary_start", (0,) * len(starts), starts),
+                         ("closed_loop", (100,) * len(starts), starts)]
             for case, ticks, indices in cases:
-                seed = make_seed(torch.tensor(ticks, device=args.device), torch.tensor(indices, device=args.device))
+                times = torch.tensor(ticks, device=args.device)
+                columns = torch.tensor(indices, device=args.device)
+                seed = make_seed(times, columns)
                 torch.manual_seed(306)
                 noise = observation_noise(seed["state"], HORIZON, wheel_noise=True)
                 sym, eligible = symmetry_samples(actor, actor_features(seed["history"], seed["recurrent"]),
@@ -467,7 +498,9 @@ def frozen_diagnostics(args):
                 old_parts, old_bootstrap = None, None
                 for kind, cfg, active in (("huber", old, False), ("phase_invariant", new, True)):
                     kin = dict(phase_constants) if active else dict(constants, reference_tracking=old)
-                    current_seed = seed if active else {k: v for k, v in seed.items() if k != "reference_nominal"}
+                    current_seed = dict(seed) if active else {k: v for k, v in seed.items() if k != "reference_nominal"}
+                    if expert:
+                        current_seed["reference_error"] = (expert_errors if active else fixed_errors)[times, columns]
                     step = make_imagined_step(model, actor, kin, {}, order, DT, field=field, estimator=estimator)
                     states, terms, survivals, finals, masks = [], [], [], [], []
                     def traced(*a, **kw):
@@ -557,6 +590,7 @@ def frozen_diagnostics(args):
                                          cosine_to_direct_total=cosine(gradient, direct),
                                          cosine_to_target_axis=cosine(gradient, gradients["target_axis"]),
                                          cosine_to_old_term=cosine(gradient, src) if src is not None else None,
+                                         audited_command_speeds=sorted(set(raw["command"][columns, 1 if axis == "vy" else 2].tolist())) if expert else None,
                                          mean_shift_frames=float((matched - seed["reference_frame"][:, 0] - 1).float().mean())))
         write_csv(args.output / "phase_invariant_gradient_analysis.csv", rows)
     for initial, current in zip(original, parameters):
@@ -571,7 +605,10 @@ if __name__ == "__main__":
     parser.add_argument("--audit", type=Path, required=True, help="Directory containing retained v8.pt and v9.pt")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--device", default="cpu")
+    parser.add_argument("--expert-config", type=Path, help="Use this config and remap exact commands for the frozen gradient audit")
     args = parser.parse_args()
+    if args.expert_config and args.mode != "gradients":
+        parser.error("--expert-config is for the frozen gradient audit")
     args.output.mkdir(parents=True, exist_ok=True)
     torch.set_num_threads(1)
     with aligned_source(args.reference, accelerated=True,

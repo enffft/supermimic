@@ -36,15 +36,17 @@ diff --git a/go2w_supermimic/core/train.py b/go2w_supermimic/core/train.py
      if ckpt.get("reference_tracking_config") != self.reference_tracking:
        raise ValueError("Resume requires the same reference tracking objective and episode settings")
      if ckpt.get("reference_bank") != getattr(self, "reference_bank_identity", None):
-@@ -550,6 +553,7 @@
+@@ -550,6 +553,9 @@
                   help="Reference speed stage selected from physical evaluation; no iteration-based promotion")
    p.add_argument("--expert-reference-smoke", action="store_true",
                   help="Exercise verified partial-coverage data in a fresh engineering run of at most 400 iterations")
 +  p.add_argument("--dynamics-backend", choices=("world_model", "had"), default="world_model")
++  p.add_argument("--rollout-preflight", action="store_true",
++                 help="Collect Replay and run one full HAD rollout/backward at frozen weights")
    p.add_argument("--wall-seconds", type=float, help="Stop after this much monotonic training time")
    p.add_argument("--checkpoint-seconds", type=float, help="Save at monotonic wall-time training boundaries")
    p.add_argument("--estimator-pretrain-only", action="store_true")
-@@ -590,6 +594,13 @@
+@@ -590,6 +596,19 @@
      p.error("Timed training needs both wall-time arguments and a training iteration budget")
    phase_invariant = reference_config.get("loss") == PHASE_LOSS
    bounded_reference = reference_config.get("loss") in ("dual_huber", PHASE_LOSS)
@@ -55,10 +57,16 @@ diff --git a/go2w_supermimic/core/train.py b/go2w_supermimic/core/train.py
 +      p.error("HAD needs a V9 full checkpoint, an admitted Stage C bank and the flat reference model")
 +    if args.compile_imagination:
 +      p.error("HAD uses eager autograd across Warp substeps")
++    if args.rollout_preflight and (wall_checkpoint or args.effective_joint_iterations
++                                   or args.wm_warm_start_only or args.critic_warm_start_only
++                                   or args.physics_validation_only or args.estimator_pretrain_only):
++      p.error("A rollout preflight runs once at frozen weights and has no training schedule")
++  elif args.rollout_preflight:
++    p.error("The rollout preflight requires the HAD backend")
    if phase_invariant and args.horizon != reference_config["reference_horizon"]:
      raise ValueError("Phase-invariant tracking requires imagination and reference windows of equal length")
    if bounded_reference and not (args.prioritized_replay and args.imag_micro_batch):
-@@ -869,6 +880,9 @@
+@@ -869,6 +888,9 @@
        reference_term = env.command_manager.get_term("twist")
        if bounded_reference:
          reference_bank.configure_episodes(reference_config, args.reference_stage, args.horizon, env.step_dt)
@@ -68,7 +76,7 @@ diff --git a/go2w_supermimic/core/train.py b/go2w_supermimic/core/train.py
        reference_term.bind(reference_bank, bridge, reference_config["rsi_fraction"], args.horizon)
        if bounded_reference:
          reference_error = torch.zeros(args.num_envs, 3, device=args.device)
-@@ -983,6 +997,9 @@
+@@ -983,6 +1005,9 @@
        gt_error = completed_delta.clone()
        motion_episode = torch.zeros(args.num_envs, dtype=torch.long, device=args.device)
      replay.queued = queued
@@ -78,7 +86,7 @@ diff --git a/go2w_supermimic/core/train.py b/go2w_supermimic/core/train.py
      start = learner.load(args.resume, bridge.to_env, env.step_dt) if args.resume else 0
      recurrent_version = learner.estimator_updates
      if precision_config is not None and args.actor_schedule_start < 0:
-@@ -1103,6 +1120,16 @@
+@@ -1103,6 +1128,16 @@
        checkpoint_clock = CheckpointClock(args.wall_seconds, args.checkpoint_seconds,
                                            elapsed_before=saved_clock.get("elapsed_seconds", 0.),
                                            next_index=saved_clock.get("next_index", 1))
@@ -95,7 +103,7 @@ diff --git a/go2w_supermimic/core/train.py b/go2w_supermimic/core/train.py
      print(f"Go2W replay storage: {sum(t.numel() * t.element_size() for t in replay.data.values()) / 2**20:.1f} MiB", flush=True)
      if args.resume and learner.rng_state is not None:
        restore_rng(learner.rng_state, args.device)
-@@ -1123,7 +1150,9 @@
+@@ -1123,7 +1158,9 @@
          actor_update_enabled = (not args.physics_validation_only and not args.estimator_pretrain_only
                                  and not args.wm_warm_start_only and not args.critic_warm_start_only
                                  and step - start >= args.warmup)
@@ -106,7 +114,7 @@ diff --git a/go2w_supermimic/core/train.py b/go2w_supermimic/core/train.py
            stage_local_actor_steps=(learner.optimizer_steps["actor"]
                                     - learner.actor_stage_origin_updates) if joint_budget else 0
            schedule_iteration = (args.actor_schedule_start + stage_local_actor_steps
-@@ -1249,6 +1278,8 @@
+@@ -1249,6 +1286,8 @@
                                   if precision_config is not None else None)
              terrain_level_before=(env.scene.terrain.terrain_levels.clone()
                                    if precision_config is not None else None)
@@ -115,7 +123,7 @@ diff --git a/go2w_supermimic/core/train.py b/go2w_supermimic/core/train.py
              obs, real_reward, terminated, truncated, _ = env.step(bridge.env_action(action))
              terminated, truncated = terminated.clone(), truncated.clone()
              if bounded_reference:
-@@ -1289,7 +1320,11 @@
+@@ -1289,7 +1328,11 @@
                  from .motion_estimator import horizontal_velocity
                  velocity = torch.cat((horizontal_velocity(nxt), nxt[:, 9:10]), -1)
                  wheel_z = env.sim.data.geom_xpos[:, bridge.geoms, 2]
@@ -128,7 +136,7 @@ diff --git a/go2w_supermimic/core/train.py b/go2w_supermimic/core/train.py
                  lift = (wheel_z - .026 * axle_z.abs() - .086 * (1 - axle_z.square()).clamp_min(0.).sqrt()).amax(-1)
                  reference_metrics.physical(
                      reference_id_before, command, reference_current, reference_target, step_contacts[:, :4],
-@@ -1505,7 +1540,7 @@
+@@ -1505,7 +1548,7 @@
                  })
              # Reuse one compact index for all normalizer inputs.
              rows = valid.nonzero(as_tuple=True)[0] if queued else valid
@@ -137,8 +145,13 @@ diff --git a/go2w_supermimic/core/train.py b/go2w_supermimic/core/train.py
                ground_base=None
                if field is None:
                  model_context=context
-@@ -1533,7 +1568,7 @@
-         if learner.estimator is not None and not args.physics_validation_only and replay.size >= learner.motion_cfg["burn_in"]+learner.motion_cfg["sequence_length"]:
+@@ -1530,10 +1573,11 @@
+               previous[~valid], ou[~valid] = 0., 0.
+           learner.env_steps += 1
+         wm_loss = actor_loss = critic_loss = None
+-        if learner.estimator is not None and not args.physics_validation_only and replay.size >= learner.motion_cfg["burn_in"]+learner.motion_cfg["sequence_length"]:
++        if (not args.rollout_preflight and learner.estimator is not None and not args.physics_validation_only
++            and replay.size >= learner.motion_cfg["burn_in"] + learner.motion_cfg["sequence_length"]):
            learner.fit_estimator(replay.motion)
          if replay.size >= args.wm_window and not args.physics_validation_only and not args.estimator_pretrain_only:
 -          for _ in range(args.wm_updates):
@@ -146,7 +159,7 @@ diff --git a/go2w_supermimic/core/train.py b/go2w_supermimic/core/train.py
              batch = (replay.sample_world_model(args.wm_batch, args.wm_window, capacity=args.archive_size)
                       if args.prioritized_replay else replay.sample(args.wm_batch, args.wm_window))
              if bounded_reference:
-@@ -1580,12 +1615,17 @@
+@@ -1580,12 +1624,23 @@
                seed_counts, _, _ = low_speed_tracking(seed['command'], seed_actual)
                replay_low_speed_counts += seed_counts
                replay_zero_count += (seed['command'].abs().amax(-1) <= 1e-6).sum()
@@ -156,6 +169,12 @@ diff --git a/go2w_supermimic/core/train.py b/go2w_supermimic/core/train.py
              if learner.actor_estimator is not None:
                seed["recurrent"] = replay.motion.seed(learner.estimator, seed.pop("_time"), seed.pop("_env"),
                                                       learner.estimator_updates, learner.estimator_step)
++            if args.rollout_preflight:
++              from .had_training import preflight_actor_rollout
++              summary = preflight_actor_rollout(learner, seed, constants, weights, bridge.to_env, env.step_dt)
++              (output / "rollout_preflight.json").write_text(json.dumps(summary, indent=2) + "\n")
++              print("Completed frozen HAD rollout preflight: " + json.dumps(summary), flush=True)
++              return
              actor_loss, critic_loss = learner.improve(
                  seed, constants, weights, bridge.to_env, env.step_dt,
                  update_actor=not args.critic_warm_start_only)
@@ -164,7 +183,7 @@ diff --git a/go2w_supermimic/core/train.py b/go2w_supermimic/core/train.py
          actor_advanced = False
          if joint_budget and actor_update_enabled:
            completed = learner.optimizer_steps["actor"] - learner.joint_actor_origin_updates
-@@ -1908,7 +1948,8 @@
+@@ -1908,7 +1963,8 @@
                             and effective_save_iteration % args.save_interval == 0)
          if joint_budget:
            save_checkpoint = actor_advanced and joint_actor_steps % args.save_interval == 0

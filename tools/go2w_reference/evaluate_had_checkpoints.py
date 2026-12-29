@@ -9,8 +9,10 @@ import sys
 
 import numpy as np
 from scipy.spatial.transform import Rotation
+import torch
 
 from benchmark_tracking import sha256
+from reference_source import TOOL_DIR, aligned_source
 
 
 TARGETS = (-.40, -.20, -.10, -.05, .05, .10, .20, .40)
@@ -105,6 +107,105 @@ def native_expert_rows(motion_bank):
                        **support_metrics(contacts, speed, lift, dt, vy))
 
 
+def score_tracking(args, rows):
+    """Re-score the held-out plateau using the low-speed audit's H32 reduction."""
+    from go2w_supermimic.core.bridge import pose_delta
+    from go2w_supermimic.core.phase_invariant_tracking import PhaseWindows, WINDOW_LOSSES, body_losses, motion_features
+    from go2w_supermimic.core.reference_tracking import COMMAND, ReferenceBank, reference_error_step
+    from go2w_supermimic.core.wheel_axial_slip import axial_velocity
+    from go2w_supermimic.robot.config import get_go2w_robot_cfg, LEG_JOINT_NAMES, WHEEL_JOINT_NAMES
+    from mjlab.utils.lab_api.string import resolve_matching_names_values
+
+    all_joints = (*LEG_JOINT_NAMES, *WHEEL_JOINT_NAMES)
+    default_pose = torch.zeros(len(all_joints))
+    indices, _, values = resolve_matching_names_values(get_go2w_robot_cfg().init_state.joint_pos, all_joints)
+    default_pose[indices] = torch.tensor(values)
+    default_q = default_pose[:len(LEG_JOINT_NAMES)]
+    bank = ReferenceBank.load(args.motion_bank, default_q, "cpu")
+    config = json.loads(args.tracking_config.read_text())
+    manifest = json.loads((args.motion_bank / "manifest.json").read_text())
+    dt = manifest["dt"]
+    matcher = PhaseWindows(bank, config, dt)
+    horizon = matcher.horizon
+    weights = .99 ** matcher.frames
+    motions = {tuple(row["nominal_command"]): row for row in manifest["motions"]}
+    telemetry, trial_lookup = {}, {}
+    for label in {row["policy"] for row in rows if row["policy"] != "expert"}:
+        folder = args.output / label
+        with np.load(folder / "telemetry.npz", allow_pickle=False) as payload:
+            telemetry[label] = {k: payload[k] for k in ("values", "state", "first_done")}
+        results = json.loads((folder / "results.json").read_text())
+        trial_lookup[label] = {(row["target"], row["trial"]): row["sample"]
+                               for row in results["trials"] if row["mode"] == "fixed"}
+    for row in rows:
+        label, speed = row["policy"], row["speed"]
+        command = (0., float(speed), 0.)
+        idx = bank.lookup(torch.tensor(command))
+        clip = bank.data[idx]
+        plateau = ((clip[:bank.lengths[idx], COMMAND] - bank.commands[idx]).abs().amax(dim=-1) <= 1e-6)
+        active = plateau.nonzero().flatten()
+        first = int(active[0]) + 1
+        ref_length = int(active[-1]) - first + 1
+        if label == "expert":
+            with np.load(args.motion_bank / motions[command]["file_path"], allow_pickle=False) as capture:
+                sample = slice(first, first + ref_length)
+                rotation = Rotation.from_quat(capture["base_quat"], scalar_first=True)
+                rot = torch.as_tensor(rotation[sample].as_matrix(), dtype=torch.float32)
+                gx = torch.tensor((0., 0., -1.))
+                linear = torch.from_numpy(capture["base_lin_vel"][sample]).float()
+                angular = torch.from_numpy(capture["base_ang_vel"][sample]).float()
+                all_xy = capture["base_pos"][:, :2]
+                all_yaw = rotation.as_euler("xyz")[:, 2:3]
+                pose = torch.from_numpy(np.concatenate((all_xy, all_yaw), axis=-1)).float()
+                before, poses = pose[first - 1], pose[sample]
+                state = torch.cat((torch.from_numpy(capture["base_pos"][sample, 2:3]).float(),
+                                   rot.transpose(-1, -2) @ gx,
+                                   (linear[:, None] @ rot).squeeze(1), (angular[:, None] @ rot).squeeze(1),
+                                   torch.from_numpy(capture["leg_q"][sample]).float() - default_q,
+                                   torch.from_numpy(capture["leg_qd"][sample]).float(),
+                                   torch.from_numpy(capture["wheel_qd"][sample]).float()), dim=-1)
+                support = torch.from_numpy(capture["contact_mask"][sample]).bool()
+                if support.any():
+                    row["support_axial_slip_m_s"] = float(axial_velocity(state, default_q)[support].abs().mean())
+        else:
+            lane = trial_lookup[label][speed, row["trial"]]
+            data = telemetry[label]
+            start = round(2. / dt)
+            stop = min(round(args.seconds / dt), int(data["first_done"][lane]), start + ref_length)
+            state = torch.from_numpy(data["state"][start:stop, lane])
+            pose = torch.from_numpy(data["values"][start - 1:stop, lane, 3:6])
+            before, poses = pose[0], pose[1:]
+        length = len(state) // horizon * horizon
+        if not length:
+            continue
+        state, poses = state[:length], poses[:length]
+        target = clip[first - 1:first + length]
+        delta = pose_delta(torch.cat((before[None], poses[:-1])), poses)
+        error = state.new_zeros((1, 3))
+        errors = []
+        for i in range(length):
+            error = reference_error_step(error, delta[i:i + 1], target[i:i + 1], target[i + 1:i + 2],
+                                         dt, config["reference_error_tau"], ideal_command=True)
+            errors.append(error)
+        body, _ = body_losses(state, target[1:], torch.cat(errors), config)
+        body_penalty = sum(config["weights"][name] *
+                           (loss.reshape(-1, horizon) * weights).sum(-1).mean() / weights.sum()
+                           for name, loss in body.items())
+        features = motion_features(state).reshape(-1, horizon, 16)
+        reference_id = torch.tensor([idx])
+        hint, motion = None, []
+        for feature, anchor in zip(features, torch.arange(first, first + length, horizon), strict=True):
+            terms, phase = matcher.loss(feature[None], reference_id, anchor.reshape(1), weights[None], hint)
+            motion.append(terms[0])
+            lo, period = matcher.cycle_start[reference_id], matcher.cycle_period[reference_id]
+            hint = torch.where((phase >= lo) & (phase < lo + period),
+                               matcher.project(reference_id, phase, horizon), -1)
+        w = torch.tensor([config["weights"][name] for name in WINDOW_LOSSES])
+        motion_penalty = torch.stack(motion).mean(0).dot(w) / weights.sum()
+        row.update(phase_invariant_tracking_score=float(1 - body_penalty - motion_penalty),
+                   phase_invariant_scored_seconds=length * dt)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for path in ("reference", "motion-bank", "tracking-config", "checkpoints", "baseline", "output"):
@@ -113,12 +214,18 @@ def main():
     parser.add_argument("--seed", type=int, default=2026)
     parser.add_argument("--seconds", type=float, default=10.)
     parser.add_argument("--repeats", type=int, default=3)
+    parser.add_argument("--allow-interrupted", action="store_true",
+                        help="Evaluate complete checkpoints already saved by a stopped run")
     args = parser.parse_args()
     manifest = json.loads((args.checkpoints / "checkpoint_manifest.json").read_text())
     staged = sorted((row for row in manifest["checkpoints"] if "wall_clock" in row),
                     key=lambda row: row["global_iteration"])
     schedule = [row["wall_clock"]["scheduled_seconds"] for row in staged]
-    if schedule != [[0.], [600.], [1200.], [1800.]] or not staged[-1]["wall_clock"]["final"]:
+    expected = [[0.], [600.], [1200.], [1800.]]
+    completed = schedule == expected and staged[-1]["wall_clock"]["final"]
+    interrupted = (args.allow_interrupted and 2 <= len(staged) < len(expected)
+                   and schedule == expected[:len(staged)] and not staged[-1]["wall_clock"]["final"])
+    if not (completed or interrupted):
         parser.error("Expected complete HAD checkpoints at 0, 10, 20 and 30 minutes")
     for row in staged:
         if sha256(args.checkpoints / row["file"]) != row["sha256"]:
@@ -132,6 +239,11 @@ def main():
         rows.extend(evaluate(args, args.checkpoints / row["file"], name, clock["elapsed_seconds"],
                              row["actor_optimizer_updates"] - starting_updates))
     rows.extend(native_expert_rows(args.motion_bank))
+    with aligned_source(args.reference, accelerated=True,
+                        optimization_config=TOOL_DIR / "precision_post_training_config.json",
+                        motion_estimation_config=TOOL_DIR / "motion_estimation_config.json") as source:
+        sys.path.insert(0, str(source))
+        score_tracking(args, rows)
     keys = list(dict.fromkeys(key for row in rows for key in row))
     with (args.output / "lateral_trials.csv").open("w", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=keys)

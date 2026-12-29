@@ -2,12 +2,70 @@
 
 from dataclasses import fields
 import math
+from time import perf_counter
 
 import torch
 
 from .bridge import pose_delta
 from .had_physics import Go2WActuatorTargets, Go2WState, HADPhysics, PhysicsState
-from .imagine import make_imagined_step, rollout
+from .imagine import frozen, make_imagined_step, rollout
+from .training_accumulation import accumulated_actor
+
+
+def preflight_actor_rollout(learner, seed, constants, weights, order, dt):
+    """Exercise actual Actor accumulation and TD targets without an optimizer step."""
+    args = learner.args
+    device = torch.device(args.device)
+    micro_batches, forward_seconds = [], []
+    parameter_versions = [p._version for p in learner.actor.parameters()]
+    original_steps = dict(learner.optimizer_steps)
+    gradient_norm = None
+
+    def measured_rollout(*rollout_args, **kwargs):
+        micro_batches.append(len(rollout_args[3]["state"]))
+        torch.cuda.synchronize(device)
+        started = perf_counter()
+        result = learner.had_rollout(*rollout_args, **kwargs)
+        torch.cuda.synchronize(device)
+        forward_seconds.append(perf_counter() - started)
+        print(f"HAD preflight micro-batch {len(micro_batches)}: {micro_batches[-1]} windows, "
+              f"forward {forward_seconds[-1]:.2f}s", flush=True)
+        return result
+
+    def verify_gradients(_optimizer, parameters, _clip):
+        nonlocal gradient_norm
+        gradients = [p.grad for p in parameters if p.grad is not None]
+        if not gradients:
+            return False
+        gradient_norm = float(torch.linalg.vector_norm(torch.stack([g.norm() for g in gradients])))
+        return math.isfinite(gradient_norm) and gradient_norm > 0.
+
+    torch.cuda.synchronize(device)
+    torch.cuda.reset_peak_memory_stats(device)
+    started = perf_counter()
+    with frozen(learner.model, learner.target, learner.actor_estimator):
+        result = accumulated_actor(measured_rollout, learner, seed, constants, weights, order,
+                                   dt, verify_gradients)
+    torch.cuda.synchronize(device)
+    if result is None:
+        raise RuntimeError("HAD preflight rejected the accumulated Actor gradient")
+    loss, inputs, targets = result
+    if not torch.isfinite(targets).all():
+        raise RuntimeError("HAD preflight produced nonfinite Critic targets")
+    if (sum(micro_batches) != args.imag_batch or
+            [p._version for p in learner.actor.parameters()] != parameter_versions or
+            learner.optimizer_steps != original_steps):
+        raise RuntimeError("HAD preflight rollout count or parameter versions disagree")
+    return dict(
+        num_envs=args.num_envs, horizon=args.horizon, imag_batch=args.imag_batch,
+        imag_micro_batch=args.imag_micro_batch, micro_batches=micro_batches,
+        gamma=args.gamma, lam=args.lam, warmup=args.warmup, actor_loss=float(loss),
+        gradient_norm=gradient_norm, elapsed_seconds=perf_counter() - started,
+        forward_seconds=forward_seconds, critic_inputs_shape=list(inputs.shape),
+        critic_targets_shape=list(targets.shape), optimizer_updates=0,
+        torch_peak_allocated_mib=torch.cuda.max_memory_allocated(device) / 2**20,
+        torch_peak_reserved_mib=torch.cuda.max_memory_reserved(device) / 2**20,
+    )
 
 
 class PhysicsReplay:

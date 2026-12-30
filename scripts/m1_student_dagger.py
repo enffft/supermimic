@@ -84,6 +84,15 @@ def parse_args(argv=None):
     training.add_argument("--diagnostic-latent-ablation", action="store_true",
                           help="Explicitly resume a 0.1-latent-loss checkpoint with zero latent weight for a short diagnostic")
     training.add_argument("--anchor-fraction", type=float, default=0.)
+    training.add_argument("--adaptive-expert", action="store_true",
+                          help="Use foundation and unified correction objectives")
+    training.add_argument("--foundation-anchor-manifest", type=Path)
+    training.add_argument("--correction-seed", type=Path,
+                          help="Import only compatible verified physical and correction assets")
+    training.add_argument("--replanned-recovery-gate", type=Path,
+                          help="Paired physical evidence enabling original-first fallback recovery")
+    training.add_argument("--adaptive-expert-mode", choices=("joint_weighted","alternating"),
+                          default="joint_weighted")
     training.add_argument("--anchor-init-from-resume", action="store_true")
     training.add_argument("--persistent-recovery", action="store_true",
                           help="Use validated case trajectories for the gait recovery quota")
@@ -195,6 +204,15 @@ def parse_args(argv=None):
         if args.gait_recovery and (not args.adaptive_normal or not args.resume or args.batch != 2048
                                    or args.turn_entry_fraction):
             parser.error("Gait recovery requires an adaptive resume with batch 2048 and no entry-only quota")
+        if args.adaptive_expert:
+            if not (args.student_rsi and args.gait_coverage and args.adaptive_normal
+                    and args.foundation_anchor_manifest and args.resume):
+                parser.error("Adaptive expert training needs fixed experts, dynamic RSI, complete resume and foundation manifest")
+            if args.anchor_fraction or args.anchor_init_from_resume or args.persistent_recovery or args.recovery_assets:
+                parser.error("Adaptive expert training owns the correction and foundation objectives")
+        elif (args.foundation_anchor_manifest or args.correction_seed or args.replanned_recovery_gate
+              or args.adaptive_expert_mode != "joint_weighted"):
+            parser.error("Adaptive expert options require --adaptive-expert")
         if args.recovery_assets and (not args.persistent_recovery or args.anchor_init_from_resume):
             parser.error("--recovery-assets requires persistent recovery and an existing fixed Anchor")
         if args.persistent_recovery and (not args.student_rsi or not args.gait_coverage

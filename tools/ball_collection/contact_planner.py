@@ -192,7 +192,8 @@ def causal_swing(ik, base, rotation, yaw, twist, floor, local_nominal, points,
     return None
 
 
-def plan_contacts(ik, base, rotation, yaw, floor, dt, config, *, locked=None, obstacles=(), com_offset=None):
+def plan_contacts(ik, base, rotation, yaw, floor, dt, config, *, locked=None, obstacles=(),
+                  com_offset=None, initial_contact=None):
     """Integrate supporting treads and schedule single wheels or alternating pairs."""
     gait = config.get("gait", "crawl")
     if gait not in ("crawl", "diagonal"):
@@ -225,7 +226,7 @@ def plan_contacts(ik, base, rotation, yaw, floor, dt, config, *, locked=None, ob
     locked_sum = np.r_[0, np.cumsum(locked)]
     twist = body_command(velocity, yaw, dt, causal=causal)
     lateral_demand = abs(twist[:, 1:2] + twist[:, 2:] * ik.stand_xy[:, 0])
-    if not causal and lateral_demand.max() < .0001:
+    if initial_contact is None and not causal and lateral_demand.max() < .0001:
         return xy, clearance
 
     def geometry(frame, points, lift):
@@ -252,6 +253,21 @@ def plan_contacts(ik, base, rotation, yaw, floor, dt, config, *, locked=None, ob
     last_pair = ()
     swing_end = 0
     quiet = 0
+    if initial_contact is not None:
+        points, lift, support = initial_contact
+        if np.count_nonzero(support) < 2:
+            raise ValueError("Insufficient support at the measured start")
+        xy[0] = points
+        swinging = tuple(np.flatnonzero(~support))
+        if swinging:
+            swing_end = min(count - 1, max(2, duration // 2))
+            free_frame = swing_end + settle
+            last_pair = swinging if swinging in DIAGONALS else ()
+            t = np.linspace(0., 1., swing_end + 1)
+            xy[:swing_end + 1, list(swinging)] = points[list(swinging)]
+            clearance[:swing_end + 1, list(swinging)] = (
+                (1 - smootherstep(t))[:, None] * lift[list(swinging)]
+            )
     _, q, _, axis = geometry(0, xy[0], clearance[0])
     for i in range(count - 1):
         start_v, side = rolling(i, xy[i], axis)

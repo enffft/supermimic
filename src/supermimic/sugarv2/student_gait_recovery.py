@@ -111,17 +111,19 @@ class EventHistory:
 
 
 class GaitRecovery:
-    def __init__(self, lane, replay, seed, *, coverage=False):
+    def __init__(self, lane, replay, seed, *, coverage=False, correction=None):
         self.windows = SwingWindows(lane.bank)
         self.history = EventHistory(lane.count)
         self.replay = replay
-        self.pool = DaggerReplay(RECOVERY_CONTRACT["branch_capacity"])
+        self.pool = DaggerReplay(RECOVERY_CONTRACT["branch_capacity"]) if correction is None else None
         self.pending = [[], [], [], []]
         self.rng = torch.Generator().manual_seed(seed + 41)
         self.lane = None
         self.student_rsi = None
         self.recovery_replay = None
         self.recovery_cases = None
+        self.correction = correction
+        self.replan = None
         self.coverage = GaitCoverage(len(lane.bank.paths)) if coverage else None
 
     def migrate_replay(self):
@@ -288,6 +290,8 @@ class GaitRecovery:
                 batch = {"history": inputs[0], "task": inputs[1], "command": inputs[2],
                          "teacher_latent": z, "teacher_motion": motion, "phase": phases(lane.bank, clip, frame, gate),
                          "target": gate[:, TASK], "clip": clip, "frame": frame,
+                         **({"executed_motor": motion_to_motor23(motion, lane.bank.execution_spec)}
+                            if self.correction is not None else {}),
                          "teacher_executed": torch.ones_like(alive), "group": gate[:, PLACE].bool().long()*2 +
                          (inputs[2][:, 2] < 0).long()}
                 data.append((lane.rows[keep], {key: value[keep] for key, value in batch.items()}))
@@ -298,6 +302,8 @@ class GaitRecovery:
         gait_pass = reached & (alternations >= 2) & (ticks >= 25) & (speed_error <= .16)
         task_pass = recovered_task | ((final_frame - snapshot["frame"] >= 25) & (consecutive >= 12))
         accepted = ~invalid & torch.where(needs_gait, gait_pass, task_pass)
+        if self.replan is not None:
+            self.replan.submit([job for i, job in enumerate(jobs) if "trigger" in job and not accepted[i]])
         admissions, evictions = [], []
         for i, job in enumerate(jobs):
             dynamic = self.student_rsi is not None and "trigger" in job
@@ -308,7 +314,16 @@ class GaitRecovery:
         for ids, batch in data:
             keep = accepted[ids]
             rows = {key: value[keep] for key, value in batch.items()}
-            self.pool.add(rows)
+            if self.correction is None:
+                self.pool.add(rows)
+            else:
+                accepted_ids = ids[keep].tolist()
+                serials = torch.tensor([admissions[i] if admissions[i] is not None else -1
+                                        for i in accepted_ids], dtype=torch.long)
+                rows["episode"] = torch.tensor([-(2 + iteration * lane.count + i)
+                                                for i in accepted_ids], dtype=torch.long)
+                self.correction.add_verified(rows, teacher_executed=True, source=1, rsi_id=serials,
+                                             failure_type=1)
             labels_per_case[ids[keep]] += 1
             admitted += int(keep.sum())
         cases = [{key: value for key, value in job.items()
@@ -320,8 +335,9 @@ class GaitRecovery:
             "failure_rsi_id": admissions[i],
             "eviction": evictions[i],
         } for i, job in enumerate(jobs)]
+        pool_rows = self.pool.size if self.pool is not None else self.correction.retained_size
         stats = {"iteration": iteration, "cases": cases, "collected": count, "accepted": int(accepted[:count].sum()),
-                 "new_labels": admitted, "pool_rows": self.pool.size, "seconds": perf_counter() - start}
+                 "new_labels": admitted, "pool_rows": pool_rows, "seconds": perf_counter() - start}
         if self.student_rsi is not None:
             stats.update(pending_before=queued, pending_retained=sum(map(len, self.student_rsi.pending.values())),
                          branch_capacity=lane.count, candidate_tick=self.student_rsi.tick)
@@ -380,18 +396,25 @@ class GaitRecovery:
         return mixed
 
     def state_dict(self):
-        return {"history": self.history.state_dict(), "pool": self.pool.state_dict(),
-                "pending": self.pending, "rng": self.rng.get_state()}
+        return {"history": self.history.state_dict(),
+                "pending": self.pending, "rng": self.rng.get_state(),
+                **({"pool": self.pool.state_dict()} if self.pool is not None else {}),
+                **({"replanned_recovery": self.replan.state_dict()} if self.replan else {})}
 
     def load_state_dict(self, saved):
         self.history.load_state_dict(saved["history"])
-        self.pool.load_state_dict(saved["pool"])
-        if self.pool.data:
-            for key in ("target", "clip", "frame"):
-                self.pool.data.setdefault(key, torch.full((self.pool.capacity,), -1, dtype=torch.long))
+        if self.pool is not None:
+            self.pool.load_state_dict(saved["pool"])
+            if self.pool.data:
+                for key in ("target", "clip", "frame"):
+                    self.pool.data.setdefault(key, torch.full((self.pool.capacity,), -1, dtype=torch.long))
         self.pending = saved["pending"]
         self.rng.set_state(saved["rng"])
+        if self.replan is not None:
+            self.replan.load_state_dict(saved.get("replanned_recovery"))
 
     def close(self):
+        if self.replan is not None:
+            self.replan.close()
         if self.lane is not None:
             self.lane.close()

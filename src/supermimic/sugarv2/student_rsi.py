@@ -143,8 +143,9 @@ def dynamic_snapshot(lane, history, reward, rows, old_history, old_ready):
 class StudentStarts:
     """Own dynamic snapshots independently of the immutable reference pool."""
 
-    def __init__(self, starts):
+    def __init__(self, starts, *, mixture=None):
         self.starts = starts
+        self.mixture = STUDENT_RSI_CONTRACT["mixture"] if mixture is None else mixture
         count = starts.lane.count
         self.entries = [{}, {}]
         self.cells = [defaultdict(list), defaultdict(list)]
@@ -846,7 +847,7 @@ class StudentStarts:
     def report(self):
         counts = self.source_counts
         return {
-            "contract": STUDENT_RSI_CONTRACT,
+            "contract": STUDENT_RSI_CONTRACT | {"mixture": self.mixture},
             "starts": dict(zip(STUDENT_STARTS, counts.tolist(), strict=True)),
             "actual_fraction": dict(
                 zip(STUDENT_STARTS, (counts / counts.sum().clamp_min(1)).tolist(), strict=True)

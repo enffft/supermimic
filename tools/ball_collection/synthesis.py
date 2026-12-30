@@ -84,7 +84,7 @@ def payload_com(robot_mass, robot_com, positions, attached, masses):
 
 
 def synthesize(robot, leg, arm, clip, events, scene, dt, contact=None, *,
-               objects=object_trace, obstacles=None):
+               objects=object_trace, obstacles=None, initial=None):
     timings = {}
     gait = contact.get("gait", "crawl") if contact is not None else "legacy_scrub"
     rotation = clip.pop("base_rotation")
@@ -129,13 +129,18 @@ def synthesize(robot, leg, arm, clip, events, scene, dt, contact=None, *,
                 obstacles = (np.broadcast_to(centers, (len(base), *centers.shape)), radii, active)
         # Calibration and earlier audits share this MjData and leave arbitrary poses.
         # Seed scheduling with a fresh FK of the actual first reference pose.
-        _, initial_leg = leg.targets(base[:1], rotation[:1], yaw[:1], floor)
-        robot.set_pose(np.r_[base[0], continuous_quat(rotation[:1])[0]], initial_leg[0],
-                       np.zeros(4), robot.spec.home_arm, clip["gripper_q"][0])
+        if initial is None:
+            _, legs = leg.targets(base[:1], rotation[:1], yaw[:1], floor)
+            initial_leg, initial_arm = legs[0], robot.spec.home_arm
+        else:
+            initial_leg, initial_arm = initial["leg_q"], initial["arm_q"]
+        robot.set_pose(np.r_[base[0], continuous_quat(rotation[:1])[0]], initial_leg,
+                       np.zeros(4), initial_arm, clip["gripper_q"][0])
         com_offset = rotation[0].T @ (robot.data.subtree_com[robot.base] - base[0])
         wheel_xy, clearance = plan_contacts(leg, base, rotation, yaw, floor, dt, contact, locked=locked,
                                             obstacles=obstacles,
-                                            com_offset=com_offset)
+                                            com_offset=com_offset,
+                                            initial_contact=None if initial is None else initial["contact"])
     timings["contact_plan_s"] = perf_counter() - start
     correction = np.zeros_like(base)
     clip["base_quat"] = continuous_quat(rotation)
@@ -191,7 +196,7 @@ def synthesize(robot, leg, arm, clip, events, scene, dt, contact=None, *,
                 corrected_ee[frames] = base[frames] + (rotation[frames] @ local[..., None])[..., 0]
                 reference_axes[frames] = rotation[frames] @ axes
         arm_q = np.empty((len(base), 6))
-        previous = robot.spec.home_arm
+        previous = robot.spec.home_arm if initial is None else initial["arm_q"]
         for frame in range(len(base)):
             try:
                 previous = arm_q[frame] = arm.solve(reference_local[frame], orientation_local[frame], previous)

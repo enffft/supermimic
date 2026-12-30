@@ -313,7 +313,7 @@ class DifficultStarts:
         if self.student is not None:
             from supermimic.sugarv2.student_rsi import STUDENT_RSI_CONTRACT
 
-            probabilities = torch.tensor(STUDENT_RSI_CONTRACT["mixture"])
+            probabilities = torch.tensor(getattr(self.student, "mixture", STUDENT_RSI_CONTRACT["mixture"]))
         mode = torch.multinomial(probabilities, len(rows), replacement=True, generator=lane.rng)
         if not self.distribution:
             mode.zero_()

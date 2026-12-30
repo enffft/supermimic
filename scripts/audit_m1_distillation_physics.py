@@ -36,7 +36,7 @@ from supermimic.sugarv2.tracking_validity import PhysicsMonitor
 
 def parse():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("stage", choices=("archives", "fit", "extra", "tasks", "video", "posterior"))
+    p.add_argument("stage", choices=("archives", "fit", "extra", "tasks", "panel", "video", "posterior"))
     for name in ("controller", "clean", "teacher", "historical", "dynamic", "best", "final", "diagnosis", "output"):
         p.add_argument("--" + name, type=Path, required=True)
     p.add_argument("--verification", type=Path, default=Path(
@@ -47,6 +47,8 @@ def parse():
     p.add_argument("--arms", nargs="+")
     p.add_argument("--steps", type=int, nargs="+", default=(500, 1500, 3000))
     p.add_argument("--candidate", default="C3000")
+    p.add_argument("--candidate-checkpoint", type=Path)
+    p.add_argument("--evaluation-output", type=Path)
     p.add_argument("--normal", type=Path)
     p.add_argument("--disturbed", type=Path)
     args = p.parse_args()
@@ -487,7 +489,7 @@ def main():
     args = parse()
     torch.set_num_threads(1)
     torch.manual_seed(args.seed)
-    out = args.output / f"physics_{args.stage}"
+    out = args.evaluation_output or args.output / f"physics_{args.stage}"
     out.mkdir()
     catalogue = balanced_layouts(args.clean, "train", 32, args.seed)
     original = assets(args.controller)
@@ -500,9 +502,17 @@ def main():
         fixed = load(args.output / "fixed.pt")
         posterior_counterfactual(args, teacher, fixed["plans"]["pair"], out)
         return
-    if args.stage == "tasks":
-        chosen = load_arm(args, teacher, identity, args.candidate, trained_path(args, args.candidate))
-        run_full(args, original, teacher, chosen, recovery, out)
+    if args.stage in ("tasks", "panel"):
+        path = args.candidate_checkpoint or trained_path(args, args.candidate)
+        chosen = load_arm(args, teacher, identity, args.candidate, path)
+        if args.stage == "tasks":
+            run_full(args, original, teacher, chosen, recovery, out)
+        else:
+            measures, _ = rollout(args, original, catalogue, cases, plan, teacher, chosen, recovery,
+                                  out / "panel.xml")
+            rows = {str(case["id"]): m | {"cohort": case["cohort"], "episode": case["episode"]}
+                    for case, (m, _) in zip(cases, measures, strict=True)}
+            write_json(out / "panel.json", {"policy":args.candidate, "cases":rows})
         return
     if args.stage in ("archives", "video"):
         models = {"teacher": None} | load_models(args, teacher, identity)

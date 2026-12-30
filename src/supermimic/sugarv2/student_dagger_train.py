@@ -991,6 +991,18 @@ def train_lane(args, original, lane, development, *, catalog=None, gait_resource
             raise ValueError("Student RSI requires a gait checkpoint and the legacy online pool disabled")
         contract["student_rsi"] = STUDENT_RSI_CONTRACT
         starts.student = gait.student_rsi = StudentStarts(starts)
+    recovery_replay = None
+    recovery_assets = getattr(args, "recovery_assets", None)
+    if getattr(args, "persistent_recovery", False):
+        from supermimic.sugarv2.student_recovery_replay import (
+            RECOVERY_REPLAY_CONTRACT, RecoveryReplay, import_assets, same_snapshot,
+        )
+
+        if starts.student is None or anchor_count != 128 or not adaptive or not args.gait_coverage:
+            raise ValueError("Persistent Recovery Replay requires adaptive gait, dynamic RSI and 128 Anchor rows")
+        validation_ids = [row["episode_id"] for row in balanced_layouts(args.clean, "validation", None, args.seed)]
+        recovery_replay = gait.recovery_replay = RecoveryReplay(catalog, validation_ids, args.seed + 61)
+        contract["persistent_recovery"] = RECOVERY_REPLAY_CONTRACT
     if eval_env_batch is not None:
         # Keep the training reference contract and explicitly identify scores
         # produced with a different evaluation batch size.
@@ -1005,11 +1017,17 @@ def train_lane(args, original, lane, development, *, catalog=None, gait_resource
         initialize_student_rsi = starts.student is not None and "student_rsi" not in source_contract
         migrate_student_rsi = (starts.student is not None and
                                source_contract.get("student_rsi") == STUDENT_RSI_V1)
-        initialize_anchor = getattr(args, "anchor_init_from_resume", False)
+        load_new_anchor = recovery_assets is not None
+        initialize_anchor = getattr(args, "anchor_init_from_resume", False) or load_new_anchor
+        if recovery_assets is not None and (recovery_replay is None or not initialize_student_rsi
+                                            or "persistent_recovery" in saved):
+            raise ValueError("Recovery assets require an explicit initialization from reference-only gait")
         if starts.student is not None or (gait is not None and anchor_count):
             # Check the exact legacy gait contract before permitting only the
-            # two explicit data-source additions for this run.
+            # explicitly enabled data-source additions for this run.
             expected = contract.copy()
+            if recovery_assets is not None:
+                expected.pop("persistent_recovery")
             if initialize_student_rsi:
                 expected.pop("student_rsi")
                 if saved["starts"]["online_length"] or "student_rsi" in saved:
@@ -1053,6 +1071,8 @@ def train_lane(args, original, lane, development, *, catalog=None, gait_resource
             initialize_gait = True
             source_contract.pop("turn_entry_sampling")
             source_contract["gait_recovery"] = RECOVERY_CONTRACT
+        if recovery_assets is not None:
+            source_contract["persistent_recovery"] = contract["persistent_recovery"]
         if source_contract != contract:
             raise ValueError("Student resume requires the same Teacher, RSI and training contract")
         student.load_learned_state(saved["student"])
@@ -1071,7 +1091,11 @@ def train_lane(args, original, lane, development, *, catalog=None, gait_resource
                 gait.migrate_replay()
             else:
                 gait.load_state_dict(saved["gait_recovery"])
-        if initialize_anchor:
+        if load_new_anchor:
+            anchor_reference = import_assets(recovery_assets, recovery_replay, starts.student, contract,
+                                             path, saved["iteration"])
+            anchor = AnchorReplay.load(anchor_reference, contract, replay)
+        elif initialize_anchor:
             anchor, anchor_reference = AnchorReplay.create(
                 replay, args.output, path, saved["iteration"], contract, bank=lane.bank if gait is not None else None)
         elif anchor_fraction:
@@ -1081,6 +1105,12 @@ def train_lane(args, original, lane, development, *, catalog=None, gait_resource
             anchor = AnchorReplay.load(anchor_reference, contract, replay)
         elif saved.get("anchor_reference") is not None:
             raise ValueError("Cannot resume an Anchor checkpoint with Anchor disabled")
+        if recovery_replay is not None and not load_new_anchor:
+            recovery_replay.load_state_dict(saved["persistent_recovery"])
+            for serial, item in recovery_replay.cases.items():
+                physical = starts.student.entries[1].get(serial)
+                if physical is not None and not same_snapshot(physical["snapshot"], item["case"]["snapshot"]):
+                    raise ValueError("Recovery Replay snapshot disagrees with its live Failure RSI state")
         restore(lane, lane.rows, saved["physical"], history=history)
         restore_reward(reward, lane.rows, saved["physical"])
         lane.controls.copy_(saved["physical"]["controls"])
@@ -1122,8 +1152,9 @@ def train_lane(args, original, lane, development, *, catalog=None, gait_resource
                 "training_layout_ids": [row["episode_id"] for row in catalog],
                 "validation_layout_ids": [row["episode_id"] for row in development],
             })
-        if initialize_expert or initialize_turn_entries or initialize_gait or (
-                not same_development and getattr(args, "dev_per_count", 1) != 1):
+        if (recovery_replay is not None and (load_new_anchor or args.restart_interval_clock)
+                or initialize_expert or initialize_turn_entries or initialize_gait or (
+                not same_development and getattr(args, "dev_per_count", 1) != 1)):
             best, best_policy = None, None
         if best_policy is not None:
             save_atomic(args.output / "best.pt", best_policy)
@@ -1134,6 +1165,9 @@ def train_lane(args, original, lane, development, *, catalog=None, gait_resource
         del saved
     else:
         collector.reset(lane.rows)
+    if recovery_replay is not None:
+        gait.recovery_cases = args.recovery_cases(args, original, catalog, teacher, student,
+                                                 recovery_replay, starts.student)
     # Decoder and expert are read-only. Exported Student policy includes the
     # frozen decoder, so evaluation needs only assets and Student checkpoint.
     teacher_weights = {k: v.detach().cpu().clone() for k, v in teacher.state_dict().items()}
@@ -1165,7 +1199,7 @@ def train_lane(args, original, lane, development, *, catalog=None, gait_resource
         with (args.output / "overhead.jsonl").open("a") as log:
             log.write(json.dumps({"iteration": iteration, "phase": name, "seconds": seconds}) + "\n")
 
-    def evaluate(*, baseline=False):
+    def evaluate(*, baseline=False, recovery_boundary=False):
         nonlocal best, best_policy
         started_at = perf_counter()
         train_seconds = elapsed()
@@ -1213,6 +1247,9 @@ def train_lane(args, original, lane, development, *, catalog=None, gait_resource
                 _, terms = imitation_loss(student, batch, motion_only=True, phase_metrics=True)
             results["fixed_anchor_probe"] = {key: float(value) for key, value in terms.items()
                                               if key.startswith("anchor_")} | {"draws": args.batch, "unique": unique}
+        if recovery_replay is not None:
+            results["persistent_recovery"] = gait.recovery_cases.evaluate(
+                iteration, folder, boundary=recovery_boundary)
         write_json(folder / "results.json", results)
         if not baseline and (not adaptive or iteration > 0) and iteration != expert_start_iteration and (
             best is None or tuple(best) < ranked
@@ -1266,6 +1303,7 @@ def train_lane(args, original, lane, development, *, catalog=None, gait_resource
                 "expert_start_iteration": expert_start_iteration,
             } if expert is not None else ({"expert_rng": expert_rng.get_state()} if adaptive else {}))
             | ({"gait_recovery": gait.state_dict()} if gait is not None else {})
+            | ({"persistent_recovery": recovery_replay.state_dict()} if recovery_replay is not None else {})
             | ({"student_rsi": starts.student.state_dict(), "student_rsi_interval_origin": interval_origin}
                if starts.student is not None else {}),
         )
@@ -1282,10 +1320,12 @@ def train_lane(args, original, lane, development, *, catalog=None, gait_resource
             })
         if starts.student is not None:
             write_json(folder / "student_rsi.json", starts.student.report())
+        if recovery_replay is not None:
+            write_json(folder / "persistent_recovery.json", recovery_replay.report(starts.student))
         log_overhead("checkpoint", started_at)
 
     stop_block = iteration + getattr(args, "additional_blocks", 0) if getattr(args, "additional_blocks", None) else float("inf")
-    initial_rows = evaluate(baseline=initialize_turn_entries or initialize_gait)
+    initial_rows = evaluate(baseline=initialize_turn_entries or initialize_gait or recovery_replay is not None)
     checkpoint()
     migration_check = 60 * getattr(args, "migration_check_minutes", 0.)
 
@@ -1343,6 +1383,7 @@ def train_lane(args, original, lane, development, *, catalog=None, gait_resource
                     expert_sample_count=expert_count, expert_fraction_actual=expert_count / args.batch
                 )
             sampling_seconds = perf_counter() - sample_started
+            recovery_tokens = sampled.pop("recovery_tokens", None)
             batch = {k: v.to(args.device) for k, v in sampled.items()}
             optimizer.zero_grad(set_to_none=True)
             loss, terms = imitation_loss(student, batch, phase_metrics=True, latent_weight=latent_weight,
@@ -1350,6 +1391,8 @@ def train_lane(args, original, lane, development, *, catalog=None, gait_resource
             loss.backward()
             norm = torch.nn.utils.clip_grad_norm_(trainable, 1.0, error_if_nonfinite=True)
             optimizer.step()
+            if recovery_tokens is not None:
+                replay.last_sampling["persistent_case_draws"] = recovery_replay.commit(recovery_tokens)
             losses.append(
                 {k: float(v.detach()) for k, v in terms.items()}
                 | {"total": float(loss.detach()), "grad": float(norm), "sampling": replay.last_sampling,
@@ -1432,7 +1475,7 @@ def train_lane(args, original, lane, development, *, catalog=None, gait_resource
         elif elapsed() >= min(next_eval, next_save):
             evaluate_now = elapsed() >= next_eval
             if evaluate_now:
-                evaluate()
+                evaluate(recovery_boundary=True)
                 next_eval = next_interval(eval_interval)
             if elapsed() >= next_save or (best_policy is not None and best_policy["iteration"] == iteration):
                 checkpoint()

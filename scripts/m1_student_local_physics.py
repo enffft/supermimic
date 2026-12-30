@@ -39,8 +39,10 @@ MAX_STEPS = 300
 LEGS = list(ACTION_GROUPS["leg"])
 
 
-def diagnostic_candidates(entries, catalogue):
-    refs = [reference_turns(Path(row["path"])) for row in catalogue]
+def diagnostic_candidates(entries, catalogue, *, references=None, plan=None):
+    refs = references if references is not None else [
+        reference_turns(Path(row["path"])) for row in catalogue
+    ]
     candidates = []
     for serial, entry in entries.items():
         snap = entry["snapshot"]
@@ -89,7 +91,9 @@ def diagnostic_candidates(entries, catalogue):
                 }
             )
             break
-    return candidates, torch.nn.utils.rnn.pad_sequence([plan for _, plan in refs], batch_first=True)
+    if plan is None:
+        plan = torch.nn.utils.rnn.pad_sequence([contact for _, contact in refs], batch_first=True)
+    return candidates, plan
 
 
 def summarize_rotation(case, trace, reason):

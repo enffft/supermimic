@@ -386,12 +386,12 @@ def same_state_probe(root, cases, fixed, decoder, bank, policies):
     write_json(root / "same_state_action_probe.json", output)
 
 
-def render_comparison(root, case, physical, scene):
+def render_comparison(root, case, physical, scene, *, names=("A", "B"), filename="ab_rotation.mp4"):
     folder = root / "video"
     folder.mkdir()
     fps = 20
     views = []
-    for arm in ("A", "B"):
+    for arm in names:
         source = physical[arm][1]
         dst = folder / arm
         dst.mkdir()
@@ -402,19 +402,19 @@ def render_comparison(root, case, physical, scene):
         )
         shutil.copyfile(scene, dst / "scene.xml")
         views.append(render(dst, case["episode"], fps=fps)["video"])
-    output = root / "ab_rotation.mp4"
+    output = root / filename
     font = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
     layers = []
-    for i, arm in enumerate(("A", "B")):
+    for i, arm in enumerate(names):
         summary = physical[arm][0]
         caption = (
             f"{arm} | {summary['alternations']} alternations | end {summary['steps'] / 50:.2f} s"
         )
         layers.append(
             f"[{i}:v]crop=800:540:800:0,drawbox=x=0:y=0:w=800:h=40:color=white:t=fill,"
-            f"drawtext=fontfile={font}:text={caption}:x=12:y=8:fontsize=20:fontcolor=black[{arm}]"
+            f"drawtext=fontfile={font}:text={caption}:x=12:y=8:fontsize=20:fontcolor=black[v{i}]"
         )
-    layers.append("[A][B]hstack=inputs=2:shortest=0[out]")
+    layers.append("[v0][v1]hstack=inputs=2:shortest=0[out]")
     subprocess.run(
         [
             "ffmpeg",
@@ -448,7 +448,7 @@ def render_comparison(root, case, physical, scene):
         {
             "snapshot_id": case["id"],
             "episode": case["episode"],
-            "arms": {arm: physical[arm][0] for arm in ("A", "B")},
+            "arms": {arm: physical[arm][0] for arm in names},
         },
     )
 

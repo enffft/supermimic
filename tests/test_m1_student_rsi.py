@@ -284,7 +284,7 @@ def test_gait_anchor_is_a_real_balanced_batch_source(tmp_path):
         pieces = [labels(614, 0), labels(410, 1), online]
         return {key: torch.cat([part[key] for part in pieces]) for key in LABEL_SHAPES}
 
-    gait = SimpleNamespace(pool=teacher, coverage=None)
+    gait = SimpleNamespace(pool=teacher, coverage=None, recovery_replay=None)
     sampler, expert_rng = (torch.Generator().manual_seed(seed) for seed in (1, 2))
     batch = GaitRecovery.mix(
         gait,

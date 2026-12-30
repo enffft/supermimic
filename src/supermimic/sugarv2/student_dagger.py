@@ -370,7 +370,7 @@ class DaggerReplay:
         return {"clock": self.clock, "data": {k: v[: self.size] for k, v in self.data.items()}}
 
     def sample_adaptive(self, count, recent, rng, recent_fraction, version, *,
-                        turn_entry=None, turn_fraction=0., gait_quota=0):
+                        turn_entry=None, turn_fraction=0., gait_quota=0, fill_gait_quota=False):
         chronological = torch.arange(self.clock - self.size, self.clock)
         indices = chronological % self.capacity
         eligible = ~self.data["teacher_executed"][indices] & self.data["recoverable_window"][indices]
@@ -384,6 +384,11 @@ class DaggerReplay:
             candidates = indices[eligible & self.data["gait_window"][indices]]
             gait_count = min(count, gait_quota, len(candidates))
             draws.append(candidates[torch.randperm(len(candidates), generator=rng)[:gait_count]])
+            if fill_gait_quota and gait_count < gait_quota:
+                if not gait_count:
+                    raise RuntimeError("Persistent Recovery Replay requires actual gait-window labels")
+                draws.append(candidates[torch.randint(gait_count, (gait_quota - gait_count,), generator=rng)])
+                gait_count = gait_quota
             count -= gait_count
         fresh = round(count * recent_fraction)
         preferred_draws = 0

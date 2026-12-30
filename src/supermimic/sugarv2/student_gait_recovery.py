@@ -120,6 +120,8 @@ class GaitRecovery:
         self.rng = torch.Generator().manual_seed(seed + 41)
         self.lane = None
         self.student_rsi = None
+        self.recovery_replay = None
+        self.recovery_cases = None
         self.coverage = GaitCoverage(len(lane.bank.paths)) if coverage else None
 
     def migrate_replay(self):
@@ -323,19 +325,28 @@ class GaitRecovery:
         if self.student_rsi is not None:
             stats.update(pending_before=queued, pending_retained=sum(map(len, self.student_rsi.pending.values())),
                          branch_capacity=lane.count, candidate_tick=self.student_rsi.tick)
+        if self.recovery_cases is not None:
+            persistent = self.recovery_cases.collect(iteration, jobs, admissions)
+            if persistent is not None:
+                stats["persistent_case"] = persistent
         with (args.output / "teacher_gait_recovery.jsonl").open("a") as file:
             file.write(json.dumps(stats, allow_nan=False) + "\n")
         return {k: v for k, v in stats.items() if k != "cases"}
 
     def mix(self, fixed, replay, recent, sampler, expert_rng, recent_fraction, version, *,
             anchor=None, anchor_count=0):
-        teacher_count = min(256, self.pool.size)
+        teacher_count = 256 if self.recovery_replay is not None else min(256, self.pool.size)
         online = replay.sample_adaptive(
-            1024 - teacher_count - anchor_count, recent, sampler, recent_fraction, version, gait_quota=256)
+            1024 - teacher_count - anchor_count, recent, sampler, recent_fraction, version,
+            gait_quota=256, fill_gait_quota=self.recovery_replay is not None)
         priority = online.pop("gait_sample")
         keys = (*LABEL_SHAPES, "target", "clip") if self.coverage is not None else LABEL_SHAPES
         data = {key: online[key] for key in keys}
-        if teacher_count:
+        recovery_tokens = None
+        if self.recovery_replay is not None:
+            recovery_rows, recovery_tokens = self.recovery_replay.sample()
+            data = {key: torch.cat((value, recovery_rows[key])) for key, value in data.items()}
+        elif teacher_count:
             ids = torch.randint(self.pool.size, (teacher_count,), generator=expert_rng)
             assert self.pool.data["teacher_executed"][ids].all()
             data = {key: torch.cat((value, self.pool.data[key][ids])) for key, value in data.items()}
@@ -347,6 +358,8 @@ class GaitRecovery:
                               + [5] * anchor_count)
         source[1024:1024+len(priority)][priority] = 3
         mixed["recovery_source"] = source
+        if recovery_tokens is not None:
+            mixed["recovery_tokens"] = recovery_tokens
         source_count = 6 if anchor_count else 5
         replay.last_sampling["gait_pool_counts"] = source.bincount(minlength=source_count).tolist()
         if anchor_count:

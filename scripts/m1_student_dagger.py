@@ -85,6 +85,10 @@ def parse_args(argv=None):
                           help="Explicitly resume a 0.1-latent-loss checkpoint with zero latent weight for a short diagnostic")
     training.add_argument("--anchor-fraction", type=float, default=0.)
     training.add_argument("--anchor-init-from-resume", action="store_true")
+    training.add_argument("--persistent-recovery", action="store_true",
+                          help="Use validated case trajectories for the gait recovery quota")
+    training.add_argument("--recovery-assets", type=Path,
+                          help="Initialize cases and verified physical RSI assets on the first resume")
     training.add_argument("--student-rsi", action="store_true",
                           help="Collect bounded Student snapshots and resample Teacher-verified failures")
     training.add_argument("--expert-pool", type=Path)
@@ -191,6 +195,11 @@ def parse_args(argv=None):
         if args.gait_recovery and (not args.adaptive_normal or not args.resume or args.batch != 2048
                                    or args.turn_entry_fraction):
             parser.error("Gait recovery requires an adaptive resume with batch 2048 and no entry-only quota")
+        if args.recovery_assets and (not args.persistent_recovery or args.anchor_init_from_resume):
+            parser.error("--recovery-assets requires persistent recovery and an existing fixed Anchor")
+        if args.persistent_recovery and (not args.student_rsi or not args.gait_coverage
+                                         or args.anchor_fraction != .0625 or args.eval_every_minutes != 10.):
+            parser.error("Persistent recovery requires dynamic RSI, gait coverage, 128 Anchor rows and 10-minute evaluations")
         if args.student_rsi and (not args.gait_recovery or args.online_pool):
             parser.error("--student-rsi requires --gait-recovery and --no-online-pool")
         if args.gait_recovery and args.anchor_fraction and not 1 <= args.batch * args.anchor_fraction <= 512:
@@ -265,6 +274,10 @@ def main():
 
         align(args)
     elif args.mode == "train":
+        if args.persistent_recovery:
+            from m1_student_recovery_cases import RecoveryCases
+
+            args.recovery_cases = RecoveryCases
         train(args)
     elif args.mode in ("disturb", "adapt", "assess"):
         from supermimic.sugarv2 import student_dagger_adaptive as adaptive

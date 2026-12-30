@@ -251,7 +251,7 @@ class StudentStarts:
         strength = config["prior_strength"]
         return (job["failures"] + strength * config["prior"]) / (job["results"] + strength)
 
-    def add(self, pool, job):
+    def add(self, pool, job, *, allow_eviction=True):
         self.last_eviction = None
         key = int(self.starts.key(torch.tensor(job["clip"]), torch.tensor(job["frame"])))
         cell = job["target"] * 8 + job["phase"]
@@ -272,6 +272,8 @@ class StudentStarts:
                     self.pool_admissions[0, cell] += 1
                 return serial
         if len(group) >= limit:
+            if not allow_eviction:
+                return None
             active = set(self.origin[self.origin >= 0].tolist())
             eligible = [serial for serial in group if serial not in active]
             victim = next(iter(eligible), None)
@@ -711,6 +713,13 @@ class StudentStarts:
             self.teacher_checks[1, cell] += 1
             return self.add(1, job)
         return None
+
+    def import_failure(self, source_id, entry):
+        """Import an already verified snapshot, with fresh practice counters."""
+        historical = {k: entry[k] for k in ("starts", "results", "failures", "invalid", "takeovers")}
+        snapshot = {k: v for k, v in entry.items() if k not in historical and k != "added_tick"}
+        return self.add(1, snapshot | {"source_failure_id": source_id, "historical_practice": historical},
+                        allow_eviction=False)
 
     def state_dict(self):
         return {

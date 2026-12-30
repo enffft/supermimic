@@ -1,0 +1,190 @@
+{
+  "snapshot_id": 127751,
+  "episode": 730900,
+  "arms": {
+    "A": {
+      "reason": "window_end",
+      "steps": 189,
+      "rotation_steps": 189,
+      "window_frames": 189,
+      "covered_frames": 189,
+      "last_reference_frame": 1240,
+      "coverage": 1.0,
+      "reached_end": true,
+      "completed": true,
+      "first_swing_success": true,
+      "alternations": 5,
+      "yaw_rate_rmse_complete": 0.1525566279888153,
+      "longest_alternating_run": 5,
+      "actual_wheel_clearance_mm": [
+        56.11181640625,
+        54.20765686035156,
+        50.292625427246094,
+        56.40922927856445
+      ],
+      "four_contact_fraction": 0.3386243386243386,
+      "yaw_rate_rmse_observed": 0.1525566279888153,
+      "yaw_tracking_rmse_deg": 3.2249972820281982,
+      "yaw_tracking_max_deg": 10.373950958251953,
+      "restore_contact_changed": false,
+      "action_probes": {
+        "first_swing_max_leg_error": {
+          "step": 11,
+          "frame": 1063,
+          "reference_contact": [
+            true,
+            false,
+            false,
+            true
+          ],
+          "actual_contact": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "swing_leg_rmse_rad": 0.030703086405992508,
+          "teacher_leg_rad": [
+            0.33562663197517395,
+            1.032544732093811,
+            -1.6976721286773682,
+            0.22079256176948547,
+            0.8670428991317749,
+            -1.5709928274154663,
+            -0.26087984442710876,
+            -0.9259467720985413,
+            1.5728528499603271,
+            -0.30533596873283386,
+            -1.0339686870574951,
+            1.725144386291504
+          ],
+          "student_leg_rad": [
+            0.2818053960800171,
+            1.032534122467041,
+            -1.7560652494430542,
+            0.23933903872966766,
+            0.8542101383209229,
+            -1.5146677494049072,
+            -0.25266197323799133,
+            -0.9187444448471069,
+            1.5297772884368896,
+            -0.2639015316963196,
+            -1.037636160850525,
+            1.7709004878997803
+          ],
+          "target_wheel_clearance_mm_teacher_student": [
+            [
+              -93.42374420166016,
+              -48.71165084838867,
+              -32.51601028442383,
+              -79.057861328125
+            ],
+            [
+              -82.24356079101562,
+              -54.1600341796875,
+              -41.76638412475586,
+              -68.89413452148438
+            ]
+          ],
+          "nearest_fixed_condition_rms": 0.1505051702260971,
+          "nearest_fixed_frame": 1063,
+          "nearest_fixed_source": 0
+        }
+      },
+      "common_reference_frames": 91,
+      "yaw_rate_rmse_common_frames": 0.21864265203475952
+    },
+    "B": {
+      "reason": "window_end",
+      "steps": 189,
+      "rotation_steps": 189,
+      "window_frames": 189,
+      "covered_frames": 189,
+      "last_reference_frame": 1240,
+      "coverage": 1.0,
+      "reached_end": true,
+      "completed": false,
+      "first_swing_success": true,
+      "alternations": 5,
+      "yaw_rate_rmse_complete": 0.16667264699935913,
+      "longest_alternating_run": 5,
+      "actual_wheel_clearance_mm": [
+        53.503421783447266,
+        55.77762222290039,
+        51.583492279052734,
+        53.46072006225586
+      ],
+      "four_contact_fraction": 0.328042328042328,
+      "yaw_rate_rmse_observed": 0.16667264699935913,
+      "yaw_tracking_rmse_deg": 3.349369525909424,
+      "yaw_tracking_max_deg": 10.892021179199219,
+      "restore_contact_changed": false,
+      "action_probes": {
+        "first_swing_max_leg_error": {
+          "step": 9,
+          "frame": 1061,
+          "reference_contact": [
+            true,
+            false,
+            false,
+            true
+          ],
+          "actual_contact": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "swing_leg_rmse_rad": 0.0431908443570137,
+          "teacher_leg_rad": [
+            -0.03399786725640297,
+            1.0483911037445068,
+            -1.9274410009384155,
+            0.34883278608322144,
+            0.8252724409103394,
+            -1.3593013286590576,
+            -0.28851717710494995,
+            -0.8922850489616394,
+            1.424121379852295,
+            -0.03040197491645813,
+            -1.0645804405212402,
+            1.909226894378662
+          ],
+          "student_leg_rad": [
+            0.12193643301725388,
+            1.030748724937439,
+            -1.8555856943130493,
+            0.30155807733535767,
+            0.8384351134300232,
+            -1.436169147491455,
+            -0.26700371503829956,
+            -0.91790372133255,
+            1.4660347700119019,
+            -0.14243607223033905,
+            -1.0530869960784912,
+            1.8568004369735718
+          ],
+          "target_wheel_clearance_mm_teacher_student": [
+            [
+              -12.591904640197754,
+              -47.46109390258789,
+              -48.434356689453125,
+              -12.923239707946777
+            ],
+            [
+              -50.123416900634766,
+              -49.705570220947266,
+              -46.60474395751953,
+              -39.604427337646484
+            ]
+          ],
+          "nearest_fixed_condition_rms": 0.2932679355144501,
+          "nearest_fixed_frame": 1061,
+          "nearest_fixed_source": 0
+        }
+      },
+      "common_reference_frames": 91,
+      "yaw_rate_rmse_common_frames": 0.2361999899148941
+    }
+  }
+}

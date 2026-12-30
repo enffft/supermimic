@@ -132,7 +132,16 @@ def expert_windows(contacts, plateau, features, minimum=16):
 
 
 class ReferenceTracking:
-    def __init__(self, root, default_q, dt, device, compile_search=False, task="omni"):
+    def __init__(
+        self,
+        root,
+        default_q,
+        dt,
+        device,
+        compile_search=False,
+        task="omni",
+        motion_reward_window=None,
+    ):
         manifest_path = Path(root) / "manifest.json"
         raw = manifest_path.read_bytes()
         manifest = json.loads(raw)
@@ -151,6 +160,11 @@ class ReferenceTracking:
         if task not in ("lateral", "omni"):
             raise ValueError(f"Unknown reference task {task}")
         self.task = task
+        if motion_reward_window is not None and (
+            type(motion_reward_window) is not int or motion_reward_window < 1
+        ):
+            raise ValueError("motion_reward_window must be a positive integer or null")
+        self.motion_reward_window = motion_reward_window
         self.manifest_sha256 = hashlib.sha256(raw).hexdigest()
         self.config = config = json.loads(LEGACY_CONFIG.read_text())
         self.dt = dt
@@ -450,7 +464,18 @@ class ReferenceTracking:
             phase = self.search(motion.detach(), ids, count)
         valid = self.lag < torch.minimum(count, self.lengths[ids])[:, None]
         selected = self.target_windows(ids, phase)
-        args = (motion, selected, self.stats[ids, None], valid, (ids != self.stand_id)[:, None])
+        # The discrete phase always sees the complete contiguous reference.
+        # Only the differentiable cost takes the matched suffix.
+        recent = (
+            slice(-self.motion_reward_window, None) if self.motion_reward_window else slice(None)
+        )
+        args = (
+            motion[:, recent],
+            selected[:, recent],
+            self.stats[ids, None],
+            valid[:, recent],
+            (ids != self.stand_id)[:, None],
+        )
         # Store the selected window and recompute only the PyTorch loss math.
         # The complete motion history and HAD adjoint remain differentiable.
         costs = (
@@ -509,8 +534,9 @@ class ReferenceTracking:
         failed,
         *,
         velocity_error=None,
+        report_full=False,
     ):
-        motion_cost, _, _ = self.match(motion, ids, count)
+        motion_cost, selected, valid = self.match(motion, ids, count)
         cost = torch.cat(
             (motion_cost, self.body_cost(state, self.commands[ids], velocity_error)), -1
         )
@@ -521,6 +547,22 @@ class ReferenceTracking:
         action_rate = (action - previous).square().sum(-1)
         soft_limits = violation.square().mean(-1)
         reward = (1 + (cost * self.weights).sum(-1)).reciprocal()
-        return reward - 0.001 * action_rate - 0.01 * soft_limits - self.config[
-            "failure_weight"
-        ] * failed, cost
+        reward = (
+            reward
+            - 0.001 * action_rate
+            - 0.01 * soft_limits
+            - self.config["failure_weight"] * failed
+        )
+        if report_full:
+            with torch.no_grad():
+                full_cost = motion_cost.detach()
+                if self.motion_reward_window is not None:
+                    full_cost = self._cost(
+                        motion,
+                        selected,
+                        self.stats[ids, None],
+                        valid,
+                        (ids != self.stand_id)[:, None],
+                    )
+            return reward, cost, full_cost
+        return reward, cost

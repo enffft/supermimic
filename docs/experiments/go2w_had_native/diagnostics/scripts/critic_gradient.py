@@ -179,13 +179,17 @@ class Probe:
 
 
 def evaluate(args, minutes):
-    ckpt = torch.load(
-        args.run / "training" / f"checkpoint_{60 * minutes:05d}s.pt",
-        map_location="cpu",
-        weights_only=True,
+    path = args.checkpoint or args.run / "training" / f"checkpoint_{60 * minutes:05d}s.pt"
+    ckpt = torch.load(path, map_location="cpu", weights_only=True)
+    states = (
+        torch.load(args.states_from, map_location="cpu", weights_only=True)
+        if args.states_from
+        else ckpt
     )
     count = args.per_group * len(GROUPS)
     cfg = dict(ckpt["config"], num_envs=count)
+    if args.motion_reward_window is not None:
+        cfg["motion_reward_window"] = args.motion_reward_window
     env = Environment(cfg, args.bank, DEVICE, compile_search=False)
     try:
         actor = Actor().to(DEVICE).eval()
@@ -194,7 +198,7 @@ def evaluate(args, minutes):
             Critic(env.reference.history, scheduled=True).to(DEVICE).eval().requires_grad_(False)
         )
         critic.load_state_dict(ckpt["target_critic"])
-        initial, indices = select(ckpt, env.reference.commands.cpu(), args.per_group, args.seed)
+        initial, indices = select(states, env.reference.commands.cpu(), args.per_group, args.seed)
         probe = Probe(env, actor, critic, initial, cfg["gamma"], args.steps, args.noise, args.seed)
         pure = torch.zeros((count, 16), device=DEVICE, requires_grad=True)
         base = probe.prefix(pure, record_contacts=True)
@@ -228,6 +232,7 @@ def evaluate(args, minutes):
         masks = cohort_views(args.per_group)
         result = {
             "minutes": minutes,
+            "motion_reward_window": cfg.get("motion_reward_window"),
             "states": count,
             "indices": indices.tolist(),
             "long_steps": args.steps,
@@ -321,7 +326,11 @@ def evaluate(args, minutes):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--run", type=Path, required=True)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--run", type=Path)
+    source.add_argument("--checkpoint", type=Path)
+    parser.add_argument("--states-from", type=Path)
+    parser.add_argument("--motion-reward-window", type=int)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--bank", type=Path, required=True)
     parser.add_argument("--minutes", type=int, nargs="+", default=(270, 300))
@@ -331,7 +340,8 @@ def main():
     parser.add_argument("--shift", type=float, default=0.006)
     parser.add_argument("--noise", type=float, default=0.0)
     args = parser.parse_args()
-    for minutes in args.minutes:
+    args.output.mkdir(parents=True, exist_ok=True)
+    for minutes in args.minutes[:1] if args.checkpoint else args.minutes:
         evaluate(args, minutes)
 
 

@@ -1,6 +1,6 @@
 # Go2W 原生 HAD + SHAC 平地侧移
 
-[全向专家跟踪扩展与验收](omnidirectional.md) · [5 小时训练诊断](diagnostics/README.md)
+[全向专家跟踪扩展与验收](omnidirectional.md) · [5 小时训练诊断](diagnostics/README.md) · [运动奖励窗口和长期价值实验](motion_reward_window.md)
 
 ## 当前训练状态
 

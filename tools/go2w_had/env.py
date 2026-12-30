@@ -133,6 +133,7 @@ class Transition(NamedTuple):
     overflow: torch.Tensor
     category: torch.Tensor
     velocity_error: torch.Tensor
+    full_motion_cost: torch.Tensor
 
 
 def lanes(mask, fresh, old):
@@ -164,6 +165,7 @@ class Environment:
             device,
             compile_search=compile_search,
             task=self.task,
+            motion_reward_window=settings.get("motion_reward_window"),
         )
         self.stand = PhysicsState.capture(self.env.sim.data)
         self.stand.qpos[:, :2] = self.env.scene.env_origins[:, :2]
@@ -290,7 +292,7 @@ class Environment:
             features += (self.reference.commands[future], (until / self.stop_at)[:, None])
         return torch.cat(features, dim=-1)
 
-    def transition(self, action, reset=True):
+    def transition(self, action, reset=True, monitor_full=False):
         current = self.current
         physics, fall, collision, overflow = self.physics.step(current.physics, action)
         state = self.physics.decode(physics.qpos, physics.qvel)[0]
@@ -301,7 +303,7 @@ class Environment:
         motion = append(current.motion_history, motion_features(state))
         count = (current.motion_count + 1).clamp_max(self.reference.history)
         velocity_error = body_twist(state) - self.reference.commands[current_id]
-        reward, costs = self.reference.reward(
+        reward, costs, *full = self.reference.reward(
             state,
             motion,
             current_id,
@@ -312,6 +314,7 @@ class Environment:
             self.limits,
             failed,
             velocity_error=velocity_error,
+            report_full=monitor_full,
         )
         next_id = self.active_reference(current._replace(age=age))
         actor = append(
@@ -345,6 +348,7 @@ class Environment:
             overflow,
             self.reference.categories[current_id],
             velocity_error,
+            full[0] if full else costs[:, :3].detach(),
         )
 
     def reset_done(self, done):

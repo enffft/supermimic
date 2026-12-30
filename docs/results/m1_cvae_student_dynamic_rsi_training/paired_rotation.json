@@ -1,0 +1,3850 @@
+{
+  "baseline": [
+    {
+      "episode": 730481,
+      "condition": "pre",
+      "policy": "student120",
+      "initial_frame": 2067,
+      "restore_wheel_sensor_changed": false,
+      "reason": "severe_tracking",
+      "all": {
+        "frames": [
+          2077,
+          2286
+        ],
+        "steps": 210,
+        "command_range_rad_s": [
+          0.20126590132713318,
+          0.4000803828239441
+        ],
+        "command_mean_rad_s": 0.34192344546318054,
+        "actual_mean_rad_s": 0.12212599068880081,
+        "yaw_rate_rmse_rad_s": 0.24929015338420868,
+        "yaw_error_rmse_deg": 22.68920135498047,
+        "yaw_error_max_deg": 50.733154296875,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.9952380952380953,
+        "diagonal": 0.0,
+        "planned_diagonal_steps": 161,
+        "same_pair_fraction_given_planned": 0.0,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 0,
+        "longest_alternating_run": 0,
+        "max_actual_clearance_mm": [
+          -0.6958895921707153,
+          -0.04153046756982803,
+          -0.13423803448677063,
+          -0.8688604235649109
+        ],
+        "teacher_leg_target_rmse_rad": 0.07896007597446442,
+        "lateral_slip_mm_s": 47.09712600708008,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "first_2s": {
+        "frames": [
+          2077,
+          2176
+        ],
+        "steps": 100,
+        "command_range_rad_s": [
+          0.20126590132713318,
+          0.3614845275878906
+        ],
+        "command_mean_rad_s": 0.28866133093833923,
+        "actual_mean_rad_s": 0.1723754107952118,
+        "yaw_rate_rmse_rad_s": 0.12117760628461838,
+        "yaw_error_rmse_deg": 5.3221001625061035,
+        "yaw_error_max_deg": 11.248746871948242,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 1.0,
+        "diagonal": 0.0,
+        "planned_diagonal_steps": 71,
+        "same_pair_fraction_given_planned": 0.0,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 0,
+        "longest_alternating_run": 0,
+        "max_actual_clearance_mm": [
+          -0.6958895921707153,
+          -0.4206216037273407,
+          -0.4233815670013428,
+          -0.8688604235649109
+        ],
+        "teacher_leg_target_rmse_rad": 0.10391820222139359,
+        "lateral_slip_mm_s": 32.76209259033203,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "later": {
+        "frames": [
+          2177,
+          2286
+        ],
+        "steps": 110,
+        "command_range_rad_s": [
+          0.36256009340286255,
+          0.4000803828239441
+        ],
+        "command_mean_rad_s": 0.390343576669693,
+        "actual_mean_rad_s": 0.07644469290971756,
+        "yaw_rate_rmse_rad_s": 0.3244880139827728,
+        "yaw_error_rmse_deg": 30.93622398376465,
+        "yaw_error_max_deg": 50.733154296875,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.990909090909091,
+        "diagonal": 0.0,
+        "planned_diagonal_steps": 90,
+        "same_pair_fraction_given_planned": 0.0,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 0,
+        "longest_alternating_run": 0,
+        "max_actual_clearance_mm": [
+          -0.9571192860603333,
+          -0.04153046756982803,
+          -0.13423803448677063,
+          -0.9326254725456238
+        ],
+        "teacher_leg_target_rmse_rad": 0.045665442943573,
+        "lateral_slip_mm_s": 57.10712432861328,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      }
+    },
+    {
+      "episode": 730481,
+      "condition": "pre",
+      "policy": "teacher",
+      "initial_frame": 2067,
+      "restore_wheel_sensor_changed": false,
+      "reason": "diagnostic_turn_end",
+      "all": {
+        "frames": [
+          2077,
+          2376
+        ],
+        "steps": 300,
+        "command_range_rad_s": [
+          0.20126590132713318,
+          0.4000803828239441
+        ],
+        "command_mean_rad_s": 0.34060800075531006,
+        "actual_mean_rad_s": 0.33953362703323364,
+        "yaw_rate_rmse_rad_s": 0.021256888285279274,
+        "yaw_error_rmse_deg": 0.11491330713033676,
+        "yaw_error_max_deg": 0.5897594690322876,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.2833333333333333,
+        "diagonal": 0.6066666666666667,
+        "planned_diagonal_steps": 229,
+        "same_pair_fraction_given_planned": 0.7816593886462883,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 10,
+        "longest_alternating_run": 10,
+        "max_actual_clearance_mm": [
+          55.89128494262695,
+          56.42241287231445,
+          52.01545715332031,
+          57.080142974853516
+        ],
+        "teacher_leg_target_rmse_rad": 0.0,
+        "lateral_slip_mm_s": 23.30442237854004,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "first_2s": {
+        "frames": [
+          2077,
+          2176
+        ],
+        "steps": 100,
+        "command_range_rad_s": [
+          0.20126590132713318,
+          0.3614845275878906
+        ],
+        "command_mean_rad_s": 0.28866133093833923,
+        "actual_mean_rad_s": 0.28363150358200073,
+        "yaw_rate_rmse_rad_s": 0.023255212232470512,
+        "yaw_error_rmse_deg": 0.16747114062309265,
+        "yaw_error_max_deg": 0.5897594690322876,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.34,
+        "diagonal": 0.55,
+        "planned_diagonal_steps": 71,
+        "same_pair_fraction_given_planned": 0.7605633802816901,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 3,
+        "longest_alternating_run": 3,
+        "max_actual_clearance_mm": [
+          55.67593002319336,
+          56.42241287231445,
+          50.78675079345703,
+          57.080142974853516
+        ],
+        "teacher_leg_target_rmse_rad": 0.0,
+        "lateral_slip_mm_s": 27.87718391418457,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "later": {
+        "frames": [
+          2177,
+          2376
+        ],
+        "steps": 200,
+        "command_range_rad_s": [
+          0.27271121740341187,
+          0.4000803828239441
+        ],
+        "command_mean_rad_s": 0.36658135056495667,
+        "actual_mean_rad_s": 0.3674846887588501,
+        "yaw_rate_rmse_rad_s": 0.020183667540550232,
+        "yaw_error_rmse_deg": 0.0760546326637268,
+        "yaw_error_max_deg": 0.205110564827919,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.255,
+        "diagonal": 0.635,
+        "planned_diagonal_steps": 158,
+        "same_pair_fraction_given_planned": 0.7911392405063291,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 7,
+        "longest_alternating_run": 7,
+        "max_actual_clearance_mm": [
+          55.89128494262695,
+          55.842769622802734,
+          52.01545715332031,
+          54.820457458496094
+        ],
+        "teacher_leg_target_rmse_rad": 0.0,
+        "lateral_slip_mm_s": 20.456846237182617,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      }
+    },
+    {
+      "episode": 730481,
+      "condition": "early",
+      "policy": "student120",
+      "initial_frame": 2097,
+      "restore_wheel_sensor_changed": false,
+      "reason": "severe_tracking",
+      "all": {
+        "frames": [
+          2097,
+          2286
+        ],
+        "steps": 190,
+        "command_range_rad_s": [
+          0.2397967427968979,
+          0.4000803828239441
+        ],
+        "command_mean_rad_s": 0.3547898828983307,
+        "actual_mean_rad_s": 0.11911171674728394,
+        "yaw_rate_rmse_rad_s": 0.26112237572669983,
+        "yaw_error_rmse_deg": 23.85059356689453,
+        "yaw_error_max_deg": 50.7331657409668,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.9947368421052631,
+        "diagonal": 0.0,
+        "planned_diagonal_steps": 155,
+        "same_pair_fraction_given_planned": 0.0,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 0,
+        "longest_alternating_run": 0,
+        "max_actual_clearance_mm": [
+          -0.9570969343185425,
+          -0.04153558984398842,
+          -0.1343027651309967,
+          -0.8688874244689941
+        ],
+        "teacher_leg_target_rmse_rad": 0.0775635838508606,
+        "lateral_slip_mm_s": 49.22008514404297,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "first_2s": {
+        "frames": [
+          2097,
+          2196
+        ],
+        "steps": 100,
+        "command_range_rad_s": [
+          0.2397967427968979,
+          0.380258172750473
+        ],
+        "command_mean_rad_s": 0.3190881013870239,
+        "actual_mean_rad_s": 0.18009378015995026,
+        "yaw_rate_rmse_rad_s": 0.1433553546667099,
+        "yaw_error_rmse_deg": 8.000343322753906,
+        "yaw_error_max_deg": 15.40252685546875,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.99,
+        "diagonal": 0.0,
+        "planned_diagonal_steps": 82,
+        "same_pair_fraction_given_planned": 0.0,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 0,
+        "longest_alternating_run": 0,
+        "max_actual_clearance_mm": [
+          -1.0303014516830444,
+          -0.05422905087471008,
+          -0.22043752670288086,
+          -0.8688874244689941
+        ],
+        "teacher_leg_target_rmse_rad": 0.09951869398355484,
+        "lateral_slip_mm_s": 49.70931625366211,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "later": {
+        "frames": [
+          2197,
+          2286
+        ],
+        "steps": 90,
+        "command_range_rad_s": [
+          0.38104140758514404,
+          0.4000803828239441
+        ],
+        "command_mean_rad_s": 0.3944585621356964,
+        "actual_mean_rad_s": 0.05135384574532509,
+        "yaw_rate_rmse_rad_s": 0.3480111062526703,
+        "yaw_error_rmse_deg": 33.61235046386719,
+        "yaw_error_max_deg": 50.7331657409668,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 1.0,
+        "diagonal": 0.0,
+        "planned_diagonal_steps": 73,
+        "same_pair_fraction_given_planned": 0.0,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 0,
+        "longest_alternating_run": 0,
+        "max_actual_clearance_mm": [
+          -0.9570969343185425,
+          -0.04153558984398842,
+          -0.1343027651309967,
+          -0.9326618313789368
+        ],
+        "teacher_leg_target_rmse_rad": 0.04118574038147926,
+        "lateral_slip_mm_s": 48.67211151123047,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      }
+    },
+    {
+      "episode": 730481,
+      "condition": "early",
+      "policy": "teacher",
+      "initial_frame": 2097,
+      "restore_wheel_sensor_changed": false,
+      "reason": "diagnostic_turn_end",
+      "all": {
+        "frames": [
+          2097,
+          2396
+        ],
+        "steps": 300,
+        "command_range_rad_s": [
+          0.23601840436458588,
+          0.4000803828239441
+        ],
+        "command_mean_rad_s": 0.342872679233551,
+        "actual_mean_rad_s": 0.34247130155563354,
+        "yaw_rate_rmse_rad_s": 0.024148182943463326,
+        "yaw_error_rmse_deg": 0.13342799246311188,
+        "yaw_error_max_deg": 0.5736402273178101,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.26,
+        "diagonal": 0.6333333333333333,
+        "planned_diagonal_steps": 236,
+        "same_pair_fraction_given_planned": 0.788135593220339,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 10,
+        "longest_alternating_run": 10,
+        "max_actual_clearance_mm": [
+          55.86850357055664,
+          56.56850051879883,
+          52.02541732788086,
+          54.83728790283203
+        ],
+        "teacher_leg_target_rmse_rad": 0.0,
+        "lateral_slip_mm_s": 19.953208923339844,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "first_2s": {
+        "frames": [
+          2097,
+          2196
+        ],
+        "steps": 100,
+        "command_range_rad_s": [
+          0.2397967427968979,
+          0.380258172750473
+        ],
+        "command_mean_rad_s": 0.3190881013870239,
+        "actual_mean_rad_s": 0.31697484850883484,
+        "yaw_rate_rmse_rad_s": 0.03181465342640877,
+        "yaw_error_rmse_deg": 0.20351409912109375,
+        "yaw_error_max_deg": 0.5736402273178101,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.25,
+        "diagonal": 0.67,
+        "planned_diagonal_steps": 82,
+        "same_pair_fraction_given_planned": 0.7804878048780488,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 3,
+        "longest_alternating_run": 3,
+        "max_actual_clearance_mm": [
+          55.6248779296875,
+          56.56850051879883,
+          51.40426254272461,
+          54.53722381591797
+        ],
+        "teacher_leg_target_rmse_rad": 0.0,
+        "lateral_slip_mm_s": 21.012027740478516,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "later": {
+        "frames": [
+          2197,
+          2396
+        ],
+        "steps": 200,
+        "command_range_rad_s": [
+          0.23601840436458588,
+          0.4000803828239441
+        ],
+        "command_mean_rad_s": 0.3547649383544922,
+        "actual_mean_rad_s": 0.3552195429801941,
+        "yaw_rate_rmse_rad_s": 0.019199375063180923,
+        "yaw_error_rmse_deg": 0.07743095606565475,
+        "yaw_error_max_deg": 0.20270633697509766,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.265,
+        "diagonal": 0.615,
+        "planned_diagonal_steps": 154,
+        "same_pair_fraction_given_planned": 0.7922077922077922,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 6,
+        "longest_alternating_run": 6,
+        "max_actual_clearance_mm": [
+          55.86850357055664,
+          55.87395095825195,
+          52.02541732788086,
+          54.83728790283203
+        ],
+        "teacher_leg_target_rmse_rad": 0.0,
+        "lateral_slip_mm_s": 19.416898727416992,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      }
+    },
+    {
+      "episode": 730578,
+      "condition": "pre",
+      "policy": "student120",
+      "initial_frame": 2116,
+      "restore_wheel_sensor_changed": false,
+      "reason": "severe_tracking",
+      "all": {
+        "frames": [
+          2126,
+          2351
+        ],
+        "steps": 226,
+        "command_range_rad_s": [
+          0.20206871628761292,
+          0.40033119916915894
+        ],
+        "command_mean_rad_s": 0.3297668397426605,
+        "actual_mean_rad_s": 0.14807844161987305,
+        "yaw_rate_rmse_rad_s": 0.20824241638183594,
+        "yaw_error_rmse_deg": 23.182723999023438,
+        "yaw_error_max_deg": 47.54106521606445,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.9513274336283186,
+        "diagonal": 0.008849557522123894,
+        "planned_diagonal_steps": 154,
+        "same_pair_fraction_given_planned": 0.0,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 0,
+        "longest_alternating_run": 0,
+        "max_actual_clearance_mm": [
+          0.13248290121555328,
+          -0.036856625229120255,
+          0.16794121265411377,
+          0.24915510416030884
+        ],
+        "teacher_leg_target_rmse_rad": 0.08015141636133194,
+        "lateral_slip_mm_s": 55.28274154663086,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "first_2s": {
+        "frames": [
+          2126,
+          2225
+        ],
+        "steps": 100,
+        "command_range_rad_s": [
+          0.20206871628761292,
+          0.39678069949150085
+        ],
+        "command_mean_rad_s": 0.31975066661834717,
+        "actual_mean_rad_s": 0.23301580548286438,
+        "yaw_rate_rmse_rad_s": 0.10376584529876709,
+        "yaw_error_rmse_deg": 4.9640960693359375,
+        "yaw_error_max_deg": 10.40286922454834,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.94,
+        "diagonal": 0.02,
+        "planned_diagonal_steps": 66,
+        "same_pair_fraction_given_planned": 0.0,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 0,
+        "longest_alternating_run": 0,
+        "max_actual_clearance_mm": [
+          0.13248290121555328,
+          -0.10800594091415405,
+          0.16794121265411377,
+          0.24915510416030884
+        ],
+        "teacher_leg_target_rmse_rad": 0.11075767874717712,
+        "lateral_slip_mm_s": 47.76181411743164,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "later": {
+        "frames": [
+          2226,
+          2351
+        ],
+        "steps": 126,
+        "command_range_rad_s": [
+          0.20498131215572357,
+          0.40033119916915894
+        ],
+        "command_mean_rad_s": 0.33771616220474243,
+        "actual_mean_rad_s": 0.08066786825656891,
+        "yaw_rate_rmse_rad_s": 0.26312726736068726,
+        "yaw_error_rmse_deg": 30.731416702270508,
+        "yaw_error_max_deg": 47.54106521606445,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.9603174603174603,
+        "diagonal": 0.0,
+        "planned_diagonal_steps": 88,
+        "same_pair_fraction_given_planned": 0.0,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 0,
+        "longest_alternating_run": 0,
+        "max_actual_clearance_mm": [
+          -0.9635714888572693,
+          -0.036856625229120255,
+          -0.049826689064502716,
+          -0.9197602272033691
+        ],
+        "teacher_leg_target_rmse_rad": 0.0422721765935421,
+        "lateral_slip_mm_s": 60.5391731262207,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      }
+    },
+    {
+      "episode": 730578,
+      "condition": "pre",
+      "policy": "teacher",
+      "initial_frame": 2116,
+      "restore_wheel_sensor_changed": false,
+      "reason": "diagnostic_turn_end",
+      "all": {
+        "frames": [
+          2126,
+          2353
+        ],
+        "steps": 228,
+        "command_range_rad_s": [
+          0.19915135204792023,
+          0.40033119916915894
+        ],
+        "command_mean_rad_s": 0.3286339044570923,
+        "actual_mean_rad_s": 0.329367071390152,
+        "yaw_rate_rmse_rad_s": 0.018405063077807426,
+        "yaw_error_rmse_deg": 0.10135725140571594,
+        "yaw_error_max_deg": 0.3053230941295624,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.34210526315789475,
+        "diagonal": 0.5482456140350878,
+        "planned_diagonal_steps": 154,
+        "same_pair_fraction_given_planned": 0.7857142857142857,
+        "opposite_pair_fraction_given_planned": 0.006493506493506494,
+        "alternations": 6,
+        "longest_alternating_run": 6,
+        "max_actual_clearance_mm": [
+          56.63356018066406,
+          56.46199035644531,
+          52.08351516723633,
+          57.67905807495117
+        ],
+        "teacher_leg_target_rmse_rad": 0.0,
+        "lateral_slip_mm_s": 20.275484085083008,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "first_2s": {
+        "frames": [
+          2126,
+          2225
+        ],
+        "steps": 100,
+        "command_range_rad_s": [
+          0.20206871628761292,
+          0.39678069949150085
+        ],
+        "command_mean_rad_s": 0.31975066661834717,
+        "actual_mean_rad_s": 0.3202364444732666,
+        "yaw_rate_rmse_rad_s": 0.01847715489566326,
+        "yaw_error_rmse_deg": 0.1323309987783432,
+        "yaw_error_max_deg": 0.3053230941295624,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.34,
+        "diagonal": 0.53,
+        "planned_diagonal_steps": 66,
+        "same_pair_fraction_given_planned": 0.7727272727272727,
+        "opposite_pair_fraction_given_planned": 0.015151515151515152,
+        "alternations": 2,
+        "longest_alternating_run": 2,
+        "max_actual_clearance_mm": [
+          56.63356018066406,
+          56.46199035644531,
+          51.26097869873047,
+          57.67905807495117
+        ],
+        "teacher_leg_target_rmse_rad": 0.0,
+        "lateral_slip_mm_s": 23.55463409423828,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "later": {
+        "frames": [
+          2226,
+          2353
+        ],
+        "steps": 128,
+        "command_range_rad_s": [
+          0.19915135204792023,
+          0.40033119916915894
+        ],
+        "command_mean_rad_s": 0.3355739116668701,
+        "actual_mean_rad_s": 0.3365004062652588,
+        "yaw_rate_rmse_rad_s": 0.01834854483604431,
+        "yaw_error_rmse_deg": 0.06795916706323624,
+        "yaw_error_max_deg": 0.15246348083019257,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.34375,
+        "diagonal": 0.5625,
+        "planned_diagonal_steps": 88,
+        "same_pair_fraction_given_planned": 0.7954545454545454,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 3,
+        "longest_alternating_run": 3,
+        "max_actual_clearance_mm": [
+          55.78158950805664,
+          56.0296516418457,
+          52.08351516723633,
+          54.93915557861328
+        ],
+        "teacher_leg_target_rmse_rad": 0.0,
+        "lateral_slip_mm_s": 17.25250816345215,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      }
+    },
+    {
+      "episode": 730578,
+      "condition": "early",
+      "policy": "student120",
+      "initial_frame": 2154,
+      "restore_wheel_sensor_changed": false,
+      "reason": "severe_tracking",
+      "all": {
+        "frames": [
+          2154,
+          2351
+        ],
+        "steps": 198,
+        "command_range_rad_s": [
+          0.20498131215572357,
+          0.40033119916915894
+        ],
+        "command_mean_rad_s": 0.34240737557411194,
+        "actual_mean_rad_s": 0.13690444827079773,
+        "yaw_rate_rmse_rad_s": 0.2219827026128769,
+        "yaw_error_rmse_deg": 24.7652645111084,
+        "yaw_error_max_deg": 47.54094314575195,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.9696969696969697,
+        "diagonal": 0.0,
+        "planned_diagonal_steps": 148,
+        "same_pair_fraction_given_planned": 0.0,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 0,
+        "longest_alternating_run": 0,
+        "max_actual_clearance_mm": [
+          -0.7806820869445801,
+          -0.036839861422777176,
+          0.167677640914917,
+          -0.9197313189506531
+        ],
+        "teacher_leg_target_rmse_rad": 0.07543354481458664,
+        "lateral_slip_mm_s": 55.60374450683594,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "first_2s": {
+        "frames": [
+          2154,
+          2253
+        ],
+        "steps": 100,
+        "command_range_rad_s": [
+          0.27990487217903137,
+          0.40033119916915894
+        ],
+        "command_mean_rad_s": 0.36420443654060364,
+        "actual_mean_rad_s": 0.22862952947616577,
+        "yaw_rate_rmse_rad_s": 0.14326035976409912,
+        "yaw_error_rmse_deg": 8.70649242401123,
+        "yaw_error_max_deg": 16.392274856567383,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.98,
+        "diagonal": 0.0,
+        "planned_diagonal_steps": 82,
+        "same_pair_fraction_given_planned": 0.0,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 0,
+        "longest_alternating_run": 0,
+        "max_actual_clearance_mm": [
+          -0.7806820869445801,
+          -0.036839861422777176,
+          0.167677640914917,
+          -0.9929342269897461
+        ],
+        "teacher_leg_target_rmse_rad": 0.10012150555849075,
+        "lateral_slip_mm_s": 65.43726348876953,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "later": {
+        "frames": [
+          2254,
+          2351
+        ],
+        "steps": 98,
+        "command_range_rad_s": [
+          0.20498131215572357,
+          0.3962567150592804
+        ],
+        "command_mean_rad_s": 0.3201654553413391,
+        "actual_mean_rad_s": 0.04330742731690407,
+        "yaw_rate_rmse_rad_s": 0.280385285615921,
+        "yaw_error_rmse_deg": 34.08523941040039,
+        "yaw_error_max_deg": 47.54094314575195,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.9591836734693877,
+        "diagonal": 0.0,
+        "planned_diagonal_steps": 66,
+        "same_pair_fraction_given_planned": 0.0,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 0,
+        "longest_alternating_run": 0,
+        "max_actual_clearance_mm": [
+          -0.9636003375053406,
+          -0.15347008407115936,
+          -0.04980945959687233,
+          -0.9197313189506531
+        ],
+        "teacher_leg_target_rmse_rad": 0.03560439124703407,
+        "lateral_slip_mm_s": 43.25320053100586,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      }
+    },
+    {
+      "episode": 730578,
+      "condition": "early",
+      "policy": "teacher",
+      "initial_frame": 2154,
+      "restore_wheel_sensor_changed": false,
+      "reason": "diagnostic_turn_end",
+      "all": {
+        "frames": [
+          2154,
+          2353
+        ],
+        "steps": 200,
+        "command_range_rad_s": [
+          0.19915135204792023,
+          0.40033119916915894
+        ],
+        "command_mean_rad_s": 0.3409893810749054,
+        "actual_mean_rad_s": 0.34635651111602783,
+        "yaw_rate_rmse_rad_s": 0.030517008155584335,
+        "yaw_error_rmse_deg": 0.20078665018081665,
+        "yaw_error_max_deg": 1.1806527376174927,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.3,
+        "diagonal": 0.6,
+        "planned_diagonal_steps": 148,
+        "same_pair_fraction_given_planned": 0.7905405405405406,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 6,
+        "longest_alternating_run": 6,
+        "max_actual_clearance_mm": [
+          56.63019561767578,
+          56.451019287109375,
+          52.10081100463867,
+          55.328102111816406
+        ],
+        "teacher_leg_target_rmse_rad": 0.0,
+        "lateral_slip_mm_s": 20.956161499023438,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "first_2s": {
+        "frames": [
+          2154,
+          2253
+        ],
+        "steps": 100,
+        "command_range_rad_s": [
+          0.27990487217903137,
+          0.40033119916915894
+        ],
+        "command_mean_rad_s": 0.36420443654060364,
+        "actual_mean_rad_s": 0.37452206015586853,
+        "yaw_rate_rmse_rad_s": 0.038894884288311005,
+        "yaw_error_rmse_deg": 0.27470022439956665,
+        "yaw_error_max_deg": 1.1806527376174927,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.24,
+        "diagonal": 0.66,
+        "planned_diagonal_steps": 82,
+        "same_pair_fraction_given_planned": 0.7804878048780488,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 3,
+        "longest_alternating_run": 3,
+        "max_actual_clearance_mm": [
+          56.63019561767578,
+          56.451019287109375,
+          52.10081100463867,
+          55.328102111816406
+        ],
+        "teacher_leg_target_rmse_rad": 0.0,
+        "lateral_slip_mm_s": 24.656185150146484,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "later": {
+        "frames": [
+          2254,
+          2353
+        ],
+        "steps": 100,
+        "command_range_rad_s": [
+          0.19915135204792023,
+          0.3962567150592804
+        ],
+        "command_mean_rad_s": 0.31777435541152954,
+        "actual_mean_rad_s": 0.3181909918785095,
+        "yaw_rate_rmse_rad_s": 0.01870197057723999,
+        "yaw_error_rmse_deg": 0.07190513610839844,
+        "yaw_error_max_deg": 0.15376120805740356,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.36,
+        "diagonal": 0.54,
+        "planned_diagonal_steps": 66,
+        "same_pair_fraction_given_planned": 0.803030303030303,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 2,
+        "longest_alternating_run": 2,
+        "max_actual_clearance_mm": [
+          55.800872802734375,
+          55.339813232421875,
+          52.011409759521484,
+          54.998191833496094
+        ],
+        "teacher_leg_target_rmse_rad": 0.0,
+        "lateral_slip_mm_s": 16.87474822998047,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      }
+    },
+    {
+      "episode": 730744,
+      "condition": "pre",
+      "policy": "student120",
+      "initial_frame": 1966,
+      "restore_wheel_sensor_changed": false,
+      "reason": "diagnostic_turn_end",
+      "all": {
+        "frames": [
+          1976,
+          2204
+        ],
+        "steps": 229,
+        "command_range_rad_s": [
+          -0.3996295928955078,
+          -0.1997137814760208
+        ],
+        "command_mean_rad_s": -0.3284151256084442,
+        "actual_mean_rad_s": -0.3276806175708771,
+        "yaw_rate_rmse_rad_s": 0.0641375407576561,
+        "yaw_error_rmse_deg": 5.773519515991211,
+        "yaw_error_max_deg": 6.91634464263916,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.3799126637554585,
+        "diagonal": 0.4890829694323144,
+        "planned_diagonal_steps": 176,
+        "same_pair_fraction_given_planned": 0.011363636363636364,
+        "opposite_pair_fraction_given_planned": 0.5284090909090909,
+        "alternations": 7,
+        "longest_alternating_run": 7,
+        "max_actual_clearance_mm": [
+          17.989707946777344,
+          16.988008499145508,
+          21.455032348632812,
+          22.532255172729492
+        ],
+        "teacher_leg_target_rmse_rad": 0.14277131855487823,
+        "lateral_slip_mm_s": 37.7778434753418,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "first_2s": {
+        "frames": [
+          1976,
+          2075
+        ],
+        "steps": 100,
+        "command_range_rad_s": [
+          -0.39588627219200134,
+          -0.2026040107011795
+        ],
+        "command_mean_rad_s": -0.31925100088119507,
+        "actual_mean_rad_s": -0.3348250687122345,
+        "yaw_rate_rmse_rad_s": 0.06257285177707672,
+        "yaw_error_rmse_deg": 5.416079521179199,
+        "yaw_error_max_deg": 6.813168048858643,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.38,
+        "diagonal": 0.51,
+        "planned_diagonal_steps": 78,
+        "same_pair_fraction_given_planned": 0.0,
+        "opposite_pair_fraction_given_planned": 0.5512820512820513,
+        "alternations": 3,
+        "longest_alternating_run": 3,
+        "max_actual_clearance_mm": [
+          16.65883445739746,
+          15.544610023498535,
+          21.455032348632812,
+          18.34577751159668
+        ],
+        "teacher_leg_target_rmse_rad": 0.14391258358955383,
+        "lateral_slip_mm_s": 31.980314254760742,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "later": {
+        "frames": [
+          2076,
+          2204
+        ],
+        "steps": 129,
+        "command_range_rad_s": [
+          -0.3996295928955078,
+          -0.1997137814760208
+        ],
+        "command_mean_rad_s": -0.33551913499832153,
+        "actual_mean_rad_s": -0.3221423625946045,
+        "yaw_rate_rmse_rad_s": 0.06532468646764755,
+        "yaw_error_rmse_deg": 6.0360589027404785,
+        "yaw_error_max_deg": 6.91634464263916,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.3798449612403101,
+        "diagonal": 0.4728682170542636,
+        "planned_diagonal_steps": 98,
+        "same_pair_fraction_given_planned": 0.02040816326530612,
+        "opposite_pair_fraction_given_planned": 0.5102040816326531,
+        "alternations": 4,
+        "longest_alternating_run": 4,
+        "max_actual_clearance_mm": [
+          17.989707946777344,
+          16.988008499145508,
+          21.119953155517578,
+          22.532255172729492
+        ],
+        "teacher_leg_target_rmse_rad": 0.14188028872013092,
+        "lateral_slip_mm_s": 41.67355728149414,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      }
+    },
+    {
+      "episode": 730744,
+      "condition": "pre",
+      "policy": "teacher",
+      "initial_frame": 1966,
+      "restore_wheel_sensor_changed": false,
+      "reason": "diagnostic_turn_end",
+      "all": {
+        "frames": [
+          1976,
+          2204
+        ],
+        "steps": 229,
+        "command_range_rad_s": [
+          -0.3996295928955078,
+          -0.1997137814760208
+        ],
+        "command_mean_rad_s": -0.3284151256084442,
+        "actual_mean_rad_s": -0.32316043972969055,
+        "yaw_rate_rmse_rad_s": 0.029523150995373726,
+        "yaw_error_rmse_deg": 0.2583407759666443,
+        "yaw_error_max_deg": 1.4723155498504639,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.28820960698689957,
+        "diagonal": 0.6157205240174672,
+        "planned_diagonal_steps": 176,
+        "same_pair_fraction_given_planned": 0.7784090909090909,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 7,
+        "longest_alternating_run": 7,
+        "max_actual_clearance_mm": [
+          55.21669006347656,
+          57.152313232421875,
+          52.602237701416016,
+          55.45051574707031
+        ],
+        "teacher_leg_target_rmse_rad": 0.0,
+        "lateral_slip_mm_s": 20.637741088867188,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "first_2s": {
+        "frames": [
+          1976,
+          2075
+        ],
+        "steps": 100,
+        "command_range_rad_s": [
+          -0.39588627219200134,
+          -0.2026040107011795
+        ],
+        "command_mean_rad_s": -0.31925100088119507,
+        "actual_mean_rad_s": -0.30614158511161804,
+        "yaw_rate_rmse_rad_s": 0.03930503502488136,
+        "yaw_error_rmse_deg": 0.3602016270160675,
+        "yaw_error_max_deg": 1.4723155498504639,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.26,
+        "diagonal": 0.63,
+        "planned_diagonal_steps": 78,
+        "same_pair_fraction_given_planned": 0.7692307692307693,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 3,
+        "longest_alternating_run": 3,
+        "max_actual_clearance_mm": [
+          55.21669006347656,
+          56.388572692871094,
+          52.411109924316406,
+          55.206363677978516
+        ],
+        "teacher_leg_target_rmse_rad": 0.0,
+        "lateral_slip_mm_s": 23.435951232910156,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "later": {
+        "frames": [
+          2076,
+          2204
+        ],
+        "steps": 129,
+        "command_range_rad_s": [
+          -0.3996295928955078,
+          -0.1997137814760208
+        ],
+        "command_mean_rad_s": -0.33551913499832153,
+        "actual_mean_rad_s": -0.3363533318042755,
+        "yaw_rate_rmse_rad_s": 0.018700329586863518,
+        "yaw_error_rmse_deg": 0.13378596305847168,
+        "yaw_error_max_deg": 0.2901464104652405,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.31007751937984496,
+        "diagonal": 0.6046511627906976,
+        "planned_diagonal_steps": 98,
+        "same_pair_fraction_given_planned": 0.7857142857142857,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 4,
+        "longest_alternating_run": 4,
+        "max_actual_clearance_mm": [
+          55.12931823730469,
+          57.152313232421875,
+          52.602237701416016,
+          55.45051574707031
+        ],
+        "teacher_leg_target_rmse_rad": 0.0,
+        "lateral_slip_mm_s": 18.247713088989258,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      }
+    },
+    {
+      "episode": 730744,
+      "condition": "early",
+      "policy": "student120",
+      "initial_frame": 1989,
+      "restore_wheel_sensor_changed": false,
+      "reason": "diagnostic_turn_end",
+      "all": {
+        "frames": [
+          1989,
+          2204
+        ],
+        "steps": 216,
+        "command_range_rad_s": [
+          -0.3996295928955078,
+          -0.1997137814760208
+        ],
+        "command_mean_rad_s": -0.33495408296585083,
+        "actual_mean_rad_s": -0.33453449606895447,
+        "yaw_rate_rmse_rad_s": 0.06527508795261383,
+        "yaw_error_rmse_deg": 5.857198715209961,
+        "yaw_error_max_deg": 6.916358470916748,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.35648148148148145,
+        "diagonal": 0.5185185185185185,
+        "planned_diagonal_steps": 170,
+        "same_pair_fraction_given_planned": 0.011764705882352941,
+        "opposite_pair_fraction_given_planned": 0.5470588235294118,
+        "alternations": 7,
+        "longest_alternating_run": 7,
+        "max_actual_clearance_mm": [
+          17.98996925354004,
+          16.988279342651367,
+          21.455080032348633,
+          22.532379150390625
+        ],
+        "teacher_leg_target_rmse_rad": 0.14480336010456085,
+        "lateral_slip_mm_s": 39.078731536865234,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "first_2s": {
+        "frames": [
+          1989,
+          2088
+        ],
+        "steps": 100,
+        "command_range_rad_s": [
+          -0.39959385991096497,
+          -0.23954223096370697
+        ],
+        "command_mean_rad_s": -0.34247055649757385,
+        "actual_mean_rad_s": -0.3576704263687134,
+        "yaw_rate_rmse_rad_s": 0.06217766925692558,
+        "yaw_error_rmse_deg": 5.6521992683410645,
+        "yaw_error_max_deg": 6.81319522857666,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.3,
+        "diagonal": 0.6,
+        "planned_diagonal_steps": 82,
+        "same_pair_fraction_given_planned": 0.0,
+        "opposite_pair_fraction_given_planned": 0.6219512195121951,
+        "alternations": 3,
+        "longest_alternating_run": 3,
+        "max_actual_clearance_mm": [
+          16.658842086791992,
+          16.988279342651367,
+          21.455080032348633,
+          18.34571075439453
+        ],
+        "teacher_leg_target_rmse_rad": 0.147725909948349,
+        "lateral_slip_mm_s": 33.19335174560547,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "later": {
+        "frames": [
+          2089,
+          2204
+        ],
+        "steps": 116,
+        "command_range_rad_s": [
+          -0.3996295928955078,
+          -0.1997137814760208
+        ],
+        "command_mean_rad_s": -0.3284743130207062,
+        "actual_mean_rad_s": -0.31458979845046997,
+        "yaw_rate_rmse_rad_s": 0.067831851541996,
+        "yaw_error_rmse_deg": 6.028329849243164,
+        "yaw_error_max_deg": 6.916358470916748,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.4051724137931034,
+        "diagonal": 0.4482758620689655,
+        "planned_diagonal_steps": 88,
+        "same_pair_fraction_given_planned": 0.022727272727272728,
+        "opposite_pair_fraction_given_planned": 0.4772727272727273,
+        "alternations": 3,
+        "longest_alternating_run": 3,
+        "max_actual_clearance_mm": [
+          17.98996925354004,
+          15.423273086547852,
+          19.172855377197266,
+          22.532379150390625
+        ],
+        "teacher_leg_target_rmse_rad": 0.14223572611808777,
+        "lateral_slip_mm_s": 43.150550842285156,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      }
+    },
+    {
+      "episode": 730744,
+      "condition": "early",
+      "policy": "teacher",
+      "initial_frame": 1989,
+      "restore_wheel_sensor_changed": false,
+      "reason": "diagnostic_turn_end",
+      "all": {
+        "frames": [
+          1989,
+          2204
+        ],
+        "steps": 216,
+        "command_range_rad_s": [
+          -0.3996295928955078,
+          -0.1997137814760208
+        ],
+        "command_mean_rad_s": -0.33495408296585083,
+        "actual_mean_rad_s": -0.31836649775505066,
+        "yaw_rate_rmse_rad_s": 0.057843003422021866,
+        "yaw_error_rmse_deg": 0.7623705863952637,
+        "yaw_error_max_deg": 4.2584452629089355,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.2916666666666667,
+        "diagonal": 0.6203703703703703,
+        "planned_diagonal_steps": 170,
+        "same_pair_fraction_given_planned": 0.7764705882352941,
+        "opposite_pair_fraction_given_planned": 0.0058823529411764705,
+        "alternations": 7,
+        "longest_alternating_run": 7,
+        "max_actual_clearance_mm": [
+          55.12430191040039,
+          56.97769546508789,
+          52.490325927734375,
+          55.40282440185547
+        ],
+        "teacher_leg_target_rmse_rad": 0.0,
+        "lateral_slip_mm_s": 21.644155502319336,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "first_2s": {
+        "frames": [
+          1989,
+          2088
+        ],
+        "steps": 100,
+        "command_range_rad_s": [
+          -0.39959385991096497,
+          -0.23954223096370697
+        ],
+        "command_mean_rad_s": -0.34247055649757385,
+        "actual_mean_rad_s": -0.30507391691207886,
+        "yaw_rate_rmse_rad_s": 0.0825437605381012,
+        "yaw_error_rmse_deg": 1.1132475137710571,
+        "yaw_error_max_deg": 4.2584452629089355,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.25,
+        "diagonal": 0.64,
+        "planned_diagonal_steps": 82,
+        "same_pair_fraction_given_planned": 0.7560975609756098,
+        "opposite_pair_fraction_given_planned": 0.012195121951219513,
+        "alternations": 3,
+        "longest_alternating_run": 3,
+        "max_actual_clearance_mm": [
+          55.12430191040039,
+          56.28262710571289,
+          52.17937088012695,
+          55.30704879760742
+        ],
+        "teacher_leg_target_rmse_rad": 0.0,
+        "lateral_slip_mm_s": 26.463586807250977,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "later": {
+        "frames": [
+          2089,
+          2204
+        ],
+        "steps": 116,
+        "command_range_rad_s": [
+          -0.3996295928955078,
+          -0.1997137814760208
+        ],
+        "command_mean_rad_s": -0.3284743130207062,
+        "actual_mean_rad_s": -0.32982563972473145,
+        "yaw_rate_rmse_rad_s": 0.018879929557442665,
+        "yaw_error_rmse_deg": 0.11777818948030472,
+        "yaw_error_max_deg": 0.2658992409706116,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.3275862068965517,
+        "diagonal": 0.603448275862069,
+        "planned_diagonal_steps": 88,
+        "same_pair_fraction_given_planned": 0.7954545454545454,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 3,
+        "longest_alternating_run": 3,
+        "max_actual_clearance_mm": [
+          55.11852264404297,
+          56.97769546508789,
+          52.490325927734375,
+          55.40282440185547
+        ],
+        "teacher_leg_target_rmse_rad": 0.0,
+        "lateral_slip_mm_s": 16.642457962036133,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      }
+    }
+  ],
+  "best": [
+    {
+      "episode": 730481,
+      "condition": "pre",
+      "policy": "student120",
+      "initial_frame": 2067,
+      "restore_wheel_sensor_changed": false,
+      "reason": "severe_tracking",
+      "all": {
+        "frames": [
+          2077,
+          2293
+        ],
+        "steps": 217,
+        "command_range_rad_s": [
+          0.20126590132713318,
+          0.4000803828239441
+        ],
+        "command_mean_rad_s": 0.3432804346084595,
+        "actual_mean_rad_s": 0.13061657547950745,
+        "yaw_rate_rmse_rad_s": 0.2504183053970337,
+        "yaw_error_rmse_deg": 22.089191436767578,
+        "yaw_error_max_deg": 50.82876205444336,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.9861751152073732,
+        "diagonal": 0.0,
+        "planned_diagonal_steps": 168,
+        "same_pair_fraction_given_planned": 0.0,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 0,
+        "longest_alternating_run": 0,
+        "max_actual_clearance_mm": [
+          -0.1471220999956131,
+          0.008491333574056625,
+          -0.028975307941436768,
+          -0.20842568576335907
+        ],
+        "teacher_leg_target_rmse_rad": 0.086924709379673,
+        "lateral_slip_mm_s": 54.04930877685547,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "first_2s": {
+        "frames": [
+          2077,
+          2176
+        ],
+        "steps": 100,
+        "command_range_rad_s": [
+          0.20126590132713318,
+          0.3614845275878906
+        ],
+        "command_mean_rad_s": 0.28866133093833923,
+        "actual_mean_rad_s": 0.20094551146030426,
+        "yaw_rate_rmse_rad_s": 0.09610730409622192,
+        "yaw_error_rmse_deg": 3.4969208240509033,
+        "yaw_error_max_deg": 8.05899429321289,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.98,
+        "diagonal": 0.0,
+        "planned_diagonal_steps": 71,
+        "same_pair_fraction_given_planned": 0.0,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 0,
+        "longest_alternating_run": 0,
+        "max_actual_clearance_mm": [
+          -0.1471220999956131,
+          -0.05002832040190697,
+          -0.028975307941436768,
+          -0.20842568576335907
+        ],
+        "teacher_leg_target_rmse_rad": 0.11660941690206528,
+        "lateral_slip_mm_s": 47.13338851928711,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "later": {
+        "frames": [
+          2177,
+          2293
+        ],
+        "steps": 117,
+        "command_range_rad_s": [
+          0.36256009340286255,
+          0.4000803828239441
+        ],
+        "command_mean_rad_s": 0.38996341824531555,
+        "actual_mean_rad_s": 0.07050635665655136,
+        "yaw_rate_rmse_rad_s": 0.32926055788993835,
+        "yaw_error_rmse_deg": 29.90847396850586,
+        "yaw_error_max_deg": 50.82876205444336,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.9914529914529915,
+        "diagonal": 0.0,
+        "planned_diagonal_steps": 97,
+        "same_pair_fraction_given_planned": 0.0,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 0,
+        "longest_alternating_run": 0,
+        "max_actual_clearance_mm": [
+          -0.9391810894012451,
+          0.008491333574056625,
+          -0.1154521033167839,
+          -0.9344779253005981
+        ],
+        "teacher_leg_target_rmse_rad": 0.04890737310051918,
+        "lateral_slip_mm_s": 59.31026077270508,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      }
+    },
+    {
+      "episode": 730481,
+      "condition": "early",
+      "policy": "student120",
+      "initial_frame": 2097,
+      "restore_wheel_sensor_changed": false,
+      "reason": "severe_tracking",
+      "all": {
+        "frames": [
+          2097,
+          2290
+        ],
+        "steps": 194,
+        "command_range_rad_s": [
+          0.2397967427968979,
+          0.4000803828239441
+        ],
+        "command_mean_rad_s": 0.35541412234306335,
+        "actual_mean_rad_s": 0.1243598684668541,
+        "yaw_rate_rmse_rad_s": 0.2620159387588501,
+        "yaw_error_rmse_deg": 23.448740005493164,
+        "yaw_error_max_deg": 50.822818756103516,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.9896907216494846,
+        "diagonal": 0.0,
+        "planned_diagonal_steps": 159,
+        "same_pair_fraction_given_planned": 0.0,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 0,
+        "longest_alternating_run": 0,
+        "max_actual_clearance_mm": [
+          -0.4088079333305359,
+          0.02551404759287834,
+          -0.00026635825634002686,
+          0.26882532238960266
+        ],
+        "teacher_leg_target_rmse_rad": 0.08283144235610962,
+        "lateral_slip_mm_s": 54.50383377075195,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "first_2s": {
+        "frames": [
+          2097,
+          2196
+        ],
+        "steps": 100,
+        "command_range_rad_s": [
+          0.2397967427968979,
+          0.380258172750473
+        ],
+        "command_mean_rad_s": 0.3190881013870239,
+        "actual_mean_rad_s": 0.1957586407661438,
+        "yaw_rate_rmse_rad_s": 0.13288471102714539,
+        "yaw_error_rmse_deg": 6.583746910095215,
+        "yaw_error_max_deg": 13.574631690979004,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 1.0,
+        "diagonal": 0.0,
+        "planned_diagonal_steps": 82,
+        "same_pair_fraction_given_planned": 0.0,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 0,
+        "longest_alternating_run": 0,
+        "max_actual_clearance_mm": [
+          -0.4088079333305359,
+          0.02551404759287834,
+          -0.00026635825634002686,
+          0.26882532238960266
+        ],
+        "teacher_leg_target_rmse_rad": 0.10723305493593216,
+        "lateral_slip_mm_s": 53.72834014892578,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "later": {
+        "frames": [
+          2197,
+          2290
+        ],
+        "steps": 94,
+        "command_range_rad_s": [
+          0.38104140758514404,
+          0.4000803828239441
+        ],
+        "command_mean_rad_s": 0.39405888319015503,
+        "actual_mean_rad_s": 0.048403721302747726,
+        "yaw_rate_rmse_rad_s": 0.3505728244781494,
+        "yaw_error_rmse_deg": 32.99501037597656,
+        "yaw_error_max_deg": 50.822818756103516,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.9787234042553191,
+        "diagonal": 0.0,
+        "planned_diagonal_steps": 77,
+        "same_pair_fraction_given_planned": 0.0,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 0,
+        "longest_alternating_run": 0,
+        "max_actual_clearance_mm": [
+          -0.9434158205986023,
+          -0.012987758964300156,
+          -0.04737567901611328,
+          -0.9156195521354675
+        ],
+        "teacher_leg_target_rmse_rad": 0.04389913007616997,
+        "lateral_slip_mm_s": 55.32120895385742,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      }
+    },
+    {
+      "episode": 730578,
+      "condition": "pre",
+      "policy": "student120",
+      "initial_frame": 2116,
+      "restore_wheel_sensor_changed": false,
+      "reason": "diagnostic_turn_end",
+      "all": {
+        "frames": [
+          2126,
+          2353
+        ],
+        "steps": 228,
+        "command_range_rad_s": [
+          0.19915135204792023,
+          0.40033119916915894
+        ],
+        "command_mean_rad_s": 0.3286339044570923,
+        "actual_mean_rad_s": 0.28264427185058594,
+        "yaw_rate_rmse_rad_s": 0.08689548820257187,
+        "yaw_error_rmse_deg": 4.98628568649292,
+        "yaw_error_max_deg": 12.535745620727539,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.7105263157894737,
+        "diagonal": 0.14912280701754385,
+        "planned_diagonal_steps": 154,
+        "same_pair_fraction_given_planned": 0.006493506493506494,
+        "opposite_pair_fraction_given_planned": 0.11038961038961038,
+        "alternations": 5,
+        "longest_alternating_run": 5,
+        "max_actual_clearance_mm": [
+          4.021585464477539,
+          1.4494677782058716,
+          5.682057857513428,
+          10.383431434631348
+        ],
+        "teacher_leg_target_rmse_rad": 0.12651994824409485,
+        "lateral_slip_mm_s": 60.34672164916992,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "first_2s": {
+        "frames": [
+          2126,
+          2225
+        ],
+        "steps": 100,
+        "command_range_rad_s": [
+          0.20206871628761292,
+          0.39678069949150085
+        ],
+        "command_mean_rad_s": 0.31975066661834717,
+        "actual_mean_rad_s": 0.3128158450126648,
+        "yaw_rate_rmse_rad_s": 0.06113513559103012,
+        "yaw_error_rmse_deg": 1.4587531089782715,
+        "yaw_error_max_deg": 2.55570650100708,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.49,
+        "diagonal": 0.25,
+        "planned_diagonal_steps": 66,
+        "same_pair_fraction_given_planned": 0.0,
+        "opposite_pair_fraction_given_planned": 0.19696969696969696,
+        "alternations": 3,
+        "longest_alternating_run": 3,
+        "max_actual_clearance_mm": [
+          4.021585464477539,
+          1.4494677782058716,
+          5.682057857513428,
+          10.383431434631348
+        ],
+        "teacher_leg_target_rmse_rad": 0.1411559283733368,
+        "lateral_slip_mm_s": 72.04975891113281,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "later": {
+        "frames": [
+          2226,
+          2353
+        ],
+        "steps": 128,
+        "command_range_rad_s": [
+          0.19915135204792023,
+          0.40033119916915894
+        ],
+        "command_mean_rad_s": 0.3355739116668701,
+        "actual_mean_rad_s": 0.25907275080680847,
+        "yaw_rate_rmse_rad_s": 0.10261569917201996,
+        "yaw_error_rmse_deg": 6.528769016265869,
+        "yaw_error_max_deg": 12.535745620727539,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.8828125,
+        "diagonal": 0.0703125,
+        "planned_diagonal_steps": 88,
+        "same_pair_fraction_given_planned": 0.011363636363636364,
+        "opposite_pair_fraction_given_planned": 0.045454545454545456,
+        "alternations": 1,
+        "longest_alternating_run": 1,
+        "max_actual_clearance_mm": [
+          2.011366844177246,
+          1.3102833032608032,
+          3.623645305633545,
+          2.294221878051758
+        ],
+        "teacher_leg_target_rmse_rad": 0.1137831062078476,
+        "lateral_slip_mm_s": 51.11750030517578,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      }
+    },
+    {
+      "episode": 730578,
+      "condition": "early",
+      "policy": "student120",
+      "initial_frame": 2154,
+      "restore_wheel_sensor_changed": false,
+      "reason": "diagnostic_turn_end",
+      "all": {
+        "frames": [
+          2154,
+          2353
+        ],
+        "steps": 200,
+        "command_range_rad_s": [
+          0.19915135204792023,
+          0.40033119916915894
+        ],
+        "command_mean_rad_s": 0.3409893810749054,
+        "actual_mean_rad_s": 0.1528911143541336,
+        "yaw_rate_rmse_rad_s": 0.21131137013435364,
+        "yaw_error_rmse_deg": 22.04772186279297,
+        "yaw_error_max_deg": 44.002193450927734,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.95,
+        "diagonal": 0.01,
+        "planned_diagonal_steps": 148,
+        "same_pair_fraction_given_planned": 0.0,
+        "opposite_pair_fraction_given_planned": 0.013513513513513514,
+        "alternations": 0,
+        "longest_alternating_run": 0,
+        "max_actual_clearance_mm": [
+          -0.09299023449420929,
+          0.3388878107070923,
+          0.5827685594558716,
+          -0.2792012095451355
+        ],
+        "teacher_leg_target_rmse_rad": 0.10193802416324615,
+        "lateral_slip_mm_s": 63.33180618286133,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "first_2s": {
+        "frames": [
+          2154,
+          2253
+        ],
+        "steps": 100,
+        "command_range_rad_s": [
+          0.27990487217903137,
+          0.40033119916915894
+        ],
+        "command_mean_rad_s": 0.36420443654060364,
+        "actual_mean_rad_s": 0.2568581700325012,
+        "yaw_rate_rmse_rad_s": 0.12407991290092468,
+        "yaw_error_rmse_deg": 6.836992263793945,
+        "yaw_error_max_deg": 13.122841835021973,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.92,
+        "diagonal": 0.02,
+        "planned_diagonal_steps": 82,
+        "same_pair_fraction_given_planned": 0.0,
+        "opposite_pair_fraction_given_planned": 0.024390243902439025,
+        "alternations": 0,
+        "longest_alternating_run": 0,
+        "max_actual_clearance_mm": [
+          -0.09299023449420929,
+          0.3388878107070923,
+          0.5827685594558716,
+          -0.2792012095451355
+        ],
+        "teacher_leg_target_rmse_rad": 0.13752645254135132,
+        "lateral_slip_mm_s": 68.46798706054688,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "later": {
+        "frames": [
+          2254,
+          2353
+        ],
+        "steps": 100,
+        "command_range_rad_s": [
+          0.19915135204792023,
+          0.3962567150592804
+        ],
+        "command_mean_rad_s": 0.31777435541152954,
+        "actual_mean_rad_s": 0.04892405867576599,
+        "yaw_rate_rmse_rad_s": 0.2718624174594879,
+        "yaw_error_rmse_deg": 30.421363830566406,
+        "yaw_error_max_deg": 44.002193450927734,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.98,
+        "diagonal": 0.0,
+        "planned_diagonal_steps": 66,
+        "same_pair_fraction_given_planned": 0.0,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 0,
+        "longest_alternating_run": 0,
+        "max_actual_clearance_mm": [
+          -0.9599728584289551,
+          0.09301258623600006,
+          -0.05441345274448395,
+          -0.9332448244094849
+        ],
+        "teacher_leg_target_rmse_rad": 0.0432341992855072,
+        "lateral_slip_mm_s": 57.858245849609375,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      }
+    },
+    {
+      "episode": 730744,
+      "condition": "pre",
+      "policy": "student120",
+      "initial_frame": 1966,
+      "restore_wheel_sensor_changed": false,
+      "reason": "severe_tracking",
+      "all": {
+        "frames": [
+          1976,
+          2204
+        ],
+        "steps": 229,
+        "command_range_rad_s": [
+          -0.3996295928955078,
+          -0.1997137814760208
+        ],
+        "command_mean_rad_s": -0.3284151256084442,
+        "actual_mean_rad_s": -0.13364338874816895,
+        "yaw_rate_rmse_rad_s": 0.23515084385871887,
+        "yaw_error_rmse_deg": 22.035818099975586,
+        "yaw_error_max_deg": 47.28520584106445,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.8602620087336245,
+        "diagonal": 0.056768558951965066,
+        "planned_diagonal_steps": 176,
+        "same_pair_fraction_given_planned": 0.005681818181818182,
+        "opposite_pair_fraction_given_planned": 0.03409090909090909,
+        "alternations": 0,
+        "longest_alternating_run": 0,
+        "max_actual_clearance_mm": [
+          1.4160189628601074,
+          -0.015562050975859165,
+          0.032250188291072845,
+          3.6430823802948
+        ],
+        "teacher_leg_target_rmse_rad": 0.10240139812231064,
+        "lateral_slip_mm_s": 48.11539840698242,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "first_2s": {
+        "frames": [
+          1976,
+          2075
+        ],
+        "steps": 100,
+        "command_range_rad_s": [
+          -0.39588627219200134,
+          -0.2026040107011795
+        ],
+        "command_mean_rad_s": -0.31925100088119507,
+        "actual_mean_rad_s": -0.25441938638687134,
+        "yaw_rate_rmse_rad_s": 0.08156328648328781,
+        "yaw_error_rmse_deg": 2.3288519382476807,
+        "yaw_error_max_deg": 3.6695189476013184,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.71,
+        "diagonal": 0.13,
+        "planned_diagonal_steps": 78,
+        "same_pair_fraction_given_planned": 0.01282051282051282,
+        "opposite_pair_fraction_given_planned": 0.07692307692307693,
+        "alternations": 0,
+        "longest_alternating_run": 0,
+        "max_actual_clearance_mm": [
+          1.4160189628601074,
+          -0.015562050975859165,
+          0.032250188291072845,
+          3.6430823802948
+        ],
+        "teacher_leg_target_rmse_rad": 0.13849051296710968,
+        "lateral_slip_mm_s": 61.80960464477539,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "later": {
+        "frames": [
+          2076,
+          2204
+        ],
+        "steps": 129,
+        "command_range_rad_s": [
+          -0.3996295928955078,
+          -0.1997137814760208
+        ],
+        "command_mean_rad_s": -0.33551913499832153,
+        "actual_mean_rad_s": -0.04001856967806816,
+        "yaw_rate_rmse_rad_s": 0.30496546626091003,
+        "yaw_error_rmse_deg": 29.288040161132812,
+        "yaw_error_max_deg": 47.28520584106445,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.9767441860465116,
+        "diagonal": 0.0,
+        "planned_diagonal_steps": 98,
+        "same_pair_fraction_given_planned": 0.0,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 0,
+        "longest_alternating_run": 0,
+        "max_actual_clearance_mm": [
+          0.10727043449878693,
+          -1.095620036125183,
+          -0.9809080362319946,
+          -0.05882978439331055
+        ],
+        "teacher_leg_target_rmse_rad": 0.06121143698692322,
+        "lateral_slip_mm_s": 35.560997009277344,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      }
+    },
+    {
+      "episode": 730744,
+      "condition": "early",
+      "policy": "student120",
+      "initial_frame": 1989,
+      "restore_wheel_sensor_changed": false,
+      "reason": "diagnostic_turn_end",
+      "all": {
+        "frames": [
+          1989,
+          2204
+        ],
+        "steps": 216,
+        "command_range_rad_s": [
+          -0.3996295928955078,
+          -0.1997137814760208
+        ],
+        "command_mean_rad_s": -0.33495408296585083,
+        "actual_mean_rad_s": -0.3136603832244873,
+        "yaw_rate_rmse_rad_s": 0.101200170814991,
+        "yaw_error_rmse_deg": 2.701734781265259,
+        "yaw_error_max_deg": 4.525723934173584,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.5277777777777778,
+        "diagonal": 0.36574074074074076,
+        "planned_diagonal_steps": 170,
+        "same_pair_fraction_given_planned": 0.11176470588235295,
+        "opposite_pair_fraction_given_planned": 0.2235294117647059,
+        "alternations": 4,
+        "longest_alternating_run": 4,
+        "max_actual_clearance_mm": [
+          8.874528884887695,
+          2.791563034057617,
+          2.3568174839019775,
+          12.585614204406738
+        ],
+        "teacher_leg_target_rmse_rad": 0.14967013895511627,
+        "lateral_slip_mm_s": 56.976287841796875,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "first_2s": {
+        "frames": [
+          1989,
+          2088
+        ],
+        "steps": 100,
+        "command_range_rad_s": [
+          -0.39959385991096497,
+          -0.23954223096370697
+        ],
+        "command_mean_rad_s": -0.34247055649757385,
+        "actual_mean_rad_s": -0.32504406571388245,
+        "yaw_rate_rmse_rad_s": 0.10146411508321762,
+        "yaw_error_rmse_deg": 3.0797104835510254,
+        "yaw_error_max_deg": 4.525723934173584,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.5,
+        "diagonal": 0.35,
+        "planned_diagonal_steps": 82,
+        "same_pair_fraction_given_planned": 0.08536585365853659,
+        "opposite_pair_fraction_given_planned": 0.2682926829268293,
+        "alternations": 1,
+        "longest_alternating_run": 1,
+        "max_actual_clearance_mm": [
+          8.874528884887695,
+          1.2616361379623413,
+          2.3568174839019775,
+          12.585614204406738
+        ],
+        "teacher_leg_target_rmse_rad": 0.14939577877521515,
+        "lateral_slip_mm_s": 65.23110961914062,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "later": {
+        "frames": [
+          2089,
+          2204
+        ],
+        "steps": 116,
+        "command_range_rad_s": [
+          -0.3996295928955078,
+          -0.1997137814760208
+        ],
+        "command_mean_rad_s": -0.3284743130207062,
+        "actual_mean_rad_s": -0.30384692549705505,
+        "yaw_rate_rmse_rad_s": 0.10097209364175797,
+        "yaw_error_rmse_deg": 2.3271307945251465,
+        "yaw_error_max_deg": 3.4389045238494873,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.5517241379310345,
+        "diagonal": 0.3793103448275862,
+        "planned_diagonal_steps": 88,
+        "same_pair_fraction_given_planned": 0.13636363636363635,
+        "opposite_pair_fraction_given_planned": 0.18181818181818182,
+        "alternations": 1,
+        "longest_alternating_run": 1,
+        "max_actual_clearance_mm": [
+          7.971808433532715,
+          2.791563034057617,
+          2.088541269302368,
+          9.401809692382812
+        ],
+        "teacher_leg_target_rmse_rad": 0.14990626275539398,
+        "lateral_slip_mm_s": 48.81379318237305,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      }
+    }
+  ],
+  "final": [
+    {
+      "episode": 730481,
+      "condition": "pre",
+      "policy": "student120",
+      "initial_frame": 2067,
+      "restore_wheel_sensor_changed": false,
+      "reason": "severe_tracking",
+      "all": {
+        "frames": [
+          2077,
+          2289
+        ],
+        "steps": 213,
+        "command_range_rad_s": [
+          0.20126590132713318,
+          0.4000803828239441
+        ],
+        "command_mean_rad_s": 0.34253597259521484,
+        "actual_mean_rad_s": 0.12564168870449066,
+        "yaw_rate_rmse_rad_s": 0.2574099898338318,
+        "yaw_error_rmse_deg": 22.062387466430664,
+        "yaw_error_max_deg": 50.731651306152344,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.9765258215962441,
+        "diagonal": 0.0,
+        "planned_diagonal_steps": 164,
+        "same_pair_fraction_given_planned": 0.0,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 0,
+        "longest_alternating_run": 0,
+        "max_actual_clearance_mm": [
+          -0.8947998285293579,
+          0.10556541383266449,
+          0.2176850140094757,
+          -0.8804761171340942
+        ],
+        "teacher_leg_target_rmse_rad": 0.09656435251235962,
+        "lateral_slip_mm_s": 51.15109634399414,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "first_2s": {
+        "frames": [
+          2077,
+          2176
+        ],
+        "steps": 100,
+        "command_range_rad_s": [
+          0.20126590132713318,
+          0.3614845275878906
+        ],
+        "command_mean_rad_s": 0.28866133093833923,
+        "actual_mean_rad_s": 0.2036791294813156,
+        "yaw_rate_rmse_rad_s": 0.0939059779047966,
+        "yaw_error_rmse_deg": 3.3061537742614746,
+        "yaw_error_max_deg": 7.579296588897705,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.98,
+        "diagonal": 0.0,
+        "planned_diagonal_steps": 71,
+        "same_pair_fraction_given_planned": 0.0,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 0,
+        "longest_alternating_run": 0,
+        "max_actual_clearance_mm": [
+          -0.9575231075286865,
+          0.10556541383266449,
+          0.2176850140094757,
+          -0.9531615972518921
+        ],
+        "teacher_leg_target_rmse_rad": 0.12863756716251373,
+        "lateral_slip_mm_s": 49.14406204223633,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "later": {
+        "frames": [
+          2177,
+          2289
+        ],
+        "steps": 113,
+        "command_range_rad_s": [
+          0.36256009340286255,
+          0.4000803828239441
+        ],
+        "command_mean_rad_s": 0.39021265506744385,
+        "actual_mean_rad_s": 0.0565820187330246,
+        "yaw_rate_rmse_rad_s": 0.3421887457370758,
+        "yaw_error_rmse_deg": 30.130168914794922,
+        "yaw_error_max_deg": 50.731651306152344,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.9734513274336283,
+        "diagonal": 0.0,
+        "planned_diagonal_steps": 93,
+        "same_pair_fraction_given_planned": 0.0,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 0,
+        "longest_alternating_run": 0,
+        "max_actual_clearance_mm": [
+          -0.8947998285293579,
+          0.03690458834171295,
+          -0.04479847848415375,
+          -0.8804761171340942
+        ],
+        "teacher_leg_target_rmse_rad": 0.05415426194667816,
+        "lateral_slip_mm_s": 52.866493225097656,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      }
+    },
+    {
+      "episode": 730481,
+      "condition": "early",
+      "policy": "student120",
+      "initial_frame": 2097,
+      "restore_wheel_sensor_changed": false,
+      "reason": "severe_tracking",
+      "all": {
+        "frames": [
+          2097,
+          2288
+        ],
+        "steps": 192,
+        "command_range_rad_s": [
+          0.2397967427968979,
+          0.4000803828239441
+        ],
+        "command_mean_rad_s": 0.3551124632358551,
+        "actual_mean_rad_s": 0.12199684232473373,
+        "yaw_rate_rmse_rad_s": 0.2667895555496216,
+        "yaw_error_rmse_deg": 23.292377471923828,
+        "yaw_error_max_deg": 50.718753814697266,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.9895833333333334,
+        "diagonal": 0.0,
+        "planned_diagonal_steps": 157,
+        "same_pair_fraction_given_planned": 0.0,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 0,
+        "longest_alternating_run": 0,
+        "max_actual_clearance_mm": [
+          -0.9341966509819031,
+          0.15815137326717377,
+          0.002977438271045685,
+          -0.873833179473877
+        ],
+        "teacher_leg_target_rmse_rad": 0.0917809009552002,
+        "lateral_slip_mm_s": 52.763694763183594,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "first_2s": {
+        "frames": [
+          2097,
+          2196
+        ],
+        "steps": 100,
+        "command_range_rad_s": [
+          0.2397967427968979,
+          0.380258172750473
+        ],
+        "command_mean_rad_s": 0.3190881013870239,
+        "actual_mean_rad_s": 0.19817006587982178,
+        "yaw_rate_rmse_rad_s": 0.13503733277320862,
+        "yaw_error_rmse_deg": 6.143485069274902,
+        "yaw_error_max_deg": 13.277627944946289,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.99,
+        "diagonal": 0.0,
+        "planned_diagonal_steps": 82,
+        "same_pair_fraction_given_planned": 0.0,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 0,
+        "longest_alternating_run": 0,
+        "max_actual_clearance_mm": [
+          -1.0369337797164917,
+          -0.09421771764755249,
+          0.002977438271045685,
+          -0.873833179473877
+        ],
+        "teacher_leg_target_rmse_rad": 0.1178717389702797,
+        "lateral_slip_mm_s": 50.91651916503906,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "later": {
+        "frames": [
+          2197,
+          2288
+        ],
+        "steps": 92,
+        "command_range_rad_s": [
+          0.38104140758514404,
+          0.4000803828239441
+        ],
+        "command_mean_rad_s": 0.3942694067955017,
+        "actual_mean_rad_s": 0.039199866354465485,
+        "yaw_rate_rmse_rad_s": 0.35877829790115356,
+        "yaw_error_rmse_deg": 33.033653259277344,
+        "yaw_error_max_deg": 50.718753814697266,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.9891304347826086,
+        "diagonal": 0.0,
+        "planned_diagonal_steps": 75,
+        "same_pair_fraction_given_planned": 0.0,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 0,
+        "longest_alternating_run": 0,
+        "max_actual_clearance_mm": [
+          -0.9341966509819031,
+          0.15815137326717377,
+          -0.10895542800426483,
+          -0.9233216047286987
+        ],
+        "teacher_leg_target_rmse_rad": 0.04978020489215851,
+        "lateral_slip_mm_s": 54.701202392578125,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      }
+    },
+    {
+      "episode": 730578,
+      "condition": "pre",
+      "policy": "student120",
+      "initial_frame": 2116,
+      "restore_wheel_sensor_changed": false,
+      "reason": "diagnostic_turn_end",
+      "all": {
+        "frames": [
+          2126,
+          2353
+        ],
+        "steps": 228,
+        "command_range_rad_s": [
+          0.19915135204792023,
+          0.40033119916915894
+        ],
+        "command_mean_rad_s": 0.3286339044570923,
+        "actual_mean_rad_s": 0.17545251548290253,
+        "yaw_rate_rmse_rad_s": 0.18385706841945648,
+        "yaw_error_rmse_deg": 19.209779739379883,
+        "yaw_error_max_deg": 40.72080612182617,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.9254385964912281,
+        "diagonal": 0.013157894736842105,
+        "planned_diagonal_steps": 154,
+        "same_pair_fraction_given_planned": 0.006493506493506494,
+        "opposite_pair_fraction_given_planned": 0.006493506493506494,
+        "alternations": 0,
+        "longest_alternating_run": 0,
+        "max_actual_clearance_mm": [
+          0.4525969326496124,
+          0.6485674381256104,
+          0.4108319878578186,
+          0.05117524415254593
+        ],
+        "teacher_leg_target_rmse_rad": 0.08433257043361664,
+        "lateral_slip_mm_s": 81.60028076171875,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "first_2s": {
+        "frames": [
+          2126,
+          2225
+        ],
+        "steps": 100,
+        "command_range_rad_s": [
+          0.20206871628761292,
+          0.39678069949150085
+        ],
+        "command_mean_rad_s": 0.31975066661834717,
+        "actual_mean_rad_s": 0.2611845135688782,
+        "yaw_rate_rmse_rad_s": 0.07589860260486603,
+        "yaw_error_rmse_deg": 4.463460922241211,
+        "yaw_error_max_deg": 7.50506591796875,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.89,
+        "diagonal": 0.02,
+        "planned_diagonal_steps": 66,
+        "same_pair_fraction_given_planned": 0.015151515151515152,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 0,
+        "longest_alternating_run": 0,
+        "max_actual_clearance_mm": [
+          0.4525969326496124,
+          0.6485674381256104,
+          0.4108319878578186,
+          0.05117524415254593
+        ],
+        "teacher_leg_target_rmse_rad": 0.11050006747245789,
+        "lateral_slip_mm_s": 100.84436798095703,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "later": {
+        "frames": [
+          2226,
+          2353
+        ],
+        "steps": 128,
+        "command_range_rad_s": [
+          0.19915135204792023,
+          0.40033119916915894
+        ],
+        "command_mean_rad_s": 0.3355739116668701,
+        "actual_mean_rad_s": 0.10847438126802444,
+        "yaw_rate_rmse_rad_s": 0.23603364825248718,
+        "yaw_error_rmse_deg": 25.33267593383789,
+        "yaw_error_max_deg": 40.72080612182617,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.953125,
+        "diagonal": 0.0078125,
+        "planned_diagonal_steps": 88,
+        "same_pair_fraction_given_planned": 0.0,
+        "opposite_pair_fraction_given_planned": 0.011363636363636364,
+        "alternations": 0,
+        "longest_alternating_run": 0,
+        "max_actual_clearance_mm": [
+          -0.7546758055686951,
+          0.3027021884918213,
+          0.3101332187652588,
+          -0.7252958416938782
+        ],
+        "teacher_leg_target_rmse_rad": 0.05593700706958771,
+        "lateral_slip_mm_s": 62.992149353027344,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      }
+    },
+    {
+      "episode": 730578,
+      "condition": "early",
+      "policy": "student120",
+      "initial_frame": 2154,
+      "restore_wheel_sensor_changed": false,
+      "reason": "diagnostic_turn_end",
+      "all": {
+        "frames": [
+          2154,
+          2353
+        ],
+        "steps": 200,
+        "command_range_rad_s": [
+          0.19915135204792023,
+          0.40033119916915894
+        ],
+        "command_mean_rad_s": 0.3409893810749054,
+        "actual_mean_rad_s": 0.24136722087860107,
+        "yaw_rate_rmse_rad_s": 0.1276484578847885,
+        "yaw_error_rmse_deg": 10.836631774902344,
+        "yaw_error_max_deg": 23.671154022216797,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.845,
+        "diagonal": 0.045,
+        "planned_diagonal_steps": 148,
+        "same_pair_fraction_given_planned": 0.0,
+        "opposite_pair_fraction_given_planned": 0.04054054054054054,
+        "alternations": 0,
+        "longest_alternating_run": 0,
+        "max_actual_clearance_mm": [
+          0.27976882457733154,
+          1.283846139907837,
+          1.3121392726898193,
+          0.45104649662971497
+        ],
+        "teacher_leg_target_rmse_rad": 0.1244606077671051,
+        "lateral_slip_mm_s": 88.88998413085938,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "first_2s": {
+        "frames": [
+          2154,
+          2253
+        ],
+        "steps": 100,
+        "command_range_rad_s": [
+          0.27990487217903137,
+          0.40033119916915894
+        ],
+        "command_mean_rad_s": 0.36420443654060364,
+        "actual_mean_rad_s": 0.3188546299934387,
+        "yaw_rate_rmse_rad_s": 0.07423511892557144,
+        "yaw_error_rmse_deg": 4.293268203735352,
+        "yaw_error_max_deg": 6.414107322692871,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.74,
+        "diagonal": 0.07,
+        "planned_diagonal_steps": 82,
+        "same_pair_fraction_given_planned": 0.0,
+        "opposite_pair_fraction_given_planned": 0.04878048780487805,
+        "alternations": 0,
+        "longest_alternating_run": 0,
+        "max_actual_clearance_mm": [
+          0.27976882457733154,
+          1.283846139907837,
+          1.3121392726898193,
+          0.45104649662971497
+        ],
+        "teacher_leg_target_rmse_rad": 0.1524839997291565,
+        "lateral_slip_mm_s": 100.92078399658203,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "later": {
+        "frames": [
+          2254,
+          2353
+        ],
+        "steps": 100,
+        "command_range_rad_s": [
+          0.19915135204792023,
+          0.3962567150592804
+        ],
+        "command_mean_rad_s": 0.31777435541152954,
+        "actual_mean_rad_s": 0.16387979686260223,
+        "yaw_rate_rmse_rad_s": 0.16455213725566864,
+        "yaw_error_rmse_deg": 14.711663246154785,
+        "yaw_error_max_deg": 23.671154022216797,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.95,
+        "diagonal": 0.02,
+        "planned_diagonal_steps": 66,
+        "same_pair_fraction_given_planned": 0.0,
+        "opposite_pair_fraction_given_planned": 0.030303030303030304,
+        "alternations": 0,
+        "longest_alternating_run": 0,
+        "max_actual_clearance_mm": [
+          -0.7703890800476074,
+          0.3220157325267792,
+          0.4580407440662384,
+          -0.612013041973114
+        ],
+        "teacher_leg_target_rmse_rad": 0.08791765570640564,
+        "lateral_slip_mm_s": 75.95348358154297,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      }
+    },
+    {
+      "episode": 730744,
+      "condition": "pre",
+      "policy": "student120",
+      "initial_frame": 1966,
+      "restore_wheel_sensor_changed": false,
+      "reason": "diagnostic_turn_end",
+      "all": {
+        "frames": [
+          1976,
+          2204
+        ],
+        "steps": 229,
+        "command_range_rad_s": [
+          -0.3996295928955078,
+          -0.1997137814760208
+        ],
+        "command_mean_rad_s": -0.3284151256084442,
+        "actual_mean_rad_s": -0.1548037827014923,
+        "yaw_rate_rmse_rad_s": 0.22092226147651672,
+        "yaw_error_rmse_deg": 18.584510803222656,
+        "yaw_error_max_deg": 41.64601135253906,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.777292576419214,
+        "diagonal": 0.11353711790393013,
+        "planned_diagonal_steps": 176,
+        "same_pair_fraction_given_planned": 0.07954545454545454,
+        "opposite_pair_fraction_given_planned": 0.022727272727272728,
+        "alternations": 0,
+        "longest_alternating_run": 0,
+        "max_actual_clearance_mm": [
+          5.441459655761719,
+          -0.03415672108530998,
+          0.1781289428472519,
+          11.032397270202637
+        ],
+        "teacher_leg_target_rmse_rad": 0.1170191839337349,
+        "lateral_slip_mm_s": 47.96183395385742,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "first_2s": {
+        "frames": [
+          1976,
+          2075
+        ],
+        "steps": 100,
+        "command_range_rad_s": [
+          -0.39588627219200134,
+          -0.2026040107011795
+        ],
+        "command_mean_rad_s": -0.31925100088119507,
+        "actual_mean_rad_s": -0.28033292293548584,
+        "yaw_rate_rmse_rad_s": 0.07111094146966934,
+        "yaw_error_rmse_deg": 2.1462581157684326,
+        "yaw_error_max_deg": 3.7305397987365723,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.54,
+        "diagonal": 0.26,
+        "planned_diagonal_steps": 78,
+        "same_pair_fraction_given_planned": 0.1794871794871795,
+        "opposite_pair_fraction_given_planned": 0.05128205128205128,
+        "alternations": 0,
+        "longest_alternating_run": 0,
+        "max_actual_clearance_mm": [
+          5.441459655761719,
+          -0.03415672108530998,
+          0.1781289428472519,
+          11.032397270202637
+        ],
+        "teacher_leg_target_rmse_rad": 0.14575815200805664,
+        "lateral_slip_mm_s": 61.91554260253906,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "later": {
+        "frames": [
+          2076,
+          2204
+        ],
+        "steps": 129,
+        "command_range_rad_s": [
+          -0.3996295928955078,
+          -0.1997137814760208
+        ],
+        "command_mean_rad_s": -0.33551913499832153,
+        "actual_mean_rad_s": -0.05749436467885971,
+        "yaw_rate_rmse_rad_s": 0.28761306405067444,
+        "yaw_error_rmse_deg": 24.68912124633789,
+        "yaw_error_max_deg": 41.64601135253906,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.9612403100775194,
+        "diagonal": 0.0,
+        "planned_diagonal_steps": 98,
+        "same_pair_fraction_given_planned": 0.0,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 0,
+        "longest_alternating_run": 0,
+        "max_actual_clearance_mm": [
+          0.020676059648394585,
+          -1.096766471862793,
+          -1.0078800916671753,
+          0.09356462210416794
+        ],
+        "teacher_leg_target_rmse_rad": 0.08853960782289505,
+        "lateral_slip_mm_s": 36.27962875366211,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      }
+    },
+    {
+      "episode": 730744,
+      "condition": "early",
+      "policy": "student120",
+      "initial_frame": 1989,
+      "restore_wheel_sensor_changed": false,
+      "reason": "diagnostic_turn_end",
+      "all": {
+        "frames": [
+          1989,
+          2204
+        ],
+        "steps": 216,
+        "command_range_rad_s": [
+          -0.3996295928955078,
+          -0.1997137814760208
+        ],
+        "command_mean_rad_s": -0.33495408296585083,
+        "actual_mean_rad_s": -0.31771180033683777,
+        "yaw_rate_rmse_rad_s": 0.08920572698116302,
+        "yaw_error_rmse_deg": 2.2593204975128174,
+        "yaw_error_max_deg": 4.261013507843018,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.46296296296296297,
+        "diagonal": 0.3888888888888889,
+        "planned_diagonal_steps": 170,
+        "same_pair_fraction_given_planned": 0.08823529411764706,
+        "opposite_pair_fraction_given_planned": 0.25882352941176473,
+        "alternations": 6,
+        "longest_alternating_run": 6,
+        "max_actual_clearance_mm": [
+          11.83732795715332,
+          5.652863502502441,
+          10.979002952575684,
+          12.239152908325195
+        ],
+        "teacher_leg_target_rmse_rad": 0.14475113153457642,
+        "lateral_slip_mm_s": 51.25510025024414,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "first_2s": {
+        "frames": [
+          1989,
+          2088
+        ],
+        "steps": 100,
+        "command_range_rad_s": [
+          -0.39959385991096497,
+          -0.23954223096370697
+        ],
+        "command_mean_rad_s": -0.34247055649757385,
+        "actual_mean_rad_s": -0.32433268427848816,
+        "yaw_rate_rmse_rad_s": 0.09562689065933228,
+        "yaw_error_rmse_deg": 3.01078462600708,
+        "yaw_error_max_deg": 4.261013507843018,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.41,
+        "diagonal": 0.4,
+        "planned_diagonal_steps": 82,
+        "same_pair_fraction_given_planned": 0.04878048780487805,
+        "opposite_pair_fraction_given_planned": 0.34146341463414637,
+        "alternations": 1,
+        "longest_alternating_run": 1,
+        "max_actual_clearance_mm": [
+          11.83732795715332,
+          5.652863502502441,
+          10.979002952575684,
+          12.239152908325195
+        ],
+        "teacher_leg_target_rmse_rad": 0.14868710935115814,
+        "lateral_slip_mm_s": 39.342281341552734,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "later": {
+        "frames": [
+          2089,
+          2204
+        ],
+        "steps": 116,
+        "command_range_rad_s": [
+          -0.3996295928955078,
+          -0.1997137814760208
+        ],
+        "command_mean_rad_s": -0.3284743130207062,
+        "actual_mean_rad_s": -0.3120041787624359,
+        "yaw_rate_rmse_rad_s": 0.08327378332614899,
+        "yaw_error_rmse_deg": 1.3001857995986938,
+        "yaw_error_max_deg": 2.567263126373291,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.5086206896551724,
+        "diagonal": 0.3793103448275862,
+        "planned_diagonal_steps": 88,
+        "same_pair_fraction_given_planned": 0.125,
+        "opposite_pair_fraction_given_planned": 0.18181818181818182,
+        "alternations": 4,
+        "longest_alternating_run": 4,
+        "max_actual_clearance_mm": [
+          6.718798637390137,
+          3.6873631477355957,
+          5.600698471069336,
+          8.570411682128906
+        ],
+        "teacher_leg_target_rmse_rad": 0.14127005636692047,
+        "lateral_slip_mm_s": 59.34658432006836,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      }
+    }
+  ],
+  "strongest_normal": [
+    {
+      "episode": 730481,
+      "condition": "pre",
+      "policy": "student120",
+      "initial_frame": 2067,
+      "restore_wheel_sensor_changed": false,
+      "reason": "severe_tracking",
+      "all": {
+        "frames": [
+          2077,
+          2301
+        ],
+        "steps": 225,
+        "command_range_rad_s": [
+          0.20126590132713318,
+          0.4000803828239441
+        ],
+        "command_mean_rad_s": 0.34452182054519653,
+        "actual_mean_rad_s": 0.13850905001163483,
+        "yaw_rate_rmse_rad_s": 0.24464450776576996,
+        "yaw_error_rmse_deg": 21.81382179260254,
+        "yaw_error_max_deg": 50.68058776855469,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.9866666666666667,
+        "diagonal": 0.0,
+        "planned_diagonal_steps": 176,
+        "same_pair_fraction_given_planned": 0.0,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 0,
+        "longest_alternating_run": 0,
+        "max_actual_clearance_mm": [
+          -0.32731664180755615,
+          0.14810985326766968,
+          0.2640075981616974,
+          -0.5452820062637329
+        ],
+        "teacher_leg_target_rmse_rad": 0.09294197708368301,
+        "lateral_slip_mm_s": 61.220115661621094,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "first_2s": {
+        "frames": [
+          2077,
+          2176
+        ],
+        "steps": 100,
+        "command_range_rad_s": [
+          0.20126590132713318,
+          0.3614845275878906
+        ],
+        "command_mean_rad_s": 0.28866133093833923,
+        "actual_mean_rad_s": 0.211272194981575,
+        "yaw_rate_rmse_rad_s": 0.08545753359794617,
+        "yaw_error_rmse_deg": 2.958266258239746,
+        "yaw_error_max_deg": 6.596309661865234,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.99,
+        "diagonal": 0.0,
+        "planned_diagonal_steps": 71,
+        "same_pair_fraction_given_planned": 0.0,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 0,
+        "longest_alternating_run": 0,
+        "max_actual_clearance_mm": [
+          -0.32731664180755615,
+          0.013378448784351349,
+          0.2640075981616974,
+          -0.5452820062637329
+        ],
+        "teacher_leg_target_rmse_rad": 0.125976100564003,
+        "lateral_slip_mm_s": 60.834346771240234,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "later": {
+        "frames": [
+          2177,
+          2301
+        ],
+        "steps": 125,
+        "command_range_rad_s": [
+          0.36256009340286255,
+          0.4000803828239441
+        ],
+        "command_mean_rad_s": 0.3892102539539337,
+        "actual_mean_rad_s": 0.0802985280752182,
+        "yaw_rate_rmse_rad_s": 0.3192010521888733,
+        "yaw_error_rmse_deg": 29.14645767211914,
+        "yaw_error_max_deg": 50.68058776855469,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.984,
+        "diagonal": 0.0,
+        "planned_diagonal_steps": 105,
+        "same_pair_fraction_given_planned": 0.0,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 0,
+        "longest_alternating_run": 0,
+        "max_actual_clearance_mm": [
+          -0.9288275837898254,
+          0.14810985326766968,
+          0.1529366672039032,
+          -0.8778916597366333
+        ],
+        "teacher_leg_target_rmse_rad": 0.053411584347486496,
+        "lateral_slip_mm_s": 61.52745056152344,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      }
+    },
+    {
+      "episode": 730481,
+      "condition": "early",
+      "policy": "student120",
+      "initial_frame": 2097,
+      "restore_wheel_sensor_changed": false,
+      "reason": "severe_tracking",
+      "all": {
+        "frames": [
+          2097,
+          2292
+        ],
+        "steps": 196,
+        "command_range_rad_s": [
+          0.2397967427968979,
+          0.4000803828239441
+        ],
+        "command_mean_rad_s": 0.3556949198246002,
+        "actual_mean_rad_s": 0.12733903527259827,
+        "yaw_rate_rmse_rad_s": 0.25722816586494446,
+        "yaw_error_rmse_deg": 23.495418548583984,
+        "yaw_error_max_deg": 50.690452575683594,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.9846938775510204,
+        "diagonal": 0.0,
+        "planned_diagonal_steps": 161,
+        "same_pair_fraction_given_planned": 0.0,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 0,
+        "longest_alternating_run": 0,
+        "max_actual_clearance_mm": [
+          -0.7717276811599731,
+          0.21931901574134827,
+          0.25303614139556885,
+          -0.7517847418785095
+        ],
+        "teacher_leg_target_rmse_rad": 0.07742774486541748,
+        "lateral_slip_mm_s": 56.820430755615234,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "first_2s": {
+        "frames": [
+          2097,
+          2196
+        ],
+        "steps": 100,
+        "command_range_rad_s": [
+          0.2397967427968979,
+          0.380258172750473
+        ],
+        "command_mean_rad_s": 0.3190881013870239,
+        "actual_mean_rad_s": 0.1932298094034195,
+        "yaw_rate_rmse_rad_s": 0.13617177307605743,
+        "yaw_error_rmse_deg": 6.792642593383789,
+        "yaw_error_max_deg": 13.876197814941406,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.98,
+        "diagonal": 0.0,
+        "planned_diagonal_steps": 82,
+        "same_pair_fraction_given_planned": 0.0,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 0,
+        "longest_alternating_run": 0,
+        "max_actual_clearance_mm": [
+          -0.7717276811599731,
+          0.21931901574134827,
+          0.25303614139556885,
+          -0.7517847418785095
+        ],
+        "teacher_leg_target_rmse_rad": 0.10029209405183792,
+        "lateral_slip_mm_s": 62.772884368896484,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "later": {
+        "frames": [
+          2197,
+          2292
+        ],
+        "steps": 96,
+        "command_range_rad_s": [
+          0.38104140758514404,
+          0.4000803828239441
+        ],
+        "command_mean_rad_s": 0.39382705092430115,
+        "actual_mean_rad_s": 0.05870281532406807,
+        "yaw_rate_rmse_rad_s": 0.34025612473487854,
+        "yaw_error_rmse_deg": 32.848262786865234,
+        "yaw_error_max_deg": 50.690452575683594,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.9895833333333334,
+        "diagonal": 0.0,
+        "planned_diagonal_steps": 79,
+        "same_pair_fraction_given_planned": 0.0,
+        "opposite_pair_fraction_given_planned": 0.0,
+        "alternations": 0,
+        "longest_alternating_run": 0,
+        "max_actual_clearance_mm": [
+          -0.9788246750831604,
+          0.0805119052529335,
+          0.03136903792619705,
+          -0.9630862474441528
+        ],
+        "teacher_leg_target_rmse_rad": 0.041979704052209854,
+        "lateral_slip_mm_s": 49.88794708251953,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      }
+    },
+    {
+      "episode": 730578,
+      "condition": "pre",
+      "policy": "student120",
+      "initial_frame": 2116,
+      "restore_wheel_sensor_changed": false,
+      "reason": "diagnostic_turn_end",
+      "all": {
+        "frames": [
+          2126,
+          2353
+        ],
+        "steps": 228,
+        "command_range_rad_s": [
+          0.19915135204792023,
+          0.40033119916915894
+        ],
+        "command_mean_rad_s": 0.3286339044570923,
+        "actual_mean_rad_s": 0.28961655497550964,
+        "yaw_rate_rmse_rad_s": 0.0803832858800888,
+        "yaw_error_rmse_deg": 5.18752908706665,
+        "yaw_error_max_deg": 10.699531555175781,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.6403508771929824,
+        "diagonal": 0.17105263157894737,
+        "planned_diagonal_steps": 154,
+        "same_pair_fraction_given_planned": 0.045454545454545456,
+        "opposite_pair_fraction_given_planned": 0.09740259740259741,
+        "alternations": 4,
+        "longest_alternating_run": 4,
+        "max_actual_clearance_mm": [
+          6.031473159790039,
+          1.5596637725830078,
+          5.760849475860596,
+          9.323975563049316
+        ],
+        "teacher_leg_target_rmse_rad": 0.1207355335354805,
+        "lateral_slip_mm_s": 59.06591796875,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "first_2s": {
+        "frames": [
+          2126,
+          2225
+        ],
+        "steps": 100,
+        "command_range_rad_s": [
+          0.20206871628761292,
+          0.39678069949150085
+        ],
+        "command_mean_rad_s": 0.31975066661834717,
+        "actual_mean_rad_s": 0.2996176779270172,
+        "yaw_rate_rmse_rad_s": 0.0719417855143547,
+        "yaw_error_rmse_deg": 2.2042646408081055,
+        "yaw_error_max_deg": 3.6520884037017822,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.46,
+        "diagonal": 0.27,
+        "planned_diagonal_steps": 66,
+        "same_pair_fraction_given_planned": 0.030303030303030304,
+        "opposite_pair_fraction_given_planned": 0.16666666666666666,
+        "alternations": 2,
+        "longest_alternating_run": 2,
+        "max_actual_clearance_mm": [
+          6.031473159790039,
+          1.5596637725830078,
+          5.760849475860596,
+          9.323975563049316
+        ],
+        "teacher_leg_target_rmse_rad": 0.13936281204223633,
+        "lateral_slip_mm_s": 70.87947845458984,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "later": {
+        "frames": [
+          2226,
+          2353
+        ],
+        "steps": 128,
+        "command_range_rad_s": [
+          0.19915135204792023,
+          0.40033119916915894
+        ],
+        "command_mean_rad_s": 0.3355739116668701,
+        "actual_mean_rad_s": 0.2818031907081604,
+        "yaw_rate_rmse_rad_s": 0.08640626817941666,
+        "yaw_error_rmse_deg": 6.6436686515808105,
+        "yaw_error_max_deg": 10.699531555175781,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.78125,
+        "diagonal": 0.09375,
+        "planned_diagonal_steps": 88,
+        "same_pair_fraction_given_planned": 0.056818181818181816,
+        "opposite_pair_fraction_given_planned": 0.045454545454545456,
+        "alternations": 1,
+        "longest_alternating_run": 1,
+        "max_actual_clearance_mm": [
+          3.187394142150879,
+          0.8635630011558533,
+          3.6582934856414795,
+          6.447005271911621
+        ],
+        "teacher_leg_target_rmse_rad": 0.10388439893722534,
+        "lateral_slip_mm_s": 49.510379791259766,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      }
+    },
+    {
+      "episode": 730578,
+      "condition": "early",
+      "policy": "student120",
+      "initial_frame": 2154,
+      "restore_wheel_sensor_changed": false,
+      "reason": "diagnostic_turn_end",
+      "all": {
+        "frames": [
+          2154,
+          2353
+        ],
+        "steps": 200,
+        "command_range_rad_s": [
+          0.19915135204792023,
+          0.40033119916915894
+        ],
+        "command_mean_rad_s": 0.3409893810749054,
+        "actual_mean_rad_s": 0.30639153718948364,
+        "yaw_rate_rmse_rad_s": 0.08408817648887634,
+        "yaw_error_rmse_deg": 4.851377010345459,
+        "yaw_error_max_deg": 8.936277389526367,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.6,
+        "diagonal": 0.19,
+        "planned_diagonal_steps": 148,
+        "same_pair_fraction_given_planned": 0.013513513513513514,
+        "opposite_pair_fraction_given_planned": 0.17567567567567569,
+        "alternations": 4,
+        "longest_alternating_run": 4,
+        "max_actual_clearance_mm": [
+          6.544222831726074,
+          3.389453887939453,
+          5.579504013061523,
+          13.032899856567383
+        ],
+        "teacher_leg_target_rmse_rad": 0.13419248163700104,
+        "lateral_slip_mm_s": 70.67902374267578,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "first_2s": {
+        "frames": [
+          2154,
+          2253
+        ],
+        "steps": 100,
+        "command_range_rad_s": [
+          0.27990487217903137,
+          0.40033119916915894
+        ],
+        "command_mean_rad_s": 0.36420443654060364,
+        "actual_mean_rad_s": 0.32580384612083435,
+        "yaw_rate_rmse_rad_s": 0.08705326169729233,
+        "yaw_error_rmse_deg": 3.4384870529174805,
+        "yaw_error_max_deg": 5.741743564605713,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.41,
+        "diagonal": 0.27,
+        "planned_diagonal_steps": 82,
+        "same_pair_fraction_given_planned": 0.0,
+        "opposite_pair_fraction_given_planned": 0.24390243902439024,
+        "alternations": 3,
+        "longest_alternating_run": 3,
+        "max_actual_clearance_mm": [
+          3.7310383319854736,
+          3.389453887939453,
+          5.579504013061523,
+          9.821871757507324
+        ],
+        "teacher_leg_target_rmse_rad": 0.1576933115720749,
+        "lateral_slip_mm_s": 73.43590545654297,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "later": {
+        "frames": [
+          2254,
+          2353
+        ],
+        "steps": 100,
+        "command_range_rad_s": [
+          0.19915135204792023,
+          0.3962567150592804
+        ],
+        "command_mean_rad_s": 0.31777435541152954,
+        "actual_mean_rad_s": 0.28697922825813293,
+        "yaw_rate_rmse_rad_s": 0.08101464062929153,
+        "yaw_error_rmse_deg": 5.937046527862549,
+        "yaw_error_max_deg": 8.936277389526367,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.79,
+        "diagonal": 0.11,
+        "planned_diagonal_steps": 66,
+        "same_pair_fraction_given_planned": 0.030303030303030304,
+        "opposite_pair_fraction_given_planned": 0.09090909090909091,
+        "alternations": 1,
+        "longest_alternating_run": 1,
+        "max_actual_clearance_mm": [
+          6.544222831726074,
+          0.9844377636909485,
+          0.7764045000076294,
+          13.032899856567383
+        ],
+        "teacher_leg_target_rmse_rad": 0.10558437556028366,
+        "lateral_slip_mm_s": 68.23868560791016,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      }
+    },
+    {
+      "episode": 730744,
+      "condition": "pre",
+      "policy": "student120",
+      "initial_frame": 1966,
+      "restore_wheel_sensor_changed": false,
+      "reason": "diagnostic_turn_end",
+      "all": {
+        "frames": [
+          1976,
+          2204
+        ],
+        "steps": 229,
+        "command_range_rad_s": [
+          -0.3996295928955078,
+          -0.1997137814760208
+        ],
+        "command_mean_rad_s": -0.3284151256084442,
+        "actual_mean_rad_s": -0.31586775183677673,
+        "yaw_rate_rmse_rad_s": 0.08678722381591797,
+        "yaw_error_rmse_deg": 2.694251537322998,
+        "yaw_error_max_deg": 3.8868556022644043,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.4017467248908297,
+        "diagonal": 0.4672489082969432,
+        "planned_diagonal_steps": 176,
+        "same_pair_fraction_given_planned": 0.03409090909090909,
+        "opposite_pair_fraction_given_planned": 0.4318181818181818,
+        "alternations": 6,
+        "longest_alternating_run": 6,
+        "max_actual_clearance_mm": [
+          19.305545806884766,
+          5.109279632568359,
+          9.462932586669922,
+          19.915061950683594
+        ],
+        "teacher_leg_target_rmse_rad": 0.14911583065986633,
+        "lateral_slip_mm_s": 45.03639602661133,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "first_2s": {
+        "frames": [
+          1976,
+          2075
+        ],
+        "steps": 100,
+        "command_range_rad_s": [
+          -0.39588627219200134,
+          -0.2026040107011795
+        ],
+        "command_mean_rad_s": -0.31925100088119507,
+        "actual_mean_rad_s": -0.31859996914863586,
+        "yaw_rate_rmse_rad_s": 0.0713493674993515,
+        "yaw_error_rmse_deg": 2.797852039337158,
+        "yaw_error_max_deg": 3.8868556022644043,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.37,
+        "diagonal": 0.51,
+        "planned_diagonal_steps": 78,
+        "same_pair_fraction_given_planned": 0.038461538461538464,
+        "opposite_pair_fraction_given_planned": 0.4358974358974359,
+        "alternations": 3,
+        "longest_alternating_run": 3,
+        "max_actual_clearance_mm": [
+          19.305545806884766,
+          1.8568094968795776,
+          8.809577941894531,
+          19.915061950683594
+        ],
+        "teacher_leg_target_rmse_rad": 0.1481042355298996,
+        "lateral_slip_mm_s": 37.97999954223633,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "later": {
+        "frames": [
+          2076,
+          2204
+        ],
+        "steps": 129,
+        "command_range_rad_s": [
+          -0.3996295928955078,
+          -0.1997137814760208
+        ],
+        "command_mean_rad_s": -0.33551913499832153,
+        "actual_mean_rad_s": -0.3137497901916504,
+        "yaw_rate_rmse_rad_s": 0.09707984328269958,
+        "yaw_error_rmse_deg": 2.611114263534546,
+        "yaw_error_max_deg": 3.7838289737701416,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.4263565891472868,
+        "diagonal": 0.43410852713178294,
+        "planned_diagonal_steps": 98,
+        "same_pair_fraction_given_planned": 0.030612244897959183,
+        "opposite_pair_fraction_given_planned": 0.42857142857142855,
+        "alternations": 2,
+        "longest_alternating_run": 2,
+        "max_actual_clearance_mm": [
+          10.449090003967285,
+          5.109279632568359,
+          9.462932586669922,
+          14.565448760986328
+        ],
+        "teacher_leg_target_rmse_rad": 0.1498953104019165,
+        "lateral_slip_mm_s": 49.6216926574707,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      }
+    },
+    {
+      "episode": 730744,
+      "condition": "early",
+      "policy": "student120",
+      "initial_frame": 1989,
+      "restore_wheel_sensor_changed": false,
+      "reason": "diagnostic_turn_end",
+      "all": {
+        "frames": [
+          1989,
+          2204
+        ],
+        "steps": 216,
+        "command_range_rad_s": [
+          -0.3996295928955078,
+          -0.1997137814760208
+        ],
+        "command_mean_rad_s": -0.33495408296585083,
+        "actual_mean_rad_s": -0.33010298013687134,
+        "yaw_rate_rmse_rad_s": 0.08075690269470215,
+        "yaw_error_rmse_deg": 5.172132968902588,
+        "yaw_error_max_deg": 6.933529376983643,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.33796296296296297,
+        "diagonal": 0.5509259259259259,
+        "planned_diagonal_steps": 170,
+        "same_pair_fraction_given_planned": 0.047058823529411764,
+        "opposite_pair_fraction_given_planned": 0.4764705882352941,
+        "alternations": 6,
+        "longest_alternating_run": 6,
+        "max_actual_clearance_mm": [
+          25.993663787841797,
+          5.757685661315918,
+          13.521055221557617,
+          26.941028594970703
+        ],
+        "teacher_leg_target_rmse_rad": 0.14823341369628906,
+        "lateral_slip_mm_s": 48.40815353393555,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "first_2s": {
+        "frames": [
+          1989,
+          2088
+        ],
+        "steps": 100,
+        "command_range_rad_s": [
+          -0.39959385991096497,
+          -0.23954223096370697
+        ],
+        "command_mean_rad_s": -0.34247055649757385,
+        "actual_mean_rad_s": -0.3505927324295044,
+        "yaw_rate_rmse_rad_s": 0.0624990276992321,
+        "yaw_error_rmse_deg": 4.521484851837158,
+        "yaw_error_max_deg": 5.813269138336182,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.25,
+        "diagonal": 0.63,
+        "planned_diagonal_steps": 82,
+        "same_pair_fraction_given_planned": 0.06097560975609756,
+        "opposite_pair_fraction_given_planned": 0.5609756097560976,
+        "alternations": 3,
+        "longest_alternating_run": 3,
+        "max_actual_clearance_mm": [
+          20.90152359008789,
+          5.757685661315918,
+          13.521055221557617,
+          21.140823364257812
+        ],
+        "teacher_leg_target_rmse_rad": 0.14986969530582428,
+        "lateral_slip_mm_s": 42.93928146362305,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      },
+      "later": {
+        "frames": [
+          2089,
+          2204
+        ],
+        "steps": 116,
+        "command_range_rad_s": [
+          -0.3996295928955078,
+          -0.1997137814760208
+        ],
+        "command_mean_rad_s": -0.3284743130207062,
+        "actual_mean_rad_s": -0.3124394118785858,
+        "yaw_rate_rmse_rad_s": 0.09368277341127396,
+        "yaw_error_rmse_deg": 5.673460483551025,
+        "yaw_error_max_deg": 6.933529376983643,
+        "max_planar_command_m_s": 0.0,
+        "four_contact": 0.41379310344827586,
+        "diagonal": 0.4827586206896552,
+        "planned_diagonal_steps": 88,
+        "same_pair_fraction_given_planned": 0.03409090909090909,
+        "opposite_pair_fraction_given_planned": 0.3977272727272727,
+        "alternations": 2,
+        "longest_alternating_run": 2,
+        "max_actual_clearance_mm": [
+          25.993663787841797,
+          5.065027713775635,
+          12.803903579711914,
+          26.941028594970703
+        ],
+        "teacher_leg_target_rmse_rad": 0.1468081772327423,
+        "lateral_slip_mm_s": 52.23322677612305,
+        "gate_zero_with_raw_turn_steps": 0,
+        "reversed_command_steps": 0,
+        "command_raw_max_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "gate_masked_future_samples": 0
+      }
+    }
+  ]
+}

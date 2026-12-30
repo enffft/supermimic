@@ -1,0 +1,7646 @@
+{
+  "directory": "logs/m1_multiball/cvae_student_dynamic_rsi_training_20261229_201603/train",
+  "continuations": [
+    "logs/m1_multiball/cvae_student_dynamic_rsi_training_20261229_201603/restart_20261230_000000/train"
+  ],
+  "source_iteration": 31482,
+  "final_checkpoint": "/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/cvae_student_dynamic_rsi_training_20261229_201603/restart_20261230_000000/train/checkpoint_00051162",
+  "elapsed_s": 10800.195193717605,
+  "best_iteration": 30499,
+  "best_this_run_iteration": 47869,
+  "final_iteration": 51162,
+  "batches": {
+    "batches": 78720,
+    "valid_transitions": 161218560,
+    "invalid_transitions": 0,
+    "median_valid_steps_s": 15307.561698405385,
+    "max_rss_mib": 9135.1796875,
+    "peak_cuda_allocated_mib": 88.61279296875,
+    "anchor_by_target_phase": [
+      [
+        315886,
+        315399,
+        314262,
+        315016,
+        314478,
+        314886,
+        314433,
+        314680
+      ],
+      [
+        314387,
+        315999,
+        315537,
+        314587,
+        314798,
+        314700,
+        314062,
+        314970
+      ],
+      [
+        314839,
+        315196,
+        314791,
+        314610,
+        315216,
+        315504,
+        314297,
+        314587
+      ],
+      [
+        315189,
+        315543,
+        315301,
+        313728,
+        315069,
+        314399,
+        314457,
+        315354
+      ]
+    ]
+  },
+  "training_layouts": [
+    730408,
+    730194,
+    730417,
+    730855,
+    730280,
+    730582,
+    730150,
+    730360,
+    730727,
+    730694,
+    730535,
+    730724,
+    730303,
+    730931,
+    730557,
+    730947,
+    730428,
+    730309,
+    730515,
+    731069,
+    730085,
+    730386,
+    730924,
+    730406,
+    730235,
+    730729,
+    730231,
+    730091,
+    730043,
+    730975,
+    730359,
+    730669,
+    730220,
+    730911,
+    730978,
+    730995,
+    730469,
+    730866,
+    730634,
+    730346,
+    731060,
+    730833,
+    730354,
+    730204,
+    730274,
+    730352,
+    730069,
+    730454,
+    730598,
+    730667,
+    730946,
+    730885,
+    730878,
+    730089,
+    730819,
+    730983,
+    730795,
+    730593,
+    730549,
+    730793,
+    730680,
+    730702,
+    730356,
+    730716,
+    730644,
+    730606,
+    730817,
+    730915,
+    730475,
+    730887,
+    731053,
+    730050,
+    730690,
+    730629,
+    730779,
+    730577,
+    730892,
+    730572,
+    730784,
+    730994,
+    730619,
+    730613,
+    730045,
+    730922,
+    730776,
+    730020,
+    731054,
+    730093,
+    730556,
+    730097,
+    730699,
+    730987,
+    730918,
+    730203,
+    730704,
+    730803,
+    730241,
+    731030,
+    730182,
+    730219,
+    730506,
+    730541,
+    730929,
+    730562,
+    730888,
+    730003,
+    730614,
+    730195,
+    730100,
+    730139,
+    730755,
+    730999,
+    730010,
+    730890,
+    730278,
+    730858,
+    730865,
+    730565,
+    730637,
+    730404,
+    730396,
+    730900,
+    730052,
+    730775,
+    730904,
+    730351,
+    730799,
+    730663
+  ],
+  "validation_layouts": [
+    730733,
+    730503,
+    730263,
+    730643,
+    730850,
+    730481,
+    730460,
+    730578,
+    730744,
+    730665,
+    730686,
+    730877,
+    730561,
+    730881,
+    730917,
+    730200,
+    730053,
+    730821,
+    730960,
+    730979
+  ],
+  "stages": [
+    {
+      "iteration": 31482,
+      "additional_s": 9.012059308588505e-06,
+      "checkpoint": "logs/m1_multiball/cvae_student_dynamic_rsi_training_20261229_201603/train/checkpoint_00031482",
+      "score": [
+        9,
+        16,
+        22,
+        -0.0,
+        -0.00010068021559238854
+      ],
+      "first_assisted_capture": 20,
+      "success": 5,
+      "placement_count": 9,
+      "per_target_possible_lift_placed": [
+        [
+          20,
+          20,
+          9
+        ],
+        [
+          15,
+          0,
+          0
+        ],
+        [
+          10,
+          0,
+          0
+        ],
+        [
+          5,
+          0,
+          0
+        ]
+      ],
+      "fixed_anchor_probe": {
+        "anchor_loss": 0.008108307607471943,
+        "anchor_leg_rmse": 0.0583842508494854,
+        "anchor_wheel_rmse": 0.6363999247550964,
+        "anchor_arm_rmse": 0.019864968955516815,
+        "anchor_latent_mse": 0.0682879388332367,
+        "draws": 2048,
+        "unique": 1808
+      },
+      "rsi_inventory": [
+        [
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          83,
+          96,
+          96,
+          96,
+          96,
+          46,
+          96,
+          96,
+          31,
+          96,
+          96,
+          96,
+          96,
+          32,
+          96,
+          96,
+          20,
+          96,
+          96,
+          96,
+          49,
+          7,
+          96,
+          96,
+          6,
+          96
+        ],
+        [
+          2,
+          2,
+          0,
+          0,
+          3,
+          2,
+          5,
+          6,
+          4,
+          4,
+          1,
+          3,
+          1,
+          4,
+          2,
+          3,
+          4,
+          0,
+          0,
+          1,
+          4,
+          3,
+          1,
+          0,
+          6,
+          2,
+          0,
+          2,
+          1,
+          4,
+          1,
+          1
+        ]
+      ],
+      "scenes": {
+        "730733": {
+          "ball_count": 1,
+          "first_lift": true,
+          "placements": 1,
+          "success": true,
+          "end_reason": "task_completed",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": false
+            }
+          ]
+        },
+        "730503": {
+          "ball_count": 1,
+          "first_lift": true,
+          "placements": 1,
+          "success": true,
+          "end_reason": "task_completed",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": false
+            }
+          ]
+        },
+        "730263": {
+          "ball_count": 1,
+          "first_lift": true,
+          "placements": 1,
+          "success": true,
+          "end_reason": "task_completed",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": false
+            }
+          ]
+        },
+        "730643": {
+          "ball_count": 1,
+          "first_lift": true,
+          "placements": 1,
+          "success": true,
+          "end_reason": "task_completed",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": false
+            }
+          ]
+        },
+        "730850": {
+          "ball_count": 1,
+          "first_lift": true,
+          "placements": 1,
+          "success": true,
+          "end_reason": "task_completed",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": false
+            }
+          ]
+        },
+        "730481": {
+          "ball_count": 2,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730460": {
+          "ball_count": 2,
+          "first_lift": true,
+          "placements": 1,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": true
+            },
+            {
+              "task": 1,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730578": {
+          "ball_count": 2,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730744": {
+          "ball_count": 2,
+          "first_lift": true,
+          "placements": 1,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": true
+            },
+            {
+              "task": 1,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730665": {
+          "ball_count": 2,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730686": {
+          "ball_count": 3,
+          "first_lift": true,
+          "placements": 1,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": true
+            },
+            {
+              "task": 1,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730877": {
+          "ball_count": 3,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730561": {
+          "ball_count": 3,
+          "first_lift": true,
+          "placements": 1,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": true
+            },
+            {
+              "task": 1,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730881": {
+          "ball_count": 3,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730917": {
+          "ball_count": 3,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730200": {
+          "ball_count": 4,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730053": {
+          "ball_count": 4,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730821": {
+          "ball_count": 4,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730960": {
+          "ball_count": 4,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730979": {
+          "ball_count": 4,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "iteration": 34719,
+      "additional_s": 1800.0810755406274,
+      "checkpoint": "logs/m1_multiball/cvae_student_dynamic_rsi_training_20261229_201603/restart_20261230_000000/train/checkpoint_00034719",
+      "score": [
+        6,
+        8,
+        21,
+        -0.0,
+        -9.171928648839374e-05
+      ],
+      "first_assisted_capture": 18,
+      "success": 3,
+      "placement_count": 4,
+      "per_target_possible_lift_placed": [
+        [
+          20,
+          18,
+          4
+        ],
+        [
+          15,
+          0,
+          0
+        ],
+        [
+          10,
+          0,
+          0
+        ],
+        [
+          5,
+          0,
+          0
+        ]
+      ],
+      "fixed_anchor_probe": {
+        "anchor_loss": 0.007081178482621908,
+        "anchor_leg_rmse": 0.05380648747086525,
+        "anchor_wheel_rmse": 0.6009109020233154,
+        "anchor_arm_rmse": 0.018589597195386887,
+        "anchor_latent_mse": 0.0598074346780777,
+        "draws": 2048,
+        "unique": 1808
+      },
+      "stage_rsi": {
+        "starts": [
+          6970,
+          8214,
+          2325,
+          5842
+        ],
+        "fraction": [
+          0.29848828743951006,
+          0.35176223716329064,
+          0.09956747034388248,
+          0.2501820050533168
+        ],
+        "flow": [
+          [
+            [
+              [
+                20391,
+                32464,
+                8246,
+                386,
+                19651,
+                78475,
+                340,
+                18876
+              ],
+              [
+                12658,
+                15317,
+                2173,
+                205,
+                6115,
+                29320,
+                96,
+                6987
+              ],
+              [
+                4984,
+                6701,
+                1073,
+                178,
+                3203,
+                15406,
+                62,
+                4312
+              ],
+              [
+                2393,
+                2452,
+                374,
+                34,
+                1734,
+                9162,
+                44,
+                2825
+              ]
+            ],
+            [
+              [
+                20391,
+                32464,
+                8246,
+                386,
+                19651,
+                78475,
+                327,
+                18876
+              ],
+              [
+                12658,
+                15317,
+                2173,
+                155,
+                6115,
+                29320,
+                31,
+                6987
+              ],
+              [
+                4984,
+                6701,
+                1073,
+                133,
+                3203,
+                15406,
+                17,
+                4312
+              ],
+              [
+                2393,
+                2452,
+                362,
+                8,
+                1734,
+                9162,
+                15,
+                2825
+              ]
+            ],
+            [
+              [
+                74,
+                80,
+                86,
+                77,
+                72,
+                76,
+                71,
+                63
+              ],
+              [
+                88,
+                73,
+                64,
+                61,
+                80,
+                68,
+                63,
+                80
+              ],
+              [
+                66,
+                80,
+                79,
+                64,
+                60,
+                64,
+                69,
+                80
+              ],
+              [
+                72,
+                90,
+                71,
+                75,
+                66,
+                75,
+                67,
+                71
+              ]
+            ],
+            [
+              [
+                72,
+                80,
+                86,
+                78,
+                72,
+                76,
+                72,
+                63
+              ],
+              [
+                88,
+                73,
+                64,
+                61,
+                80,
+                69,
+                63,
+                81
+              ],
+              [
+                66,
+                79,
+                79,
+                64,
+                59,
+                64,
+                69,
+                80
+              ],
+              [
+                72,
+                90,
+                73,
+                74,
+                66,
+                75,
+                67,
+                71
+              ]
+            ],
+            [
+              [
+                4,
+                36,
+                4,
+                0,
+                1,
+                22,
+                1,
+                0
+              ],
+              [
+                11,
+                33,
+                9,
+                0,
+                1,
+                14,
+                2,
+                4
+              ],
+              [
+                9,
+                44,
+                10,
+                0,
+                1,
+                17,
+                0,
+                2
+              ],
+              [
+                12,
+                54,
+                13,
+                0,
+                2,
+                16,
+                12,
+                8
+              ]
+            ]
+          ],
+          [
+            [
+              [
+                9,
+                12,
+                0,
+                2,
+                7,
+                9,
+                13,
+                10
+              ],
+              [
+                7,
+                5,
+                1,
+                13,
+                9,
+                7,
+                10,
+                9
+              ],
+              [
+                6,
+                8,
+                2,
+                8,
+                9,
+                8,
+                9,
+                9
+              ],
+              [
+                11,
+                4,
+                0,
+                11,
+                9,
+                8,
+                8,
+                11
+              ]
+            ],
+            [
+              [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                3,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                4,
+                0,
+                0,
+                1,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                2,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                7,
+                1,
+                0,
+                0,
+                1
+              ]
+            ],
+            [
+              [
+                236,
+                231,
+                0,
+                35,
+                229,
+                238,
+                248,
+                245
+              ],
+              [
+                200,
+                176,
+                154,
+                202,
+                186,
+                201,
+                179,
+                167
+              ],
+              [
+                205,
+                206,
+                151,
+                185,
+                214,
+                179,
+                170,
+                165
+              ],
+              [
+                195,
+                217,
+                0,
+                194,
+                219,
+                184,
+                224,
+                207
+              ]
+            ],
+            [
+              [
+                236,
+                232,
+                0,
+                31,
+                231,
+                239,
+                246,
+                246
+              ],
+              [
+                199,
+                175,
+                154,
+                200,
+                184,
+                203,
+                178,
+                168
+              ],
+              [
+                202,
+                204,
+                149,
+                185,
+                214,
+                178,
+                171,
+                165
+              ],
+              [
+                195,
+                217,
+                0,
+                193,
+                219,
+                182,
+                224,
+                207
+              ]
+            ],
+            [
+              [
+                96,
+                229,
+                0,
+                0,
+                85,
+                217,
+                0,
+                0
+              ],
+              [
+                174,
+                160,
+                0,
+                0,
+                123,
+                144,
+                0,
+                99
+              ],
+              [
+                114,
+                202,
+                0,
+                90,
+                151,
+                151,
+                0,
+                1
+              ],
+              [
+                161,
+                208,
+                0,
+                0,
+                114,
+                147,
+                0,
+                93
+              ]
+            ]
+          ]
+        ]
+      },
+      "rsi_inventory": [
+        [
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          77,
+          96,
+          96,
+          65,
+          96,
+          96,
+          96,
+          61,
+          33,
+          96,
+          96,
+          35,
+          96
+        ],
+        [
+          11,
+          14,
+          0,
+          2,
+          10,
+          11,
+          15,
+          16,
+          11,
+          9,
+          2,
+          12,
+          10,
+          11,
+          11,
+          12,
+          10,
+          8,
+          2,
+          7,
+          13,
+          11,
+          10,
+          9,
+          17,
+          6,
+          0,
+          6,
+          9,
+          12,
+          9,
+          11
+        ]
+      ],
+      "scenes": {
+        "730733": {
+          "ball_count": 1,
+          "first_lift": false,
+          "placements": 0,
+          "success": false,
+          "end_reason": "grasp_end_timeout",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730503": {
+          "ball_count": 1,
+          "first_lift": true,
+          "placements": 1,
+          "success": true,
+          "end_reason": "task_completed",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": false
+            }
+          ]
+        },
+        "730263": {
+          "ball_count": 1,
+          "first_lift": true,
+          "placements": 1,
+          "success": true,
+          "end_reason": "task_completed",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": false
+            }
+          ]
+        },
+        "730643": {
+          "ball_count": 1,
+          "first_lift": true,
+          "placements": 1,
+          "success": true,
+          "end_reason": "task_completed",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": false
+            }
+          ]
+        },
+        "730850": {
+          "ball_count": 1,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730481": {
+          "ball_count": 2,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730460": {
+          "ball_count": 2,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730578": {
+          "ball_count": 2,
+          "first_lift": true,
+          "placements": 1,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": true
+            },
+            {
+              "task": 1,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730744": {
+          "ball_count": 2,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730665": {
+          "ball_count": 2,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730686": {
+          "ball_count": 3,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730877": {
+          "ball_count": 3,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730561": {
+          "ball_count": 3,
+          "first_lift": false,
+          "placements": 0,
+          "success": false,
+          "end_reason": "grasp_end_timeout",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730881": {
+          "ball_count": 3,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730917": {
+          "ball_count": 3,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730200": {
+          "ball_count": 4,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730053": {
+          "ball_count": 4,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730821": {
+          "ball_count": 4,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730960": {
+          "ball_count": 4,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730979": {
+          "ball_count": 4,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "iteration": 38003,
+      "additional_s": 3600.204969758517,
+      "checkpoint": "logs/m1_multiball/cvae_student_dynamic_rsi_training_20261229_201603/restart_20261230_000000/train/checkpoint_00038003",
+      "score": [
+        9,
+        25,
+        30,
+        -0.0,
+        -9.101448356754948e-05
+      ],
+      "first_assisted_capture": 17,
+      "success": 5,
+      "placement_count": 11,
+      "per_target_possible_lift_placed": [
+        [
+          20,
+          17,
+          10
+        ],
+        [
+          15,
+          1,
+          1
+        ],
+        [
+          10,
+          0,
+          0
+        ],
+        [
+          5,
+          0,
+          0
+        ]
+      ],
+      "fixed_anchor_probe": {
+        "anchor_loss": 0.006700132042169571,
+        "anchor_leg_rmse": 0.05293004959821701,
+        "anchor_wheel_rmse": 0.5766303539276123,
+        "anchor_arm_rmse": 0.01829846017062664,
+        "anchor_latent_mse": 0.05641467869281769,
+        "draws": 2048,
+        "unique": 1808
+      },
+      "stage_rsi": {
+        "starts": [
+          6851,
+          8054,
+          2154,
+          5770
+        ],
+        "fraction": [
+          0.30010074904726447,
+          0.3527968811599282,
+          0.0943536729598318,
+          0.25274869683297563
+        ],
+        "flow": [
+          [
+            [
+              [
+                18771,
+                30810,
+                8041,
+                343,
+                19255,
+                83456,
+                295,
+                19209
+              ],
+              [
+                12049,
+                14549,
+                2119,
+                237,
+                6495,
+                32965,
+                121,
+                7346
+              ],
+              [
+                4482,
+                5635,
+                993,
+                154,
+                3149,
+                16179,
+                57,
+                4344
+              ],
+              [
+                2169,
+                2322,
+                349,
+                23,
+                1762,
+                10343,
+                37,
+                2851
+              ]
+            ],
+            [
+              [
+                18771,
+                30810,
+                8041,
+                343,
+                19255,
+                83456,
+                295,
+                19209
+              ],
+              [
+                12049,
+                14549,
+                2119,
+                237,
+                6495,
+                32965,
+                121,
+                7346
+              ],
+              [
+                4482,
+                5635,
+                993,
+                135,
+                3149,
+                16179,
+                31,
+                4344
+              ],
+              [
+                2169,
+                2322,
+                348,
+                15,
+                1762,
+                10343,
+                30,
+                2851
+              ]
+            ],
+            [
+              [
+                55,
+                55,
+                81,
+                72,
+                75,
+                58,
+                76,
+                55
+              ],
+              [
+                59,
+                76,
+                73,
+                73,
+                64,
+                59,
+                57,
+                69
+              ],
+              [
+                70,
+                73,
+                55,
+                67,
+                83,
+                74,
+                53,
+                75
+              ],
+              [
+                72,
+                62,
+                77,
+                66,
+                71,
+                65,
+                65,
+                69
+              ]
+            ],
+            [
+              [
+                55,
+                55,
+                81,
+                72,
+                76,
+                58,
+                76,
+                55
+              ],
+              [
+                60,
+                76,
+                73,
+                72,
+                64,
+                59,
+                58,
+                69
+              ],
+              [
+                70,
+                73,
+                56,
+                67,
+                84,
+                74,
+                53,
+                75
+              ],
+              [
+                71,
+                62,
+                78,
+                67,
+                70,
+                65,
+                64,
+                68
+              ]
+            ],
+            [
+              [
+                1,
+                20,
+                4,
+                0,
+                1,
+                16,
+                0,
+                2
+              ],
+              [
+                5,
+                38,
+                8,
+                0,
+                0,
+                11,
+                0,
+                5
+              ],
+              [
+                4,
+                42,
+                4,
+                0,
+                0,
+                14,
+                0,
+                5
+              ],
+              [
+                9,
+                39,
+                9,
+                0,
+                1,
+                17,
+                3,
+                11
+              ]
+            ]
+          ],
+          [
+            [
+              [
+                10,
+                4,
+                0,
+                7,
+                6,
+                8,
+                11,
+                7
+              ],
+              [
+                9,
+                7,
+                0,
+                11,
+                10,
+                8,
+                5,
+                10
+              ],
+              [
+                8,
+                8,
+                1,
+                8,
+                9,
+                8,
+                6,
+                10
+              ],
+              [
+                7,
+                5,
+                0,
+                9,
+                9,
+                7,
+                7,
+                9
+              ]
+            ],
+            [
+              [
+                1,
+                0,
+                0,
+                6,
+                0,
+                0,
+                5,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                4,
+                0,
+                0,
+                2,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                3,
+                1,
+                0,
+                2,
+                1
+              ],
+              [
+                0,
+                0,
+                0,
+                9,
+                2,
+                0,
+                2,
+                2
+              ]
+            ],
+            [
+              [
+                193,
+                195,
+                0,
+                194,
+                199,
+                213,
+                200,
+                229
+              ],
+              [
+                215,
+                171,
+                208,
+                181,
+                172,
+                184,
+                158,
+                184
+              ],
+              [
+                172,
+                175,
+                165,
+                175,
+                175,
+                179,
+                179,
+                169
+              ],
+              [
+                224,
+                221,
+                0,
+                209,
+                212,
+                202,
+                212,
+                205
+              ]
+            ],
+            [
+              [
+                194,
+                194,
+                0,
+                198,
+                197,
+                213,
+                201,
+                228
+              ],
+              [
+                217,
+                170,
+                209,
+                181,
+                174,
+                184,
+                158,
+                184
+              ],
+              [
+                175,
+                177,
+                167,
+                175,
+                175,
+                180,
+                179,
+                169
+              ],
+              [
+                223,
+                220,
+                0,
+                209,
+                213,
+                205,
+                212,
+                205
+              ]
+            ],
+            [
+              [
+                87,
+                186,
+                0,
+                0,
+                121,
+                196,
+                0,
+                0
+              ],
+              [
+                173,
+                157,
+                0,
+                0,
+                117,
+                146,
+                0,
+                87
+              ],
+              [
+                122,
+                174,
+                5,
+                95,
+                91,
+                148,
+                0,
+                24
+              ],
+              [
+                164,
+                206,
+                0,
+                0,
+                122,
+                173,
+                0,
+                90
+              ]
+            ]
+          ]
+        ]
+      },
+      "rsi_inventory": [
+        [
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          91,
+          96,
+          96,
+          96,
+          62,
+          41,
+          96,
+          96,
+          42,
+          96
+        ],
+        [
+          20,
+          18,
+          0,
+          3,
+          16,
+          19,
+          21,
+          23,
+          20,
+          16,
+          2,
+          19,
+          20,
+          19,
+          14,
+          22,
+          18,
+          16,
+          3,
+          12,
+          21,
+          19,
+          14,
+          18,
+          24,
+          11,
+          0,
+          6,
+          16,
+          19,
+          14,
+          18
+        ]
+      ],
+      "scenes": {
+        "730733": {
+          "ball_count": 1,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730503": {
+          "ball_count": 1,
+          "first_lift": true,
+          "placements": 1,
+          "success": true,
+          "end_reason": "task_completed",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": false
+            }
+          ]
+        },
+        "730263": {
+          "ball_count": 1,
+          "first_lift": true,
+          "placements": 1,
+          "success": true,
+          "end_reason": "task_completed",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": false
+            }
+          ]
+        },
+        "730643": {
+          "ball_count": 1,
+          "first_lift": true,
+          "placements": 1,
+          "success": true,
+          "end_reason": "task_completed",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": false
+            }
+          ]
+        },
+        "730850": {
+          "ball_count": 1,
+          "first_lift": true,
+          "placements": 1,
+          "success": true,
+          "end_reason": "task_completed",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": false
+            }
+          ]
+        },
+        "730481": {
+          "ball_count": 2,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730460": {
+          "ball_count": 2,
+          "first_lift": false,
+          "placements": 0,
+          "success": false,
+          "end_reason": "grasp_end_timeout",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730578": {
+          "ball_count": 2,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730744": {
+          "ball_count": 2,
+          "first_lift": true,
+          "placements": 1,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": true,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": true
+            },
+            {
+              "task": 1,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730665": {
+          "ball_count": 2,
+          "first_lift": true,
+          "placements": 2,
+          "success": true,
+          "end_reason": "task_completed",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": true
+            },
+            {
+              "task": 1,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": false
+            }
+          ]
+        },
+        "730686": {
+          "ball_count": 3,
+          "first_lift": true,
+          "placements": 1,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": true
+            },
+            {
+              "task": 1,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730877": {
+          "ball_count": 3,
+          "first_lift": false,
+          "placements": 0,
+          "success": false,
+          "end_reason": "grasp_end_timeout",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730561": {
+          "ball_count": 3,
+          "first_lift": true,
+          "placements": 1,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": true
+            },
+            {
+              "task": 1,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730881": {
+          "ball_count": 3,
+          "first_lift": false,
+          "placements": 0,
+          "success": false,
+          "end_reason": "grasp_end_timeout",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730917": {
+          "ball_count": 3,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730200": {
+          "ball_count": 4,
+          "first_lift": true,
+          "placements": 1,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": true
+            },
+            {
+              "task": 1,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730053": {
+          "ball_count": 4,
+          "first_lift": true,
+          "placements": 1,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": true
+            },
+            {
+              "task": 1,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730821": {
+          "ball_count": 4,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730960": {
+          "ball_count": 4,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730979": {
+          "ball_count": 4,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "iteration": 41290,
+      "additional_s": 5400.284348863992,
+      "checkpoint": "logs/m1_multiball/cvae_student_dynamic_rsi_training_20261229_201603/restart_20261230_000000/train/checkpoint_00041290",
+      "score": [
+        10,
+        36,
+        27,
+        -0.62,
+        -9.014201521558199e-05
+      ],
+      "first_assisted_capture": 20,
+      "success": 6,
+      "placement_count": 18,
+      "per_target_possible_lift_placed": [
+        [
+          20,
+          20,
+          16
+        ],
+        [
+          15,
+          3,
+          2
+        ],
+        [
+          10,
+          0,
+          0
+        ],
+        [
+          5,
+          0,
+          0
+        ]
+      ],
+      "fixed_anchor_probe": {
+        "anchor_loss": 0.006305502727627754,
+        "anchor_leg_rmse": 0.051218826323747635,
+        "anchor_wheel_rmse": 0.5684123039245605,
+        "anchor_arm_rmse": 0.017736632376909256,
+        "anchor_latent_mse": 0.05305081233382225,
+        "draws": 2048,
+        "unique": 1808
+      },
+      "stage_rsi": {
+        "starts": [
+          6617,
+          7900,
+          2258,
+          5685
+        ],
+        "fraction": [
+          0.2946126447016919,
+          0.3517364203027605,
+          0.10053428317008015,
+          0.2531166518254675
+        ],
+        "flow": [
+          [
+            [
+              [
+                17972,
+                30527,
+                7737,
+                329,
+                19513,
+                80241,
+                347,
+                19422
+              ],
+              [
+                12360,
+                15362,
+                2237,
+                196,
+                6543,
+                33731,
+                113,
+                7789
+              ],
+              [
+                4820,
+                6919,
+                1167,
+                112,
+                3405,
+                16642,
+                66,
+                4548
+              ],
+              [
+                2215,
+                2246,
+                429,
+                38,
+                1757,
+                9838,
+                42,
+                2645
+              ]
+            ],
+            [
+              [
+                17972,
+                30527,
+                7737,
+                329,
+                19513,
+                80241,
+                347,
+                19422
+              ],
+              [
+                12360,
+                15362,
+                2237,
+                196,
+                6543,
+                33731,
+                113,
+                7789
+              ],
+              [
+                4820,
+                6919,
+                1167,
+                112,
+                3405,
+                16642,
+                61,
+                4548
+              ],
+              [
+                2215,
+                2246,
+                426,
+                29,
+                1757,
+                9838,
+                34,
+                2645
+              ]
+            ],
+            [
+              [
+                58,
+                81,
+                64,
+                90,
+                59,
+                57,
+                70,
+                58
+              ],
+              [
+                78,
+                61,
+                69,
+                78,
+                78,
+                68,
+                76,
+                73
+              ],
+              [
+                92,
+                62,
+                71,
+                77,
+                60,
+                71,
+                70,
+                70
+              ],
+              [
+                76,
+                58,
+                74,
+                76,
+                74,
+                63,
+                70,
+                76
+              ]
+            ],
+            [
+              [
+                60,
+                81,
+                64,
+                90,
+                59,
+                57,
+                70,
+                58
+              ],
+              [
+                78,
+                61,
+                69,
+                78,
+                78,
+                67,
+                76,
+                72
+              ],
+              [
+                91,
+                63,
+                70,
+                76,
+                60,
+                71,
+                70,
+                70
+              ],
+              [
+                77,
+                58,
+                72,
+                76,
+                75,
+                62,
+                71,
+                77
+              ]
+            ],
+            [
+              [
+                2,
+                41,
+                0,
+                0,
+                1,
+                12,
+                0,
+                0
+              ],
+              [
+                6,
+                27,
+                5,
+                0,
+                2,
+                14,
+                0,
+                6
+              ],
+              [
+                7,
+                38,
+                14,
+                3,
+                2,
+                18,
+                2,
+                5
+              ],
+              [
+                12,
+                40,
+                13,
+                0,
+                0,
+                12,
+                10,
+                10
+              ]
+            ]
+          ],
+          [
+            [
+              [
+                11,
+                6,
+                0,
+                8,
+                11,
+                4,
+                9,
+                7
+              ],
+              [
+                10,
+                6,
+                0,
+                12,
+                9,
+                10,
+                10,
+                10
+              ],
+              [
+                10,
+                11,
+                2,
+                5,
+                9,
+                10,
+                9,
+                9
+              ],
+              [
+                12,
+                6,
+                1,
+                11,
+                7,
+                10,
+                4,
+                10
+              ]
+            ],
+            [
+              [
+                0,
+                0,
+                0,
+                8,
+                0,
+                0,
+                2,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                6,
+                0,
+                0,
+                1,
+                0
+              ],
+              [
+                1,
+                0,
+                1,
+                2,
+                0,
+                0,
+                6,
+                1
+              ],
+              [
+                3,
+                1,
+                0,
+                8,
+                0,
+                1,
+                3,
+                2
+              ]
+            ],
+            [
+              [
+                234,
+                188,
+                0,
+                201,
+                213,
+                196,
+                198,
+                184
+              ],
+              [
+                167,
+                179,
+                162,
+                185,
+                179,
+                179,
+                197,
+                185
+              ],
+              [
+                186,
+                195,
+                181,
+                196,
+                166,
+                161,
+                201,
+                196
+              ],
+              [
+                179,
+                169,
+                152,
+                189,
+                179,
+                160,
+                164,
+                164
+              ]
+            ],
+            [
+              [
+                233,
+                188,
+                0,
+                201,
+                212,
+                197,
+                199,
+                185
+              ],
+              [
+                167,
+                181,
+                160,
+                187,
+                179,
+                179,
+                198,
+                184
+              ],
+              [
+                184,
+                195,
+                178,
+                195,
+                166,
+                160,
+                200,
+                196
+              ],
+              [
+                181,
+                171,
+                152,
+                189,
+                179,
+                159,
+                165,
+                163
+              ]
+            ],
+            [
+              [
+                85,
+                181,
+                0,
+                0,
+                111,
+                179,
+                0,
+                4
+              ],
+              [
+                108,
+                171,
+                0,
+                0,
+                113,
+                136,
+                0,
+                80
+              ],
+              [
+                127,
+                191,
+                66,
+                119,
+                77,
+                143,
+                0,
+                52
+              ],
+              [
+                149,
+                168,
+                106,
+                0,
+                111,
+                138,
+                0,
+                67
+              ]
+            ]
+          ]
+        ]
+      },
+      "rsi_inventory": [
+        [
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          65,
+          50,
+          96,
+          96,
+          50,
+          96
+        ],
+        [
+          31,
+          24,
+          0,
+          3,
+          27,
+          23,
+          28,
+          30,
+          30,
+          22,
+          2,
+          25,
+          29,
+          29,
+          23,
+          32,
+          27,
+          27,
+          4,
+          15,
+          30,
+          29,
+          17,
+          26,
+          33,
+          16,
+          1,
+          9,
+          23,
+          28,
+          15,
+          26
+        ]
+      ],
+      "scenes": {
+        "730733": {
+          "ball_count": 1,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730503": {
+          "ball_count": 1,
+          "first_lift": true,
+          "placements": 1,
+          "success": true,
+          "end_reason": "task_completed",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": false
+            }
+          ]
+        },
+        "730263": {
+          "ball_count": 1,
+          "first_lift": true,
+          "placements": 1,
+          "success": true,
+          "end_reason": "task_completed",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": false
+            }
+          ]
+        },
+        "730643": {
+          "ball_count": 1,
+          "first_lift": true,
+          "placements": 1,
+          "success": true,
+          "end_reason": "task_completed",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": false
+            }
+          ]
+        },
+        "730850": {
+          "ball_count": 1,
+          "first_lift": true,
+          "placements": 1,
+          "success": true,
+          "end_reason": "task_completed",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": false
+            }
+          ]
+        },
+        "730481": {
+          "ball_count": 2,
+          "first_lift": true,
+          "placements": 1,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": true
+            },
+            {
+              "task": 1,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730460": {
+          "ball_count": 2,
+          "first_lift": true,
+          "placements": 1,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": true
+            },
+            {
+              "task": 1,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730578": {
+          "ball_count": 2,
+          "first_lift": true,
+          "placements": 1,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": true
+            },
+            {
+              "task": 1,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730744": {
+          "ball_count": 2,
+          "first_lift": true,
+          "placements": 2,
+          "success": true,
+          "end_reason": "task_completed",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": true
+            },
+            {
+              "task": 1,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": false
+            }
+          ]
+        },
+        "730665": {
+          "ball_count": 2,
+          "first_lift": true,
+          "placements": 2,
+          "success": true,
+          "end_reason": "task_completed",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": true
+            },
+            {
+              "task": 1,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": false
+            }
+          ]
+        },
+        "730686": {
+          "ball_count": 3,
+          "first_lift": true,
+          "placements": 1,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": true
+            },
+            {
+              "task": 1,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730877": {
+          "ball_count": 3,
+          "first_lift": true,
+          "placements": 1,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": true
+            },
+            {
+              "task": 1,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730561": {
+          "ball_count": 3,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730881": {
+          "ball_count": 3,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "placement_timeout",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730917": {
+          "ball_count": 3,
+          "first_lift": true,
+          "placements": 1,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": true
+            },
+            {
+              "task": 1,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730200": {
+          "ball_count": 4,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730053": {
+          "ball_count": 4,
+          "first_lift": true,
+          "placements": 1,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": true
+            },
+            {
+              "task": 1,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730821": {
+          "ball_count": 4,
+          "first_lift": true,
+          "placements": 1,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": true
+            },
+            {
+              "task": 1,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730960": {
+          "ball_count": 4,
+          "first_lift": true,
+          "placements": 1,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": true
+            },
+            {
+              "task": 1,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730979": {
+          "ball_count": 4,
+          "first_lift": true,
+          "placements": 1,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": true
+            },
+            {
+              "task": 1,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "iteration": 44582,
+      "additional_s": 7200.250298347441,
+      "checkpoint": "logs/m1_multiball/cvae_student_dynamic_rsi_training_20261229_201603/restart_20261230_000000/train/checkpoint_00044582",
+      "score": [
+        10,
+        14,
+        21,
+        -0.0,
+        -8.504610271128773e-05
+      ],
+      "first_assisted_capture": 19,
+      "success": 5,
+      "placement_count": 7,
+      "per_target_possible_lift_placed": [
+        [
+          20,
+          19,
+          7
+        ],
+        [
+          15,
+          0,
+          0
+        ],
+        [
+          10,
+          0,
+          0
+        ],
+        [
+          5,
+          0,
+          0
+        ]
+      ],
+      "fixed_anchor_probe": {
+        "anchor_loss": 0.0060500651597976685,
+        "anchor_leg_rmse": 0.049268580973148346,
+        "anchor_wheel_rmse": 0.5576508045196533,
+        "anchor_arm_rmse": 0.017143385484814644,
+        "anchor_latent_mse": 0.05109019950032234,
+        "draws": 2048,
+        "unique": 1808
+      },
+      "stage_rsi": {
+        "starts": [
+          6484,
+          7716,
+          2236,
+          5453
+        ],
+        "fraction": [
+          0.2962218465896112,
+          0.3525058248435287,
+          0.10215176572707753,
+          0.24912056283978254
+        ],
+        "flow": [
+          [
+            [
+              [
+                17563,
+                30285,
+                7695,
+                301,
+                19634,
+                80960,
+                290,
+                19971
+              ],
+              [
+                12589,
+                15926,
+                2237,
+                201,
+                6451,
+                32901,
+                106,
+                7760
+              ],
+              [
+                4811,
+                6765,
+                1187,
+                133,
+                3298,
+                16449,
+                71,
+                4550
+              ],
+              [
+                2236,
+                2273,
+                501,
+                40,
+                1873,
+                10206,
+                40,
+                2781
+              ]
+            ],
+            [
+              [
+                17563,
+                30285,
+                7695,
+                301,
+                19634,
+                80960,
+                290,
+                19971
+              ],
+              [
+                12589,
+                15926,
+                2237,
+                201,
+                6451,
+                32901,
+                106,
+                7760
+              ],
+              [
+                4811,
+                6765,
+                1187,
+                133,
+                3298,
+                16449,
+                71,
+                4550
+              ],
+              [
+                2236,
+                2273,
+                499,
+                36,
+                1873,
+                10206,
+                37,
+                2781
+              ]
+            ],
+            [
+              [
+                68,
+                73,
+                71,
+                80,
+                74,
+                71,
+                65,
+                68
+              ],
+              [
+                67,
+                71,
+                72,
+                75,
+                70,
+                75,
+                70,
+                58
+              ],
+              [
+                69,
+                68,
+                64,
+                61,
+                58,
+                70,
+                96,
+                70
+              ],
+              [
+                72,
+                74,
+                73,
+                63,
+                55,
+                68,
+                72,
+                75
+              ]
+            ],
+            [
+              [
+                68,
+                73,
+                69,
+                80,
+                74,
+                72,
+                64,
+                67
+              ],
+              [
+                67,
+                70,
+                72,
+                76,
+                70,
+                76,
+                70,
+                59
+              ],
+              [
+                70,
+                68,
+                65,
+                61,
+                57,
+                70,
+                95,
+                70
+              ],
+              [
+                72,
+                74,
+                74,
+                62,
+                55,
+                68,
+                72,
+                75
+              ]
+            ],
+            [
+              [
+                1,
+                35,
+                2,
+                0,
+                1,
+                15,
+                0,
+                4
+              ],
+              [
+                6,
+                33,
+                9,
+                0,
+                0,
+                21,
+                0,
+                3
+              ],
+              [
+                3,
+                36,
+                18,
+                1,
+                2,
+                14,
+                4,
+                7
+              ],
+              [
+                11,
+                35,
+                11,
+                0,
+                1,
+                20,
+                10,
+                9
+              ]
+            ]
+          ],
+          [
+            [
+              [
+                8,
+                6,
+                0,
+                7,
+                6,
+                8,
+                9,
+                12
+              ],
+              [
+                8,
+                4,
+                0,
+                11,
+                9,
+                7,
+                10,
+                11
+              ],
+              [
+                5,
+                9,
+                3,
+                6,
+                10,
+                9,
+                10,
+                7
+              ],
+              [
+                8,
+                4,
+                1,
+                6,
+                8,
+                9,
+                8,
+                10
+              ]
+            ],
+            [
+              [
+                0,
+                1,
+                0,
+                7,
+                1,
+                0,
+                4,
+                3
+              ],
+              [
+                0,
+                0,
+                0,
+                8,
+                0,
+                0,
+                5,
+                2
+              ],
+              [
+                0,
+                0,
+                1,
+                3,
+                3,
+                0,
+                4,
+                1
+              ],
+              [
+                1,
+                0,
+                0,
+                3,
+                0,
+                1,
+                7,
+                4
+              ]
+            ],
+            [
+              [
+                168,
+                192,
+                0,
+                199,
+                189,
+                202,
+                203,
+                180
+              ],
+              [
+                187,
+                172,
+                140,
+                174,
+                146,
+                172,
+                196,
+                159
+              ],
+              [
+                179,
+                201,
+                187,
+                188,
+                175,
+                175,
+                185,
+                165
+              ],
+              [
+                168,
+                157,
+                167,
+                143,
+                181,
+                163,
+                170,
+                170
+              ]
+            ],
+            [
+              [
+                168,
+                193,
+                0,
+                199,
+                192,
+                202,
+                200,
+                179
+              ],
+              [
+                182,
+                171,
+                141,
+                171,
+                144,
+                171,
+                195,
+                159
+              ],
+              [
+                179,
+                201,
+                187,
+                189,
+                174,
+                172,
+                186,
+                165
+              ],
+              [
+                167,
+                155,
+                166,
+                144,
+                182,
+                163,
+                169,
+                171
+              ]
+            ],
+            [
+              [
+                68,
+                183,
+                0,
+                0,
+                91,
+                187,
+                0,
+                1
+              ],
+              [
+                129,
+                160,
+                0,
+                0,
+                75,
+                131,
+                0,
+                60
+              ],
+              [
+                123,
+                191,
+                102,
+                89,
+                79,
+                148,
+                0,
+                76
+              ],
+              [
+                151,
+                151,
+                104,
+                0,
+                103,
+                132,
+                35,
+                69
+              ]
+            ]
+          ]
+        ]
+      },
+      "rsi_inventory": [
+        [
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          67,
+          54,
+          96,
+          96,
+          53,
+          96
+        ],
+        [
+          39,
+          29,
+          0,
+          3,
+          32,
+          31,
+          33,
+          39,
+          38,
+          26,
+          2,
+          28,
+          38,
+          36,
+          28,
+          41,
+          32,
+          36,
+          6,
+          18,
+          37,
+          38,
+          23,
+          32,
+          40,
+          20,
+          2,
+          12,
+          31,
+          36,
+          16,
+          32
+        ]
+      ],
+      "scenes": {
+        "730733": {
+          "ball_count": 1,
+          "first_lift": true,
+          "placements": 1,
+          "success": true,
+          "end_reason": "task_completed",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": false
+            }
+          ]
+        },
+        "730503": {
+          "ball_count": 1,
+          "first_lift": true,
+          "placements": 1,
+          "success": true,
+          "end_reason": "task_completed",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": false
+            }
+          ]
+        },
+        "730263": {
+          "ball_count": 1,
+          "first_lift": true,
+          "placements": 1,
+          "success": true,
+          "end_reason": "task_completed",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": false
+            }
+          ]
+        },
+        "730643": {
+          "ball_count": 1,
+          "first_lift": true,
+          "placements": 1,
+          "success": true,
+          "end_reason": "task_completed",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": false
+            }
+          ]
+        },
+        "730850": {
+          "ball_count": 1,
+          "first_lift": true,
+          "placements": 1,
+          "success": true,
+          "end_reason": "task_completed",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": false
+            }
+          ]
+        },
+        "730481": {
+          "ball_count": 2,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730460": {
+          "ball_count": 2,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730578": {
+          "ball_count": 2,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730744": {
+          "ball_count": 2,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "assist_drop",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730665": {
+          "ball_count": 2,
+          "first_lift": true,
+          "placements": 1,
+          "success": false,
+          "end_reason": "grasp_end_timeout",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": true
+            },
+            {
+              "task": 1,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730686": {
+          "ball_count": 3,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "assist_drop",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730877": {
+          "ball_count": 3,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730561": {
+          "ball_count": 3,
+          "first_lift": false,
+          "placements": 0,
+          "success": false,
+          "end_reason": "grasp_end_timeout",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730881": {
+          "ball_count": 3,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "assist_drop",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730917": {
+          "ball_count": 3,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730200": {
+          "ball_count": 4,
+          "first_lift": true,
+          "placements": 1,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": true
+            },
+            {
+              "task": 1,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730053": {
+          "ball_count": 4,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "assist_drop",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730821": {
+          "ball_count": 4,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730960": {
+          "ball_count": 4,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730979": {
+          "ball_count": 4,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "iteration": 47869,
+      "additional_s": 9000.332965692854,
+      "checkpoint": "logs/m1_multiball/cvae_student_dynamic_rsi_training_20261229_201603/restart_20261230_000000/train/checkpoint_00047869",
+      "score": [
+        11,
+        14,
+        22,
+        -0.0,
+        -8.656117324001677e-05
+      ],
+      "first_assisted_capture": 20,
+      "success": 6,
+      "placement_count": 7,
+      "per_target_possible_lift_placed": [
+        [
+          20,
+          20,
+          6
+        ],
+        [
+          15,
+          1,
+          1
+        ],
+        [
+          10,
+          0,
+          0
+        ],
+        [
+          5,
+          0,
+          0
+        ]
+      ],
+      "fixed_anchor_probe": {
+        "anchor_loss": 0.006234786473214626,
+        "anchor_leg_rmse": 0.05033521354198456,
+        "anchor_wheel_rmse": 0.5695067048072815,
+        "anchor_arm_rmse": 0.01769331283867359,
+        "anchor_latent_mse": 0.05274323374032974,
+        "draws": 2048,
+        "unique": 1808
+      },
+      "stage_rsi": {
+        "starts": [
+          6514,
+          7478,
+          2186,
+          5353
+        ],
+        "fraction": [
+          0.30254052296688494,
+          0.3473131763503785,
+          0.10152802935302586,
+          0.24861827132971065
+        ],
+        "flow": [
+          [
+            [
+              [
+                17171,
+                29758,
+                7607,
+                343,
+                19231,
+                82918,
+                302,
+                19266
+              ],
+              [
+                12199,
+                15459,
+                2199,
+                192,
+                6300,
+                33784,
+                103,
+                7514
+              ],
+              [
+                4554,
+                6854,
+                1099,
+                121,
+                3152,
+                16539,
+                64,
+                4460
+              ],
+              [
+                2383,
+                2592,
+                478,
+                43,
+                1780,
+                10613,
+                40,
+                2772
+              ]
+            ],
+            [
+              [
+                17171,
+                29758,
+                7607,
+                343,
+                19231,
+                82918,
+                302,
+                19266
+              ],
+              [
+                12199,
+                15459,
+                2199,
+                192,
+                6300,
+                33784,
+                103,
+                7514
+              ],
+              [
+                4554,
+                6854,
+                1099,
+                121,
+                3152,
+                16539,
+                64,
+                4460
+              ],
+              [
+                2383,
+                2592,
+                476,
+                40,
+                1780,
+                10613,
+                37,
+                2772
+              ]
+            ],
+            [
+              [
+                62,
+                78,
+                64,
+                70,
+                61,
+                67,
+                61,
+                63
+              ],
+              [
+                67,
+                73,
+                66,
+                69,
+                75,
+                65,
+                58,
+                65
+              ],
+              [
+                75,
+                69,
+                65,
+                65,
+                69,
+                80,
+                81,
+                58
+              ],
+              [
+                71,
+                80,
+                53,
+                66,
+                70,
+                66,
+                82,
+                72
+              ]
+            ],
+            [
+              [
+                62,
+                78,
+                66,
+                70,
+                61,
+                67,
+                62,
+                64
+              ],
+              [
+                66,
+                74,
+                66,
+                69,
+                75,
+                65,
+                58,
+                64
+              ],
+              [
+                74,
+                69,
+                65,
+                66,
+                70,
+                80,
+                82,
+                58
+              ],
+              [
+                70,
+                79,
+                54,
+                67,
+                70,
+                67,
+                82,
+                71
+              ]
+            ],
+            [
+              [
+                1,
+                39,
+                3,
+                0,
+                3,
+                16,
+                2,
+                2
+              ],
+              [
+                5,
+                38,
+                15,
+                0,
+                4,
+                9,
+                1,
+                5
+              ],
+              [
+                8,
+                36,
+                15,
+                4,
+                0,
+                17,
+                3,
+                8
+              ],
+              [
+                8,
+                41,
+                6,
+                0,
+                3,
+                21,
+                9,
+                3
+              ]
+            ]
+          ],
+          [
+            [
+              [
+                9,
+                7,
+                0,
+                1,
+                8,
+                8,
+                10,
+                11
+              ],
+              [
+                9,
+                7,
+                1,
+                11,
+                7,
+                6,
+                11,
+                9
+              ],
+              [
+                10,
+                7,
+                2,
+                7,
+                9,
+                8,
+                11,
+                12
+              ],
+              [
+                7,
+                9,
+                2,
+                11,
+                8,
+                8,
+                7,
+                8
+              ]
+            ],
+            [
+              [
+                0,
+                2,
+                0,
+                1,
+                0,
+                0,
+                5,
+                5
+              ],
+              [
+                0,
+                0,
+                0,
+                6,
+                0,
+                0,
+                4,
+                0
+              ],
+              [
+                0,
+                0,
+                2,
+                4,
+                1,
+                0,
+                4,
+                3
+              ],
+              [
+                1,
+                1,
+                0,
+                8,
+                1,
+                0,
+                4,
+                6
+              ]
+            ],
+            [
+              [
+                182,
+                180,
+                0,
+                187,
+                208,
+                200,
+                194,
+                183
+              ],
+              [
+                176,
+                177,
+                158,
+                169,
+                163,
+                155,
+                144,
+                180
+              ],
+              [
+                187,
+                183,
+                164,
+                150,
+                168,
+                160,
+                155,
+                184
+              ],
+              [
+                174,
+                156,
+                193,
+                139,
+                174,
+                166,
+                161,
+                183
+              ]
+            ],
+            [
+              [
+                182,
+                180,
+                0,
+                187,
+                207,
+                197,
+                196,
+                183
+              ],
+              [
+                179,
+                177,
+                159,
+                172,
+                163,
+                155,
+                145,
+                180
+              ],
+              [
+                189,
+                182,
+                167,
+                149,
+                168,
+                164,
+                155,
+                184
+              ],
+              [
+                174,
+                158,
+                192,
+                138,
+                172,
+                165,
+                161,
+                181
+              ]
+            ],
+            [
+              [
+                94,
+                171,
+                0,
+                0,
+                109,
+                172,
+                3,
+                1
+              ],
+              [
+                122,
+                171,
+                0,
+                0,
+                86,
+                128,
+                0,
+                48
+              ],
+              [
+                133,
+                178,
+                69,
+                63,
+                76,
+                145,
+                0,
+                94
+              ],
+              [
+                145,
+                153,
+                108,
+                0,
+                108,
+                135,
+                45,
+                74
+              ]
+            ]
+          ]
+        ]
+      },
+      "rsi_inventory": [
+        [
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          69,
+          57,
+          96,
+          96,
+          56,
+          96
+        ],
+        [
+          48,
+          34,
+          0,
+          3,
+          40,
+          39,
+          38,
+          45,
+          47,
+          33,
+          3,
+          33,
+          45,
+          42,
+          35,
+          50,
+          42,
+          43,
+          6,
+          21,
+          45,
+          46,
+          30,
+          41,
+          46,
+          28,
+          4,
+          15,
+          38,
+          44,
+          19,
+          34
+        ]
+      ],
+      "scenes": {
+        "730733": {
+          "ball_count": 1,
+          "first_lift": true,
+          "placements": 1,
+          "success": true,
+          "end_reason": "task_completed",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": false
+            }
+          ]
+        },
+        "730503": {
+          "ball_count": 1,
+          "first_lift": true,
+          "placements": 1,
+          "success": true,
+          "end_reason": "task_completed",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": false
+            }
+          ]
+        },
+        "730263": {
+          "ball_count": 1,
+          "first_lift": true,
+          "placements": 1,
+          "success": true,
+          "end_reason": "task_completed",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": false
+            }
+          ]
+        },
+        "730643": {
+          "ball_count": 1,
+          "first_lift": true,
+          "placements": 1,
+          "success": true,
+          "end_reason": "task_completed",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": false
+            }
+          ]
+        },
+        "730850": {
+          "ball_count": 1,
+          "first_lift": true,
+          "placements": 1,
+          "success": true,
+          "end_reason": "task_completed",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": false
+            }
+          ]
+        },
+        "730481": {
+          "ball_count": 2,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730460": {
+          "ball_count": 2,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "assist_drop",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730578": {
+          "ball_count": 2,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730744": {
+          "ball_count": 2,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730665": {
+          "ball_count": 2,
+          "first_lift": true,
+          "placements": 2,
+          "success": true,
+          "end_reason": "task_completed",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": true
+            },
+            {
+              "task": 1,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": false
+            }
+          ]
+        },
+        "730686": {
+          "ball_count": 3,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730877": {
+          "ball_count": 3,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730561": {
+          "ball_count": 3,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730881": {
+          "ball_count": 3,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730917": {
+          "ball_count": 3,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730200": {
+          "ball_count": 4,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730053": {
+          "ball_count": 4,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730821": {
+          "ball_count": 4,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730960": {
+          "ball_count": 4,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730979": {
+          "ball_count": 4,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "iteration": 51162,
+      "additional_s": 10800.194763939246,
+      "checkpoint": "logs/m1_multiball/cvae_student_dynamic_rsi_training_20261229_201603/restart_20261230_000000/train/checkpoint_00051162",
+      "score": [
+        9,
+        23,
+        23,
+        -0.0,
+        -9.257301837074522e-05
+      ],
+      "first_assisted_capture": 19,
+      "success": 4,
+      "placement_count": 10,
+      "per_target_possible_lift_placed": [
+        [
+          20,
+          19,
+          10
+        ],
+        [
+          15,
+          0,
+          0
+        ],
+        [
+          10,
+          0,
+          0
+        ],
+        [
+          5,
+          0,
+          0
+        ]
+      ],
+      "fixed_anchor_probe": {
+        "anchor_loss": 0.005834454204887152,
+        "anchor_leg_rmse": 0.048751350492239,
+        "anchor_wheel_rmse": 0.5537420511245728,
+        "anchor_arm_rmse": 0.017087381333112717,
+        "anchor_latent_mse": 0.049172110855579376,
+        "draws": 2048,
+        "unique": 1808
+      },
+      "stage_rsi": {
+        "starts": [
+          6398,
+          7582,
+          2197,
+          5446
+        ],
+        "fraction": [
+          0.2958886370993849,
+          0.3506451463719188,
+          0.10160477269574064,
+          0.25186144383295567
+        ],
+        "flow": [
+          [
+            [
+              [
+                17084,
+                29804,
+                7520,
+                306,
+                19120,
+                81336,
+                266,
+                19168
+              ],
+              [
+                12418,
+                15993,
+                2287,
+                230,
+                6420,
+                34010,
+                111,
+                7552
+              ],
+              [
+                4737,
+                7450,
+                1095,
+                151,
+                3304,
+                16792,
+                51,
+                4570
+              ],
+              [
+                2352,
+                3190,
+                521,
+                44,
+                1774,
+                10060,
+                35,
+                2544
+              ]
+            ],
+            [
+              [
+                17084,
+                29804,
+                7520,
+                306,
+                19120,
+                81336,
+                266,
+                19168
+              ],
+              [
+                12418,
+                15993,
+                2287,
+                230,
+                6420,
+                34010,
+                111,
+                7552
+              ],
+              [
+                4737,
+                7450,
+                1095,
+                151,
+                3304,
+                16792,
+                51,
+                4570
+              ],
+              [
+                2352,
+                3190,
+                520,
+                41,
+                1774,
+                10060,
+                32,
+                2544
+              ]
+            ],
+            [
+              [
+                69,
+                70,
+                68,
+                65,
+                83,
+                66,
+                67,
+                86
+              ],
+              [
+                84,
+                65,
+                53,
+                58,
+                67,
+                61,
+                63,
+                77
+              ],
+              [
+                61,
+                60,
+                64,
+                68,
+                83,
+                70,
+                67,
+                73
+              ],
+              [
+                74,
+                70,
+                78,
+                68,
+                70,
+                56,
+                67,
+                66
+              ]
+            ],
+            [
+              [
+                69,
+                69,
+                67,
+                64,
+                83,
+                66,
+                67,
+                86
+              ],
+              [
+                85,
+                65,
+                53,
+                58,
+                67,
+                61,
+                63,
+                78
+              ],
+              [
+                62,
+                60,
+                64,
+                68,
+                83,
+                70,
+                65,
+                73
+              ],
+              [
+                75,
+                70,
+                78,
+                68,
+                70,
+                56,
+                64,
+                67
+              ]
+            ],
+            [
+              [
+                2,
+                34,
+                1,
+                0,
+                4,
+                17,
+                1,
+                1
+              ],
+              [
+                9,
+                37,
+                7,
+                0,
+                1,
+                15,
+                0,
+                3
+              ],
+              [
+                5,
+                37,
+                7,
+                4,
+                3,
+                17,
+                2,
+                2
+              ],
+              [
+                7,
+                36,
+                21,
+                0,
+                3,
+                10,
+                7,
+                12
+              ]
+            ]
+          ],
+          [
+            [
+              [
+                7,
+                7,
+                0,
+                0,
+                9,
+                9,
+                12,
+                9
+              ],
+              [
+                8,
+                6,
+                0,
+                13,
+                9,
+                10,
+                9,
+                9
+              ],
+              [
+                6,
+                7,
+                5,
+                8,
+                10,
+                6,
+                10,
+                12
+              ],
+              [
+                7,
+                6,
+                0,
+                12,
+                9,
+                12,
+                6,
+                8
+              ]
+            ],
+            [
+              [
+                2,
+                3,
+                0,
+                0,
+                0,
+                0,
+                3,
+                3
+              ],
+              [
+                0,
+                0,
+                0,
+                10,
+                2,
+                0,
+                2,
+                1
+              ],
+              [
+                0,
+                0,
+                1,
+                5,
+                0,
+                0,
+                5,
+                3
+              ],
+              [
+                2,
+                0,
+                0,
+                10,
+                1,
+                0,
+                4,
+                4
+              ]
+            ],
+            [
+              [
+                195,
+                201,
+                0,
+                203,
+                217,
+                199,
+                185,
+                180
+              ],
+              [
+                170,
+                167,
+                160,
+                187,
+                171,
+                161,
+                174,
+                171
+              ],
+              [
+                168,
+                173,
+                160,
+                194,
+                166,
+                173,
+                186,
+                168
+              ],
+              [
+                166,
+                164,
+                171,
+                142,
+                161,
+                178,
+                159,
+                176
+              ]
+            ],
+            [
+              [
+                196,
+                201,
+                0,
+                203,
+                218,
+                202,
+                186,
+                181
+              ],
+              [
+                171,
+                168,
+                159,
+                187,
+                173,
+                162,
+                174,
+                172
+              ],
+              [
+                168,
+                174,
+                160,
+                195,
+                167,
+                173,
+                186,
+                168
+              ],
+              [
+                167,
+                164,
+                171,
+                142,
+                163,
+                179,
+                160,
+                178
+              ]
+            ],
+            [
+              [
+                92,
+                183,
+                0,
+                0,
+                123,
+                181,
+                41,
+                3
+              ],
+              [
+                122,
+                159,
+                0,
+                0,
+                86,
+                134,
+                0,
+                62
+              ],
+              [
+                114,
+                168,
+                59,
+                85,
+                66,
+                163,
+                0,
+                79
+              ],
+              [
+                130,
+                159,
+                102,
+                0,
+                95,
+                138,
+                62,
+                108
+              ]
+            ]
+          ]
+        ]
+      },
+      "rsi_inventory": [
+        [
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          96,
+          70,
+          60,
+          96,
+          96,
+          59,
+          96
+        ],
+        [
+          53,
+          38,
+          0,
+          3,
+          49,
+          48,
+          47,
+          51,
+          55,
+          39,
+          3,
+          36,
+          52,
+          52,
+          42,
+          58,
+          48,
+          50,
+          10,
+          24,
+          55,
+          52,
+          35,
+          50,
+          51,
+          34,
+          4,
+          17,
+          46,
+          56,
+          21,
+          38
+        ]
+      ],
+      "scenes": {
+        "730733": {
+          "ball_count": 1,
+          "first_lift": true,
+          "placements": 1,
+          "success": true,
+          "end_reason": "task_completed",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": false
+            }
+          ]
+        },
+        "730503": {
+          "ball_count": 1,
+          "first_lift": false,
+          "placements": 0,
+          "success": false,
+          "end_reason": "grasp_end_timeout",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730263": {
+          "ball_count": 1,
+          "first_lift": true,
+          "placements": 1,
+          "success": true,
+          "end_reason": "task_completed",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": false
+            }
+          ]
+        },
+        "730643": {
+          "ball_count": 1,
+          "first_lift": true,
+          "placements": 1,
+          "success": true,
+          "end_reason": "task_completed",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": false
+            }
+          ]
+        },
+        "730850": {
+          "ball_count": 1,
+          "first_lift": true,
+          "placements": 1,
+          "success": true,
+          "end_reason": "task_completed",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": false
+            }
+          ]
+        },
+        "730481": {
+          "ball_count": 2,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730460": {
+          "ball_count": 2,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730578": {
+          "ball_count": 2,
+          "first_lift": true,
+          "placements": 1,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": true
+            },
+            {
+              "task": 1,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730744": {
+          "ball_count": 2,
+          "first_lift": true,
+          "placements": 1,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": true
+            },
+            {
+              "task": 1,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730665": {
+          "ball_count": 2,
+          "first_lift": true,
+          "placements": 1,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": true
+            },
+            {
+              "task": 1,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730686": {
+          "ball_count": 3,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "assist_drop",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730877": {
+          "ball_count": 3,
+          "first_lift": true,
+          "placements": 1,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": true
+            },
+            {
+              "task": 1,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730561": {
+          "ball_count": 3,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730881": {
+          "ball_count": 3,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730917": {
+          "ball_count": 3,
+          "first_lift": true,
+          "placements": 1,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": true
+            },
+            {
+              "task": 1,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730200": {
+          "ball_count": 4,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730053": {
+          "ball_count": 4,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730821": {
+          "ball_count": 4,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730960": {
+          "ball_count": 4,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730979": {
+          "ball_count": 4,
+          "first_lift": true,
+          "placements": 1,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": true
+            },
+            {
+              "task": 1,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "resume_evaluations": [
+    {
+      "iteration": 31716,
+      "additional_s": 150.66212020406965,
+      "checkpoint": "logs/m1_multiball/cvae_student_dynamic_rsi_training_20261229_201603/train/checkpoint_00031716",
+      "score": [
+        8,
+        12,
+        20,
+        -0.0,
+        -8.634977752045607e-05
+      ],
+      "first_assisted_capture": 19,
+      "success": 3,
+      "placement_count": 5,
+      "per_target_possible_lift_placed": [
+        [
+          20,
+          19,
+          5
+        ],
+        [
+          15,
+          1,
+          0
+        ],
+        [
+          10,
+          0,
+          0
+        ],
+        [
+          5,
+          0,
+          0
+        ]
+      ],
+      "fixed_anchor_probe": {
+        "anchor_loss": 0.007972330786287785,
+        "anchor_leg_rmse": 0.05810796096920967,
+        "anchor_wheel_rmse": 0.6347014307975769,
+        "anchor_arm_rmse": 0.0197958555072546,
+        "anchor_latent_mse": 0.06710083782672882,
+        "draws": 2048,
+        "unique": 1808
+      },
+      "cumulative_rsi": {
+        "starts": {
+          "birth": 2433,
+          "teacher_reference": 3696,
+          "student_visited": 831,
+          "student_failure": 1249
+        },
+        "actual_fraction": {
+          "birth": 0.29638200998306274,
+          "teacher_reference": 0.45023754239082336,
+          "student_visited": 0.10123036056756973,
+          "student_failure": 0.15215007960796356
+        },
+        "flow_by_pool_target_phase": [
+          [
+            [
+              [
+                7146,
+                11625,
+                2345,
+                140,
+                7105,
+                28035,
+                122,
+                6582
+              ],
+              [
+                4904,
+                6645,
+                641,
+                69,
+                2376,
+                12037,
+                37,
+                2454
+              ],
+              [
+                1982,
+                2769,
+                346,
+                58,
+                1295,
+                5814,
+                22,
+                1374
+              ],
+              [
+                876,
+                1112,
+                137,
+                9,
+                565,
+                3436,
+                13,
+                744
+              ]
+            ],
+            [
+              [
+                7050,
+                11529,
+                2249,
+                44,
+                7009,
+                27939,
+                26,
+                6486
+              ],
+              [
+                4808,
+                6549,
+                545,
+                16,
+                2280,
+                11941,
+                1,
+                2358
+              ],
+              [
+                1886,
+                2673,
+                250,
+                16,
+                1199,
+                5718,
+                0,
+                1278
+              ],
+              [
+                780,
+                1016,
+                83,
+                0,
+                469,
+                3340,
+                0,
+                648
+              ]
+            ],
+            [
+              [
+                40,
+                21,
+                21,
+                24,
+                21,
+                22,
+                23,
+                29
+              ],
+              [
+                27,
+                30,
+                22,
+                28,
+                33,
+                34,
+                24,
+                25
+              ],
+              [
+                20,
+                27,
+                21,
+                27,
+                21,
+                18,
+                25,
+                20
+              ],
+              [
+                35,
+                34,
+                30,
+                28,
+                24,
+                23,
+                27,
+                27
+              ]
+            ],
+            [
+              [
+                40,
+                20,
+                21,
+                24,
+                21,
+                22,
+                23,
+                28
+              ],
+              [
+                27,
+                30,
+                21,
+                26,
+                32,
+                34,
+                24,
+                25
+              ],
+              [
+                20,
+                27,
+                21,
+                27,
+                20,
+                17,
+                24,
+                20
+              ],
+              [
+                35,
+                33,
+                29,
+                28,
+                24,
+                23,
+                27,
+                27
+              ]
+            ],
+            [
+              [
+                2,
+                11,
+                0,
+                0,
+                1,
+                5,
+                0,
+                1
+              ],
+              [
+                2,
+                7,
+                4,
+                0,
+                0,
+                11,
+                0,
+                0
+              ],
+              [
+                3,
+                15,
+                1,
+                1,
+                0,
+                2,
+                0,
+                1
+              ],
+              [
+                8,
+                18,
+                10,
+                0,
+                2,
+                9,
+                8,
+                3
+              ]
+            ]
+          ],
+          [
+            [
+              [
+                3,
+                4,
+                0,
+                0,
+                4,
+                2,
+                6,
+                6
+              ],
+              [
+                4,
+                5,
+                1,
+                4,
+                2,
+                5,
+                3,
+                4
+              ],
+              [
+                4,
+                1,
+                0,
+                1,
+                5,
+                3,
+                2,
+                0
+              ],
+              [
+                7,
+                3,
+                0,
+                3,
+                2,
+                4,
+                2,
+                2
+              ]
+            ],
+            [
+              [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            [
+              [
+                38,
+                45,
+                0,
+                0,
+                52,
+                53,
+                55,
+                66
+              ],
+              [
+                46,
+                37,
+                41,
+                44,
+                36,
+                40,
+                35,
+                50
+              ],
+              [
+                62,
+                17,
+                0,
+                62,
+                61,
+                46,
+                45,
+                0
+              ],
+              [
+                48,
+                57,
+                0,
+                48,
+                28,
+                56,
+                47,
+                34
+              ]
+            ],
+            [
+              [
+                37,
+                43,
+                0,
+                0,
+                49,
+                53,
+                54,
+                65
+              ],
+              [
+                45,
+                35,
+                41,
+                41,
+                36,
+                39,
+                35,
+                50
+              ],
+              [
+                60,
+                16,
+                0,
+                61,
+                60,
+                45,
+                44,
+                0
+              ],
+              [
+                47,
+                57,
+                0,
+                48,
+                26,
+                55,
+                47,
+                34
+              ]
+            ],
+            [
+              [
+                11,
+                43,
+                0,
+                0,
+                0,
+                19,
+                0,
+                0
+              ],
+              [
+                44,
+                28,
+                0,
+                0,
+                9,
+                23,
+                0,
+                18
+              ],
+              [
+                18,
+                16,
+                0,
+                57,
+                37,
+                32,
+                0,
+                0
+              ],
+              [
+                44,
+                57,
+                0,
+                0,
+                0,
+                40,
+                0,
+                14
+              ]
+            ]
+          ]
+        ],
+        "teacher_attempted_accepted": [
+          [
+            [
+              4,
+              4,
+              6,
+              0,
+              5,
+              4,
+              6,
+              8
+            ],
+            [
+              6,
+              5,
+              5,
+              4,
+              4,
+              6,
+              4,
+              4
+            ],
+            [
+              5,
+              2,
+              6,
+              4,
+              6,
+              5,
+              3,
+              3
+            ],
+            [
+              8,
+              4,
+              4,
+              3,
+              5,
+              6,
+              3,
+              2
+            ]
+          ],
+          [
+            [
+              3,
+              4,
+              0,
+              0,
+              4,
+              2,
+              6,
+              7
+            ],
+            [
+              4,
+              5,
+              1,
+              4,
+              2,
+              5,
+              4,
+              4
+            ],
+            [
+              4,
+              1,
+              0,
+              2,
+              5,
+              3,
+              3,
+              0
+            ],
+            [
+              7,
+              3,
+              0,
+              3,
+              2,
+              4,
+              3,
+              2
+            ]
+          ]
+        ],
+        "repeat_draws": [
+          97,
+          1159
+        ],
+        "first_label_matches": [
+          831,
+          1249
+        ]
+      },
+      "scenes": {
+        "730733": {
+          "ball_count": 1,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730503": {
+          "ball_count": 1,
+          "first_lift": true,
+          "placements": 1,
+          "success": true,
+          "end_reason": "task_completed",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": false
+            }
+          ]
+        },
+        "730263": {
+          "ball_count": 1,
+          "first_lift": true,
+          "placements": 1,
+          "success": true,
+          "end_reason": "task_completed",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": false
+            }
+          ]
+        },
+        "730643": {
+          "ball_count": 1,
+          "first_lift": true,
+          "placements": 1,
+          "success": true,
+          "end_reason": "task_completed",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": false
+            }
+          ]
+        },
+        "730850": {
+          "ball_count": 1,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730481": {
+          "ball_count": 2,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730460": {
+          "ball_count": 2,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730578": {
+          "ball_count": 2,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730744": {
+          "ball_count": 2,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730665": {
+          "ball_count": 2,
+          "first_lift": true,
+          "placements": 1,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": true
+            },
+            {
+              "task": 1,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730686": {
+          "ball_count": 3,
+          "first_lift": false,
+          "placements": 0,
+          "success": false,
+          "end_reason": "grasp_end_timeout",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730877": {
+          "ball_count": 3,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730561": {
+          "ball_count": 3,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730881": {
+          "ball_count": 3,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730917": {
+          "ball_count": 3,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730200": {
+          "ball_count": 4,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730053": {
+          "ball_count": 4,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730821": {
+          "ball_count": 4,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730960": {
+          "ball_count": 4,
+          "first_lift": true,
+          "placements": 0,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        },
+        "730979": {
+          "ball_count": 4,
+          "first_lift": true,
+          "placements": 1,
+          "success": false,
+          "end_reason": "severe_tracking",
+          "per_target": [
+            {
+              "task": 0,
+              "contact": false,
+              "assisted_capture": true,
+              "lift": true,
+              "held": true,
+              "release": true,
+              "placed": true,
+              "switched": true
+            },
+            {
+              "task": 1,
+              "contact": false,
+              "assisted_capture": false,
+              "lift": false,
+              "held": false,
+              "release": false,
+              "placed": false,
+              "switched": false
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

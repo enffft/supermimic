@@ -4,6 +4,7 @@
 import argparse
 import json
 from collections import Counter
+from itertools import chain, pairwise
 from pathlib import Path
 
 import numpy as np
@@ -45,11 +46,13 @@ def verify_migration(old, new):
             same(old_job, {key: new_job[key] for key in old_job}, f"pending.{cell}")
 
 
-def verified_batches(directory):
+def verified_batches(directories):
     draws = np.zeros((4, 8), dtype=np.int64)
     batches, transitions, invalid = 0, 0, 0
     throughput, memory, cuda = [], [], []
-    for block in stream(directory / "training.jsonl"):
+    for block in chain.from_iterable(
+        stream(directory / "training.jsonl") for directory in directories
+    ):
         transitions += block["valid_transitions"]
         invalid += block["invalid_transitions"]
         throughput.append(block["valid_samples_s"])
@@ -86,11 +89,12 @@ def verified_batches(directory):
     }
 
 
-def check_queue(directory, training_count):
+def check_queue(directories, training_count):
     totals = Counter()
     phase_checks = np.zeros((2, 4, 8), dtype=int)
     evictions = []
-    for branch in stream(directory / "teacher_gait_recovery.jsonl"):
+    logs = (directory / "teacher_gait_recovery.jsonl" for directory in directories)
+    for branch in chain.from_iterable(stream(log) for log in logs if log.is_file()):
         before, pending = branch["pending_before"], branch["pending_retained"]
         attempts = branch["collected"]
         assert pending == before - attempts and 0 < attempts <= branch["branch_capacity"] == 8
@@ -117,8 +121,20 @@ def check_queue(directory, training_count):
     return dict(totals) | {"by_target_phase": phase_checks.tolist(), "evictions": evictions}
 
 
-def checkpoint_reports(directory, start, validation):
-    evaluations = evaluation(directory, start, set(validation))
+def checkpoint_reports(directories, start, validation, *, technical):
+    by_iteration = {}
+    for directory in directories:
+        for item in evaluation(directory, start, set(validation)):
+            prior = by_iteration.setdefault(item["iteration"], item)
+            for key in ("score", "scenes", "fixed_anchor_probe"):
+                same(prior[key], item[key], key)
+    all_evaluations = sorted(by_iteration.values(), key=lambda item: item["iteration"])
+    evaluations = [
+        item
+        for item in all_evaluations
+        if technical or abs(item["additional_s"] - 1800 * round(item["additional_s"] / 1800)) < 10
+    ]
+    resume_evaluations = [item for item in all_evaluations if item not in evaluations]
     previous = None
     for item in evaluations:
         checkpoint = Path(item["checkpoint"])
@@ -141,12 +157,14 @@ def checkpoint_reports(directory, start, validation):
         item["pending_depth"] = report["pending_depth"]
         item["failure_states"] = report["failure_states"]
         previous = new
-    return evaluations
+    return evaluations, resume_evaluations
 
 
-def audit(directory, source, *, migration=False, technical=False):
+def audit(directory, source, *, migration=False, technical=False, continuations=()):
+    directories = (directory, *continuations)
+    last = directories[-1]
     first = load(min(directory.glob("checkpoint_*")) / "state.pt")
-    latest = load(directory / "latest/state.pt")
+    latest = load(last / "latest/state.pt")
     meta = read(directory / "student_rsi_resume.json")
     training, validation = (meta[k + "_layout_ids"] for k in ("training", "validation"))
     if migration:
@@ -159,6 +177,26 @@ def audit(directory, source, *, migration=False, technical=False):
     assert latest["anchor_reference"] == source["anchor_reference"]
     start = source["elapsed_s"]
     assert first["student_rsi_interval_origin"] == latest["student_rsi_interval_origin"] == start
+    for previous, continuation in pairwise(directories):
+        paused = load(previous / "latest/state.pt")
+        resumed = load(min(continuation.glob("checkpoint_*")) / "state.pt")
+        for key in (
+            "contract",
+            "iteration",
+            "physical",
+            "student",
+            "optimizer",
+            "student_rsi",
+            "anchor_reference",
+            "student_rsi_interval_origin",
+            "development_contract",
+        ):
+            same(paused[key], resumed[key], key)
+        assert abs(paused["elapsed_s"] - resumed["elapsed_s"]) < 1
+        assert resumed["student_rsi_interval_origin"] == start
+        continuation_meta = read(continuation / "student_rsi_resume.json")
+        for key in ("training_layout_ids", "validation_layout_ids"):
+            same(meta[key], continuation_meta[key], key)
     elapsed = latest["elapsed_s"] - start
     planned = 300 if technical else 10800
     assert planned <= elapsed < planned + 10
@@ -168,38 +206,41 @@ def audit(directory, source, *, migration=False, technical=False):
         for entry in pool.values():
             assert 0 <= entry["failures"] <= entry["results"] <= entry["starts"]
     first_report, final_report = (
-        read(p / "student_rsi.json")
-        for p in (min(directory.glob("checkpoint_*")), directory / "latest")
+        read(p / "student_rsi.json") for p in (min(directory.glob("checkpoint_*")), last / "latest")
     )
     for field in ("repeat_draws", "first_label_matches"):
         assert final_report[field][1] > first_report[field][1]
     initial_flow = np.array(first_report["flow_by_pool_target_phase"])
     final_flow = np.array(final_report["flow_by_pool_target_phase"])
     assert (final_flow - initial_flow)[1, 3].sum() > 0
-    batch = verified_batches(directory)
+    batch = verified_batches(directories)
     if technical:
         assert batch["invalid_transitions"] == 0
-    assert read(directory / "summary.json")["frozen_verified"]
-    stages = checkpoint_reports(directory, start, validation)
+    assert all(read(segment / "summary.json")["frozen_verified"] for segment in directories)
+    stages, resume_evaluations = checkpoint_reports(
+        directories, start, validation, technical=technical
+    )
     if not technical:
         assert len(stages) == 7
         assert all(abs(row["additional_s"] - 1800 * i) < 10 for i, row in enumerate(stages))
     candidate = max(stages[1:], key=lambda row: row["score"])
-    best = load(directory / "best.pt")["iteration"]
+    best = load(last / "best.pt")["iteration"]
     return {
         "directory": str(directory),
+        "continuations": [str(segment) for segment in continuations],
         "source_iteration": source["iteration"],
-        "final_checkpoint": str((directory / "latest").resolve()),
+        "final_checkpoint": str((last / "latest").resolve()),
         "elapsed_s": elapsed,
         "best_iteration": best,
         "best_this_run_iteration": candidate["iteration"],
         "best_this_run_checkpoint": candidate["checkpoint"],
         "final_iteration": latest["iteration"],
         "batches": batch,
-        "teacher_queue": check_queue(directory, len(training)),
+        "teacher_queue": check_queue(directories, len(training)),
         "rsi": final_report,
         "inventory": inventory,
         "evaluations": stages,
+        "resume_evaluations": resume_evaluations,
         "training_layouts": training,
         "validation_layouts": validation,
     }
@@ -210,7 +251,10 @@ def main():
     for name in ("origin", "previous", "smoke", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--formal", type=Path)
+    parser.add_argument("--continuation", action="append", type=Path, default=[])
     args = parser.parse_args()
+    if args.continuation and args.formal is None:
+        parser.error("--continuation requires --formal")
     torch.set_num_threads(1)
     previous = load(args.previous)
     anchor = verify_anchor(
@@ -221,7 +265,9 @@ def main():
         "technical": audit(args.smoke, previous, migration=True, technical=True),
     }
     if args.formal:
-        result["formal"] = audit(args.formal, load(args.smoke / "latest/state.pt"))
+        result["formal"] = audit(
+            args.formal, load(args.smoke / "latest/state.pt"), continuations=args.continuation
+        )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2) + "\n")
 

@@ -221,3 +221,49 @@ resume="$run/train/latest/state.pt"
 - 统一监督、独立 Teacher 分支和 checkpoint 接线。[student_adaptive_expert.py](../src/supermimic/sugarv2/student_adaptive_expert.py) · [adaptive_expert_recovery.py](../src/supermimic/sugarv2/adaptive_expert_recovery.py) · [student_dagger_train.py](../src/supermimic/sugarv2/student_dagger_train.py) · [student_gait_recovery.py](../src/supermimic/sugarv2/student_gait_recovery.py) · [student_rsi.py](../src/supermimic/sugarv2/student_rsi.py) · [tracking_rsi.py](../src/supermimic/sugarv2/tracking_rsi.py)
 - 训练、评测和回归入口。[m1_student_dagger.py](../scripts/m1_student_dagger.py) · [audit_m1_distillation_physics.py](../scripts/audit_m1_distillation_physics.py) · [audit_m1_replanned_recovery.py](../scripts/audit_m1_replanned_recovery.py) · [test_m1_adaptive_expert.py](../tests/test_m1_adaptive_expert.py)
 
+## 追加 30 分钟续训
+
+续训起点为正式第 30 分钟的 `train/checkpoint_00033014/state.pt`。恢复后重存的同迭代 checkpoint 与源一致，包括完整 Student、AdamW、物理现场、采集器、RSI 条目及候选、抽样 RNG、已验证纠偏区及尚未完成的专家分支。普通纠偏区等距检查了 4,096 行。20 场无扰动验证逐项一致。续训保留原评测时钟原点，并在累计 40、50、60 分钟保存。 [恢复逐项核验](results/m1_adaptive_expert_distillation/continue_resume_verification.json)
+
+```bash
+run="$base/cvae_adaptive_expert_20261230_220044"
+gate="$run/replan_verified/gate.json"
+resume="$run/train/checkpoint_00033014/state.pt"
+"$py" -u scripts/m1_student_dagger.py train "${opts[@]}" \
+  --replanned-recovery-gate "$gate" --resume "$resume" \
+  --max-minutes "$(budget "$resume" 1800)" --output "$run/continue_30"
+```
+
+追加段在收到停训要求后使用训练入口的 `stop_requested` 退出。梯度更新止于第 35364 次迭代，累计有效训练 3,453.8 秒，约 57 分 34 秒。追加段有效训练约 27 分 34 秒。退出流程完成同一 20 场开发评测并写出完整状态。续训的独立固定旋转面板评测未启动，表内没有 60 分钟结果。
+
+| 累计有效时间 | 迭代 | 首抓／20 | 首投／20 | 次投／15 | 三投／10 | 四投／5 | 总投／50 | 完整／20 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 30 分钟，续训起点 | 33014 | 20 | 18 | 2 | 0 | 0 | 20 | 7 |
+| 40 分钟 | 33896 | 20 | 11 | 2 | 0 | 0 | 13 | 5 |
+| 50 分钟 | 34714 | 17 | 7 | 0 | 0 | 0 | 7 | 3 |
+| 57 分 34 秒，停止点 | 35364 | 20 | 13 | 0 | 0 | 0 | 13 | 4 |
+
+停止点的 16 场失败中，14 场是严重失跟，2 场是抓取结束超时。8 场严重失跟发生在当前球已抬升、未释放时。730481 与 730578 各投放一球后在第二球阶段严重失跟。730744 在首球抬升后、释放前严重失跟。Anchor 固定腿 RMSE 进一步降至 0.05232 rad，仍与真实持球和投放退化同时出现。综合开发排名的本轮 Best 保持为 33014。 [续训逐场及扰动评测](results/m1_adaptive_expert_distillation/birth_continuation.json.gz) · [累计任务曲线](results/m1_adaptive_expert_distillation/continuation_progress.png)
+
+追加段累计 19,251,200 个 transition、9,400 次 AdamW 更新，无数值故障。实际纠偏抽取为 Student 实访 6,309,585 条、原参考 Teacher 2,814,729 条、重规划 Teacher 501,286 条。69 个扩展专家候选中，17 个由原参考完成任务事件，52 个进入重规划尝试，11 个通过几何，10 个通过闭环任务，产出 3,370 条新参考监督。几何拒收中，26 个目标球已移动或偏移、12 个没有安全合流点、2 个与球碰撞、1 个轮目标超出工作区。另有一例通过几何后没有完成闭环任务。追加段端到端吞吐中位数为 13,035 transition/s。两段共完成 19,460 次更新、39,854,080 个实际 transition 和 775,078 次重规划标签抽取。两段保存时的冻结权重核对均通过。 [续训测量与停止状态](results/m1_adaptive_expert_distillation/continuation_summary.json.gz)
+
+### 结论与保留策略
+
+- **Q1，专家纠偏边界。** 重规划扩大了冻结 Teacher 在严重空载偏离上的真实恢复边界，原参考 1/41，重规划 25/41。严重持球面板为 0/16。在线出现了较早持球偏离下的成功投放和阶段切换。保留原参考优先、真实任务通过后才接纳标签的专家入口。
+- **Q2，蒸馏。** 新框架能持续产生有效专家样本并执行监督更新。30 分钟固定困难旋转为 0/8，三条同状态新 Command 对照中，Final 通过 1/3，30499 通过 2/3。追加段提高了重规划标签的抽取占比，整任务仍发生退化。当前证据支持简化数据组织和物理验证，未支持更稳定的策略迁移。
+- **Q3，技能保持和长时序。** 30 分钟保持了正常旋转、首球投放及完整任务数，后续球次未恢复到历史基线。停止点保有 20/20 首抓，但只有 13/50 总投放、4/20 完整任务，第二球投放为零。30499 继续作为原 Command 协议下的可靠基线。后续实验若重启，优先对固定的持球运输、投放后撤离和下一球接近窗口做匹配数据与更新预算的对照，用真实阶段衔接和完整任务来筛选训练改动。
+
+### Checkpoint 与日志
+
+以下均位于 `/home/yifeiy/ws_supermimic_sugarv2/logs/m1_multiball/cvae_adaptive_expert_20261230_220044`。
+
+| 资产 | 路径 |
+| --- | --- |
+| 30 分钟 Best／Final 完整状态 | `train/checkpoint_00033014/state.pt` |
+| 30 分钟 Best 和 Final 权重 | `train/best.pt`、`train/final.pt` |
+| 40 与 50 分钟完整状态 | `continue_30/checkpoint_00033896/state.pt`、`continue_30/checkpoint_00034714/state.pt` |
+| 追加段 Best 完整状态和权重 | `continue_30/best_state/state.pt`、`continue_30/best.pt`，均对应 33014 |
+| 停止点完整状态与权重 | `continue_30/checkpoint_00035364/state.pt`、`continue_30/final.pt` |
+| 停止点自动评测 | `continue_30/development_00035364/results.json` |
+| 追加段训练、Teacher 与重规划日志 | `continue_30.log`、`continue_30/training.jsonl`、`continue_30/teacher_gait_recovery.jsonl`、`continue_30/replanned_recovery/` |
+| 续训状态一致性检查 | `continue_resume_verification.json` |

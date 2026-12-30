@@ -153,11 +153,15 @@ def audit(directory, expected_seconds):
                 and serial == item["failure_rsi_id"], "Invalid persistent case ID or training layout")
     boundaries = evaluations(directory)
     branch = [json.loads(row) for row in (directory / "teacher_gait_recovery.jsonl").read_text().splitlines()]
+    rsi_evictions = {job["eviction"]["id"]: job["eviction"] for row in branch
+                     for job in row["cases"] if job.get("eviction") is not None}
     return {
         "initial": str(initial.resolve()), "final": str(latest.resolve()), "seconds": seconds,
         "batches": batches, "transitions": totals, "exposures": exposures, "starts": delta,
         "matched_labels": matches, "repeat_draws": repeats, "anchor": last_state["anchor_reference"],
         "inventory": inventory, "import_reference": stages["import_reference"],
+        "case_rsi_evictions": {i: rsi_evictions[int(i)] for i in last["cases"]
+                               if int(i) in rsi_evictions},
         "valid_samples_s_median": median(throughput), "peak_rss_mib": max(memory), "cuda_mib": max(cuda),
         "teacher_checked": sum(row["collected"] for row in branch),
         "teacher_accepted": sum(row["accepted"] for row in branch),
@@ -179,11 +183,11 @@ def main():
         smoke["anchor"], Path(manifest["source_checkpoint"]), manifest["references"])}
     if args.formal:
         formal = audit(args.formal, 1800)
+        before, after = [torch.load(Path(item) / "state.pt", map_location="cpu", mmap=True,
+                                    weights_only=True) for item in (smoke["final"], formal["initial"])]
         for key in ("persistent_recovery", "student_rsi", "gait_recovery", "physical", "optimizer",
-                    "student", "replay", "rng", "anchor_reference"):
-            previous, resumed = [torch.load(Path(item) / "state.pt", map_location="cpu", mmap=True,
-                                           weights_only=True)[key]
-                                 for item in (smoke["final"], formal["initial"])]
+                    "student", "replay", "rng", "anchor_reference", "expert_rng", "collector", "contract"):
+            previous, resumed = before[key], after[key]
             if key == "persistent_recovery":
                 # Beginning-of-stage evaluation refreshes this informational field only.
                 for state in (previous, resumed):

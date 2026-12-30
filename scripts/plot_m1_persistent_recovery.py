@@ -28,12 +28,18 @@ def main():
     ax.legend(loc="best")
     ax = axes[0, 1]
     cases = rows[0]["cases"]
+    by_exposure = {}
     for serial in map(str, cases["panel"]):
-        amounts = [(row["cases"]["cases"][serial]["total_supervised_draws"] -
-                    cases["cases"][serial]["total_supervised_draws"]) / 1000 for row in rows]
-        ax.plot(minutes, amounts, ".-", label=str(cases["cases"][serial]["source_snapshot_id"]))
-    ax.set(ylabel="Formal supervised draws per case (thousands)")
-    ax.legend(ncol=2, fontsize=7)
+        amounts = tuple(
+            (row["cases"]["cases"][serial]["total_supervised_draws"] -
+             cases["cases"][serial]["total_supervised_draws"]) / 1000 for row in rows
+        )
+        by_exposure.setdefault(amounts, []).append(cases["cases"][serial]["source_snapshot_id"])
+    for amounts, case_ids in by_exposure.items():
+        label = str(case_ids[0]) if len(case_ids) == 1 else f"{len(case_ids)} cases with identical counts"
+        ax.plot(minutes, amounts, ".-", label=label)
+    ax.set(ylabel="Supervised draws per case (thousands)")
+    ax.legend(fontsize=8)
     ax = axes[1, 0]
     for ball in range(4):
         ax.plot(minutes, [row["full_tasks"]["placements_by_ball"][ball] for row in rows],

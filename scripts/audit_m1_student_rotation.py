@@ -128,11 +128,12 @@ def simulate(
             if capture_frames is not None:
                 for i in ids.tolist():
                     trial = trials[i]
-                    if int(lane.gate[i, TASK]) != 1 or not history.ready[i]:
+                    if not history.ready[i]:
                         continue
-                    for name, frame in capture_frames[trial.episode].items():
+                    for name, position in capture_frames[trial.episode].items():
+                        target, frame = position if isinstance(position, tuple) else (1, position)
                         key = trial.episode, name
-                        if int(lane.frame[i]) == frame and key not in extracted:
+                        if int(lane.gate[i, TASK]) == target and int(lane.frame[i]) == frame and key not in extracted:
                             extracted[key] = (
                                 physical_snapshot(lane, history, reward, lane.rows[i : i + 1]),
                                 {k: v[i : i + 1].clone() for k, v in severe.state_dict().items()},

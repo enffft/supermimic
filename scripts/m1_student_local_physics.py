@@ -161,6 +161,7 @@ def rollout(
     detail=False,
     capture_student=False,
     verify=False,
+    audit_capture=(),
 ):
     """Execute one policy per independent batch, with frozen Teacher queries as measurements."""
     with closing(open_lane(args, original, catalogue, scene, len(cases))) as lane:
@@ -175,12 +176,13 @@ def rollout(
             detail=detail,
             capture_student=capture_student,
             verify=verify,
+            audit_capture=audit_capture,
         )
 
 
 @torch.inference_mode()
 def rollout_in_lane(
-    args, lane, cases, plan, teacher, student, recovery, *, detail, capture_student, verify
+    args, lane, cases, plan, teacher, student, recovery, *, detail, capture_student, verify, audit_capture=()
 ):
     bank = lane.bank
     history = ObservationHistory(lane.count)
@@ -194,6 +196,11 @@ def rollout_in_lane(
     restore_reward(reward, lane.rows, snapshot)
     lane.controls.copy_(snapshot["controls"])
     lane.io.write_control(lane.controls)
+    if any("audit_warmstart" in case for case in cases):
+        warm = torch.from_numpy(lane.backend._warm_view)
+        for i, case in enumerate(cases):
+            if "audit_warmstart" in case:
+                warm[i].copy_(case["audit_warmstart"][0])
     measured = physical_snapshot(lane, history, reward, lane.rows)
     measured["end_reason"] = lane.end_reason
     for key, value in snapshot.items():
@@ -266,6 +273,14 @@ def rollout_in_lane(
                     phase=phases(bank, clip, frame, gate),
                     tracking=tracking,
                 )
+            if tick in audit_capture:
+                ids = (alive & valid & ready).nonzero().flatten()
+                if len(ids):
+                    current = dynamic_snapshot(lane, history, reward, ids, old_history, ready)
+                    for j, i in enumerate(ids.tolist()):
+                        captured[i][tick] = {
+                            key: value[j:j + 1].clone() for key, value in current.items()
+                        } | {"audit_warmstart": torch.from_numpy(lane.backend._warm_view[i:i + 1]).clone()}
             if capture_student:
                 safe = safe_snapshot_rows(lane, state, valid & alive)
                 safe &= (tracking <= tracking.new_tensor([0.13, 0.21, 0.12])).all(-1)

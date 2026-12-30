@@ -1,0 +1,353 @@
+{
+  "scope": "Every fifth steady frame. Same training reference costs, exact discrete phase selection. Excludes regularization, failures, and bootstrap. Policies use stock MJLab steady intervals, experts use their recorded plateau.",
+  "rows": [
+    {
+      "case": "vx-5",
+      "scores": {
+        "expert": {
+          "weighted_motion_cost": 1.3693372641571198e-14,
+          "weighted_linear_cost": 6.204562558176363e-11,
+          "weighted_yaw_cost": 0.0,
+          "tracking_reward": 1.0
+        },
+        "v9": {
+          "weighted_motion_cost": 0.009031865745782852,
+          "weighted_linear_cost": 0.002209227066487074,
+          "weighted_yaw_cost": 3.485628496946447e-07,
+          "tracking_reward": 0.9888842701911926
+        },
+        "had_270": {
+          "weighted_motion_cost": 0.1017402932047844,
+          "weighted_linear_cost": 0.061826229095458984,
+          "weighted_yaw_cost": 8.217790309572592e-06,
+          "tracking_reward": 0.8594650626182556
+        },
+        "had_300": {
+          "weighted_motion_cost": 0.1380993276834488,
+          "weighted_linear_cost": 0.020933857187628746,
+          "weighted_yaw_cost": 0.00010472571011632681,
+          "tracking_reward": 0.8628010749816895
+        }
+      }
+    },
+    {
+      "case": "vx+5",
+      "scores": {
+        "expert": {
+          "weighted_motion_cost": 1.3693372641571198e-14,
+          "weighted_linear_cost": 6.204562558176363e-11,
+          "weighted_yaw_cost": 0.0,
+          "tracking_reward": 1.0
+        },
+        "v9": {
+          "weighted_motion_cost": 0.00733605632558465,
+          "weighted_linear_cost": 0.0016052890568971634,
+          "weighted_yaw_cost": 4.198407665967352e-08,
+          "tracking_reward": 0.9911408424377441
+        },
+        "had_270": {
+          "weighted_motion_cost": 0.26164546608924866,
+          "weighted_linear_cost": 0.09375512599945068,
+          "weighted_yaw_cost": 0.0034640098456293344,
+          "tracking_reward": 0.738126277923584
+        },
+        "had_300": {
+          "weighted_motion_cost": 0.0680265948176384,
+          "weighted_linear_cost": 0.06512827426195145,
+          "weighted_yaw_cost": 0.000126926475786604,
+          "tracking_reward": 0.8824069499969482
+        }
+      }
+    },
+    {
+      "case": "vy-5",
+      "scores": {
+        "expert": {
+          "weighted_motion_cost": 0.002532049547880888,
+          "weighted_linear_cost": 0.01362750306725502,
+          "weighted_yaw_cost": 0.018474144861102104,
+          "tracking_reward": 0.9670074582099915
+        },
+        "v9": {
+          "weighted_motion_cost": 0.08938025683164597,
+          "weighted_linear_cost": 0.007596228271722794,
+          "weighted_yaw_cost": 0.0018360656686127186,
+          "tracking_reward": 0.910113513469696
+        },
+        "had_270": {
+          "weighted_motion_cost": 0.25386637449264526,
+          "weighted_linear_cost": 0.019211167469620705,
+          "weighted_yaw_cost": 0.0036697417963296175,
+          "tracking_reward": 0.7834744453430176
+        },
+        "had_300": {
+          "weighted_motion_cost": 0.3180731236934662,
+          "weighted_linear_cost": 0.16961662471294403,
+          "weighted_yaw_cost": 0.009605766274034977,
+          "tracking_reward": 0.6755883693695068
+        }
+      }
+    },
+    {
+      "case": "vy+5",
+      "scores": {
+        "expert": {
+          "weighted_motion_cost": 0.003248689929023385,
+          "weighted_linear_cost": 0.015109485015273094,
+          "weighted_yaw_cost": 0.01846030168235302,
+          "tracking_reward": 0.9651437997817993
+        },
+        "v9": {
+          "weighted_motion_cost": 0.0855056419968605,
+          "weighted_linear_cost": 0.007509956602007151,
+          "weighted_yaw_cost": 0.0018866515019908547,
+          "tracking_reward": 0.9133615493774414
+        },
+        "had_270": {
+          "weighted_motion_cost": 0.2527245879173279,
+          "weighted_linear_cost": 0.017055151984095573,
+          "weighted_yaw_cost": 0.0028602995444089174,
+          "tracking_reward": 0.786055326461792
+        },
+        "had_300": {
+          "weighted_motion_cost": 0.34587106108665466,
+          "weighted_linear_cost": 0.06753037124872208,
+          "weighted_yaw_cost": 0.005285609047859907,
+          "tracking_reward": 0.7063775062561035
+        }
+      }
+    },
+    {
+      "case": "vy-10",
+      "scores": {
+        "expert": {
+          "weighted_motion_cost": 0.003355563385412097,
+          "weighted_linear_cost": 0.01566322334110737,
+          "weighted_yaw_cost": 0.024082370102405548,
+          "tracking_reward": 0.9593366980552673
+        },
+        "v9": {
+          "weighted_motion_cost": 0.1119580864906311,
+          "weighted_linear_cost": 0.006311682518571615,
+          "weighted_yaw_cost": 0.0027785731945186853,
+          "tracking_reward": 0.8920419216156006
+        },
+        "had_270": {
+          "weighted_motion_cost": 0.26636257767677307,
+          "weighted_linear_cost": 0.015005326829850674,
+          "weighted_yaw_cost": 0.005027508828788996,
+          "tracking_reward": 0.7775532603263855
+        },
+        "had_300": {
+          "weighted_motion_cost": 0.32179346680641174,
+          "weighted_linear_cost": 0.21871702373027802,
+          "weighted_yaw_cost": 0.003566880477592349,
+          "tracking_reward": 0.6489434838294983
+        }
+      }
+    },
+    {
+      "case": "vy+10",
+      "scores": {
+        "expert": {
+          "weighted_motion_cost": 0.0035384243819862604,
+          "weighted_linear_cost": 0.014476972632110119,
+          "weighted_yaw_cost": 0.021378599107265472,
+          "tracking_reward": 0.962534487247467
+        },
+        "v9": {
+          "weighted_motion_cost": 0.10751291364431381,
+          "weighted_linear_cost": 0.005560886114835739,
+          "weighted_yaw_cost": 0.0025703152641654015,
+          "tracking_reward": 0.8963602185249329
+        },
+        "had_270": {
+          "weighted_motion_cost": 0.26056572794914246,
+          "weighted_linear_cost": 0.0092514269053936,
+          "weighted_yaw_cost": 0.004677352029830217,
+          "tracking_reward": 0.7847967147827148
+        },
+        "had_300": {
+          "weighted_motion_cost": 0.30068138241767883,
+          "weighted_linear_cost": 0.03876219317317009,
+          "weighted_yaw_cost": 0.01032613217830658,
+          "tracking_reward": 0.7422369122505188
+        }
+      }
+    },
+    {
+      "case": "vy-20",
+      "scores": {
+        "expert": {
+          "weighted_motion_cost": 0.005809647962450981,
+          "weighted_linear_cost": 0.012884258292615414,
+          "weighted_yaw_cost": 0.02797083370387554,
+          "tracking_reward": 0.9559288620948792
+        },
+        "v9": {
+          "weighted_motion_cost": 0.13875116407871246,
+          "weighted_linear_cost": 0.005051224958151579,
+          "weighted_yaw_cost": 0.00373612972907722,
+          "tracking_reward": 0.8714620471000671
+        },
+        "had_270": {
+          "weighted_motion_cost": 0.2665640413761139,
+          "weighted_linear_cost": 0.018510404974222183,
+          "weighted_yaw_cost": 0.01338998507708311,
+          "tracking_reward": 0.770668089389801
+        },
+        "had_300": {
+          "weighted_motion_cost": 0.2197512835264206,
+          "weighted_linear_cost": 0.02772531844675541,
+          "weighted_yaw_cost": 0.005677627865225077,
+          "tracking_reward": 0.798183262348175
+        }
+      }
+    },
+    {
+      "case": "vy+20",
+      "scores": {
+        "expert": {
+          "weighted_motion_cost": 0.0062564401887357235,
+          "weighted_linear_cost": 0.01261918805539608,
+          "weighted_yaw_cost": 0.028466368094086647,
+          "tracking_reward": 0.9552883505821228
+        },
+        "v9": {
+          "weighted_motion_cost": 0.1374363899230957,
+          "weighted_linear_cost": 0.007822184823453426,
+          "weighted_yaw_cost": 0.003699931548908353,
+          "tracking_reward": 0.8703810572624207
+        },
+        "had_270": {
+          "weighted_motion_cost": 0.2532854974269867,
+          "weighted_linear_cost": 0.024282552301883698,
+          "weighted_yaw_cost": 0.004134004935622215,
+          "tracking_reward": 0.7805443406105042
+        },
+        "had_300": {
+          "weighted_motion_cost": 0.25526663661003113,
+          "weighted_linear_cost": 0.016146037727594376,
+          "weighted_yaw_cost": 0.0049032424576580524,
+          "tracking_reward": 0.7836962342262268
+        }
+      }
+    },
+    {
+      "case": "wz-5",
+      "scores": {
+        "expert": {
+          "weighted_motion_cost": 0.02197626791894436,
+          "weighted_linear_cost": 0.0,
+          "weighted_yaw_cost": 0.0,
+          "tracking_reward": 0.9785814881324768
+        },
+        "v9": {
+          "weighted_motion_cost": 0.033136263489723206,
+          "weighted_linear_cost": 0.00014314144209492952,
+          "weighted_yaw_cost": 0.07239914685487747,
+          "tracking_reward": 0.9046649932861328
+        },
+        "had_270": {
+          "weighted_motion_cost": 0.1667659431695938,
+          "weighted_linear_cost": 0.0011887659784406424,
+          "weighted_yaw_cost": 0.0841735377907753,
+          "tracking_reward": 0.7991593480110168
+        },
+        "had_300": {
+          "weighted_motion_cost": 0.10335696488618851,
+          "weighted_linear_cost": 0.004129159729927778,
+          "weighted_yaw_cost": 0.02518981695175171,
+          "tracking_reward": 0.8834459185600281
+        }
+      }
+    },
+    {
+      "case": "wz+5",
+      "scores": {
+        "expert": {
+          "weighted_motion_cost": 0.02197626791894436,
+          "weighted_linear_cost": 0.0,
+          "weighted_yaw_cost": 0.0,
+          "tracking_reward": 0.9785814881324768
+        },
+        "v9": {
+          "weighted_motion_cost": 0.04420408606529236,
+          "weighted_linear_cost": 0.0001779047743184492,
+          "weighted_yaw_cost": 0.06537191569805145,
+          "tracking_reward": 0.9014565348625183
+        },
+        "had_270": {
+          "weighted_motion_cost": 0.2684105634689331,
+          "weighted_linear_cost": 0.004762798082083464,
+          "weighted_yaw_cost": 0.056703340262174606,
+          "tracking_reward": 0.7537602782249451
+        },
+        "had_300": {
+          "weighted_motion_cost": 0.11557486653327942,
+          "weighted_linear_cost": 0.004718541633337736,
+          "weighted_yaw_cost": 0.08875640481710434,
+          "tracking_reward": 0.8276700973510742
+        }
+      }
+    },
+    {
+      "case": "wz-40",
+      "scores": {
+        "expert": {
+          "weighted_motion_cost": 0.00015060871373862028,
+          "weighted_linear_cost": 0.0,
+          "weighted_yaw_cost": 0.0,
+          "tracking_reward": 0.9998494982719421
+        },
+        "v9": {
+          "weighted_motion_cost": 0.066444993019104,
+          "weighted_linear_cost": 0.001382431946694851,
+          "weighted_yaw_cost": 0.003674894804134965,
+          "tracking_reward": 0.9333136677742004
+        },
+        "had_270": {
+          "weighted_motion_cost": 0.26292768120765686,
+          "weighted_linear_cost": 0.022392524406313896,
+          "weighted_yaw_cost": 0.018829256296157837,
+          "tracking_reward": 0.768566906452179
+        },
+        "had_300": {
+          "weighted_motion_cost": 0.24280957877635956,
+          "weighted_linear_cost": 0.010990813374519348,
+          "weighted_yaw_cost": 0.007073187734931707,
+          "tracking_reward": 0.7932389378547668
+        }
+      }
+    },
+    {
+      "case": "wz+40",
+      "scores": {
+        "expert": {
+          "weighted_motion_cost": 0.00015060871373862028,
+          "weighted_linear_cost": 0.0,
+          "weighted_yaw_cost": 0.0,
+          "tracking_reward": 0.9998494982719421
+        },
+        "v9": {
+          "weighted_motion_cost": 0.07353592664003372,
+          "weighted_linear_cost": 0.0014925403520464897,
+          "weighted_yaw_cost": 0.002698286436498165,
+          "tracking_reward": 0.9279034733772278
+        },
+        "had_270": {
+          "weighted_motion_cost": 0.33954086899757385,
+          "weighted_linear_cost": 0.05082102492451668,
+          "weighted_yaw_cost": 0.08853941410779953,
+          "tracking_reward": 0.6771835684776306
+        },
+        "had_300": {
+          "weighted_motion_cost": 0.36017906665802,
+          "weighted_linear_cost": 0.028300754725933075,
+          "weighted_yaw_cost": 0.03750399500131607,
+          "tracking_reward": 0.7069828510284424
+        }
+      }
+    }
+  ]
+}
